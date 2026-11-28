@@ -24,7 +24,7 @@ Dokumen ini menjadi **Single Source of Truth (SSOT)** lintas sesi untuk melacak 
 
 ## 1. Peta Status Audit Seluruh Modul Platform
 
-### 1.1 Modul Sudah Diaudit & Terverifikasi (`18` Modul)
+### 1.1 Modul Sudah Diaudit & Terverifikasi (`19` Modul)
 
 | No | Modul / Fitur | Cakupan Audit | Referensi Commit & Dokumen | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -46,6 +46,7 @@ Dokumen ini menjadi **Single Source of Truth (SSOT)** lintas sesi untuk melacak 
 | 16 (**A3**) | **Direktori Toko Pengelola & Pengaturan Global Platform** | `store_handler.go` (`AdminListStores`, `AdminGetStoreDetail`), `setting_handler.go` (key allowlist + sanitasi secret lossless + isolasi `master_coupons`), `AdminStoresManagement.tsx`, `TabletPlatformConsole.tsx`, `PlatformRolePortal.tsx`, `TabletOfficialContactModal.tsx` | Audit & Remediasi `2026-11-28` (`211a735b`, `75aed896`; test regresi di `rbac_handler_test.go`, `store_handler_test.go`; Playwright + HTTP `18/18` pass) | **AUDITED & VERIFIED** |
 | 17 (**A4**) | **Pusat Notifikasi In-App & Siklus Hidup SSE** | `notification_handler.go`, `notification_hub.go`, `notification_cleaner.go`, `notification.go`, `middleware/auth.go`, `NotificationHeaderPopover.tsx`, `MerchantAdminShell.tsx`, `Desktop/Mobile App.tsx`, `TabletMerchantAdmin.tsx`, `TabletHelpdeskView.tsx`, `PlatformRolePortal.tsx`, `TabletPlatformConsole.tsx` | Audit & Remediasi `2026-11-28` (`96977723`, `cb8a9939`; test baru di `notification_handler_test.go` & `notification_hub_test.go`; HTTP + SSE + Playwright `7/7` pass) | **AUDITED & VERIFIED** |
 | 18 (**A5**) | **Safe Domains & Peringatan Tautan Eksternal** | `safe_domain_handler.go`, `models/safe_domain.go`, `database/redis.go`, `urlSecurity.ts` (`3` device), `ExternalLinkWarningModal.tsx` (`3` device), `AdminSafeDomainsManagement.tsx` (`3` device), `PlatformRolePortal.tsx` (`Mobile`), `Desktop/Mobile App.tsx`, `TabletStoreCatalog.tsx` | Audit & Remediasi `2026-11-28` (lihat [Bagian A5](#a5-audit-mendalam-safe-domains--peringatan-tautan-eksternal-2026-11-28); suite baru `safe_domain_handler_test.go`; HTTP + Playwright `5/5` pass) | **AUDITED & VERIFIED** |
+| 19 (**A6**) | **Connected Devices & Manajemen Sesi Aktif** | `session_handler.go`, `session_service.go`, `session.go`, `middleware/auth.go`, `session_fingerprint.go`, `sse_ticket.go`, `utils/device.go`, `notification_handler.go` + `notification_hub.go`, `ConnectedDevicesView.tsx` (Desktop & Mobile), `TabletConnectedDevicesView.tsx`, `PlatformRolePortal` / `TabletPlatformConsole` | Audit & Remediasi `2026-11-29` (lihat [Bagian A6](#a6-audit-mendalam-connected-devices--manajemen-sesi-aktif-2026-11-28); suite baru `session_handler_test.go`; `go test -count=1 ./...` `13/13` pass; Tri-Build `0` error; HTTP + Playwright `4/4` pass) | **AUDITED & VERIFIED** |
 
 ---
 
@@ -55,11 +56,10 @@ Dokumen ini menjadi **Single Source of Truth (SSOT)** lintas sesi untuk melacak 
 
 ---
 
-### 1.3 Antrean Modul Tersisa Untuk Audit Berikutnya (`3` Modul)
+### 1.3 Antrean Modul Tersisa Untuk Audit Berikutnya (`2` Modul)
 
 | Urutan | Modul / Fitur Tersisa | Area Kode Utama | Alasan / Indikasi Risiko Awal | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **A6** | **Connected Devices & Manajemen Sesi Aktif** | `session_handler.go`, `ConnectedDevicesView.tsx`, `TabletConnectedDevicesView.tsx` | Tidak memiliki `session_handler_test.go`; perlu audit akurasi parsing User-Agent/IP di balik proxy, efek pencabutan sesi real-time (token/cookie/SSE), dan paritas UI 3 device. | **NOT YET AUDITED** |
 | **A7** | **Share Catalog, QR Code & Etalase Discovery Publik (7 Tipe Katalog)** | `DesktopShareCatalogView.tsx`, `TabletShareCatalogView.tsx`, `TabletQRCodeModal.tsx`, `TabletPublicLanding.tsx`, `product_handler.go` | Share & QR Code (`21dce314`) serta etalase publik 7 tipe katalog pasca banyak update besar perlu dicek ulang untuk memastikan nol *drift* antar 3 device (termasuk dukungan custom domain & OpenGraph). | **PARTIAL / LAMA** |
 | **A8** | **Artikel (`article_handler.go`) & Master Kategori (`category_handler.go`)** | `article_handler.go`, `category_handler.go` | `article_handler.go` belum punya unit test dan terakhir disentuh saat refactor DI (`2a36e96e`). Perlu verifikasi apakah masih rute aktif atau jalur mati (*dead path*). | **NOT YET AUDITED** |
 
@@ -530,4 +530,75 @@ Audit dilakukan dengan membaca langsung kode sumber backend, cache Redis, model 
 
 ---
 
-*(Gunakan format sub-section `### A6`, `### A7`, dst. di bawah garis ini saat melaksanakan audit modul berikutnya secara berurutan.)*
+### A6. Audit Mendalam: Connected Devices & Manajemen Sesi Aktif (`2026-11-28`)
+
+#### A6.1 Ruang Lingkup & File Terinspeksi
+Audit dilakukan dengan membaca langsung kode backend, middleware autentikasi/rotasi/cookie/fingerprint, service sesi, SSE hub, unit test, serta seluruh antarmuka Tri-Frontend & pemanggilnya:
+- **Backend, Middleware & Routing**:
+  - `backend/cmd/server/main.go` (L55–71 konfigurasi `ProxyHeader` + `TrustedProxies`, L528–552 grup `authOnly` & rute `/user/sessions*`)
+  - `backend/internal/models/session.go` (full L1–40 — `UserSession` & `UserSessionResponse`)
+  - `backend/internal/handlers/session_handler.go` (full L1–217 — `GetSessions`, `RevokeSession`, `RevokeOtherSessions`)
+  - `backend/internal/handlers/session_cookie.go` (full L1–30) & `backend/internal/middleware/session_cookie.go` (full L1–60)
+  - `backend/internal/handlers/auth_handler.go` (L460–475 `mintDurableSession`, L2150–2334 `RefreshToken` & `Logout`, L3480–3524 `DeleteAccount`) & `backend/internal/handlers/mfa_handler.go` (L425–460)
+  - `backend/internal/middleware/auth.go` (L218–310, L355–710 — `ExtractOptionalClaims`, `AuthRequired`, sliding rotation & `TouchUserSession`)
+  - `backend/internal/middleware/session_fingerprint.go` (full L1–140)
+  - `backend/internal/services/session_service.go` (full L1–474)
+  - `backend/internal/database/redis.go` (L385–470 — `BlacklistToken`, `BlacklistTokenWithGracePeriod`, `IsTokenBlacklisted`)
+  - `backend/internal/handlers/notification_handler.go` (L901–1010 — `IssueStreamTicket` & `Stream`) & `backend/internal/services/notification_hub.go` (L1–230 — `SSEClient` & `NotificationHub`)
+  - `backend/internal/utils/device.go` (full L1–101 — `ParseUserAgent`)
+- **Test Terkait**:
+  - `backend/internal/services/session_service_test.go` (full L1–343), `backend/internal/utils/device_test.go` (full L1–147), `backend/internal/handlers/auth_guard_test.go` (full L1–100)
+  - Tidak ditemukan `backend/internal/handlers/session_handler_test.go`.
+- **Frontend (Desktop, Tablet, Mobile & Pemanggil)**:
+  - Desktop: `frontend/desktop/src/components/ConnectedDevicesView.tsx` (full L1–581), `frontend/desktop/src/App.tsx` (L26133–26147), `frontend/desktop/src/utils/apiClient.ts` (L150–250)
+  - Tablet: `frontend/tablet/src/components/TabletConnectedDevicesView.tsx` (full L1–664), `frontend/tablet/src/components/TabletMerchantAdmin.tsx` (L12288–12308)
+  - Mobile: `frontend/mobile/src/components/ConnectedDevicesView.tsx` (full L1–707), `frontend/mobile/src/App.tsx` (L29462–29481 & L29709–29727)
+
+#### A6.2 Kondisi Terverifikasi Aman
+1. **Fail-Closed Durable Session & Proxy IP Protection**: `AuthRequired` menolak token tanpa `jti` valid, memverifikasi `UserSession` belum dicabut & belum kedaluwarsa, serta konfigurasi Fiber (`main.go:62–69`) mengaktifkan `EnableTrustedProxyCheck` dengan `TRUSTED_PROXIES` terkendali.
+2. **Isolasi Kepemilikan (Anti-IDOR) & Batas LRU**: `GetSessions` & `RevokeSession` selalu memfilter `user_id = user.ID`, sehingga user tidak dapat mencabut sesi tenant/akun lain; `CreateUserSessionTx` menegakkan batas maksimal `10` sesi aktif dengan eviksi LRU + blacklist JTI eviksi.
+3. **Audit Trail & Pencabutan Sesi Sendiri**: `RevokeSession` mengembalikan flag `is_current` dan mencatat jejak `auth.session_revoke` / `auth.sessions_revoke_others` (`RecordActivity`), sementara `RevokeAllSessionsForUser` menaikkan `token_version` secara atomik dalam transaksi.
+4. **Kepatuhan Visual Anti-Emoji**: Seluruh komponen UI `ConnectedDevicesView` (Desktop/Mobile) dan `TabletConnectedDevicesView` sudah bebas emoji (memakai Lucide icons).
+
+#### A6.3 Temuan Audit Terverifikasi (`0` P0, `4` P1, `2` P2, `1` P3)
+| ID | Sev | Area | Temuan & Akar Masalah (Berbasis Kode Aktual) |
+| :--- | :--- | :--- | :--- |
+| **A6.1** | **P1** | Session Service, Fingerprint & SSE Stream (`session_service.go`, `session_handler.go`, `notification_hub.go`) | 1) `_ = db.Save(&sess).Error` ([L284](file:///c:/MyProject/DFauna/backend/internal/services/session_service.go#L284)) & `_ = db.Save(&s).Error` ([L324](file:///c:/MyProject/DFauna/backend/internal/services/session_service.go#L324)) **menelan error DB**; `RevokeOtherSessionsForUser` memakai N+1 `Save` tanpa transaksi. 2) `RevokeSessionByTokenID` jika row sudah `is_revoked = true` langsung mem-blacklist TTL statis `72h` tanpa memakai sisa `ExpiresAt`. 3) `RevokeSession`/`RevokeOtherSessions` tidak memanggil `middleware.RevokeSessionFingerprint(jti)`. 4) **Koneksi SSE aktif (`/api/notifications/stream`) tidak terputus real-time** saat sesi dicabut karena `SSEClient` tidak menyimpan `TokenID` sesi dan tidak ada sinyal disconnect ke `NotificationHub` / Redis Pub/Sub. |
+| **A6.2** | **P1** | Auth Middleware & Sliding Rotation ([auth.go](file:///c:/MyProject/DFauna/backend/internal/middleware/auth.go#L510-L537), [L642-L674](file:///c:/MyProject/DFauna/backend/internal/middleware/auth.go#L642-L674)) | Saat request A merotasi token `oldJTI -> newJTI` (`RotateUserSessionTokenStrict`), DB langsung menimpa kolom `token_id = newJTI` sementara `oldJTI` diberi *grace period* `30s` (`BlacklistTokenWithGracePeriod`). Akibatnya, request B in-flight dari tab yang sama membawa `oldJTI` dalam `30s` lolos blacklist lalu **ditolak `401 SESSION_REVOKED`** karena `Where("token_id = ?")` tidak lagi menemukan `oldJTI`. Selain itu, lock `sec:slide_lock:<jti>` tidak memiliki guard in-memory saat Redis mati, dan `RotateUserSessionToken` ([session_service.go](file:///c:/MyProject/DFauna/backend/internal/services/session_service.go#L434)) menulis `ip` tanpa `sanitizeSessionIP(ip)`. |
+| **A6.3** | **P1** | Tri-Frontend Auth Client Drift (`Desktop/Mobile ConnectedDevicesView.tsx`, `TabletConnectedDevicesView.tsx`) | 1) Desktop & Mobile memakai `window.fetch` mentah (bukan `apiFetch` / `createAuthFetch` seperti Tablet), sehingga header `X-Refreshed-Token` terabaikan dan HTTP `401` (misal sesi ini sudah dicabut dari perangkat lain) gagal memicu auto-logout, serta `res.json()` tidak terlindungi saat payload non-JSON. 2) Pada Tablet ([TabletConnectedDevicesView.tsx](file:///c:/MyProject/DFauna/frontend/tablet/src/components/TabletConnectedDevicesView.tsx#L104)), dependency array `fetchSessions` tidak menyertakan `fetch` dan silent refresh tidak menampilkan indikator spinner. 3) Desktop ([L62](file:///c:/MyProject/DFauna/frontend/desktop/src/components/ConnectedDevicesView.tsx#L62)) memakai `setConfirmRevokeOthers(null as any)` pada state `boolean` serta modal konfirmasi tidak menutup saat klik backdrop. |
+| **A6.4** | **P1** | Portal Staf Platform & Cakupan Test (`PlatformRolePortal.tsx`, `TabletPlatformConsole.tsx`, `session_handler_test.go`) | 1) Staf/Superadmin di portal `/admin` (`PlatformRolePortal` & `TabletPlatformConsole`) tidak memiliki akses UI `ConnectedDevicesView` (hanya terpasang di area Merchant Store Admin), padahal endpoint `/api/user/sessions` sudah tersedia di `authOnly`. 2) Belum ada unit test HTTP handler `session_handler_test.go` untuk menguji IDOR antar user, idempotensi pencabutan, self-revoke `is_current`, dan kontrak payload. |
+| **A6.5** | **P2** | Ergonomi Mobile/Tablet & Paritas Info Kartu (`Mobile ConnectedDevicesView.tsx`, `TabletConnectedDevicesView.tsx`) | 1) Mobile bottom sheet menghitung resistansi rubber-band `delta * 0.15` di handler tetapi mengebiri CSS transform dengan `Math.max(0, ...)` ([L485](file:///c:/MyProject/DFauna/frontend/mobile/src/components/ConnectedDevicesView.tsx#L485), [L607](file:///c:/MyProject/DFauna/frontend/mobile/src/components/ConnectedDevicesView.tsx#L607)), serta belum memasang `overscrollBehavior: 'contain'`. 2) Touch target tombol di bawah standar `44px`: Mobile (`Muat Ulang`, `Keluarkan Semua`, `Cabut`) tanpa `minHeight: '44px'`; Tablet (`Perbarui Sesi` `38px`, `Cabut Akses` `40px`, `Keluarkan dari Semua Perangkat Lain` tanpa `minHeight`). 3) Desktop & Mobile tidak menampilkan `session.location` meski dikirim di kontrak API seperti pada Tablet. |
+| **A6.6** | **P2** | Timezone UTC, Blacklist TTL Fallback & Edge Case `ParseUserAgent` ([device.go](file:///c:/MyProject/DFauna/backend/internal/utils/device.go)) | 1) `session_handler.go` (`L49`), `session_service.go` (`L250, 281, 308, 426`), dan `session_cookie.go` masih memakai `time.Now()` (Local) alih-alih `time.Now().UTC()`. 2) Fallback blacklist di `BlacklistTokenIDs` (`72h`) kurang aman dibanding masa sesi absolut `7` hari (`168h`). 3) `ParseUserAgent` belum mengenali `CriOS` (Chrome iOS), `FxiOS` (Firefox iOS), dan `EdgA`/`EdgiOS` (Edge Mobile), sehingga salah terklasifikasi sebagai `Safari` atau `Chrome`. |
+| **A6.7** | **P3** | Konsistensi Microcopy Header & Dialog | Header badge berbeda (`NIST SP 800-63B SECURE` di Desktop vs `KEAMANAN AKUN` di Mobile vs tanpa banner di Tablet), dan copy konfirmasi Tablet mengasumsikan semua pengguna adalah pemilik katalog (`"...mengakses katalog"` / `"sesi browser tablet"`). |
+
+#### A6.4 Rencana Remediasi Terstruktur (`2` Gelombang)
+- **Gelombang 1 — Backend Hardening, Real-Time SSE Kickout, Sliding Grace Period & `session_handler_test.go`**:
+  1. Perbaiki `session_service.go`: jadikan `RevokeOtherSessionsForUser` atomik dalam `db.Transaction`, propagasikan semua DB error, tangani idempotensi `RevokeSessionByTokenID`, bersihkan `middleware.RevokeSessionFingerprint`, standarkan seluruh timestamp ke `time.Now().UTC()`, pakai `sanitizeSessionIP` di semua jalur rotasi, dan naikkan fallback TTL blacklist ke `7 * 24 * time.Hour` (atau sesuai `ExpiresAt`).
+  2. Tutup celah *grace period* sliding rotation (`prev_token_id` + `prev_token_grace_until` pada `UserSession`, atau mekanisme transisi aman) serta tambah lock in-memory per-`jti` saat Redis tidak tersedia di `middleware/auth.go`.
+  3. Sambungkan `TokenID` ke `SSEClient` (`NotificationHub`) & tambah sinyal `session_revoked` (lokal + Redis Pub/Sub) agar koneksi SSE perangkat yang dicabut langsung tertutup/keluar secara real-time.
+  4. Lengkapi deteksi `CriOS`/`FxiOS`/`EdgA`/`EdgiOS` di `utils/device.go` (+ `device_test.go`) dan buat suite baru `backend/internal/handlers/session_handler_test.go`.
+- **Gelombang 2 — Tri-Frontend Auth Handling, Portal Staf, Gesture & Touch Target Parity + Verifikasi E2E**:
+  1. Perbaiki `ConnectedDevicesView.tsx` (Desktop & Mobile) & `TabletConnectedDevicesView.tsx`: selaraskan penanganan `X-Refreshed-Token` & `401` eviction otomatis, perbaiki guard JSON, perbaiki dependency/spinner Tablet, hapus `null as any` + tambah klik backdrop di Desktop, hilangkan `Math.max(0, ...)` + tambah `overscrollBehavior: 'contain'` di Mobile, serta pastikan seluruh tombol interaktif Mobile & Tablet memiliki `minHeight >= 44px` dan merender `location` jika tersedia.
+  2. Sediakan akses manajemen "Sesi & Perangkat Terhubung" bagi staf/admin platform di `PlatformRolePortal.tsx` (Desktop & Mobile) dan `TabletPlatformConsole.tsx`.
+  3. Verifikasi `go test -count=1 ./...`, Tri-Build (`Desktop`, `Tablet`, `Mobile`), serta uji HTTP + Playwright E2E lintas 3 device (login sesi ganda, pencabutan sesi & SSE kickout, modal back handler, dan drag sheet).
+
+#### A6.5 Ringkasan Remediasi Terpasang & Bukti Verifikasi Final (`2026-11-29`)
+Seluruh temuan **A6.1–A6.7** telah dituntaskan dalam `2` gelombang tanpa kelonggaran rule:
+1. **Gelombang 1 (Backend, SSE Hub, Auth Middleware & Test)**:
+   - [session_service.go](file:///c:/MyProject/DFauna/backend/internal/services/session_service.go): Transaksi atomik pada `RevokeOtherSessionsForUser`, propagasi penuh error DB, idempotensi pencabutan `RevokeSessionByTokenID`, registrasi callback `RegisterSessionFingerprintRevoker`, `defaultBlacklistFallbackTTL = 7 * 24 * time.Hour` & `resolveSessionBlacklistTTL`, pemisahan `RotateUserSessionTokenStrict` (`0` grace untuk `/auth/refresh`) vs `RotateUserSessionTokenStrictWithGrace` (`30s` grace untuk sliding middleware), `sanitizeSessionIP` di semua rotasi, dan standardisasi `.UTC()`.
+   - [session.go](file:///c:/MyProject/DFauna/backend/internal/models/session.go), [auth.go](file:///c:/MyProject/DFauna/backend/internal/middleware/auth.go), [session_fingerprint.go](file:///c:/MyProject/DFauna/backend/internal/middleware/session_fingerprint.go), [session_cookie.go](file:///c:/MyProject/DFauna/backend/internal/middleware/session_cookie.go): Kolom `PrevTokenID` & `PrevTokenGraceUntil` + hook `BeforeSave` UTC; pengecekan `(token_id = ? OR (prev_token_id = ? AND prev_token_grace_until > ?))` untuk permintaan in-flight; lock `acquireLocalSlideLock` saat Redis mati; validasi `meta.TokenID` pada `?ticket=` SSE.
+   - [sse_ticket.go](file:///c:/MyProject/DFauna/backend/internal/security/sse_ticket.go), [notification_hub.go](file:///c:/MyProject/DFauna/backend/internal/services/notification_hub.go), [notification_handler.go](file:///c:/MyProject/DFauna/backend/internal/handlers/notification_handler.go): `IssueSSETicketWithSession` menempelkan `TokenID`, `RegisterWithSession` & kanal `Done`, dispatch real-time event `session_revoked` (lokal + Redis Pub/Sub `session_revoked`/`sessions_revoked_others`), serta drain frame sebelum menutup stream.
+   - [device.go](file:///c:/MyProject/DFauna/backend/internal/utils/device.go), [device_test.go](file:///c:/MyProject/DFauna/backend/internal/utils/device_test.go), & [session_handler_test.go](file:///c:/MyProject/DFauna/backend/internal/handlers/session_handler_test.go): Deteksi browser `EdgA/`, `EdgiOS/`, `CriOS/`, `FxiOS/` serta suite test handler sesi + test middleware grace/SSE di [auth_test.go](file:///c:/MyProject/DFauna/backend/internal/middleware/auth_test.go).
+2. **Gelombang 2 (Tri-Frontend Auth Client, Portal Staf, Gesture & Touch Parity)**:
+   - [Desktop ConnectedDevicesView.tsx](file:///c:/MyProject/DFauna/frontend/desktop/src/components/ConnectedDevicesView.tsx), [TabletConnectedDevicesView.tsx](file:///c:/MyProject/DFauna/frontend/tablet/src/components/TabletConnectedDevicesView.tsx), & [Mobile ConnectedDevicesView.tsx](file:///c:/MyProject/DFauna/frontend/mobile/src/components/ConnectedDevicesView.tsx): Sinkronisasi token `X-Refreshed-Token`, auto-logout saat `401`, safe JSON parsing, tampilan `session.location`, perbaikan backdrop-click Desktop (tanpa `null as any`), spinner & dependency hook Tablet, fisika *rubber-band* drag + `overscrollBehavior: 'contain'` + `userSelect: 'none'` + pencegahan `onMouseDown` text-drag + `minHeight >= 45px` Mobile/Tablet (`>= 44px`).
+   - Portal Staf & SSE Kickout: Menu `"Keamanan & Sesi"` (`?tab=security`) ditambahkan pada [model.ts](file:///c:/MyProject/DFauna/frontend/shared/rbac/model.ts), [PlatformAdminShell.tsx](file:///c:/MyProject/DFauna/frontend/desktop/src/components/PlatformAdminShell.tsx), [TabletRailNav.tsx](file:///c:/MyProject/DFauna/frontend/tablet/src/components/TabletRailNav.tsx), [Desktop PlatformRolePortal.tsx](file:///c:/MyProject/DFauna/frontend/desktop/src/components/PlatformRolePortal.tsx), [Mobile PlatformRolePortal.tsx](file:///c:/MyProject/DFauna/frontend/mobile/src/components/PlatformRolePortal.tsx), & [TabletPlatformConsole.tsx](file:///c:/MyProject/DFauna/frontend/tablet/src/components/TabletPlatformConsole.tsx), disertai listener real-time event `session_revoked` di [Desktop App.tsx](file:///c:/MyProject/DFauna/frontend/desktop/src/App.tsx), [Mobile App.tsx](file:///c:/MyProject/DFauna/frontend/mobile/src/App.tsx), & [TabletMerchantAdmin.tsx](file:///c:/MyProject/DFauna/frontend/tablet/src/components/TabletMerchantAdmin.tsx).
+
+| Jenis Verifikasi | Hasil Terukur Terbaru | Ringkasan Cakupan |
+| :--- | :--- | :--- |
+| **`go test -count=1 ./...`** | **PASS `13/13` paket** (`exit 0`) | Termasuk `internal/handlers` (`25.367s`), `internal/services` (`17.485s`), `internal/middleware` (`0.665s`), `internal/security` (`0.201s`), `internal/models` (`0.337s`), `internal/utils` (`0.147s`). |
+| **Tri-Build (`Desktop` + `Tablet` + `Mobile`)** | **0 Error** | Desktop (`2009` modules, `1.32s`), Tablet (`2020` modules, `953ms`), Mobile (`2004` modules, `1.23s`). |
+| **Runtime HTTP + Playwright Tri-Frontend E2E (`catavor_audit_tmp`, port `8199`)** | **4/4 Checks PASS** (`exit 0`) | `http_session_and_ua_hardening` (`CriOS`/`EdgA`, Anti-IDOR `404`, SSE instant kickout & `401`); `desktop_e2e` (modal back handler, SSE kickout instan, Portal `?tab=security`); `tablet_e2e` (`>=44px` touch target, revoke dialog, `TabletPlatformConsole` Keamanan & Sesi); `mobile_e2e` (`>=44px` touch target, negatif *rubber-band* drag, drag-down dismiss, Mobile Portal `?tab=security`). |
+
+---
+
+*(Gunakan format sub-section `### A7`, `### A8`, dst. di bawah garis ini saat melaksanakan audit modul berikutnya secara berurutan.)*
