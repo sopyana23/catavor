@@ -18,7 +18,8 @@ import {
   Moon,
   LogOut,
   ChevronRight,
-  ChevronLeft
+  ChevronLeft,
+  KeyRound
 } from 'lucide-react';
 
 import { derivePortalCapabilities } from '../utils/rbac';
@@ -93,6 +94,7 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
     { key: 'policies', label: 'Kebijakan & Legalitas', icon: Scale, visible: canManageSystemSettings },
     { key: 'master-data', label: 'Master Data', icon: Layers, visible: canAccessMasterData },
     { key: 'audit', label: 'Audit Trail', icon: History, visible: canAccessAudit },
+    { key: 'security', label: 'Keamanan & Sesi', icon: KeyRound, visible: true },
   ];
 
   const visibleNavItems = navItems.filter(item => item.visible !== false);

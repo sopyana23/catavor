@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"catavor-backend/internal/config"
@@ -27,6 +28,32 @@ const (
 	JWTIssuer   = "catavor-saas"
 	JWTAudience = "catavor-web"
 )
+
+var (
+	localSlideLockMu sync.Mutex
+	localSlideLocks  = map[string]time.Time{}
+)
+
+// acquireLocalSlideLock mencegah dua request paralel dengan JTI yang sama melakukan
+// rotasi token serentak ketika Redis tidak tersedia.
+func acquireLocalSlideLock(jti string, now time.Time) bool {
+	if strings.TrimSpace(jti) == "" {
+		return false
+	}
+	localSlideLockMu.Lock()
+	defer localSlideLockMu.Unlock()
+
+	for k, exp := range localSlideLocks {
+		if !now.Before(exp) {
+			delete(localSlideLocks, k)
+		}
+	}
+	if exp, exists := localSlideLocks[jti]; exists && now.Before(exp) {
+		return false
+	}
+	localSlideLocks[jti] = now.Add(60 * time.Second)
+	return true
+}
 
 type JWTClaims struct {
 	UserID            uint             `json:"user_id"`
@@ -383,10 +410,45 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 				})
 			}
 
+			var ticketSessionTokenID string
+			if cleanTicketTokenID := strings.TrimSpace(meta.TokenID); cleanTicketTokenID != "" {
+				if database.IsTokenBlacklisted(cleanTicketTokenID) {
+					return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+						"success": false,
+						"code":    "SESSION_REVOKED",
+						"message": "Sesi login telah dicabut. Silakan masuk kembali.",
+					})
+				}
+				nowUTC := time.Now().UTC()
+				var ticketSess models.UserSession
+				tsRes := database.DB.Select("id, user_id, token_id, is_revoked, expires_at").
+					Where("(token_id = ? OR (prev_token_id = ? AND prev_token_grace_until > ?)) AND user_id = ?", cleanTicketTokenID, cleanTicketTokenID, nowUTC, meta.UserID).
+					Limit(1).
+					Find(&ticketSess)
+				if tsRes.Error != nil {
+					return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+						"success": false,
+						"code":    "AUTH_STORAGE_ERROR",
+						"message": "Gagal memverifikasi status sesi stream.",
+					})
+				}
+				if tsRes.RowsAffected == 0 || ticketSess.IsRevoked || !nowUTC.Before(ticketSess.ExpiresAt) {
+					return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+						"success": false,
+						"code":    "SESSION_REVOKED",
+						"message": "Sesi perangkat telah dicabut atau kedaluwarsa.",
+					})
+				}
+				ticketSessionTokenID = ticketSess.TokenID
+			}
+
 			ticketClaims := &JWTClaims{
 				UserID:       user.ID,
 				TokenVersion: user.TokenVersion,
 				MfaVerified:  meta.MFAVerified,
+				RegisteredClaims: jwt.RegisteredClaims{
+					ID: ticketSessionTokenID,
+				},
 			}
 			if decision := MfaPolicyFor(&user, ticketClaims, cfg); decision != nil {
 				return c.Status(decision.Status).JSON(fiber.Map{
@@ -507,9 +569,10 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 			})
 		}
 
+		nowUTC := time.Now().UTC()
 		var sess models.UserSession
-		sessRes := database.DB.Select("id, user_id, is_revoked, expires_at").
-			Where("token_id = ? AND user_id = ?", claims.ID, claims.UserID).
+		sessRes := database.DB.Select("id, user_id, token_id, is_revoked, expires_at").
+			Where("(token_id = ? OR (prev_token_id = ? AND prev_token_grace_until > ?)) AND user_id = ?", claims.ID, claims.ID, nowUTC, claims.UserID).
 			Limit(1).
 			Find(&sess)
 		if sessRes.Error != nil {
@@ -519,9 +582,9 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 				"message": "Gagal memverifikasi status sesi pengguna.",
 			})
 		}
-		if sessRes.RowsAffected == 0 || sess.IsRevoked || !time.Now().UTC().Before(sess.ExpiresAt) {
+		if sessRes.RowsAffected == 0 || sess.IsRevoked || !nowUTC.Before(sess.ExpiresAt) {
 			if sessRes.RowsAffected > 0 && sess.IsRevoked {
-				ttl := 72 * time.Hour
+				ttl := 7 * 24 * time.Hour
 				if claims.ExpiresAt != nil {
 					if remaining := time.Until(claims.ExpiresAt.Time); remaining > 0 {
 						ttl = remaining
@@ -534,6 +597,11 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 				"code":    "SESSION_REVOKED",
 				"message": "Sesi login telah dicabut atau tidak ditemukan. Silakan masuk kembali.",
 			})
+		}
+		matchedViaGrace := sess.TokenID != "" && sess.TokenID != claims.ID
+		activeSessionTokenID := claims.ID
+		if matchedViaGrace && sess.TokenID != "" {
+			activeSessionTokenID = sess.TokenID
 		}
 
 		// Retrieve user and their stores from DB to guarantee freshest state
@@ -567,7 +635,7 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 		}
 
 		// SECURITY (M1-mitigasi): deteksi token yang dipakai dari IP/UA berbeda
-		CheckSessionFingerprint(c, claims.ID, user.ID)
+		CheckSessionFingerprint(c, activeSessionTokenID, user.ID)
 
 		// SECURITY (N-05): gunakan whitelist terpusat (satu sumber kebenaran).
 		isPlatformAdmin := user.IsPlatformStaff()
@@ -629,8 +697,8 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 			c.Locals("store_slug", activeStore.Slug)
 		}
 
-		// Silent Sliding Session Rotation (N-55)
-		if claims.ID != "" && claims.ExpiresAt != nil {
+		// Silent Sliding Session Rotation (N-55) — hanya untuk token aktif utama (bukan request grace period)
+		if !matchedViaGrace && claims.ID != "" && claims.ExpiresAt != nil {
 			tokenHours := cfg.JWTExpirationHours
 			if tokenHours <= 0 {
 				tokenHours = 24
@@ -641,18 +709,20 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 
 			if remaining > 0 && remaining <= halfLife && !claims.IsAbsoluteExpired() {
 				lockKey := "sec:slide_lock:" + claims.ID
-				canRotate := true
+				canRotate := false
 				if database.IsRedisAvailable() && database.RedisClient != nil {
 					acquired, err := database.RedisClient.SetNX(context.Background(), lockKey, "1", 60*time.Second).Result()
-					if err != nil || !acquired {
-						canRotate = false
+					if err == nil && acquired {
+						canRotate = true
 					}
+				} else {
+					canRotate = acquireLocalSlideLock(claims.ID, nowUTC)
 				}
 
 				if canRotate {
 					absExp := claims.GetAbsoluteExpiresAt()
 					if absExp.IsZero() {
-						absExp = time.Now().Add(7 * 24 * time.Hour)
+						absExp = nowUTC.Add(7 * 24 * time.Hour)
 					}
 					newToken, newJTI, newExpiresAt, err := GenerateTokenWithOptions(&user, activeStore, cfg, TokenOptions{
 						MFAVerified:       claims.MfaVerified,
@@ -660,13 +730,14 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 						AbsoluteExpiresAt: absExp,
 					})
 					if err == nil {
-						// Persist rotasi di DB terlebih dahulu; bila DB gagal, pertahankan token aktif saat ini.
-						if rotErr := services.RotateUserSessionTokenStrict(database.DB, user.ID, claims.ID, newJTI, newExpiresAt, c.IP()); rotErr == nil {
+						// Persist rotasi di DB terlebih dahulu (dengan grace period 30s in-flight); bila DB gagal, pertahankan token aktif saat ini.
+						if rotErr := services.RotateUserSessionTokenStrictWithGrace(database.DB, user.ID, claims.ID, newJTI, newExpiresAt, c.IP(), 30*time.Second); rotErr == nil {
 							SetSessionCookie(c, cfg, newToken)
 							c.Set("X-Refreshed-Token", newToken)
 							database.BlacklistTokenWithGracePeriod(claims.ID, 30*time.Second, remaining)
 							RegisterSessionFingerprint(newJTI, c.IP(), c.Get("User-Agent"))
 							claims.ID = newJTI
+							activeSessionTokenID = newJTI
 							c.Locals("claims", claims)
 						}
 					}
@@ -675,9 +746,9 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 		}
 
 		// Heartbeat / Last Seen Tracking (Throttled 5 menit di dalam TouchUserSession)
-		if claims.ID != "" {
+		if activeSessionTokenID != "" {
 			clientIP := c.IP()
-			go services.TouchUserSession(claims.ID, clientIP)
+			go services.TouchUserSession(activeSessionTokenID, clientIP)
 		}
 
 		return c.Next()

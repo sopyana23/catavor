@@ -68,12 +68,16 @@ func ParseUserAgent(ua string) DeviceInfo {
 		browser = "Facebook In-App"
 	case strings.Contains(lower, "whatsapp"):
 		browser = "WhatsApp Browser"
-	case strings.Contains(lower, "edg/"):
+	case strings.Contains(lower, "edg/") || strings.Contains(lower, "edga/") || strings.Contains(lower, "edgios/"):
 		browser = "Microsoft Edge"
 	case strings.Contains(lower, "opr/") || strings.Contains(lower, "opera"):
 		browser = "Opera"
 	case strings.Contains(lower, "samsungbrowser"):
 		browser = "Samsung Internet"
+	case strings.Contains(lower, "crios/"):
+		browser = "Chrome"
+	case strings.Contains(lower, "fxios/"):
+		browser = "Firefox"
 	case strings.Contains(lower, "chrome") && !strings.Contains(lower, "edg/"):
 		browser = "Chrome"
 	case strings.Contains(lower, "firefox"):

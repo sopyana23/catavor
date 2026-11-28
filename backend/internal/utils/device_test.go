@@ -121,6 +121,26 @@ func TestParseUserAgent(t *testing.T) {
 			ua:   "Mozilla/5.0 (Linux; Tablet) AppleWebKit/537.36 Chrome/120 Safari/537.36",
 			want: DeviceInfo{DeviceName: "Chrome di Linux", DeviceType: "tablet", Browser: "Chrome", OS: "Linux"},
 		},
+		{
+			name: "chrome_ios",
+			ua:   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/121.0.6167.138 Mobile/15E148 Safari/604.1",
+			want: DeviceInfo{DeviceName: "Chrome di iPhone", DeviceType: "mobile", Browser: "Chrome", OS: "iOS"},
+		},
+		{
+			name: "firefox_ios",
+			ua:   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/122.0 Mobile/15E148 Safari/605.1.15",
+			want: DeviceInfo{DeviceName: "Firefox di iPhone", DeviceType: "mobile", Browser: "Firefox", OS: "iOS"},
+		},
+		{
+			name: "edge_android",
+			ua:   "Mozilla/5.0 (Linux; Android 13; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 EdgA/120.0.2210.141",
+			want: DeviceInfo{DeviceName: "Microsoft Edge di Android", DeviceType: "mobile", Browser: "Microsoft Edge", OS: "Android"},
+		},
+		{
+			name: "edge_ios",
+			ua:   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 EdgiOS/120.2210.150 Mobile/15E148 Safari/605.1.15",
+			want: DeviceInfo{DeviceName: "Microsoft Edge di iPhone", DeviceType: "mobile", Browser: "Microsoft Edge", OS: "iOS"},
+		},
 	}
 
 	for _, tc := range tests {

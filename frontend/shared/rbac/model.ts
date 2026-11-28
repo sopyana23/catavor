@@ -214,6 +214,10 @@ export function isViewPermitted(view: string, caps: PortalCapabilities): boolean
     case 'dashboard':
     case 'overview':
     case 'home':
+    case 'security':
+    case 'sessions':
+    case 'devices':
+    case 'account':
       return true;
     case 'rbac':
     case 'staff':

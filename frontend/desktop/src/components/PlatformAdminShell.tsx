@@ -20,6 +20,7 @@ import {
   Activity,
   CheckCircle2,
   Scale,
+  KeyRound,
   Menu,
   X
 } from 'lucide-react';
@@ -236,6 +237,14 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
           icon: <Clock size={18} strokeWidth={1.75} />,
           badge: 0,
           visible: canAccessAudit
+        },
+        {
+          id: 'security',
+          label: 'Keamanan & Sesi',
+          sublabel: 'MFA & Perangkat Aktif',
+          icon: <KeyRound size={18} strokeWidth={1.75} />,
+          badge: 0,
+          visible: true
         }
       ]
     }
@@ -269,6 +278,8 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
         return { title: 'Master Data', subtitle: 'Whitelist domain transaksi aman, template balasan CS, dan escrow Rekber Syariah' };
       case 'audit':
         return { title: 'System-Wide Audit Trail', subtitle: 'Jejak rekaman forensik seluruh tindakan administratif lintas platform' };
+      case 'security':
+        return { title: 'Keamanan Akun & Sesi Aktif', subtitle: 'Autentikasi dua langkah (MFA) dan manajemen perangkat terhubung staf platform' };
       default:
         return { title: 'Platform Management Console', subtitle: 'Sistem operasional terpadu Catavor' };
     }

@@ -15,6 +15,7 @@ import {
   Monitor
 } from 'lucide-react';
 import { setupModalBackInterceptor } from '../utils/navigation';
+import { broadcastAuthEvent } from '../utils/authSync';
 
 export interface UserSessionItem {
   id: number;
@@ -33,6 +34,7 @@ interface ConnectedDevicesViewProps {
   token: string;
   apiBase?: string;
   onLogoutCurrent?: () => void;
+  onTokenUpdate?: (nextTok: string) => void;
   showToast?: (type: 'success' | 'error' | 'info', msg: string) => void;
 }
 
@@ -40,6 +42,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   token,
   apiBase = '/api',
   onLogoutCurrent,
+  onTokenUpdate,
   showToast
 }) => {
   const [sessions, setSessions] = useState<UserSessionItem[]>([]);
@@ -59,9 +62,49 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
 
   useEffect(() => {
     if (confirmRevokeOthers) {
-      return setupModalBackInterceptor(() => setConfirmRevokeOthers(null as any));
+      return setupModalBackInterceptor(() => setConfirmRevokeOthers(false));
     }
   }, [confirmRevokeOthers]);
+
+  const authedSessionFetch = useCallback(async (path: string, init: RequestInit = {}): Promise<{ res: Response; data: any }> => {
+    let activeToken = token;
+    try {
+      const stored = localStorage.getItem('catavor_token');
+      if (stored) activeToken = stored;
+    } catch {}
+
+    const res = await fetch(`${apiBase}${path}`, {
+      ...init,
+      headers: {
+        ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {}),
+        Accept: 'application/json',
+        ...(init.headers as Record<string, string> | undefined),
+      }
+    });
+
+    const refreshed = res.headers.get('X-Refreshed-Token');
+    if (refreshed) {
+      try {
+        localStorage.setItem('catavor_token', refreshed);
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: refreshed });
+      } catch {}
+      onTokenUpdate?.(refreshed);
+    }
+
+    let data: any = {};
+    try {
+      data = await res.json();
+    } catch {}
+
+    if (res.status === 401) {
+      if (showToast) {
+        showToast('info', data?.message || 'Sesi Anda telah berakhir. Silakan login kembali.');
+      }
+      onLogoutCurrent?.();
+    }
+
+    return { res, data };
+  }, [apiBase, token, onLogoutCurrent, onTokenUpdate, showToast]);
 
   const fetchSessions = useCallback(async (isSilent = false) => {
     if (!token) return;
@@ -69,13 +112,8 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
     else setRefreshing(true);
 
     try {
-      const res = await fetch(`${apiBase}/user/sessions`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json'
-        }
-      });
-      const data = await res.json();
+      const { res, data } = await authedSessionFetch('/user/sessions');
+      if (res.status === 401) return;
       if (res.ok && data.success && Array.isArray(data.data)) {
         setSessions(data.data);
       } else {
@@ -91,7 +129,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
       setLoading(false);
       setRefreshing(false);
     }
-  }, [token, apiBase, showToast]);
+  }, [token, authedSessionFetch, showToast]);
 
   useEffect(() => {
     fetchSessions();
@@ -100,16 +138,12 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   const handleRevokeSingle = async (session: UserSessionItem) => {
     setRevokingId(session.id);
     try {
-      const res = await fetch(`${apiBase}/user/sessions/${session.id}/revoke`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json'
-        }
+      const { res, data } = await authedSessionFetch(`/user/sessions/${session.id}/revoke`, {
+        method: 'POST'
       });
-      const data = await res.json();
+      if (res.status === 401) return;
       if (res.ok && data.success) {
-        if (session.is_current && onLogoutCurrent) {
+        if ((session.is_current || data.is_current) && onLogoutCurrent) {
           if (showToast) showToast('info', 'Sesi saat ini telah dicabut. Anda akan dialihkan keluar.');
           setTimeout(() => onLogoutCurrent(), 800);
           return;
@@ -130,14 +164,10 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   const handleRevokeAllOthers = async () => {
     setRevokingAll(true);
     try {
-      const res = await fetch(`${apiBase}/user/sessions/revoke-others`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json'
-        }
+      const { res, data } = await authedSessionFetch('/user/sessions/revoke-others', {
+        method: 'POST'
       });
-      const data = await res.json();
+      if (res.status === 401) return;
       if (res.ok && data.success) {
         if (showToast) showToast('success', 'Seluruh perangkat lain berhasil dikeluarkan dengan aman.');
         setSessions(prev => prev.filter(s => s.is_current));
@@ -192,7 +222,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
             <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               Perangkat Terhubung &amp; Sesi Login
               <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '0.15rem 0.55rem', borderRadius: '999px', background: 'var(--primary-glow)', color: 'var(--primary)', border: '1px solid var(--primary-glow)' }}>
-                NIST SP 800-63B SECURE
+                KEAMANAN AKUN
               </span>
             </h3>
             <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
@@ -294,6 +324,15 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                         <Globe size={13} style={{ color: 'var(--primary)' }} />
                         Alamat IP: <strong style={{ color: 'var(--text-primary)' }}>{currentSession.ip_address}</strong>
                       </span>
+                      {currentSession.location && (
+                        <>
+                          <span>&bull;</span>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                            <MapPin size={13} style={{ color: 'var(--primary)' }} />
+                            {currentSession.location}
+                          </span>
+                        </>
+                      )}
                       <span>&bull;</span>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                         <Clock size={13} style={{ color: 'var(--text-muted)' }} />
@@ -415,6 +454,15 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                               <Globe size={12} />
                               {session.ip_address}
                             </span>
+                            {session.location && (
+                              <>
+                                <span>•</span>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                                  <MapPin size={12} />
+                                  {session.location}
+                                </span>
+                              </>
+                            )}
                             <span>•</span>
                             <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                               <Clock size={12} />
@@ -457,8 +505,11 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
 
       {/* Confirmation Modal: Revoke Single Session */}
       {confirmRevokeTarget && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 99999, backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '440px', padding: '1.5rem', borderRadius: '1.15rem', border: '1px solid rgba(239, 68, 68, 0.3)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0,0,0,0.8)' }}>
+        <div
+          onClick={() => setConfirmRevokeTarget(null)}
+          style={{ position: 'fixed', inset: 0, zIndex: 99999, backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
+        >
+          <div onClick={e => e.stopPropagation()} className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '440px', padding: '1.5rem', borderRadius: '1.15rem', border: '1px solid rgba(239, 68, 68, 0.3)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0,0,0,0.8)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                 <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f87171' }}>
@@ -518,8 +569,11 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
 
       {/* Confirmation Modal: Revoke All Other Sessions */}
       {confirmRevokeOthers && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 99999, backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '460px', padding: '1.5rem', borderRadius: '1.15rem', border: '1px solid rgba(239, 68, 68, 0.35)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0,0,0,0.85)' }}>
+        <div
+          onClick={() => setConfirmRevokeOthers(false)}
+          style={{ position: 'fixed', inset: 0, zIndex: 99999, backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
+        >
+          <div onClick={e => e.stopPropagation()} className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '460px', padding: '1.5rem', borderRadius: '1.15rem', border: '1px solid rgba(239, 68, 68, 0.35)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0,0,0,0.85)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                 <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f87171' }}>

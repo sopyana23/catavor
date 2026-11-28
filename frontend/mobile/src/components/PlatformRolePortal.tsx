@@ -133,6 +133,9 @@ import { AdminSafeDomainsManagement } from './AdminSafeDomainsManagement';
 import { AdminStoresManagement } from './AdminStoresManagement';
 import { MobileMarketIntelView } from './MobileMarketIntelView';
 import { MobilePolicyManager } from './MobilePolicyManager';
+import { MFASettingsView } from './MFASettingsView';
+import { ConnectedDevicesView } from './ConnectedDevicesView';
+import { broadcastAuthEvent } from '../utils/authSync';
 import { ErrorBoundary } from './ErrorBoundary';
 import { DocumentPreviewModal, type DocumentPreviewData } from './DocumentPreviewModal';
 import { RichTextarea, FormattedText } from './RichTextarea';
@@ -208,7 +211,8 @@ type ActiveView =
   | 'safe_domains'
   | 'master_data'
   | 'policies'
-  | 'market_intel';
+  | 'market_intel'
+  | 'security';
 
 const formatSupportDateTime = (dateStr?: string | Date) => {
   if (!dateStr) return '-';
@@ -464,6 +468,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       if (['master_data', 'master-data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned'].includes(tabParam)) return 'master_data';
       if (['audit', 'logs', 'activity', 'jejak'].includes(tabParam)) return 'audit';
       if (['market_intel', 'market-intel', 'intel', 'intelligence', 'riset', 'riset-pasar', 'b2b'].includes(tabParam)) return 'market_intel';
+      if (['security', 'sessions', 'devices', 'account', 'keamanan', 'perangkat'].includes(tabParam)) return 'security';
     } catch {
       // fallback
     }
@@ -2206,6 +2211,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             const { event, ticket, notification } = payload;
             const currentSelected = selectedTicketRef.current;
 
+            if (event === 'session_revoked') {
+              isUnmounted = true;
+              if (reconnectTimeout) clearTimeout(reconnectTimeout);
+              eventSource?.close();
+              onLogout?.();
+              return;
+            }
+
             if (event === 'ticket_created' && ticket) {
               playSupportChime();
               const ticketNum = ticket.ticket_number || `#TCK-${ticket.id}`;
@@ -2492,6 +2505,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             setActiveView('audit');
           } else if (['market_intel', 'market-intel', 'intel', 'intelligence', 'riset', 'riset-pasar', 'b2b'].includes(tabParam)) {
             setActiveView('market_intel');
+          } else if (['security', 'sessions', 'devices', 'account', 'keamanan', 'perangkat'].includes(tabParam)) {
+            setActiveView('security');
           }
         }
 
@@ -3725,6 +3740,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     safe_domains: { title: 'Master Domain Aman', subtitle: 'Whitelist URL & Navigasi Bebas Hambatan' },
     policies: { title: 'Kebijakan & Legalitas Platform', subtitle: '6 Pilar Regulasi & Kontrol Versi' },
     market_intel: { title: 'Riset Pasar B2B', subtitle: 'Tren Hype, Demand Gap & Benchmark Harga' },
+    security: { title: 'Keamanan & Sesi', subtitle: 'MFA & Perangkat Terhubung' },
   };
 
   // Specialized Platform & System Management Modules on Dashboard Grid
@@ -3827,6 +3843,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       border: isDark ? 'rgba(100, 116, 139, 0.3)' : 'rgba(100, 116, 139, 0.25)',
       badge: 0,
       visible: canAccessAudit
+    },
+    {
+      id: 'security' as ActiveView,
+      title: 'Keamanan & Sesi',
+      subtitle: 'MFA & Perangkat Terhubung',
+      icon: <Shield size={20} />,
+      color: '#0ea5e9',
+      bg: isDark ? 'rgba(14, 165, 233, 0.15)' : 'rgba(14, 165, 233, 0.1)',
+      border: isDark ? 'rgba(14, 165, 233, 0.3)' : 'rgba(14, 165, 233, 0.25)',
+      badge: 0,
+      visible: true
     }
   ].filter(item => item.visible);
 
@@ -10463,6 +10490,39 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           <AutomationConsole token={token} canManage={hasPermission(currentUser, 'system:automation:manage') || isSuperAdmin(currentUser)}
             device="mobile" theme={theme} isDark={isDark} revision={automationRevision} Catalog={AutomationCatalog} />
         </ErrorBoundary>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 4. MODULE: KEAMANAN AKUN, MFA & PERANGKAT TERHUBUNG STAF                  */}
+      {/* ========================================================================= */}
+      {activeView === 'security' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <ErrorBoundary sectionName="Keamanan & Sesi Staf">
+            <MFASettingsView
+              token={token}
+              apiBase="/api"
+              showToast={(type, msg) => showToast(msg, type)}
+              onTokenUpdate={(nextTok) => {
+                try {
+                  localStorage.setItem('catavor_token', nextTok);
+                  broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: nextTok });
+                } catch {}
+              }}
+            />
+            <ConnectedDevicesView
+              token={token}
+              apiBase="/api"
+              onLogoutCurrent={onLogout}
+              onTokenUpdate={(nextTok) => {
+                try {
+                  localStorage.setItem('catavor_token', nextTok);
+                  broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: nextTok });
+                } catch {}
+              }}
+              showToast={(type, msg) => showToast(msg, type)}
+            />
+          </ErrorBoundary>
+        </div>
       )}
 
       {/* ========================================================================= */}

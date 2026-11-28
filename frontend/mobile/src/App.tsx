@@ -174,7 +174,7 @@ import { MFASettingsView } from './components/MFASettingsView'
 import { MFAChallengeView, type MFAChallengeFactor } from './components/MFAChallengeView'
 import { MFAOnboardingModal } from './components/MFAOnboardingModal'
 import { DangerZoneSettingsView } from './components/DangerZoneSettingsView'
-import apiClient, { API_BASE, onApiUnauthorized, onApiStoreBanned } from './utils/apiClient'
+import apiClient, { API_BASE, onApiUnauthorized, onApiStoreBanned, notifyUnauthorized } from './utils/apiClient'
 import { smartBack, useModalBackHandler } from './utils/navigation'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { MobileAuditDiffSheet } from './components/MobileAuditDiffSheet'
@@ -4799,6 +4799,13 @@ function App() {
         eventSource.onmessage = (e) => {
           try {
             const payload = JSON.parse(e.data);
+            if (payload && payload.event === 'session_revoked') {
+              isMounted = false;
+              if (reconnectTimer) clearTimeout(reconnectTimer);
+              eventSource?.close();
+              notifyUnauthorized('Sesi Anda telah dicabut dari perangkat lain.');
+              return;
+            }
             const currentSlug = (storeSlug || resolveActiveStoreSlug() || '').toLowerCase();
 
             if (payload && (payload.event === 'ticket_reply_from_staff' || payload.event === 'ticket_reply_from_user')) {

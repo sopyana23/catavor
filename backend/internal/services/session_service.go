@@ -3,6 +3,7 @@ package services
 import (
 	"errors"
 	"strings"
+	"sync"
 	"time"
 
 	"catavor-backend/internal/database"
@@ -13,11 +14,49 @@ import (
 	"gorm.io/gorm"
 )
 
+const defaultBlacklistFallbackTTL = 7 * 24 * time.Hour
+
 var (
 	ErrSessionStorageUnavailable = errors.New("session: penyimpanan sesi tidak tersedia")
 	ErrSessionInvalidInput       = errors.New("session: parameter sesi tidak lengkap")
 	ErrSessionNotFound           = errors.New("session: sesi aktif tidak ditemukan")
+
+	fingerprintRevokerMu sync.RWMutex
+	fingerprintRevoker   func(tokenID string)
 )
+
+// RegisterSessionFingerprintRevoker mendaftarkan callback pembersih sidik jari sesi in-memory
+// dari layer middleware tanpa menimbulkan circular import.
+func RegisterSessionFingerprintRevoker(fn func(tokenID string)) {
+	fingerprintRevokerMu.Lock()
+	fingerprintRevoker = fn
+	fingerprintRevokerMu.Unlock()
+}
+
+func invokeFingerprintRevoker(tokenID string) {
+	if strings.TrimSpace(tokenID) == "" {
+		return
+	}
+	fingerprintRevokerMu.RLock()
+	fn := fingerprintRevoker
+	fingerprintRevokerMu.RUnlock()
+	if fn != nil {
+		fn(tokenID)
+	}
+}
+
+func resolveSessionBlacklistTTL(expiresAt time.Time, now time.Time) time.Duration {
+	if !expiresAt.IsZero() {
+		if now.IsZero() {
+			now = time.Now().UTC()
+		}
+		if expiresAt.After(now) {
+			return expiresAt.Sub(now)
+		}
+		return time.Minute
+	}
+	return defaultBlacklistFallbackTTL
+}
 
 // runBackground menjalankan tugas latar belakang tanpa membiarkan panic
 // mematikan proses.
@@ -132,14 +171,18 @@ func CreateUserSessionTx(tx *gorm.DB, userID uint, tokenID string, expiresAt tim
 	return sess, evictedTokens, nil
 }
 
-// BlacklistTokenIDs mem-blacklist daftar JTI sesi setelah transaksi DB berhasil commit.
+// BlacklistTokenIDs mem-blacklist daftar JTI sesi setelah transaksi DB berhasil commit,
+// membersihkan sidik jari in-memory, serta memutus koneksi SSE terkait.
 func BlacklistTokenIDs(tokenIDs []string, ttl time.Duration) {
 	if ttl <= 0 {
-		ttl = 72 * time.Hour
+		ttl = defaultBlacklistFallbackTTL
 	}
 	for _, tid := range tokenIDs {
-		if strings.TrimSpace(tid) != "" {
-			database.BlacklistToken(tid, ttl)
+		clean := strings.TrimSpace(tid)
+		if clean != "" {
+			database.BlacklistToken(clean, ttl)
+			invokeFingerprintRevoker(clean)
+			GetNotificationHub().DisconnectSession(clean)
 		}
 	}
 }
@@ -161,7 +204,7 @@ func CreateDurableUserSession(db *gorm.DB, userID uint, tokenID string, expiresA
 	if err != nil {
 		return nil, err
 	}
-	BlacklistTokenIDs(evicted, 72*time.Hour)
+	BlacklistTokenIDs(evicted, defaultBlacklistFallbackTTL)
 	return created, nil
 }
 
@@ -196,9 +239,11 @@ func RevokeUserSessionsTx(tx *gorm.DB, userID uint, exceptTokenID string, now ti
 		upd = upd.Where("token_id != ?", strings.TrimSpace(exceptTokenID))
 	}
 	if err := upd.Updates(map[string]interface{}{
-		"is_revoked": true,
-		"revoked_at": &now,
-		"updated_at": now,
+		"is_revoked":             true,
+		"revoked_at":             &now,
+		"updated_at":             now,
+		"prev_token_id":          "",
+		"prev_token_grace_until": nil,
 	}).Error; err != nil {
 		return nil, err
 	}
@@ -207,6 +252,9 @@ func RevokeUserSessionsTx(tx *gorm.DB, userID uint, exceptTokenID string, now ti
 	for _, s := range sessions {
 		if s.TokenID != "" {
 			ids = append(ids, s.TokenID)
+		}
+		if s.PrevTokenID != "" {
+			ids = append(ids, s.PrevTokenID)
 		}
 	}
 	return ids, nil
@@ -247,7 +295,7 @@ func touchUserSession(tokenID string, ip string) {
 		return
 	}
 	// Update if last_active_at is older than 5 minutes
-	now := time.Now()
+	now := time.Now().UTC()
 	threshold := now.Add(-5 * time.Minute)
 
 	_ = database.DB.Model(&models.UserSession{}).
@@ -259,9 +307,11 @@ func touchUserSession(tokenID string, ip string) {
 		}).Error
 }
 
-// RevokeSessionByTokenID revokes a specific session token across database and memory/Redis blacklist.
+// RevokeSessionByTokenID revokes a specific session token across database, blacklist,
+// fingerprint cache, and active SSE stream connections.
 func RevokeSessionByTokenID(db *gorm.DB, tokenID string) error {
-	if tokenID == "" {
+	cleanTokenID := strings.TrimSpace(tokenID)
+	if cleanTokenID == "" {
 		return nil
 	}
 	if db == nil {
@@ -271,29 +321,54 @@ func RevokeSessionByTokenID(db *gorm.DB, tokenID string) error {
 		return nil
 	}
 
+	now := time.Now().UTC()
 	var sess models.UserSession
-	if err := db.Where("token_id = ? AND is_revoked = false", tokenID).First(&sess).Error; err != nil {
-		// Even if not found or already marked revoked in DB, ensure token is blacklisted in cache
-		database.BlacklistToken(tokenID, 72*time.Hour)
+	err := db.Where("token_id = ? OR (prev_token_id = ? AND prev_token_grace_until > ?)", cleanTokenID, cleanTokenID, now).
+		First(&sess).Error
+	if err != nil {
+		database.BlacklistToken(cleanTokenID, defaultBlacklistFallbackTTL)
+		invokeFingerprintRevoker(cleanTokenID)
+		GetNotificationHub().DisconnectSession(cleanTokenID)
 		return err
 	}
 
-	now := time.Now()
-	sess.IsRevoked = true
-	sess.RevokedAt = &now
-	_ = db.Save(&sess).Error
-
-	ttl := 72 * time.Hour
-	if sess.ExpiresAt.After(now) {
-		ttl = time.Until(sess.ExpiresAt)
+	ttl := resolveSessionBlacklistTTL(sess.ExpiresAt, now)
+	if !sess.IsRevoked {
+		updErr := db.Model(&models.UserSession{}).
+			Where("id = ? AND is_revoked = false", sess.ID).
+			Updates(map[string]interface{}{
+				"is_revoked":             true,
+				"revoked_at":             &now,
+				"updated_at":             now,
+				"prev_token_id":          "",
+				"prev_token_grace_until": nil,
+			}).Error
+		if updErr != nil {
+			return updErr
+		}
 	}
-	database.BlacklistToken(tokenID, ttl)
+
+	if sess.TokenID != "" {
+		database.BlacklistToken(sess.TokenID, ttl)
+		invokeFingerprintRevoker(sess.TokenID)
+		GetNotificationHub().DisconnectSession(sess.TokenID)
+	}
+	if sess.PrevTokenID != "" {
+		database.BlacklistToken(sess.PrevTokenID, ttl)
+		invokeFingerprintRevoker(sess.PrevTokenID)
+		GetNotificationHub().DisconnectSession(sess.PrevTokenID)
+	}
+	if cleanTokenID != sess.TokenID && cleanTokenID != sess.PrevTokenID {
+		database.BlacklistToken(cleanTokenID, ttl)
+		invokeFingerprintRevoker(cleanTokenID)
+		GetNotificationHub().DisconnectSession(cleanTokenID)
+	}
 
 	return nil
 }
 
-// RevokeOtherSessionsForUser revokes all active sessions for a user except the current session token ID.
-// Returns the number of sessions revoked and any error encountered.
+// RevokeOtherSessionsForUser revokes all active sessions for a user except the current session token ID
+// atomically in a database transaction, propagating DB errors and disconnecting revoked SSE streams.
 func RevokeOtherSessionsForUser(db *gorm.DB, userID uint, currentTokenID string) (int, error) {
 	if userID == 0 {
 		return 0, nil
@@ -305,34 +380,56 @@ func RevokeOtherSessionsForUser(db *gorm.DB, userID uint, currentTokenID string)
 		return 0, nil
 	}
 
-	now := time.Now()
+	now := time.Now().UTC()
+	keepToken := strings.TrimSpace(currentTokenID)
 	var otherSessions []models.UserSession
-	query := db.Where("user_id = ? AND is_revoked = false AND expires_at > ?", userID, now)
-	if currentTokenID != "" {
-		query = query.Where("token_id != ?", currentTokenID)
-	}
 
-	if err := query.Find(&otherSessions).Error; err != nil {
-		return 0, err
-	}
-
-	revokedCount := 0
-	for _, s := range otherSessions {
-		nowRevoked := time.Now()
-		s.IsRevoked = true
-		s.RevokedAt = &nowRevoked
-		_ = db.Save(&s).Error
-
-		ttl := 72 * time.Hour
-		if s.ExpiresAt.After(nowRevoked) {
-			ttl = time.Until(s.ExpiresAt)
+	txErr := db.Transaction(func(tx *gorm.DB) error {
+		query := tx.Where("user_id = ? AND is_revoked = false AND expires_at > ?", userID, now)
+		if keepToken != "" {
+			query = query.Where("token_id != ? AND (prev_token_id = '' OR prev_token_id IS NULL OR prev_token_id != ?)", keepToken, keepToken)
 		}
+		if err := query.Find(&otherSessions).Error; err != nil {
+			return err
+		}
+		if len(otherSessions) == 0 {
+			return nil
+		}
+
+		ids := make([]uint, 0, len(otherSessions))
+		for _, s := range otherSessions {
+			ids = append(ids, s.ID)
+		}
+		return tx.Model(&models.UserSession{}).
+			Where("id IN ? AND user_id = ? AND is_revoked = false", ids, userID).
+			Updates(map[string]interface{}{
+				"is_revoked":             true,
+				"revoked_at":             &now,
+				"updated_at":             now,
+				"prev_token_id":          "",
+				"prev_token_grace_until": nil,
+			}).Error
+	})
+	if txErr != nil {
+		return 0, txErr
+	}
+
+	for _, s := range otherSessions {
+		ttl := resolveSessionBlacklistTTL(s.ExpiresAt, now)
 		if s.TokenID != "" {
 			database.BlacklistToken(s.TokenID, ttl)
+			invokeFingerprintRevoker(s.TokenID)
 		}
-		revokedCount++
+		if s.PrevTokenID != "" {
+			database.BlacklistToken(s.PrevTokenID, ttl)
+			invokeFingerprintRevoker(s.PrevTokenID)
+		}
+	}
+	if len(otherSessions) > 0 {
+		GetNotificationHub().DisconnectOtherSessions(userID, keepToken)
 	}
 
+	revokedCount := len(otherSessions)
 	log.Info().Uint("user_id", userID).Int("revoked_count", revokedCount).Msg("Successfully revoked other sessions for user")
 	return revokedCount, nil
 }
@@ -398,14 +495,17 @@ func RevokeAllSessionsForUser(db *gorm.DB, userID uint) error {
 	}
 
 	for _, s := range sessions {
-		ttl := 72 * time.Hour
-		if s.ExpiresAt.After(now) {
-			ttl = time.Until(s.ExpiresAt)
-		}
+		ttl := resolveSessionBlacklistTTL(s.ExpiresAt, now)
 		if s.TokenID != "" {
 			database.BlacklistToken(s.TokenID, ttl)
+			invokeFingerprintRevoker(s.TokenID)
+		}
+		if s.PrevTokenID != "" {
+			database.BlacklistToken(s.PrevTokenID, ttl)
+			invokeFingerprintRevoker(s.PrevTokenID)
 		}
 	}
+	GetNotificationHub().DisconnectAllUserSessions(userID)
 
 	log.Info().Uint("user_id", userID).Msg("Successfully revoked all active sessions and bumped token_version.")
 	return nil
@@ -423,24 +523,37 @@ func RotateUserSessionToken(db *gorm.DB, oldTokenID, newTokenID string, newExpir
 	if db == nil {
 		return nil
 	}
-	now := time.Now()
+	now := time.Now().UTC()
+	graceUntil := now.Add(30 * time.Second)
 	updates := map[string]interface{}{
-		"token_id":       newTokenID,
-		"expires_at":     newExpiresAt,
-		"last_active_at": now,
-		"updated_at":     now,
+		"token_id":               newTokenID,
+		"prev_token_id":          oldTokenID,
+		"prev_token_grace_until": &graceUntil,
+		"expires_at":             newExpiresAt.UTC(),
+		"last_active_at":         now,
+		"updated_at":             now,
 	}
-	if ip != "" {
-		updates["ip_address"] = ip
+	if strings.TrimSpace(ip) != "" {
+		updates["ip_address"] = sanitizeSessionIP(ip)
 	}
-	return db.Model(&models.UserSession{}).
+	err := db.Model(&models.UserSession{}).
 		Where("token_id = ? AND is_revoked = false", oldTokenID).
 		Updates(updates).Error
+	if err == nil {
+		GetNotificationHub().UpdateClientSessionToken(oldTokenID, newTokenID)
+	}
+	return err
 }
 
-// RotateUserSessionTokenStrict memperbarui token_id pada sesi aktif dan
-// menolak (fail-closed) bila baris sesi tidak ditemukan, sudah dicabut, atau DB gagal.
+// RotateUserSessionTokenStrict memperbarui token_id pada sesi aktif secara ketat tanpa grace period
+// (dipakai explicit /auth/refresh) dan menolak bila baris sesi tidak ditemukan atau dicabut.
 func RotateUserSessionTokenStrict(db *gorm.DB, userID uint, oldTokenID, newTokenID string, newExpiresAt time.Time, ip string) error {
+	return RotateUserSessionTokenStrictWithGrace(db, userID, oldTokenID, newTokenID, newExpiresAt, ip, 0)
+}
+
+// RotateUserSessionTokenStrictWithGrace memperbarui token_id pada sesi aktif serta menyimpan
+// prev_token_id selama graceDuration (untuk request paralel in-flight saat silent sliding rotation).
+func RotateUserSessionTokenStrictWithGrace(db *gorm.DB, userID uint, oldTokenID, newTokenID string, newExpiresAt time.Time, ip string, graceDuration time.Duration) error {
 	if db == nil {
 		db = database.DB
 	}
@@ -453,12 +566,20 @@ func RotateUserSessionTokenStrict(db *gorm.DB, userID uint, oldTokenID, newToken
 	now := time.Now().UTC()
 	updates := map[string]interface{}{
 		"token_id":       newTokenID,
-		"expires_at":     newExpiresAt,
+		"expires_at":     newExpiresAt.UTC(),
 		"last_active_at": now,
 		"updated_at":     now,
 	}
+	if graceDuration > 0 {
+		graceUntil := now.Add(graceDuration)
+		updates["prev_token_id"] = oldTokenID
+		updates["prev_token_grace_until"] = &graceUntil
+	} else {
+		updates["prev_token_id"] = ""
+		updates["prev_token_grace_until"] = nil
+	}
 	if strings.TrimSpace(ip) != "" {
-		updates["ip_address"] = strings.TrimSpace(ip)
+		updates["ip_address"] = sanitizeSessionIP(ip)
 	}
 	res := db.Model(&models.UserSession{}).
 		Where("user_id = ? AND token_id = ? AND is_revoked = false AND expires_at > ?", userID, oldTokenID, now).
@@ -469,6 +590,7 @@ func RotateUserSessionTokenStrict(db *gorm.DB, userID uint, oldTokenID, newToken
 	if res.RowsAffected == 0 {
 		return ErrSessionNotFound
 	}
+	GetNotificationHub().UpdateClientSessionToken(oldTokenID, newTokenID)
 	return nil
 }
 

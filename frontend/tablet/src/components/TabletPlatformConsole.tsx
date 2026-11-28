@@ -122,6 +122,8 @@ import { TabletPlatformStoresView } from './TabletPlatformStoresView';
 import { TabletSegmentedPagination } from './TabletSegmentedPagination';
 import { AdminRBACManagement } from './AdminRBACManagement';
 import { AdminSafeDomainsManagement } from './AdminSafeDomainsManagement';
+import { MFASettingsView } from './MFASettingsView';
+import { TabletConnectedDevicesView } from './TabletConnectedDevicesView';
 import { DocumentPreviewModal, type DocumentPreviewData } from './DocumentPreviewModal';
 import { TabletCustomSelect, type TabletSelectOption } from './TabletCustomSelect';
 import {
@@ -262,6 +264,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     if (['policies', 'policy', 'kebijakan', 'legal', 'settings', 'setting', 'terms', 'aturan'].includes(t)) return 'policies';
     if (['master-data', 'master_data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned'].includes(t)) return 'master-data';
     if (['audit', 'logs', 'activity', 'jejak'].includes(t)) return 'audit';
+    if (['security', 'sessions', 'devices', 'account', 'keamanan', 'perangkat'].includes(t)) return 'security';
     return 'dashboard';
   }, []);
 
@@ -402,6 +405,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         return { title: 'Master Data', subtitle: 'Whitelist domain aman, template CS, dan proteksi rekber syariah' };
       case 'audit':
         return { title: 'System-Wide Audit Trail', subtitle: 'Jejak rekaman forensik seluruh tindakan administratif' };
+      case 'security':
+        return { title: 'Keamanan Akun & Sesi Aktif', subtitle: 'Verifikasi dua langkah (MFA) dan daftar perangkat terhubung' };
       default:
         return { title: 'Konsol Operasional Platform', subtitle: 'Sistem tata kelola terpadu Catavor' };
     }
@@ -1401,6 +1406,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
             const payload = JSON.parse(e.data);
             const ev = payload?.event;
             const tk = payload?.ticket;
+            if (ev === 'session_revoked') {
+              isUnmounted = true;
+              if (reconnectTimer) clearTimeout(reconnectTimer);
+              eventSource?.close();
+              onLogout?.();
+              return;
+            }
             if (
               ev === 'ticket_created' ||
               ev === 'ticket_reply_from_user' ||
@@ -4151,7 +4163,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                       { key: 'monetization', label: 'Monetisasi & Iklan', desc: 'Google AdSense & GA4', icon: DollarSign, color: '#eab308', visible: canAccessMonetization },
                       { key: 'policies', label: 'Kebijakan & Legalitas', desc: '6 pilar regulasi & banner legal', icon: Scale, color: '#10b981', visible: canManageSystemSettings },
                       { key: 'master-data', label: 'Master Data', desc: 'Whitelist domain aman, template CS, dan proteksi rekber', icon: Layers, color: '#10b981', visible: canAccessMasterData },
-                      { key: 'audit', label: 'Audit Trail', desc: 'Log aktivitas forensik sistem', icon: History, color: '#64748b', visible: canAccessAudit }
+                      { key: 'audit', label: 'Audit Trail', desc: 'Log aktivitas forensik sistem', icon: History, color: '#64748b', visible: canAccessAudit },
+                      { key: 'security', label: 'Keamanan & Sesi', desc: 'MFA & perangkat terhubung akun ini', icon: Lock, color: '#0ea5e9', visible: true }
                     ].filter(mod => (mod as any).visible !== false).map(mod => {
                       const Icon = mod.icon;
                       return (
@@ -11744,6 +11757,41 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
               )}
             </div>
           )}
+          {/* TAB: KEAMANAN AKUN, MFA & PERANGKAT TERHUBUNG */}
+          {activeView === 'security' && (
+            <div style={{
+              height: '100%',
+              overflowY: 'auto',
+              padding: '1.25rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1.25rem',
+              boxSizing: 'border-box',
+              WebkitOverflowScrolling: 'touch'
+            }}>
+              <ErrorBoundary sectionName="Keamanan & Sesi Staf">
+                <MFASettingsView
+                  token={token}
+                  apiBase="/api"
+                  showToast={(type, message) => showToast(message, type as 'success' | 'error')}
+                  onTokenUpdate={(newTok) => {
+                    try {
+                      localStorage.setItem('catavor_token', newTok);
+                      broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: newTok });
+                    } catch {}
+                  }}
+                />
+                <TabletConnectedDevicesView
+                  token={token}
+                  showToast={showToast}
+                  onLogoutCurrent={onLogout}
+                  onLogout={onLogout}
+                  onUnauthorized={onLogout}
+                />
+              </ErrorBoundary>
+            </div>
+          )}
+
           {/* ACCESS DENIED PANEL FOR RESTRICTED DIRECT URL */}
           {!isViewPermitted(activeView, caps) && (
             <div style={{ padding: '2rem', overflowY: 'auto', height: '100%', boxSizing: 'border-box' }}>

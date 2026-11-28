@@ -911,14 +911,18 @@ func (h *NotificationHandler) IssueStreamTicket(c *fiber.Ctx) error {
 	claims, _ := c.Locals("claims").(*middleware.JWTClaims)
 	user, _ := c.Locals("user").(*models.User)
 	mfaVerified := claims != nil && claims.MfaVerified
+	sessionTokenID := ""
 	tokenVer := 0
 	if user != nil {
 		tokenVer = user.TokenVersion
 	} else if claims != nil {
 		tokenVer = claims.TokenVersion
 	}
+	if claims != nil {
+		sessionTokenID = claims.ID
+	}
 
-	ticket, exp, err := security.IssueSSETicketWithMeta(uid, mfaVerified, tokenVer)
+	ticket, exp, err := security.IssueSSETicketWithSession(uid, mfaVerified, tokenVer, sessionTokenID)
 	if err != nil {
 		log.Error().Err(err).Uint("user_id", uid).Msg("gagal membuat tiket SSE")
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -965,8 +969,13 @@ func (h *NotificationHandler) Stream(c *fiber.Ctx) error {
 	if user != nil && user.IsPlatformStaff() {
 		canReadSupport = user.IsSuperadmin() || services.GetRBACService().HasPermission(user, "support:tickets:read")
 	}
+	claims, _ := c.Locals("claims").(*middleware.JWTClaims)
+	sessionTokenID := ""
+	if claims != nil {
+		sessionTokenID = claims.ID
+	}
 
-	client := services.GetNotificationHub().Register(userID, storeID, storePlan, platformRole, canReadSupport)
+	client := services.GetNotificationHub().RegisterWithSession(userID, storeID, storePlan, platformRole, sessionTokenID, canReadSupport)
 	notifyDone := c.Context().Done()
 
 	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
@@ -996,6 +1005,20 @@ func (h *NotificationHandler) Stream(c *fiber.Ctx) error {
 				fmt.Fprintf(w, "data: %s\n\n", string(msg))
 				if err := w.Flush(); err != nil {
 					return
+				}
+			case <-client.Done:
+				// Drain any final control frame (such as session_revoked) before closing stream.
+				for {
+					select {
+					case msg, ok := <-client.Send:
+						if !ok {
+							return
+						}
+						fmt.Fprintf(w, "data: %s\n\n", string(msg))
+						_ = w.Flush()
+					default:
+						return
+					}
 				}
 			case <-ticker.C:
 				fmt.Fprintf(w, ": heartbeat\n\n")

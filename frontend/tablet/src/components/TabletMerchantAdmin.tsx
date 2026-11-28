@@ -3367,6 +3367,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               'Authorization': `Bearer ${currentToken}`
             }
           });
+          if (tRes.status === 401) {
+            isMounted = false;
+            onUnauthorized?.('Sesi Anda telah dicabut atau berakhir.');
+            return;
+          }
           if (tRes.ok) {
             const tJson = await tRes.json();
             ticket = String(tJson?.ticket || '');
@@ -3392,6 +3397,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         eventSource.onmessage = (e) => {
           try {
             const payload = JSON.parse(e.data);
+            if (payload && payload.event === 'session_revoked') {
+              isMounted = false;
+              if (reconnectTimer) clearTimeout(reconnectTimer);
+              eventSource?.close();
+              onUnauthorized?.('Sesi Anda telah dicabut dari perangkat lain.');
+              return;
+            }
             const currentSlug = (storeSlug || '').toLowerCase();
             if (payload && (payload.event === 'ticket_reply_from_staff' || payload.event === 'ticket_reply_from_user')) {
               const eventSlug = (payload.ticket?.store_slug || payload.ticket?.store?.slug || '').toLowerCase();

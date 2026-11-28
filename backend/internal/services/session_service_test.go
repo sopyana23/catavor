@@ -118,13 +118,13 @@ func TestTouchUserSession_MemperbaruiSesiLama(t *testing.T) {
 	db := sessionTestDB(t)
 	useGlobalDB(t, db)
 
-	old := time.Now().Add(-1 * time.Hour)
+	old := time.Now().UTC().Add(-1 * time.Hour)
 	sess := models.UserSession{
 		UserID:       9,
 		TokenID:      "token-touch",
 		IPAddress:    "1.1.1.1",
 		LastActiveAt: old,
-		ExpiresAt:    time.Now().Add(time.Hour),
+		ExpiresAt:    time.Now().UTC().Add(time.Hour),
 		IsRevoked:    false,
 		CreatedAt:    old,
 		UpdatedAt:    old,
@@ -152,13 +152,13 @@ func TestTouchUserSession_Throttle(t *testing.T) {
 	db := sessionTestDB(t)
 	useGlobalDB(t, db)
 
-	recent := time.Now().Add(-30 * time.Second)
+	recent := time.Now().UTC().Add(-30 * time.Second)
 	sess := models.UserSession{
 		UserID:       10,
 		TokenID:      "token-throttle",
 		IPAddress:    "2.2.2.2",
 		LastActiveAt: recent,
-		ExpiresAt:    time.Now().Add(time.Hour),
+		ExpiresAt:    time.Now().UTC().Add(time.Hour),
 		CreatedAt:    recent,
 		UpdatedAt:    recent,
 	}
@@ -217,7 +217,7 @@ func TestRevokeOtherSessionsForUser(t *testing.T) {
 	db := sessionTestDB(t)
 	useGlobalDB(t, db)
 
-	now := time.Now()
+	now := time.Now().UTC()
 	sessions := []models.UserSession{
 		{UserID: 20, TokenID: "tok-1", ExpiresAt: now.Add(time.Hour), IsRevoked: false, LastActiveAt: now},
 		{UserID: 20, TokenID: "tok-2", ExpiresAt: now.Add(time.Hour), IsRevoked: false, LastActiveAt: now},

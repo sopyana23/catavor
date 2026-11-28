@@ -23,8 +23,25 @@ type SSEClient struct {
 	StoreID        uint
 	StorePlan      string
 	PlatformRole   string // e.g. "superadmin", "support", "staff", "merchant", "user"
+	SessionTokenID string // JTI sesi autentikasi asal agar koneksi putus real-time saat dicabut
 	CanReadSupport bool
 	Send           chan []byte
+	Done           chan struct{}
+	closeOnce      sync.Once
+}
+
+func (c *SSEClient) closeStreams() {
+	if c == nil {
+		return
+	}
+	c.closeOnce.Do(func() {
+		if c.Done != nil {
+			close(c.Done)
+		}
+		if c.Send != nil {
+			close(c.Send)
+		}
+	})
 }
 
 // NotificationHub coordinates realtime notification broadcasts to connected clients.
@@ -71,6 +88,11 @@ func PlanMatchesTarget(clientPlan, targetPlanCode string) bool {
 
 // Register adds a new SSEClient to the hub with optional platformRole and support permission flag.
 func (h *NotificationHub) Register(userID, storeID uint, storePlan, platformRole string, canReadSupport ...bool) *SSEClient {
+	return h.RegisterWithSession(userID, storeID, storePlan, platformRole, "", canReadSupport...)
+}
+
+// RegisterWithSession mendaftarkan klien SSE baru dan mengikatnya pada SessionTokenID (JTI) asal.
+func (h *NotificationHub) RegisterWithSession(userID, storeID uint, storePlan, platformRole, sessionTokenID string, canReadSupport ...bool) *SSEClient {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
@@ -90,8 +112,10 @@ func (h *NotificationHub) Register(userID, storeID uint, storePlan, platformRole
 		StoreID:        storeID,
 		StorePlan:      normalizedPlan,
 		PlatformRole:   normRole,
+		SessionTokenID: strings.TrimSpace(sessionTokenID),
 		CanReadSupport: hasSupportRead,
 		Send:           make(chan []byte, 64),
+		Done:           make(chan struct{}),
 	}
 
 	h.clients[client] = true
@@ -109,17 +133,122 @@ func (h *NotificationHub) Register(userID, storeID uint, storePlan, platformRole
 
 // Unregister removes an SSEClient from the hub.
 func (h *NotificationHub) Unregister(client *SSEClient) {
+	if client == nil {
+		return
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
 	if _, ok := h.clients[client]; ok {
 		delete(h.clients, client)
-		close(client.Send)
+		client.closeStreams()
 		log.Debug().
 			Str("client_id", client.ID).
 			Int("active_clients", len(h.clients)).
 			Msg("SSE Notification client disconnected")
 	}
+}
+
+// UpdateClientSessionToken memperbarui SessionTokenID pada SSEClient aktif saat sliding token rotation
+// sehingga pencabutan token baru tetap memutus koneksi SSE yang dibuka sebelum rotasi.
+func (h *NotificationHub) UpdateClientSessionToken(oldTokenID, newTokenID string) int {
+	oldTok := strings.TrimSpace(oldTokenID)
+	newTok := strings.TrimSpace(newTokenID)
+	if oldTok == "" || newTok == "" || oldTok == newTok {
+		return 0
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	updated := 0
+	for client := range h.clients {
+		if client.SessionTokenID == oldTok {
+			client.SessionTokenID = newTok
+			updated++
+		}
+	}
+	return updated
+}
+
+func (h *NotificationHub) disconnectMatchingLocked(match func(*SSEClient) bool) int {
+	if len(h.clients) == 0 {
+		return 0
+	}
+	payload, _ := json.Marshal(map[string]interface{}{
+		"event":     "session_revoked",
+		"reason":    "session_revoked",
+		"timestamp": time.Now().UTC().Format(time.RFC3339),
+	})
+	disconnected := 0
+	for client := range h.clients {
+		if match(client) {
+			if len(payload) > 0 {
+				select {
+				case client.Send <- payload:
+				default:
+				}
+			}
+			delete(h.clients, client)
+			client.closeStreams()
+			disconnected++
+		}
+	}
+	return disconnected
+}
+
+// DisconnectSession memutus seluruh stream SSE aktif yang memakai SessionTokenID tertentu (lokal + Redis Pub/Sub).
+func (h *NotificationHub) DisconnectSession(tokenID string) int {
+	tok := strings.TrimSpace(tokenID)
+	if tok == "" {
+		return 0
+	}
+	h.mu.Lock()
+	count := h.disconnectMatchingLocked(func(c *SSEClient) bool {
+		return c.SessionTokenID == tok
+	})
+	h.mu.Unlock()
+
+	if database.IsRedisAvailable() {
+		env := hubPubSubEnvelope{
+			OriginNode:     h.nodeID,
+			Kind:           "session_revoked",
+			SessionTokenID: tok,
+		}
+		if b, err := json.Marshal(env); err == nil {
+			_ = database.PublishEvent(context.Background(), redisNotificationPubSubChannel, string(b))
+		}
+	}
+	return count
+}
+
+// DisconnectOtherSessions memutus seluruh stream SSE milik userID kecuali keepTokenID (lokal + Redis Pub/Sub).
+func (h *NotificationHub) DisconnectOtherSessions(userID uint, keepTokenID string) int {
+	if userID == 0 {
+		return 0
+	}
+	keep := strings.TrimSpace(keepTokenID)
+	h.mu.Lock()
+	count := h.disconnectMatchingLocked(func(c *SSEClient) bool {
+		return c.UserID == userID && (keep == "" || c.SessionTokenID != keep)
+	})
+	h.mu.Unlock()
+
+	if database.IsRedisAvailable() {
+		env := hubPubSubEnvelope{
+			OriginNode:     h.nodeID,
+			Kind:           "sessions_revoked_others",
+			TargetUserID:   userID,
+			SessionTokenID: keep,
+		}
+		if b, err := json.Marshal(env); err == nil {
+			_ = database.PublishEvent(context.Background(), redisNotificationPubSubChannel, string(b))
+		}
+	}
+	return count
+}
+
+// DisconnectAllUserSessions memutus seluruh stream SSE milik userID saat seluruh sesi dicabut.
+func (h *NotificationHub) DisconnectAllUserSessions(userID uint) int {
+	return h.DisconnectOtherSessions(userID, "")
 }
 
 // UpdateStorePlan memperbarui StorePlan seluruh koneksi SSE aktif milik storeID saat paket toko berubah.
@@ -154,7 +283,7 @@ func (h *NotificationHub) GetActiveClientsCount() int {
 
 type hubPubSubEnvelope struct {
 	OriginNode       string               `json:"origin_node"`
-	Kind             string               `json:"kind"` // "notification" | "notification_deleted" | "ticket_event" | "store_event" | "quota_event"
+	Kind             string               `json:"kind"` // "notification" | "notification_deleted" | "ticket_event" | "store_event" | "quota_event" | "session_revoked" | "sessions_revoked_others"
 	NotificationID   string               `json:"notification_id,omitempty"`
 	Notification     *models.Notification `json:"notification,omitempty"`
 	TargetRecipients string               `json:"target_recipients,omitempty"`
@@ -165,6 +294,7 @@ type hubPubSubEnvelope struct {
 	TargetUserID     uint                 `json:"target_user_id,omitempty"`
 	TargetStoreID    uint                 `json:"target_store_id,omitempty"`
 	TargetRole       string               `json:"target_role,omitempty"`
+	SessionTokenID   string               `json:"session_token_id,omitempty"`
 }
 
 // StartRedisPubSubBridge mendengarkan channel Redis Pub/Sub agar siaran/pencabutan SSE tetap tersampaikan
@@ -220,6 +350,22 @@ func (h *NotificationHub) StartRedisPubSubBridge(ctx context.Context) {
 				case "quota_event":
 					if env.TargetStoreID > 0 {
 						h.dispatchLocalQuotaEvent(env.TargetStoreID, env.QuotaData)
+					}
+				case "session_revoked":
+					if env.SessionTokenID != "" {
+						h.mu.Lock()
+						h.disconnectMatchingLocked(func(c *SSEClient) bool {
+							return c.SessionTokenID == env.SessionTokenID
+						})
+						h.mu.Unlock()
+					}
+				case "sessions_revoked_others":
+					if env.TargetUserID > 0 {
+						h.mu.Lock()
+						h.disconnectMatchingLocked(func(c *SSEClient) bool {
+							return c.UserID == env.TargetUserID && (env.SessionTokenID == "" || c.SessionTokenID != env.SessionTokenID)
+						})
+						h.mu.Unlock()
 					}
 				}
 			}

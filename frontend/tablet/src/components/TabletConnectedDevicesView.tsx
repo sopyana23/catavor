@@ -61,6 +61,7 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
   }, [token, onUnauthorized, onLogoutCurrent, onLogout]);
   const [sessions, setSessions] = useState<UserSessionItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
   const [revokingId, setRevokingId] = useState<number | null>(null);
   const [revokingAll, setRevokingAll] = useState<boolean>(false);
   const [confirmRevokeTarget, setConfirmRevokeTarget] = useState<UserSessionItem | null>(null);
@@ -82,6 +83,7 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
   const fetchSessions = useCallback(async (isSilent = false) => {
     if (!token) return;
     if (!isSilent) setLoading(true);
+    else setRefreshing(true);
 
     try {
       const res = await fetch('/api/user/sessions', {
@@ -99,19 +101,21 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
     } catch {
       if (!isSilent) showToast('Terjadi kesalahan jaringan saat memuat sesi', 'error');
     } finally {
-      if (!isSilent) setLoading(false);
+      setLoading(false);
+      setRefreshing(false);
     }
-  }, [token, showToast]);
+  }, [token, fetch, showToast]);
 
   useEffect(() => {
     fetchSessions();
   }, [fetchSessions]);
 
   const handleRevokeSingle = async () => {
-    if (!confirmRevokeTarget || !token) return;
-    setRevokingId(confirmRevokeTarget.id);
+    const targetSession = confirmRevokeTarget;
+    if (!targetSession || !token) return;
+    setRevokingId(targetSession.id);
     try {
-      const res = await fetch(`/api/user/sessions/${confirmRevokeTarget.id}/revoke`, {
+      const res = await fetch(`/api/user/sessions/${targetSession.id}/revoke`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -121,10 +125,10 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
       const data = await res.json();
       if (res.ok && data.success) {
         showToast('Sesi perangkat berhasil dicabut.');
-        if (confirmRevokeTarget.is_current && onLogoutCurrent) {
+        if ((targetSession.is_current || data.is_current) && onLogoutCurrent) {
           onLogoutCurrent();
         } else {
-          setSessions(prev => prev.filter(s => s.id !== confirmRevokeTarget.id));
+          setSessions(prev => prev.filter(s => s.id !== targetSession.id));
         }
       } else {
         showToast(data.message || 'Gagal mencabut sesi perangkat', 'error');
@@ -214,14 +218,14 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
               </div>
               <button
                 type="button"
-                onClick={() => fetchSessions(false)}
-                disabled={loading}
+                onClick={() => fetchSessions(true)}
+                disabled={loading || refreshing}
                 className="btn-secondary"
-                style={{ minHeight: '38px', padding: '0.45rem 0.95rem', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.45rem', borderRadius: '0.55rem' }}
+                style={{ minHeight: '44px', padding: '0.45rem 0.95rem', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.45rem', borderRadius: '0.55rem' }}
                 title="Segarkan daftar perangkat"
               >
-                <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-                <span>{loading ? 'Menyinkronkan...' : 'Perbarui Sesi'}</span>
+                <RefreshCw size={13} className={(loading || refreshing) ? 'animate-spin' : ''} />
+                <span>{(loading || refreshing) ? 'Menyinkronkan...' : 'Perbarui Sesi'}</span>
               </button>
             </div>
 
@@ -352,12 +356,13 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
                   onClick={() => setConfirmRevokeOthers(true)}
                   disabled={revokingAll}
                   style={{
+                    minHeight: '44px',
                     background: 'rgba(239, 68, 68, 0.12)',
                     border: '1px solid rgba(239, 68, 68, 0.3)',
                     color: '#f87171',
-                    padding: '0.4rem 0.85rem',
+                    padding: '0.45rem 0.95rem',
                     borderRadius: '0.5rem',
-                    fontSize: '0.76rem',
+                    fontSize: '0.78rem',
                     fontWeight: 700,
                     cursor: 'pointer',
                     display: 'flex',
@@ -461,8 +466,8 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
                         onClick={() => setConfirmRevokeTarget(session)}
                         disabled={isRevokingThis}
                         style={{
-                          minHeight: '40px',
-                          padding: '0.45rem 0.9rem',
+                          minHeight: '44px',
+                          padding: '0.45rem 0.95rem',
                           borderRadius: '0.5rem',
                           border: '1px solid rgba(239, 68, 68, 0.3)',
                           backgroundColor: 'rgba(239, 68, 68, 0.08)',
@@ -531,7 +536,7 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
               </h4>
             </div>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: '0 0 1.25rem 0' }}>
-              Perangkat <strong>{confirmRevokeTarget.device_name || confirmRevokeTarget.browser}</strong> akan dikeluarkan secara otomatis dan memerlukan login ulang untuk mengakses katalog.
+              Perangkat <strong>{confirmRevokeTarget.device_name || confirmRevokeTarget.browser}</strong> akan dikeluarkan secara otomatis dan memerlukan login ulang untuk melanjutkan akses.
             </p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
               <button
@@ -617,7 +622,7 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
               </h4>
             </div>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: '0 0 1.25rem 0' }}>
-              Tindakan ini akan mengeluarkan <strong>{otherSessions.length} perangkat lain</strong> secara seketika. Hanya sesi browser tablet saat ini yang akan tetap aktif.
+              Tindakan ini akan mengeluarkan <strong>{otherSessions.length} perangkat lain</strong> secara seketika. Hanya sesi pada browser saat ini yang akan tetap aktif.
             </p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
               <button

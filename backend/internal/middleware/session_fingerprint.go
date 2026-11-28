@@ -7,9 +7,15 @@ import (
 	"sync"
 	"time"
 
+	"catavor-backend/internal/services"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/rs/zerolog/log"
 )
+
+func init() {
+	services.RegisterSessionFingerprintRevoker(RevokeSessionFingerprint)
+}
 
 // SECURITY (M1-mitigasi): token JWT disimpan di localStorage sehingga bila
 // tercuri (XSS) token dapat dipakai dari perangkat lain. Idealnya dipindah ke

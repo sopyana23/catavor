@@ -188,7 +188,7 @@ import { RichTextarea, FormattedText, ExternalLinkWarningModal, type RichTextare
 export { RichTextarea, type RichTextareaProps };
 import { SafeImage } from './components/SafeImage'
 import { checkUrlSecurity } from './utils/urlSecurity'
-import apiClient, { API_BASE, onApiUnauthorized, onApiStoreBanned } from './utils/apiClient'
+import apiClient, { API_BASE, onApiUnauthorized, onApiStoreBanned, notifyUnauthorized } from './utils/apiClient'
 import { smartBack, useModalBackHandler } from './utils/navigation'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import {
@@ -4777,6 +4777,13 @@ function App() {
         eventSource.onmessage = (e) => {
           try {
           const payload = JSON.parse(e.data);
+          if (payload && payload.event === 'session_revoked') {
+            isMounted = false;
+            if (reconnectTimer) clearTimeout(reconnectTimer);
+            eventSource?.close();
+            notifyUnauthorized('Sesi Anda telah dicabut dari perangkat lain.');
+            return;
+          }
           const currentSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
 
           if (payload && (payload.event === 'ticket_reply_from_staff' || payload.event === 'ticket_reply_from_user')) {

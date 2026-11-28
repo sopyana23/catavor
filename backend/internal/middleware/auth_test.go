@@ -12,6 +12,7 @@ import (
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
+	"catavor-backend/internal/services"
 
 	"github.com/glebarez/sqlite"
 	"github.com/gofiber/fiber/v2"
@@ -883,5 +884,109 @@ func TestSlidingSession_CookieFallback(t *testing.T) {
 
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want 200 via cookie fallback saat bearer expired", resp.StatusCode)
+	}
+}
+
+func TestSlidingSession_GracePeriodAllowsInFlightOldToken(t *testing.T) {
+	db := testDB(t)
+	cfg := testCfg() // JWTExpirationHours: 2
+	u := seedUser(t, db, nil)
+
+	tokenID := "jti-grace-old"
+	now := time.Now().UTC()
+	expiresAt := now.Add(30 * time.Minute)
+	absExp := now.Add(7 * 24 * time.Hour)
+
+	claims := JWTClaims{
+		UserID:            u.ID,
+		Email:             u.Email,
+		Name:              u.Name,
+		TokenVersion:      u.TokenVersion,
+		AbsoluteExpiresAt: jwt.NewNumericDate(absExp),
+		RegisteredClaims: jwt.RegisteredClaims{
+			ID:        tokenID,
+			ExpiresAt: jwt.NewNumericDate(expiresAt),
+			IssuedAt:  jwt.NewNumericDate(now.Add(-90 * time.Minute)),
+			Issuer:    JWTIssuer,
+			Audience:  jwt.ClaimStrings{JWTAudience},
+		},
+	}
+	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	oldToken, err := tok.SignedString([]byte(cfg.JWTSecret))
+	if err != nil {
+		t.Fatalf("sign token: %v", err)
+	}
+
+	if _, err := services.CreateDurableUserSession(db, u.ID, tokenID, expiresAt, "127.0.0.1", "TestUA"); err != nil {
+		t.Fatalf("CreateDurableUserSession: %v", err)
+	}
+
+	app := newApp()
+	app.Get("/protected", AuthRequired(cfg), func(c *fiber.Ctx) error {
+		return c.SendString("ok")
+	})
+
+	// Request 1 memicu rotasi token oldJTI -> newJTI + grace period 30s pada oldJTI
+	req1 := httptest.NewRequest("GET", "/protected", nil)
+	req1.Header.Set("Authorization", "Bearer "+oldToken)
+	resp1, err := app.Test(req1, -1)
+	if err != nil {
+		t.Fatalf("req1: %v", err)
+	}
+	defer resp1.Body.Close()
+	if resp1.StatusCode != http.StatusOK {
+		t.Fatalf("req1 status = %d, want 200", resp1.StatusCode)
+	}
+	newToken := resp1.Header.Get("X-Refreshed-Token")
+	if newToken == "" {
+		t.Fatal("expected X-Refreshed-Token header on req1")
+	}
+
+	// Request 2 in-flight masih membawa oldToken di dalam masa toleransi 30s -> harus tetap 200!
+	req2 := httptest.NewRequest("GET", "/protected", nil)
+	req2.Header.Set("Authorization", "Bearer "+oldToken)
+	resp2, err := app.Test(req2, -1)
+	if err != nil {
+		t.Fatalf("req2: %v", err)
+	}
+	defer resp2.Body.Close()
+	if resp2.StatusCode != http.StatusOK {
+		t.Fatalf("in-flight old token within grace period rejected with status = %d, want 200", resp2.StatusCode)
+	}
+	if resp2.Header.Get("X-Refreshed-Token") != "" {
+		t.Fatalf("grace-period request must not trigger duplicate rotation")
+	}
+}
+
+func TestSSETicket_RejectedAfterSessionRevoked(t *testing.T) {
+	db := testDB(t)
+	cfg := testCfg()
+	u := seedUser(t, db, nil)
+
+	_, oldJTI := issueDurableSessionToken(t, db, u, nil, cfg, false)
+	ticket, _, err := security.IssueSSETicketWithSession(u.ID, false, u.TokenVersion, oldJTI)
+	if err != nil {
+		t.Fatalf("IssueSSETicketWithSession: %v", err)
+	}
+
+	// Cabut sesi asal sebelum tiket dikonsumsi oleh EventSource
+	if err := services.RevokeSessionByTokenID(db, oldJTI); err != nil {
+		t.Fatalf("RevokeSessionByTokenID: %v", err)
+	}
+
+	app := newApp()
+	app.Get("/stream", AuthRequired(cfg), func(c *fiber.Ctx) error {
+		return c.SendString("connected")
+	})
+
+	req := httptest.NewRequest("GET", "/stream?ticket="+ticket, nil)
+	resp, err := app.Test(req, -1)
+	if err != nil {
+		t.Fatalf("app.Test: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401 saat sesi tiket sudah dicabut", resp.StatusCode)
 	}
 }

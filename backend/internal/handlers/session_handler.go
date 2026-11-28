@@ -46,7 +46,7 @@ func (h *SessionHandler) GetSessions(c *fiber.Ctx) error {
 	}
 
 	var sessions []models.UserSession
-	now := time.Now()
+	now := time.Now().UTC()
 	err := h.db.Where("user_id = ? AND is_revoked = false AND expires_at > ?", user.ID, now).
 		Order("last_active_at DESC").
 		Find(&sessions).Error
@@ -59,7 +59,8 @@ func (h *SessionHandler) GetSessions(c *fiber.Ctx) error {
 
 	res := make([]models.UserSessionResponse, 0, len(sessions))
 	for _, s := range sessions {
-		isCurrent := (currentTokenID != "" && s.TokenID == currentTokenID)
+		isCurrent := currentTokenID != "" && (s.TokenID == currentTokenID ||
+			(s.PrevTokenID == currentTokenID && s.PrevTokenGraceUntil != nil && s.PrevTokenGraceUntil.After(now)))
 		res = append(res, models.UserSessionResponse{
 			ID:           s.ID,
 			DeviceName:   s.DeviceName,
@@ -115,6 +116,8 @@ func (h *SessionHandler) RevokeSession(c *fiber.Ctx) error {
 	}
 
 	if session.IsRevoked {
+		_ = services.RevokeSessionByTokenID(h.db, session.TokenID)
+		middleware.RevokeSessionFingerprint(session.TokenID)
 		return c.JSON(fiber.Map{
 			"success": true,
 			"message": "Sesi telah dicabut sebelumnya.",
@@ -127,8 +130,11 @@ func (h *SessionHandler) RevokeSession(c *fiber.Ctx) error {
 			"message": "Gagal mencabut sesi perangkat.",
 		})
 	}
+	middleware.RevokeSessionFingerprint(session.TokenID)
 
-	isCurrent := (claims != nil && claims.ID == session.TokenID)
+	now := time.Now().UTC()
+	isCurrent := claims != nil && (claims.ID == session.TokenID ||
+		(session.PrevTokenID == claims.ID && session.PrevTokenGraceUntil != nil && session.PrevTokenGraceUntil.After(now)))
 	services.RecordActivity(services.RecordActivityParams{
 		DB:          h.db,
 		UserID:      &user.ID,

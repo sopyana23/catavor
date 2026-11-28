@@ -14,6 +14,7 @@ import {
   Monitor
 } from 'lucide-react';
 import { setupModalBackInterceptor } from '../utils/navigation';
+import { broadcastAuthEvent } from '../utils/authSync';
 
 export interface UserSessionItem {
   id: number;
@@ -32,6 +33,7 @@ interface ConnectedDevicesViewProps {
   token: string;
   apiBase?: string;
   onLogoutCurrent?: () => void;
+  onTokenUpdate?: (nextTok: string) => void;
   showToast?: (type: 'success' | 'error' | 'info', msg: string) => void;
 }
 
@@ -39,6 +41,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   token,
   apiBase = '/api',
   onLogoutCurrent,
+  onTokenUpdate,
   showToast
 }) => {
   const [sessions, setSessions] = useState<UserSessionItem[]>([]);
@@ -53,59 +56,79 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   const [targetSheetDragY, setTargetSheetDragY] = useState(0);
   const [isTargetSheetDragging, setIsTargetSheetDragging] = useState(false);
   const targetTouchStartY = useRef(0);
+  const isTargetDraggingRef = useRef(false);
+  const targetDragYRef = useRef(0);
+  const targetDidDragRef = useRef(false);
 
   const handleTargetDragStart = (clientY: number) => {
     targetTouchStartY.current = clientY;
+    isTargetDraggingRef.current = true;
+    targetDragYRef.current = 0;
+    targetDidDragRef.current = false;
     setIsTargetSheetDragging(true);
   };
 
-  const handleTargetDragMove = (clientY: number) => {
-    if (!isTargetSheetDragging) return;
+  const handleTargetDragMove = useCallback((clientY: number) => {
+    if (!isTargetDraggingRef.current) return;
     const delta = clientY - targetTouchStartY.current;
-    if (delta > 0) {
-      setTargetSheetDragY(delta);
-    } else {
-      setTargetSheetDragY(delta * 0.15);
+    if (Math.abs(delta) > 4) {
+      targetDidDragRef.current = true;
     }
-  };
+    const nextY = delta > 0 ? delta : delta * 0.15;
+    targetDragYRef.current = nextY;
+    setTargetSheetDragY(nextY);
+  }, []);
 
-  const handleTargetDragEnd = () => {
-    if (!isTargetSheetDragging) return;
+  const handleTargetDragEnd = useCallback(() => {
+    if (!isTargetDraggingRef.current) return;
+    isTargetDraggingRef.current = false;
     setIsTargetSheetDragging(false);
-    if (targetSheetDragY > 70) {
+    if (targetDragYRef.current > 70) {
       setConfirmRevokeTarget(null);
     }
+    targetDragYRef.current = 0;
     setTargetSheetDragY(0);
-  };
+    setTimeout(() => { targetDidDragRef.current = false; }, 0);
+  }, []);
 
   // Drag-to-dismiss gesture state for Others Devices Revoke Sheet
   const [othersSheetDragY, setOthersSheetDragY] = useState(0);
   const [isOthersSheetDragging, setIsOthersSheetDragging] = useState(false);
   const othersTouchStartY = useRef(0);
+  const isOthersDraggingRef = useRef(false);
+  const othersDragYRef = useRef(0);
+  const othersDidDragRef = useRef(false);
 
   const handleOthersDragStart = (clientY: number) => {
     othersTouchStartY.current = clientY;
+    isOthersDraggingRef.current = true;
+    othersDragYRef.current = 0;
+    othersDidDragRef.current = false;
     setIsOthersSheetDragging(true);
   };
 
-  const handleOthersDragMove = (clientY: number) => {
-    if (!isOthersSheetDragging) return;
+  const handleOthersDragMove = useCallback((clientY: number) => {
+    if (!isOthersDraggingRef.current) return;
     const delta = clientY - othersTouchStartY.current;
-    if (delta > 0) {
-      setOthersSheetDragY(delta);
-    } else {
-      setOthersSheetDragY(delta * 0.15);
+    if (Math.abs(delta) > 4) {
+      othersDidDragRef.current = true;
     }
-  };
+    const nextY = delta > 0 ? delta : delta * 0.15;
+    othersDragYRef.current = nextY;
+    setOthersSheetDragY(nextY);
+  }, []);
 
-  const handleOthersDragEnd = () => {
-    if (!isOthersSheetDragging) return;
+  const handleOthersDragEnd = useCallback(() => {
+    if (!isOthersDraggingRef.current) return;
+    isOthersDraggingRef.current = false;
     setIsOthersSheetDragging(false);
-    if (othersSheetDragY > 70) {
+    if (othersDragYRef.current > 70) {
       setConfirmRevokeOthers(false);
     }
+    othersDragYRef.current = 0;
     setOthersSheetDragY(0);
-  };
+    setTimeout(() => { othersDidDragRef.current = false; }, 0);
+  }, []);
 
   // Setup Back interceptor for confirmation bottom sheets / modals
   useEffect(() => {
@@ -120,31 +143,67 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
     }
   }, [confirmRevokeOthers]);
 
+  const authedSessionFetch = useCallback(async (path: string, init: RequestInit = {}): Promise<{ res: Response; data: any }> => {
+    let activeToken = token;
+    try {
+      const stored = localStorage.getItem('catavor_token');
+      if (stored) activeToken = stored;
+    } catch {}
+
+    const res = await fetch(`${apiBase}${path}`, {
+      ...init,
+      headers: {
+        ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {}),
+        Accept: 'application/json',
+        ...(init.headers as Record<string, string> | undefined),
+      }
+    });
+
+    const refreshed = res.headers.get('X-Refreshed-Token');
+    if (refreshed) {
+      try {
+        localStorage.setItem('catavor_token', refreshed);
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: refreshed });
+      } catch {}
+      onTokenUpdate?.(refreshed);
+    }
+
+    let data: any = {};
+    try {
+      data = await res.json();
+    } catch {}
+
+    if (res.status === 401) {
+      if (showToast) {
+        showToast('info', data?.message || 'Sesi Anda telah berakhir. Silakan masuk kembali.');
+      }
+      onLogoutCurrent?.();
+    }
+
+    return { res, data };
+  }, [apiBase, token, onLogoutCurrent, onTokenUpdate, showToast]);
+
   const fetchSessions = useCallback(async (isRefresh = false) => {
+    if (!token) return;
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
 
     try {
-      const res = await fetch(`${apiBase}/user/sessions`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json'
-        }
-      });
-      const data = await res.json();
+      const { res, data } = await authedSessionFetch('/user/sessions');
+      if (res.status === 401) return;
       if (res.ok && data.success) {
         const sessionList = Array.isArray(data.data) ? data.data : (Array.isArray(data.sessions) ? data.sessions : []);
         setSessions(sessionList);
       } else {
         if (showToast) showToast('error', data.message || 'Gagal memuat sesi terhubung');
       }
-    } catch (err: any) {
+    } catch {
       if (showToast) showToast('error', 'Koneksi gagal saat memuat sesi');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [apiBase, token, showToast]);
+  }, [token, authedSessionFetch, showToast]);
 
   useEffect(() => {
     fetchSessions();
@@ -153,16 +212,12 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   const handleRevokeSingle = async (session: UserSessionItem) => {
     setRevokingId(session.id);
     try {
-      const res = await fetch(`${apiBase}/user/sessions/${session.id}/revoke`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json'
-        }
+      const { res, data } = await authedSessionFetch(`/user/sessions/${session.id}/revoke`, {
+        method: 'POST'
       });
-      const data = await res.json();
+      if (res.status === 401) return;
       if (res.ok && data.success) {
-        if (session.is_current && onLogoutCurrent) {
+        if ((session.is_current || data.is_current) && onLogoutCurrent) {
           onLogoutCurrent();
           return;
         }
@@ -171,7 +226,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
       } else {
         if (showToast) showToast('error', data.message || 'Gagal mencabut sesi perangkat');
       }
-    } catch (err: any) {
+    } catch {
       if (showToast) showToast('error', 'Terjadi kesalahan sistem saat mencabut sesi');
     } finally {
       setRevokingId(null);
@@ -182,21 +237,17 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   const handleRevokeOthers = async () => {
     setRevokingAll(true);
     try {
-      const res = await fetch(`${apiBase}/user/sessions/revoke-others`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json'
-        }
+      const { res, data } = await authedSessionFetch('/user/sessions/revoke-others', {
+        method: 'POST'
       });
-      const data = await res.json();
+      if (res.status === 401) return;
       if (res.ok && data.success) {
         setSessions(prev => prev.filter(s => s.is_current));
         if (showToast) showToast('success', `Berhasil mengeluarkan ${data.revoked_count || 'semua'} perangkat lainnya.`);
       } else {
         if (showToast) showToast('error', data.message || 'Gagal mengeluarkan perangkat lain');
       }
-    } catch (err: any) {
+    } catch {
       if (showToast) showToast('error', 'Terjadi kesalahan saat mengeluarkan perangkat');
     } finally {
       setRevokingAll(false);
@@ -266,7 +317,9 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
               gap: '0.35rem',
               fontSize: '0.75rem',
               fontWeight: 700,
-              cursor: 'pointer'
+              cursor: 'pointer',
+              minHeight: '45px',
+              padding: '0 0.45rem'
             }}
           >
             <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
@@ -342,6 +395,11 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                     <span style={{ display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
                       <Globe size={11} /> IP: {currentSession.ip_address || '-'}
                     </span>
+                    {currentSession.location && (
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
+                        <MapPin size={11} /> {currentSession.location}
+                      </span>
+                    )}
                     <span style={{ display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
                       <Clock size={11} /> {formatTimeAgo(currentSession.last_active_at)}
                     </span>
@@ -365,15 +423,17 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                     background: 'none',
                     border: 'none',
                     color: '#ef4444',
-                    fontSize: '0.72rem',
+                    fontSize: '0.75rem',
                     fontWeight: 700,
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '0.25rem'
+                    gap: '0.25rem',
+                    minHeight: '45px',
+                    padding: '0 0.45rem'
                   }}
                 >
-                  <LogOut size={12} /> Keluarkan Semua
+                  <LogOut size={13} /> Keluarkan Semua
                 </button>
               )}
             </div>
@@ -425,7 +485,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                         {sess.device_name || 'Perangkat Lain'}
                       </h5>
                       <p style={{ margin: 0, fontSize: '0.68rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {sess.browser} • {sess.os} • IP: {sess.ip_address}
+                        {sess.browser} • {sess.os} • IP: {sess.ip_address}{sess.location ? ` • ${sess.location}` : ''}
                       </p>
                       <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', display: 'block', marginTop: '0.15rem' }}>
                         {formatTimeAgo(sess.last_active_at)}
@@ -438,12 +498,13 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                     onClick={() => setConfirmRevokeTarget(sess)}
                     disabled={revokingId === sess.id}
                     style={{
-                      padding: '0.45rem 0.75rem',
-                      borderRadius: '0.5rem',
+                      minHeight: '45px',
+                      padding: '0.5rem 0.85rem',
+                      borderRadius: '0.55rem',
                       border: '1px solid rgba(239, 68, 68, 0.3)',
                       backgroundColor: 'rgba(239, 68, 68, 0.08)',
                       color: '#ef4444',
-                      fontSize: '0.72rem',
+                      fontSize: '0.74rem',
                       fontWeight: 700,
                       cursor: 'pointer',
                       flexShrink: 0
@@ -471,7 +532,17 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
             alignItems: 'flex-end',
             justifyContent: 'center'
           }}
-          onClick={() => setConfirmRevokeTarget(null)}
+          onMouseMove={(e) => handleTargetDragMove(e.clientY)}
+          onMouseUp={handleTargetDragEnd}
+          onTouchMove={(e) => { if (e.touches[0]) handleTargetDragMove(e.touches[0].clientY); }}
+          onTouchEnd={handleTargetDragEnd}
+          onClick={() => {
+            if (targetDidDragRef.current) {
+              targetDidDragRef.current = false;
+              return;
+            }
+            setConfirmRevokeTarget(null);
+          }}
         >
           <div 
             style={{
@@ -482,8 +553,9 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
               borderTopRightRadius: '1.25rem',
               padding: '0.75rem 1.25rem 2rem 1.25rem',
               border: '1px solid var(--border-light)',
-              transform: `translateY(${Math.max(0, targetSheetDragY)}px)`,
-              transition: isTargetSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+              transform: `translateY(${targetSheetDragY}px)`,
+              transition: isTargetSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+              overscrollBehavior: 'contain'
             }}
             onClick={e => e.stopPropagation()}
           >
@@ -494,12 +566,14 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                 justifyContent: 'center',
                 padding: '0.25rem 0 0.65rem 0',
                 cursor: 'grab',
-                touchAction: 'none'
+                touchAction: 'none',
+                userSelect: 'none',
+                WebkitUserSelect: 'none'
               }}
               onTouchStart={(e) => handleTargetDragStart(e.touches[0].clientY)}
               onTouchMove={(e) => handleTargetDragMove(e.touches[0].clientY)}
               onTouchEnd={handleTargetDragEnd}
-              onMouseDown={(e) => handleTargetDragStart(e.clientY)}
+              onMouseDown={(e) => { e.preventDefault(); handleTargetDragStart(e.clientY); }}
               onMouseMove={(e) => handleTargetDragMove(e.clientY)}
               onMouseUp={handleTargetDragEnd}
             >
@@ -520,12 +594,14 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                 alignItems: 'center',
                 marginBottom: '1rem',
                 cursor: 'grab',
-                touchAction: 'none'
+                touchAction: 'none',
+                userSelect: 'none',
+                WebkitUserSelect: 'none'
               }}
               onTouchStart={(e) => handleTargetDragStart(e.touches[0].clientY)}
               onTouchMove={(e) => handleTargetDragMove(e.touches[0].clientY)}
               onTouchEnd={handleTargetDragEnd}
-              onMouseDown={(e) => handleTargetDragStart(e.clientY)}
+              onMouseDown={(e) => { e.preventDefault(); handleTargetDragStart(e.clientY); }}
               onMouseMove={(e) => handleTargetDragMove(e.clientY)}
               onMouseUp={handleTargetDragEnd}
             >
@@ -547,6 +623,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                 onClick={() => setConfirmRevokeTarget(null)}
                 style={{
                   flex: 1,
+                  minHeight: '44px',
                   padding: '0.75rem',
                   borderRadius: '0.65rem',
                   border: '1px solid var(--border-light)',
@@ -564,6 +641,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                 disabled={revokingId === confirmRevokeTarget.id}
                 style={{
                   flex: 1,
+                  minHeight: '44px',
                   padding: '0.75rem',
                   borderRadius: '0.65rem',
                   border: 'none',
@@ -593,7 +671,17 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
             alignItems: 'flex-end',
             justifyContent: 'center'
           }}
-          onClick={() => setConfirmRevokeOthers(false)}
+          onMouseMove={(e) => handleOthersDragMove(e.clientY)}
+          onMouseUp={handleOthersDragEnd}
+          onTouchMove={(e) => { if (e.touches[0]) handleOthersDragMove(e.touches[0].clientY); }}
+          onTouchEnd={handleOthersDragEnd}
+          onClick={() => {
+            if (othersDidDragRef.current) {
+              othersDidDragRef.current = false;
+              return;
+            }
+            setConfirmRevokeOthers(false);
+          }}
         >
           <div 
             style={{
@@ -604,8 +692,9 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
               borderTopRightRadius: '1.25rem',
               padding: '0.75rem 1.25rem 2rem 1.25rem',
               border: '1px solid var(--border-light)',
-              transform: `translateY(${Math.max(0, othersSheetDragY)}px)`,
-              transition: isOthersSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+              transform: `translateY(${othersSheetDragY}px)`,
+              transition: isOthersSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+              overscrollBehavior: 'contain'
             }}
             onClick={e => e.stopPropagation()}
           >
@@ -616,12 +705,14 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                 justifyContent: 'center',
                 padding: '0.25rem 0 0.65rem 0',
                 cursor: 'grab',
-                touchAction: 'none'
+                touchAction: 'none',
+                userSelect: 'none',
+                WebkitUserSelect: 'none'
               }}
               onTouchStart={(e) => handleOthersDragStart(e.touches[0].clientY)}
               onTouchMove={(e) => handleOthersDragMove(e.touches[0].clientY)}
               onTouchEnd={handleOthersDragEnd}
-              onMouseDown={(e) => handleOthersDragStart(e.clientY)}
+              onMouseDown={(e) => { e.preventDefault(); handleOthersDragStart(e.clientY); }}
               onMouseMove={(e) => handleOthersDragMove(e.clientY)}
               onMouseUp={handleOthersDragEnd}
             >
@@ -642,12 +733,14 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                 alignItems: 'center',
                 marginBottom: '1rem',
                 cursor: 'grab',
-                touchAction: 'none'
+                touchAction: 'none',
+                userSelect: 'none',
+                WebkitUserSelect: 'none'
               }}
               onTouchStart={(e) => handleOthersDragStart(e.touches[0].clientY)}
               onTouchMove={(e) => handleOthersDragMove(e.touches[0].clientY)}
               onTouchEnd={handleOthersDragEnd}
-              onMouseDown={(e) => handleOthersDragStart(e.clientY)}
+              onMouseDown={(e) => { e.preventDefault(); handleOthersDragStart(e.clientY); }}
               onMouseMove={(e) => handleOthersDragMove(e.clientY)}
               onMouseUp={handleOthersDragEnd}
             >
@@ -669,6 +762,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                 onClick={() => setConfirmRevokeOthers(false)}
                 style={{
                   flex: 1,
+                  minHeight: '44px',
                   padding: '0.75rem',
                   borderRadius: '0.65rem',
                   border: '1px solid var(--border-light)',
@@ -686,6 +780,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
                 disabled={revokingAll}
                 style={{
                   flex: 1,
+                  minHeight: '44px',
                   padding: '0.75rem',
                   borderRadius: '0.65rem',
                   border: 'none',
