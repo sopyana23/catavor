@@ -54,7 +54,7 @@ export const PublicFeaturedShowcase: React.FC<PublicFeaturedShowcaseProps> = ({
       const url =
         selectedSector === 'all'
           ? '/api/public/showcase/featured?limit=6'
-          : `/api/public/showcase/sector/${encodeURIComponent(selectedSector)}?limit=6`;
+          : `/api/public/showcase/by-sector/${encodeURIComponent(selectedSector)}?limit=6`;
       const res = await fetch(url, { headers: { Accept: 'application/json' } });
       if (!res.ok) return;
       const json = await res.json();
@@ -205,7 +205,7 @@ export const PublicFeaturedShowcase: React.FC<PublicFeaturedShowcaseProps> = ({
               return (
                 <a
                   key={`${item.item_type}-${item.store_id}-${item.product_id || idx}`}
-                  href={item.redirect_url || `/u/${item.store_slug}`}
+                  href={item.redirect_url || `/${item.store_slug}`}
                   style={{
                     textDecoration: 'none',
                     padding: '0.9rem',

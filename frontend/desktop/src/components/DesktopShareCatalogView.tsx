@@ -10,6 +10,12 @@ import {
   Smartphone,
   Store
 } from 'lucide-react';
+import {
+  resolveCatalogShareUrl,
+  getInternalStoreQRUrl,
+  copyCatalogShareUrl,
+  downloadInternalQrAsPng
+} from '../../../shared/custom-domain/catalogShare';
 
 export interface DesktopShareCatalogViewProps {
   storeSlug: string;
@@ -17,6 +23,8 @@ export interface DesktopShareCatalogViewProps {
   storeLogoUrl?: string;
   storeSlogan?: string;
   whatsappNumber?: string;
+  customDomain?: string | null;
+  customDomainStatus?: string;
   onToast?: (msg: string, type?: 'success' | 'error' | 'info' | any) => void;
 }
 
@@ -25,24 +33,20 @@ export const DesktopShareCatalogView: React.FC<DesktopShareCatalogViewProps> = (
   storeTitle,
   storeLogoUrl,
   storeSlogan,
-  whatsappNumber,
+  whatsappNumber: _whatsappNumber,
+  customDomain,
+  customDomainStatus,
   onToast
 }) => {
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const fullUrl = useMemo(() => {
-    if (typeof window !== 'undefined') {
-      if (!storeSlug) return '';
-      return `${window.location.origin}/${storeSlug}`;
-    }
-    if (!storeSlug) return '';
-    return `https://catavor.id/${storeSlug}`;
-  }, [storeSlug]);
+  const fullUrl = useMemo(
+    () => resolveCatalogShareUrl(storeSlug, customDomain, customDomainStatus),
+    [storeSlug, customDomain, customDomainStatus]
+  );
 
-  const qrImageUrl = fullUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(fullUrl)}&color=0b0e0c&bgcolor=ffffff&margin=12`
-    : '';
+  const qrImageUrl = useMemo(() => getInternalStoreQRUrl(storeSlug), [storeSlug]);
 
   const handleDownload = async () => {
     if (!qrImageUrl) {
@@ -51,34 +55,36 @@ export const DesktopShareCatalogView: React.FC<DesktopShareCatalogViewProps> = (
     }
     setDownloading(true);
     try {
-      const res = await fetch(qrImageUrl);
-      const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = `qrcode-${(storeSlug || 'katalog').toLowerCase()}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(blobUrl);
-      if (onToast) onToast('Gambar QR Code berhasil diunduh (PNG HD)!', 'success');
-    } catch (err) {
-      window.open(qrImageUrl, '_blank');
+      const format = await downloadInternalQrAsPng(qrImageUrl, storeSlug);
+      if (onToast) {
+        onToast(
+          format === 'png'
+            ? 'Gambar QR Code berhasil diunduh (PNG HD)!'
+            : 'Gambar QR Code berhasil diunduh (SVG)!',
+          'success'
+        );
+      }
+    } catch {
+      window.open(qrImageUrl, '_blank', 'noopener,noreferrer');
       if (onToast) onToast('Membuka QR Code di tab baru...', 'info');
     } finally {
       setDownloading(false);
     }
   };
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!fullUrl) {
       if (onToast) onToast('Slug katalog belum tersedia, tautan tidak dapat disalin.', 'error');
       return;
     }
-    navigator.clipboard.writeText(fullUrl);
-    setCopied(true);
-    if (onToast) onToast('Tautan katalog berhasil disalin ke clipboard!', 'success');
-    setTimeout(() => setCopied(false), 3000);
+    const ok = await copyCatalogShareUrl(fullUrl);
+    if (ok) {
+      setCopied(true);
+      if (onToast) onToast('Tautan katalog berhasil disalin ke clipboard!', 'success');
+      setTimeout(() => setCopied(false), 3000);
+    } else if (onToast) {
+      onToast('Gagal menyalin tautan katalog.', 'error');
+    }
   };
 
   const handleShare = async () => {

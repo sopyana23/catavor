@@ -450,6 +450,7 @@ func main() {
 	api.Get("/stores/featured", storeHandler.FeaturedStores)
 	api.Get("/check-slug/:slug", storeHandler.CheckSlug)
 	api.Get("/u/:slug", storeHandler.ShowStore)
+	api.Get("/u/:slug/qr", storeHandler.GetStoreQR)
 	api.Get("/u/:slug/products", storeHandler.IndexProducts)
 	api.Get("/u/:slug/catalog-metrics", storeHandler.CatalogMetrics)
 	api.Get("/u/:slug/categories", categoryHandler.Index)

@@ -147,6 +147,12 @@ import { getCatalogReportReasons, getReportingSectorMeta } from '../../shared/re
 export { getCatalogReportReasons }
 import { CustomDomainSettingsPanel } from '../../shared/custom-domain/CustomDomainSettingsPanel'
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext'
+import {
+  resolveCatalogShareUrl,
+  getInternalStoreQRUrl,
+  copyCatalogShareUrl,
+  downloadInternalQrAsPng
+} from '../../shared/custom-domain/catalogShare'
 import logoHeaderImg from './assets/logo-header.png'
 import appLogoImg from './assets/logo.png'
 import { APP_LOGO_BASE64 } from './assets/logoBase64'
@@ -283,7 +289,7 @@ export const isReservedStoreSlug = (slug?: string | null): boolean => {
     'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi',
     'explore', 'directory', 'internal', 'staff', 'settings', 
     'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 
-    'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores'
+    'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores', 'u'
   ];
   return reserved.includes(s);
 };
@@ -3124,35 +3130,39 @@ export function WhatsAppContactsManager({
 
 export function ShareCatalogCard({
   storeSlug,
-  storeTitle,
+  storeTitle: _storeTitle,
+  customDomain,
+  customDomainStatus,
   onOpenQRModal,
   onToast
 }: {
   storeSlug: string;
   storeTitle?: string;
+  customDomain?: string | null;
+  customDomainStatus?: string;
   onOpenQRModal: () => void;
   onToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }) {
   const [copied, setCopied] = useState(false);
 
-  const fullUrl = useMemo(() => {
-    if (typeof window !== 'undefined') {
-      if (!storeSlug) return '';
-      return `${window.location.origin}/${storeSlug}`;
-    }
-    if (!storeSlug) return '';
-    return `https://catavor.id/${storeSlug}`;
-  }, [storeSlug]);
+  const fullUrl = useMemo(
+    () => resolveCatalogShareUrl(storeSlug, customDomain, customDomainStatus),
+    [storeSlug, customDomain, customDomainStatus]
+  );
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!fullUrl) {
       if (onToast) onToast('Slug katalog belum tersedia, link tidak dapat disalin.', 'error');
       return;
     }
-    navigator.clipboard.writeText(fullUrl);
-    setCopied(true);
-    if (onToast) onToast('Link katalog berhasil disalin ke clipboard!', 'success');
-    setTimeout(() => setCopied(false), 3000);
+    const ok = await copyCatalogShareUrl(fullUrl);
+    if (ok) {
+      setCopied(true);
+      if (onToast) onToast('Link katalog berhasil disalin ke clipboard!', 'success');
+      setTimeout(() => setCopied(false), 3000);
+    } else if (onToast) {
+      onToast('Gagal menyalin link katalog.', 'error');
+    }
   };
 
   return (
@@ -3203,6 +3213,8 @@ export function QRCodeModal({
   storeTitle,
   storeLogoUrl,
   storeSlogan,
+  customDomain,
+  customDomainStatus,
   onToast
 }: {
   isOpen: boolean;
@@ -3211,25 +3223,21 @@ export function QRCodeModal({
   storeTitle?: string;
   storeLogoUrl?: string;
   storeSlogan?: string;
+  customDomain?: string | null;
+  customDomainStatus?: string;
   onToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }) {
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const fullUrl = useMemo(() => {
-    if (typeof window !== 'undefined') {
-      if (!storeSlug) return '';
-      return `${window.location.origin}/${storeSlug}`;
-    }
-    if (!storeSlug) return '';
-    return `https://catavor.id/${storeSlug}`;
-  }, [storeSlug]);
+  const fullUrl = useMemo(
+    () => resolveCatalogShareUrl(storeSlug, customDomain, customDomainStatus),
+    [storeSlug, customDomain, customDomainStatus]
+  );
 
   // Tanpa slug tidak ada URL sah (platform menolak slug 'catavor'),
   // jadi QR tidak dibuat sama sekali — lebih baik daripada QR ke halaman platform.
-  const qrImageUrl = fullUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(fullUrl)}&color=0b0e0c&bgcolor=ffffff&margin=12`
-    : '';
+  const qrImageUrl = useMemo(() => getInternalStoreQRUrl(storeSlug), [storeSlug]);
 
   if (!isOpen) return null;
 
@@ -3240,34 +3248,36 @@ export function QRCodeModal({
     }
     setDownloading(true);
     try {
-      const res = await fetch(qrImageUrl);
-      const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = `qrcode-${(storeSlug || 'katalog').toLowerCase()}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(blobUrl);
-      if (onToast) onToast('Gambar QR Code berhasil diunduh (PNG HD)!', 'success');
-    } catch (err) {
-      window.open(qrImageUrl, '_blank');
+      const format = await downloadInternalQrAsPng(qrImageUrl, storeSlug);
+      if (onToast) {
+        onToast(
+          format === 'png'
+            ? 'Gambar QR Code berhasil diunduh (PNG HD)!'
+            : 'Gambar QR Code berhasil diunduh (SVG)!',
+          'success'
+        );
+      }
+    } catch {
+      window.open(qrImageUrl, '_blank', 'noopener,noreferrer');
       if (onToast) onToast('Membuka QR Code di tab baru...', 'info');
     } finally {
       setDownloading(false);
     }
   };
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!fullUrl) {
       if (onToast) onToast('Slug katalog belum tersedia, link tidak dapat disalin.', 'error');
       return;
     }
-    navigator.clipboard.writeText(fullUrl);
-    setCopied(true);
-    if (onToast) onToast('Link katalog berhasil disalin ke clipboard!', 'success');
-    setTimeout(() => setCopied(false), 3000);
+    const ok = await copyCatalogShareUrl(fullUrl);
+    if (ok) {
+      setCopied(true);
+      if (onToast) onToast('Link katalog berhasil disalin ke clipboard!', 'success');
+      setTimeout(() => setCopied(false), 3000);
+    } else if (onToast) {
+      onToast('Gagal menyalin link katalog.', 'error');
+    }
   };
 
   const handleShare = async () => {
@@ -3325,6 +3335,7 @@ export function QRCodeModal({
         <button
           type="button"
           onClick={onClose}
+          aria-label="Tutup"
           style={{
             position: 'absolute',
             top: '1rem',
@@ -3333,8 +3344,8 @@ export function QRCodeModal({
             border: '1px solid var(--border-light)',
             color: 'var(--text-secondary)',
             borderRadius: '50%',
-            width: '32px',
-            height: '32px',
+            width: '36px',
+            height: '36px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -3370,11 +3381,17 @@ export function QRCodeModal({
 
         {/* QR Code Frame */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '1.25rem', backgroundColor: '#ffffff', borderRadius: '1rem', boxShadow: '0 10px 30px rgba(0,0,0,0.12)', border: '1px solid var(--border-light)' }}>
-          <img 
-            src={qrImageUrl} 
-            alt={`QR Code Katalog ${storeTitle || ''}`}
-            style={{ width: '210px', height: '210px', borderRadius: '0.5rem', display: 'block' }}
-          />
+          {qrImageUrl ? (
+            <img
+              src={qrImageUrl}
+              alt={`QR Code Katalog ${storeTitle || ''}`}
+              style={{ width: '210px', height: '210px', borderRadius: '0.5rem', display: 'block' }}
+            />
+          ) : (
+            <div style={{ width: '210px', height: '210px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.84rem', textAlign: 'center' }}>
+              Slug katalog belum tersedia
+            </div>
+          )}
         </div>
 
         {/* Catalog Link */}
@@ -4017,14 +4034,14 @@ function App() {
       'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan',
       'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan',
       'help', 'bantuan', 'support', 'superadmin', 'compliance', 'finance', 'billing', 'official',
-      'catalogs', 'select-catalog', 'stores'
+      'catalogs', 'select-catalog', 'stores', 'u'
     ];
     if (reserved.includes(clean)) return true;
 
     return false;
   };
 
-  // Parse path for store slug: /u/{slug} or verified custom domain host
+  // Parse path for store slug: /{slug}, /u/{slug}, or verified custom domain host
   const getStoreSlug = () => {
     const path = window.location.pathname.toLowerCase();
     const parts = path.split('/').filter(Boolean);
@@ -4032,7 +4049,7 @@ function App() {
       return getCustomDomainMeta().slug;
     }
     
-    if (parts[0] === 'login' && parts.length > 1 && !isReservedStoreSlug(parts[1])) {
+    if ((parts[0] === 'u' || parts[0] === 'login') && parts.length > 1 && !isReservedStoreSlug(parts[1])) {
       return parts[1];
     }
 
@@ -20826,7 +20843,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             }}
                           >
                             <Layers size={13} />
-                            <span>Semua ({faunas.length})</span>
+                            <span>Semua ({catalogMetrics?.total_items ?? faunas.length})</span>
                           </button>
                           {availableProductTypes.includes('physical') && (
                             <button
@@ -20840,7 +20857,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <Package size={13} />
-                              <span>Barang ({faunas.filter(f => (f.product_type || 'physical') === 'physical').length})</span>
+                              <span>Barang ({catalogMetrics?.by_type ? (productTypeCounts.physical ?? 0) : faunas.filter(f => (f.product_type || 'physical') === 'physical').length})</span>
                             </button>
                           )}
                           {availableProductTypes.includes('food') && (
@@ -20855,7 +20872,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <Utensils size={13} />
-                              <span>Kuliner ({faunas.filter(f => f.product_type === 'food').length})</span>
+                              <span>Kuliner ({catalogMetrics?.by_type ? (productTypeCounts.food ?? 0) : faunas.filter(f => f.product_type === 'food').length})</span>
                             </button>
                           )}
                           {availableProductTypes.includes('service') && (
@@ -20870,7 +20887,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <Wrench size={13} />
-                              <span>Jasa ({faunas.filter(f => f.product_type === 'service').length})</span>
+                              <span>Jasa ({catalogMetrics?.by_type ? (productTypeCounts.service ?? 0) : faunas.filter(f => f.product_type === 'service').length})</span>
                             </button>
                           )}
                           {availableProductTypes.includes('digital') && (
@@ -20885,7 +20902,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <FileCode size={13} />
-                              <span>Digital ({faunas.filter(f => f.product_type === 'digital').length})</span>
+                              <span>Digital ({catalogMetrics?.by_type ? (productTypeCounts.digital ?? 0) : faunas.filter(f => f.product_type === 'digital').length})</span>
                             </button>
                           )}
                           {availableProductTypes.includes('fauna') && (
@@ -20900,7 +20917,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <PawPrint size={13} />
-                              <span>Hewan ({faunas.filter(f => f.product_type === 'fauna').length})</span>
+                              <span>Hewan ({catalogMetrics?.by_type ? (productTypeCounts.fauna ?? 0) : faunas.filter(f => f.product_type === 'fauna').length})</span>
                             </button>
                           )}
                           {availableProductTypes.includes('plant') && (
@@ -20915,7 +20932,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <Sprout size={13} />
-                              <span>Tanaman ({faunas.filter(f => f.product_type === 'plant').length})</span>
+                              <span>Tanaman ({catalogMetrics?.by_type ? (productTypeCounts.plant ?? 0) : faunas.filter(f => f.product_type === 'plant').length})</span>
                             </button>
                           )}
                           {availableProductTypes.includes('property') && (
@@ -20930,7 +20947,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <Building2 size={13} />
-                              <span>Properti ({faunas.filter(f => f.product_type === 'property').length})</span>
+                              <span>Properti ({catalogMetrics?.by_type ? (productTypeCounts.property ?? 0) : faunas.filter(f => f.product_type === 'property').length})</span>
                             </button>
                           )}
                         </div>
@@ -30096,6 +30113,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   storeLogoUrl={settings.store_logo_url}
                   storeSlogan={settings.about_slogan || settings.store_slogan}
                   whatsappNumber={settings.whatsapp_number}
+                  customDomain={(settings as any).custom_domain || storeQuota?.custom_domain}
+                  customDomainStatus={(settings as any).custom_domain_status || storeQuota?.custom_domain_status}
                   onToast={showToast}
                 />
               )}
@@ -35066,6 +35085,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
         storeTitle={settings.store_title}
         storeLogoUrl={settings.store_logo_url}
         storeSlogan={settings.about_slogan || settings.store_slogan}
+        customDomain={(settings as any).custom_domain || storeQuota?.custom_domain}
+        customDomainStatus={(settings as any).custom_domain_status || storeQuota?.custom_domain_status}
         onToast={showToast} 
       />
 

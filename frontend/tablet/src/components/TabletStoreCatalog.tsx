@@ -4716,6 +4716,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         storeTitle={settings?.store_title}
         storeLogoUrl={settings?.store_logo_url}
         storeSlogan={settings?.store_slogan}
+        customDomain={settings?.custom_domain}
+        customDomainStatus={settings?.custom_domain_status}
         onToast={showToast}
       />
 

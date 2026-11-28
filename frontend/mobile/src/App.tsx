@@ -145,6 +145,12 @@ import { getCatalogReportReasons } from '../../shared/reporting/reportReasons'
 export { getCatalogReportReasons }
 import { CustomDomainSettingsPanel } from '../../shared/custom-domain/CustomDomainSettingsPanel'
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext'
+import {
+  resolveCatalogShareUrl,
+  getInternalStoreQRUrl,
+  copyCatalogShareUrl,
+  downloadInternalQrAsPng
+} from '../../shared/custom-domain/catalogShare'
 import logoHeaderImg from './assets/logo-header.png'
 import appLogoImg from './assets/logo.png'
 import { APP_LOGO_BASE64 } from './assets/logoBase64'
@@ -270,7 +276,7 @@ export const isReservedStoreSlug = (slug?: string | null): boolean => {
     'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi',
     'explore', 'directory', 'internal', 'staff', 'settings',
     'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription',
-    'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores'
+    'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores', 'u'
   ];
   return reserved.includes(s);
 };
@@ -3192,35 +3198,39 @@ export function WhatsAppContactsManager({
 
 export function ShareCatalogCard({
   storeSlug,
-  storeTitle,
+  storeTitle: _storeTitle,
+  customDomain,
+  customDomainStatus,
   onOpenQRCode,
   onToast
 }: {
   storeSlug: string;
   storeTitle?: string;
+  customDomain?: string | null;
+  customDomainStatus?: string;
   onOpenQRCode: () => void;
   onToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }) {
   const [copied, setCopied] = useState(false);
 
-  const fullUrl = useMemo(() => {
-    if (typeof window !== 'undefined') {
-      if (!storeSlug) return '';
-      return `${window.location.origin}/${storeSlug}`;
-    }
-    if (!storeSlug) return '';
-    return `https://catavor.id/${storeSlug}`;
-  }, [storeSlug]);
+  const fullUrl = useMemo(
+    () => resolveCatalogShareUrl(storeSlug, customDomain, customDomainStatus),
+    [storeSlug, customDomain, customDomainStatus]
+  );
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!fullUrl) {
       if (onToast) onToast('Slug katalog belum tersedia, link tidak dapat disalin.', 'error');
       return;
     }
-    navigator.clipboard.writeText(fullUrl);
-    setCopied(true);
-    if (onToast) onToast('Link katalog berhasil disalin ke clipboard!', 'success');
-    setTimeout(() => setCopied(false), 3000);
+    const ok = await copyCatalogShareUrl(fullUrl);
+    if (ok) {
+      setCopied(true);
+      if (onToast) onToast('Link katalog berhasil disalin ke clipboard!', 'success');
+      setTimeout(() => setCopied(false), 3000);
+    } else if (onToast) {
+      onToast('Gagal menyalin link katalog.', 'error');
+    }
   };
 
   return (
@@ -3244,7 +3254,7 @@ export function ShareCatalogCard({
           type="button"
           onClick={handleCopy}
           className="btn-secondary"
-          style={{ padding: '0.55rem 0.6rem', fontSize: '0.76rem', fontWeight: 700, borderRadius: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', cursor: 'pointer' }}
+          style={{ minHeight: '44px', padding: '0.55rem 0.6rem', fontSize: '0.76rem', fontWeight: 700, borderRadius: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', cursor: 'pointer' }}
         >
           {copied ? <Check size={14} style={{ color: '#10b981' }} /> : <Copy size={14} />}
           <span>{copied ? 'Link Tersalin!' : 'Salin Link'}</span>
@@ -3254,7 +3264,7 @@ export function ShareCatalogCard({
           type="button"
           onClick={onOpenQRCode}
           className="btn-primary"
-          style={{ padding: '0.55rem 0.6rem', fontSize: '0.76rem', fontWeight: 800, borderRadius: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', cursor: 'pointer' }}
+          style={{ minHeight: '44px', padding: '0.55rem 0.6rem', fontSize: '0.76rem', fontWeight: 800, borderRadius: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', cursor: 'pointer' }}
         >
           <QrCode size={14} />
           <span>Tampilkan QR Code</span>
@@ -3270,6 +3280,8 @@ export function QRCodeMobileSubPage({
   storeTitle,
   storeLogoUrl,
   storeSlogan,
+  customDomain,
+  customDomainStatus,
   onToast
 }: {
   onBack: () => void;
@@ -3277,25 +3289,21 @@ export function QRCodeMobileSubPage({
   storeTitle?: string;
   storeLogoUrl?: string;
   storeSlogan?: string;
+  customDomain?: string | null;
+  customDomainStatus?: string;
   onToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }) {
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const fullUrl = useMemo(() => {
-    if (typeof window !== 'undefined') {
-      if (!storeSlug) return '';
-      return `${window.location.origin}/${storeSlug}`;
-    }
-    if (!storeSlug) return '';
-    return `https://catavor.id/${storeSlug}`;
-  }, [storeSlug]);
+  const fullUrl = useMemo(
+    () => resolveCatalogShareUrl(storeSlug, customDomain, customDomainStatus),
+    [storeSlug, customDomain, customDomainStatus]
+  );
 
   // Tanpa slug tidak ada URL sah (platform menolak slug 'catavor'),
   // jadi QR tidak dibuat sama sekali.
-  const qrImageUrl = fullUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=${encodeURIComponent(fullUrl)}&color=0b0e0c&bgcolor=ffffff&margin=12`
-    : '';
+  const qrImageUrl = useMemo(() => getInternalStoreQRUrl(storeSlug), [storeSlug]);
 
   const handleDownload = async () => {
     if (!qrImageUrl) {
@@ -3304,34 +3312,36 @@ export function QRCodeMobileSubPage({
     }
     setDownloading(true);
     try {
-      const res = await fetch(qrImageUrl);
-      const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = `qrcode-${(storeSlug || 'katalog').toLowerCase()}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(blobUrl);
-      if (onToast) onToast('Gambar QR Code berhasil diunduh (PNG HD)!', 'success');
-    } catch (err) {
-      window.open(qrImageUrl, '_blank');
+      const format = await downloadInternalQrAsPng(qrImageUrl, storeSlug);
+      if (onToast) {
+        onToast(
+          format === 'png'
+            ? 'Gambar QR Code berhasil diunduh (PNG HD)!'
+            : 'Gambar QR Code berhasil diunduh (SVG)!',
+          'success'
+        );
+      }
+    } catch {
+      window.open(qrImageUrl, '_blank', 'noopener,noreferrer');
       if (onToast) onToast('Membuka QR Code di tab baru...', 'info');
     } finally {
       setDownloading(false);
     }
   };
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!fullUrl) {
       if (onToast) onToast('Slug katalog belum tersedia, link tidak dapat disalin.', 'error');
       return;
     }
-    navigator.clipboard.writeText(fullUrl);
-    setCopied(true);
-    if (onToast) onToast('Link katalog berhasil disalin ke clipboard!', 'success');
-    setTimeout(() => setCopied(false), 3000);
+    const ok = await copyCatalogShareUrl(fullUrl);
+    if (ok) {
+      setCopied(true);
+      if (onToast) onToast('Link katalog berhasil disalin ke clipboard!', 'success');
+      setTimeout(() => setCopied(false), 3000);
+    } else if (onToast) {
+      onToast('Gagal menyalin link katalog.', 'error');
+    }
   };
 
   const handleShare = async () => {
@@ -3344,12 +3354,36 @@ export function QRCodeMobileSubPage({
         });
       } catch (e) { }
     } else {
-      handleCopy();
+      await handleCopy();
     }
   };
 
   return (
-    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '0.25rem 0 1.25rem 0' }}>
+    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', padding: '0.25rem 0 1.25rem 0' }}>
+      <div style={{ display: 'flex', alignItems: 'center' }}>
+        <button
+          type="button"
+          onClick={onBack}
+          style={{
+            minHeight: '44px',
+            padding: '0.45rem 0.85rem',
+            borderRadius: '0.65rem',
+            border: '1px solid var(--border-light)',
+            backgroundColor: 'var(--bg-card)',
+            color: 'var(--text-primary)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            fontSize: '0.78rem',
+            fontWeight: 700,
+            cursor: 'pointer'
+          }}
+        >
+          <ChevronLeft size={16} />
+          <span>Kembali</span>
+        </button>
+      </div>
+
       {/* Premium Pass Card */}
       <div
         className="glass-panel"
@@ -3390,11 +3424,17 @@ export function QRCodeMobileSubPage({
 
         {/* QR Code Canvas Frame */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0.85rem', backgroundColor: '#ffffff', borderRadius: '0.9rem', boxShadow: '0 8px 24px rgba(0,0,0,0.1)', border: '1px solid var(--border-light)' }}>
-          <img
-            src={qrImageUrl}
-            alt={`QR Code Katalog ${storeTitle || ''}`}
-            style={{ width: '165px', height: '165px', borderRadius: '0.35rem', display: 'block' }}
-          />
+          {qrImageUrl ? (
+            <img
+              src={qrImageUrl}
+              alt={`QR Code Katalog ${storeTitle || ''}`}
+              style={{ width: '165px', height: '165px', borderRadius: '0.35rem', display: 'block' }}
+            />
+          ) : (
+            <div style={{ width: '165px', height: '165px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.78rem', textAlign: 'center' }}>
+              Slug katalog belum tersedia
+            </div>
+          )}
         </div>
 
         {/* URL Pill Badge */}
@@ -3429,7 +3469,7 @@ export function QRCodeMobileSubPage({
             onClick={handleDownload}
             disabled={downloading}
             className="btn-primary"
-            style={{ padding: '0.6rem 0.35rem', fontSize: '0.74rem', fontWeight: 800, borderRadius: '0.6rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', cursor: 'pointer' }}
+            style={{ minHeight: '44px', padding: '0.6rem 0.35rem', fontSize: '0.74rem', fontWeight: 800, borderRadius: '0.6rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', cursor: 'pointer' }}
           >
             <Download size={14} />
             <span>{downloading ? 'Unduh...' : 'Unduh QR'}</span>
@@ -3439,7 +3479,7 @@ export function QRCodeMobileSubPage({
             type="button"
             onClick={handleCopy}
             className="btn-secondary"
-            style={{ padding: '0.6rem 0.35rem', fontSize: '0.74rem', fontWeight: 800, borderRadius: '0.6rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', cursor: 'pointer' }}
+            style={{ minHeight: '44px', padding: '0.6rem 0.35rem', fontSize: '0.74rem', fontWeight: 800, borderRadius: '0.6rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', cursor: 'pointer' }}
           >
             {copied ? <Check size={14} style={{ color: '#10b981' }} /> : <Copy size={14} />}
             <span>{copied ? 'Tersalin!' : 'Salin Link'}</span>
@@ -3449,7 +3489,7 @@ export function QRCodeMobileSubPage({
             type="button"
             onClick={handleShare}
             className="btn-secondary"
-            style={{ padding: '0.6rem 0.35rem', fontSize: '0.74rem', fontWeight: 800, borderRadius: '0.6rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', cursor: 'pointer' }}
+            style={{ minHeight: '44px', padding: '0.6rem 0.35rem', fontSize: '0.74rem', fontWeight: 800, borderRadius: '0.6rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', cursor: 'pointer' }}
           >
             <Share2 size={14} />
             <span>Bagikan</span>
@@ -4037,14 +4077,14 @@ function App() {
       'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan',
       'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan',
       'help', 'bantuan', 'support', 'superadmin', 'compliance', 'finance', 'billing', 'official',
-      'catalogs', 'select-catalog', 'stores'
+      'catalogs', 'select-catalog', 'stores', 'u'
     ];
     if (reserved.includes(clean)) return true;
 
     return false;
   };
 
-  // Parse path for store slug: /u/{slug} or verified custom domain host
+  // Parse path for store slug: /{slug}, /u/{slug}, or verified custom domain host
   const getStoreSlug = () => {
     const path = window.location.pathname.toLowerCase();
     const parts = path.split('/').filter(Boolean);
@@ -4052,7 +4092,7 @@ function App() {
       return getCustomDomainMeta().slug;
     }
 
-    if (parts[0] === 'login' && parts.length > 1 && !isReservedStoreSlug(parts[1])) {
+    if ((parts[0] === 'u' || parts[0] === 'login') && parts.length > 1 && !isReservedStoreSlug(parts[1])) {
       return parts[1];
     }
 
@@ -25696,6 +25736,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             storeTitle={settings.store_title}
                             storeLogoUrl={settings.store_logo_url}
                             storeSlogan={settings.about_slogan || settings.store_slogan}
+                            customDomain={(settings as any).custom_domain || storeQuota?.custom_domain}
+                            customDomainStatus={(settings as any).custom_domain_status || storeQuota?.custom_domain_status}
                             onToast={showToast}
                           />
                         );
@@ -33644,6 +33686,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                     storeTitle={settings.store_title}
                                     storeLogoUrl={settings.store_logo_url}
                                     storeSlogan={settings.about_slogan || settings.store_slogan}
+                                    customDomain={(settings as any).custom_domain || storeQuota?.custom_domain}
+                                    customDomainStatus={(settings as any).custom_domain_status || storeQuota?.custom_domain_status}
                                     onToast={showToast}
                                   />
                                 </div>

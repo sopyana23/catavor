@@ -65,6 +65,7 @@ type PublicStoreDTO struct {
 	AboutDisclaimer         string         `json:"about_disclaimer"`
 	SocialLinks             datatypes.JSON `json:"social_links"`
 	CustomDomain            *string        `json:"custom_domain,omitempty"`
+	CustomDomainStatus      string         `json:"custom_domain_status,omitempty"`
 	EnableWADirect          bool           `json:"enable_wa_direct"`
 	EnableWARekber          bool           `json:"enable_wa_rekber"`
 	MasterCategories        datatypes.JSON `json:"master_categories"`
@@ -343,6 +344,17 @@ func (h *StoreHandler) ShowStore(c *fiber.Ctx) error {
 		publicDormancyStatus = "active"
 	}
 
+	var publicCustomDomain *string
+	publicCustomDomainStatus := ""
+	if isMerchant {
+		publicCustomDomain = store.CustomDomain
+		publicCustomDomainStatus = store.CustomDomainStatus
+	} else if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" && strings.EqualFold(strings.TrimSpace(store.CustomDomainStatus), "active") {
+		cleanHost := strings.ToLower(strings.TrimSpace(*store.CustomDomain))
+		publicCustomDomain = &cleanHost
+		publicCustomDomainStatus = "active"
+	}
+
 	publicStore := PublicStoreDTO{
 		ID:                      store.ID,
 		Slug:                    store.Slug,
@@ -362,7 +374,8 @@ func (h *StoreHandler) ShowStore(c *fiber.Ctx) error {
 		ShowHours:               store.ShowHours,
 		AboutDisclaimer:         store.AboutDisclaimer,
 		SocialLinks:             store.SocialLinks,
-		CustomDomain:            store.CustomDomain,
+		CustomDomain:            publicCustomDomain,
+		CustomDomainStatus:      publicCustomDomainStatus,
 		EnableWADirect:          store.EnableWADirect,
 		EnableWARekber:          store.EnableWARekber,
 		MasterCategories:        store.MasterCategories,
@@ -685,14 +698,16 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 
 	if isMerchantView {
 		if statusFilter == "active" {
-			query = query.Where("is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status != 'hidden')")
+			query = query.Where("is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))")
 		} else if statusFilter == "archived" {
-			query = query.Where("is_active = false AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status != 'hidden')")
+			query = query.Where("is_active = false AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))")
 		} else if statusFilter == "hidden" || statusFilter == "moderated" {
 			query = query.Where("moderation_status = 'hidden'")
+		} else {
+			query = query.Where("moderation_status IS NULL OR moderation_status != 'banned'")
 		}
 	} else {
-		query = query.Where("is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status != 'hidden')")
+		query = query.Where("is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))")
 	}
 
 	if search != "" {
@@ -878,29 +893,29 @@ func (h *StoreHandler) CatalogMetrics(c *fiber.Ctx) error {
 	newBaseQuery := func() *gorm.DB {
 		q := h.db.Model(&models.Product{}).Where("store_id = ?", store.ID)
 		if !isMerchantView {
-			return q.Where("is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status != 'hidden')")
+			return q.Where("is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))")
 		}
-		return q.Where("moderation_status IS NULL OR moderation_status = 'none' OR moderation_status != 'hidden'")
+		return q.Where("moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned')")
 	}
 
 	var totalItems int64
 	newBaseQuery().Count(&totalItems)
 
 	var activeItems int64
-	h.db.Model(&models.Product{}).Where("store_id = ? AND is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status != 'hidden')", store.ID).Count(&activeItems)
+	h.db.Model(&models.Product{}).Where("store_id = ? AND is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", store.ID).Count(&activeItems)
 
 	var archivedItems int64
-	h.db.Model(&models.Product{}).Where("store_id = ? AND is_active = false AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status != 'hidden')", store.ID).Count(&archivedItems)
+	h.db.Model(&models.Product{}).Where("store_id = ? AND is_active = false AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", store.ID).Count(&archivedItems)
 
 	var outOfStockItems int64
 	h.db.Model(&models.Product{}).
-		Where("store_id = ? AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status != 'hidden')", store.ID).
+		Where("store_id = ? AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", store.ID).
 		Where(productOutOfStockCondition(h.db)).
 		Count(&outOfStockItems)
 
 	var lowStockItems int64
 	h.db.Model(&models.Product{}).
-		Where("store_id = ? AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status != 'hidden')", store.ID).
+		Where("store_id = ? AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", store.ID).
 		Where(productLowStockCondition(h.db)).
 		Count(&lowStockItems)
 
@@ -1004,7 +1019,7 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 		})
 	}
 
-	query := h.db.Where("dormancy_status NOT IN (?) AND is_blacklisted = false", []string{"suspended", "banned", "purged"})
+	query := h.db.Where("is_suspended = false AND dormancy_status NOT IN (?) AND is_blacklisted = false AND NOT EXISTS (SELECT 1 FROM blacklisted_slugs bs WHERE LOWER(bs.slug) = LOWER(stores.slug))", []string{"suspended", "banned", "purged"})
 
 	// Optional product_type / specialization filter
 	if pType := strings.TrimSpace(c.Query("product_type")); pType != "" && pType != "all" {
@@ -1037,26 +1052,54 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 		})
 	}
 
-	type StoreCard struct {
-		ID                 uint   `json:"id"`
-		Slug               string `json:"slug"`
-		StoreTitle         string `json:"store_title"`
-		StoreSlogan        string `json:"store_slogan"`
-		StoreLogoURL       string `json:"store_logo_url"`
-		StoreTheme         string `json:"store_theme"`
-		Plan               string `json:"plan"`
-		ItemCount          int64  `json:"item_count"`
-		WhatsappNumber     string `json:"whatsapp_number"`
-		ViewCount          int64  `json:"view_count"`
-		TotalActionsCount  int64  `json:"total_actions_count"`
-		PrimaryProductType string `json:"primary_product_type"`
-		IsFeatured         bool   `json:"is_featured"`
+	type storeCountRow struct {
+		StoreID uint  `gorm:"column:store_id"`
+		Cnt     int64 `gorm:"column:cnt"`
+	}
+	countByStore := make(map[uint]int64, len(stores))
+	if len(stores) > 0 {
+		storeIDs := make([]uint, 0, len(stores))
+		for _, s := range stores {
+			storeIDs = append(storeIDs, s.ID)
+		}
+		var rows []storeCountRow
+		_ = h.db.Model(&models.Product{}).
+			Select("store_id, COUNT(*) as cnt").
+			Where("store_id IN ? AND is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", storeIDs).
+			Group("store_id").
+			Scan(&rows).Error
+		for _, r := range rows {
+			countByStore[r.StoreID] = r.Cnt
+		}
 	}
 
-	var result []StoreCard
+	type StoreCard struct {
+		ID                 uint    `json:"id"`
+		Slug               string  `json:"slug"`
+		StoreTitle         string  `json:"store_title"`
+		StoreSlogan        string  `json:"store_slogan"`
+		StoreLogoURL       string  `json:"store_logo_url"`
+		StoreTheme         string  `json:"store_theme"`
+		Plan               string  `json:"plan"`
+		ItemCount          int64   `json:"item_count"`
+		WhatsappNumber     string  `json:"whatsapp_number"`
+		ViewCount          int64   `json:"view_count"`
+		TotalActionsCount  int64   `json:"total_actions_count"`
+		PrimaryProductType string  `json:"primary_product_type"`
+		CustomDomain       *string `json:"custom_domain,omitempty"`
+		CustomDomainStatus string  `json:"custom_domain_status,omitempty"`
+		IsFeatured         bool    `json:"is_featured"`
+	}
+
+	result := make([]StoreCard, 0, len(stores))
 	for _, s := range stores {
-		var cnt int64
-		h.db.Model(&models.Product{}).Where("store_id = ? AND is_active = true", s.ID).Count(&cnt)
+		var pubDomain *string
+		pubStatus := ""
+		if s.CustomDomain != nil && strings.TrimSpace(*s.CustomDomain) != "" && strings.EqualFold(strings.TrimSpace(s.CustomDomainStatus), "active") {
+			clean := strings.ToLower(strings.TrimSpace(*s.CustomDomain))
+			pubDomain = &clean
+			pubStatus = "active"
+		}
 		result = append(result, StoreCard{
 			ID:                 s.ID,
 			Slug:               s.Slug,
@@ -1065,11 +1108,13 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 			StoreLogoURL:       s.StoreLogoURL,
 			StoreTheme:         s.StoreTheme,
 			Plan:               s.Plan,
-			ItemCount:          cnt,
+			ItemCount:          countByStore[s.ID],
 			WhatsappNumber:     s.WhatsappNumber,
 			ViewCount:          s.ViewCount,
 			TotalActionsCount:  s.TotalActionsCount,
 			PrimaryProductType: s.PrimaryProductType,
+			CustomDomain:       pubDomain,
+			CustomDomainStatus: pubStatus,
 			IsFeatured:         s.IsFeatured,
 		})
 	}
@@ -1078,6 +1123,91 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 		"success": true,
 		"data":    result,
 	})
+}
+
+// GetStoreQR menghasilkan gambar QR Code SVG deterministik murni di server (tanpa layanan pihak ketiga)
+// untuk URL publik kanonik milik toko yang aktif.
+func (h *StoreHandler) GetStoreQR(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
+	slug := strings.ToLower(strings.TrimSpace(c.Params("slug")))
+	if slug == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": "Slug katalog tidak valid.",
+		})
+	}
+
+	var blacklisted models.BlacklistedSlug
+	if err := h.db.Where("LOWER(slug) = ?", slug).First(&blacklisted).Error; err == nil {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"code":    "STORE_BANNED",
+			"message": "Katalog toko telah dinonaktifkan secara permanen.",
+		})
+	}
+
+	var store models.Store
+	if err := h.db.Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Toko tidak ditemukan.",
+		})
+	}
+
+	if store.DormancyStatus == "banned" || store.DormancyStatus == "purged" || store.IsBlacklisted {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"code":    "STORE_BANNED",
+			"message": "Katalog toko telah dinonaktifkan secara permanen.",
+		})
+	}
+	if store.IsSuspended || store.DormancyStatus == "suspended" {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"code":    "STORE_SUSPENDED",
+			"message": "Katalog ini sedang ditangguhkan sementara.",
+		})
+	}
+
+	targetURL := buildCanonicalStoreQRURL(c, h.cfg, &store)
+	if itemStr := strings.TrimSpace(c.Query("item")); itemStr != "" {
+		if itemID, err := strconv.ParseUint(itemStr, 10, 64); err == nil && itemID > 0 {
+			var cnt int64
+			if err := h.db.Model(&models.Product{}).
+				Where("id = ? AND store_id = ? AND is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", itemID, store.ID).
+				Count(&cnt).Error; err == nil && cnt > 0 {
+				targetURL = fmt.Sprintf("%s?item=%d", strings.TrimRight(targetURL, "/"), itemID)
+			}
+		}
+	}
+
+	svg, err := security.GenerateQRCodeSVG(targetURL, 4)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": "URL katalog terlalu panjang untuk dibuatkan QR Code.",
+		})
+	}
+
+	c.Set("Content-Type", "image/svg+xml; charset=utf-8")
+	c.Set("X-Content-Type-Options", "nosniff")
+	c.Set("Cache-Control", "public, max-age=300")
+	c.Set("X-QR-Target-URL", targetURL)
+	return c.SendString(svg)
+}
+
+func buildCanonicalStoreQRURL(c *fiber.Ctx, cfg *config.Config, store *models.Store) string {
+	if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" && strings.EqualFold(strings.TrimSpace(store.CustomDomainStatus), "active") {
+		return "https://" + strings.ToLower(strings.TrimSpace(*store.CustomDomain))
+	}
+
+	origin := resolveSPAOrigin(c, cfg, nil)
+	return origin + "/" + store.Slug
 }
 
 func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {

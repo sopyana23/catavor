@@ -3,12 +3,15 @@ package handlers
 import (
 	"fmt"
 	"html"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"catavor-backend/internal/config"
+	"catavor-backend/internal/models"
 	"catavor-backend/internal/services"
 
 	"github.com/gofiber/fiber/v2"
@@ -19,6 +22,19 @@ var tabletUARegex = regexp.MustCompile(`(?i)(ipad|tablet|playbook|silk|kindle)`)
 var androidRegex = regexp.MustCompile(`(?i)android`)
 var mobileSubRegex = regexp.MustCompile(`(?i)mobile`)
 var mobileUARegex = regexp.MustCompile(`(?i)(android|bb\d+|meego).+mobile|avantgo|bada/|blackberry|blazer|compal|elaine|fennec|hiptop|iemobile|ip(hone|od)|iris|lge |maemo|midp|mmp|mobile.+firefox|netfront|opera m(ob|in)i|palm( os)?|phone|p(ixi|re)/|plucker|pocket|psp|series(4|6)0|symbian|treo|up\.(browser|link)|vodafone|wap|windows ce|xda|xiino`)
+
+var spaReservedSegments = map[string]bool{
+	"api": true, "sanctum": true, "assets": true, "img": true, "storage": true,
+	"desktop": true, "tablet": true, "mobile": true, "auth": true, "login": true,
+	"register": true, "checkout": true, "dashboard": true, "catalogs": true,
+	"select-catalog": true, "stores": true, "admin": true, "superadmin": true,
+	"moderator": true, "support": true, "platform": true, "ops": true, "system": true,
+	"static": true, "help": true, "bantuan": true, "terms": true, "privacy": true,
+	"policies": true, "kebijakan": true, "legal": true, "prohibited": true,
+	"explore": true, "directory": true, "articles": true, "artikel": true,
+	"subscription": true, "langganan": true, "settings": true, "pengaturan": true,
+	"u": true,
+}
 
 type SPAHandler struct {
 	cfg *config.Config
@@ -52,6 +68,41 @@ func NewSPAHandler(cfg *config.Config, db *gorm.DB) *SPAHandler {
 	return &SPAHandler{cfg: cfg, db: db}
 }
 
+// extractSPAStoreSlug menguraikan slug toko dari URL publik (/toko, /u/toko, /login/toko)
+// atau dari host custom domain yang sudah terverifikasi.
+func extractSPAStoreSlug(path string, customResolved *services.ResolvedCustomDomain) (string, bool) {
+	if customResolved != nil && strings.TrimSpace(customResolved.StoreSlug) != "" {
+		return strings.ToLower(strings.TrimSpace(customResolved.StoreSlug)), true
+	}
+	cleanPath := strings.Trim(path, "/")
+	if cleanPath == "" {
+		return "", false
+	}
+	parts := strings.Split(cleanPath, "/")
+	first := strings.ToLower(strings.TrimSpace(parts[0]))
+	if (first == "u" || first == "login") && len(parts) > 1 {
+		candidate := strings.ToLower(strings.TrimSpace(parts[1]))
+		if candidate != "" && !spaReservedSegments[candidate] {
+			return candidate, true
+		}
+		return "", false
+	}
+	if first != "" && !spaReservedSegments[first] {
+		return first, true
+	}
+	return "", false
+}
+
+func isPrivateSPARoute(path string) bool {
+	lower := strings.ToLower(path)
+	return strings.Contains(lower, "/admin") ||
+		strings.Contains(lower, "/login") ||
+		strings.Contains(lower, "/register") ||
+		strings.Contains(lower, "/platform") ||
+		strings.Contains(lower, "/ops") ||
+		strings.Contains(lower, "/checkout")
+}
+
 func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	path := c.Path()
 
@@ -64,15 +115,6 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	}
 
 	// N-28: Jangan sajikan index.html untuk berkas statis yang tidak ada.
-	//
-	// Sebelumnya rute catch-all ini menelan SEMUA path yang tidak cocok,
-	// termasuk /storage/... . Akibatnya berkas yang sudah tidak ada
-	// (mis. branding toko yang dihapus) dijawab 200 + text/html, sehingga:
-	//   - <img> menerima HTML dan tampil rusak tanpa error jaringan yang jelas;
-	//   - CDN/proxy ikut meng-cache "gambar" berupa HTML selama MaxAge 30 hari;
-	//   - pemantauan tidak pernah melihat 404, sehingga berkas hilang tak terdeteksi.
-	//
-	// Path ini milik app.Static, bukan SPA: berkas tidak ada => 404.
 	if isStaticAssetPath(path) {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
@@ -111,25 +153,12 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		}
 	}
 
-	// Check if the root slug in path is blacklisted
+	targetSlug, hasSlug := extractSPAStoreSlug(path, customResolved)
 	isBlacklistedSlug := false
-	if h.db != nil {
-		cleanPath := strings.Trim(path, "/")
-		parts := strings.Split(cleanPath, "/")
-		if len(parts) > 0 && parts[0] != "" {
-			firstSegment := strings.ToLower(parts[0])
-			// Ignore known system routes
-			reserved := map[string]bool{
-				"api": true, "assets": true, "auth": true, "login": true, "register": true,
-				"dashboard": true, "catalogs": true, "admin": true, "superadmin": true,
-				"moderator": true, "support": true, "static": true, "help": true, "terms": true, "privacy": true,
-			}
-			if !reserved[firstSegment] {
-				var count int64
-				if err := h.db.Table("blacklisted_slugs").Where("LOWER(slug) = ?", firstSegment).Count(&count).Error; err == nil && count > 0 {
-					isBlacklistedSlug = true
-				}
-			}
+	if h.db != nil && hasSlug {
+		var count int64
+		if err := h.db.Table("blacklisted_slugs").Where("LOWER(slug) = ?", targetSlug).Count(&count).Error; err == nil && count > 0 {
+			isBlacklistedSlug = true
 		}
 	}
 
@@ -220,28 +249,169 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	c.Set("Pragma", "no-cache")
 	c.Set("Expires", "0")
 
+	var headBuilder strings.Builder
 	if customResolved != nil {
-		if rawHTML, err := os.ReadFile(indexPath); err == nil {
-			escapedHost := html.EscapeString(customResolved.CustomDomain)
-			escapedSlug := html.EscapeString(customResolved.StoreSlug)
-			escapedCanonical := html.EscapeString("https://" + customResolved.CustomDomain + c.Path())
-			metaTags := fmt.Sprintf(
-				"\n    <meta name=\"catavor-custom-domain\" content=\"%s\" />\n    <meta name=\"catavor-custom-domain-slug\" content=\"%s\" />\n    <link rel=\"canonical\" href=\"%s\" />\n  </head>",
-				escapedHost, escapedSlug, escapedCanonical,
-			)
-			htmlStr := strings.Replace(string(rawHTML), "</head>", metaTags, 1)
-			if isBlacklistedSlug {
-				return c.Status(fiber.StatusNotFound).SendString(htmlStr)
-			}
-			return c.SendString(htmlStr)
+		escapedHost := html.EscapeString(customResolved.CustomDomain)
+		escapedSlug := html.EscapeString(customResolved.StoreSlug)
+		escapedCanonical := html.EscapeString("https://" + customResolved.CustomDomain + c.Path())
+		headBuilder.WriteString(fmt.Sprintf(
+			"\n    <meta name=\"catavor-custom-domain\" content=\"%s\" />\n    <meta name=\"catavor-custom-domain-slug\" content=\"%s\" />\n    <link rel=\"canonical\" href=\"%s\" />",
+			escapedHost, escapedSlug, escapedCanonical,
+		))
+	}
+
+	if hasSlug && !isBlacklistedSlug && !isPrivateSPARoute(path) && h.db != nil {
+		if ogTags := buildStorefrontOpenGraphMeta(c, h.db, h.cfg, targetSlug, customResolved); ogTags != "" {
+			headBuilder.WriteString(ogTags)
 		}
 	}
 
-	if isBlacklistedSlug {
-		return c.Status(fiber.StatusNotFound).SendFile(indexPath)
+	rawHTML, readErr := os.ReadFile(indexPath)
+	if readErr != nil {
+		if isBlacklistedSlug {
+			return c.Status(fiber.StatusNotFound).SendFile(indexPath)
+		}
+		return c.SendFile(indexPath)
 	}
 
-	return c.SendFile(indexPath)
+	if headBuilder.Len() > 0 {
+		headBuilder.WriteString("\n  </head>")
+		htmlStr := strings.Replace(string(rawHTML), "</head>", headBuilder.String(), 1)
+		if isBlacklistedSlug {
+			return c.Status(fiber.StatusNotFound).SendString(htmlStr)
+		}
+		return c.SendString(htmlStr)
+	}
+
+	if isBlacklistedSlug {
+		return c.Status(fiber.StatusNotFound).Send(rawHTML)
+	}
+
+	return c.Send(rawHTML)
+}
+
+func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config, slug string, customResolved *services.ResolvedCustomDomain) string {
+	var store models.Store
+	if err := db.Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
+		return ""
+	}
+	if store.IsBlacklisted || store.IsSuspended || store.DormancyStatus == "banned" || store.DormancyStatus == "purged" || store.DormancyStatus == "suspended" {
+		return ""
+	}
+
+	origin := resolveSPAOrigin(c, cfg, customResolved)
+	canonicalURL := origin + "/" + store.Slug
+	if customResolved != nil {
+		canonicalURL = "https://" + customResolved.CustomDomain + c.Path()
+	} else if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" && strings.EqualFold(strings.TrimSpace(store.CustomDomainStatus), "active") {
+		canonicalURL = "https://" + strings.ToLower(strings.TrimSpace(*store.CustomDomain))
+	}
+
+	storeTitle := strings.TrimSpace(store.StoreTitle)
+	if storeTitle == "" {
+		storeTitle = store.Slug
+	}
+	ogTitle := storeTitle + " — Katalog Digital"
+	ogDesc := firstNonEmptyTrimmed(store.StoreSlogan, store.AboutSlogan, store.AboutDescription, "Jelajahi katalog digital resmi dan lakukan pemesanan dengan mudah.")
+	ogImage := sanitizeOGImageURL(store.StoreLogoURL, origin)
+	ogType := "website"
+
+	if itemStr := strings.TrimSpace(c.Query("item")); itemStr != "" {
+		if itemID, err := strconv.ParseUint(itemStr, 10, 64); err == nil && itemID > 0 {
+			var product models.Product
+			if err := db.Where("id = ? AND store_id = ? AND is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", itemID, store.ID).First(&product).Error; err == nil {
+				ogType = "product"
+				ogTitle = strings.TrimSpace(product.Name) + " — " + storeTitle
+				if product.Price > 0 {
+					ogDesc = fmt.Sprintf("Rp %.0f — %s", product.Price, firstNonEmptyTrimmed(product.Description, storeTitle))
+				} else {
+					ogDesc = firstNonEmptyTrimmed(product.Description, store.StoreSlogan, storeTitle)
+				}
+				if pImg := sanitizeOGImageURL(product.ImageURL, origin); pImg != "" {
+					ogImage = pImg
+				}
+				canonicalURL = fmt.Sprintf("%s?item=%d", strings.TrimRight(canonicalURL, "/"), product.ID)
+			}
+		}
+	}
+
+	if len([]rune(ogDesc)) > 160 {
+		runes := []rune(ogDesc)
+		ogDesc = strings.TrimSpace(string(runes[:157])) + "..."
+	}
+
+	var b strings.Builder
+	b.WriteString(fmt.Sprintf("\n    <meta property=\"og:site_name\" content=\"Catavor\" />"))
+	b.WriteString(fmt.Sprintf("\n    <meta property=\"og:type\" content=\"%s\" />", html.EscapeString(ogType)))
+	b.WriteString(fmt.Sprintf("\n    <meta property=\"og:title\" content=\"%s\" />", html.EscapeString(ogTitle)))
+	b.WriteString(fmt.Sprintf("\n    <meta property=\"og:description\" content=\"%s\" />", html.EscapeString(ogDesc)))
+	b.WriteString(fmt.Sprintf("\n    <meta property=\"og:url\" content=\"%s\" />", html.EscapeString(canonicalURL)))
+	if ogImage != "" {
+		b.WriteString(fmt.Sprintf("\n    <meta property=\"og:image\" content=\"%s\" />", html.EscapeString(ogImage)))
+		b.WriteString(fmt.Sprintf("\n    <meta name=\"twitter:image\" content=\"%s\" />", html.EscapeString(ogImage)))
+		b.WriteString("\n    <meta name=\"twitter:card\" content=\"summary_large_image\" />")
+	} else {
+		b.WriteString("\n    <meta name=\"twitter:card\" content=\"summary\" />")
+	}
+	b.WriteString(fmt.Sprintf("\n    <meta name=\"twitter:title\" content=\"%s\" />", html.EscapeString(ogTitle)))
+	b.WriteString(fmt.Sprintf("\n    <meta name=\"twitter:description\" content=\"%s\" />", html.EscapeString(ogDesc)))
+	return b.String()
+}
+
+func resolveSPAOrigin(c *fiber.Ctx, cfg *config.Config, customResolved *services.ResolvedCustomDomain) string {
+	if customResolved != nil && strings.TrimSpace(customResolved.CustomDomain) != "" {
+		return "https://" + strings.ToLower(strings.TrimSpace(customResolved.CustomDomain))
+	}
+	if reqHost := strings.TrimSpace(string(c.Request().Host())); reqHost != "" && !strings.ContainsAny(reqHost, " \t\r\n/@\\?#") {
+		hostOnly := strings.ToLower(strings.TrimSpace(c.Hostname()))
+		if strings.HasPrefix(hostOnly, "127.") || hostOnly == "localhost" || hostOnly == "::1" {
+			proto := c.Protocol()
+			if proto != "http" && proto != "https" {
+				proto = "http"
+			}
+			return proto + "://" + reqHost
+		}
+		if cfg != nil && strings.TrimSpace(cfg.AppURL) != "" {
+			return strings.TrimRight(strings.TrimSpace(cfg.AppURL), "/")
+		}
+		if services.IsPlatformHost(hostOnly, cfg) {
+			return "https://" + reqHost
+		}
+	}
+	if cfg != nil && strings.TrimSpace(cfg.AppURL) != "" {
+		return strings.TrimRight(strings.TrimSpace(cfg.AppURL), "/")
+	}
+	return "https://catavor.com"
+}
+
+func sanitizeOGImageURL(raw string, origin string) string {
+	clean := strings.TrimSpace(raw)
+	if clean == "" || strings.ContainsAny(clean, "\r\n<>\"'") {
+		return ""
+	}
+	if strings.HasPrefix(clean, "/") && !strings.HasPrefix(clean, "//") {
+		return strings.TrimRight(origin, "/") + clean
+	}
+	u, err := url.Parse(clean)
+	if err != nil {
+		return ""
+	}
+	scheme := strings.ToLower(u.Scheme)
+	if (scheme != "https" && scheme != "http") || u.Host == "" {
+		return ""
+	}
+	return u.String()
+}
+
+func firstNonEmptyTrimmed(values ...string) string {
+	for _, v := range values {
+		clean := strings.TrimSpace(v)
+		if clean != "" {
+			clean = strings.Join(strings.Fields(clean), " ")
+			return clean
+		}
+	}
+	return ""
 }
 
 func resolveIndexHTML(distDir string) string {

@@ -267,7 +267,7 @@ func GetRotatedShowcase(db *gorm.DB, slotCode, productType string, limit int, se
 			prodQuery := db.Model(&models.Product{}).
 				Preload("Store").
 				Preload("Category").
-				Where("products.is_active = true")
+				Where("products.is_active = true AND (products.moderation_status IS NULL OR products.moderation_status NOT IN ('banned', 'hidden'))")
 
 			// Saring toko yang di-blacklist
 			prodQuery = prodQuery.Joins("INNER JOIN stores ON stores.id = products.store_id").

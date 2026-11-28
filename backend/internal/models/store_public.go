@@ -1,6 +1,9 @@
 package models
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // PublicStoreView adalah representasi toko yang AMAN untuk dibaca pengunjung
 // tanpa login (storefront publik).
@@ -14,31 +17,33 @@ import "time"
 // DTO ini whitelist eksplisit: field yang boleh tampil di storefront saja.
 // Field baru pada models.Store TIDAK otomatis bocor ke publik.
 type PublicStoreView struct {
-	ID             uint      `json:"id"`
-	Slug           string    `json:"slug"`
-	StoreTitle     string    `json:"store_title"`
-	StoreSlogan    string    `json:"store_slogan"`
-	PromoBanner    string    `json:"promo_banner"`
-	WhatsappNumber string    `json:"whatsapp_number"`
-	OfficialWebsite string   `json:"official_website"`
-	StoreLogoURL   string    `json:"store_logo_url"`
-	StoreTheme     string    `json:"store_theme"`
-	AboutTitle     string    `json:"about_title"`
-	AboutSlogan    string    `json:"about_slogan"`
-	AboutDescription string  `json:"about_description"`
-	AboutCards     string    `json:"about_cards,omitempty"`
-	AboutLocation  string    `json:"about_location"`
-	AboutHours     string    `json:"about_hours"`
-	ShowHours      bool      `json:"show_hours"`
-	AboutDisclaimer string   `json:"about_disclaimer"`
-	SocialLinks    string    `json:"social_links,omitempty"`
-	EnableWADirect bool      `json:"enable_wa_direct"`
-	EnableWARekber bool      `json:"enable_wa_rekber"`
-	ViewCount      int64     `json:"view_count"`
-	TotalActionsCount int64  `json:"total_actions_count"`
-	PrimaryProductType string `json:"primary_product_type"`
-	IsFeatured     bool      `json:"is_featured"`
-	CreatedAt      time.Time `json:"created_at"`
+	ID                 uint      `json:"id"`
+	Slug               string    `json:"slug"`
+	StoreTitle         string    `json:"store_title"`
+	StoreSlogan        string    `json:"store_slogan"`
+	PromoBanner        string    `json:"promo_banner"`
+	WhatsappNumber     string    `json:"whatsapp_number"`
+	OfficialWebsite    string    `json:"official_website"`
+	StoreLogoURL       string    `json:"store_logo_url"`
+	StoreTheme         string    `json:"store_theme"`
+	AboutTitle         string    `json:"about_title"`
+	AboutSlogan        string    `json:"about_slogan"`
+	AboutDescription   string    `json:"about_description"`
+	AboutCards         string    `json:"about_cards,omitempty"`
+	AboutLocation      string    `json:"about_location"`
+	AboutHours         string    `json:"about_hours"`
+	ShowHours          bool      `json:"show_hours"`
+	AboutDisclaimer    string    `json:"about_disclaimer"`
+	SocialLinks        string    `json:"social_links,omitempty"`
+	CustomDomain       *string   `json:"custom_domain,omitempty"`
+	CustomDomainStatus string    `json:"custom_domain_status,omitempty"`
+	EnableWADirect     bool      `json:"enable_wa_direct"`
+	EnableWARekber     bool      `json:"enable_wa_rekber"`
+	ViewCount          int64     `json:"view_count"`
+	TotalActionsCount  int64     `json:"total_actions_count"`
+	PrimaryProductType string    `json:"primary_product_type"`
+	IsFeatured         bool      `json:"is_featured"`
+	CreatedAt          time.Time `json:"created_at"`
 }
 
 // ToPublicView memetakan store ke representasi publik yang aman.
@@ -47,31 +52,40 @@ func (s *Store) ToPublicView() *PublicStoreView {
 	if s == nil {
 		return nil
 	}
+	var pubDomain *string
+	pubDomainStatus := ""
+	if s.CustomDomain != nil && strings.TrimSpace(*s.CustomDomain) != "" && strings.EqualFold(strings.TrimSpace(s.CustomDomainStatus), "active") {
+		cleanDomain := strings.ToLower(strings.TrimSpace(*s.CustomDomain))
+		pubDomain = &cleanDomain
+		pubDomainStatus = "active"
+	}
 	return &PublicStoreView{
-		ID:               s.ID,
-		Slug:             s.Slug,
-		StoreTitle:       s.StoreTitle,
-		StoreSlogan:      s.StoreSlogan,
-		PromoBanner:      s.PromoBanner,
-		WhatsappNumber:   s.WhatsappNumber,
-		OfficialWebsite:  s.OfficialWebsite,
-		StoreLogoURL:     s.StoreLogoURL,
-		StoreTheme:       s.StoreTheme,
-		AboutTitle:       s.AboutTitle,
-		AboutSlogan:      s.AboutSlogan,
-		AboutDescription: s.AboutDescription,
-		AboutCards:       string(s.AboutCards),
-		AboutLocation:    s.AboutLocation,
-		AboutHours:       s.AboutHours,
-		ShowHours:        s.ShowHours,
-		AboutDisclaimer:  s.AboutDisclaimer,
-		SocialLinks:      string(s.SocialLinks),
-		EnableWADirect:   s.EnableWADirect,
-		EnableWARekber:   s.EnableWARekber,
-		ViewCount:        s.ViewCount,
-		TotalActionsCount: s.TotalActionsCount,
+		ID:                 s.ID,
+		Slug:               s.Slug,
+		StoreTitle:         s.StoreTitle,
+		StoreSlogan:        s.StoreSlogan,
+		PromoBanner:        s.PromoBanner,
+		WhatsappNumber:     s.WhatsappNumber,
+		OfficialWebsite:    s.OfficialWebsite,
+		StoreLogoURL:       s.StoreLogoURL,
+		StoreTheme:         s.StoreTheme,
+		AboutTitle:         s.AboutTitle,
+		AboutSlogan:        s.AboutSlogan,
+		AboutDescription:   s.AboutDescription,
+		AboutCards:         string(s.AboutCards),
+		AboutLocation:      s.AboutLocation,
+		AboutHours:         s.AboutHours,
+		ShowHours:          s.ShowHours,
+		AboutDisclaimer:    s.AboutDisclaimer,
+		SocialLinks:        string(s.SocialLinks),
+		CustomDomain:       pubDomain,
+		CustomDomainStatus: pubDomainStatus,
+		EnableWADirect:     s.EnableWADirect,
+		EnableWARekber:     s.EnableWARekber,
+		ViewCount:          s.ViewCount,
+		TotalActionsCount:  s.TotalActionsCount,
 		PrimaryProductType: s.PrimaryProductType,
-		IsFeatured:       s.IsFeatured,
-		CreatedAt:        s.CreatedAt,
+		IsFeatured:         s.IsFeatured,
+		CreatedAt:          s.CreatedAt,
 	}
 }

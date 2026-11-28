@@ -804,6 +804,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       official_website: '',
       instagram: '',
       custom_domain: '',
+      custom_domain_status: 'none',
       show_hours: true,
       plan: 'free' as string,
       dormancy_status: 'active' as string,
@@ -886,6 +887,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           official_website: data.official_website || '',
           instagram: data.social_links?.instagram || '',
           custom_domain: data.custom_domain || '',
+          custom_domain_status: data.custom_domain_status || 'none',
           show_hours: data.show_hours !== undefined ? data.show_hours : true,
           plan: data.plan || 'free',
           dormancy_status: data.dormancy_status || (data.is_suspended ? 'suspended' : 'active'),
@@ -13429,6 +13431,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             storeLogoUrl={storeSettings.logo_url}
             storeSlogan={storeSettings.slogan}
             whatsappNumber={storeSettings.whatsapp_number}
+            customDomain={storeSettings.custom_domain || quota?.custom_domain}
+            customDomainStatus={storeSettings.custom_domain_status !== 'none' ? storeSettings.custom_domain_status : quota?.custom_domain_status}
             onToast={showToast}
           />
         )}

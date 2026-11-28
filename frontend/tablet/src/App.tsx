@@ -45,7 +45,7 @@ import { MFAOnboardingModal } from './components/MFAOnboardingModal';
 const RESERVED_SLUGS = [
   'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'register', 'checkout', 'admin', 'platform', 'ops',
   'system', 'dashboard', 'settings', 'pengaturan', 'help', 'bantuan', 'support',
-  'catalogs', 'select-catalog', 'stores',
+  'catalogs', 'select-catalog', 'stores', 'u',
   'terms', 'privacy', 'syarat-ketentuan', 'kebijakan-privasi', 'acceptable-use', 'acceptable_use', 'ketentuan-penggunaan',
   'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang',
   'subscription', 'ketentuan-langganan', 'langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi'
@@ -60,8 +60,8 @@ export const extractSlugFromPath = (pathname: string): string | null => {
   if (!pathname) return getCustomDomainMeta().slug;
   const parts = pathname.split('?')[0].split('/').filter(Boolean);
   if (parts.length === 0) return getCustomDomainMeta().slug;
-  // Format /login/:slug or /login/:slug/admin
-  if (parts[0].toLowerCase() === 'login' && parts.length > 1 && !RESERVED_SLUGS.includes(parts[1].toLowerCase())) {
+  // Format /u/:slug atau /login/:slug atau /login/:slug/admin
+  if ((parts[0].toLowerCase() === 'u' || parts[0].toLowerCase() === 'login') && parts.length > 1 && !RESERVED_SLUGS.includes(parts[1].toLowerCase())) {
     return parts[1].toLowerCase();
   }
   // Format /:slug or /:slug/admin or /:slug/login
