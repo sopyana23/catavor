@@ -5,6 +5,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
@@ -12,6 +13,12 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"catavor-backend/internal/models"
+
+	"github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 func TestVerifyAulaaSignature(t *testing.T) {
@@ -223,7 +230,7 @@ func TestSafeAulaaHTTPClient_MultiIPFailover(t *testing.T) {
 	mockResolver := func(ctx context.Context, host string) ([]net.IPAddr, error) {
 		return []net.IPAddr{
 			{IP: net.ParseIP("127.0.0.2")}, // Langsung ditolak connection refused
-			{IP: tsIP},                      // Target server lokal aktif
+			{IP: tsIP},                     // Target server lokal aktif
 		}, nil
 	}
 
@@ -302,5 +309,167 @@ func TestSafeAulaaHTTPClient_SchemeValidation(t *testing.T) {
 	err = CancelAulaaPayment(cfg, "pay_1")
 	if err == nil || !strings.Contains(err.Error(), "HTTPS") {
 		t.Fatalf("expected CancelAulaaPayment to reject non-HTTPS, got: %v", err)
+	}
+}
+
+func TestAulaaService_HTTPClientConfigAndPaymentEndpoints(t *testing.T) {
+	// 1. ValidateAulaaBaseURL checks
+	t.Setenv("AULAA_ALLOW_LOCAL_HTTP", "false")
+	if got, err := ValidateAulaaBaseURL("  "); err != nil || got != DefaultAulaaBaseURL {
+		t.Errorf("empty ValidateAulaaBaseURL = (%q, %v)", got, err)
+	}
+	if _, err := ValidateAulaaBaseURL("not a url"); err == nil {
+		t.Errorf("invalid URL must fail")
+	}
+	if _, err := ValidateAulaaBaseURL("https://user:pass@api.aulaa.co/v1"); err == nil {
+		t.Errorf("userinfo URL must fail")
+	}
+	for _, badURL := range []string{
+		"http://api.aulaa.co/v1",
+		"https://localhost/v1",
+		"https://pay.internal/v1",
+		"https://127.0.0.1/v1",
+		"https://10.0.0.5/v1",
+	} {
+		if _, err := ValidateAulaaBaseURL(badURL); err == nil {
+			t.Errorf("ValidateAulaaBaseURL(%q) should reject insecure/SSRF host", badURL)
+		}
+	}
+	if got, err := ValidateAulaaBaseURL("https://8.8.8.8/v1/"); err != nil || got != "https://8.8.8.8/v1" {
+		t.Errorf("valid public IP HTTPS = (%q, %v)", got, err)
+	}
+
+	// 2. GetAulaaConfig loads DB settings and drops invalid base URL
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = db.AutoMigrate(&models.Setting{})
+	if c := GetAulaaConfig(nil); c.BaseURL != DefaultAulaaBaseURL {
+		t.Errorf("nil DB config = %+v", c)
+	}
+	db.Create(&models.Setting{Key: "aulaa_base_url", Value: "http://127.0.0.1:9999/bad"})
+	db.Create(&models.Setting{Key: "aulaa_api_key", Value: "  live_key_abc  "})
+	db.Create(&models.Setting{Key: "aulaa_webhook_secret", Value: "  whsec_xyz  "})
+	loadedCfg := GetAulaaConfig(db)
+	if loadedCfg.BaseURL != DefaultAulaaBaseURL || loadedCfg.APIKey != "live_key_abc" || loadedCfg.WebhookSecret != "whsec_xyz" {
+		t.Errorf("GetAulaaConfig = %+v", loadedCfg)
+	}
+
+	// 3. Mock HTTP server testing CreateAulaaPayment, CheckAulaaPaymentStatus, GetAulaaPaymentMethods, CancelAulaaPayment
+	t.Setenv("AULAA_ALLOW_LOCAL_HTTP", "true")
+	var failMode bool
+	var directListMode bool
+	var badJSONMode bool
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer test-api-key" {
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"error":"unauthorized"}`))
+			return
+		}
+		if failMode {
+			w.WriteHeader(http.StatusBadGateway)
+			_, _ = w.Write([]byte(`upstream error`))
+			return
+		}
+		if badJSONMode {
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(`{broken-json`))
+			return
+		}
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/payments":
+			w.WriteHeader(http.StatusCreated)
+			_ = json.NewEncoder(w).Encode(AulaaCreatePaymentResponse{
+				ID:          "pay_w9_1",
+				OrderID:     "ORD-W9-1",
+				Amount:      30000,
+				Status:      "pending",
+				PaymentLink: "https://pay.example/pay_w9_1",
+			})
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/payments/pay_w9_1":
+			_ = json.NewEncoder(w).Encode(AulaaPaymentStatusResponse{
+				ID: "pay_w9_1", OrderID: "ORD-W9-1", Amount: 30000, Currency: "IDR", Status: "paid",
+			})
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/payments/methods":
+			if directListMode {
+				_ = json.NewEncoder(w).Encode([]AulaaPaymentMethodItem{{Code: "qris", Name: "QRIS", Type: "qris"}})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"success": true,
+				"data":    []AulaaPaymentMethodItem{{Code: "bca_va", Name: "BCA VA", Type: "bank"}},
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/payments/pay_w9_1/cancel":
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(`{"ok":true}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer ts.Close()
+
+	cfg := AulaaConfig{BaseURL: ts.URL + "/v1", APIKey: "test-api-key"}
+	if got, err := ValidateAulaaBaseURL(cfg.BaseURL); err != nil || got != cfg.BaseURL {
+		t.Errorf("local HTTP ValidateAulaaBaseURL = (%q, %v)", got, err)
+	}
+
+	// Empty key/param guards
+	if _, err := CreateAulaaPayment(AulaaConfig{}, AulaaCreatePaymentRequest{}); err == nil {
+		t.Errorf("empty key Create must fail")
+	}
+	if _, err := CheckAulaaPaymentStatus(AulaaConfig{}, "p"); err == nil {
+		t.Errorf("empty key Status must fail")
+	}
+	if _, err := CheckAulaaPaymentStatus(cfg, ""); err == nil {
+		t.Errorf("empty id Status must fail")
+	}
+
+	// Happy paths
+	cr, err := CreateAulaaPayment(cfg, AulaaCreatePaymentRequest{OrderID: "ORD-W9-1", Amount: 30000})
+	if err != nil || cr.ID != "pay_w9_1" {
+		t.Fatalf("CreateAulaaPayment = (%+v, %v)", cr, err)
+	}
+	st, err := CheckAulaaPaymentStatus(cfg, "pay_w9_1")
+	if err != nil || st.Status != "paid" {
+		t.Fatalf("CheckAulaaPaymentStatus = (%+v, %v)", st, err)
+	}
+	methods, err := GetAulaaPaymentMethods(cfg)
+	if err != nil || len(methods) != 1 || methods[0].Code != "bca_va" {
+		t.Fatalf("GetAulaaPaymentMethods envelope = (%+v, %v)", methods, err)
+	}
+	directListMode = true
+	methodsDirect, err := GetAulaaPaymentMethods(cfg)
+	if err != nil || len(methodsDirect) != 1 || methodsDirect[0].Code != "qris" {
+		t.Fatalf("GetAulaaPaymentMethods direct = (%+v, %v)", methodsDirect, err)
+	}
+	if err := CancelAulaaPayment(cfg, "pay_w9_1"); err != nil {
+		t.Fatalf("CancelAulaaPayment happy = %v", err)
+	}
+
+	// Upstream error & bad JSON paths
+	failMode = true
+	if _, err := CreateAulaaPayment(cfg, AulaaCreatePaymentRequest{}); err == nil {
+		t.Errorf("502 Create must fail")
+	}
+	if _, err := CheckAulaaPaymentStatus(cfg, "pay_w9_1"); err == nil {
+		t.Errorf("502 Status must fail")
+	}
+	if _, err := GetAulaaPaymentMethods(cfg); err == nil {
+		t.Errorf("502 Methods must fail")
+	}
+	if err := CancelAulaaPayment(cfg, "pay_w9_1"); err == nil {
+		t.Errorf("502 Cancel must fail")
+	}
+	failMode = false
+	badJSONMode = true
+	if _, err := CreateAulaaPayment(cfg, AulaaCreatePaymentRequest{}); err == nil {
+		t.Errorf("bad JSON Create must fail")
+	}
+	if _, err := CheckAulaaPaymentStatus(cfg, "pay_w9_1"); err == nil {
+		t.Errorf("bad JSON Status must fail")
+	}
+	if _, err := GetAulaaPaymentMethods(cfg); err == nil {
+		t.Errorf("bad JSON Methods must fail")
 	}
 }

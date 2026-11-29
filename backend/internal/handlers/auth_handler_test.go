@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -915,4 +916,208 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 			t.Errorf("UpdateProfile name = %d, want 200", rName.StatusCode)
 		}
 	})
+}
+
+func TestAuthHandler_GoogleAuth_SSOAndRegistration(t *testing.T) {
+	db := newTestDB(t)
+	_ = db.AutoMigrate(&models.EmailJob{}, &models.Notification{}, &models.ActivityLog{}, &models.BlacklistedSlug{})
+	cfg := testCfg()
+	nilH := NewAuthHandler(cfg, nil)
+	h := NewAuthHandler(cfg, db)
+
+	var vEmail, vName, vGoogleID, vAvatar string
+	var vErr error
+	h.googleVerifier = func(credential, expectedClientID string) (string, string, string, string, error) {
+		if vErr != nil {
+			return "", "", "", "", vErr
+		}
+		return vEmail, vName, vGoogleID, vAvatar, nil
+	}
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Post("/google-nil", nilH.GoogleAuth)
+	app.Post("/google", h.GoogleAuth)
+
+	doGoogle := func(path, body string, portal ...string) *http.Response {
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("User-Agent", "Mozilla/5.0 Wave9Test/1.0")
+		if len(portal) > 0 && portal[0] != "" {
+			req.Header.Set("X-Auth-Portal", portal[0])
+		}
+		res, err := app.Test(req)
+		if err != nil {
+			t.Fatalf("POST %s: %v", path, err)
+		}
+		return res
+	}
+
+	// 1. Pre-flight guards
+	r503 := doGoogle("/google-nil", `{}`)
+	_ = r503.Body.Close()
+	if r503.StatusCode != 503 {
+		t.Errorf("nil db = %d, want 503", r503.StatusCode)
+	}
+	rBad := doGoogle("/google", `{bad`)
+	_ = rBad.Body.Close()
+	if rBad.StatusCode != 400 {
+		t.Errorf("bad json = %d, want 400", rBad.StatusCode)
+	}
+	rNoCred := doGoogle("/google", `{}`)
+	_ = rNoCred.Body.Close()
+	if rNoCred.StatusCode != 401 {
+		t.Errorf("empty credential = %d, want 401", rNoCred.StatusCode)
+	}
+	vErr = errors.New("invalid google token")
+	rFailV := doGoogle("/google", `{"credential":"tok-bad"}`)
+	_ = rFailV.Body.Close()
+	if rFailV.StatusCode != 401 {
+		t.Errorf("verifier err = %d, want 401", rFailV.StatusCode)
+	}
+	vErr = nil
+	vEmail = ""
+	rNoEm := doGoogle("/google", `{"credential":"tok-noemail"}`)
+	_ = rNoEm.Body.Close()
+	if rNoEm.StatusCode != 422 {
+		t.Errorf("empty verified email = %d, want 422", rNoEm.StatusCode)
+	}
+
+	// 2. CASE A (Existing Users): mismatches, unverified email, portal barriers, bans, active store & storeless
+	gid := "gid-linked-w9"
+	verifiedNow := time.Now().UTC()
+	linkedUser := models.User{
+		Name: "Linked User", Email: "linked-w9@example.com", GoogleID: &gid,
+		PlatformRole: "merchant", EmailVerifiedAt: &verifiedNow,
+	}
+	unverifiedUser := models.User{
+		Name: "Unverified", Email: "unverif-w9@example.com", PlatformRole: "merchant",
+	}
+	staffUser := models.User{
+		Name: "Staff Google", Email: "staff-w9@example.com", PlatformRole: "support", EmailVerifiedAt: &verifiedNow,
+	}
+	bannedUser := models.User{
+		Name: "Banned Google", Email: "banned-w9@example.com", PlatformRole: "merchant", EmailVerifiedAt: &verifiedNow, IsBlacklisted: true,
+	}
+	allBannedUser := models.User{
+		Name: "AllBanned", Email: "allban-w9@example.com", PlatformRole: "merchant", EmailVerifiedAt: &verifiedNow,
+	}
+	storelessUser := models.User{
+		Name: "Storeless", Email: "storeless-w9@example.com", PlatformRole: "merchant", EmailVerifiedAt: &verifiedNow,
+	}
+	for _, u := range []*models.User{&linkedUser, &unverifiedUser, &staffUser, &bannedUser, &allBannedUser, &storelessUser} {
+		mustCreate(t, db, u)
+	}
+	mustCreate(t, db, &models.Store{UserID: linkedUser.ID, Slug: "linked-store-w9", StoreTitle: "Linked Store"})
+	mustCreate(t, db, &models.Store{UserID: allBannedUser.ID, Slug: "banned-store-w9", StoreTitle: "Banned Store", IsBlacklisted: true, DormancyStatus: "banned"})
+
+	// google_id mismatch -> 401 GOOGLE_IDENTITY_MISMATCH
+	vEmail, vName, vGoogleID = linkedUser.Email, linkedUser.Name, "gid-wrong"
+	rGidMis := doGoogle("/google", `{"credential":"tok"}`)
+	_ = rGidMis.Body.Close()
+	if rGidMis.StatusCode != 401 {
+		t.Errorf("google_id mismatch = %d, want 401", rGidMis.StatusCode)
+	}
+
+	// email mismatch -> 401 GOOGLE_EMAIL_MISMATCH
+	vEmail, vGoogleID = "other-w9@example.com", gid
+	rEmMis := doGoogle("/google", `{"credential":"tok"}`)
+	_ = rEmMis.Body.Close()
+	if rEmMis.StatusCode != 401 {
+		t.Errorf("email mismatch = %d, want 401", rEmMis.StatusCode)
+	}
+
+	// Unverified email without prior google link -> 403
+	vEmail, vGoogleID = unverifiedUser.Email, "gid-unverif"
+	rUnverif := doGoogle("/google", `{"credential":"tok"}`)
+	_ = rUnverif.Body.Close()
+	if rUnverif.StatusCode != 403 {
+		t.Errorf("unverified email = %d, want 403", rUnverif.StatusCode)
+	}
+
+	// Staff on merchant portal -> 401; merchant on admin portal -> 403
+	vEmail, vGoogleID = staffUser.Email, "gid-staff"
+	rStaffPort := doGoogle("/google", `{"credential":"tok"}`)
+	_ = rStaffPort.Body.Close()
+	if rStaffPort.StatusCode != 401 {
+		t.Errorf("staff on merchant portal = %d, want 401", rStaffPort.StatusCode)
+	}
+	vEmail, vGoogleID = linkedUser.Email, gid
+	rMerchAdm := doGoogle("/google", `{"credential":"tok"}`, "admin")
+	_ = rMerchAdm.Body.Close()
+	if rMerchAdm.StatusCode != 403 {
+		t.Errorf("merchant on admin portal = %d, want 403", rMerchAdm.StatusCode)
+	}
+
+	// Blacklisted user & all stores banned -> 403
+	vEmail, vGoogleID = bannedUser.Email, "gid-ban"
+	rBanU := doGoogle("/google", `{"credential":"tok"}`)
+	_ = rBanU.Body.Close()
+	if rBanU.StatusCode != 403 {
+		t.Errorf("blacklisted user = %d, want 403", rBanU.StatusCode)
+	}
+	vEmail, vGoogleID = allBannedUser.Email, "gid-allban"
+	rAllBan := doGoogle("/google", `{"credential":"tok"}`)
+	_ = rAllBan.Body.Close()
+	if rAllBan.StatusCode != 403 {
+		t.Errorf("all stores banned = %d, want 403", rAllBan.StatusCode)
+	}
+
+	// Happy existing merchant login -> 200
+	vEmail, vName, vGoogleID, vAvatar = linkedUser.Email, linkedUser.Name, gid, "https://lh3.googleusercontent.com/a/w9"
+	rOK := doGoogle("/google", `{"credential":"tok"}`)
+	_ = rOK.Body.Close()
+	if rOK.StatusCode != 200 {
+		t.Fatalf("happy existing GoogleAuth = %d, want 200", rOK.StatusCode)
+	}
+
+	// Storeless existing user issues google_registration_token + cookie -> 200
+	vEmail, vName, vGoogleID = storelessUser.Email, storelessUser.Name, "gid-storeless"
+	rStLess := doGoogle("/google", `{"credential":"tok"}`)
+	var stLessBody map[string]any
+	_ = json.NewDecoder(rStLess.Body).Decode(&stLessBody)
+	_ = rStLess.Body.Close()
+	if rStLess.StatusCode != 200 || stLessBody["google_registration_token"] == "" {
+		t.Errorf("storeless user = (%d, %v), want 200 + google_registration_token", rStLess.StatusCode, stLessBody)
+	}
+
+	// 3. CASE B (New User Registration): step-1 requires_store_info, validation guards, and free-plan enforcement
+	vEmail, vName, vGoogleID = "brandnew-w9@example.com", "Brand New W9", "gid-brandnew"
+	rStep1 := doGoogle("/google", `{"credential":"tok"}`)
+	var step1Body map[string]any
+	_ = json.NewDecoder(rStep1.Body).Decode(&step1Body)
+	_ = rStep1.Body.Close()
+	if rStep1.StatusCode != 200 || step1Body["requires_store_info"] != true {
+		t.Fatalf("new user step 1 = (%d, %v), want requires_store_info=true", rStep1.StatusCode, step1Body)
+	}
+
+	mustCreate(t, db, &models.BlacklistedSlug{Slug: "blocked-w9", StoreTitle: "Blocked"})
+	for _, tc := range []struct {
+		body string
+		want int
+	}{
+		{`{"credential":"tok","store_name":"Short","store_slug":"ab"}`, 422},
+		{`{"credential":"tok","store_name":"Admin","store_slug":"admin"}`, 422},
+		{`{"credential":"tok","store_name":"Blocked","store_slug":"blocked-w9"}`, 403},
+		{`{"credential":"tok","store_name":"Dup","store_slug":"linked-store-w9"}`, 422},
+	} {
+		r := doGoogle("/google", tc.body)
+		_ = r.Body.Close()
+		if r.StatusCode != tc.want {
+			t.Errorf("GoogleAuth new user %s = %d, want %d", tc.body, r.StatusCode, tc.want)
+		}
+	}
+
+	// Valid new user registration even when malicious req.Plan="pro_business" is supplied -> must create free plan store (N-13)
+	rReg := doGoogle("/google", `{"credential":"tok","store_name":"Toko Baru W9","store_slug":"toko-baru-w9","plan":"pro_business"}`)
+	_ = rReg.Body.Close()
+	if rReg.StatusCode != 200 {
+		t.Fatalf("new user registration = %d, want 200", rReg.StatusCode)
+	}
+	var regStore models.Store
+	if err := db.Where("slug = ?", "toko-baru-w9").First(&regStore).Error; err != nil {
+		t.Fatalf("load registered store: %v", err)
+	}
+	if regStore.Plan != "free" {
+		t.Errorf("registered Google store plan = %q, want free (N-13)", regStore.Plan)
+	}
 }

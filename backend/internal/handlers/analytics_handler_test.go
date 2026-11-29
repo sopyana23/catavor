@@ -671,3 +671,100 @@ func TestAnalyticsHandler_TrackEvent_StoreProducts_PriceBenchmarks(t *testing.T)
 		}
 	})
 }
+
+func TestAnalyticsHandler_TitleizeSessionSearchPopAndExportCTR(t *testing.T) {
+	if got := titleizeWords("kucing persia  peaknose"); got != "Kucing Persia Peaknose" {
+		t.Errorf("titleizeWords = %q", got)
+	}
+
+	app, db := setupTestAnalyticsApp(t)
+	services.InitStoreTelemetryService(db)
+	store := models.Store{UserID: 95, Slug: "toko-pop-w9", StoreTitle: "Toko Pop W9"}
+	mustCreate(t, db, &store)
+
+	// Drain any prior IP-level entry left by earlier tests in package runs
+	_, _ = globalSessionSearchCache.pop("0.0.0.0", "drain-prior")
+
+	// 1. TrackSearchEvent seeds globalSessionSearchCache; subsequent TrackEvent pops it automatically
+	ua := "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+	sReq := httptest.NewRequest(http.MethodPost, "/api/telemetry/search", strings.NewReader(`{"keyword":"arowana super red","session_id":"sess-pop-w9","result_count":3}`))
+	sReq.Header.Set("Content-Type", "application/json")
+	sReq.Header.Set("User-Agent", ua)
+	rS, _ := app.Test(sReq, -1)
+	_ = rS.Body.Close()
+	if rS.StatusCode != fiber.StatusAccepted {
+		t.Fatalf("TrackSearchEvent status = %d, want 202", rS.StatusCode)
+	}
+
+	eReq := httptest.NewRequest(http.MethodPost, "/api/analytics/track", strings.NewReader(`{"store_slug":"toko-pop-w9","event":"product_view","product_id":77,"session_id":"sess-pop-w9"}`))
+	eReq.Header.Set("Content-Type", "application/json")
+	eReq.Header.Set("User-Agent", ua)
+	rE, _ := app.Test(eReq, -1)
+	_ = rE.Body.Close()
+	if rE.StatusCode != fiber.StatusAccepted {
+		t.Fatalf("TrackEvent attribution pop = %d, want 202", rE.StatusCode)
+	}
+	if entry, stillPresent := globalSessionSearchCache.pop("0.0.0.0", "sess-pop-w9"); stillPresent {
+		t.Errorf("expected session search keyword consumed on first product_view pop, got %+v", entry)
+	}
+
+	// 2. Fallback to IP-level key when search lacked session_id
+	globalSessionSearchCache.put("0.0.0.0", "", "arowana fallback", "fauna")
+	if fb, ok := globalSessionSearchCache.pop("0.0.0.0", "sess-fb"); !ok || fb.keyword != "arowana fallback" {
+		t.Errorf("expected IP fallback search pop, got (%+v, %v)", fb, ok)
+	}
+	if _, ok := globalSessionSearchCache.pop("0.0.0.0", "sess-fb"); ok {
+		t.Errorf("expected IP fallback entry consumed on pop")
+	}
+}
+
+func TestAnalyticsHandler_StoreProductsSortCTR_DisposablePostgres(t *testing.T) {
+	pgDB := openDisposablePostgres(t)
+	h := NewAnalyticsHandler(&config.Config{AppEnv: "testing"}, pgDB)
+
+	owner := models.User{Name: "CTR PG Owner", Email: "ctr-pg@example.invalid", PlatformRole: "merchant"}
+	mustCreate(t, pgDB, &owner)
+	st := models.Store{UserID: owner.ID, Slug: "ctr-pg-store", StoreTitle: "CTR PG Store"}
+	mustCreate(t, pgDB, &st)
+
+	// Item A: 100 views, 10 actions -> 10% CTR; Item B: 20 views, 10 actions -> 50% CTR
+	pA := models.Product{StoreID: st.ID, Name: "CTR Low", ProductType: "physical", Price: security.MoneyFromRupiah(10000), ViewCount: 100, WaClicksCount: 10, IsActive: true}
+	pB := models.Product{StoreID: st.ID, Name: "CTR High", ProductType: "physical", Price: security.MoneyFromRupiah(10000), ViewCount: 20, WaClicksCount: 10, IsActive: true}
+	mustCreate(t, pgDB, &pA)
+	mustCreate(t, pgDB, &pB)
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(func(c *fiber.Ctx) error {
+		c.Locals("store", &st)
+		c.Locals("user", &owner)
+		return c.Next()
+	})
+	app.Get("/products", h.GetStoreAnalyticsProducts)
+	app.Get("/export", h.ExportStoreAnalytics)
+
+	res, err := app.Test(httptest.NewRequest(http.MethodGet, "/products?sort=ctr", nil), -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload struct {
+		Success bool `json:"success"`
+		Data    struct {
+			Products []TopProductSummary `json:"products"`
+		} `json:"data"`
+	}
+	_ = json.NewDecoder(res.Body).Decode(&payload)
+	_ = res.Body.Close()
+	if res.StatusCode != 200 || !payload.Success || len(payload.Data.Products) != 2 || payload.Data.Products[0].Name != "CTR High" {
+		t.Fatalf("sort=ctr PG result unexpected (status=%d): %+v", res.StatusCode, payload.Data.Products)
+	}
+
+	expRes, err := app.Test(httptest.NewRequest(http.MethodGet, "/export?type=products&sort=ctr", nil), -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawCSV, _ := io.ReadAll(expRes.Body)
+	_ = expRes.Body.Close()
+	if expRes.StatusCode != 200 || !strings.Contains(string(rawCSV), "CTR High") {
+		t.Fatalf("export sort=ctr status=%d body=%s", expRes.StatusCode, string(rawCSV))
+	}
+}
