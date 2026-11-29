@@ -176,7 +176,7 @@ func EstimateBroadcastAudience(db *gorm.DB, targetType, targetPlanCode string, t
 	case "all":
 		var cnt int64
 		_ = db.Table("stores").
-			Where("is_banned = ? AND dormancy_status != ?", false, "banned").
+			Where("is_blacklisted = ? AND COALESCE(dormancy_status, 'active') != ?", false, "banned").
 			Count(&cnt).Error
 		return cnt
 	case "plan":
@@ -185,7 +185,7 @@ func EstimateBroadcastAudience(db *gorm.DB, targetType, targetPlanCode string, t
 			return 0
 		}
 		var cnt int64
-		q := db.Table("stores").Where("is_banned = ? AND dormancy_status != ?", false, "banned")
+		q := db.Table("stores").Where("is_blacklisted = ? AND COALESCE(dormancy_status, 'active') != ?", false, "banned")
 		if plan == "pro" {
 			q = q.Where("LOWER(plan) IN ?", []string{"pro", "pro_starter", "pro_business"})
 		} else {
