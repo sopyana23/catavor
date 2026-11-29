@@ -1436,6 +1436,17 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 	})
 }
 
+func extractStoreFromContext(c *fiber.Ctx) (*models.Store, bool) {
+	if c == nil {
+		return nil, false
+	}
+	store, ok := c.Locals("store").(*models.Store)
+	if !ok || store == nil {
+		return nil, false
+	}
+	return store, true
+}
+
 func (h *StoreHandler) AddMasterOption(c *fiber.Ctx) error {
 	if h.db == nil {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
@@ -1443,7 +1454,13 @@ func (h *StoreHandler) AddMasterOption(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	store := c.Locals("store").(*models.Store)
+	store, ok := extractStoreFromContext(c)
+	if !ok {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"message": "Akses ditolak: toko aktif tidak ditemukan.",
+		})
+	}
 
 	var req struct {
 		Field       string `json:"field"`
@@ -1464,16 +1481,24 @@ func (h *StoreHandler) AddMasterOption(c *fiber.Ctx) error {
 			"message": "Value tidak boleh kosong.",
 		})
 	}
+	prodType := strings.ToLower(strings.TrimSpace(security.SanitizePlainText(req.ProductType, 50)))
+	if prodType != "" && !isValidCatalogProductType(prodType) {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": "Tipe katalog tidak valid.",
+		})
+	}
+
 	switch req.Field {
 	case "class", "master_classes", "category", "master_categories":
-		if IsSystemDefaultCategory(h.db, req.ProductType, val) {
+		if IsSystemDefaultCategory(h.db, prodType, val) {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 				"success": false,
 				"message": fmt.Sprintf("Kategori '%s' sudah merupakan standar bawaan sistem.", val),
 			})
 		}
-		if req.ProductType != "" {
-			store.MasterCategories = appendMasterCategory(h.db, store.MasterCategories, security.SanitizePlainText(req.ProductType, 50), val)
+		if prodType != "" {
+			store.MasterCategories = appendMasterCategory(h.db, store.MasterCategories, prodType, val)
 		}
 		store.MasterClasses = appendJSONString(store.MasterClasses, val)
 	case "habitat", "master_habitats":
@@ -1489,7 +1514,16 @@ func (h *StoreHandler) AddMasterOption(c *fiber.Ctx) error {
 		})
 	}
 
-	h.db.Save(store)
+	if err := h.db.Save(store).Error; err != nil {
+		log.Error().Err(err).Uint("store_id", store.ID).Msg("store: gagal menyimpan opsi master data")
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal menyimpan opsi master data.",
+		})
+	}
+
+	InvalidateStoreProfileCache(store.Slug)
+	InvalidateStoreProductsCache(store.ID)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -1505,7 +1539,13 @@ func (h *StoreHandler) RenameMasterOption(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	store := c.Locals("store").(*models.Store)
+	store, ok := extractStoreFromContext(c)
+	if !ok {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"message": "Akses ditolak: toko aktif tidak ditemukan.",
+		})
+	}
 
 	var req struct {
 		Field       string `json:"field"`
@@ -1522,7 +1562,28 @@ func (h *StoreHandler) RenameMasterOption(c *fiber.Ctx) error {
 
 	oldVal := security.SanitizePlainText(req.OldValue, 100)
 	newVal := security.SanitizePlainText(req.NewValue, 100)
-	prodType := security.SanitizePlainText(req.ProductType, 50)
+	if oldVal == "" || newVal == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": "OldValue dan NewValue tidak boleh kosong.",
+		})
+	}
+	prodType := strings.ToLower(strings.TrimSpace(security.SanitizePlainText(req.ProductType, 50)))
+	if prodType != "" && !isValidCatalogProductType(prodType) {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": "Tipe katalog tidak valid.",
+		})
+	}
+
+	if req.Field == "class" || req.Field == "master_classes" || req.Field == "category" || req.Field == "master_categories" {
+		if IsSystemDefaultCategory(h.db, prodType, oldVal) || IsSystemDefaultCategory(h.db, prodType, newVal) {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"success": false,
+				"message": "Kategori standar bawaan sistem tidak dapat diubah atau ditimpa.",
+			})
+		}
+	}
 
 	txErr := h.db.Transaction(func(tx *gorm.DB) error {
 		switch req.Field {
@@ -1531,7 +1592,11 @@ func (h *StoreHandler) RenameMasterOption(c *fiber.Ctx) error {
 				store.MasterCategories = replaceMasterCategory(tx, store.MasterCategories, prodType, oldVal, newVal)
 			}
 			store.MasterClasses = replaceJSONString(store.MasterClasses, oldVal, newVal)
-			if err := tx.Model(&models.Product{}).Where("store_id = ? AND class = ?", store.ID, oldVal).Update("class", newVal).Error; err != nil {
+			prodUpd := tx.Model(&models.Product{}).Where("store_id = ? AND class = ?", store.ID, oldVal)
+			if prodType != "" {
+				prodUpd = prodUpd.Where("product_type = ?", prodType)
+			}
+			if err := prodUpd.Update("class", newVal).Error; err != nil {
 				return err
 			}
 		case "habitat", "master_habitats":
@@ -1546,18 +1611,30 @@ func (h *StoreHandler) RenameMasterOption(c *fiber.Ctx) error {
 			}
 		case "shipping_coverage", "master_shipping_coverages":
 			store.MasterShippingCoverages = replaceJSONString(store.MasterShippingCoverages, oldVal, newVal)
+		default:
+			return fiber.NewError(fiber.StatusBadRequest, "Field master data tidak dikenali.")
 		}
 
 		return tx.Save(store).Error
 	})
 
 	if txErr != nil {
+		var fiberErr *fiber.Error
+		if errors.As(txErr, &fiberErr) {
+			return c.Status(fiberErr.Code).JSON(fiber.Map{
+				"success": false,
+				"message": fiberErr.Message,
+			})
+		}
 		log.Error().Err(txErr).Uint("store_id", store.ID).Msg("store: gagal mengubah nama opsi master data dalam DB transaction")
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
 			"message": "Gagal memperbarui opsi master data.",
 		})
 	}
+
+	InvalidateStoreProfileCache(store.Slug)
+	InvalidateStoreProductsCache(store.ID)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -1573,7 +1650,13 @@ func (h *StoreHandler) DeleteMasterOption(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	store := c.Locals("store").(*models.Store)
+	store, ok := extractStoreFromContext(c)
+	if !ok {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"message": "Akses ditolak: toko aktif tidak ditemukan.",
+		})
+	}
 
 	var req struct {
 		Field             string `json:"field"`
@@ -1588,10 +1671,23 @@ func (h *StoreHandler) DeleteMasterOption(c *fiber.Ctx) error {
 		})
 	}
 
-	val := strings.TrimSpace(req.Value)
-	replacement := strings.TrimSpace(req.ReplacementOption)
+	val := security.SanitizePlainText(req.Value, 100)
+	if val == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": "Value tidak boleh kosong.",
+		})
+	}
+	replacement := security.SanitizePlainText(req.ReplacementOption, 100)
+	prodType := strings.ToLower(strings.TrimSpace(security.SanitizePlainText(req.ProductType, 50)))
+	if prodType != "" && !isValidCatalogProductType(prodType) {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": "Tipe katalog tidak valid.",
+		})
+	}
 
-	if (req.Field == "class" || req.Field == "master_classes" || req.Field == "category" || req.Field == "master_categories") && IsSystemDefaultCategory(h.db, req.ProductType, val) {
+	if (req.Field == "class" || req.Field == "master_classes" || req.Field == "category" || req.Field == "master_categories") && IsSystemDefaultCategory(h.db, prodType, val) {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": fmt.Sprintf("Kategori '%s' adalah standar bawaan sistem dan tidak dapat dihapus.", val),
@@ -1601,12 +1697,16 @@ func (h *StoreHandler) DeleteMasterOption(c *fiber.Ctx) error {
 	txErr := h.db.Transaction(func(tx *gorm.DB) error {
 		switch req.Field {
 		case "class", "master_classes", "category", "master_categories":
-			if req.ProductType != "" {
-				store.MasterCategories = removeMasterCategory(tx, store.MasterCategories, req.ProductType, val)
+			if prodType != "" {
+				store.MasterCategories = removeMasterCategory(tx, store.MasterCategories, prodType, val)
 			}
 			store.MasterClasses = removeJSONString(store.MasterClasses, val)
 			if replacement != "" {
-				if err := tx.Model(&models.Product{}).Where("store_id = ? AND class = ?", store.ID, val).Update("class", replacement).Error; err != nil {
+				prodUpd := tx.Model(&models.Product{}).Where("store_id = ? AND class = ?", store.ID, val)
+				if prodType != "" {
+					prodUpd = prodUpd.Where("product_type = ?", prodType)
+				}
+				if err := prodUpd.Update("class", replacement).Error; err != nil {
 					return err
 				}
 			}
@@ -1626,18 +1726,30 @@ func (h *StoreHandler) DeleteMasterOption(c *fiber.Ctx) error {
 			}
 		case "shipping_coverage", "master_shipping_coverages":
 			store.MasterShippingCoverages = removeJSONString(store.MasterShippingCoverages, val)
+		default:
+			return fiber.NewError(fiber.StatusBadRequest, "Field master data tidak dikenali.")
 		}
 
 		return tx.Save(store).Error
 	})
 
 	if txErr != nil {
+		var fiberErr *fiber.Error
+		if errors.As(txErr, &fiberErr) {
+			return c.Status(fiberErr.Code).JSON(fiber.Map{
+				"success": false,
+				"message": fiberErr.Message,
+			})
+		}
 		log.Error().Err(txErr).Uint("store_id", store.ID).Msg("store: gagal menghapus opsi master data dalam DB transaction")
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
 			"message": "Gagal menghapus opsi master data.",
 		})
 	}
+
+	InvalidateStoreProfileCache(store.Slug)
+	InvalidateStoreProductsCache(store.ID)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -1653,7 +1765,13 @@ func (h *StoreHandler) ApplyMasterPreset(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	store := c.Locals("store").(*models.Store)
+	store, ok := extractStoreFromContext(c)
+	if !ok {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"message": "Akses ditolak: toko aktif tidak ditemukan.",
+		})
+	}
 
 	var req struct {
 		Preset string `json:"preset"`
@@ -1683,8 +1801,30 @@ func (h *StoreHandler) ApplyMasterPreset(c *fiber.Ctx) error {
 	store.MasterHabitats = preset.MasterHabitats
 	store.MasterStatuses = preset.MasterStatuses
 	store.MasterShippingCoverages = preset.MasterShippingCoverages
+	if isValidCatalogProductType(presetType) && len(preset.MasterClasses) > 0 {
+		var classList []string
+		if err := json.Unmarshal(preset.MasterClasses, &classList); err == nil && len(classList) > 0 {
+			catMap := make(map[string][]string)
+			if len(store.MasterCategories) > 0 {
+				_ = json.Unmarshal(store.MasterCategories, &catMap)
+			}
+			catMap[presetType] = classList
+			if b, err := json.Marshal(catMap); err == nil {
+				store.MasterCategories = datatypes.JSON(b)
+			}
+		}
+	}
 
-	h.db.Save(store)
+	if err := h.db.Save(store).Error; err != nil {
+		log.Error().Err(err).Uint("store_id", store.ID).Msg("store: gagal menerapkan master preset")
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal menerapkan template master data.",
+		})
+	}
+
+	InvalidateStoreProfileCache(store.Slug)
+	InvalidateStoreProductsCache(store.ID)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -1706,41 +1846,62 @@ var DefaultMasterCategories = map[string][]string{
 // --- Master Category cache (DB-backed, single source of truth) ---
 
 var (
-	masterCategoryOnce  sync.Once
-	masterCategoryCache map[string][]string // product_type -> []category names
+	masterCategoryMu     sync.RWMutex
+	masterCategoryLoaded bool
+	masterCategoryCache  map[string][]string // product_type -> []category names
 )
 
-// LoadMasterCategoryCache memuat kategori default dari DB ke cache in-memory.
-// Dipanggil sekali di startup (sync.Once). Bila DB kosong, jatuh ke DefaultMasterCategories.
+// LoadMasterCategoryCache memuat kategori default dari DB ke cache in-memory
+// secara idempoten (dilindungi mutex). Bila DB kosong, jatuh ke DefaultMasterCategories.
 func LoadMasterCategoryCache(db *gorm.DB) {
-	masterCategoryOnce.Do(func() {
-		masterCategoryCache = make(map[string][]string)
-		if db == nil {
-			return
-		}
-		var cats []models.MasterCategory
-		if err := db.Order("product_type, sort_order").Find(&cats).Error; err != nil {
-			log.Warn().Err(err).Msg("gagal memuat master category cache, menggunakan hardcoded fallback")
-			return
-		}
-		if len(cats) == 0 {
-			return // DB kosong; fallback ke DefaultMasterCategories
-		}
-		for _, c := range cats {
-			masterCategoryCache[c.ProductType] = append(masterCategoryCache[c.ProductType], c.Name)
-		}
-		log.Info().Int("total", len(cats)).Msg("master category cache dimuat dari DB")
-	})
+	masterCategoryMu.Lock()
+	defer masterCategoryMu.Unlock()
+	if masterCategoryLoaded {
+		return
+	}
+	masterCategoryCache = make(map[string][]string)
+	masterCategoryLoaded = true
+	if db == nil {
+		return
+	}
+	var cats []models.MasterCategory
+	if err := db.Order("product_type, sort_order").Find(&cats).Error; err != nil {
+		log.Warn().Err(err).Msg("gagal memuat master category cache, menggunakan hardcoded fallback")
+		return
+	}
+	if len(cats) == 0 {
+		return // DB kosong; fallback ke DefaultMasterCategories
+	}
+	for _, c := range cats {
+		masterCategoryCache[c.ProductType] = append(masterCategoryCache[c.ProductType], c.Name)
+	}
+	log.Info().Int("total", len(cats)).Msg("master category cache dimuat dari DB")
 }
 
-// GetMasterCategories mengembalikan kategori default per product type.
+// ReloadMasterCategoryCache memuat ulang cache master kategori dari database.
+func ReloadMasterCategoryCache(db *gorm.DB) {
+	masterCategoryMu.Lock()
+	masterCategoryLoaded = false
+	masterCategoryCache = nil
+	masterCategoryMu.Unlock()
+	LoadMasterCategoryCache(db)
+}
+
+// GetMasterCategories mengembalikan salinan aman kategori default per product type.
 // Prioritas: cache DB > DefaultMasterCategories (fallback).
 func GetMasterCategories(db *gorm.DB) map[string][]string {
 	LoadMasterCategoryCache(db)
+	masterCategoryMu.RLock()
+	defer masterCategoryMu.RUnlock()
+	src := DefaultMasterCategories
 	if len(masterCategoryCache) > 0 {
-		return masterCategoryCache
+		src = masterCategoryCache
 	}
-	return DefaultMasterCategories
+	out := make(map[string][]string, len(src))
+	for k, v := range src {
+		out[k] = append([]string(nil), v...)
+	}
+	return out
 }
 
 // GetMasterCategoriesHandler melayani GET /api/master-categories.
@@ -1868,14 +2029,27 @@ func replaceMasterCategory(db *gorm.DB, raw datatypes.JSON, pType, oldVal, newVa
 			list = append([]string{}, defs[pType]...)
 		}
 	}
-	for i, item := range list {
-		if strings.EqualFold(item, oldVal) {
-			list[i] = newVal
-		}
-	}
-	catMap[pType] = list
+	catMap[pType] = replaceUniqueFoldedString(list, oldVal, newVal)
 	b, _ := json.Marshal(catMap)
 	return datatypes.JSON(b)
+}
+
+func replaceUniqueFoldedString(items []string, oldVal, newVal string) []string {
+	out := make([]string, 0, len(items))
+	seen := make(map[string]bool, len(items))
+	for _, item := range items {
+		candidate := item
+		if strings.EqualFold(item, oldVal) {
+			candidate = newVal
+		}
+		key := strings.ToLower(strings.TrimSpace(candidate))
+		if key == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, candidate)
+	}
+	return out
 }
 
 func removeMasterCategory(db *gorm.DB, raw datatypes.JSON, pType, val string) datatypes.JSON {
@@ -1924,12 +2098,7 @@ func appendJSONString(jsonBytes datatypes.JSON, val string) datatypes.JSON {
 func replaceJSONString(jsonBytes datatypes.JSON, oldVal, newVal string) datatypes.JSON {
 	var arr []string
 	_ = json.Unmarshal(jsonBytes, &arr)
-	for i, item := range arr {
-		if strings.EqualFold(item, oldVal) {
-			arr[i] = newVal
-		}
-	}
-	b, _ := json.Marshal(arr)
+	b, _ := json.Marshal(replaceUniqueFoldedString(arr, oldVal, newVal))
 	return datatypes.JSON(b)
 }
 

@@ -93,7 +93,7 @@ func main() {
 	subscriptionHandler := handlers.NewSubscriptionHandler(database.DB, cfg, storageService)
 	paymentHandler := handlers.NewPaymentHandler(database.DB)
 	productHandler := handlers.NewProductHandler(cfg, database.DB, storageService)
-	categoryHandler := handlers.NewCategoryHandler(database.DB)
+	categoryHandler := handlers.NewCategoryHandler(database.DB, cfg)
 	settingHandler := handlers.NewSettingHandler(database.DB, storageService)
 	reportHandler := handlers.NewReportHandler(database.DB)
 	supportHandler := handlers.NewSupportHandler(cfg, storageService, database.DB)

@@ -11472,6 +11472,26 @@ Terima kasih atas perhatian dan kerja samanya.`;
   };
 
   // Load Initial Data
+  const syncMasterOptionsFromStore = (storePayload: any) => {
+    if (!storePayload) return;
+    if (storePayload.master_categories) {
+      setMasterCategories(() => {
+        const merged: Record<ItemCategoryType, string[]> = { ...DEFAULT_MASTER_CATEGORIES };
+        (Object.keys(DEFAULT_MASTER_CATEGORIES) as ItemCategoryType[]).forEach(type => {
+          const storeList = storePayload.master_categories[type];
+          if (Array.isArray(storeList) && storeList.length > 0) {
+            merged[type] = Array.from(new Set([...(DEFAULT_MASTER_CATEGORIES[type] || []), ...storeList]));
+          }
+        });
+        return merged;
+      });
+    }
+    if (storePayload.master_classes) setMasterClasses(storePayload.master_classes);
+    if (storePayload.master_habitats) setMasterHabitats(storePayload.master_habitats);
+    if (storePayload.master_statuses) setMasterStatuses(storePayload.master_statuses);
+    if (storePayload.master_shipping_coverages) setMasterShippingCoverages(storePayload.master_shipping_coverages);
+  };
+
   const loadData = async (overrideSlug?: string) => {
     const path = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
     if (isCatalogChooserRoute(path) || path === '/checkout' || path.startsWith('/checkout/') || path.startsWith('/checkout?')) {
@@ -11621,22 +11641,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             localStorage.setItem('catavor_settings', JSON.stringify(fetchedSettings));
           } catch {}
           
-          if (store.master_categories) {
-            setMasterCategories(prev => {
-              const merged: Record<ItemCategoryType, string[]> = { ...DEFAULT_MASTER_CATEGORIES };
-              (Object.keys(DEFAULT_MASTER_CATEGORIES) as ItemCategoryType[]).forEach(type => {
-                const storeList = store.master_categories[type];
-                if (Array.isArray(storeList) && storeList.length > 0) {
-                  merged[type] = Array.from(new Set([...(DEFAULT_MASTER_CATEGORIES[type] || []), ...storeList]));
-                }
-              });
-              return merged;
-            });
-          }
-          if (store.master_classes) setMasterClasses(store.master_classes);
-          if (store.master_habitats) setMasterHabitats(store.master_habitats);
-          if (store.master_statuses) setMasterStatuses(store.master_statuses);
-          if (store.master_shipping_coverages) setMasterShippingCoverages(store.master_shipping_coverages);
+          syncMasterOptionsFromStore(store);
 
           // Fetch store-scoped products catalog with SWR
           if (isSuspended) {
@@ -14652,7 +14657,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       return
     }
 
-    const effectiveType = productTypeOverride || crudForm.product_type || masterCategoryContextTab
+    const effectiveType = productTypeOverride || masterCategoryContextTab
     if (field === 'class') {
       const isAlreadyDefault = (DEFAULT_MASTER_CATEGORIES[effectiveType] || []).some(
         c => c.toLowerCase() === trimmed.toLowerCase()
@@ -14674,9 +14679,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
           product_type: field === 'class' ? effectiveType : undefined 
         })
       })
-      const data = await res.json()
+      let data: any = {}
+      try { data = await res.json() } catch {}
       if (!checkAuthResponse(res, data)) return
       if (res.ok && data.success) {
+        syncMasterOptionsFromStore(data.data)
+        apiClient.invalidate()
         showToast('Kategori/Opsi baru berhasil ditambahkan!')
         resetInput('')
         loadData()
@@ -14728,9 +14736,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
         headers: getAuthHeaders(),
         body: JSON.stringify({ field, old_value: oldValue, new_value: trimmed, product_type: field === 'class' ? masterCategoryContextTab : undefined })
       })
-      const data = await res.json()
+      let data: any = {}
+      try { data = await res.json() } catch {}
       if (!checkAuthResponse(res, data)) return
       if (res.ok && data.success) {
+        syncMasterOptionsFromStore(data.data)
+        apiClient.invalidate()
         showToast('Nama kategori/opsi berhasil diubah dan disinkronkan!')
         setRenameMasterModalData(null)
         loadData()
@@ -30438,10 +30449,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     const res = await fetch(`${API_BASE}/stores/delete-master-option`, {
                       method: 'POST',
                       headers: getAuthHeaders(),
-                      body: JSON.stringify({ field, value, replacement: selectedReplacement, product_type: field === 'class' ? masterCategoryContextTab : undefined })
+                      body: JSON.stringify({ field, value, replacement_option: selectedReplacement, product_type: field === 'class' ? masterCategoryContextTab : undefined })
                     })
-                    const data = await res.json()
+                    let data: any = {}
+                    try { data = await res.json() } catch {}
+                    if (!checkAuthResponse(res, data)) return
                     if (res.ok && data.success) {
+                      syncMasterOptionsFromStore(data.data)
+                      apiClient.invalidate()
                       showToast('Kategori/Opsi berhasil dihapus!')
                       loadData()
                     } else {

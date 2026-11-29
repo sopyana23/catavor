@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
@@ -17,11 +18,27 @@ import (
 )
 
 type CategoryHandler struct {
-	db *gorm.DB
+	cfg *config.Config
+	db  *gorm.DB
 }
 
-func NewCategoryHandler(db *gorm.DB) *CategoryHandler {
-	return &CategoryHandler{db: db}
+func NewCategoryHandler(db *gorm.DB, args ...interface{}) *CategoryHandler {
+	h := &CategoryHandler{db: db}
+	for _, arg := range args {
+		if cfg, ok := arg.(*config.Config); ok {
+			h.cfg = cfg
+		}
+	}
+	return h
+}
+
+func isValidCatalogProductType(pType string) bool {
+	switch strings.ToLower(strings.TrimSpace(pType)) {
+	case "physical", "food", "service", "digital", "property", "fauna", "plant":
+		return true
+	default:
+		return false
+	}
 }
 
 func slugifyCategory(s string) string {
@@ -58,9 +75,11 @@ func (h *CategoryHandler) Index(c *fiber.Ctx) error {
 		})
 	}
 	var storeID uint
+	isMerchantView := false
 
 	if storeVal, ok := c.Locals("store").(*models.Store); ok && storeVal != nil {
 		storeID = storeVal.ID
+		isMerchantView = true
 	} else if slug := c.Params("slug"); slug != "" {
 		cleanSlug := strings.ToLower(strings.TrimSpace(slug))
 		var blacklistedCount int64
@@ -81,6 +100,14 @@ func (h *CategoryHandler) Index(c *fiber.Ctx) error {
 			})
 		}
 		storeID = store.ID
+		isMerchantView = isCallerAuthorizedForStore(c, h.db, h.cfg, store.ID, store.Slug)
+		if !isMerchantView && (store.IsSuspended || store.DormancyStatus == "suspended") {
+			return c.JSON(fiber.Map{
+				"success":      true,
+				"is_suspended": true,
+				"data":         []models.Category{},
+			})
+		}
 	}
 
 	if storeID == 0 {
@@ -91,7 +118,10 @@ func (h *CategoryHandler) Index(c *fiber.Ctx) error {
 	}
 
 	pType := strings.ToLower(strings.TrimSpace(c.Query("product_type")))
-	cacheKey := fmt.Sprintf("catavor:store:%d:categories:%s", storeID, pType)
+	if pType == "all" {
+		pType = ""
+	}
+	cacheKey := fmt.Sprintf("catavor:store:%d:categories:%s:mv%t", storeID, pType, isMerchantView)
 
 	// 1. Try Redis cache
 	if database.IsRedisAvailable() && database.RedisClient != nil {
@@ -106,6 +136,9 @@ func (h *CategoryHandler) Index(c *fiber.Ctx) error {
 
 	var categories []models.Category
 	query := h.db.Where("store_id = ?", storeID)
+	if !isMerchantView {
+		query = query.Where("is_active = ?", true)
+	}
 
 	if pType != "" {
 		query = query.Where("product_type = ?", pType)
@@ -148,6 +181,7 @@ func (h *CategoryHandler) Store(c *fiber.Ctx) error {
 		Name        string `json:"name"`
 		ProductType string `json:"product_type"`
 		SortOrder   int    `json:"sort_order"`
+		IsActive    *bool  `json:"is_active"`
 	}
 
 	if err := c.BodyParser(&req); err != nil {
@@ -165,14 +199,35 @@ func (h *CategoryHandler) Store(c *fiber.Ctx) error {
 		})
 	}
 
-	slug := slugifyCategory(name)
-	if slug == "" {
-		slug = "kategori"
-	}
-
 	pType := strings.ToLower(strings.TrimSpace(req.ProductType))
 	if pType == "" {
 		pType = "physical"
+	} else if !isValidCatalogProductType(pType) {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+			"success": false,
+			"message": "Tipe katalog tidak valid.",
+		})
+	}
+
+	slug := slugifyCategory(name)
+	if slug == "" {
+		slug = fmt.Sprintf("kategori-%d", time.Now().UTC().UnixNano()%100000)
+	}
+
+	var dupCount int64
+	if err := h.db.Model(&models.Category{}).
+		Where("store_id = ? AND product_type = ? AND (LOWER(name) = ? OR LOWER(slug) = ?)",
+			store.ID, pType, strings.ToLower(name), slug).
+		Count(&dupCount).Error; err == nil && dupCount > 0 {
+		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"message": "Kategori dengan nama serupa sudah tersedia pada tipe katalog ini.",
+		})
+	}
+
+	isActive := true
+	if req.IsActive != nil {
+		isActive = *req.IsActive
 	}
 
 	category := models.Category{
@@ -181,10 +236,23 @@ func (h *CategoryHandler) Store(c *fiber.Ctx) error {
 		Slug:        slug,
 		ProductType: pType,
 		SortOrder:   req.SortOrder,
-		IsActive:    true,
+		IsActive:    isActive,
 	}
 
-	if err := h.db.Create(&category).Error; err != nil {
+	if err := h.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&category).Error; err != nil {
+			return err
+		}
+		// GORM men-skip bool false pada field bertag gorm:"default:true" saat INSERT;
+		// paksa secara eksplisit dalam transaksi atomik yang sama agar konsisten di Postgres & SQLite.
+		if !isActive {
+			if err := tx.Model(&category).Update("is_active", false).Error; err != nil {
+				return err
+			}
+			category.IsActive = false
+		}
+		return nil
+	}); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
 			"message": "Gagal menambahkan kategori baru.",
@@ -192,6 +260,7 @@ func (h *CategoryHandler) Store(c *fiber.Ctx) error {
 	}
 
 	InvalidateStoreCategoriesCache(h.db, store.ID)
+	InvalidateStoreProductsCache(store.ID)
 
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"success": true,
@@ -220,9 +289,9 @@ func (h *CategoryHandler) Update(c *fiber.Ctx) error {
 	}
 
 	var req struct {
-		Name      string `json:"name"`
-		SortOrder *int   `json:"sort_order"`
-		IsActive  *bool  `json:"is_active"`
+		Name      *string `json:"name"`
+		SortOrder *int    `json:"sort_order"`
+		IsActive  *bool   `json:"is_active"`
 	}
 
 	if err := c.BodyParser(&req); err != nil {
@@ -232,9 +301,30 @@ func (h *CategoryHandler) Update(c *fiber.Ctx) error {
 		})
 	}
 
-	if req.Name != "" {
-		category.Name = security.SanitizePlainText(req.Name, 100)
-		category.Slug = slugifyCategory(category.Name)
+	if req.Name != nil {
+		cleanName := security.SanitizePlainText(*req.Name, 100)
+		if cleanName == "" {
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+				"success": false,
+				"message": "Nama kategori tidak boleh kosong.",
+			})
+		}
+		cleanSlug := slugifyCategory(cleanName)
+		if cleanSlug == "" {
+			cleanSlug = fmt.Sprintf("kategori-%d", category.ID)
+		}
+		var dupCount int64
+		if err := h.db.Model(&models.Category{}).
+			Where("id != ? AND store_id = ? AND product_type = ? AND (LOWER(name) = ? OR LOWER(slug) = ?)",
+				category.ID, store.ID, category.ProductType, strings.ToLower(cleanName), cleanSlug).
+			Count(&dupCount).Error; err == nil && dupCount > 0 {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+				"success": false,
+				"message": "Kategori dengan nama serupa sudah ada pada tipe katalog ini.",
+			})
+		}
+		category.Name = cleanName
+		category.Slug = cleanSlug
 	}
 	if req.SortOrder != nil {
 		category.SortOrder = *req.SortOrder
@@ -251,6 +341,7 @@ func (h *CategoryHandler) Update(c *fiber.Ctx) error {
 	}
 
 	InvalidateStoreCategoriesCache(h.db, store.ID)
+	InvalidateStoreProductsCache(store.ID)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -294,6 +385,7 @@ func (h *CategoryHandler) Destroy(c *fiber.Ctx) error {
 	}
 
 	InvalidateStoreCategoriesCache(h.db, store.ID)
+	InvalidateStoreProductsCache(store.ID)
 
 	return c.JSON(fiber.Map{
 		"success": true,

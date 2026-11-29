@@ -12038,6 +12038,26 @@ Terima kasih atas perhatian dan kerja samanya.`;
     return true;
   };
 
+  const syncMasterOptionsFromStore = (storePayload: any) => {
+    if (!storePayload) return;
+    if (storePayload.master_categories) {
+      setMasterCategories(() => {
+        const merged: Record<ItemCategoryType, string[]> = { ...DEFAULT_MASTER_CATEGORIES };
+        (Object.keys(DEFAULT_MASTER_CATEGORIES) as ItemCategoryType[]).forEach(type => {
+          const storeList = storePayload.master_categories[type];
+          if (Array.isArray(storeList) && storeList.length > 0) {
+            merged[type] = Array.from(new Set([...(DEFAULT_MASTER_CATEGORIES[type] || []), ...storeList]));
+          }
+        });
+        return merged;
+      });
+    }
+    if (storePayload.master_classes) setMasterClasses(storePayload.master_classes);
+    if (storePayload.master_habitats) setMasterHabitats(storePayload.master_habitats);
+    if (storePayload.master_statuses) setMasterStatuses(storePayload.master_statuses);
+    if (storePayload.master_shipping_coverages) setMasterShippingCoverages(storePayload.master_shipping_coverages);
+  };
+
   // Load Data
   const loadData = async (overrideSlug?: string) => {
     const path = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
@@ -12193,22 +12213,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             localStorage.setItem('catavor_settings', JSON.stringify(fetchedSettings));
           } catch { }
 
-          if (store.master_categories) {
-            setMasterCategories(prev => {
-              const merged: Record<ItemCategoryType, string[]> = { ...DEFAULT_MASTER_CATEGORIES };
-              (Object.keys(DEFAULT_MASTER_CATEGORIES) as ItemCategoryType[]).forEach(type => {
-                const storeList = store.master_categories[type];
-                if (Array.isArray(storeList) && storeList.length > 0) {
-                  merged[type] = Array.from(new Set([...(DEFAULT_MASTER_CATEGORIES[type] || []), ...storeList]));
-                }
-              });
-              return merged;
-            });
-          }
-          if (store.master_classes) setMasterClasses(store.master_classes);
-          if (store.master_habitats) setMasterHabitats(store.master_habitats);
-          if (store.master_statuses) setMasterStatuses(store.master_statuses);
-          if (store.master_shipping_coverages) setMasterShippingCoverages(store.master_shipping_coverages);
+          syncMasterOptionsFromStore(store);
 
           // Fetch store-scoped products catalog with SWR
           if (isSuspended) {
@@ -15210,8 +15215,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         headers: getAuthHeaders(),
         body: JSON.stringify({ field, value: trimmed, product_type: field === 'class' ? masterCategoryContextTab : undefined })
       })
-      const data = await res.json()
+      let data: any = {}
+      try { data = await res.json() } catch {}
+      if (!checkAuthResponse(res, data)) return
       if (res.ok && data.success) {
+        syncMasterOptionsFromStore(data.data)
+        apiClient.invalidate()
         showToast('Kategori/Opsi baru berhasil ditambahkan!')
         resetInput('')
         loadData()
@@ -15263,8 +15272,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         headers: getAuthHeaders(),
         body: JSON.stringify({ field, old_value: oldValue, new_value: trimmed, product_type: field === 'class' ? masterCategoryContextTab : undefined })
       })
-      const data = await res.json()
+      let data: any = {}
+      try { data = await res.json() } catch {}
+      if (!checkAuthResponse(res, data)) return
       if (res.ok && data.success) {
+        syncMasterOptionsFromStore(data.data)
+        apiClient.invalidate()
         showToast('Nama kategori/opsi berhasil diubah dan disinkronkan!')
         setRenameMasterModalData(null)
         loadData()
@@ -15286,8 +15299,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         headers: getAuthHeaders(),
         body: JSON.stringify({ preset: presetKey })
       })
-      const data = await res.json()
+      let data: any = {}
+      try { data = await res.json() } catch {}
+      if (!checkAuthResponse(res, data)) return
       if (res.ok && data.success) {
+        syncMasterOptionsFromStore(data.data)
+        apiClient.invalidate()
         showToast('Template preset industri berhasil diterapkan ke profil katalog!')
         setPresetModalData(null)
         loadData()
@@ -29384,12 +29401,15 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                           style={{
                                                             display: 'inline-flex',
                                                             alignItems: 'center',
+                                                            flexWrap: 'wrap',
                                                             gap: '0.35rem',
                                                             backgroundColor: 'var(--bg-card)',
                                                             border: isDefault ? '1px solid var(--border-light)' : '1px solid var(--primary-glow)',
-                                                            padding: '0.32rem 0.55rem',
-                                                            borderRadius: '0.45rem',
-                                                            fontSize: '0.74rem'
+                                                            padding: isDefault ? '0.45rem 0.6rem' : '0.25rem 0.35rem 0.25rem 0.65rem',
+                                                            minHeight: '44px',
+                                                            maxWidth: '100%',
+                                                            borderRadius: '0.5rem',
+                                                            fontSize: '0.76rem'
                                                           }}
                                                         >
                                                           <span>{c}</span>
@@ -29437,10 +29457,11 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                                     newValue: c
                                                                   });
                                                                 }}
-                                                                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center' }}
+                                                                style={{ minWidth: '44px', minHeight: '44px', background: 'transparent', border: '1px solid var(--border-light)', borderRadius: '0.45rem', padding: 0, cursor: 'pointer', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                                                                 title={`Ubah nama ${c}`}
+                                                                aria-label={`Ubah nama kategori ${c}`}
                                                               >
-                                                                <Edit3 size={11} />
+                                                                <Edit3 size={14} />
                                                               </button>
                                                               <button
                                                                 type="button"
@@ -29449,10 +29470,11 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                                   e.stopPropagation();
                                                                   handleDeleteMasterOption('class', c);
                                                                 }}
-                                                                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--danger)', display: 'inline-flex', alignItems: 'center' }}
+                                                                style={{ minWidth: '44px', minHeight: '44px', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '0.45rem', padding: 0, cursor: 'pointer', color: 'var(--danger)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                                                                 title={`Hapus opsi ${c}`}
+                                                                aria-label={`Hapus kategori ${c}`}
                                                               >
-                                                                <Trash2 size={11} />
+                                                                <Trash2 size={14} />
                                                               </button>
                                                             </>
                                                           )}
@@ -29461,12 +29483,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                     })}
                                                   </div>
 
-                                                  <div style={{ display: 'flex', gap: '0.35rem' }}>
+                                                  <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
                                                     <input
                                                       type="text"
                                                       placeholder={`Ketik kategori ${activeTypeDef.label} baru...`}
                                                       className="form-input"
-                                                      style={{ padding: '0.35rem 0.6rem', fontSize: '0.78rem', height: '36px', flex: 1 }}
+                                                      style={{ padding: '0.45rem 0.7rem', fontSize: '0.82rem', minHeight: '44px', flex: 1 }}
                                                       value={newClassInput}
                                                       onChange={(e) => setNewClassInput(e.target.value)}
                                                       onKeyDown={(e) => {
@@ -29479,10 +29501,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                     <button
                                                       type="button"
                                                       className="btn-primary"
-                                                      style={{ padding: '0 0.85rem', fontSize: '0.75rem', height: '36px', display: 'flex', alignItems: 'center', gap: '0.25rem', whiteSpace: 'nowrap' }}
+                                                      style={{ padding: '0 0.95rem', fontSize: '0.8rem', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem', whiteSpace: 'nowrap', flexShrink: 0 }}
                                                       onClick={() => handleAddMasterOption('class', newClassInput, setNewClassInput)}
                                                     >
-                                                      <Plus size={13} /> Tambah
+                                                      <Plus size={14} /> Tambah
                                                     </button>
                                                   </div>
 
@@ -33842,10 +33864,14 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         const res = await fetch(`${API_BASE}/stores/delete-master-option`, {
                           method: 'POST',
                           headers: getAuthHeaders(),
-                          body: JSON.stringify({ field, value, replacement: selectedReplacement, product_type: field === 'class' ? masterCategoryContextTab : undefined })
+                          body: JSON.stringify({ field, value, replacement_option: selectedReplacement, product_type: field === 'class' ? masterCategoryContextTab : undefined })
                         })
-                        const data = await res.json()
+                        let data: any = {}
+                        try { data = await res.json() } catch {}
+                        if (!checkAuthResponse(res, data)) return
                         if (res.ok && data.success) {
+                          syncMasterOptionsFromStore(data.data)
+                          apiClient.invalidate()
                           showToast('Kategori/Opsi berhasil dihapus!')
                           loadData()
                         } else {

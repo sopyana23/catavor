@@ -1,6 +1,9 @@
 package handlers
 
 import (
+	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"catavor-backend/internal/models"
@@ -10,6 +13,8 @@ import (
 	"gorm.io/gorm"
 )
 
+// ArticleHandler adalah handler artikel legacy (jalur tidak hidup di router server utama;
+// fitur Help Center aktif memakai SupportHandler pada /api/help/articles*).
 type ArticleHandler struct {
 	db *gorm.DB
 }
@@ -26,7 +31,7 @@ func (h *ArticleHandler) Index(c *fiber.Ctx) error {
 		})
 	}
 	var articles []models.Article
-	if err := h.db.Preload("Comments").Order("id desc").Find(&articles).Error; err != nil {
+	if err := h.db.Preload("Comments", "is_approved = true").Order("id desc").Limit(100).Find(&articles).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
 			"message": "Gagal memuat artikel.",
@@ -46,10 +51,21 @@ func (h *ArticleHandler) Show(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	param := c.Params("id")
+	param := strings.TrimSpace(c.Params("id"))
+	if param == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": "Parameter artikel tidak valid.",
+		})
+	}
 	var article models.Article
-
-	err := h.db.Preload("Comments.Replies").Where("id = ? OR slug = ?", param, param).First(&article).Error
+	query := h.db.Preload("Comments", "is_approved = true").Preload("Comments.Replies", "is_approved = true")
+	var err error
+	if idNum, parseErr := strconv.ParseUint(param, 10, 64); parseErr == nil && idNum > 0 {
+		err = query.Where("id = ? OR LOWER(slug) = ?", uint(idNum), strings.ToLower(param)).First(&article).Error
+	} else {
+		err = query.Where("LOWER(slug) = ?", strings.ToLower(param)).First(&article).Error
+	}
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
@@ -97,6 +113,17 @@ func (h *ArticleHandler) Store(c *fiber.Ctx) error {
 	} else {
 		payload.Slug = security.SanitizeSlug(payload.Slug)
 	}
+	if payload.Slug == "" {
+		payload.Slug = fmt.Sprintf("artikel-%d", time.Now().UTC().Unix())
+	}
+
+	var dupCount int64
+	if err := h.db.Model(&models.Article{}).Where("LOWER(slug) = ?", strings.ToLower(payload.Slug)).Count(&dupCount).Error; err == nil && dupCount > 0 {
+		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"message": "Slug artikel sudah digunakan.",
+		})
+	}
 
 	if err := h.db.Create(&payload).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -128,7 +155,19 @@ func (h *ArticleHandler) Update(c *fiber.Ctx) error {
 		})
 	}
 
-	var payload models.Article
+	var payload struct {
+		Title                    *string `json:"title"`
+		Slug                     *string `json:"slug"`
+		Content                  *string `json:"content"`
+		ImageURL                 *string `json:"image_url"`
+		Author                   *string `json:"author"`
+		ReadTime                 *string `json:"read_time"`
+		MetaDescription          *string `json:"meta_description"`
+		IsCommentsEnabled        *bool   `json:"is_comments_enabled"`
+		RequireCommentApproval   *bool   `json:"require_comment_approval"`
+		RequireCommentEmail      *bool   `json:"require_comment_email"`
+		VerifyCommentEmailDomain *bool   `json:"verify_comment_email_domain"`
+	}
 	if err := c.BodyParser(&payload); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
@@ -136,31 +175,67 @@ func (h *ArticleHandler) Update(c *fiber.Ctx) error {
 		})
 	}
 
-	if payload.Title != "" {
-		article.Title = security.SanitizePlainText(payload.Title, 255)
+	if payload.Title != nil {
+		clean := security.SanitizePlainText(*payload.Title, 255)
+		if clean == "" {
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+				"success": false,
+				"message": "Judul artikel tidak boleh kosong.",
+			})
+		}
+		article.Title = clean
 	}
-	if payload.Content != "" {
-		article.Content = security.SanitizeRichText(payload.Content, 100000)
+	if payload.Content != nil {
+		clean := security.SanitizeRichText(*payload.Content, 100000)
+		if clean == "" {
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+				"success": false,
+				"message": "Konten artikel tidak boleh kosong.",
+			})
+		}
+		article.Content = clean
 	}
-	if payload.Slug != "" {
-		article.Slug = security.SanitizeSlug(payload.Slug)
+	if payload.Slug != nil {
+		cleanSlug := security.SanitizeSlug(*payload.Slug)
+		if cleanSlug == "" {
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+				"success": false,
+				"message": "Slug artikel tidak valid.",
+			})
+		}
+		var dupCount int64
+		if err := h.db.Model(&models.Article{}).Where("id != ? AND LOWER(slug) = ?", article.ID, strings.ToLower(cleanSlug)).Count(&dupCount).Error; err == nil && dupCount > 0 {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+				"success": false,
+				"message": "Slug artikel sudah digunakan.",
+			})
+		}
+		article.Slug = cleanSlug
 	}
-	if payload.ImageURL != "" {
-		article.ImageURL = security.SanitizeURL(payload.ImageURL)
+	if payload.ImageURL != nil {
+		article.ImageURL = security.SanitizeURL(*payload.ImageURL)
 	}
-	if payload.Author != "" {
-		article.Author = security.SanitizePlainText(payload.Author, 100)
+	if payload.Author != nil {
+		article.Author = security.SanitizePlainText(*payload.Author, 100)
 	}
-	if payload.ReadTime != "" {
-		article.ReadTime = security.SanitizePlainText(payload.ReadTime, 50)
+	if payload.ReadTime != nil {
+		article.ReadTime = security.SanitizePlainText(*payload.ReadTime, 50)
 	}
-	if payload.MetaDescription != "" {
-		article.MetaDescription = security.SanitizePlainText(payload.MetaDescription, 500)
+	if payload.MetaDescription != nil {
+		article.MetaDescription = security.SanitizePlainText(*payload.MetaDescription, 500)
 	}
-	article.IsCommentsEnabled = payload.IsCommentsEnabled
-	article.RequireCommentApproval = payload.RequireCommentApproval
-	article.RequireCommentEmail = payload.RequireCommentEmail
-	article.VerifyCommentEmailDomain = payload.VerifyCommentEmailDomain
+	if payload.IsCommentsEnabled != nil {
+		article.IsCommentsEnabled = *payload.IsCommentsEnabled
+	}
+	if payload.RequireCommentApproval != nil {
+		article.RequireCommentApproval = *payload.RequireCommentApproval
+	}
+	if payload.RequireCommentEmail != nil {
+		article.RequireCommentEmail = *payload.RequireCommentEmail
+	}
+	if payload.VerifyCommentEmailDomain != nil {
+		article.VerifyCommentEmailDomain = *payload.VerifyCommentEmailDomain
+	}
 
 	if err := h.db.Save(&article).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -184,7 +259,19 @@ func (h *ArticleHandler) Destroy(c *fiber.Ctx) error {
 		})
 	}
 	id := c.Params("id")
-	h.db.Delete(&models.Article{}, id)
+	res := h.db.Delete(&models.Article{}, id)
+	if res.Error != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal menghapus artikel.",
+		})
+	}
+	if res.RowsAffected == 0 {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Artikel tidak ditemukan.",
+		})
+	}
 	return c.JSON(fiber.Map{
 		"success": true,
 		"message": "Artikel berhasil dihapus.",
@@ -200,10 +287,15 @@ func (h *ArticleHandler) GetArticleComments(c *fiber.Ctx) error {
 	}
 	id := c.Params("id")
 	var comments []models.Comment
-	h.db.Where("article_id = ? AND parent_id IS NULL AND is_approved = true", id).
+	if err := h.db.Where("article_id = ? AND parent_id IS NULL AND is_approved = true", id).
 		Preload("Replies", "is_approved = true").
 		Order("created_at desc").
-		Find(&comments)
+		Find(&comments).Error; err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal memuat komentar artikel.",
+		})
+	}
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -224,6 +316,13 @@ func (h *ArticleHandler) StoreComment(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Artikel tidak ditemukan.",
+		})
+	}
+
+	if !article.IsCommentsEnabled {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"success": false,
+			"message": "Komentar dinonaktifkan untuk artikel ini.",
 		})
 	}
 
@@ -270,6 +369,18 @@ func (h *ArticleHandler) StoreComment(c *fiber.Ctx) error {
 		})
 	}
 
+	if req.ParentID != nil {
+		var parentCount int64
+		if err := h.db.Model(&models.Comment{}).
+			Where("id = ? AND article_id = ?", *req.ParentID, article.ID).
+			Count(&parentCount).Error; err != nil || parentCount == 0 {
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+				"success": false,
+				"message": "Komentar induk tidak valid untuk artikel ini.",
+			})
+		}
+	}
+
 	isApproved := true
 	if article.RequireCommentApproval {
 		isApproved = false
@@ -283,7 +394,7 @@ func (h *ArticleHandler) StoreComment(c *fiber.Ctx) error {
 		Content:     content,
 		IsApproved:  isApproved,
 		ReplyToName: replyToName,
-		CreatedAt:   time.Now(),
+		CreatedAt:   time.Now().UTC(),
 	}
 
 	if err := h.db.Create(&comment).Error; err != nil {
@@ -312,8 +423,19 @@ func (h *ArticleHandler) GetAdminComments(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
+	limit := 100
+	if lStr := strings.TrimSpace(c.Query("limit")); lStr != "" {
+		if lVal, err := strconv.Atoi(lStr); err == nil && lVal > 0 && lVal <= 200 {
+			limit = lVal
+		}
+	}
 	var comments []models.Comment
-	h.db.Order("created_at desc").Find(&comments)
+	if err := h.db.Order("created_at desc").Limit(limit).Find(&comments).Error; err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal memuat daftar komentar.",
+		})
+	}
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -329,7 +451,19 @@ func (h *ArticleHandler) ApproveComment(c *fiber.Ctx) error {
 		})
 	}
 	id := c.Params("id")
-	h.db.Model(&models.Comment{}).Where("id = ?", id).Update("is_approved", true)
+	res := h.db.Model(&models.Comment{}).Where("id = ?", id).Update("is_approved", true)
+	if res.Error != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal menyetujui komentar.",
+		})
+	}
+	if res.RowsAffected == 0 {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Komentar tidak ditemukan.",
+		})
+	}
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -345,7 +479,19 @@ func (h *ArticleHandler) DeleteComment(c *fiber.Ctx) error {
 		})
 	}
 	id := c.Params("id")
-	h.db.Delete(&models.Comment{}, id)
+	res := h.db.Delete(&models.Comment{}, id)
+	if res.Error != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal menghapus komentar.",
+		})
+	}
+	if res.RowsAffected == 0 {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Komentar tidak ditemukan.",
+		})
+	}
 
 	return c.JSON(fiber.Map{
 		"success": true,

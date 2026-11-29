@@ -2217,7 +2217,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 value: customClass.trim(),
                 product_type: pType
               })
-            }).then(() => {
+            }).then((r) => {
+              if (!r.ok) return;
               setMasterCategories(prev => {
                 const cur = prev[pType] || [];
                 return {
@@ -2539,7 +2540,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           product_type: productType
         })
       });
-      const data = await res.json();
+      let data: any = {};
+      try { data = await res.json(); } catch {}
       if (res.ok && data.success) {
         showToast('Kategori baru berhasil ditambahkan!');
         if (resetInput) resetInput('');
@@ -2610,7 +2612,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           product_type: productType
         })
       });
-      const data = await res.json();
+      let data: any = {};
+      try { data = await res.json(); } catch {}
       if (res.ok && data.success) {
         showToast('Nama kategori berhasil diubah dan disinkronkan!');
         setRenameMasterModalData(null);
@@ -2685,7 +2688,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           product_type: productType
         })
       });
-      const data = await res.json();
+      let data: any = {};
+      try { data = await res.json(); } catch {}
       if (res.ok && data.success) {
         showToast('Kategori berhasil dihapus dan item telah dialihkan!');
         setMasterCategories(prev => {
@@ -9678,9 +9682,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
+                            flexWrap: 'wrap',
                             gap: '0.5rem',
-                            padding: '0.4rem 0.55rem 0.4rem 0.85rem',
-                            minHeight: '38px',
+                            padding: '0.25rem 0.4rem 0.25rem 0.85rem',
+                            minHeight: '44px',
+                            maxWidth: '100%',
                             borderRadius: '0.55rem',
                             backgroundColor: 'var(--bg-card)',
                             border: '1px solid rgba(16, 185, 129, 0.3)',
@@ -9706,7 +9712,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                               {count} item
                             </span>
                           )}
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', marginLeft: '0.35rem', paddingLeft: '0.4rem', borderLeft: '1px solid var(--border-light)', flexShrink: 0 }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginLeft: '0.35rem', paddingLeft: '0.45rem', borderLeft: '1px solid var(--border-light)', flexShrink: 0 }}>
                             <button
                               type="button"
                               onClick={() => setRenameMasterModalData({
@@ -9717,9 +9723,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 productType: masterCategoryContextTab
                               })}
                               style={{
-                                width: '28px',
-                                height: '28px',
-                                borderRadius: '4px',
+                                minWidth: '44px',
+                                minHeight: '44px',
+                                borderRadius: '0.45rem',
                                 border: '1px solid var(--border-light)',
                                 backgroundColor: 'transparent',
                                 color: 'var(--text-secondary)',
@@ -9730,16 +9736,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 flexShrink: 0
                               }}
                               title={`Ubah nama kategori "${c}"`}
+                              aria-label={`Ubah nama kategori ${c}`}
                             >
-                              <Edit3 size={13} />
+                              <Edit3 size={15} />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleOpenDeleteMasterOption(c, masterCategoryContextTab)}
                               style={{
-                                width: '28px',
-                                height: '28px',
-                                borderRadius: '4px',
+                                minWidth: '44px',
+                                minHeight: '44px',
+                                borderRadius: '0.45rem',
                                 border: '1px solid rgba(239, 68, 68, 0.25)',
                                 backgroundColor: 'rgba(239, 68, 68, 0.08)',
                                 color: '#ef4444',
@@ -9750,8 +9757,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 flexShrink: 0
                               }}
                               title={`Hapus kategori "${c}"`}
+                              aria-label={`Hapus kategori ${c}`}
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={15} />
                             </button>
                           </div>
                         </div>
