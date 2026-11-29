@@ -1,8 +1,10 @@
 package services
 
 import (
+	"net"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestBuildEmailMessage_HeaderInjection memastikan nilai yang berasal dari input
@@ -81,5 +83,73 @@ func TestSanitizeHeaderValue(t *testing.T) {
 				t.Errorf("sanitizeHeaderValue(%q) = %q, want %q", c.in, got, c.want)
 			}
 		})
+	}
+}
+
+func TestBuildEmailMessage_IncludesDateAndMessageID_A12(t *testing.T) {
+	cfg := MailConfig{From: "no-reply@catavor.id", FromName: "Catavor"}
+	msg := string(buildEmailMessage(cfg, "user@example.com", "Uji A12", "Catavor", "<p>ok</p>"))
+	if !strings.Contains(msg, "Date: ") {
+		t.Fatalf("missing Date header: %q", msg)
+	}
+	if !strings.Contains(msg, "Message-ID: <") || !strings.Contains(msg, "@catavor.id>\r\n") {
+		t.Fatalf("missing or malformed Message-ID header: %q", msg)
+	}
+}
+
+func TestSendHTMLEmail_DialTimeoutPreventsHang_A12(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	defer ln.Close()
+
+	// Accept connection and intentionally hold open without sending SMTP 220 greeting
+	go func() {
+		conn, acceptErr := ln.Accept()
+		if acceptErr == nil {
+			time.Sleep(2 * time.Second)
+			_ = conn.Close()
+		}
+	}()
+
+	host, port, _ := net.SplitHostPort(ln.Addr().String())
+	t.Setenv("SMTP_HOST", host)
+	t.Setenv("SMTP_PORT", port)
+	t.Setenv("SMTP_FROM", "no-reply@catavor.id")
+	t.Setenv("SMTP_USER", "")
+	t.Setenv("SMTP_PASSWORD", "")
+
+	prevDial, prevIO := smtpDialTimeout, smtpIOTimeout
+	smtpDialTimeout = 150 * time.Millisecond
+	smtpIOTimeout = 150 * time.Millisecond
+	defer func() {
+		smtpDialTimeout = prevDial
+		smtpIOTimeout = prevIO
+	}()
+
+	start := time.Now()
+	sendErr := SendHTMLEmail("user@example.com", "Timeout Test", "Catavor", "<p>hi</p>")
+	elapsed := time.Since(start)
+	if sendErr == nil {
+		t.Fatalf("expected timeout error from silent SMTP peer")
+	}
+	if elapsed > 1500*time.Millisecond {
+		t.Fatalf("SendHTMLEmail hung for %v despite configured timeout", elapsed)
+	}
+}
+
+func TestSendHTMLEmail_RejectsInvalidRecipientOrEmptyFrom_A12(t *testing.T) {
+	t.Setenv("SMTP_HOST", "127.0.0.1")
+	t.Setenv("SMTP_PORT", "2525")
+	t.Setenv("SMTP_FROM", "")
+	t.Setenv("SMTP_USER", "")
+	t.Setenv("MAIL_FROM_ADDRESS", "")
+
+	if err := SendHTMLEmail("not-an-email", "Test", "Catavor", "<p>x</p>"); err == nil {
+		t.Fatalf("expected error for invalid recipient address")
+	}
+	if err := SendHTMLEmail("user@example.com", "Test", "Catavor", "<p>x</p>"); err == nil {
+		t.Fatalf("expected error when SMTP_FROM and SMTP_USER are both empty")
 	}
 }

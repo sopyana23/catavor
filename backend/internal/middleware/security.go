@@ -5,6 +5,7 @@ import (
 	"net/netip"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"catavor-backend/internal/config"
@@ -35,6 +36,87 @@ func extractCSPOrigin(raw string, allowHTTP bool) string {
 	return ""
 }
 
+func isLocalAppEnv(cfg *config.Config) bool {
+	if cfg == nil {
+		return true
+	}
+	env := strings.ToLower(strings.TrimSpace(cfg.AppEnv))
+	return env == "" || env == "local" || env == "development"
+}
+
+func buildStaticCSPDirectives(cfg *config.Config) (string, string) {
+	isLocal := isLocalAppEnv(cfg)
+	imgSrc := "'self' data: blob: https:"
+	mediaSrc := "'self' blob: data: https:"
+	connectSources := []string{
+		"'self'",
+		"https://api.qrserver.com",
+		"https://www.googleapis.com",
+		"https://accounts.google.com",
+		"https://*.tiktok.com",
+		"https://*.instagram.com",
+		"https://*.google.com",
+		"https://*.adtrafficquality.google",
+		"https://*.googletrafficquality.google",
+		"https://*.google-analytics.com",
+		"https://*.analytics.google.com",
+		"https://*.googletagmanager.com",
+		"https://*.googlesyndication.com",
+		"https://*.doubleclick.net",
+	}
+
+	seenOrigin := map[string]bool{}
+	for _, s := range connectSources {
+		seenOrigin[s] = true
+	}
+	addOrigin := func(raw string) {
+		if orig := extractCSPOrigin(raw, isLocal); orig != "" && !seenOrigin[orig] {
+			seenOrigin[orig] = true
+			connectSources = append(connectSources, orig)
+		}
+	}
+
+	if cfg != nil {
+		addOrigin(cfg.AppURL)
+		addOrigin(cfg.StoragePublicURL)
+		for _, origin := range cfg.AllowedOrigins {
+			addOrigin(origin)
+		}
+		if storageOrigin := extractCSPOrigin(cfg.StoragePublicURL, isLocal); storageOrigin != "" {
+			mediaSrc += " " + storageOrigin
+		}
+	}
+
+	if isLocal {
+		imgSrc += " http:"
+		mediaSrc += " http:"
+		for _, devSrc := range []string{
+			"http://localhost:*",
+			"http://127.0.0.1:*",
+			"ws://localhost:*",
+			"ws://127.0.0.1:*",
+		} {
+			if !seenOrigin[devSrc] {
+				seenOrigin[devSrc] = true
+				connectSources = append(connectSources, devSrc)
+			}
+		}
+	}
+
+	connectSrc := strings.Join(connectSources, " ")
+	cspStaticPrefix := "default-src 'self'; script-src 'self' "
+	cspStaticSuffix := "https://www.tiktok.com https://*.tiktok.com https://www.instagram.com https://*.instagram.com https://accounts.google.com https://*.google.com https://*.adtrafficquality.google https://*.googletagmanager.com https://*.googlesyndication.com https://*.googleadservices.com https://*.doubleclick.net https://*.google-analytics.com; " +
+		"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+		"font-src 'self' https://fonts.gstatic.com data:; " +
+		"img-src " + imgSrc + "; " +
+		"media-src " + mediaSrc + "; " +
+		"worker-src 'self' blob:; " +
+		"frame-src 'self' https://www.youtube.com https://*.youtube.com https://www.youtube-nocookie.com https://*.youtube-nocookie.com https://www.tiktok.com https://*.tiktok.com https://www.instagram.com https://*.instagram.com https://accounts.google.com https://*.google.com https://*.doubleclick.net https://*.googlesyndication.com https://*.adtrafficquality.google https://*.googleadservices.com; " +
+		"connect-src " + connectSrc + "; " +
+		"frame-ancestors 'self'; form-action 'self'; object-src 'none'; base-uri 'self';"
+	return cspStaticPrefix, cspStaticSuffix
+}
+
 // SetupSecurityMiddlewares configures enterprise-grade security headers, CORS, and request ID
 func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
 	// 1. Recover from Panics
@@ -47,6 +129,49 @@ func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
 		Header: "X-Request-ID",
 	}))
 
+	// Cache precomputed CSP parts keyed by cfg snapshot so static requests allocate zero maps/slices
+	// while still honoring dynamic config updates in tests/runtime.
+	var (
+		headerCacheMu  sync.RWMutex
+		cachedKey      string
+		cachedPrefix   string
+		cachedSuffix   string
+		cachedHSTS     string
+	)
+	resolveSecurityHeaderParts := func() (string, string, string) {
+		key := fmt.Sprintf("%s|%s|%s|%s|%t|%t",
+			cfg.AppEnv, cfg.AppURL, cfg.StoragePublicURL,
+			strings.Join(cfg.AllowedOrigins, ","),
+			cfg.HSTSIncludeSubDomains, cfg.HSTSPreload,
+		)
+		headerCacheMu.RLock()
+		if key == cachedKey && cachedPrefix != "" {
+			p, s, h := cachedPrefix, cachedSuffix, cachedHSTS
+			headerCacheMu.RUnlock()
+			return p, s, h
+		}
+		headerCacheMu.RUnlock()
+
+		prefix, suffix := buildStaticCSPDirectives(cfg)
+		hstsVal := "max-age=31536000"
+		if cfg.HSTSIncludeSubDomains {
+			hstsVal += "; includeSubDomains"
+			if cfg.HSTSPreload {
+				hstsVal += "; preload"
+			}
+		}
+
+		headerCacheMu.Lock()
+		cachedKey = key
+		cachedPrefix = prefix
+		cachedSuffix = suffix
+		cachedHSTS = hstsVal
+		headerCacheMu.Unlock()
+		return prefix, suffix, hstsVal
+	}
+	// Warm once at startup
+	resolveSecurityHeaderParts()
+
 	// 3. Industrial SaaS Security Headers
 	app.Use(func(c *fiber.Ctx) error {
 		c.Set("X-Content-Type-Options", "nosniff")
@@ -56,105 +181,29 @@ func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
 		c.Set("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
 		c.Set("Permissions-Policy", "geolocation=(), camera=(), microphone=()")
 
-		isLocal := cfg.AppEnv == "local" || cfg.AppEnv == "development" || cfg.AppEnv == ""
-
-		imgSrc := "'self' data: blob: https:"
-		connectSources := []string{
-			"'self'",
-			"https://api.qrserver.com",
-			"https://www.googleapis.com",
-			"https://accounts.google.com",
-			"https://*.tiktok.com",
-			"https://*.instagram.com",
-			"https://*.google.com",
-			"https://*.adtrafficquality.google",
-			"https://*.googletrafficquality.google",
-			"https://*.google-analytics.com",
-			"https://*.analytics.google.com",
-			"https://*.googletagmanager.com",
-			"https://*.googlesyndication.com",
-			"https://*.doubleclick.net",
-		}
-
-		seenOrigin := map[string]bool{}
-		for _, s := range connectSources {
-			seenOrigin[s] = true
-		}
-		addOrigin := func(raw string) {
-			if orig := extractCSPOrigin(raw, isLocal); orig != "" && !seenOrigin[orig] {
-				seenOrigin[orig] = true
-				connectSources = append(connectSources, orig)
-			}
-		}
-
-		addOrigin(cfg.AppURL)
-		addOrigin(cfg.StoragePublicURL)
-		for _, origin := range cfg.AllowedOrigins {
-			addOrigin(origin)
-		}
-
-		if isLocal {
-			imgSrc += " http:"
-			for _, devSrc := range []string{
-				"http://localhost:*",
-				"http://127.0.0.1:*",
-				"ws://localhost:*",
-				"ws://127.0.0.1:*",
-			} {
-				if !seenOrigin[devSrc] {
-					seenOrigin[devSrc] = true
-					connectSources = append(connectSources, devSrc)
-				}
-			}
-		}
-		connectSrc := strings.Join(connectSources, " ")
-
 		// SECURITY (M2, N-50): script-src TANPA 'unsafe-inline' dan 'unsafe-eval'.
-		// - 'unsafe-eval' dibuang total: source tidak memakai eval()/new Function().
-		// - 'unsafe-inline' diganti hash SHA-256 script inline (dihitung dari
-		//   index.html saat runtime) sehingga hanya script yang kita tulis sendiri
-		//   yang boleh jalan. Ini memutus eksekusi script yang disuntikkan penyerang.
-		//
-		// Catatan: style-src tetap 'unsafe-inline' karena React memakai style
-		// inline (ribuan atribut style) yang tidak bisa di-hash. Risiko jauh lebih
-		// rendah daripada script inline, dan bukan jalur eksekusi kode.
+		cspPrefix, cspSuffix, hstsHeaderVal := resolveSecurityHeaderParts()
 		scriptHashes := scriptSrcHashes()
-		csp := "default-src 'self'; " +
-			"script-src 'self' " + scriptHashes +
-			"https://www.tiktok.com https://*.tiktok.com https://www.instagram.com https://*.instagram.com https://accounts.google.com https://*.google.com https://*.adtrafficquality.google https://*.googletagmanager.com https://*.googlesyndication.com https://*.googleadservices.com https://*.doubleclick.net https://*.google-analytics.com; " +
-			"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-			"font-src 'self' https://fonts.gstatic.com data:; " +
-			"img-src " + imgSrc + "; " +
-			"frame-src 'self' https://www.youtube.com https://*.youtube.com https://www.youtube-nocookie.com https://*.youtube-nocookie.com https://www.tiktok.com https://*.tiktok.com https://www.instagram.com https://*.instagram.com https://accounts.google.com https://*.google.com https://*.doubleclick.net https://*.googlesyndication.com https://*.adtrafficquality.google https://*.googleadservices.com; " +
-			"connect-src " + connectSrc + "; " +
-			"frame-ancestors 'self'; form-action 'self'; object-src 'none'; base-uri 'self';"
-		c.Set("Content-Security-Policy", csp)
+		c.Set("Content-Security-Policy", cspPrefix+scriptHashes+cspSuffix)
 
 		// Set HSTS only if in production/secure
 		if c.Secure() {
-			hstsVal := "max-age=31536000"
-			if cfg.HSTSIncludeSubDomains {
-				hstsVal += "; includeSubDomains"
-				if cfg.HSTSPreload {
-					hstsVal += "; preload"
-				}
-			}
-			c.Set("Strict-Transport-Security", hstsVal)
+			c.Set("Strict-Transport-Security", hstsHeaderVal)
 		}
 
 		return c.Next()
 	})
 
+	isLocal := isLocalAppEnv(cfg)
+
 	// 4. Strict CORS Middleware
 	// configuredOrigins = yang benar-benar diisi operator (sebelum fallback),
 	// supaya keputusan AllowCredentials di bawah menilai konfigurasi asli.
-	// Versi sebelumnya membandingkan allowedOrigins setelah fallback, sehingga
-	// cabang "kosong di non-local" tidak pernah tercapai (dead code).
 	configuredOrigins := strings.Join(cfg.AllowedOrigins, ", ")
 	allowedOrigins := configuredOrigins
 	if allowedOrigins == "" {
 		allowedOrigins = fmt.Sprintf("http://localhost:%s, http://127.0.0.1:%s, http://localhost:8000, http://127.0.0.1:8000, http://localhost:5173, http://localhost:3000, http://127.0.0.1:5173", cfg.Port, cfg.Port)
-	} else if cfg.AppEnv == "local" {
+	} else if isLocal {
 		currentOrigin := fmt.Sprintf("http://localhost:%s, http://127.0.0.1:%s", cfg.Port, cfg.Port)
 		if !strings.Contains(allowedOrigins, fmt.Sprintf(":%s", cfg.Port)) {
 			allowedOrigins = currentOrigin + ", " + allowedOrigins
@@ -164,7 +213,7 @@ func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
 	// Daftar origin untuk pemeriksaan CSRF: hanya masukkan origin terkonfigurasi
 	// di non-local agar localhost tidak ikut masuk daftar izin CSRF di produksi.
 	csrfSource := allowedOrigins
-	if cfg.AppEnv != "local" && cfg.AppEnv != "development" && cfg.AppEnv != "" {
+	if !isLocal {
 		csrfSource = configuredOrigins
 	}
 	csrfOrigins := make([]string, 0, 8)
@@ -178,13 +227,13 @@ func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
 	// tapi kalau lolos ke proxy bisa jadi celah. Di non-local, wildcard dilarang
 	// keras dan AllowCredentials hanya aktif bila origin eksplisit (bukan "*").
 	allowCredentials := true
-	if cfg.AppEnv != "local" && strings.Contains(configuredOrigins, "*") {
+	if !isLocal && strings.Contains(configuredOrigins, "*") {
 		log.Fatal().
 			Str("allowed_origins", configuredOrigins).
 			Msg("ALLOWED_ORIGINS tidak boleh memakai wildcard ('*') di non-local saat AllowCredentials aktif. " +
 				"Sebutkan origin secara eksplisit (mis. https://app.example.com).")
 	}
-	if cfg.AppEnv != "local" && configuredOrigins == "" {
+	if !isLocal && configuredOrigins == "" {
 		// Tidak ada origin eksplisit -> matikan credentials agar tidak ada
 		// kombinasi berbahaya (cookie/Authorization lintas origin).
 		allowCredentials = false

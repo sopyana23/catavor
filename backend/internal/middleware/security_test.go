@@ -652,4 +652,43 @@ func TestExtractCSPOrigin(t *testing.T) {
 	}
 }
 
+func TestCSPIncludesMediaAndWorkerSrc_A12(t *testing.T) {
+	cfg := &config.Config{
+		AppEnv:           "production",
+		AllowedOrigins:   []string{"https://app.catavor.id"},
+		StoragePublicURL: "https://cdn.catavor.id/storage",
+	}
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	SetupSecurityMiddlewares(app, cfg)
+	app.Get("/x", func(c *fiber.Ctx) error { return c.SendString("ok") })
+
+	res := doGet(t, app, "/x", nil)
+	csp := res.Header.Get("Content-Security-Policy")
+	for _, want := range []string{
+		"media-src 'self' blob: data: https: https://cdn.catavor.id",
+		"worker-src 'self' blob:",
+	} {
+		if !strings.Contains(csp, want) {
+			t.Errorf("CSP missing %q; got %q", want, csp)
+		}
+	}
+}
+
+func TestCORSEmptyOriginsStagingDisablesCredentials_A12(t *testing.T) {
+	var app *fiber.App
+	logs := captureLogBuf(t, func() {
+		app, _ = newTestApp(t, "staging")
+	})
+	if !strings.Contains(logs, "AllowCredentials dinonaktifkan") {
+		t.Errorf("expected AllowCredentials disabled log in staging, got %q", logs)
+	}
+	res := doReq(t, app, http.MethodOptions, "/x", "", map[string]string{
+		"Origin":                        "http://localhost:5173",
+		"Access-Control-Request-Method": "POST",
+	})
+	if got := res.Header.Get("Access-Control-Allow-Credentials"); got != "" {
+		t.Errorf("Allow-Credentials should be empty in staging without origins, got %q", got)
+	}
+}
+
 

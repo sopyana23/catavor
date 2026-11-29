@@ -879,9 +879,16 @@ func main() {
 	<-quit
 
 	log.Info().Msg("Gracefully shutting down server...")
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer shutdownCancel()
 	if svc := services.GetStoreTelemetryService(); svc != nil {
 		svc.Stop()
 	}
+	if searchSvc := services.GetSearchTelemetryService(); searchSvc != nil {
+		searchSvc.Stop()
+	}
+	services.ShutdownEmailWorker(shutdownCtx)
 	_ = app.ShutdownWithTimeout(5 * time.Second)
+	database.CloseRedis()
 	log.Info().Msg("Server stopped.")
 }

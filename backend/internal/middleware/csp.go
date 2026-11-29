@@ -76,7 +76,11 @@ func buildScriptHashesWithMtimes() (string, map[string]time.Time) {
 		for _, m := range matches {
 			full := m[0]
 			// Lewati script eksternal (punya atribut src).
-			openTag := full[:strings.Index(full, ">")+1]
+			gtIdx := strings.Index(full, ">")
+			if gtIdx < 0 {
+				continue
+			}
+			openTag := full[:gtIdx+1]
 			if srcAttrRegex.MatchString(openTag) {
 				continue
 			}

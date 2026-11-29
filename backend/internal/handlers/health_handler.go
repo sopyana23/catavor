@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/config"
+	"catavor-backend/internal/database"
 
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/gorm"
@@ -75,7 +76,20 @@ func (h *HealthHandler) Readiness(c *fiber.Ctx) error {
 		})
 	}
 
-	return c.JSON(fiber.Map{"status": "ready"})
+	redisStatus := "disabled"
+	if database.RedisClient != nil {
+		if err := database.RedisClient.Ping(ctx).Err(); err != nil {
+			redisStatus = "degraded"
+		} else {
+			redisStatus = "ok"
+		}
+	}
+
+	return c.JSON(fiber.Map{
+		"status": "ready",
+		"db":     "ok",
+		"redis":  redisStatus,
+	})
 }
 
 // ConfigHandler mengembalikan info non-sensitif untuk verifikasi deploy.

@@ -1,12 +1,19 @@
 package handlers
 
 import (
+	"encoding/json"
 	"io"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"catavor-backend/internal/database"
+
+	"github.com/alicebob/miniredis/v2"
+	"github.com/glebarez/sqlite"
 	"github.com/gofiber/fiber/v2"
+	"github.com/redis/go-redis/v9"
+	"gorm.io/gorm"
 )
 
 // TestHealthHandler_NilDB membuktikan Readiness mengembalikan 503 ketika DB nil.
@@ -43,5 +50,42 @@ func TestHealthHandler_LivenessNoDB(t *testing.T) {
 	}
 	if resp.StatusCode != fiber.StatusOK {
 		t.Errorf("expected 200, got %d", resp.StatusCode)
+	}
+}
+
+func TestHealthHandler_ReadinessIncludesRedisState_A12(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("sqlite: %v", err)
+	}
+	h := NewHealthHandler(db)
+	app := fiber.New()
+	app.Get("/readyz", h.Readiness)
+
+	// 1. Redis disabled
+	restoreDisabled := database.SetRedisClientForTesting(nil, false)
+	resp1, _ := app.Test(httptest.NewRequest("GET", "/readyz", nil))
+	var b1 map[string]any
+	_ = json.NewDecoder(resp1.Body).Decode(&b1)
+	restoreDisabled()
+	if resp1.StatusCode != fiber.StatusOK || b1["db"] != "ok" || b1["redis"] != "disabled" {
+		t.Fatalf("unexpected readyz payload without redis: status=%d body=%v", resp1.StatusCode, b1)
+	}
+
+	// 2. Redis ok
+	mr, err := miniredis.Run()
+	if err != nil {
+		t.Fatalf("miniredis: %v", err)
+	}
+	defer mr.Close()
+	rc := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	defer rc.Close()
+	restoreUp := database.SetRedisClientForTesting(rc, true)
+	defer restoreUp()
+	resp2, _ := app.Test(httptest.NewRequest("GET", "/readyz", nil))
+	var b2 map[string]any
+	_ = json.NewDecoder(resp2.Body).Decode(&b2)
+	if resp2.StatusCode != fiber.StatusOK || b2["redis"] != "ok" {
+		t.Fatalf("unexpected readyz payload with redis ok: status=%d body=%v", resp2.StatusCode, b2)
 	}
 }

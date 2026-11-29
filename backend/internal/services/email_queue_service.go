@@ -22,12 +22,20 @@ var (
 	globalEmailQueue   *EmailQueueService
 	emailQueueOnce     sync.Once
 	queueTriggerChan   = make(chan struct{}, 100)
+	workerShutdownMu   sync.Mutex
 	workerShutdownChan = make(chan struct{})
+	workerDoneChan     = make(chan struct{})
 )
+
+const staleEmailProcessingThreshold = 5 * time.Minute
 
 // InitEmailQueue initializes the singleton EmailQueueService and starts the worker daemon.
 func InitEmailQueue(db *gorm.DB) *EmailQueueService {
 	emailQueueOnce.Do(func() {
+		workerShutdownMu.Lock()
+		workerShutdownChan = make(chan struct{})
+		workerDoneChan = make(chan struct{})
+		workerShutdownMu.Unlock()
 		globalEmailQueue = &EmailQueueService{db: db}
 		go globalEmailQueue.runWorker()
 		log.Info().Msg("Transactional Email Queue & Retry Worker initialized successfully")
@@ -44,7 +52,10 @@ func GetEmailQueue() *EmailQueueService {
 func EnqueueEmail(recipientEmail, recipientName, fromName, subject, bodyHTML, category, referenceID string) (*models.EmailJob, error) {
 	if globalEmailQueue == nil || globalEmailQueue.db == nil {
 		log.Warn().Str("to", logutil.MaskEmail(recipientEmail)).Str("subject", subject).Msg("Email queue service is not initialized, falling back to direct send")
-		_ = SendHTMLEmail(recipientEmail, subject, fromName, bodyHTML)
+		if err := SendHTMLEmail(recipientEmail, subject, fromName, bodyHTML); err != nil {
+			observeCycle("email_queue", 0, 0, err)
+			return nil, err
+		}
 		return nil, nil
 	}
 
@@ -87,8 +98,10 @@ func EnqueueEmail(recipientEmail, recipientName, fromName, subject, bodyHTML, ca
 
 	if err := globalEmailQueue.db.Create(&job).Error; err != nil {
 		log.Error().Err(err).Str("to", logutil.MaskEmail(recipientEmail)).Msg("Failed to enqueue email job to database")
-		// Safe fallback: try direct sending if database insert fails
-		_ = SendHTMLEmail(recipientEmail, subject, fromName, bodyHTML)
+		// Safe fallback: try direct sending if database insert fails, and preserve delivery errors for observability
+		if sendErr := SendHTMLEmail(recipientEmail, subject, fromName, bodyHTML); sendErr != nil {
+			observeCycle("email_queue", 0, 0, sendErr)
+		}
 		return nil, err
 	}
 
@@ -166,15 +179,44 @@ func EnqueueLifecycleEmailOnce(db *gorm.DB, recipientEmail, recipientName, fromN
 
 // runWorker is the daemon goroutine that continuously monitors and processes email jobs with backoff retry.
 func (s *EmailQueueService) runWorker() {
+	workerShutdownMu.Lock()
+	stopCh := workerShutdownChan
+	doneCh := workerDoneChan
+	workerShutdownMu.Unlock()
+
+	restarted := false
+	defer func() {
+		if r := recover(); r != nil {
+			log.Error().Interface("panic", r).Msg("Recovered from panic in EmailQueueService worker")
+			select {
+			case <-stopCh:
+			default:
+				restarted = true
+				go s.runWorker()
+			}
+		}
+		if !restarted {
+			select {
+			case <-doneCh:
+			default:
+				close(doneCh)
+			}
+		}
+	}()
+
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
 
+	// Recover any orphaned 'processing' jobs left behind after a crash/restart
+	s.recoverStaleProcessingJobs()
+
 	for {
 		select {
-		case <-workerShutdownChan:
+		case <-stopCh:
 			log.Info().Msg("Email queue worker received shutdown signal")
 			return
 		case <-ticker.C:
+			s.recoverStaleProcessingJobs()
 			s.processPendingJobs()
 		case <-queueTriggerChan:
 			s.processPendingJobs()
@@ -182,9 +224,32 @@ func (s *EmailQueueService) runWorker() {
 	}
 }
 
+// recoverStaleProcessingJobs resets orphaned 'processing' rows back to 'pending' (or 'failed' once exhausted)
+// when an instance crashes or shuts down mid-SMTP dispatch.
+func (s *EmailQueueService) recoverStaleProcessingJobs() {
+	if s == nil || s.db == nil {
+		return
+	}
+	now := time.Now().UTC()
+	cutoff := now.Add(-staleEmailProcessingThreshold)
+	_ = s.db.Model(&models.EmailJob{}).
+		Where("status = ? AND updated_at <= ? AND attempts < max_attempts", "processing", cutoff).
+		Updates(map[string]interface{}{
+			"status":        "pending",
+			"next_retry_at": &now,
+			"updated_at":    now,
+		}).Error
+	_ = s.db.Model(&models.EmailJob{}).
+		Where("status = ? AND updated_at <= ? AND attempts >= max_attempts", "processing", cutoff).
+		Updates(map[string]interface{}{
+			"status":     "failed",
+			"updated_at": now,
+		}).Error
+}
+
 // processPendingJobs queries and dispatches pending or eligible retry email jobs.
 func (s *EmailQueueService) processPendingJobs() {
-	if s.db == nil {
+	if s == nil || s.db == nil {
 		return
 	}
 
@@ -206,15 +271,20 @@ func (s *EmailQueueService) processPendingJobs() {
 	}
 }
 
-// dispatchJob attempts to deliver a single email job and updates its status/backoff accordingly.
+// dispatchJob atomically claims a pending/retryable job and delivers it via SMTP.
 func (s *EmailQueueService) dispatchJob(job models.EmailJob) {
 	now := time.Now().UTC()
 
-	// 1. Mark as processing
-	s.db.Model(&models.EmailJob{}).Where("id = ?", job.ID).Updates(map[string]interface{}{
-		"status":     "processing",
-		"updated_at": now,
-	})
+	// 1. Atomic claim guard to prevent duplicate delivery across concurrent workers/replicas
+	claimRes := s.db.Model(&models.EmailJob{}).
+		Where("id = ? AND (status = 'pending' OR (status = 'failed' AND attempts < max_attempts))", job.ID).
+		Updates(map[string]interface{}{
+			"status":     "processing",
+			"updated_at": now,
+		})
+	if claimRes.Error != nil || claimRes.RowsAffected == 0 {
+		return
+	}
 
 	// 2. Execute SMTP delivery
 	err := SendHTMLEmail(job.RecipientEmail, job.Subject, job.FromName, job.BodyHTML)
@@ -279,10 +349,29 @@ func calculateBackoff(attempt int) time.Duration {
 	}
 }
 
-// ShutdownEmailWorker cleanly shuts down the email worker.
+// ShutdownEmailWorker cleanly stops the email worker and waits for in-flight dispatch up to ctx deadline.
 func ShutdownEmailWorker(ctx context.Context) {
+	workerShutdownMu.Lock()
+	stopCh := workerShutdownChan
+	doneCh := workerDoneChan
+	initialized := globalEmailQueue != nil
+	workerShutdownMu.Unlock()
+
+	if stopCh != nil {
+		select {
+		case <-stopCh:
+		default:
+			close(stopCh)
+		}
+	}
+	if !initialized || doneCh == nil {
+		return
+	}
+	if ctx == nil {
+		return
+	}
 	select {
-	case workerShutdownChan <- struct{}{}:
-	default:
+	case <-doneCh:
+	case <-ctx.Done():
 	}
 }

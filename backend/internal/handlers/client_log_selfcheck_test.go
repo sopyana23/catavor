@@ -2,10 +2,13 @@ package handlers
 
 import (
 	"bytes"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
+	"github.com/gofiber/fiber/v2"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 )
@@ -139,5 +142,31 @@ func TestClipClientLog_RuneBoundary(t *testing.T) {
 	expected := "1234567🐾…[dipotong]"
 	if clipped != expected {
 		t.Errorf("clipClientLog() = %q, want %q", clipped, expected)
+	}
+}
+
+func TestClientLog_RedactsOTPMFAAndRejectsHoneypotEarly_A12(t *testing.T) {
+	in := "https://catavor.com/auth?otp=123456&mfa_code=654321&recovery_token=rec_999&reset_token=rst_111&session=ses_777"
+	got := redactSensitive(in)
+	for _, secret := range []string{"123456", "654321", "rec_999", "rst_111", "ses_777"} {
+		if strings.Contains(got, secret) {
+			t.Fatalf("secret %q leaked in redacted output: %q", secret, got)
+		}
+	}
+	if strings.Contains(clipSingleLineClientLog("bagian\nbaru\r\taman", 64), "\n") {
+		t.Fatalf("clipSingleLineClientLog kept newline")
+	}
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Post("/api/client-logs", LogClientError)
+	req := httptest.NewRequest(http.MethodPost, "/api/client-logs", strings.NewReader("{bad-json"))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Hp-Check", "bot-trap")
+	res, err := app.Test(req, -1)
+	if err != nil {
+		t.Fatalf("app.Test err: %v", err)
+	}
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("expected early 200 honeypot silent drop before body parser, got %d", res.StatusCode)
 	}
 }

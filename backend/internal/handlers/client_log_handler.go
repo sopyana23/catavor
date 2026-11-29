@@ -34,7 +34,7 @@ var (
 	emailRegex      = regexp.MustCompile(`(?i)[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}`)
 	bearerRegex     = regexp.MustCompile(`(?i)Bearer\s+[a-z0-9\-_.]+`)
 	jwtRegex        = regexp.MustCompile(`\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b`)
-	queryParamRegex = regexp.MustCompile(`(?i)(token|access_token|refresh_token|id_token|auth_token|authtoken|api_key|apikey|secret|client_secret|password|passwd|pwd)=([^&\s]+)`)
+	queryParamRegex = regexp.MustCompile(`(?i)(token|access_token|refresh_token|id_token|auth_token|authtoken|api_key|apikey|secret|client_secret|password|passwd|pwd|otp|code|mfa_code|magic_token|recovery_token|reset_token|session|session_id)=([^&\s]+)`)
 )
 
 func redactSensitive(s string) string {
@@ -61,11 +61,26 @@ func clipClientLog(s string, max int) string {
 	return string(runes[:max]) + "…[dipotong]"
 }
 
+func clipSingleLineClientLog(s string, max int) string {
+	cleaned := strings.Map(func(r rune) rune {
+		if r == '\r' || r == '\n' || r == '\t' {
+			return ' '
+		}
+		return r
+	}, s)
+	return clipClientLog(cleaned, max)
+}
+
 // LogClientError menerima crash report dari ErrorBoundary frontend.
 // Sengaja TANPA auth: error bisa terjadi sebelum sesi terbentuk (login, landing).
 // Perlindungan: PublicSubmissionRateLimiter di level route + ikut
 // GlobalAPIRateLimiter milik grup /api + honeypot + clip panjang field.
 func LogClientError(c *fiber.Ctx) error {
+	// Honeypot check lebih awal: bot yang mengisi header trap dibalas OK sebelum parsing/regex CPU work.
+	if strings.TrimSpace(c.Get("X-Hp-Check")) != "" {
+		return c.JSON(fiber.Map{"success": true})
+	}
+
 	var req ClientLogRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -82,25 +97,20 @@ func LogClientError(c *fiber.Ctx) error {
 		})
 	}
 
-	// Honeypot: bot yang mengisi field tersembunyi dibalas OK tanpa dicatat.
-	if strings.TrimSpace(c.Get("X-Hp-Check")) != "" {
-		return c.JSON(fiber.Map{"success": true})
-	}
-
 	ev := log.Warn().
 		Str("source", "client-crash").
-		Str("section", clipClientLog(req.Section, maxClientLogField)).
-		Str("platform", clipClientLog(req.Platform, 40)).
-		Str("build", clipClientLog(req.Build, 80)).
-		Str("page_url", clipClientLog(req.URL, maxClientLogField)).
-		Str("client_ts", clipClientLog(req.Timestamp, 40)).
+		Str("section", clipSingleLineClientLog(req.Section, maxClientLogField)).
+		Str("platform", clipSingleLineClientLog(req.Platform, 40)).
+		Str("build", clipSingleLineClientLog(req.Build, 80)).
+		Str("page_url", clipSingleLineClientLog(req.URL, maxClientLogField)).
+		Str("client_ts", clipSingleLineClientLog(req.Timestamp, 40)).
 		Str("ip", c.IP()).
-		Str("ua", clipClientLog(c.Get("User-Agent"), maxClientLogField)).
+		Str("ua", clipSingleLineClientLog(c.Get("User-Agent"), maxClientLogField)).
 		// JANGAN pakai key "message": zerolog sudah memakainya untuk Msg()
 		// sehingga JSON jadi duplikat key dan pesan crash hilang saat di-parse.
 		Str("err_message", msg)
 
-	if comp := clipClientLog(req.Component, maxClientLogField); comp != "" {
+	if comp := clipSingleLineClientLog(req.Component, maxClientLogField); comp != "" {
 		ev = ev.Str("component", comp)
 	}
 	if tags := req.Tags; len(tags) > 0 {
@@ -109,7 +119,7 @@ func LogClientError(c *fiber.Ctx) error {
 		}
 		cleanTags := make([]string, 0, len(tags))
 		for _, tag := range tags {
-			if ct := clipClientLog(tag, 64); ct != "" {
+			if ct := clipSingleLineClientLog(tag, 64); ct != "" {
 				cleanTags = append(cleanTags, ct)
 			}
 		}

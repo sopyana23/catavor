@@ -678,3 +678,13 @@ func SubscribeEvents(ctx context.Context, channel string) (<-chan string, func()
 	}()
 	return out, func() { _ = pubsub.Close() }, nil
 }
+
+// CloseRedis menutup klien Redis dengan bersih saat server menerima sinyal berhenti.
+func CloseRedis() {
+	if RedisClient != nil {
+		if err := RedisClient.Close(); err != nil {
+			log.Warn().Err(err).Msg("Failed to close Redis client cleanly")
+		}
+		isRedisUp = false
+	}
+}
