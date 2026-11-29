@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/glebarez/sqlite"
 	"github.com/gofiber/fiber/v2"
@@ -41,7 +42,7 @@ func setupTestDBForPayment(t *testing.T) *gorm.DB {
 	db.Create(&models.SubscriptionPlan{
 		Code:         "pro_starter",
 		Name:         "Pro Starter",
-		PriceMonthly: 50000,
+		PriceMonthly: security.MoneyFromRupiah(50000),
 		IsActive:     true,
 	})
 
@@ -69,7 +70,7 @@ func TestPaymentHandler_HandleAulaaWebhook(t *testing.T) {
 		OrderNumber:   "INV-SUB-TEST-001",
 		PlanCode:      "pro_starter",
 		PaymentStatus: "pending",
-		FinalAmount:   50000,
+		FinalAmount:   security.MoneyFromRupiah(50000),
 	}
 	db.Create(&order)
 
@@ -145,7 +146,7 @@ func TestPaymentHandler_HandleAulaaWebhook(t *testing.T) {
 			OrderNumber:   "INV-SUB-UNDERPAID-001",
 			PlanCode:      "pro_starter",
 			PaymentStatus: "pending",
-			FinalAmount:   50000,
+			FinalAmount:   security.MoneyFromRupiah(50000),
 		}
 		db.Create(&underpaidOrder)
 
@@ -212,7 +213,7 @@ func TestPaymentHandler_SyncOrderStatus(t *testing.T) {
 		OrderNumber:   "ORD-SYNC-PAID-001",
 		PlanCode:      "pro_starter",
 		PaymentStatus: "paid",
-		FinalAmount:   50000,
+		FinalAmount:   security.MoneyFromRupiah(50000),
 	}
 	db.Create(&paidOrder)
 
@@ -295,7 +296,7 @@ func TestSubscriptionHandler_RejectAndApprove(t *testing.T) {
 			OrderNumber:   "INV-SUB-REJECT-01",
 			PlanCode:      "pro_starter",
 			PaymentStatus: "pending_verification",
-			FinalAmount:   50000,
+			FinalAmount:   security.MoneyFromRupiah(50000),
 		}
 		db.Create(&order)
 
@@ -329,7 +330,7 @@ func TestSubscriptionHandler_RejectAndApprove(t *testing.T) {
 			PlanCode:       "pro_starter",
 			DurationMonths: 1,
 			PaymentStatus:  "pending_verification",
-			FinalAmount:    50000,
+			FinalAmount:    security.MoneyFromRupiah(50000),
 		}
 		db.Create(&order)
 

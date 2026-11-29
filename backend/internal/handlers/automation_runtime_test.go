@@ -21,6 +21,7 @@ import (
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
 	"catavor-backend/internal/storage"
 	"github.com/gofiber/fiber/v2"
@@ -59,7 +60,7 @@ func TestAutomationRuntime(t *testing.T) {
 	if err := db.Create(&shop).Error; err != nil {
 		t.Fatal(err)
 	}
-	product := models.Product{StoreID: shop.ID, Name: "Fixture", Price: 5000}
+	product := models.Product{StoreID: shop.ID, Name: "Fixture", Price: security.MoneyFromRupiah(5000)}
 	if err := db.Create(&product).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -472,7 +473,7 @@ func TestAutomationRuntime(t *testing.T) {
 			must(t, db.Create(&models.Notification{ID: "notice-" + s.Slug, TargetType: "single_store", TargetID: s.ID, Title: "Notice"}).Error)
 		}
 		must(t, db.Create(&models.Notification{ID: "notice-owner", TargetType: "single_user", TargetID: owner.ID, Title: "Account"}).Error)
-		invoice := models.SubscriptionOrder{OrderNumber: "QA-SCOPED-INVOICE", UserID: owner.ID, StoreID: stale.ID, PlanCode: "pro", Type: "renewal", PaymentStatus: "paid", FinalAmount: 12345}
+		invoice := models.SubscriptionOrder{OrderNumber: "QA-SCOPED-INVOICE", UserID: owner.ID, StoreID: stale.ID, PlanCode: "pro", Type: "renewal", PaymentStatus: "paid", FinalAmount: security.MoneyFromRupiah(12345)}
 		must(t, db.Create(&invoice).Error)
 		agreement := models.UserPolicyAgreement{UserID: &owner.ID, StoreID: &stale.ID, PolicyType: "privacy", PolicyVersion: "qa"}
 		must(t, db.Create(&agreement).Error)
@@ -511,7 +512,7 @@ func TestAutomationRuntime(t *testing.T) {
 		must(t, db.Create(&slot).Error)
 		ad := models.AdCampaign{StoreID: second.ID, AdSlotID: slot.ID, CampaignCode: "qa-close-campaign", CampaignName: "Promosi toko", TargetID: uint64(second.ID), TargetStoreID: &second.ID, StartAt: now, EndAt: now.Add(time.Hour)}
 		must(t, db.Create(&ad).Error)
-		paidAd := models.AdOrder{StoreID: second.ID, CampaignID: ad.ID, UserID: owner.ID, OrderNumber: "QA-AD-CLOSED", SlotNameSnapshot: "Arsip", PricingModelSnapshot: "flat_daily", PaymentStatus: "paid", FinalAmount: 7000}
+		paidAd := models.AdOrder{StoreID: second.ID, CampaignID: ad.ID, UserID: owner.ID, OrderNumber: "QA-AD-CLOSED", SlotNameSnapshot: "Arsip", PricingModelSnapshot: "flat_daily", PaymentStatus: "paid", FinalAmount: security.MoneyFromRupiah(7000)}
 		must(t, db.Create(&paidAd).Error)
 		manual := createStore("qa-delete-manually")
 		storeApp := fiber.New()

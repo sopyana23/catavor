@@ -958,8 +958,8 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	durationMonths := 1
 
 	now := time.Now().UTC()
-	var discountAmount float64
-	var finalAmount float64
+	var discountAmount security.Money
+	var finalAmount security.Money
 	cleanCoupon := strings.ToUpper(strings.TrimSpace(req.CouponCode))
 
 	if requestedPlan != "free" {
@@ -989,7 +989,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	customDomainStatus := "none"
 
 	if requestedPlan != "free" {
-		if finalAmount == 0 {
+		if finalAmount.IsZero() {
 			actualStorePlan = requestedPlan
 			paymentStatus = "paid"
 			exp := now.AddDate(0, durationMonths, 0)
@@ -1034,7 +1034,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		validatedProofURL = cleanedProof
 	}
 
-	if requestedPlan != "free" && finalAmount > 0 && (paymentSystemMode == "manual_qris" || paymentSystemMode == "manual_bank") {
+	if requestedPlan != "free" && finalAmount.IsPositive() && (paymentSystemMode == "manual_qris" || paymentSystemMode == "manual_bank") {
 		if validatedProofURL == "" {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 				"success": false,
@@ -1205,7 +1205,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		if payMethod != "qris" && payMethod != "bank" && payMethod != "va" && payMethod != "ewallet" && payMethod != "cc" {
 			payMethod = "bank"
 		}
-		if finalAmount == 0 {
+		if finalAmount.IsZero() {
 			payMethod = "coupon_free"
 			exp := now.AddDate(0, durationMonths, 0)
 			if err := tx.Model(&newStore).Updates(map[string]interface{}{
@@ -1233,7 +1233,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		var orderPaidAt *time.Time = &now
 		var orderExpiresAt *time.Time
 
-		if finalAmount > 0 {
+		if finalAmount.IsPositive() {
 			if validatedProofURL != "" && (paymentSystemMode == "manual_qris" || paymentSystemMode == "manual_bank") {
 				orderPaymentStatus = "pending_verification"
 			} else {
@@ -1290,7 +1290,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 			PaidAt:            orderPaidAt,
 			ExpiresAt:         orderExpiresAt,
 		}
-		if effectiveMode == "gateway_aulaa" && finalAmount > 0 {
+		if effectiveMode == "gateway_aulaa" && finalAmount.IsPositive() {
 			createdSubOrder.GatewayProvider = "aulaa"
 		}
 
@@ -1336,7 +1336,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		}
 	}
 
-	if requestedPlan != "free" && paymentSystemMode == "gateway_aulaa" && createdSubOrder.ID > 0 && createdSubOrder.FinalAmount > 0 {
+	if requestedPlan != "free" && paymentSystemMode == "gateway_aulaa" && createdSubOrder.ID > 0 && createdSubOrder.FinalAmount.IsPositive() {
 		aulaaCfg := services.GetAulaaConfig(h.db)
 		if aulaaCfg.APIKey != "" && !strings.Contains(aulaaCfg.APIKey, "xxxxxxxx") {
 			baseOrigin := ""
@@ -1348,7 +1348,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 			redirectURL := fmt.Sprintf("%s/%s/admin?payment=success&order_number=%s", baseOrigin, newStore.Slug, createdSubOrder.OrderNumber)
 			aulaaResp, aErr := services.CreateAulaaPayment(aulaaCfg, services.AulaaCreatePaymentRequest{
 				OrderID:       createdSubOrder.OrderNumber,
-				Amount:        createdSubOrder.FinalAmount,
+				Amount:        createdSubOrder.FinalAmount.Float64(),
 				RedirectURL:   redirectURL,
 				PaymentMethod: createdSubOrder.PaymentMethod,
 			})
@@ -1397,7 +1397,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	}
 
 	regMsg := "Pendaftaran akun dan toko berhasil!"
-	if requestedPlan != "free" && finalAmount > 0 {
+	if requestedPlan != "free" && finalAmount.IsPositive() {
 		regMsg = "Pendaftaran berhasil! Akun dan katalog Anda telah aktif. Bukti pembayaran paket Pro Anda sedang dalam antrean verifikasi tim kami."
 	}
 
@@ -1430,7 +1430,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		},
 	}
 	if createdSubOrder.ID > 0 && createdSubOrder.PaymentStatus != "paid" {
-		if paymentSystemMode == "gateway_aulaa" && createdSubOrder.FinalAmount > 0 && paymentURL == "" {
+		if paymentSystemMode == "gateway_aulaa" && createdSubOrder.FinalAmount.IsPositive() && paymentURL == "" {
 			respPayload["requires_payment_action"] = true
 		}
 		respPayload["pending_order"] = fiber.Map{
@@ -3567,7 +3567,7 @@ func (h *AuthHandler) DeleteAccount(c *fiber.Ctx) error {
 
 // resolvePlanForCheckoutOrRegister resolves an incoming plan code against active SubscriptionPlan rows in DB,
 // supporting legacy alias "pro" -> "pro_starter" without duplicating hardcoded pricing tables across handlers.
-func resolvePlanForCheckoutOrRegister(db *gorm.DB, rawCode string, defaultCode string) (string, float64) {
+func resolvePlanForCheckoutOrRegister(db *gorm.DB, rawCode string, defaultCode string) (string, security.Money) {
 	code := strings.ToLower(strings.TrimSpace(rawCode))
 	if code == "" {
 		code = defaultCode
@@ -3584,10 +3584,10 @@ func resolvePlanForCheckoutOrRegister(db *gorm.DB, rawCode string, defaultCode s
 	}
 
 	if code == "pro_business" {
-		return "pro_business", 129000
+		return "pro_business", security.MoneyFromRupiah(129000)
 	}
 	if code == "pro_starter" {
-		return "pro_starter", 30000
+		return "pro_starter", security.MoneyFromRupiah(30000)
 	}
-	return defaultCode, 0
+	return defaultCode, security.ZeroMoney()
 }

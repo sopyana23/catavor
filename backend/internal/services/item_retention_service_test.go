@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -63,7 +64,7 @@ func TestProcessItemRetentionCycle_PurgeBannedStorePreservesReportsWithoutFKErro
 		StoreID:          store.ID,
 		Name:             "Produk Terlarang Banned",
 		ProductType:      "physical",
-		Price:            100000,
+		Price:            security.MoneyFromRupiah(100000),
 		IsActive:         false,
 		ModerationStatus: "banned",
 	}

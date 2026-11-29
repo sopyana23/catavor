@@ -9,6 +9,7 @@ import (
 
 	"catavor-backend/internal/middleware"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/gorm"
@@ -17,9 +18,9 @@ import (
 func seedHardeningPlans(t *testing.T, db *gorm.DB) {
 	t.Helper()
 	plans := []models.SubscriptionPlan{
-		{Code: "free", Name: "Free", MaxItems: 15, StorageLimitBytes: 100 << 20, PriceMonthly: 0, HasCustomDomain: false, HasVerifiedBadge: false, SortOrder: 1, IsActive: true},
-		{Code: "pro_starter", Name: "Pro Starter", MaxItems: 150, StorageLimitBytes: 2 << 30, PriceMonthly: 30000, HasCustomDomain: false, HasVerifiedBadge: true, SortOrder: 2, IsActive: true},
-		{Code: "pro_business", Name: "Pro Bisnis", MaxItems: -1, StorageLimitBytes: 10 << 30, PriceMonthly: 129000, HasCustomDomain: true, HasVerifiedBadge: true, SortOrder: 3, IsActive: true},
+		{Code: "free", Name: "Free", MaxItems: 15, StorageLimitBytes: 100 << 20, PriceMonthly: security.ZeroMoney(), HasCustomDomain: false, HasVerifiedBadge: false, SortOrder: 1, IsActive: true},
+		{Code: "pro_starter", Name: "Pro Starter", MaxItems: 150, StorageLimitBytes: 2 << 30, PriceMonthly: security.MoneyFromRupiah(30000), HasCustomDomain: false, HasVerifiedBadge: true, SortOrder: 2, IsActive: true},
+		{Code: "pro_business", Name: "Pro Bisnis", MaxItems: -1, StorageLimitBytes: 10 << 30, PriceMonthly: security.MoneyFromRupiah(129000), HasCustomDomain: true, HasVerifiedBadge: true, SortOrder: 3, IsActive: true},
 	}
 	for i := range plans {
 		mustCreate(t, db, &plans[i])
@@ -92,8 +93,8 @@ func TestVerifyCoupon_AntiOracleAndRateLimitBurst(t *testing.T) {
 	db := newTestDB(t)
 	seedHardeningPlans(t, db)
 	past := time.Now().UTC().Add(-24 * time.Hour)
-	mustCreate(t, db, &models.Coupon{Code: "NONAKTIF", Label: "Off", Type: "discount", Discount: 10000, IsActive: false})
-	mustCreate(t, db, &models.Coupon{Code: "KADALUARSA", Label: "Exp", Type: "discount", Discount: 10000, IsActive: true, ExpiresAt: &past})
+	mustCreate(t, db, &models.Coupon{Code: "NONAKTIF", Label: "Off", Type: "discount", Discount: security.MoneyFromRupiah(10000), IsActive: false})
+	mustCreate(t, db, &models.Coupon{Code: "KADALUARSA", Label: "Exp", Type: "discount", Discount: security.MoneyFromRupiah(10000), IsActive: true, ExpiresAt: &past})
 
 	subH := NewSubscriptionHandler(db, testCfg())
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
@@ -149,8 +150,8 @@ func TestAdminBillingAndCoupons_FinanceActorRoleAndValidation(t *testing.T) {
 		PlanCode:          "pro_starter",
 		BillingCycle:      "monthly",
 		DurationMonths:    1,
-		OriginalAmount:    30000,
-		FinalAmount:       30000,
+		OriginalAmount:    security.MoneyFromRupiah(30000),
+		FinalAmount:       security.MoneyFromRupiah(30000),
 		PaymentMethod:     "qris",
 		PaymentMode:       "manual_qris",
 		PaymentProofURL:   "/api/proof.png",
@@ -158,15 +159,15 @@ func TestAdminBillingAndCoupons_FinanceActorRoleAndValidation(t *testing.T) {
 		PaymentStatus:     "pending_verification",
 	}
 	rejectedOrder := models.SubscriptionOrder{
-		StoreID:       store.ID,
-		UserID:        owner.ID,
-		OrderNumber:   "INV-FIN-REJ",
-		Type:          "upgrade",
-		PlanCode:      "pro_starter",
-		BillingCycle:  "monthly",
-		OriginalAmount: 30000,
-		FinalAmount:   30000,
-		PaymentStatus: "rejected",
+		StoreID:        store.ID,
+		UserID:         owner.ID,
+		OrderNumber:    "INV-FIN-REJ",
+		Type:           "upgrade",
+		PlanCode:       "pro_starter",
+		BillingCycle:   "monthly",
+		OriginalAmount: security.MoneyFromRupiah(30000),
+		FinalAmount:    security.MoneyFromRupiah(30000),
+		PaymentStatus:  "rejected",
 	}
 	mustCreate(t, db, &pendingOrder)
 	mustCreate(t, db, &rejectedOrder)
@@ -229,7 +230,7 @@ func TestAdminBillingAndCoupons_FinanceActorRoleAndValidation(t *testing.T) {
 	}
 	var updatedCoupon models.Coupon
 	db.Where("code = ?", "FINPROMO").First(&updatedCoupon)
-	if updatedCoupon.IsActive || updatedCoupon.Discount != 0 || updatedCoupon.Type != "free" {
+	if updatedCoupon.IsActive || !updatedCoupon.Discount.IsZero() || updatedCoupon.Type != "free" {
 		t.Fatalf("updated coupon = %+v, want free/0/inactive", updatedCoupon)
 	}
 
@@ -306,11 +307,11 @@ func TestProductRestoreArchived_Handler(t *testing.T) {
 
 	past := time.Now().UTC().Add(-time.Hour)
 	for i := 0; i < 3; i++ {
-		p := models.Product{StoreID: store.ID, Name: "Archived Ok", Price: 1000, ModerationStatus: "approved", ArchivedAt: &past}
+		p := models.Product{StoreID: store.ID, Name: "Archived Ok", Price: security.MoneyFromRupiah(1000), ModerationStatus: "approved", ArchivedAt: &past}
 		mustCreate(t, db, &p)
 		db.Model(&p).Update("is_active", false)
 	}
-	bannedP := models.Product{StoreID: store.ID, Name: "Archived Banned", Price: 1000, ModerationStatus: "banned", ArchivedAt: &past}
+	bannedP := models.Product{StoreID: store.ID, Name: "Archived Banned", Price: security.MoneyFromRupiah(1000), ModerationStatus: "banned", ArchivedAt: &past}
 	mustCreate(t, db, &bannedP)
 	db.Model(&bannedP).Update("is_active", false)
 

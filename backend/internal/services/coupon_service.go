@@ -8,36 +8,37 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
 // MasterCoupon represents the API/DTO payload for platform subscription coupons.
 type MasterCoupon struct {
-	ID              string     `json:"id"`
-	Code            string     `json:"code"`
-	Label           string     `json:"label"`
-	Type            string     `json:"type"` // "free" (100% free) | "discount" (nominal rupiah)
-	Discount        float64    `json:"discount"`
-	UsageLimit      int        `json:"usage_limit"` // 0 = unlimited global
-	UsedCount       int        `json:"used_count"`
-	MaxUsesPerStore int        `json:"max_uses_per_store"` // 0 = unlimited per store
-	IsActive        bool       `json:"is_active"`
-	ExpiresAt       *time.Time `json:"expires_at,omitempty"`
-	CreatedAt       time.Time  `json:"created_at"`
-	UpdatedAt       time.Time  `json:"updated_at"`
+	ID              string         `json:"id"`
+	Code            string         `json:"code"`
+	Label           string         `json:"label"`
+	Type            string         `json:"type"` // "free" (100% free) | "discount" (nominal rupiah)
+	Discount        security.Money `json:"discount"`
+	UsageLimit      int            `json:"usage_limit"` // 0 = unlimited global
+	UsedCount       int            `json:"used_count"`
+	MaxUsesPerStore int            `json:"max_uses_per_store"` // 0 = unlimited per store
+	IsActive        bool           `json:"is_active"`
+	ExpiresAt       *time.Time     `json:"expires_at,omitempty"`
+	CreatedAt       time.Time      `json:"created_at"`
+	UpdatedAt       time.Time      `json:"updated_at"`
 }
 
 // CouponUpdatePatch holds pointer fields so explicit false or zero values are honored on update.
 type CouponUpdatePatch struct {
-	Label           *string    `json:"label"`
-	Type            *string    `json:"type"`
-	Discount        *float64   `json:"discount"`
-	UsageLimit      *int       `json:"usage_limit"`
-	MaxUsesPerStore *int       `json:"max_uses_per_store"`
-	IsActive        *bool      `json:"is_active"`
-	ExpiresAt       *time.Time `json:"expires_at"`
-	ClearExpiry     bool       `json:"clear_expiry"`
+	Label           *string         `json:"label"`
+	Type            *string         `json:"type"`
+	Discount        *security.Money `json:"discount"`
+	UsageLimit      *int            `json:"usage_limit"`
+	MaxUsesPerStore *int            `json:"max_uses_per_store"`
+	IsActive        *bool           `json:"is_active"`
+	ExpiresAt       *time.Time      `json:"expires_at"`
+	ClearExpiry     bool            `json:"clear_expiry"`
 }
 
 // GetDefaultCoupons returns initial seed coupons. By platform security standard,
@@ -103,10 +104,7 @@ func syncLegacyMasterCouponsSetting(db *gorm.DB) error {
 		if typ != "free" {
 			typ = "discount"
 		}
-		disc := item.Discount
-		if disc < 0 {
-			disc = 0
-		}
+		disc := item.Discount.ClampZero()
 		limit := item.UsageLimit
 		if limit < 0 {
 			limit = 0
@@ -206,7 +204,7 @@ func SaveMasterCoupons(db *gorm.DB, coupons []MasterCoupon) error {
 					Code:            code,
 					Label:           label,
 					Type:            typ,
-					Discount:        maxFloatZero(item.Discount),
+					Discount:        item.Discount.ClampZero(),
 					UsageLimit:      maxIntZero(item.UsageLimit),
 					UsedCount:       maxIntZero(item.UsedCount),
 					MaxUsesPerStore: perStore,
@@ -223,7 +221,7 @@ func SaveMasterCoupons(db *gorm.DB, coupons []MasterCoupon) error {
 			} else {
 				existing.Label = label
 				existing.Type = typ
-				existing.Discount = maxFloatZero(item.Discount)
+				existing.Discount = item.Discount.ClampZero()
 				existing.UsageLimit = maxIntZero(item.UsageLimit)
 				existing.UsedCount = maxIntZero(item.UsedCount)
 				existing.MaxUsesPerStore = perStore
@@ -257,11 +255,8 @@ func maxIntZero(v int) int {
 	return v
 }
 
-func maxFloatZero(v float64) float64 {
-	if v < 0 {
-		return 0
-	}
-	return v
+func maxMoneyZero(v security.Money) security.Money {
+	return v.ClampZero()
 }
 
 // CreateCoupon inserts a single validated coupon inside a transaction.
@@ -288,9 +283,9 @@ func CreateCoupon(db *gorm.DB, input MasterCoupon) (*MasterCoupon, error) {
 		if typ != "free" {
 			typ = "discount"
 		}
-		disc := maxFloatZero(input.Discount)
+		disc := maxMoneyZero(input.Discount)
 		if typ == "free" {
-			disc = 0
+			disc = security.ZeroMoney()
 		}
 		created = models.Coupon{
 			Code:            code,
@@ -335,14 +330,14 @@ func UpdateCoupon(db *gorm.DB, code string, patch CouponUpdatePatch) (*MasterCou
 			}
 		}
 		if patch.Discount != nil {
-			if *patch.Discount < 0 {
+			if patch.Discount.IsNegative() {
 				return errors.New("VALIDATION:nominal diskon tidak boleh negatif")
 			}
 			updated.Discount = *patch.Discount
 		}
 		if updated.Type == "free" {
-			updated.Discount = 0
-		} else if updated.Discount <= 0 {
+			updated.Discount = security.ZeroMoney()
+		} else if !updated.Discount.IsPositive() {
 			return errors.New("VALIDATION:nominal potongan diskon harus lebih besar dari Rp 0")
 		}
 		if patch.UsageLimit != nil {
@@ -417,20 +412,17 @@ func ToggleCoupon(db *gorm.DB, code string) (*MasterCoupon, error) {
 	return &dto, nil
 }
 
-func computeCouponAmounts(c *models.Coupon, originalAmount float64) (float64, float64) {
-	var discountAmount float64
+func computeCouponAmounts(c *models.Coupon, originalAmount security.Money) (security.Money, security.Money) {
+	var discountAmount security.Money
 	if c.Type == "free" {
 		discountAmount = originalAmount
 	} else {
 		discountAmount = c.Discount
-		if discountAmount > originalAmount {
+		if discountAmount.Gt(originalAmount) {
 			discountAmount = originalAmount
 		}
 	}
-	finalAmount := originalAmount - discountAmount
-	if finalAmount < 0 {
-		finalAmount = 0
-	}
+	finalAmount := originalAmount.Sub(discountAmount).ClampZero()
 	return discountAmount, finalAmount
 }
 
@@ -456,21 +448,21 @@ func checkCouponEligibility(db *gorm.DB, c *models.Coupon, storeID uint) error {
 }
 
 // ValidateCouponForStore validates a coupon against relational tables including optional per-store cap.
-func ValidateCouponForStore(db *gorm.DB, code string, storeID uint, originalAmount float64) (*MasterCoupon, float64, float64, error) {
+func ValidateCouponForStore(db *gorm.DB, code string, storeID uint, originalAmount security.Money) (*MasterCoupon, security.Money, security.Money, error) {
 	clean := strings.ToUpper(strings.TrimSpace(code))
 	if clean == "" {
-		return nil, 0, originalAmount, errors.New("kode kupon tidak boleh kosong")
+		return nil, security.ZeroMoney(), originalAmount, errors.New("kode kupon tidak boleh kosong")
 	}
 	if err := ensureCouponTablesAndSyncLegacy(db); err != nil {
-		return nil, 0, originalAmount, errors.New("gagal memuat data kupon dari server")
+		return nil, security.ZeroMoney(), originalAmount, errors.New("gagal memuat data kupon dari server")
 	}
 
 	var coupon models.Coupon
 	if err := db.Where("UPPER(code) = ?", clean).First(&coupon).Error; err != nil {
-		return nil, 0, originalAmount, fmt.Errorf("kode kupon \"%s\" tidak ditemukan", clean)
+		return nil, security.ZeroMoney(), originalAmount, fmt.Errorf("kode kupon \"%s\" tidak ditemukan", clean)
 	}
 	if err := checkCouponEligibility(db, &coupon, storeID); err != nil {
-		return nil, 0, originalAmount, err
+		return nil, security.ZeroMoney(), originalAmount, err
 	}
 
 	discountAmount, finalAmount := computeCouponAmounts(&coupon, originalAmount)
@@ -479,7 +471,7 @@ func ValidateCouponForStore(db *gorm.DB, code string, storeID uint, originalAmou
 }
 
 // ValidateCoupon validates a coupon code without store scoping (used by public preview).
-func ValidateCoupon(db *gorm.DB, code string, requestedPlan string, originalAmount float64) (*MasterCoupon, float64, float64, error) {
+func ValidateCoupon(db *gorm.DB, code string, requestedPlan string, originalAmount security.Money) (*MasterCoupon, security.Money, security.Money, error) {
 	return ValidateCouponForStore(db, code, 0, originalAmount)
 }
 
@@ -491,23 +483,23 @@ func ValidateAndReserveCouponInTx(
 	storeID uint,
 	userID uint,
 	orderID *uint,
-	originalAmount float64,
-) (*MasterCoupon, float64, float64, *models.CouponRedemption, error) {
+	originalAmount security.Money,
+) (*MasterCoupon, security.Money, security.Money, *models.CouponRedemption, error) {
 	clean := strings.ToUpper(strings.TrimSpace(code))
 	if clean == "" {
-		return nil, 0, originalAmount, nil, errors.New("kode kupon tidak boleh kosong")
+		return nil, security.ZeroMoney(), originalAmount, nil, errors.New("kode kupon tidak boleh kosong")
 	}
 	if tx == nil {
-		return nil, 0, originalAmount, nil, errors.New("database transaction unavailable")
+		return nil, security.ZeroMoney(), originalAmount, nil, errors.New("database transaction unavailable")
 	}
 	_ = syncLegacyMasterCouponsSetting(tx)
 
 	var coupon models.Coupon
 	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("UPPER(code) = ?", clean).First(&coupon).Error; err != nil {
-		return nil, 0, originalAmount, nil, fmt.Errorf("kode kupon \"%s\" tidak ditemukan", clean)
+		return nil, security.ZeroMoney(), originalAmount, nil, fmt.Errorf("kode kupon \"%s\" tidak ditemukan", clean)
 	}
 	if err := checkCouponEligibility(tx, &coupon, storeID); err != nil {
-		return nil, 0, originalAmount, nil, err
+		return nil, security.ZeroMoney(), originalAmount, nil, err
 	}
 
 	discountAmount, finalAmount := computeCouponAmounts(&coupon, originalAmount)
@@ -515,11 +507,11 @@ func ValidateAndReserveCouponInTx(
 	coupon.UsedCount++
 	coupon.UpdatedAt = time.Now().UTC()
 	if err := tx.Save(&coupon).Error; err != nil {
-		return nil, 0, originalAmount, nil, err
+		return nil, security.ZeroMoney(), originalAmount, nil, err
 	}
 
 	redStatus := "reserved"
-	if finalAmount == 0 {
+	if finalAmount.IsZero() {
 		redStatus = "committed"
 	}
 	var storePtr, userPtr *uint
@@ -540,7 +532,7 @@ func ValidateAndReserveCouponInTx(
 		CreatedAt: time.Now().UTC(),
 	}
 	if err := tx.Create(redemption).Error; err != nil {
-		return nil, 0, originalAmount, nil, err
+		return nil, security.ZeroMoney(), originalAmount, nil, err
 	}
 
 	dto := couponModelToDTO(coupon)
@@ -548,7 +540,7 @@ func ValidateAndReserveCouponInTx(
 }
 
 // ValidateAndConsumeCouponInTx preserves legacy 4-arg signature while routing to relational reservation.
-func ValidateAndConsumeCouponInTx(tx *gorm.DB, code string, requestedPlan string, originalAmount float64) (*MasterCoupon, float64, float64, error) {
+func ValidateAndConsumeCouponInTx(tx *gorm.DB, code string, requestedPlan string, originalAmount security.Money) (*MasterCoupon, security.Money, security.Money, error) {
 	dto, disc, fin, _, err := ValidateAndReserveCouponInTx(tx, code, 0, 0, nil, originalAmount)
 	return dto, disc, fin, err
 }

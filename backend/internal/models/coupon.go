@@ -1,21 +1,25 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"catavor-backend/internal/security"
+)
 
 // Coupon represents a relational discount or 100%-free promotion code for platform subscriptions.
 type Coupon struct {
-	ID              uint       `gorm:"primaryKey;autoIncrement" json:"id"`
-	Code            string     `gorm:"size:64;uniqueIndex;not null" json:"code"`
-	Label           string     `gorm:"size:255;not null" json:"label"`
-	Type            string     `gorm:"size:20;not null;default:'discount'" json:"type"` // "free" | "discount"
-	Discount        float64    `gorm:"type:decimal(15,2);not null;default:0" json:"discount"`
-	UsageLimit      int        `gorm:"not null;default:0" json:"usage_limit"` // 0 = unlimited global
-	UsedCount       int        `gorm:"not null;default:0" json:"used_count"`
-	MaxUsesPerStore int        `gorm:"not null" json:"max_uses_per_store"` // 0 = unlimited per store
-	IsActive        bool       `gorm:"not null;index" json:"is_active"`
-	ExpiresAt       *time.Time `gorm:"index" json:"expires_at,omitempty"`
-	CreatedAt       time.Time  `json:"created_at"`
-	UpdatedAt       time.Time  `json:"updated_at"`
+	ID              uint           `gorm:"primaryKey;autoIncrement" json:"id"`
+	Code            string         `gorm:"size:64;uniqueIndex;not null" json:"code"`
+	Label           string         `gorm:"size:255;not null" json:"label"`
+	Type            string         `gorm:"size:20;not null;default:'discount'" json:"type"` // "free" | "discount"
+	Discount        security.Money `gorm:"type:decimal(15,2);not null;default:0" json:"discount"`
+	UsageLimit      int            `gorm:"not null;default:0" json:"usage_limit"` // 0 = unlimited global
+	UsedCount       int            `gorm:"not null;default:0" json:"used_count"`
+	MaxUsesPerStore int            `gorm:"not null" json:"max_uses_per_store"` // 0 = unlimited per store
+	IsActive        bool           `gorm:"not null;index" json:"is_active"`
+	ExpiresAt       *time.Time     `gorm:"index" json:"expires_at,omitempty"`
+	CreatedAt       time.Time      `json:"created_at"`
+	UpdatedAt       time.Time      `json:"updated_at"`
 }
 
 func (Coupon) TableName() string {

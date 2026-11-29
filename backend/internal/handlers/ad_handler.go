@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math"
 	"math/big"
 	"net/http"
 	"os"
@@ -436,7 +435,7 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 		TargetType      string `json:"target_type"` // "store" | "product"
 		TargetProductID *uint  `json:"target_product_id"`
 		CampaignName    string `json:"campaign_name"`
-		DurationDays    int    `json:"duration_days"` // 1 s/d 30 hari
+		DurationDays    int    `json:"duration_days"`  // 1 s/d 30 hari
 		PaymentMethod   string `json:"payment_method"` // "bank_transfer" | "qris"
 	}
 
@@ -561,8 +560,8 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 	}
 
 	// 3. Kalkulasi Finansial 100% Server-Side (Haram mempercayai input uang dari client)
-	originalAmount := math.Round(slot.DefaultRatePerDay * float64(req.DurationDays))
-	discountAmount := 0.0
+	originalAmount := slot.DefaultRatePerDay.MulInt(int64(req.DurationDays))
+	discountAmount := security.ZeroMoney()
 
 	// Generate 3-digit kode unik verifikasi transfer manual
 	uniqueCode := 0
@@ -570,7 +569,7 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 		rNum, _ := rand.Int(rand.Reader, big.NewInt(900))
 		uniqueCode = int(rNum.Int64()) + 100
 	}
-	finalAmount := math.Round(originalAmount - discountAmount + float64(uniqueCode))
+	finalAmount := originalAmount.Sub(discountAmount).Add(security.MoneyFromRupiah(int64(uniqueCode))).ClampZero()
 
 	now := time.Now().UTC()
 	startAt := now
@@ -641,7 +640,7 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 			paymentSystemMode = modeSetting.Value
 		}
 
-		if paymentSystemMode == "gateway_aulaa" && finalAmount > 0 {
+		if paymentSystemMode == "gateway_aulaa" && finalAmount.IsPositive() {
 			order.GatewayProvider = "aulaa"
 			aulaaCfg := services.GetAulaaConfig(h.db)
 			if aulaaCfg.APIKey != "" && !strings.Contains(aulaaCfg.APIKey, "xxxxxxxx") {
@@ -651,7 +650,7 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 				}
 				aulaaResp, aErr := services.CreateAulaaPayment(aulaaCfg, services.AulaaCreatePaymentRequest{
 					OrderID:     orderNumber,
-					Amount:      finalAmount,
+					Amount:      finalAmount.Float64(),
 					RedirectURL: redirectURL,
 				})
 				if aErr == nil && aulaaResp != nil {
@@ -1165,13 +1164,13 @@ func (h *AdHandler) AdminUpdateSlot(c *fiber.Ctx) error {
 	}
 
 	var req struct {
-		Name                *string  `json:"name"`
-		Description         *string  `json:"description"`
-		DefaultRatePerDay   *float64 `json:"default_rate_per_day"`
-		MinDurationDays     *int     `json:"min_duration_days"`
-		MaxItemsDisplayed   *int     `json:"max_items_displayed"`
-		IsActive            *bool    `json:"is_active"`
-		AllowedProductTypes *string  `json:"allowed_product_types"`
+		Name                *string         `json:"name"`
+		Description         *string         `json:"description"`
+		DefaultRatePerDay   *security.Money `json:"default_rate_per_day"`
+		MinDurationDays     *int            `json:"min_duration_days"`
+		MaxItemsDisplayed   *int            `json:"max_items_displayed"`
+		IsActive            *bool           `json:"is_active"`
+		AllowedProductTypes *string         `json:"allowed_product_types"`
 	}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -1199,10 +1198,10 @@ func (h *AdHandler) AdminUpdateSlot(c *fiber.Ctx) error {
 		slot.Description = security.SanitizePlainText(*req.Description, 1000)
 	}
 	if req.DefaultRatePerDay != nil {
-		if math.IsNaN(*req.DefaultRatePerDay) || math.IsInf(*req.DefaultRatePerDay, 0) || *req.DefaultRatePerDay < 0 {
+		if req.DefaultRatePerDay.IsNegative() {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"success": false, "message": "Tarif harian slot tidak boleh negatif."})
 		}
-		slot.DefaultRatePerDay = math.Round(*req.DefaultRatePerDay)
+		slot.DefaultRatePerDay = req.DefaultRatePerDay.RoundToRupiahStep(1)
 	}
 	if req.MinDurationDays != nil {
 		if *req.MinDurationDays < 1 || *req.MinDurationDays > 90 {
@@ -1245,7 +1244,7 @@ func (h *AdHandler) AdminUpdateSlot(c *fiber.Ctx) error {
 		Category:    "superadmin",
 		EntityType:  "ad_slot",
 		EntityTitle: slot.Name,
-		Description: fmt.Sprintf("Memperbarui konfigurasi slot iklan '%s' (Rp %.0f/hari).", slot.SlotCode, slot.DefaultRatePerDay),
+		Description: fmt.Sprintf("Memperbarui konfigurasi slot iklan '%s' (Rp %d/hari).", slot.SlotCode, slot.DefaultRatePerDay.RupiahInt64()),
 		Changes: map[string]interface{}{
 			"slot_id":              slot.ID,
 			"default_rate_per_day": slot.DefaultRatePerDay,
@@ -1536,4 +1535,3 @@ func (h *AdHandler) AdminGetOrderProof(c *fiber.Ctx) error {
 		"message": "Berkas bukti pembayaran iklan tidak ditemukan di penyimpanan.",
 	})
 }
-

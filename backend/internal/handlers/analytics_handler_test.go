@@ -13,6 +13,7 @@ import (
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
 
 	"github.com/glebarez/sqlite"
@@ -263,7 +264,7 @@ func TestExportMarketIntelligence_SecurityHeadersFormulaNeutralizationAndAuditLo
 			CategoryID:  &evilCat.ID,
 			Name:        fmt.Sprintf("Prod %d", i),
 			ProductType: "physical",
-			Price:       float64(i * 10000),
+			Price:       security.MoneyFromRupiah(int64(i * 10000)),
 			IsActive:    true,
 		}).Error; err != nil {
 			t.Fatal(err)
@@ -370,7 +371,7 @@ func TestGetStoreAnalytics_IncludesPlantAndRespectsPeriodAndWIB(t *testing.T) {
 		Name:          "Monstera Thai Con",
 		ProductType:   "plant",
 		Class:         "Tanaman Hias",
-		Price:         350000,
+		Price:         security.MoneyFromRupiah(350000),
 		ViewCount:     99, // Lifetime counter (must NOT leak all 99 into 7d when daily table exists!)
 		WaClicksCount: 9,
 		IsActive:      true,

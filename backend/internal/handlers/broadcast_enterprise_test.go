@@ -59,8 +59,8 @@ func seedEnterprisePlans(t *testing.T, db *gorm.DB) {
 	t.Helper()
 	plans := []models.SubscriptionPlan{
 		{Code: "free", Name: "Gratis", IsActive: true, SortOrder: 1},
-		{Code: "pro_starter", Name: "Pro Starter", PriceMonthly: 49000, IsActive: true, SortOrder: 2},
-		{Code: "pro_business", Name: "Pro Business", PriceMonthly: 149000, IsActive: true, SortOrder: 3},
+		{Code: "pro_starter", Name: "Pro Starter", PriceMonthly: security.MoneyFromRupiah(49000), IsActive: true, SortOrder: 2},
+		{Code: "pro_business", Name: "Pro Business", PriceMonthly: security.MoneyFromRupiah(149000), IsActive: true, SortOrder: 3},
 	}
 	for _, p := range plans {
 		if err := db.Create(&p).Error; err != nil {
@@ -378,14 +378,14 @@ func TestBroadcastEnterprise_UserTargetedNullableStoreAndValidation(t *testing.T
 	// Idempotency-Key deduplication
 	idemHdr := map[string]string{"X-Test-User-ID": "1", "Idempotency-Key": "idem-broadcast-001"}
 	payloadSU := map[string]interface{}{
-		"target_type": "single_user",
-		"target_id":   99,
-		"target_name": "User Tanpa Toko",
-		"status":      "published",
-		"title":       "Khusus User Tanpa Toko",
-		"category":    "SISTEM",
-		"message":     "Siaran untuk single_user.",
-		"action_type": "navigate",
+		"target_type":  "single_user",
+		"target_id":    99,
+		"target_name":  "User Tanpa Toko",
+		"status":       "published",
+		"title":        "Khusus User Tanpa Toko",
+		"category":     "SISTEM",
+		"message":      "Siaran untuk single_user.",
+		"action_type":  "navigate",
 		"action_label": "Lanjut",
 		"link_sub_tab": "settings",
 	}
@@ -480,13 +480,13 @@ func TestBroadcastEnterprise_FullLifecycleScheduledClickRevokeDeleteAndAudit(t *
 	// 2. Edit ke scheduled
 	futureSched := time.Now().UTC().Add(30 * time.Minute).Format(time.RFC3339)
 	rUpd, _ := execBroadcastJSON(t, app, "PUT", "/api/admin/notifications/"+draftID, staffHdr, map[string]interface{}{
-		"target_type":  "all",
-		"status":       "scheduled",
-		"scheduled_at": futureSched,
-		"title":        "Rilis Fitur v2",
-		"category":     "PANDUAN",
-		"message":      "Sudah terjadwal resmi.",
-		"action_type":  "detail",
+		"target_type":    "all",
+		"status":         "scheduled",
+		"scheduled_at":   futureSched,
+		"title":          "Rilis Fitur v2",
+		"category":       "PANDUAN",
+		"message":        "Sudah terjadwal resmi.",
+		"action_type":    "detail",
 		"detail_content": "Artikel panduan lengkap.",
 	})
 	if rUpd.StatusCode != http.StatusOK {

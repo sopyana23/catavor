@@ -16,6 +16,7 @@ import (
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
 
 	"github.com/glebarez/sqlite"
@@ -66,7 +67,7 @@ func seedMasterCoupon(t *testing.T, db *gorm.DB, code string, discountPercent fl
 		coupon.Type = "free"
 	} else {
 		coupon.Type = "discount"
-		coupon.Discount = discountPercent
+		coupon.Discount = security.MoneyFromFloat(discountPercent)
 	}
 
 	payload, err := json.Marshal([]services.MasterCoupon{coupon})
@@ -430,7 +431,7 @@ func TestRegister_SQLite(t *testing.T) {
 		db := newTestDB(t)
 		seedRegistrationToken(t, db, "budi@example.com", "vt_test_valid")
 		mustCreate(t, db, &models.SubscriptionPlan{
-			Code: "pro_starter", Name: "Pro Starter", PriceMonthly: 49000, PriceAnnual: 490000,
+			Code: "pro_starter", Name: "Pro Starter", PriceMonthly: security.MoneyFromRupiah(49000), PriceAnnual: security.MoneyFromRupiah(490000),
 		})
 		// Kupon dibaca dari settings.master_coupons (JSON), bukan tabel tersendiri.
 		// Tanpa baris ini ValidateCoupon selalu mengembalikan "tidak ditemukan",
@@ -461,8 +462,8 @@ func TestRegister_SQLite(t *testing.T) {
 		if len(orders) != 1 {
 			t.Fatalf("jumlah order = %d, want 1", len(orders))
 		}
-		if orders[0].PaymentMethod != "coupon_free" || orders[0].FinalAmount != 0 {
-			t.Errorf("order = %q/%.0f, want coupon_free/0", orders[0].PaymentMethod, orders[0].FinalAmount)
+		if orders[0].PaymentMethod != "coupon_free" || !orders[0].FinalAmount.IsZero() {
+			t.Errorf("order = %q/%s, want coupon_free/0", orders[0].PaymentMethod, orders[0].FinalAmount)
 		}
 	})
 
@@ -470,7 +471,7 @@ func TestRegister_SQLite(t *testing.T) {
 		db := newTestDB(t)
 		seedRegistrationToken(t, db, "budi@example.com", "vt_test_valid")
 		mustCreate(t, db, &models.SubscriptionPlan{
-			Code: "pro_starter", Name: "Pro Starter", PriceMonthly: 49000, PriceAnnual: 490000,
+			Code: "pro_starter", Name: "Pro Starter", PriceMonthly: security.MoneyFromRupiah(49000), PriceAnnual: security.MoneyFromRupiah(490000),
 		})
 		app := newTestApp(db)
 		b := validBody()
@@ -491,8 +492,8 @@ func TestRegister_SQLite(t *testing.T) {
 		}
 		var order models.SubscriptionOrder
 		db.First(&order)
-		if order.PaymentStatus != "pending" || order.FinalAmount != 49000 {
-			t.Errorf("order = %q/%.0f, want pending/49000", order.PaymentStatus, order.FinalAmount)
+		if order.PaymentStatus != "pending" || order.FinalAmount != security.MoneyFromRupiah(49000) {
+			t.Errorf("order = %q/%s, want pending/49000", order.PaymentStatus, order.FinalAmount)
 		}
 	})
 
@@ -639,17 +640,17 @@ func productFixtures(t *testing.T, db *gorm.DB) models.Store {
 	mustCreate(t, db, &st)
 	mustCreate(t, db, &models.Product{
 		StoreID: st.ID, Name: "Kaos Merah", Class: "Pakaian & Busana", ProductType: "physical",
-		Price: 50000, IsActive: true,
+		Price: security.MoneyFromRupiah(50000), IsActive: true,
 	})
 	mustCreate(t, db, &models.Product{
 		StoreID: st.ID, Name: "Kaos Hitam", Class: "Pakaian & Busana", ProductType: "physical",
-		Price: 60000, IsActive: true,
+		Price: security.MoneyFromRupiah(60000), IsActive: true,
 	})
 	// IsActive punya tag `default:true`, sehingga GORM membuang nilai false saat
 	// INSERT. Nonaktifkan lewat UPDATE eksplisit agar fixture mencerminkan DB nyata.
 	nonaktif := models.Product{
 		StoreID: st.ID, Name: "Produk Nonaktif", Class: "Pakaian & Busana", ProductType: "physical",
-		Price: 70000,
+		Price: security.MoneyFromRupiah(70000),
 	}
 	mustCreate(t, db, &nonaktif)
 	if err := db.Model(&nonaktif).Update("is_active", false).Error; err != nil {
@@ -657,7 +658,7 @@ func productFixtures(t *testing.T, db *gorm.DB) models.Store {
 	}
 	mustCreate(t, db, &models.Product{
 		StoreID: st.ID, Name: "Produk Banned", Class: "Pakaian & Busana", ProductType: "physical",
-		Price: 80000, IsActive: true, ModerationStatus: "banned",
+		Price: security.MoneyFromRupiah(80000), IsActive: true, ModerationStatus: "banned",
 	})
 	return st
 }
@@ -1009,7 +1010,7 @@ func TestProducts_PopularitySorting_SQLite(t *testing.T) {
 		Class:           "Mamalia",
 		Habitat:         "Darat",
 		ProductType:     "fauna",
-		Price:           1500000,
+		Price:           security.MoneyFromRupiah(1500000),
 		IsActive:        true,
 		ViewCount:       1000,
 		WaClicksCount:   50,
@@ -1021,7 +1022,7 @@ func TestProducts_PopularitySorting_SQLite(t *testing.T) {
 		Class:           "Mamalia",
 		Habitat:         "Darat",
 		ProductType:     "fauna",
-		Price:           100000,
+		Price:           security.MoneyFromRupiah(100000),
 		IsActive:        true,
 		ViewCount:       50,
 		WaClicksCount:   2,
@@ -1033,7 +1034,7 @@ func TestProducts_PopularitySorting_SQLite(t *testing.T) {
 		Class:           "Pisces",
 		Habitat:         "Air Tawar",
 		ProductType:     "fauna",
-		Price:           50000,
+		Price:           security.MoneyFromRupiah(50000),
 		IsActive:        true,
 		ViewCount:       300,
 		WaClicksCount:   200, // Highest orders

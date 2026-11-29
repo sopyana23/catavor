@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/gorm"
@@ -600,8 +601,8 @@ func TestAdminListStores_IsolationAndPagination_SQLite(t *testing.T) {
 	db.Create(&s4)
 
 	// Seed some products for s1
-	p1 := models.Product{StoreID: s1.ID, Name: "Produk Unggulan Satu", Price: 50000}
-	p2 := models.Product{StoreID: s1.ID, Name: "Produk Unggulan Dua", Price: 75000}
+	p1 := models.Product{StoreID: s1.ID, Name: "Produk Unggulan Satu", Price: security.MoneyFromRupiah(50000)}
+	p2 := models.Product{StoreID: s1.ID, Name: "Produk Unggulan Dua", Price: security.MoneyFromRupiah(75000)}
 	db.Create(&p1)
 	db.Create(&p2)
 

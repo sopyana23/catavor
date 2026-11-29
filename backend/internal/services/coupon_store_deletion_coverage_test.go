@@ -54,7 +54,7 @@ func TestCouponServiceFullLifecycleAndRedemption(t *testing.T) {
 			Code:            " legacy50 ",
 			Label:           "Legacy 50k",
 			Type:            "discount",
-			Discount:        50000,
+			Discount:        security.MoneyFromRupiah(50000),
 			UsageLimit:      5,
 			MaxUsesPerStore: 1,
 			IsActive:        true,
@@ -79,7 +79,7 @@ func TestCouponServiceFullLifecycleAndRedemption(t *testing.T) {
 	}
 
 	// CreateCoupon validations, clamping, and conflict detection.
-	if _, err := CreateCoupon(db, MasterCoupon{Code: "LEGACY50", Discount: 10000}); err == nil {
+	if _, err := CreateCoupon(db, MasterCoupon{Code: "LEGACY50", Discount: security.MoneyFromRupiah(10000)}); err == nil {
 		t.Fatal("duplicate coupon code must be rejected")
 	}
 	if _, err := CreateCoupon(db, MasterCoupon{Code: "   "}); err == nil {
@@ -88,21 +88,21 @@ func TestCouponServiceFullLifecycleAndRedemption(t *testing.T) {
 	created, err := CreateCoupon(db, MasterCoupon{
 		Code:            "hemat25",
 		Type:            "unknown-type", // normalized to discount
-		Discount:        -500,           // clamped to 0
-		UsageLimit:      -1,             // clamped to 0
-		MaxUsesPerStore: -1,             // normalized to 1
+		Discount:        security.MoneyFromRupiah(-500),
+		UsageLimit:      -1, // clamped to 0
+		MaxUsesPerStore: -1, // normalized to 1
 		IsActive:        true,
 	})
 	if err != nil {
 		t.Fatalf("CreateCoupon: %v", err)
 	}
-	if created.Code != "HEMAT25" || created.Type != "discount" || created.Discount != 0 || created.MaxUsesPerStore != 1 {
+	if created.Code != "HEMAT25" || created.Type != "discount" || !created.Discount.IsZero() || created.MaxUsesPerStore != 1 {
 		t.Fatalf("unexpected normalized created coupon: %+v", created)
 	}
 
 	// UpdateCoupon + ClearExpiry.
 	newLabel := "Diskon Spesial"
-	newDisc := 25000.0
+	newDisc := security.MoneyFromRupiah(25000)
 	newLimit := 2
 	updated, err := UpdateCoupon(db, "hemat25", CouponUpdatePatch{
 		Label:       &newLabel,
@@ -113,7 +113,7 @@ func TestCouponServiceFullLifecycleAndRedemption(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateCoupon: %v", err)
 	}
-	if updated.Label != newLabel || updated.Discount != 25000 || updated.UsageLimit != 2 || updated.ExpiresAt != nil {
+	if updated.Label != newLabel || updated.Discount != security.MoneyFromRupiah(25000) || updated.UsageLimit != 2 || updated.ExpiresAt != nil {
 		t.Fatalf("unexpected updated coupon: %+v", updated)
 	}
 	if _, err := UpdateCoupon(db, "TIDAKADA", CouponUpdatePatch{Label: &newLabel}); err == nil {
@@ -125,7 +125,7 @@ func TestCouponServiceFullLifecycleAndRedemption(t *testing.T) {
 	if err != nil || toggledOff.IsActive {
 		t.Fatalf("ToggleCoupon off = (%+v, %v)", toggledOff, err)
 	}
-	if _, _, _, err := ValidateCoupon(db, "HEMAT25", "pro", 100000); err == nil {
+	if _, _, _, err := ValidateCoupon(db, "HEMAT25", "pro", security.MoneyFromRupiah(100000)); err == nil {
 		t.Fatal("inactive coupon must fail ValidateCoupon")
 	}
 	toggledOn, err := ToggleCoupon(db, "hemat25")
@@ -134,11 +134,11 @@ func TestCouponServiceFullLifecycleAndRedemption(t *testing.T) {
 	}
 
 	// ValidateCoupon caps discount at originalAmount and rejects blank/expired.
-	_, discAmt, finalAmt, err := ValidateCoupon(db, "HEMAT25", "pro", 15000)
-	if err != nil || discAmt != 15000 || finalAmt != 0 {
-		t.Fatalf("ValidateCoupon cap = (disc=%.0f final=%.0f err=%v)", discAmt, finalAmt, err)
+	_, discAmt, finalAmt, err := ValidateCoupon(db, "HEMAT25", "pro", security.MoneyFromRupiah(15000))
+	if err != nil || discAmt != security.MoneyFromRupiah(15000) || !finalAmt.IsZero() {
+		t.Fatalf("ValidateCoupon cap = (disc=%s final=%s err=%v)", discAmt, finalAmt, err)
 	}
-	if _, _, _, err := ValidateCoupon(db, "   ", "pro", 10000); err == nil {
+	if _, _, _, err := ValidateCoupon(db, "   ", "pro", security.MoneyFromRupiah(10000)); err == nil {
 		t.Fatal("blank code must fail validation")
 	}
 
@@ -146,7 +146,7 @@ func TestCouponServiceFullLifecycleAndRedemption(t *testing.T) {
 	if _, err := CreateCoupon(db, MasterCoupon{Code: "EXPIRED1", IsActive: true, ExpiresAt: &past}); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, _, err := ValidateCouponForStore(db, "EXPIRED1", 1, 50000); err == nil {
+	if _, _, _, err := ValidateCouponForStore(db, "EXPIRED1", 1, security.MoneyFromRupiah(50000)); err == nil {
 		t.Fatal("expired coupon must fail validation")
 	}
 
@@ -163,12 +163,12 @@ func TestCouponServiceFullLifecycleAndRedemption(t *testing.T) {
 	}
 
 	err = db.Transaction(func(tx *gorm.DB) error {
-		cpn, disc, fin, red, rErr := ValidateAndReserveCouponInTx(tx, "HEMAT25", 10, 99, nil, 100000)
+		cpn, disc, fin, red, rErr := ValidateAndReserveCouponInTx(tx, "HEMAT25", 10, 99, nil, security.MoneyFromRupiah(100000))
 		if rErr != nil {
 			return rErr
 		}
-		if cpn.Code != "HEMAT25" || disc != 25000 || fin != 75000 || red == nil || red.Status != "reserved" {
-			t.Fatalf("ValidateAndReserveCouponInTx = (%+v, %.0f, %.0f, %+v)", cpn, disc, fin, red)
+		if cpn.Code != "HEMAT25" || disc != security.MoneyFromRupiah(25000) || fin != security.MoneyFromRupiah(75000) || red == nil || red.Status != "reserved" {
+			t.Fatalf("ValidateAndReserveCouponInTx = (%+v, %s, %s, %+v)", cpn, disc, fin, red)
 		}
 		if err := AttachOrderToCouponRedemptionInTx(tx, red.ID, 501, 10); err != nil {
 			return err
@@ -177,7 +177,7 @@ func TestCouponServiceFullLifecycleAndRedemption(t *testing.T) {
 			return err
 		}
 		// Per-store cap (MaxUsesPerStore == 1) now blocks second reservation for store 10.
-		if _, _, _, _, rErr2 := ValidateAndReserveCouponInTx(tx, "HEMAT25", 10, 99, nil, 100000); rErr2 == nil {
+		if _, _, _, _, rErr2 := ValidateAndReserveCouponInTx(tx, "HEMAT25", 10, 99, nil, security.MoneyFromRupiah(100000)); rErr2 == nil {
 			t.Fatal("expected per-store cap error for store 10")
 		}
 		// Release returns quota and decrements used_count.
@@ -191,12 +191,12 @@ func TestCouponServiceFullLifecycleAndRedemption(t *testing.T) {
 	}
 
 	if err := db.Transaction(func(tx *gorm.DB) error {
-		_, disc, fin, rErr := ValidateAndConsumeCouponInTx(tx, "GRATIS100", "pro", 120000)
+		_, disc, fin, rErr := ValidateAndConsumeCouponInTx(tx, "GRATIS100", "pro", security.MoneyFromRupiah(120000))
 		if rErr != nil {
 			return rErr
 		}
-		if disc != 120000 || fin != 0 {
-			t.Fatalf("free coupon consume = (%.0f, %.0f)", disc, fin)
+		if disc != security.MoneyFromRupiah(120000) || !fin.IsZero() {
+			t.Fatalf("free coupon consume = (%s, %s)", disc, fin)
 		}
 		return DecrementCouponUsageInTx(tx, "GRATIS100")
 	}); err != nil {
@@ -212,14 +212,14 @@ func TestCouponServiceFullLifecycleAndRedemption(t *testing.T) {
 		Code:            "HEMAT25",
 		Label:           "Updated Via Save",
 		Type:            "discount",
-		Discount:        30000,
+		Discount:        security.MoneyFromRupiah(30000),
 		MaxUsesPerStore: 2,
 		IsActive:        true,
 	}}); err != nil {
 		t.Fatalf("SaveMasterCoupons: %v", err)
 	}
 	afterSave, err := GetMasterCoupons(db)
-	if err != nil || len(afterSave) != 1 || afterSave[0].Discount != 30000 {
+	if err != nil || len(afterSave) != 1 || afterSave[0].Discount != security.MoneyFromRupiah(30000) {
 		t.Fatalf("after SaveMasterCoupons = (%+v, %v)", afterSave, err)
 	}
 
@@ -428,7 +428,7 @@ func TestAdRotatorShowcaseWeightedAndOrganicFallback(t *testing.T) {
 		StoreID:         orgStore.ID,
 		CategoryID:      &cat.ID,
 		Name:            "Murai Batu",
-		Price:           1500000,
+		Price:           security.MoneyFromRupiah(1500000),
 		ProductType:     "fauna",
 		IsActive:        true,
 		TrendingScore7D: 50,

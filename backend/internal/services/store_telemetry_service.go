@@ -355,7 +355,7 @@ func (s *StoreTelemetryService) resolveProductMeta(productID uint) productMetaEn
 	entry := productMetaEntry{
 		Name:        strings.TrimSpace(prod.Name),
 		ProductType: strings.TrimSpace(prod.ProductType),
-		Price:       prod.Price,
+		Price:       prod.Price.Float64(),
 		CachedAt:    now,
 	}
 	if entry.ProductType == "" {

@@ -8,6 +8,7 @@ import (
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"gorm.io/datatypes"
 	"gorm.io/driver/postgres"
@@ -469,8 +470,8 @@ func seedCatalogItems(db *gorm.DB, stores map[string]models.Store) {
 				"variant":   "Core Black / Cloud White (Size: 40, 41, 42, 43, 44)",
 			},
 			DetailedInfo: map[string]interface{}{
-				"shipping_terms": "### Ketentuan Pengiriman & Pengemasan\n- **Proteksi Double Box**: Setiap pasang sepatu dikemas menggunakan *original shoe box* yang dilapisi kardus pelindung tambahan (*double box*) dan *bubble wrap* tebal secara gratis.\n- **Layanan Kurir**: Pengiriman reguler via SiCepat BEST / JNE YES (1 hari sampai) dan Kurir Instan GrabExpress / GoSend untuk wilayah Jabodetabek.\n- **Asuransi Pengiriman**: Seluruh transaksi wajib diasuransikan 100% terhadap risiko kehilangan atau kerusakan selama proses pengiriman.",
-				"warranty_info":  "### Kebijakan Garansi & Penukaran Ukuran\n- **100% Original Guarantee**: Garansi uang kembali 10x lipat jika barang terbukti tidak original.\n- **Tukar Ukuran (Size Exchange)**: Diperbolehkan mengajukan penukaran ukuran maksimal 7 hari sejak barang diterima dengan syarat tag utuh dan belum dipakai di luar ruangan.\n- **Garansi Pabrik**: Jaminan perbaikan atau penggantian jika terdapat cacat lem sol / jahitan dalam kurun waktu 30 hari.",
+				"shipping_terms":    "### Ketentuan Pengiriman & Pengemasan\n- **Proteksi Double Box**: Setiap pasang sepatu dikemas menggunakan *original shoe box* yang dilapisi kardus pelindung tambahan (*double box*) dan *bubble wrap* tebal secara gratis.\n- **Layanan Kurir**: Pengiriman reguler via SiCepat BEST / JNE YES (1 hari sampai) dan Kurir Instan GrabExpress / GoSend untuk wilayah Jabodetabek.\n- **Asuransi Pengiriman**: Seluruh transaksi wajib diasuransikan 100% terhadap risiko kehilangan atau kerusakan selama proses pengiriman.",
+				"warranty_info":     "### Kebijakan Garansi & Penukaran Ukuran\n- **100% Original Guarantee**: Garansi uang kembali 10x lipat jika barang terbukti tidak original.\n- **Tukar Ukuran (Size Exchange)**: Diperbolehkan mengajukan penukaran ukuran maksimal 7 hari sejak barang diterima dengan syarat tag utuh dan belum dipakai di luar ruangan.\n- **Garansi Pabrik**: Jaminan perbaikan atau penggantian jika terdapat cacat lem sol / jahitan dalam kurun waktu 30 hari.",
 				"shipping_coverage": "Kirim Seluruh Indonesia via JNE / SiCepat / Instant",
 				"purchase_links": []map[string]string{
 					{"platform": "Shopee Official", "url": "https://shopee.co.id/adidas-official"},
@@ -560,8 +561,8 @@ func seedCatalogItems(db *gorm.DB, stores map[string]models.Store) {
 				"license_type": "Lisensi Personal & Komersial Kreator",
 			},
 			DetailedInfo: map[string]interface{}{
-				"shipping_terms": "### Pengiriman & Panduan Akses File Digital\n- **Akses Instan Otomatis**: Link download Google Drive langsung dikirim via WhatsApp & Email begitu pembayaran diverifikasi.\n- **Akses Seumur Hidup**: File dapat diunduh kapan saja tanpa batas masa berlaku (*lifetime access*).\n- **Bonus Update**: Gratis pembaruan jika terdapat tambahan preset baru di masa mendatang.",
-				"warranty_info":  "### Ketentuan Lisensi\n- Boleh digunakan untuk mengedit foto klien komersial.\n- Dilarang keras menjual ulang atau membagikan file mentah (*reselling prohibited*).",
+				"shipping_terms":    "### Pengiriman & Panduan Akses File Digital\n- **Akses Instan Otomatis**: Link download Google Drive langsung dikirim via WhatsApp & Email begitu pembayaran diverifikasi.\n- **Akses Seumur Hidup**: File dapat diunduh kapan saja tanpa batas masa berlaku (*lifetime access*).\n- **Bonus Update**: Gratis pembaruan jika terdapat tambahan preset baru di masa mendatang.",
+				"warranty_info":     "### Ketentuan Lisensi\n- Boleh digunakan untuk mengedit foto klien komersial.\n- Dilarang keras menjual ulang atau membagikan file mentah (*reselling prohibited*).",
 				"shipping_coverage": "Akses Instan Otomatis (Link Cloud)",
 				"purchase_links": []map[string]string{
 					{"platform": "Google Drive Cloud Link", "url": "https://drive.google.com"},
@@ -655,8 +656,8 @@ func seedCatalogItems(db *gorm.DB, stores map[string]models.Store) {
 				"certification":    "100% Halal MUI & Higienis BPOM",
 			},
 			DetailedInfo: map[string]interface{}{
-				"shipping_terms": "### Ketentuan Pemesanan & Pengiriman Makanan\n- **Dimasak Segar (Freshly Cooked)**: Makanan baru dimasak setelah pesanan dikonfirmasi.\n- **Kurir Instan & Sameday**: Dikirim menggunakan GrabExpress / GoSend Instant & Sameday untuk menjaga kesegaran.\n- **Kemasan Higienis**: Dikemas menggunakan *food-grade paper bowl* anti-bocor dengan segel keamanan kedap udara.",
-				"warranty_info":  "### Garansi Kesegaran Makanan\n- Jika makanan rusak atau tumpah karena kelalaian kurir, hubungi CS kami dalam 1 jam disertai foto unboxing untuk penggantian porsi baru 100% gratis.",
+				"shipping_terms":    "### Ketentuan Pemesanan & Pengiriman Makanan\n- **Dimasak Segar (Freshly Cooked)**: Makanan baru dimasak setelah pesanan dikonfirmasi.\n- **Kurir Instan & Sameday**: Dikirim menggunakan GrabExpress / GoSend Instant & Sameday untuk menjaga kesegaran.\n- **Kemasan Higienis**: Dikemas menggunakan *food-grade paper bowl* anti-bocor dengan segel keamanan kedap udara.",
+				"warranty_info":     "### Garansi Kesegaran Makanan\n- Jika makanan rusak atau tumpah karena kelalaian kurir, hubungi CS kami dalam 1 jam disertai foto unboxing untuk penggantian porsi baru 100% gratis.",
 				"shipping_coverage": "Kurir Instan (GoSend / GrabExpress)",
 			},
 		},
@@ -709,12 +710,12 @@ func seedCatalogItems(db *gorm.DB, stores map[string]models.Store) {
 			ImageURL:            "https://images.unsplash.com/photo-1496116218417-1a781b1c416c?auto=format&fit=crop&w=800&q=80",
 			ProductType:         "food",
 			Attributes: map[string]interface{}{
-				"portion_size":     "1 Pack Isi 20 Pcs + 2 Jenis Saus",
-				"prep_time":        "Kukus / Goreng 8 - 10 Menit",
-				"cooking_guide":    "Kukus di atas air mendidih selama 8-10 menit hingga kulit mengkilap dan daging panas merata.",
-				"expired_info":     "1 Bulan di Freezer (-18°C)",
-				"storage_temp":     "Freezer Beku -18°C",
-				"certification":    "100% Halal MUI",
+				"portion_size":  "1 Pack Isi 20 Pcs + 2 Jenis Saus",
+				"prep_time":     "Kukus / Goreng 8 - 10 Menit",
+				"cooking_guide": "Kukus di atas air mendidih selama 8-10 menit hingga kulit mengkilap dan daging panas merata.",
+				"expired_info":  "1 Bulan di Freezer (-18°C)",
+				"storage_temp":  "Freezer Beku -18°C",
+				"certification": "100% Halal MUI",
 			},
 			DetailedInfo: map[string]interface{}{
 				"shipping_terms":    "Bisa dikirim via Paxel Next Day Cold-Chain atau Kurir Instan Jabodetabek dengan thermal pouch.",
@@ -748,8 +749,8 @@ func seedCatalogItems(db *gorm.DB, stores map[string]models.Store) {
 				"service_area":     "Seluruh Indonesia & Luar Negeri",
 			},
 			DetailedInfo: map[string]interface{}{
-				"shipping_terms": "### Alur Pengerjaan & Reservasi Layanan\n1. **Briefing & Konsultasi**: Klien mengisi form kuesioner visi merek via Google Form / WhatsApp.\n2. **Pembayaran DP 50%**: Pengerjaan dimulai setelah DP dikonfirmasi.\n3. **Presentasi Konsep**: 3 opsi konsep logo dikirimkan dalam 4 hari kerja.\n4. **Revisi & Finalisasi**: Klien memilih 1 konsep untuk disempurnakan.\n5. **Pengiriman File Master**: Seluruh master file diunggah ke Google Drive setelah pelunasan.",
-				"warranty_info":  "### Jaminan Kepuasan & Orisinalitas\n- Garansi 100% orisinalitas logo (bukan hasil jiplakan template stock).\n- Revisi minor gratis selama 14 hari setelah penyerahan file akhir.",
+				"shipping_terms":    "### Alur Pengerjaan & Reservasi Layanan\n1. **Briefing & Konsultasi**: Klien mengisi form kuesioner visi merek via Google Form / WhatsApp.\n2. **Pembayaran DP 50%**: Pengerjaan dimulai setelah DP dikonfirmasi.\n3. **Presentasi Konsep**: 3 opsi konsep logo dikirimkan dalam 4 hari kerja.\n4. **Revisi & Finalisasi**: Klien memilih 1 konsep untuk disempurnakan.\n5. **Pengiriman File Master**: Seluruh master file diunggah ke Google Drive setelah pelunasan.",
+				"warranty_info":     "### Jaminan Kepuasan & Orisinalitas\n- Garansi 100% orisinalitas logo (bukan hasil jiplakan template stock).\n- Revisi minor gratis selama 14 hari setelah penyerahan file akhir.",
 				"shipping_coverage": "Online Remote Collaboration",
 			},
 		},
@@ -918,8 +919,8 @@ func seedCatalogItems(db *gorm.DB, stores map[string]models.Store) {
 				"facilities":        "One Gate System, Security 24 Jam, Swimming Pool, Taman Bermain, Akses Jalan 2 Mobil",
 			},
 			DetailedInfo: map[string]interface{}{
-				"shipping_terms": "### Akses & Jadwal Survey Lokasi\n- **Survey Lokasi**: Buka setiap hari pukul 09:00 - 17:00 WIB (harap konfirmasi H-1 via WhatsApp).\n- **Kemudahan Akses**: 5 Menit ke Gerbang Tol BSD, 7 Menit ke AEON Mall BSD, 10 Menit ke Stasiun KRL Cisauk.\n- **Jalan Lingkungan**: ROW Jalan 8 meter muat 2 mobil leluasa.",
-				"warranty_info":  "### Legalitas & Jaminan Dokumen\n- Sertifikat Hak Milik (SHM) on hand, IMB/PBG lengkap, PBB lunas.\n- Pembayaran: Cash Keras, Cash Bertahap (Inhouse 12x), atau KPR Bank (kerjasama BCA, Mandiri, BNI - dibantu proses hingga akad).",
+				"shipping_terms":    "### Akses & Jadwal Survey Lokasi\n- **Survey Lokasi**: Buka setiap hari pukul 09:00 - 17:00 WIB (harap konfirmasi H-1 via WhatsApp).\n- **Kemudahan Akses**: 5 Menit ke Gerbang Tol BSD, 7 Menit ke AEON Mall BSD, 10 Menit ke Stasiun KRL Cisauk.\n- **Jalan Lingkungan**: ROW Jalan 8 meter muat 2 mobil leluasa.",
+				"warranty_info":     "### Legalitas & Jaminan Dokumen\n- Sertifikat Hak Milik (SHM) on hand, IMB/PBG lengkap, PBB lunas.\n- Pembayaran: Cash Keras, Cash Bertahap (Inhouse 12x), atau KPR Bank (kerjasama BCA, Mandiri, BNI - dibantu proses hingga akad).",
 				"shipping_coverage": "Jadwalkan Survey via WhatsApp",
 			},
 			Sightings: []models.Sighting{
@@ -983,7 +984,7 @@ func seedCatalogItems(db *gorm.DB, stores map[string]models.Store) {
 			Habitat:             item.Habitat,
 			Diet:                item.Diet,
 			ConservationStatus:  item.ConservationStatus,
-			Price:               item.Price,
+			Price:               security.MoneyFromFloat(item.Price),
 			MinOrder:            item.MinOrder,
 			MaxOrder:            item.MaxOrder,
 			VideoURL:            item.VideoURL,
@@ -1012,7 +1013,7 @@ func seedCatalogItems(db *gorm.DB, stores map[string]models.Store) {
 			db.Create(&sighting)
 		}
 
-		fmt.Printf("    + [%s] %s (Rp %.0f)\n", fauna.ProductType, fauna.Name, fauna.Price)
+		fmt.Printf("    + [%s] %s (Rp %d)\n", fauna.ProductType, fauna.Name, fauna.Price.RupiahInt64())
 	}
 }
 

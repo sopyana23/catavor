@@ -39,10 +39,10 @@ func NewProductHandler(cfg *config.Config, db *gorm.DB, strg ...storage.StorageS
 }
 
 type ProductVariantInput struct {
-	VariantName   string   `json:"variant_name"`
-	SKU           string   `json:"sku"`
-	PriceOverride *float64 `json:"price_override"`
-	StockQty      int      `json:"stock_qty"`
+	VariantName   string          `json:"variant_name"`
+	SKU           string          `json:"sku"`
+	PriceOverride *security.Money `json:"price_override"`
+	StockQty      int             `json:"stock_qty"`
 }
 
 type ProductRequest struct {
@@ -53,7 +53,7 @@ type ProductRequest struct {
 	Habitat             string                 `json:"habitat"`
 	Diet                string                 `json:"diet"`
 	ConservationStatus  string                 `json:"conservation_status"`
-	Price               float64                `json:"price"`
+	Price               security.Money         `json:"price"`
 	Stock               *int                   `json:"stock"`
 	Unit                string                 `json:"unit"`
 	MinOrder            int                    `json:"min_order"`
@@ -248,9 +248,9 @@ func syncProductVariantsTx(tx *gorm.DB, productID uint, inputs []ProductVariantI
 		if stockQty < 0 {
 			stockQty = 0
 		}
-		var priceOverride *float64
+		var priceOverride *security.Money
 		if v.PriceOverride != nil {
-			p := security.ValidatePrice(*v.PriceOverride)
+			p := v.PriceOverride.ClampZero()
 			priceOverride = &p
 		}
 		variant := models.ProductVariant{
@@ -675,7 +675,7 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 		})
 	}
 
-	if math.IsNaN(req.Price) || math.IsInf(req.Price, 0) || req.Price < 0 {
+	if req.Price.IsNegative() {
 		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
 			"success": false,
 			"message": "Harga produk tidak valid atau bernilai negatif.",
@@ -762,7 +762,7 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 		Habitat:             habitat,
 		Diet:                diet,
 		ConservationStatus:  security.SanitizePlainText(req.ConservationStatus, 100),
-		Price:               security.ValidatePrice(req.Price),
+		Price:               req.Price.ClampZero(),
 		MinOrder:            minOrder,
 		MaxOrder:            maxOrder,
 		VideoURL:            security.SanitizeVideoURL(req.VideoURL),
@@ -867,7 +867,7 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 			EntityType:  "product",
 			EntityID:    &product.ID,
 			EntityTitle: product.Name,
-			Description: fmt.Sprintf("Menambahkan produk baru '%s' dengan harga Rp %s.", product.Name, formatRupiahInt(int(product.Price))),
+			Description: fmt.Sprintf("Menambahkan produk baru '%s' dengan harga Rp %s.", product.Name, formatRupiahInt(int(product.Price.RupiahInt64()))),
 			Changes: map[string]interface{}{
 				"price": product.Price,
 				"type":  product.ProductType,
@@ -1071,13 +1071,13 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 		product.ConservationStatus = security.SanitizePlainText(req.ConservationStatus, 100)
 	}
 	if _, hasPrice := rawFields["price"]; hasPrice {
-		if math.IsNaN(req.Price) || math.IsInf(req.Price, 0) || req.Price < 0 {
+		if req.Price.IsNegative() {
 			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
 				"success": false,
 				"message": "Harga produk tidak valid atau bernilai negatif.",
 			})
 		}
-		product.Price = security.ValidatePrice(req.Price)
+		product.Price = req.Price.ClampZero()
 	}
 	_, hasMinOrder := rawFields["min_order"]
 	_, hasMaxOrder := rawFields["max_order"]
@@ -1206,7 +1206,7 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 		desc = fmt.Sprintf("Mengajukan ulang perbaikan untuk produk '%s' yang sebelumnya disembunyikan.", product.Name)
 	} else if oldPrice != product.Price {
 		actionType = "product.price_change"
-		desc = fmt.Sprintf("Mengubah harga produk '%s' dari Rp %s menjadi Rp %s.", product.Name, formatRupiahInt(int(oldPrice)), formatRupiahInt(int(product.Price)))
+		desc = fmt.Sprintf("Mengubah harga produk '%s' dari Rp %s menjadi Rp %s.", product.Name, formatRupiahInt(int(oldPrice.RupiahInt64())), formatRupiahInt(int(product.Price.RupiahInt64())))
 	}
 
 	var itemReports []models.Report
@@ -1317,8 +1317,8 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 
 	// Record anonymized merchant supply-side signals for macro market intelligence
 	if telemetrySvc := services.GetStoreTelemetryService(); telemetrySvc != nil {
-		if oldPrice != product.Price && oldPrice > 0 {
-			deltaPct := ((product.Price - oldPrice) / oldPrice) * 100
+		if oldPrice != product.Price && oldPrice.IsPositive() {
+			deltaPct := ((product.Price.Float64() - oldPrice.Float64()) / oldPrice.Float64()) * 100
 			bucket := "stable_<5pct"
 			switch {
 			case deltaPct >= 20:

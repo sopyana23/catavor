@@ -11,6 +11,7 @@ import (
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
 
 	"github.com/glebarez/sqlite"
@@ -149,7 +150,7 @@ func TestCloudflareAudit_CouponDefaultRemovedAndAtomicLimit(t *testing.T) {
 	coupon := services.MasterCoupon{
 		Code:       "LIMITED1",
 		Type:       "discount",
-		Discount:   10000,
+		Discount:   security.MoneyFromRupiah(10000),
 		UsageLimit: 1,
 		UsedCount:  0,
 		IsActive:   true,
@@ -332,14 +333,14 @@ func TestCloudflareAudit_MarketIntelligenceRequiresAuthAndKAnonymity(t *testing.
 	for i := 1; i <= 3; i++ {
 		st := models.Store{Slug: fmt.Sprintf("toko-burung-%d", i), StoreTitle: fmt.Sprintf("Burung %d", i), WhatsappNumber: "0812"}
 		db.Create(&st)
-		prod := models.Product{StoreID: st.ID, CategoryID: &catID2, Name: fmt.Sprintf("Burung Kenari %d", i), Price: 150000, IsActive: true}
+		prod := models.Product{StoreID: st.ID, CategoryID: &catID2, Name: fmt.Sprintf("Burung Kenari %d", i), Price: security.MoneyFromRupiah(150000), IsActive: true}
 		db.Create(&prod)
 	}
 
 	// Tambah hanya 1 toko untuk Exotic Pets (tidak memenuhi k-anonymity >= 3)
 	stExotic := models.Store{Slug: "toko-exotic-1", StoreTitle: "Exotic 1", WhatsappNumber: "0813"}
 	db.Create(&stExotic)
-	prodExotic := models.Product{StoreID: stExotic.ID, CategoryID: &catID1, Name: "Gecko Sunglow", Price: 350000, IsActive: true}
+	prodExotic := models.Product{StoreID: stExotic.ID, CategoryID: &catID1, Name: "Gecko Sunglow", Price: security.MoneyFromRupiah(350000), IsActive: true}
 	db.Create(&prodExotic)
 
 	services.InvalidateMarketIntelCache()

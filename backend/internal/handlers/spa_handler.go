@@ -204,15 +204,15 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 			MaxAge:   30 * 86400,
 			SameSite: "Lax",
 		})
-	// 2. Explicit Tablet Device signals (iPad / Tablet UA) take precedence over generic mobile hints
+		// 2. Explicit Tablet Device signals (iPad / Tablet UA) take precedence over generic mobile hints
 	} else if isTabletUA {
 		targetDist = h.cfg.TabletDistDir
 		fallbackDist = h.cfg.DesktopDistDir
-	// 3. Explicit Mobile Phone signals (Phone UA)
+		// 3. Explicit Mobile Phone signals (Phone UA)
 	} else if isMobileUA {
 		targetDist = h.cfg.MobileDistDir
 		fallbackDist = h.cfg.DesktopDistDir
-	// 4. Client-side classifier cookie (set by browser measuring actual viewport width)
+		// 4. Client-side classifier cookie (set by browser measuring actual viewport width)
 	} else if deviceCookie == "tablet" {
 		targetDist = h.cfg.TabletDistDir
 		fallbackDist = h.cfg.DesktopDistDir
@@ -222,11 +222,11 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	} else if deviceCookie == "desktop" {
 		targetDist = h.cfg.DesktopDistDir
 		fallbackDist = h.cfg.MobileDistDir
-	// 5. Generic Mobile Client Hint (?1) without explicit tablet or desktop signals
+		// 5. Generic Mobile Client Hint (?1) without explicit tablet or desktop signals
 	} else if secCHMobile == "?1" {
 		targetDist = h.cfg.MobileDistDir
 		fallbackDist = h.cfg.DesktopDistDir
-	// 6. Default fallback (Desktop)
+		// 6. Default fallback (Desktop)
 	} else {
 		targetDist = h.cfg.DesktopDistDir
 		fallbackDist = h.cfg.MobileDistDir
@@ -322,8 +322,8 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 			if err := db.Where("id = ? AND store_id = ? AND is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", itemID, store.ID).First(&product).Error; err == nil {
 				ogType = "product"
 				ogTitle = strings.TrimSpace(product.Name) + " — " + storeTitle
-				if product.Price > 0 {
-					ogDesc = fmt.Sprintf("Rp %.0f — %s", product.Price, firstNonEmptyTrimmed(product.Description, storeTitle))
+				if product.Price.IsPositive() {
+					ogDesc = fmt.Sprintf("Rp %d — %s", product.Price.RupiahInt64(), firstNonEmptyTrimmed(product.Description, storeTitle))
 				} else {
 					ogDesc = firstNonEmptyTrimmed(product.Description, store.StoreSlogan, storeTitle)
 				}

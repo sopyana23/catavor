@@ -13,6 +13,7 @@ import (
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
 
 	"github.com/gofiber/fiber/v2"
@@ -615,19 +616,19 @@ func fetchAudienceDimensions(db *gorm.DB, storeID uint, startDate string) (
 }
 
 type TopProductSummary struct {
-	ID                     uint    `json:"id"`
-	Name                   string  `json:"name"`
-	ImageURL               string  `json:"image_url"`
-	Price                  float64 `json:"price"`
-	Class                  string  `json:"class"`
-	ViewCount              int64   `json:"view_count"`
-	WaClicksCount          int64   `json:"wa_clicks_count"`
-	MarketplaceClicksCount int64   `json:"marketplace_clicks_count"`
-	RekberClicksCount      int64   `json:"rekber_clicks_count"`
-	VideoViewsCount        int64   `json:"video_views_count"`
-	TotalActionsCount      int64   `json:"total_actions_count"`
-	ConversionRatePercent  float64 `json:"conversion_rate_percent"`
-	ProductType            string  `json:"product_type"`
+	ID                     uint           `json:"id"`
+	Name                   string         `json:"name"`
+	ImageURL               string         `json:"image_url"`
+	Price                  security.Money `json:"price"`
+	Class                  string         `json:"class"`
+	ViewCount              int64          `json:"view_count"`
+	WaClicksCount          int64          `json:"wa_clicks_count"`
+	MarketplaceClicksCount int64          `json:"marketplace_clicks_count"`
+	RekberClicksCount      int64          `json:"rekber_clicks_count"`
+	VideoViewsCount        int64          `json:"video_views_count"`
+	TotalActionsCount      int64          `json:"total_actions_count"`
+	ConversionRatePercent  float64        `json:"conversion_rate_percent"`
+	ProductType            string         `json:"product_type"`
 }
 
 type ProductTypeMetricSummary struct {
@@ -1654,15 +1655,15 @@ func (h *AnalyticsHandler) GetGlobalAnalyticsOverview(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{
 		"success": true,
 		"data": fiber.Map{
-			"period":                 period,
-			"days":                   days,
-			"total_views":            agg.TotalViews,
-			"total_unique_visitors":  agg.TotalUniqueVisitors,
-			"total_product_views":    agg.TotalProductViews,
-			"total_bounces":          agg.TotalBounces,
-			"bounce_rate_percent":    bounceRate,
-			"total_actions":          agg.TotalActions,
-			"conversion_rate":        conversionRate,
+			"period":                period,
+			"days":                  days,
+			"total_views":           agg.TotalViews,
+			"total_unique_visitors": agg.TotalUniqueVisitors,
+			"total_product_views":   agg.TotalProductViews,
+			"total_bounces":         agg.TotalBounces,
+			"bounce_rate_percent":   bounceRate,
+			"total_actions":         agg.TotalActions,
+			"conversion_rate":       conversionRate,
 			"channels": fiber.Map{
 				"direct_wa":   agg.TotalDirectWa,
 				"marketplace": agg.TotalMarketplace,

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"gorm.io/gorm"
 )
@@ -59,7 +60,7 @@ func TestOnboardingNotifications_PlanSpecificAndIdempotent(t *testing.T) {
 				ID:            77,
 				OrderNumber:   "INV-TEST-PENDING-77",
 				PlanCode:      "pro_starter",
-				FinalAmount:   30123,
+				FinalAmount:   security.MoneyFromRupiah(30123),
 				PaymentStatus: "pending_verification",
 			},
 			wantTitleSub: "Dalam Verifikasi",
@@ -76,10 +77,10 @@ func TestOnboardingNotifications_PlanSpecificAndIdempotent(t *testing.T) {
 				t.Fatalf("create user: %v", err)
 			}
 			st := models.Store{
-				UserID: u.ID,
-				Slug:   fmt.Sprintf("store-%s-%d", tc.name, idx),
+				UserID:     u.ID,
+				Slug:       fmt.Sprintf("store-%s-%d", tc.name, idx),
 				StoreTitle: "Toko " + tc.name,
-				Plan:   tc.planCode,
+				Plan:       tc.planCode,
 			}
 			if err := db.Create(&st).Error; err != nil {
 				t.Fatalf("create store: %v", err)
@@ -191,7 +192,7 @@ func TestSubscriptionLifecycleNotificationsAndQuotaPendingOrder(t *testing.T) {
 		Type:          "upgrade",
 		PlanCode:      "pro_business",
 		BillingCycle:  "monthly",
-		FinalAmount:   129000,
+		FinalAmount:   security.MoneyFromRupiah(129000),
 		PaymentMethod: "bank",
 		PaymentMode:   "manual_bank",
 		PaymentStatus: "pending",
@@ -221,7 +222,7 @@ func TestSubscriptionLifecycleNotificationsAndQuotaPendingOrder(t *testing.T) {
 		Type:          "upgrade",
 		PlanCode:      "pro_business",
 		BillingCycle:  "monthly",
-		FinalAmount:   129000,
+		FinalAmount:   security.MoneyFromRupiah(129000),
 		PaymentMethod: "qris",
 		PaymentMode:   "manual_qris",
 		PaymentStatus: "pending_verification",
@@ -248,10 +249,10 @@ func TestOnboardingAndBillingEmailBuilders_EscapeHTML(t *testing.T) {
 	order := &models.SubscriptionOrder{
 		OrderNumber:     "INV-<script>alert(1)</script>",
 		PlanCode:        "pro_business",
-		FinalAmount:     129321,
+		FinalAmount:     security.MoneyFromRupiah(129321),
 		UniqueCode:      321,
 		CouponCode:      "KUPON",
-		DiscountAmount:  10000,
+		DiscountAmount:  security.MoneyFromRupiah(10000),
 		PaymentStatus:   "pending_verification",
 		RejectionReason: payloadXSS,
 	}

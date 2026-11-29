@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"gorm.io/datatypes"
 )
 
@@ -45,7 +46,7 @@ func TestExportCatalogCSV(t *testing.T) {
 		Name: "Fauna Eksotis",
 	}
 
-	price := 150000.0
+	price := security.MoneyFromRupiah(150000)
 	products := []models.Product{
 		{
 			ID:                 101,
@@ -125,7 +126,7 @@ func TestExportCatalogJSON(t *testing.T) {
 			Category:           &category,
 			Name:               "Gecko Leopard",
 			ProductType:        "fauna",
-			Price:              150000,
+			Price:              security.MoneyFromRupiah(150000),
 			ConservationStatus: "available",
 			MinOrder:           1,
 			IsActive:           true,
@@ -189,7 +190,7 @@ func TestExportProductsJSON(t *testing.T) {
 			Category:           &category,
 			Name:               "Gecko Leopard",
 			ProductType:        "fauna",
-			Price:              150000,
+			Price:              security.MoneyFromRupiah(150000),
 			ConservationStatus: "available",
 			MinOrder:           1,
 			IsActive:           true,
@@ -227,4 +228,3 @@ func TestExportProductsJSON(t *testing.T) {
 		t.Errorf("Expected 1 item in JSON, got %d", len(items))
 	}
 }
-

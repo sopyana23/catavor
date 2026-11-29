@@ -8,6 +8,7 @@ import (
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"gorm.io/datatypes"
 	"gorm.io/driver/postgres"
@@ -41,8 +42,8 @@ func main() {
 		// 1. PHYSICAL GOODS
 		physicalMax := 5
 		physicalDetails, _ := json.Marshal(map[string]interface{}{
-			"shipping_terms": "### Ketentuan Pengiriman & Pengemasan\n- **Proteksi Double Box**: Setiap paket pesanan dikemas menggunakan kardus pelindung tambahan (*double box*) dan lapisan *bubble wrap* tebal secara gratis.\n- **Kurir & Ekspedisi**: Mendukung pengiriman reguler/kilat via JNE YES, SiCepat BEST, serta pengiriman instan GrabExpress / GoSend untuk wilayah terjangkau.\n- **Asuransi Pengiriman**: Seluruh transaksi wajib diasuransikan terhadap kehilangan maupun kerusakan fisik saat pengiriman.",
-			"warranty_info":  "### Kebijakan Garansi & Retur\n- **100% Original Guarantee**: Garansi uang kembali jika produk terbukti tidak asli.\n- **Tukar Ukuran (Size Exchange)**: Pengajuan penukaran ukuran maksimal 7 hari sejak barang diterima, dengan syarat kondisi belum pernah dipakai di luar ruangan dan tag utuh.\n- **Garansi Pabrik**: Jaminan perbaikan atau penggantian bila terdapat cacat produksi dalam 30 hari.",
+			"shipping_terms":    "### Ketentuan Pengiriman & Pengemasan\n- **Proteksi Double Box**: Setiap paket pesanan dikemas menggunakan kardus pelindung tambahan (*double box*) dan lapisan *bubble wrap* tebal secara gratis.\n- **Kurir & Ekspedisi**: Mendukung pengiriman reguler/kilat via JNE YES, SiCepat BEST, serta pengiriman instan GrabExpress / GoSend untuk wilayah terjangkau.\n- **Asuransi Pengiriman**: Seluruh transaksi wajib diasuransikan terhadap kehilangan maupun kerusakan fisik saat pengiriman.",
+			"warranty_info":     "### Kebijakan Garansi & Retur\n- **100% Original Guarantee**: Garansi uang kembali jika produk terbukti tidak asli.\n- **Tukar Ukuran (Size Exchange)**: Pengajuan penukaran ukuran maksimal 7 hari sejak barang diterima, dengan syarat kondisi belum pernah dipakai di luar ruangan dan tag utuh.\n- **Garansi Pabrik**: Jaminan perbaikan atau penggantian bila terdapat cacat produksi dalam 30 hari.",
 			"shipping_coverage": "Bisa Kirim se-Indonesia (Reguler, Kilat & Instan)",
 			"purchase_links": []map[string]string{
 				{"platform": "Shopee Official", "url": "https://shopee.co.id/" + store.Slug},
@@ -63,7 +64,7 @@ func main() {
 			Habitat:             "Warehouse Utama & Official Store",
 			Diet:                "Primeknit+ Textile & Continental Rubber",
 			ConservationStatus:  "Tersedia (Ready Stock)",
-			Price:               2499000,
+			Price:               security.MoneyFromRupiah(2499000),
 			MinOrder:            1,
 			MaxOrder:            &physicalMax,
 			VideoURL:            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
@@ -80,8 +81,8 @@ func main() {
 		// 2. DIGITAL PRODUCT
 		digitalMax := 1
 		digitalDetails, _ := json.Marshal(map[string]interface{}{
-			"shipping_terms": "### Pengiriman & Panduan Akses File Digital\n- **Akses Instan Otomatis**: Link download Google Drive / Direct Cloud Storage langsung aktif otomatis setelah pembayaran diverifikasi.\n- **Akses Seumur Hidup**: File dapat diunduh kapan saja tanpa batas masa berlaku (*lifetime download access*).\n- **Bonus Panduan**: Disertai video tutorial dan buku panduan PDF cara instalasi ke smartphone dan desktop.",
-			"warranty_info":  "### Ketentuan Lisensi & Hak Cipta\n- **Lisensi Personal**: Berlaku untuk 1 pengguna untuk kebutuhan pengeditan foto pribadi dan portofolio komersial.\n- **Hak Cipta**: Dilarang keras menyebarluaskan link atau menjual kembali (*reselling*) file tanpa izin tertulis.\n- **Dukungan Teknis**: Bantuan panduan instalasi via WhatsApp jika mengalami kesulitan teknis.",
+			"shipping_terms":    "### Pengiriman & Panduan Akses File Digital\n- **Akses Instan Otomatis**: Link download Google Drive / Direct Cloud Storage langsung aktif otomatis setelah pembayaran diverifikasi.\n- **Akses Seumur Hidup**: File dapat diunduh kapan saja tanpa batas masa berlaku (*lifetime download access*).\n- **Bonus Panduan**: Disertai video tutorial dan buku panduan PDF cara instalasi ke smartphone dan desktop.",
+			"warranty_info":     "### Ketentuan Lisensi & Hak Cipta\n- **Lisensi Personal**: Berlaku untuk 1 pengguna untuk kebutuhan pengeditan foto pribadi dan portofolio komersial.\n- **Hak Cipta**: Dilarang keras menyebarluaskan link atau menjual kembali (*reselling*) file tanpa izin tertulis.\n- **Dukungan Teknis**: Bantuan panduan instalasi via WhatsApp jika mengalami kesulitan teknis.",
 			"shipping_coverage": "Akses Instan Otomatis (Link Cloud)",
 			"purchase_links": []map[string]string{
 				{"platform": "Direct Web Access", "url": "https://drive.google.com/"},
@@ -100,7 +101,7 @@ func main() {
 			Habitat:             "Digital Cloud Storage",
 			Diet:                "DNG & XMP Presets Collection",
 			ConservationStatus:  "Tersedia (Akses Instan)",
-			Price:               49000,
+			Price:               security.MoneyFromRupiah(49000),
 			MinOrder:            1,
 			MaxOrder:            &digitalMax,
 			VideoURL:            "",
@@ -135,7 +136,7 @@ func main() {
 			Habitat:             "Ruangan AC Sejuk (Suhu 18 - 22°C)",
 			Diet:                "Timothy Hay, Alfalfa & Pelet Nutrisi",
 			ConservationStatus:  "Tersedia",
-			Price:               3800000,
+			Price:               security.MoneyFromRupiah(3800000),
 			MinOrder:            1,
 			MaxOrder:            &faunaMax,
 			VideoURL:            "",
@@ -152,8 +153,8 @@ func main() {
 		// 4. SERVICE / JASA
 		serviceMax := 5
 		serviceDetails, _ := json.Marshal(map[string]interface{}{
-			"shipping_terms": "### Area Layanan, Reservasi & Ketentuan Pengerjaan\n- **Layanan Antar-Jemput Gratis**: Tim melayani penjemputan dan pengantaran sepatu ke alamat rumah / kantor di area Jabodetabek untuk minimal pesanan 2 pasang.\n- **Jadwal Pickup**: Setiap hari pukul 09:00 - 17:00 WIB (slot jadwal dikonfirmasi H-1).\n- **Estimasi Pengerjaan**: 2 hingga 3 hari kerja sejak sepatu masuk antrean di studio perawatan.",
-			"warranty_info":  "### Jaminan Layanan & Garansi Kepuasan\n- **Garansi Cuci Ulang 100% Gratis**: Jika noda yang dapat dihilangkan masih tersisa, Anda berhak klaim cuci ulang gratis dalam waktu 3 hari setelah pengantaran.\n- **Keamanan Material**: Menggunakan larutan pembersih alami (*organic sneaker cleaner*) non-detergent yang aman untuk bahan suede, leather, maupun knit.",
+			"shipping_terms":    "### Area Layanan, Reservasi & Ketentuan Pengerjaan\n- **Layanan Antar-Jemput Gratis**: Tim melayani penjemputan dan pengantaran sepatu ke alamat rumah / kantor di area Jabodetabek untuk minimal pesanan 2 pasang.\n- **Jadwal Pickup**: Setiap hari pukul 09:00 - 17:00 WIB (slot jadwal dikonfirmasi H-1).\n- **Estimasi Pengerjaan**: 2 hingga 3 hari kerja sejak sepatu masuk antrean di studio perawatan.",
+			"warranty_info":     "### Jaminan Layanan & Garansi Kepuasan\n- **Garansi Cuci Ulang 100% Gratis**: Jika noda yang dapat dihilangkan masih tersisa, Anda berhak klaim cuci ulang gratis dalam waktu 3 hari setelah pengantaran.\n- **Keamanan Material**: Menggunakan larutan pembersih alami (*organic sneaker cleaner*) non-detergent yang aman untuk bahan suede, leather, maupun knit.",
 			"shipping_coverage": "Booking Jadwal via WhatsApp / Antar-Jemput",
 			"purchase_links": []map[string]string{
 				{"platform": "WhatsApp Booking", "url": "https://wa.me/"},
@@ -172,7 +173,7 @@ func main() {
 			Habitat:             "Workshop Studio & Mobile Pickup",
 			Diet:                "Eco Sneaker Cleaner & UV Chamber",
 			ConservationStatus:  "Tersedia (Slot Terbuka)",
-			Price:               85000,
+			Price:               security.MoneyFromRupiah(85000),
 			MinOrder:            1,
 			MaxOrder:            &serviceMax,
 			VideoURL:            "",
@@ -189,8 +190,8 @@ func main() {
 		// 5. FOOD / KULINER
 		foodMax := 50
 		foodDetails, _ := json.Marshal(map[string]interface{}{
-			"shipping_terms": "### Pengiriman & Ketentuan Kemasan (F&B)\n- **Kurir & Ekspedisi**: Khusus kurir Instan / Sameday (Jabodetabek) atau Paxel Next Day (Cold-Chain 1 Hari Sampai).\n- **Standar Kemasan**: Dibuat fresh saat pesanan masuk, kemasan vacuum sealed food-grade + ice gel aman untuk menjaga suhu dan kesegaran selama perjalanan.\n- **Waktu Operasional**: Pengiriman dibuka setiap hari pukul 10:00 - 20:00 WIB.",
-			"warranty_info":  "",
+			"shipping_terms":    "### Pengiriman & Ketentuan Kemasan (F&B)\n- **Kurir & Ekspedisi**: Khusus kurir Instan / Sameday (Jabodetabek) atau Paxel Next Day (Cold-Chain 1 Hari Sampai).\n- **Standar Kemasan**: Dibuat fresh saat pesanan masuk, kemasan vacuum sealed food-grade + ice gel aman untuk menjaga suhu dan kesegaran selama perjalanan.\n- **Waktu Operasional**: Pengiriman dibuka setiap hari pukul 10:00 - 20:00 WIB.",
+			"warranty_info":     "",
 			"shipping_coverage": "Khusus Kurir Instan / Sameday (Gojek / Grab / Maxim)",
 			"purchase_links": []map[string]string{
 				{"platform": "GoFood Official", "url": "https://gofood.link/"},
@@ -205,7 +206,7 @@ func main() {
 			Habitat:             "Kitchen Studio & Food Lab",
 			Diet:                "Australian Wagyu MB5+ & Rempah Segar",
 			ConservationStatus:  "Tersedia",
-			Price:               58000,
+			Price:               security.MoneyFromRupiah(58000),
 			MinOrder:            1,
 			MaxOrder:            &foodMax,
 			VideoURL:            "",

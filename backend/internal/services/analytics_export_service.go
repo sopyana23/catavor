@@ -281,7 +281,7 @@ func ExportProductsPerformanceCSVWithPeriod(w io.Writer, store *models.Store, pe
 			SanitizeCSVField(p.Name),
 			SanitizeCSVField(formatProductType(p.ProductType)),
 			SanitizeCSVField(catName),
-			fmt.Sprintf("%.0f", p.Price),
+			p.Price.FormatJSONNumber(),
 			SanitizeCSVField(statusTayang),
 			strconv.FormatInt(views, 10),
 			strconv.FormatInt(wa, 10),
@@ -389,11 +389,11 @@ func ExportProductsPerformanceCSVWithPeriod(w io.Writer, store *models.Store, pe
 			switch sortOpt {
 			case "price_desc":
 				if allItems[i].prod.Price != allItems[j].prod.Price {
-					return allItems[i].prod.Price > allItems[j].prod.Price
+					return allItems[i].prod.Price.Gt(allItems[j].prod.Price)
 				}
 			case "price_asc":
 				if allItems[i].prod.Price != allItems[j].prod.Price {
-					return allItems[i].prod.Price < allItems[j].prod.Price
+					return allItems[i].prod.Price.Lt(allItems[j].prod.Price)
 				}
 			case "actions":
 				if allItems[i].act != allItems[j].act {

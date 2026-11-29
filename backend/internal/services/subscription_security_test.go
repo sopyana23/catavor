@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -113,7 +114,7 @@ func TestSEC01_PaymentBypassPreventedInScheduleDowngradeAndGraceExpiry(t *testin
 			StoreID:     bizStore.ID,
 			Name:        fmt.Sprintf("Produk %d", i),
 			ProductType: "physical",
-			Price:       10000,
+			Price:       security.MoneyFromRupiah(10000),
 			IsActive:    true,
 			CreatedAt:   now.Add(time.Duration(i) * time.Minute),
 		}

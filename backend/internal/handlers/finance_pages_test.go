@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
 	"github.com/gofiber/fiber/v2"
 )
@@ -32,7 +33,7 @@ func TestFinancePagesPostgres(t *testing.T) {
 		if i > 30 {
 			method, mode, status = "qris", "gateway_aulaa", "paid"
 		}
-		order := models.SubscriptionOrder{StoreID: store.ID, UserID: user.ID, OrderNumber: fmt.Sprintf("PAGE-%03d", i), PaymentMethod: method, PaymentMode: mode, PaymentStatus: status, FinalAmount: 500}
+		order := models.SubscriptionOrder{StoreID: store.ID, UserID: user.ID, OrderNumber: fmt.Sprintf("PAGE-%03d", i), PaymentMethod: method, PaymentMode: mode, PaymentStatus: status, FinalAmount: security.MoneyFromRupiah(500)}
 		must(t, db.Create(&order).Error)
 		coupons = append(coupons, services.MasterCoupon{Code: order.OrderNumber, Label: "Kupon", Type: "discount", IsActive: i > 30})
 	}

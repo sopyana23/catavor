@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/gorm"
@@ -38,8 +39,6 @@ func merchantFixtures(t *testing.T, db *gorm.DB) (*models.User, *models.Store) {
 	plan := &models.SubscriptionPlan{
 		Code:              "free",
 		Name:              "Free",
-		PriceMonthly:      0,
-		PriceAnnual:       0,
 		MaxItems:          -1,
 		StorageLimitBytes: 0,
 		IsActive:          true,
@@ -157,7 +156,7 @@ func TestProductStore_SQLite(t *testing.T) {
 		u, st := merchantFixtures(t, db)
 		// Perketat kuota paket menjadi 1 item, lalu isi satu produk aktif.
 		db.Model(&models.SubscriptionPlan{}).Where("code = ?", "free").Update("max_items", 1)
-		mustCreate(t, db, &models.Product{StoreID: st.ID, Name: "Sudah Ada", IsActive: true, Price: 1})
+		mustCreate(t, db, &models.Product{StoreID: st.ID, Name: "Sudah Ada", IsActive: true, Price: security.MoneyFromRupiah(1)})
 
 		r := call(t, merchantApp(db, st, u), "POST", "/products", map[string]any{
 			"name": "Produk Kelebihan",
@@ -190,7 +189,7 @@ func TestProductUpdate_SQLite(t *testing.T) {
 	t.Run("update_nama_dan_harga", func(t *testing.T) {
 		db := newTestDB(t)
 		u, st := merchantFixtures(t, db)
-		p := &models.Product{StoreID: st.ID, Name: "Lama", Price: 1000, IsActive: true, ProductType: "physical"}
+		p := &models.Product{StoreID: st.ID, Name: "Lama", Price: security.MoneyFromRupiah(1000), IsActive: true, ProductType: "physical"}
 		mustCreate(t, db, p)
 
 		r := call(t, merchantApp(db, st, u), "PUT", "/products/"+strconv.FormatUint(uint64(p.ID), 10), map[string]any{
@@ -206,8 +205,8 @@ func TestProductUpdate_SQLite(t *testing.T) {
 		if got.Name != "Baru" {
 			t.Errorf("nama = %q, want Baru", got.Name)
 		}
-		if got.Price != 25000 {
-			t.Errorf("harga = %v, want 25000", got.Price)
+		if got.Price != security.MoneyFromRupiah(25000) {
+			t.Errorf("harga = %s, want 25000", got.Price)
 		}
 	})
 
@@ -217,7 +216,7 @@ func TestProductUpdate_SQLite(t *testing.T) {
 		// Toko kedua milik user lain.
 		other := &models.Store{UserID: u.ID + 1, Slug: "tokolain", StoreTitle: "Toko Lain", Plan: "free", PlanStatus: "active"}
 		mustCreate(t, db, other)
-		foreign := &models.Product{StoreID: other.ID, Name: "Milik Orang", Price: 1, IsActive: true, ProductType: "physical"}
+		foreign := &models.Product{StoreID: other.ID, Name: "Milik Orang", Price: security.MoneyFromRupiah(1), IsActive: true, ProductType: "physical"}
 		mustCreate(t, db, foreign)
 
 		r := call(t, merchantApp(db, st, u), "PUT", "/products/"+strconv.FormatUint(uint64(foreign.ID), 10), map[string]any{
@@ -262,7 +261,7 @@ func TestProductUpdate_SQLite(t *testing.T) {
 		p := &models.Product{
 			StoreID:     st.ID,
 			Name:        "Rendang Padang",
-			Price:       50000,
+			Price:       security.MoneyFromRupiah(50000),
 			IsActive:    true,
 			ProductType: "food",
 			Attributes:  initialAttrs,
@@ -282,8 +281,8 @@ func TestProductUpdate_SQLite(t *testing.T) {
 
 		var updated models.Product
 		db.First(&updated, p.ID)
-		if updated.Price != 55000 {
-			t.Errorf("expected price 55000, got %v", updated.Price)
+		if updated.Price != security.MoneyFromRupiah(55000) {
+			t.Errorf("expected price 55000, got %s", updated.Price)
 		}
 
 		var attrs map[string]any
@@ -492,7 +491,7 @@ func TestProductA9Remediation_SQLite(t *testing.T) {
 			StoreID:     st.ID,
 			Name:        "Terrarium Kaca",
 			ProductType: "physical",
-			Price:       120000,
+			Price:       security.MoneyFromRupiah(120000),
 			Description: "Deskripsi awal",
 			ImageURL:    "https://cdn.test/old.jpg",
 			IsActive:    true,

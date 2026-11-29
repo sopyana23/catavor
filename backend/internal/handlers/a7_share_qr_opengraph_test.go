@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -57,7 +58,7 @@ func TestStoreHandler_GetStoreQR_CanonicalCustomDomainAndIsolation(t *testing.T)
 		StoreID:          storeCustom.ID,
 		Name:             "Produk Unggulan",
 		ProductType:      "physical",
-		Price:            125000,
+		Price:            security.MoneyFromRupiah(125000),
 		IsActive:         true,
 		ModerationStatus: "none",
 	}
@@ -65,7 +66,7 @@ func TestStoreHandler_GetStoreQR_CanonicalCustomDomainAndIsolation(t *testing.T)
 		StoreID:          storeCustom.ID,
 		Name:             "Produk Terlarang",
 		ProductType:      "physical",
-		Price:            99000,
+		Price:            security.MoneyFromRupiah(99000),
 		IsActive:         true,
 		ModerationStatus: "banned",
 	}
@@ -152,7 +153,7 @@ func TestSPAHandler_OpenGraphStoreProductAndIsolation(t *testing.T) {
 		Name:             "Arabika Gayo",
 		Description:      "Single origin roasted bean",
 		ProductType:      "food",
-		Price:            85000,
+		Price:            security.MoneyFromRupiah(85000),
 		ImageURL:         "/storage/stores/1/gayo.webp",
 		IsActive:         true,
 		ModerationStatus: "none",
@@ -162,7 +163,7 @@ func TestSPAHandler_OpenGraphStoreProductAndIsolation(t *testing.T) {
 		Name:             "Item Banned Rahasia",
 		Description:      "Tidak boleh bocor di OG",
 		ProductType:      "food",
-		Price:            50000,
+		Price:            security.MoneyFromRupiah(50000),
 		ImageURL:         "/storage/stores/1/banned.webp",
 		IsActive:         true,
 		ModerationStatus: "banned",
@@ -282,7 +283,7 @@ func TestStoreHandler_ModerationBannedAndFeaturedStoresIsolation(t *testing.T) {
 		StoreID:          storeOk.ID,
 		Name:             "Cupang Halfmoon",
 		ProductType:      "fauna",
-		Price:            75000,
+		Price:            security.MoneyFromRupiah(75000),
 		IsActive:         true,
 		ModerationStatus: "none",
 	})
@@ -290,7 +291,7 @@ func TestStoreHandler_ModerationBannedAndFeaturedStoresIsolation(t *testing.T) {
 		StoreID:          storeOk.ID,
 		Name:             "Ikan Banned",
 		ProductType:      "fauna",
-		Price:            99000,
+		Price:            security.MoneyFromRupiah(99000),
 		IsActive:         true,
 		ModerationStatus: "banned",
 	})

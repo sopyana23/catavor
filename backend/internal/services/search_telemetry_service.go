@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/rs/zerolog/log"
 	"gorm.io/gorm"
@@ -560,7 +561,7 @@ func RollupDailyMarketTrends(db *gorm.DB, targetDate string) error {
 			TotalWAClicks:       r.WAClicks,
 			TotalRekberClicks:   r.RekberClicks,
 			ConversionRate:      convRate,
-			AveragePrice:        math.Round(r.AvgPrice),
+			AveragePrice:        security.MoneyFromFloat(math.Round(r.AvgPrice)),
 			CreatedAt:           time.Now().UTC(),
 		}
 
@@ -572,7 +573,7 @@ func RollupDailyMarketTrends(db *gorm.DB, targetDate string) error {
 				"total_wa_clicks":       r.WAClicks,
 				"total_rekber_clicks":   r.RekberClicks,
 				"conversion_rate":       convRate,
-				"average_price":         math.Round(r.AvgPrice),
+				"average_price":         security.MoneyFromFloat(math.Round(r.AvgPrice)),
 			}),
 		}).Create(&item).Error
 	}
@@ -690,15 +691,21 @@ func CalculatePriceBenchmarks(db *gorm.DB, targetDate string) error {
 	}
 
 	for _, r := range rows {
+		minPrice := security.MoneyFromFloat(math.Round(r.MinPrice))
+		p25Price := security.MoneyFromFloat(math.Round(r.P25Price))
+		medianPrice := security.MoneyFromFloat(math.Round(r.MedianPrice))
+		p75Price := security.MoneyFromFloat(math.Round(r.P75Price))
+		maxPrice := security.MoneyFromFloat(math.Round(r.MaxPrice))
+
 		bench := models.CategoryPriceBenchmark{
 			Date:         targetDate,
 			ProductType:  r.ProductType,
 			CategoryName: r.CategoryName,
-			MinPrice:     math.Round(r.MinPrice),
-			P25Price:     math.Round(r.P25Price),
-			MedianPrice:  math.Round(r.MedianPrice),
-			P75Price:     math.Round(r.P75Price),
-			MaxPrice:     math.Round(r.MaxPrice),
+			MinPrice:     minPrice,
+			P25Price:     p25Price,
+			MedianPrice:  medianPrice,
+			P75Price:     p75Price,
+			MaxPrice:     maxPrice,
 			SampleCount:  r.SampleCount,
 			CreatedAt:    time.Now().UTC(),
 		}
@@ -706,11 +713,11 @@ func CalculatePriceBenchmarks(db *gorm.DB, targetDate string) error {
 		_ = db.Clauses(clause.OnConflict{
 			Columns: []clause.Column{{Name: "date"}, {Name: "product_type"}, {Name: "category_name"}},
 			DoUpdates: clause.Assignments(map[string]interface{}{
-				"min_price":    math.Round(r.MinPrice),
-				"p25_price":    math.Round(r.P25Price),
-				"median_price": math.Round(r.MedianPrice),
-				"p75_price":    math.Round(r.P75Price),
-				"max_price":    math.Round(r.MaxPrice),
+				"min_price":    minPrice,
+				"p25_price":    p25Price,
+				"median_price": medianPrice,
+				"p75_price":    p75Price,
+				"max_price":    maxPrice,
 				"sample_count": r.SampleCount,
 			}),
 		}).Create(&bench).Error

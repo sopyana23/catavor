@@ -1645,14 +1645,14 @@ func (h *SubscriptionHandler) AdminCreateCoupon(c *fiber.Ctx) error {
 	}
 
 	var req struct {
-		Code            string     `json:"code"`
-		Label           string     `json:"label"`
-		Type            string     `json:"type"`
-		Discount        float64    `json:"discount"`
-		UsageLimit      int        `json:"usage_limit"`
-		MaxUsesPerStore *int       `json:"max_uses_per_store"`
-		IsActive        *bool      `json:"is_active"`
-		ExpiresAt       *time.Time `json:"expires_at"`
+		Code            string         `json:"code"`
+		Label           string         `json:"label"`
+		Type            string         `json:"type"`
+		Discount        security.Money `json:"discount"`
+		UsageLimit      int            `json:"usage_limit"`
+		MaxUsesPerStore *int           `json:"max_uses_per_store"`
+		IsActive        *bool          `json:"is_active"`
+		ExpiresAt       *time.Time     `json:"expires_at"`
 	}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -1683,7 +1683,7 @@ func (h *SubscriptionHandler) AdminCreateCoupon(c *fiber.Ctx) error {
 			"message": "Batas kuota pemakaian kupon tidak boleh bernilai negatif.",
 		})
 	}
-	if req.Discount < 0 {
+	if req.Discount.IsNegative() {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": "Nominal diskon tidak boleh bernilai negatif.",
@@ -1709,7 +1709,7 @@ func (h *SubscriptionHandler) AdminCreateCoupon(c *fiber.Ctx) error {
 	if typ != "free" && typ != "discount" {
 		typ = "discount"
 	}
-	if typ == "discount" && req.Discount <= 0 {
+	if typ == "discount" && !req.Discount.IsPositive() {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": "Nominal potongan diskon harus lebih besar dari Rp 0.",
@@ -1717,7 +1717,7 @@ func (h *SubscriptionHandler) AdminCreateCoupon(c *fiber.Ctx) error {
 	}
 	discVal := req.Discount
 	if typ == "free" {
-		discVal = 0
+		discVal = security.ZeroMoney()
 	}
 	isActive := true
 	if req.IsActive != nil {
@@ -1820,7 +1820,7 @@ func (h *SubscriptionHandler) AdminUpdateCoupon(c *fiber.Ctx) error {
 			"message": "Batas pemakaian per toko tidak boleh bernilai negatif.",
 		})
 	}
-	if patch.Discount != nil && *patch.Discount < 0 {
+	if patch.Discount != nil && patch.Discount.IsNegative() {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": "Nominal diskon tidak boleh bernilai negatif.",
@@ -1828,7 +1828,7 @@ func (h *SubscriptionHandler) AdminUpdateCoupon(c *fiber.Ctx) error {
 	}
 	if patch.Type != nil {
 		typ := strings.ToLower(strings.TrimSpace(*patch.Type))
-		if typ == "discount" && patch.Discount != nil && *patch.Discount <= 0 {
+		if typ == "discount" && patch.Discount != nil && !patch.Discount.IsPositive() {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 				"success": false,
 				"message": "Nominal potongan diskon harus lebih besar dari Rp 0.",

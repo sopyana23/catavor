@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -60,7 +61,7 @@ func TestCanEditOrReactivateProduct(t *testing.T) {
 	seedProduct := func(t *testing.T, db *gorm.DB, storeID uint, status string, active bool) *models.Product {
 		t.Helper()
 		p := &models.Product{
-			StoreID: storeID, Name: "P", Price: 1000,
+			StoreID: storeID, Name: "P", Price: security.MoneyFromRupiah(1000),
 			IsActive: active, ProductType: "physical",
 			ModerationStatus: status,
 		}
@@ -204,4 +205,3 @@ func TestCanAddProduct(t *testing.T) {
 }
 
 // PART3
-

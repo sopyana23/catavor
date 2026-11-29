@@ -8,6 +8,7 @@ import (
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"gorm.io/datatypes"
 	"gorm.io/driver/postgres"
@@ -57,8 +58,8 @@ func main() {
 	// ITEM 1: PHYSICAL GOODS (Sepatu Olahraga Original)
 	physicalMaxOrder := 5
 	physicalDetails, _ := json.Marshal(map[string]interface{}{
-		"shipping_terms": "### Ketentuan Pengiriman & Ekspedisi\n- **Proteksi Double Box**: Setiap pasang sepatu dikemas menggunakan *original shoe box* yang dilapisi kardus pelindung tambahan (*double box*) dan *bubble wrap* tebal tanpa biaya tambahan.\n- **Layanan Kurir**: Pengiriman reguler via SiCepat BEST / JNE YES (1 hari sampai) dan Kurir Instan GrabExpress / GoSend untuk wilayah Jabodetabek.\n- **Asuransi Pengiriman**: Seluruh transaksi wajib diasuransikan 100% terhadap risiko kehilangan atau kerusakan selama proses pengiriman oleh kurir.",
-		"warranty_info":  "### Kebijakan Garansi & Penukaran Ukuran\n- **100% Original Guarantee**: Garansi uang kembali 10x lipat jika barang terbukti tidak original (kami distributor resmi berlisensi).\n- **Tukar Ukuran (Size Exchange)**: Diperbolehkan mengajukan penukaran ukuran maksimal 7 hari sejak barang diterima, dengan syarat tag utuh, sepatu belum pernah digunakan di luar ruangan, dan kardus dalam kondisi mulus.\n- **Garansi Kerusakan Pabrik**: Jaminan perbaikan atau penggantian jika terdapat cacat lem sol / jahitan dalam kurun waktu 30 hari.",
+		"shipping_terms":    "### Ketentuan Pengiriman & Ekspedisi\n- **Proteksi Double Box**: Setiap pasang sepatu dikemas menggunakan *original shoe box* yang dilapisi kardus pelindung tambahan (*double box*) dan *bubble wrap* tebal tanpa biaya tambahan.\n- **Layanan Kurir**: Pengiriman reguler via SiCepat BEST / JNE YES (1 hari sampai) dan Kurir Instan GrabExpress / GoSend untuk wilayah Jabodetabek.\n- **Asuransi Pengiriman**: Seluruh transaksi wajib diasuransikan 100% terhadap risiko kehilangan atau kerusakan selama proses pengiriman oleh kurir.",
+		"warranty_info":     "### Kebijakan Garansi & Penukaran Ukuran\n- **100% Original Guarantee**: Garansi uang kembali 10x lipat jika barang terbukti tidak original (kami distributor resmi berlisensi).\n- **Tukar Ukuran (Size Exchange)**: Diperbolehkan mengajukan penukaran ukuran maksimal 7 hari sejak barang diterima, dengan syarat tag utuh, sepatu belum pernah digunakan di luar ruangan, dan kardus dalam kondisi mulus.\n- **Garansi Kerusakan Pabrik**: Jaminan perbaikan atau penggantian jika terdapat cacat lem sol / jahitan dalam kurun waktu 30 hari.",
 		"shipping_coverage": "Kirim Seluruh Indonesia via JNE / SiCepat / Instant",
 		"purchase_links": []map[string]string{
 			{"platform": "Shopee Official", "url": "https://shopee.co.id/adidas-official"},
@@ -85,7 +86,7 @@ func main() {
 		Habitat:             "Warehouse Jakarta & Official Store",
 		Diet:                "Primeknit+ Textile Upper & Continental Rubber Sol",
 		ConservationStatus:  "Stok Tersedia (Original 100%)",
-		Price:               2499000,
+		Price:               security.MoneyFromRupiah(2499000),
 		MinOrder:            1,
 		MaxOrder:            &physicalMaxOrder,
 		VideoURL:            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
@@ -102,8 +103,8 @@ func main() {
 	// ITEM 2: KULINER (Food & Beverage)
 	foodMaxOrder := 50
 	foodDetails, _ := json.Marshal(map[string]interface{}{
-		"shipping_terms": "### Ketentuan Pemesanan, PO & Pengiriman\n- **Freshly Cooked by Order**: Setiap hidangan baru mulai dimasak setelah pesanan masuk guna memastikan kerenyahan dan kesegaran optimal.\n- **Waktu Operasional Pengiriman**: Pengiriman instan dibuka setiap hari pukul 10:00 - 20:00 WIB via GoSend Instant, GrabExpress, & ShopeeXpress Instant.\n- **Packaging Khusus**: Menggunakan *eco-friendly paper bowl* anti-bocor bersertifikasi food-grade dengan lapisan aluminium foil penahan panas serta kabel *cable-tie* pengaman segel higienis.",
-		"warranty_info":  "### Jaminan Kualitas & Garansi 100% Kesegaran\n- **Garansi Tiba Hangat**: Kami menjamin hidangan tiba dalam keadaan hangat dan lezat di meja Anda.\n- **Kompensasi Makanan Rusak / Tumpah**: Jika makanan mengalami kerusakan atau tumpah parah akibat penanganan kurir di jalan, hubungi kami via WhatsApp dalam kurun waktu 60 menit setelah diterima untuk pengiriman porsi baru gratis atau *instant full refund*.",
+		"shipping_terms":    "### Ketentuan Pemesanan, PO & Pengiriman\n- **Freshly Cooked by Order**: Setiap hidangan baru mulai dimasak setelah pesanan masuk guna memastikan kerenyahan dan kesegaran optimal.\n- **Waktu Operasional Pengiriman**: Pengiriman instan dibuka setiap hari pukul 10:00 - 20:00 WIB via GoSend Instant, GrabExpress, & ShopeeXpress Instant.\n- **Packaging Khusus**: Menggunakan *eco-friendly paper bowl* anti-bocor bersertifikasi food-grade dengan lapisan aluminium foil penahan panas serta kabel *cable-tie* pengaman segel higienis.",
+		"warranty_info":     "### Jaminan Kualitas & Garansi 100% Kesegaran\n- **Garansi Tiba Hangat**: Kami menjamin hidangan tiba dalam keadaan hangat dan lezat di meja Anda.\n- **Kompensasi Makanan Rusak / Tumpah**: Jika makanan mengalami kerusakan atau tumpah parah akibat penanganan kurir di jalan, hubungi kami via WhatsApp dalam kurun waktu 60 menit setelah diterima untuk pengiriman porsi baru gratis atau *instant full refund*.",
 		"shipping_coverage": "Kurir Instan & Sameday Jabodetabek",
 	})
 
@@ -131,7 +132,7 @@ func main() {
 		Habitat:             "Kitchen Studio & Food Lab",
 		Diet:                "Australian Wagyu MB5+ & Rempah Alami",
 		ConservationStatus:  "Fresh Cooked by Order",
-		Price:               58000,
+		Price:               security.MoneyFromRupiah(58000),
 		MinOrder:            1,
 		MaxOrder:            &foodMaxOrder,
 		VideoURL:            "",
@@ -148,20 +149,20 @@ func main() {
 	// ITEM 3: LAYANAN / JASA (Service)
 	serviceMaxOrder := 5
 	serviceDetails, _ := json.Marshal(map[string]interface{}{
-		"shipping_terms": "### SOP Layanan & Prosedur Antar-Jemput (Pickup & Delivery)\n- **Layanan Antar-Jemput Gratis**: Tim kurir kami melayani penjemputan dan pengantaran sepatu ke alamat rumah / kantor Anda di area Jabodetabek untuk minimal pesanan 2 pasang sepatu.\n- **Jadwal Pickup**: Senin s/d Minggu pukul 09:00 - 17:00 WIB (slot jadwal dikonfirmasi oleh admin H-1).\n- **Estimasi Pengerjaan**: 2 hingga 3 hari kerja terhitung sejak sepatu tiba dan masuk antrean di studio perawatan kami.",
-		"warranty_info":  "### Jaminan Kepuasan & Garansi Perawatan\n- **Garansi Cuci Ulang 100% Gratis**: Apabila hasil pembersihan dinilai kurang maksimal atau masih menyisakan noda yang bisa dihilangkan, Anda berhak mengajukan cuci ulang tanpa biaya tambahan dalam waktu 3 hari setelah sepatu diantar kembali.\n- **Proteksi Keamanan Sepatu**: Kami menggunakan chemical pembersih khusus *sneaker cleaner* berbasis bahan organik ramah material (non-detergent) sehingga tidak akan merusak tekstur suede, nubuck, leather, maupun knit.",
+		"shipping_terms":    "### SOP Layanan & Prosedur Antar-Jemput (Pickup & Delivery)\n- **Layanan Antar-Jemput Gratis**: Tim kurir kami melayani penjemputan dan pengantaran sepatu ke alamat rumah / kantor Anda di area Jabodetabek untuk minimal pesanan 2 pasang sepatu.\n- **Jadwal Pickup**: Senin s/d Minggu pukul 09:00 - 17:00 WIB (slot jadwal dikonfirmasi oleh admin H-1).\n- **Estimasi Pengerjaan**: 2 hingga 3 hari kerja terhitung sejak sepatu tiba dan masuk antrean di studio perawatan kami.",
+		"warranty_info":     "### Jaminan Kepuasan & Garansi Perawatan\n- **Garansi Cuci Ulang 100% Gratis**: Apabila hasil pembersihan dinilai kurang maksimal atau masih menyisakan noda yang bisa dihilangkan, Anda berhak mengajukan cuci ulang tanpa biaya tambahan dalam waktu 3 hari setelah sepatu diantar kembali.\n- **Proteksi Keamanan Sepatu**: Kami menggunakan chemical pembersih khusus *sneaker cleaner* berbasis bahan organik ramah material (non-detergent) sehingga tidak akan merusak tekstur suede, nubuck, leather, maupun knit.",
 		"shipping_coverage": "Layanan Antar-Jemput Gratis Jabodetabek & Drop Outlet",
 	})
 
 	serviceAttrs, _ := json.Marshal(map[string]interface{}{
-		"duration":             "2 - 3 Hari Pengerjaan",
-		"service_location":     "Antar-Jemput (Pickup Delivery) / Datang ke Outlet",
-		"service_area":         "Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi)",
-		"inclusions":           "1. Deep Cleaning menyeluruh Upper, Midsole, Outsole, & Insole\n2. Pembersihan & Perendaman Tali Sepatu (Laces Detailing)\n3. Pengeringan Khusus Dehumidifier (Tanpa Dijemur Sinar Matahari)\n4. Treatment Semprotan Anti-Bakteri & Penghilang Bau (Anti-Odor Spray)\n5. Packaging Plastik Klip Kedap Udara & Silica Gel Box",
-		"client_requirements":  "1. Sepatu tidak dalam kondisi robek atau sol lepas parah sebelum dicuci\n2. Berikan catatan khusus jika sepatu pernah terkena noda minyak, getah, atau luntur",
-		"certification":        "Certified Master Sneaker Care Specialist & Eco-Cleaner Protocol",
-		"min_order":            1,
-		"max_order":            5,
+		"duration":            "2 - 3 Hari Pengerjaan",
+		"service_location":    "Antar-Jemput (Pickup Delivery) / Datang ke Outlet",
+		"service_area":        "Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi)",
+		"inclusions":          "1. Deep Cleaning menyeluruh Upper, Midsole, Outsole, & Insole\n2. Pembersihan & Perendaman Tali Sepatu (Laces Detailing)\n3. Pengeringan Khusus Dehumidifier (Tanpa Dijemur Sinar Matahari)\n4. Treatment Semprotan Anti-Bakteri & Penghilang Bau (Anti-Odor Spray)\n5. Packaging Plastik Klip Kedap Udara & Silica Gel Box",
+		"client_requirements": "1. Sepatu tidak dalam kondisi robek atau sol lepas parah sebelum dicuci\n2. Berikan catatan khusus jika sepatu pernah terkena noda minyak, getah, atau luntur",
+		"certification":       "Certified Master Sneaker Care Specialist & Eco-Cleaner Protocol",
+		"min_order":           1,
+		"max_order":           5,
 	})
 
 	serviceItem := models.Product{
@@ -172,7 +173,7 @@ func main() {
 		Habitat:             "Workshop Studio & Mobile Pickup",
 		Diet:                "Eco-friendly Sneaker Cleaner & UV Ozone",
 		ConservationStatus:  "Antrean Terbuka Setiap Hari",
-		Price:               85000,
+		Price:               security.MoneyFromRupiah(85000),
 		MinOrder:            1,
 		MaxOrder:            &serviceMaxOrder,
 		VideoURL:            "",
@@ -189,8 +190,8 @@ func main() {
 	// ITEM 4: DIGITAL PRODUCT (Asset Digital / Presets / Modul)
 	digitalMaxOrder := 1
 	digitalDetails, _ := json.Marshal(map[string]interface{}{
-		"shipping_terms": "### Panduan Akses & Pengunduhan Instan 24/7\n- **Akses Otomatis Instan**: Link pengunduhan file Google Drive & Direct CDN Cloud Storage akan langsung aktif secara otomatis tepat setelah status pembayaran diverifikasi.\n- **Penyimpanan Cloud Seumur Hidup**: Berkas dapat diunduh kapan saja tanpa batas kuota kedaluwarsa (*lifetime unlimited download access*).\n- **Bonus Panduan Instalasi**: Disertai berkas video tutorial dan PDF *step-by-step* cara impor preset ke aplikasi Lightroom Mobile (iOS & Android) serta Lightroom CC / Photoshop Camera Raw (Desktop).",
-		"warranty_info":  "### Ketentuan Lisensi Resmi & Hak Penggunaan\n- **Lisensi Personal Selamanya**: Diperuntukkan bagi 1 pengguna untuk kebutuhan editing foto konten media sosial pribadi maupun portofolio karya komersial.\n- **Ketentuan Hak Cipta**: Dilarang keras membagikan ulang tautan, menjual kembali (*reselling*), atau mengklaim kepemilikan file preset tanpa izin tertulis dari pencipta.\n- **Bantuan Teknis**: Disediakan bantuan panduan langsung via WhatsApp jika mengalami kendala saat proses instalasi ke ponsel.",
+		"shipping_terms":    "### Panduan Akses & Pengunduhan Instan 24/7\n- **Akses Otomatis Instan**: Link pengunduhan file Google Drive & Direct CDN Cloud Storage akan langsung aktif secara otomatis tepat setelah status pembayaran diverifikasi.\n- **Penyimpanan Cloud Seumur Hidup**: Berkas dapat diunduh kapan saja tanpa batas kuota kedaluwarsa (*lifetime unlimited download access*).\n- **Bonus Panduan Instalasi**: Disertai berkas video tutorial dan PDF *step-by-step* cara impor preset ke aplikasi Lightroom Mobile (iOS & Android) serta Lightroom CC / Photoshop Camera Raw (Desktop).",
+		"warranty_info":     "### Ketentuan Lisensi Resmi & Hak Penggunaan\n- **Lisensi Personal Selamanya**: Diperuntukkan bagi 1 pengguna untuk kebutuhan editing foto konten media sosial pribadi maupun portofolio karya komersial.\n- **Ketentuan Hak Cipta**: Dilarang keras membagikan ulang tautan, menjual kembali (*reselling*), atau mengklaim kepemilikan file preset tanpa izin tertulis dari pencipta.\n- **Bantuan Teknis**: Disediakan bantuan panduan langsung via WhatsApp jika mengalami kendala saat proses instalasi ke ponsel.",
 		"shipping_coverage": "Pengiriman Digital Otomatis (Link Download Cloud)",
 	})
 
@@ -212,7 +213,7 @@ func main() {
 		Habitat:             "Digital Cloud Storage",
 		Diet:                "DNG & XMP Presets Asset",
 		ConservationStatus:  "Instan Download Otomatis",
-		Price:               49000,
+		Price:               security.MoneyFromRupiah(49000),
 		MinOrder:            1,
 		MaxOrder:            &digitalMaxOrder,
 		VideoURL:            "",
@@ -229,11 +230,11 @@ func main() {
 	// ITEM 5: SATWA / FAUNA (Exotic Pets & Showcase)
 	faunaMaxOrder := 2
 	faunaDetails, _ := json.Marshal(map[string]interface{}{
-		"shipping_terms": "### Standar Pengiriman Satwa Hidup Bergaransi\n- **Pengiriman Pulau Jawa**: Dikirim menggunakan armada Travel AC Berizin Khusus atau Ekspedisi Kereta Api Khusus Hewan (KIB Cepat / KALOG / KI8) dengan jaminan tiba dalam 24 jam.\n- **Kandang Transit Nyaman**: Satwa ditempatkan di dalam kandang transit berbahan kayu solid yang dilengkapi ventilasi udara berlapis, alas serutan kayu steril bebas debu, serta pakan kering & sayuran penyuplai cairan selama perjalanan.\n- **Pengiriman Luar Pulau**: Dikirim via kargo udara resmi lengkap dengan Surat Izin Kesehatan Karantina Pertanian & BKSDA.",
-		"warranty_info":  "### Prosedur Klaim Garansi Live Arrival (D.O.A 100%)\n1. **Rekam Video Unboxing**: Pembeli wajib membuat rekaman video unboxing utuh tanpa jeda / tanpa edit (*continuous unedited video*) dimulai dari pemeriksaan kondisi segel kardus hingga satwa terlihat jelas bergerak aktif.\n2. **Batas Waktu Klaim**: Laporan konfirmasi kedatangan maksimal 2 jam setelah paket dinyatakan tiba oleh kurir travel/kereta.\n3. **Penggantian Penuh**: Apabila terjadi hal yang tidak diinginkan selama perjalanan, kami berikan satwa pengganti atau pengembalian dana 100% dari harga hewan.",
-		"native_region":  "Pegunungan Andes, Amerika Selatan (Captive Bred Hasil Ternak Lokal)",
-		"lifespan":       "10 - 15 Tahun",
-		"weight":         "450 - 600 Gram (Usia 4 Bulan)",
+		"shipping_terms":    "### Standar Pengiriman Satwa Hidup Bergaransi\n- **Pengiriman Pulau Jawa**: Dikirim menggunakan armada Travel AC Berizin Khusus atau Ekspedisi Kereta Api Khusus Hewan (KIB Cepat / KALOG / KI8) dengan jaminan tiba dalam 24 jam.\n- **Kandang Transit Nyaman**: Satwa ditempatkan di dalam kandang transit berbahan kayu solid yang dilengkapi ventilasi udara berlapis, alas serutan kayu steril bebas debu, serta pakan kering & sayuran penyuplai cairan selama perjalanan.\n- **Pengiriman Luar Pulau**: Dikirim via kargo udara resmi lengkap dengan Surat Izin Kesehatan Karantina Pertanian & BKSDA.",
+		"warranty_info":     "### Prosedur Klaim Garansi Live Arrival (D.O.A 100%)\n1. **Rekam Video Unboxing**: Pembeli wajib membuat rekaman video unboxing utuh tanpa jeda / tanpa edit (*continuous unedited video*) dimulai dari pemeriksaan kondisi segel kardus hingga satwa terlihat jelas bergerak aktif.\n2. **Batas Waktu Klaim**: Laporan konfirmasi kedatangan maksimal 2 jam setelah paket dinyatakan tiba oleh kurir travel/kereta.\n3. **Penggantian Penuh**: Apabila terjadi hal yang tidak diinginkan selama perjalanan, kami berikan satwa pengganti atau pengembalian dana 100% dari harga hewan.",
+		"native_region":     "Pegunungan Andes, Amerika Selatan (Captive Bred Hasil Ternak Lokal)",
+		"lifespan":          "10 - 15 Tahun",
+		"weight":            "450 - 600 Gram (Usia 4 Bulan)",
 		"shipping_coverage": "Kirim se-Pulau Jawa via Travel AC / Kereta Cepat KIB",
 	})
 
@@ -254,7 +255,7 @@ func main() {
 		Habitat:             "Ruangan AC Sejuk (Suhu 18 - 22°C)",
 		Diet:                "Rumput Timothy Hay, Alfalfa, & Pelet Oxbow",
 		ConservationStatus:  "Captive Bred (Sehat & Bebas Kutu)",
-		Price:               3800000,
+		Price:               security.MoneyFromRupiah(3800000),
 		MinOrder:            1,
 		MaxOrder:            &faunaMaxOrder,
 		VideoURL:            "",

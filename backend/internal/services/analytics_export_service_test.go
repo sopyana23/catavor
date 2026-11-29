@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -134,20 +135,20 @@ func TestExportProductsPerformanceCSV_WithFilter(t *testing.T) {
 		CategoryID:             &catID,
 		Name:                   "Lapis Legit Spesial",
 		ProductType:            "food",
-		Price:                  150000,
+		Price:                  security.MoneyFromRupiah(150000),
 		ViewCount:              200,
 		WaClicksCount:          20,
 		MarketplaceClicksCount: 5,
 		IsActive:               true,
 	}
 	p2 := &models.Product{
-		StoreID:                20,
-		Name:                   "Jasa Catering Harian",
-		ProductType:            "service",
-		Price:                  50000,
-		ViewCount:              100,
-		WaClicksCount:          10,
-		IsActive:               true,
+		StoreID:       20,
+		Name:          "Jasa Catering Harian",
+		ProductType:   "service",
+		Price:         security.MoneyFromRupiah(50000),
+		ViewCount:     100,
+		WaClicksCount: 10,
+		IsActive:      true,
 	}
 	db.Create(p1)
 	db.Create(p2)
@@ -233,12 +234,12 @@ func TestExportFullAnalyticsZip(t *testing.T) {
 	}
 
 	expectedFiles := map[string]bool{
-		"00_RINGKASAN_EKSEKUTIF.txt":              false,
-		"01_tren_kunjungan_dan_konversi.csv":      false,
-		"02_performa_katalog_item.csv":            false,
-		"03_sumber_trafik_dan_rujukan.csv":        false,
-		"04_demografi_dan_teknologi_audiens.csv":  false,
-		"05_distribusi_jam_ramai_24_jam.csv":      false,
+		"00_RINGKASAN_EKSEKUTIF.txt":             false,
+		"01_tren_kunjungan_dan_konversi.csv":     false,
+		"02_performa_katalog_item.csv":           false,
+		"03_sumber_trafik_dan_rujukan.csv":       false,
+		"04_demografi_dan_teknologi_audiens.csv": false,
+		"05_distribusi_jam_ramai_24_jam.csv":     false,
 	}
 
 	for _, f := range zipReader.File {
@@ -287,7 +288,7 @@ func TestExportProductsPerformanceCSVWithPeriod_RespectsPeriodScope(t *testing.T
 		StoreID:       50,
 		Name:          "Anthurium Delta",
 		ProductType:   "plant",
-		Price:         220000,
+		Price:         security.MoneyFromRupiah(220000),
 		ViewCount:     50,
 		WaClicksCount: 5,
 		IsActive:      true,
@@ -369,7 +370,7 @@ func TestExportFullAnalyticsZip_LegacyTotalActionsAndPeriodProductScope(t *testi
 		StoreID:     61,
 		Name:        "\t=cmd|' /C calc'!A0",
 		ProductType: "physical",
-		Price:       100000,
+		Price:       security.MoneyFromRupiah(100000),
 		ViewCount:   40,
 		IsActive:    true,
 	})

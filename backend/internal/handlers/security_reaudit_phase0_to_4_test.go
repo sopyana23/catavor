@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
 
 	"github.com/gofiber/fiber/v2"
@@ -49,7 +50,7 @@ func TestPhase0To4SecurityReauditRegressions(t *testing.T) {
 		attackerStore := models.Store{UserID: attackerUser.ID, Slug: "toko-penyerang", StoreTitle: "Toko Penyerang", Plan: "free"}
 		db.Create(&victimStore)
 		db.Create(&attackerStore)
-		db.Create(&models.SubscriptionPlan{Code: "pro_starter", Name: "Pro Starter", PriceMonthly: 49000})
+		db.Create(&models.SubscriptionPlan{Code: "pro_starter", Name: "Pro Starter", PriceMonthly: security.MoneyFromRupiah(49000)})
 		db.Create(&models.Setting{Key: "payment_system_mode", Value: "gateway_aulaa"})
 
 		// 1. CreateSubscriptionOrder pada mode gateway_aulaa WAJIB mengosongkan PaymentProofURL liar.
@@ -76,7 +77,7 @@ func TestPhase0To4SecurityReauditRegressions(t *testing.T) {
 			PaymentMethod:   "qris",
 			PaymentMode:     "manual_qris",
 			PaymentStatus:   "pending_verification",
-			FinalAmount:     49000,
+			FinalAmount:     security.MoneyFromRupiah(49000),
 			PaymentProofURL: fmt.Sprintf("private/stores/%d/billing/2026/11/victim-proof.jpg", victimStore.ID),
 		}
 		db.Create(&poisonedOrder)

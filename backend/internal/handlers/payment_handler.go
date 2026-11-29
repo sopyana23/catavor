@@ -10,6 +10,7 @@ import (
 
 	"catavor-backend/internal/logutil"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
 
 	"github.com/gofiber/fiber/v2"
@@ -98,11 +99,12 @@ func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 		cleanStatus := strings.ToLower(strings.TrimSpace(payload.Status))
 		if cleanStatus == "paid" {
 			// Validasi nominal pembayaran untuk mencegah manipulasi underpayment
-			if payload.Amount > 0 && payload.Amount < order.FinalAmount {
+			paidMoney := security.MoneyFromFloat(payload.Amount)
+			if paidMoney.IsPositive() && paidMoney.Lt(order.FinalAmount) {
 				tx.Rollback()
 				log.Warn().
 					Float64("payload_amount", payload.Amount).
-					Float64("order_amount", order.FinalAmount).
+					Str("order_amount", order.FinalAmount.FormatDecimal()).
 					Str("order_number", order.OrderNumber).
 					Msg("payment_webhook: nominal pembayaran lebih kecil dari tagihan (underpayment)")
 				return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -202,11 +204,12 @@ func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 	cleanStatus := strings.ToLower(strings.TrimSpace(payload.Status))
 	if cleanStatus == "paid" {
 		// Validasi nominal pembayaran iklan
-		if payload.Amount > 0 && payload.Amount < adOrder.FinalAmount {
+		paidAdMoney := security.MoneyFromFloat(payload.Amount)
+		if paidAdMoney.IsPositive() && paidAdMoney.Lt(adOrder.FinalAmount) {
 			tx.Rollback()
 			log.Warn().
 				Float64("payload_amount", payload.Amount).
-				Float64("order_amount", adOrder.FinalAmount).
+				Str("order_amount", adOrder.FinalAmount.FormatDecimal()).
 				Str("order_number", adOrder.OrderNumber).
 				Msg("payment_webhook: nominal pembayaran sewa iklan lebih kecil dari tagihan")
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -389,10 +392,11 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 	}
 
 	if strings.ToLower(strings.TrimSpace(statusResp.Status)) == "paid" {
-		if statusResp.Amount > 0 && statusResp.Amount < order.FinalAmount {
+		paidMoney := security.MoneyFromFloat(statusResp.Amount)
+		if paidMoney.IsPositive() && paidMoney.Lt(order.FinalAmount) {
 			log.Error().
 				Str("order_number", order.OrderNumber).
-				Float64("expected_amount", order.FinalAmount).
+				Str("expected_amount", order.FinalAmount.FormatDecimal()).
 				Float64("gateway_amount", statusResp.Amount).
 				Msg("payment_sync: underpayment detected from Aulaa status check")
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -543,5 +547,3 @@ func (h *PaymentHandler) TestAulaaConnection(c *fiber.Ctx) error {
 		"methods":  methods,
 	})
 }
-
-

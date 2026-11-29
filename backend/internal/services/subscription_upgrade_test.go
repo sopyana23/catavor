@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -434,7 +435,7 @@ func TestApproveSubscriptionOrder_Transaction(t *testing.T) {
 		PlanCode:       "pro_starter",
 		BillingCycle:   "monthly",
 		DurationMonths: 1,
-		FinalAmount:    99000,
+		FinalAmount:    security.MoneyFromRupiah(99000),
 		PaymentStatus:  "pending",
 	}
 	if err := db.Create(&order).Error; err != nil {

@@ -2,6 +2,8 @@ package models
 
 import (
 	"time"
+
+	"catavor-backend/internal/security"
 )
 
 // SearchAnalytics records public storefront catalog search events with Zero PII.
@@ -17,7 +19,7 @@ type SearchAnalytics struct {
 	City         string    `gorm:"size:100;default:'Indonesia';index" json:"city"`  // Coarse anonymous city (no GPS or street addresses)
 	ResultCount  int       `gorm:"default:0" json:"result_count"`
 	IsZeroResult bool      `gorm:"default:false;index:idx_search_zero_result;index:idx_search_zero_date,priority:1" json:"is_zero_result"` // Critical for Demand Gap analysis
-	Date         string    `gorm:"type:varchar(10);index:idx_search_date;index:idx_search_zero_date,priority:2;not null" json:"date"`     // YYYY-MM-DD
+	Date         string    `gorm:"type:varchar(10);index:idx_search_date;index:idx_search_zero_date,priority:2;not null" json:"date"`      // YYYY-MM-DD
 	CreatedAt    time.Time `gorm:"index" json:"created_at"`
 }
 
@@ -47,17 +49,17 @@ func (SearchDailyRollup) TableName() string {
 
 // MarketDailyRollup stores macro industry benchmarks and performance snapshots across Catavor.
 type MarketDailyRollup struct {
-	ID                  uint64    `gorm:"primaryKey;autoIncrement" json:"id"`
-	Date                string    `gorm:"type:varchar(10);index:idx_market_rollup_date_cat,unique;not null" json:"date"` // YYYY-MM-DD
-	ProductType         string    `gorm:"size:50;index:idx_market_rollup_date_cat,unique;not null" json:"product_type"`
-	CategoryName        string    `gorm:"size:100;index:idx_market_rollup_date_cat,unique;not null" json:"category_name"`
-	TotalActiveProducts int64     `gorm:"default:0;not null" json:"total_active_products"`
-	TotalViews          int64     `gorm:"default:0;not null" json:"total_views"`
-	TotalWAClicks       int64     `gorm:"default:0;not null" json:"total_wa_clicks"`
-	TotalRekberClicks   int64     `gorm:"default:0;not null" json:"total_rekber_clicks"`
-	ConversionRate      float64   `gorm:"type:decimal(5,2);default:0" json:"conversion_rate"`
-	AveragePrice        float64   `gorm:"type:decimal(15,2);default:0" json:"average_price"`
-	CreatedAt           time.Time `json:"created_at"`
+	ID                  uint64         `gorm:"primaryKey;autoIncrement" json:"id"`
+	Date                string         `gorm:"type:varchar(10);index:idx_market_rollup_date_cat,unique;not null" json:"date"` // YYYY-MM-DD
+	ProductType         string         `gorm:"size:50;index:idx_market_rollup_date_cat,unique;not null" json:"product_type"`
+	CategoryName        string         `gorm:"size:100;index:idx_market_rollup_date_cat,unique;not null" json:"category_name"`
+	TotalActiveProducts int64          `gorm:"default:0;not null" json:"total_active_products"`
+	TotalViews          int64          `gorm:"default:0;not null" json:"total_views"`
+	TotalWAClicks       int64          `gorm:"default:0;not null" json:"total_wa_clicks"`
+	TotalRekberClicks   int64          `gorm:"default:0;not null" json:"total_rekber_clicks"`
+	ConversionRate      float64        `gorm:"type:decimal(5,2);default:0" json:"conversion_rate"`
+	AveragePrice        security.Money `gorm:"type:decimal(15,2);default:0" json:"average_price"`
+	CreatedAt           time.Time      `json:"created_at"`
 }
 
 // TableName explicitly maps MarketDailyRollup model to 'market_daily_rollups' table.
@@ -67,17 +69,17 @@ func (MarketDailyRollup) TableName() string {
 
 // CategoryPriceBenchmark stores statistical price distribution percentiles per category (K-Anonymity >= 50).
 type CategoryPriceBenchmark struct {
-	ID           uint64    `gorm:"primaryKey;autoIncrement" json:"id"`
-	Date         string    `gorm:"type:varchar(10);index:idx_price_bench_date_cat,unique;not null" json:"date"` // YYYY-MM-DD
-	ProductType  string    `gorm:"size:50;index:idx_price_bench_date_cat,unique;not null" json:"product_type"`
-	CategoryName string    `gorm:"size:100;index:idx_price_bench_date_cat,unique;not null" json:"category_name"`
-	MinPrice     float64   `gorm:"type:decimal(15,2);default:0" json:"min_price"`
-	P25Price     float64   `gorm:"type:decimal(15,2);default:0" json:"p25_price"`
-	MedianPrice  float64   `gorm:"type:decimal(15,2);default:0" json:"median_price"`
-	P75Price     float64   `gorm:"type:decimal(15,2);default:0" json:"p75_price"`
-	MaxPrice     float64   `gorm:"type:decimal(15,2);default:0" json:"max_price"`
-	SampleCount  int64     `gorm:"default:0;not null" json:"sample_count"` // Must be >= 50 for privacy
-	CreatedAt    time.Time `json:"created_at"`
+	ID           uint64         `gorm:"primaryKey;autoIncrement" json:"id"`
+	Date         string         `gorm:"type:varchar(10);index:idx_price_bench_date_cat,unique;not null" json:"date"` // YYYY-MM-DD
+	ProductType  string         `gorm:"size:50;index:idx_price_bench_date_cat,unique;not null" json:"product_type"`
+	CategoryName string         `gorm:"size:100;index:idx_price_bench_date_cat,unique;not null" json:"category_name"`
+	MinPrice     security.Money `gorm:"type:decimal(15,2);default:0" json:"min_price"`
+	P25Price     security.Money `gorm:"type:decimal(15,2);default:0" json:"p25_price"`
+	MedianPrice  security.Money `gorm:"type:decimal(15,2);default:0" json:"median_price"`
+	P75Price     security.Money `gorm:"type:decimal(15,2);default:0" json:"p75_price"`
+	MaxPrice     security.Money `gorm:"type:decimal(15,2);default:0" json:"max_price"`
+	SampleCount  int64          `gorm:"default:0;not null" json:"sample_count"` // Must be >= 50 for privacy
+	CreatedAt    time.Time      `json:"created_at"`
 }
 
 // TableName explicitly maps CategoryPriceBenchmark model to 'category_price_benchmarks' table.
@@ -108,4 +110,3 @@ type B2BAPIKey struct {
 func (B2BAPIKey) TableName() string {
 	return "b2b_api_keys"
 }
-

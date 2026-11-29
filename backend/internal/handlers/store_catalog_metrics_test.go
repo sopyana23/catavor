@@ -7,6 +7,7 @@ import (
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/datatypes"
@@ -47,14 +48,14 @@ func TestCatalogMetricsAndProductStockFilter(t *testing.T) {
 		{
 			product: models.Product{
 				StoreID: store.ID, Name: "Variant Out", ProductType: "physical",
-				ConservationStatus: "available", Price: 10000, IsActive: true, ModerationStatus: "none",
+				ConservationStatus: "available", Price: security.MoneyFromRupiah(10000), IsActive: true, ModerationStatus: "none",
 			},
 			variants: []models.ProductVariant{{VariantName: "S", StockQty: 0, IsActive: true}},
 		},
 		{
 			product: models.Product{
 				StoreID: store.ID, Name: "Variant Low Active Only", ProductType: "physical",
-				ConservationStatus: "available", Price: 12000, IsActive: true, ModerationStatus: "none",
+				ConservationStatus: "available", Price: security.MoneyFromRupiah(12000), IsActive: true, ModerationStatus: "none",
 			},
 			variants: []models.ProductVariant{
 				{VariantName: "M", StockQty: 3, IsActive: true},
@@ -64,54 +65,54 @@ func TestCatalogMetricsAndProductStockFilter(t *testing.T) {
 		{
 			product: models.Product{
 				StoreID: store.ID, Name: "Variant In Stock", ProductType: "physical",
-				ConservationStatus: "available", Price: 15000, IsActive: true, ModerationStatus: "none",
+				ConservationStatus: "available", Price: security.MoneyFromRupiah(15000), IsActive: true, ModerationStatus: "none",
 			},
 			variants: []models.ProductVariant{{VariantName: "XL", StockQty: 12, IsActive: true}},
 		},
 		{
 			product: models.Product{
 				StoreID: store.ID, Name: "JSON Attr Zero", ProductType: "physical",
-				ConservationStatus: "available", Price: 18000, IsActive: true, ModerationStatus: "none",
+				ConservationStatus: "available", Price: security.MoneyFromRupiah(18000), IsActive: true, ModerationStatus: "none",
 				Attributes: datatypes.JSON([]byte(`{"stock": 0}`)),
 			},
 		},
 		{
 			product: models.Product{
 				StoreID: store.ID, Name: "JSON Attr Four", ProductType: "physical",
-				ConservationStatus: "available", Price: 20000, IsActive: true, ModerationStatus: "none",
+				ConservationStatus: "available", Price: security.MoneyFromRupiah(20000), IsActive: true, ModerationStatus: "none",
 				Attributes: datatypes.JSON([]byte(`{"stock": 4}`)),
 			},
 		},
 		{
 			product: models.Product{
 				StoreID: store.ID, Name: "JSON Detailed Two", ProductType: "food",
-				ConservationStatus: "available", Price: 22000, IsActive: true, ModerationStatus: "none",
+				ConservationStatus: "available", Price: security.MoneyFromRupiah(22000), IsActive: true, ModerationStatus: "none",
 				DetailedInfo: datatypes.JSON([]byte(`{"stock": 2}`)),
 			},
 		},
 		{
 			product: models.Product{
 				StoreID: store.ID, Name: "JSON NonNumeric Ready", ProductType: "service",
-				ConservationStatus: "Tersedia (Ready Stock)", Price: 25000, IsActive: true, ModerationStatus: "none",
+				ConservationStatus: "Tersedia (Ready Stock)", Price: security.MoneyFromRupiah(25000), IsActive: true, ModerationStatus: "none",
 				Attributes: datatypes.JSON([]byte(`{"stock": "ready"}`)),
 			},
 		},
 		{
 			product: models.Product{
 				StoreID: store.ID, Name: "Status Sold Out", ProductType: "fauna",
-				ConservationStatus: "sold_out", Price: 30000, IsActive: true, ModerationStatus: "none",
+				ConservationStatus: "sold_out", Price: security.MoneyFromRupiah(30000), IsActive: true, ModerationStatus: "none",
 			},
 		},
 		{
 			product: models.Product{
 				StoreID: store.ID, Name: "Status Limited", ProductType: "plant",
-				ConservationStatus: "limited", Price: 35000, IsActive: true, ModerationStatus: "none",
+				ConservationStatus: "limited", Price: security.MoneyFromRupiah(35000), IsActive: true, ModerationStatus: "none",
 			},
 		},
 		{
 			product: models.Product{
 				StoreID: store.ID, Name: "Status Habis Label", ProductType: "physical",
-				ConservationStatus: "Habis (Sold Out)", Price: 40000, IsActive: true, ModerationStatus: "none",
+				ConservationStatus: "Habis (Sold Out)", Price: security.MoneyFromRupiah(40000), IsActive: true, ModerationStatus: "none",
 			},
 		},
 	}
@@ -218,12 +219,12 @@ func TestStoreIndexProducts_SearchTenantAndModerationIsolation(t *testing.T) {
 	mustCreate(t, db, &stA)
 	mustCreate(t, db, &stB)
 
-	mustCreate(t, db, &models.Product{StoreID: stA.ID, Name: "Kucing Persia", ProductType: "fauna", Price: 100000, IsActive: true, ModerationStatus: "none"})
-	archived := &models.Product{StoreID: stA.ID, Name: "Arsip A", Description: "Ras Persia Arsip", ProductType: "fauna", Price: 50000, IsActive: false, ModerationStatus: "none"}
+	mustCreate(t, db, &models.Product{StoreID: stA.ID, Name: "Kucing Persia", ProductType: "fauna", Price: security.MoneyFromRupiah(100000), IsActive: true, ModerationStatus: "none"})
+	archived := &models.Product{StoreID: stA.ID, Name: "Arsip A", Description: "Ras Persia Arsip", ProductType: "fauna", Price: security.MoneyFromRupiah(50000), IsActive: false, ModerationStatus: "none"}
 	mustCreate(t, db, archived)
 	db.Model(archived).Update("is_active", false)
-	mustCreate(t, db, &models.Product{StoreID: stA.ID, Name: "Banned A", Description: "Persia Banned", ProductType: "fauna", Price: 50000, IsActive: true, ModerationStatus: "banned"})
-	mustCreate(t, db, &models.Product{StoreID: stB.ID, Name: "Anjing", ScientificName: "Felis Persia Cross", Description: "Persia milik B", ProductType: "fauna", Price: 200000, IsActive: true, ModerationStatus: "none"})
+	mustCreate(t, db, &models.Product{StoreID: stA.ID, Name: "Banned A", Description: "Persia Banned", ProductType: "fauna", Price: security.MoneyFromRupiah(50000), IsActive: true, ModerationStatus: "banned"})
+	mustCreate(t, db, &models.Product{StoreID: stB.ID, Name: "Anjing", ScientificName: "Felis Persia Cross", Description: "Persia milik B", ProductType: "fauna", Price: security.MoneyFromRupiah(200000), IsActive: true, ModerationStatus: "none"})
 
 	storeH := NewStoreHandler(db, &config.Config{JWTSecret: "test-secret"})
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})

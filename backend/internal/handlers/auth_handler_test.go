@@ -11,6 +11,7 @@ import (
 
 	"catavor-backend/internal/middleware"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
 
 	"github.com/gofiber/fiber/v2"
@@ -130,7 +131,7 @@ func TestRegister_TxRollbackPreservesUserAndOTPToken(t *testing.T) {
 	authH := NewAuthHandler(cfg, db)
 
 	mustCreate(t, db, &models.SubscriptionPlan{
-		Code: "pro_starter", Name: "Pro Starter", PriceMonthly: 30000, IsActive: true,
+		Code: "pro_starter", Name: "Pro Starter", PriceMonthly: security.MoneyFromRupiah(30000), IsActive: true,
 	})
 
 	const testEmail = "rollback.otp@catavor.test"
@@ -186,10 +187,10 @@ func TestVerifyCoupon_RejectsFreeAndResolvesDynamicPlan(t *testing.T) {
 	db := newTestDB(t)
 	seedHardeningPlans(t, db)
 	mustCreate(t, db, &models.SubscriptionPlan{
-		Code: "pro_enterprise", Name: "Enterprise", PriceMonthly: 250000, MaxItems: -1, StorageLimitBytes: 50 << 30, IsActive: true,
+		Code: "pro_enterprise", Name: "Enterprise", PriceMonthly: security.MoneyFromRupiah(250000), MaxItems: -1, StorageLimitBytes: 50 << 30, IsActive: true,
 	})
 	mustCreate(t, db, &models.Coupon{
-		Code: "HEMAT50", Label: "Potongan 50rb", Type: "discount", Discount: 50000, IsActive: true,
+		Code: "HEMAT50", Label: "Potongan 50rb", Type: "discount", Discount: security.MoneyFromRupiah(50000), IsActive: true,
 	})
 
 	subH := NewSubscriptionHandler(db, testCfg())

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"gorm.io/datatypes"
 )
 
@@ -68,7 +69,7 @@ func FormatVariantsSummary(variants []models.ProductVariant) string {
 	for _, v := range variants {
 		priceStr := "-"
 		if v.PriceOverride != nil {
-			priceStr = fmt.Sprintf("Rp%0.0f", *v.PriceOverride)
+			priceStr = fmt.Sprintf("Rp%s", v.PriceOverride.FormatJSONNumber())
 		}
 		skuStr := v.SKU
 		if skuStr == "" {
@@ -207,7 +208,7 @@ func ExportCatalogCSV(w io.Writer, store *models.Store, products []models.Produc
 			SanitizeCSVField(p.Name),
 			SanitizeCSVField(p.ProductType),
 			SanitizeCSVField(categoryName),
-			fmt.Sprintf("%.0f", p.Price),
+			p.Price.FormatJSONNumber(),
 			fmt.Sprintf("%d", CalculateMainStock(&p)),
 			SanitizeCSVField(p.ConservationStatus),
 			fmt.Sprintf("%d", p.MinOrder),
@@ -255,7 +256,7 @@ type JSONExportProduct struct {
 	Diet                string                 `json:"diet,omitempty"`
 	ProductType         string                 `json:"product_type"`
 	CategoryName        string                 `json:"category_name,omitempty"`
-	Price               float64                `json:"price"`
+	Price               security.Money         `json:"price"`
 	ConservationStatus  string                 `json:"conservation_status"`
 	MinOrder            int                    `json:"min_order"`
 	MaxOrder            *int                   `json:"max_order,omitempty"`
@@ -276,12 +277,12 @@ type JSONExportProduct struct {
 }
 
 type JSONExportVariant struct {
-	ID            uint     `json:"id,omitempty"`
-	VariantName   string   `json:"variant_name"`
-	SKU           string   `json:"sku,omitempty"`
-	PriceOverride *float64 `json:"price_override,omitempty"`
-	StockQty      int      `json:"stock_qty"`
-	IsActive      bool     `json:"is_active"`
+	ID            uint            `json:"id,omitempty"`
+	VariantName   string          `json:"variant_name"`
+	SKU           string          `json:"sku,omitempty"`
+	PriceOverride *security.Money `json:"price_override,omitempty"`
+	StockQty      int             `json:"stock_qty"`
+	IsActive      bool            `json:"is_active"`
 }
 
 type JSONExportMetrics struct {

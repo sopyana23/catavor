@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"gorm.io/gorm"
 )
@@ -44,25 +45,25 @@ type ShowcaseItem struct {
 	ItemType string `json:"item_type"` // "store" | "product"
 
 	// Informasi Profil Toko
-	StoreID         uint   `json:"store_id"`
-	StoreSlug       string `json:"store_slug"`
-	StoreTitle      string `json:"store_title"`
-	StoreLogoURL    string `json:"store_logo_url,omitempty"`
-	StoreSlogan     string `json:"store_slogan,omitempty"`
-	StoreTheme      string `json:"store_theme,omitempty"`
-	Plan            string `json:"plan,omitempty"`
-	ItemCount       int64  `json:"item_count,omitempty"`
+	StoreID      uint   `json:"store_id"`
+	StoreSlug    string `json:"store_slug"`
+	StoreTitle   string `json:"store_title"`
+	StoreLogoURL string `json:"store_logo_url,omitempty"`
+	StoreSlogan  string `json:"store_slogan,omitempty"`
+	StoreTheme   string `json:"store_theme,omitempty"`
+	Plan         string `json:"plan,omitempty"`
+	ItemCount    int64  `json:"item_count,omitempty"`
 
 	// Informasi Item Produk (Jika item_type == "product")
-	ProductID          uint    `json:"product_id,omitempty"`
-	ProductName        string  `json:"product_name,omitempty"`
-	ProductPrice       float64 `json:"product_price,omitempty"`
-	ProductImageURL    string  `json:"product_image_url,omitempty"`
-	ProductType        string  `json:"product_type,omitempty"`
-	CategoryName       string  `json:"category_name,omitempty"`
-	ConservationStatus string  `json:"conservation_status,omitempty"`
-	TrendingScore7D    int64   `json:"trending_score_7d,omitempty"`
-	ViewCount          int64   `json:"view_count,omitempty"`
+	ProductID          uint           `json:"product_id,omitempty"`
+	ProductName        string         `json:"product_name,omitempty"`
+	ProductPrice       security.Money `json:"product_price,omitempty"`
+	ProductImageURL    string         `json:"product_image_url,omitempty"`
+	ProductType        string         `json:"product_type,omitempty"`
+	CategoryName       string         `json:"category_name,omitempty"`
+	ConservationStatus string         `json:"conservation_status,omitempty"`
+	TrendingScore7D    int64          `json:"trending_score_7d,omitempty"`
+	ViewCount          int64          `json:"view_count,omitempty"`
 }
 
 // ShowcaseResult membungkus daftar item yang siap disajikan ke frontend.
@@ -363,4 +364,3 @@ func GetRotatedShowcase(db *gorm.DB, slotCode, productType string, limit int, se
 	result.TotalReturned = len(result.Items)
 	return result, nil
 }
-

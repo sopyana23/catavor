@@ -2,9 +2,9 @@ package services
 
 import (
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"fmt"
 	"html"
-	"math"
 	"net/url"
 	"os"
 	"strings"
@@ -830,7 +830,6 @@ func BuildItemBannedEmail(storeTitle, targetEntityName, itemTypeLabel, reasonLab
 	return
 }
 
-
 // BuildItemRetentionReminderEmail creates an H-7 deadline warning before automated soft-deletion.
 func BuildItemRetentionReminderEmail(storeTitle, targetEntityName, reportNumber, storeSlug string, remainingDays int) (subject string, bodyHTML string) {
 	subject = fmt.Sprintf("[Catavor Peringatan] Item '%s' Akan Dihapus Otomatis dalam %d Hari (#%s)", targetEntityName, remainingDays, reportNumber)
@@ -1182,8 +1181,8 @@ func BuildSubscriptionGracePeriodEmail(storeTitle, currentPlanName, graceUntilDa
 	return
 }
 
-func formatEmailRupiah(amount float64) string {
-	rounded := int64(math.Round(amount))
+func formatEmailRupiah(amount security.Money) string {
+	rounded := amount.RupiahInt64()
 	if rounded <= 0 {
 		return "Rp 0"
 	}
@@ -1254,11 +1253,11 @@ func buildOrderAmountSummaryHTML(order *models.SubscriptionOrder, targetPlanName
 		html.EscapeString(order.OrderNumber),
 		html.EscapeString(targetPlanName),
 	)
-	if order.ProrationCreditAmount > 0 {
+	if order.ProrationCreditAmount.IsPositive() {
 		rows += fmt.Sprintf(`<div style="margin-bottom: 6px;"><strong>Kredit Prorasi Siklus Berjalan:</strong> -%s</div>`,
 			html.EscapeString(formatEmailRupiah(order.ProrationCreditAmount)))
 	}
-	if order.DiscountAmount > 0 {
+	if order.DiscountAmount.IsPositive() {
 		couponSuffix := ""
 		if strings.TrimSpace(order.CouponCode) != "" {
 			couponSuffix = fmt.Sprintf(" (%s)", html.EscapeString(order.CouponCode))
@@ -1269,7 +1268,7 @@ func buildOrderAmountSummaryHTML(order *models.SubscriptionOrder, targetPlanName
 	}
 	if order.UniqueCode > 0 {
 		rows += fmt.Sprintf(`<div style="margin-bottom: 6px;"><strong>Kode Unik Transfer:</strong> +%s</div>`,
-			html.EscapeString(formatEmailRupiah(float64(order.UniqueCode))))
+			html.EscapeString(formatEmailRupiah(security.MoneyFromRupiah(int64(order.UniqueCode)))))
 	}
 	rows += fmt.Sprintf(`
 				<div style="margin-bottom: 6px;"><strong>Total Tagihan:</strong> <strong>%s</strong></div>
@@ -1661,7 +1660,3 @@ func BuildSubscriptionOrderExpiredEmail(ownerName, storeTitle, storeSlug string,
 	bodyHTML = wrapEmailLayout("INVOICE KEDALUWARSA", "#64748b", title, subtitle, mainContent, "Buat Tagihan Baru →", subscriptionStoreAdminURL(storeSlug))
 	return
 }
-
-
-
-

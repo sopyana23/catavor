@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -25,17 +24,17 @@ import (
 )
 
 type PendingSubscriptionOrderSummary struct {
-	ID            uint       `json:"id"`
-	OrderNumber   string     `json:"order_number"`
-	PlanCode      string     `json:"plan_code"`
-	PlanName      string     `json:"plan_name"`
-	FinalAmount   float64    `json:"final_amount"`
-	UniqueCode    int        `json:"unique_code"`
-	PaymentMethod string     `json:"payment_method"`
-	PaymentMode   string     `json:"payment_mode"`
-	PaymentStatus string     `json:"payment_status"`
-	CreatedAt     time.Time  `json:"created_at"`
-	ExpiresAt     *time.Time `json:"expires_at,omitempty"`
+	ID            uint           `json:"id"`
+	OrderNumber   string         `json:"order_number"`
+	PlanCode      string         `json:"plan_code"`
+	PlanName      string         `json:"plan_name"`
+	FinalAmount   security.Money `json:"final_amount"`
+	UniqueCode    int            `json:"unique_code"`
+	PaymentMethod string         `json:"payment_method"`
+	PaymentMode   string         `json:"payment_mode"`
+	PaymentStatus string         `json:"payment_status"`
+	CreatedAt     time.Time      `json:"created_at"`
+	ExpiresAt     *time.Time     `json:"expires_at,omitempty"`
 }
 
 type StoreQuotaInfo struct {
@@ -46,32 +45,32 @@ type StoreQuotaInfo struct {
 	NextPlan                      *models.SubscriptionPlan         `json:"next_plan,omitempty"`
 	PendingOrder                  *PendingSubscriptionOrderSummary `json:"pending_order,omitempty"`
 	PlanStatus                    string                           `json:"plan_status"` // active | grace_period | expired
-	PlanExpiresAt       *time.Time               `json:"plan_expires_at,omitempty"`
-	GracePeriodUntil    *time.Time               `json:"grace_period_until,omitempty"`
-	DaysRemaining       int                      `json:"days_remaining"`
-	IsInGracePeriod               bool                     `json:"is_in_grace_period"`
-	RemainingCreditAmount         float64                  `json:"remaining_credit_amount"`
-	ActiveItemsCount              int64                    `json:"active_items_count"`
-	ArchivedItemsCount  int64                    `json:"archived_items_count"`
-	TotalItemsCount     int64                    `json:"total_items_count"`
-	MaxItems            int                      `json:"max_items"`
-	StorageUsedBytes    int64                    `json:"storage_used_bytes"`
-	StorageLimitBytes   int64                    `json:"storage_limit_bytes"`
-	StorageUsagePercent float64                  `json:"storage_usage_percent"`
-	ItemsUsagePercent   float64                  `json:"items_usage_percent"`
-	IsStorageOverLimit            bool                     `json:"is_storage_over_limit"`
-	IsItemsOverLimit              bool                     `json:"is_items_over_limit"`
-	CustomDomain                  *string                  `json:"custom_domain,omitempty"`
-	CustomDomainStatus            string                   `json:"custom_domain_status"`
-	CustomDomainVerificationToken string                   `json:"custom_domain_verification_token,omitempty"`
-	CustomDomainVerifiedAt        *time.Time               `json:"custom_domain_verified_at,omitempty"`
-	CustomDomainLastCheckedAt     *time.Time               `json:"custom_domain_last_checked_at,omitempty"`
-	CustomDomainError             string                   `json:"custom_domain_error,omitempty"`
-	CustomDomainDNSTarget         string                   `json:"custom_domain_dns_target,omitempty"`
-	CustomDomainEdgeIP            string                   `json:"custom_domain_edge_ip,omitempty"`
-	CustomDomainTXTHost           string                   `json:"custom_domain_txt_host,omitempty"`
-	CustomDomainTXTRecordHost     string                   `json:"custom_domain_txt_record_host,omitempty"`
-	CustomDomainIsApex            bool                     `json:"custom_domain_is_apex"`
+	PlanExpiresAt                 *time.Time                       `json:"plan_expires_at,omitempty"`
+	GracePeriodUntil              *time.Time                       `json:"grace_period_until,omitempty"`
+	DaysRemaining                 int                              `json:"days_remaining"`
+	IsInGracePeriod               bool                             `json:"is_in_grace_period"`
+	RemainingCreditAmount         security.Money                   `json:"remaining_credit_amount"`
+	ActiveItemsCount              int64                            `json:"active_items_count"`
+	ArchivedItemsCount            int64                            `json:"archived_items_count"`
+	TotalItemsCount               int64                            `json:"total_items_count"`
+	MaxItems                      int                              `json:"max_items"`
+	StorageUsedBytes              int64                            `json:"storage_used_bytes"`
+	StorageLimitBytes             int64                            `json:"storage_limit_bytes"`
+	StorageUsagePercent           float64                          `json:"storage_usage_percent"`
+	ItemsUsagePercent             float64                          `json:"items_usage_percent"`
+	IsStorageOverLimit            bool                             `json:"is_storage_over_limit"`
+	IsItemsOverLimit              bool                             `json:"is_items_over_limit"`
+	CustomDomain                  *string                          `json:"custom_domain,omitempty"`
+	CustomDomainStatus            string                           `json:"custom_domain_status"`
+	CustomDomainVerificationToken string                           `json:"custom_domain_verification_token,omitempty"`
+	CustomDomainVerifiedAt        *time.Time                       `json:"custom_domain_verified_at,omitempty"`
+	CustomDomainLastCheckedAt     *time.Time                       `json:"custom_domain_last_checked_at,omitempty"`
+	CustomDomainError             string                           `json:"custom_domain_error,omitempty"`
+	CustomDomainDNSTarget         string                           `json:"custom_domain_dns_target,omitempty"`
+	CustomDomainEdgeIP            string                           `json:"custom_domain_edge_ip,omitempty"`
+	CustomDomainTXTHost           string                           `json:"custom_domain_txt_host,omitempty"`
+	CustomDomainTXTRecordHost     string                           `json:"custom_domain_txt_record_host,omitempty"`
+	CustomDomainIsApex            bool                             `json:"custom_domain_is_apex"`
 }
 
 // SeedSubscriptionPlans seeds default subscription tiers into the database if not present.
@@ -82,8 +81,8 @@ func SeedSubscriptionPlans(db *gorm.DB) error {
 			Name:               "Gratis Terbatas",
 			BadgeLabel:         "Merchant",
 			Description:        "Katalog digital esensial gratis hingga 15 item (didukung iklan sponsor). Cocok untuk toko pemula & hobi.",
-			PriceMonthly:       0,
-			PriceAnnual:        0,
+			PriceMonthly:       security.ZeroMoney(),
+			PriceAnnual:        security.ZeroMoney(),
 			StorageLimitBytes:  100 * 1024 * 1024, // 100 MB (~350-500 foto HD)
 			MaxItems:           15,                // 15 items
 			MaxImagesPerItem:   10,                // Standard 10 photos
@@ -99,8 +98,8 @@ func SeedSubscriptionPlans(db *gorm.DB) error {
 			Name:               "Pro Starter",
 			BadgeLabel:         "Pro",
 			Description:        "Solusi bisnis berkembang dengan 100% bebas iklan sponsor, kuota 150 item & badge terpercaya.",
-			PriceMonthly:       30000,
-			PriceAnnual:        300000,
+			PriceMonthly:       security.MoneyFromRupiah(30000),
+			PriceAnnual:        security.MoneyFromRupiah(300000),
 			StorageLimitBytes:  2 * 1024 * 1024 * 1024, // 2 GB (~7.000-10.000 foto HD)
 			MaxItems:           150,                    // 150 items
 			MaxImagesPerItem:   10,                     // Standard 10 photos
@@ -116,8 +115,8 @@ func SeedSubscriptionPlans(db *gorm.DB) error {
 			Name:               "Pro Bisnis",
 			BadgeLabel:         "Pro VIP",
 			Description:        "Kapasitas tanpa batas untuk brand & bisnis besar: 100% bebas iklan sponsor, Custom Domain & VIP Support.",
-			PriceMonthly:       129000,
-			PriceAnnual:        1290000,
+			PriceMonthly:       security.MoneyFromRupiah(129000),
+			PriceAnnual:        security.MoneyFromRupiah(1290000),
 			StorageLimitBytes:  10 * 1024 * 1024 * 1024, // 10 GB (~35.000+ foto HD)
 			MaxItems:           -1,                      // Unlimited
 			MaxImagesPerItem:   10,                      // Standard 10 photos
@@ -642,8 +641,8 @@ func ScheduleStoreDowngrade(db *gorm.DB, storeID uint, targetPlanCode string) (*
 					"success", "Lihat Paket Langganan ->")
 			} else {
 				targetPrice := "Gratis"
-				if targetPlan.PriceMonthly > 0 {
-					targetPrice = fmt.Sprintf("Rp %d / bulan", int64(targetPlan.PriceMonthly))
+				if targetPlan.PriceMonthly.IsPositive() {
+					targetPrice = fmt.Sprintf("Rp %d / bulan", targetPlan.PriceMonthly.RupiahInt64())
 				}
 				subj, body := BuildSubscriptionDowngradeScheduledEmail(store.StoreTitle, targetPlan.Name, targetPrice, effectiveDateStr, store.Slug)
 				_, _ = EnqueueEmail(user.Email, user.Name, "Catavor Billing", subj, body, "subscription_downgrade_scheduled", fmt.Sprintf("store_%d_downgrade_%s_%s", store.ID, targetPlanCode, nowKey))
@@ -716,8 +715,8 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 			targetPrice := "Gratis"
 			if tp, ok := planMap[targetPlanCode]; ok {
 				targetName = tp.Name
-				if tp.PriceMonthly > 0 {
-					targetPrice = fmt.Sprintf("Rp %d / bulan", int64(tp.PriceMonthly))
+				if tp.PriceMonthly.IsPositive() {
+					targetPrice = fmt.Sprintf("Rp %d / bulan", tp.PriceMonthly.RupiahInt64())
 				}
 			}
 
@@ -896,43 +895,39 @@ type CreateOrderRequest struct {
 
 // CalculateRemainingPlanCredit computes unused plan monetary value (rounded to nearest Rp 100)
 // for transparent mid-cycle upgrade proration.
-func CalculateRemainingPlanCredit(db *gorm.DB, store *models.Store, currentPlan *models.SubscriptionPlan, now time.Time) float64 {
+func CalculateRemainingPlanCredit(db *gorm.DB, store *models.Store, currentPlan *models.SubscriptionPlan, now time.Time) security.Money {
 	if store == nil || currentPlan == nil || strings.EqualFold(strings.TrimSpace(store.Plan), "free") {
-		return 0
+		return security.ZeroMoney()
 	}
-	if !strings.EqualFold(store.PlanStatus, "active") || store.PlanExpiresAt == nil || !store.PlanExpiresAt.After(now) || currentPlan.PriceMonthly <= 0 {
-		return 0
+	if !strings.EqualFold(store.PlanStatus, "active") || store.PlanExpiresAt == nil || !store.PlanExpiresAt.After(now) || !currentPlan.PriceMonthly.IsPositive() {
+		return security.ZeroMoney()
 	}
-	remainingHours := store.PlanExpiresAt.Sub(now).Hours()
-	if remainingHours <= 0 {
-		return 0
+	remainingDur := store.PlanExpiresAt.Sub(now)
+	if remainingDur <= 0 {
+		return security.ZeroMoney()
 	}
-	if remainingHours > 720.0 {
-		remainingHours = 720.0
+	const thirtyDays = 720 * time.Hour
+	if remainingDur > thirtyDays {
+		remainingDur = thirtyDays
 	}
-	raw := (remainingHours / 720.0) * currentPlan.PriceMonthly
-	credit := math.Round(raw/100.0) * 100.0
-	if credit < 0 {
-		return 0
-	}
-	return credit
+	return currentPlan.PriceMonthly.Prorate(remainingDur, thirtyDays).RoundToRupiahStep(100).ClampZero()
 }
 
 // CalculateUpgradeProrationCredit calculates prorated credit when upgrading from an active paid tier to a higher tier.
-func CalculateUpgradeProrationCredit(db *gorm.DB, store *models.Store, targetPlan *models.SubscriptionPlan, now time.Time) float64 {
+func CalculateUpgradeProrationCredit(db *gorm.DB, store *models.Store, targetPlan *models.SubscriptionPlan, now time.Time) security.Money {
 	if db == nil || store == nil || targetPlan == nil {
-		return 0
+		return security.ZeroMoney()
 	}
 	currentCode := strings.ToLower(strings.TrimSpace(store.Plan))
 	if currentCode == "" || currentCode == "free" {
-		return 0
+		return security.ZeroMoney()
 	}
 	oldPlan, err := getPlanByCodeStrict(db, currentCode)
 	if err != nil || oldPlan == nil || targetPlan.SortOrder <= oldPlan.SortOrder {
-		return 0
+		return security.ZeroMoney()
 	}
 	credit := CalculateRemainingPlanCredit(db, store, oldPlan, now)
-	if credit > targetPlan.PriceMonthly {
+	if credit.Gt(targetPlan.PriceMonthly) {
 		credit = targetPlan.PriceMonthly
 	}
 	return credit
@@ -962,7 +957,7 @@ func archiveExcessProducts(db *gorm.DB, storeID uint, maxItems int, now time.Tim
 }
 
 // AllocateUniqueNominal generates a non-colliding 3-digit unique code matching uq_sub_orders_active_unique_code.
-func AllocateUniqueNominal(db *gorm.DB, baseAmount float64) (int, float64) {
+func AllocateUniqueNominal(db *gorm.DB, baseAmount security.Money) (int, security.Money) {
 	if db != nil && db.Dialector.Name() == "postgres" {
 		_ = db.Exec("SELECT pg_advisory_xact_lock(918273645)").Error
 	}
@@ -991,7 +986,7 @@ func AllocateUniqueNominal(db *gorm.DB, baseAmount float64) (int, float64) {
 		selectedCode = int(time.Now().UnixNano()%999) + 1
 	}
 
-	finalAmount := baseAmount + float64(selectedCode)
+	finalAmount := baseAmount.Add(security.MoneyFromRupiah(int64(selectedCode)))
 	return selectedCode, finalAmount
 }
 
@@ -1135,13 +1130,10 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 
 	// Mid-cycle upgrade proration credit from remaining active paid plan duration
 	prorationCredit := CalculateUpgradeProrationCredit(db, &currentStore, plan, now)
-	netAfterProration := originalAmount - prorationCredit
-	if netAfterProration < 0 {
-		netAfterProration = 0
-	}
+	netAfterProration := originalAmount.Sub(prorationCredit).ClampZero()
 
 	// Pre-validate coupon cleanly (legacy master_coupons JSON backfilled into relational coupons): NEVER drop invalid coupon silently!
-	var discountAmount float64
+	var discountAmount security.Money
 	cleanCoupon := strings.ToUpper(strings.TrimSpace(req.CouponCode))
 	if cleanCoupon != "" {
 		_, disc, _, err := ValidateCouponForStore(db, cleanCoupon, storeID, netAfterProration)
@@ -1151,10 +1143,10 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 		discountAmount = disc
 	}
 
-	if discountAmount > netAfterProration {
+	if discountAmount.Gt(netAfterProration) {
 		discountAmount = netAfterProration
 	}
-	baseFinalAmount := netAfterProration - discountAmount
+	baseFinalAmount := netAfterProration.Sub(discountAmount).ClampZero()
 
 	orderNumber := fmt.Sprintf("INV-SUB-%s-%04d-%04d", time.Now().Format("20060102150405"), storeID%10000, (time.Now().Nanosecond()/1000)%10000)
 
@@ -1165,7 +1157,7 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 	}
 	serverFamily := resolveOrderPaymentFamily(serverMode)
 	requestedMode := strings.ToLower(strings.TrimSpace(req.PaymentMode))
-	if requestedMode != "" && baseFinalAmount > 0 {
+	if requestedMode != "" && baseFinalAmount.IsPositive() {
 		reqFamily := resolveOrderPaymentFamily(requestedMode)
 		if reqFamily == "unknown" || reqFamily != serverFamily {
 			return nil, nil, fmt.Errorf("mode pembayaran tidak sesuai dengan konfigurasi platform yang sedang aktif")
@@ -1205,7 +1197,7 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 	var gatewayPaymentLink string
 	var gatewayRawResponse datatypes.JSON
 
-	if baseFinalAmount == 0 {
+	if baseFinalAmount.IsZero() {
 		paymentMethod = "coupon_free"
 		paymentMode = "coupon_free"
 		paymentStatus = "paid"
@@ -1271,7 +1263,7 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 			}
 			aulaaResp, err := CreateAulaaPayment(aulaaCfg, AulaaCreatePaymentRequest{
 				OrderID:       orderNumber,
-				Amount:        finalAmount,
+				Amount:        finalAmount.Float64(),
 				RedirectURL:   redirectURL,
 				PaymentMethod: paymentMethod,
 			})
@@ -1343,7 +1335,7 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 			}
 			redemption = red
 		}
-		if baseFinalAmount > 0 && (paymentMode == "manual_bank" || (paymentMode == "manual_qris" && paymentMethod == "bank")) {
+		if baseFinalAmount.IsPositive() && (paymentMode == "manual_bank" || (paymentMode == "manual_qris" && paymentMethod == "bank")) {
 			codeAlloc, finAlloc := AllocateUniqueNominal(tx, baseFinalAmount)
 			order.UniqueCode = codeAlloc
 			order.FinalAmount = finAlloc
@@ -1356,7 +1348,7 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 				return err
 			}
 		}
-		if baseFinalAmount == 0 {
+		if baseFinalAmount.IsZero() {
 			var uErr error
 			quota, uErr = UpgradeStorePlan(tx, storeID, planCode, durationMonths)
 			return uErr
@@ -1370,7 +1362,7 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 		return nil, nil, fmt.Errorf("gagal membuat pesanan langganan: %w", txErr)
 	}
 
-	if baseFinalAmount > 0 {
+	if baseFinalAmount.IsPositive() {
 		database.InvalidateStoreQuotaCache(context.Background(), storeID)
 		quota, _ = GetStoreQuotaInfo(db, storeID)
 		if quota != nil {

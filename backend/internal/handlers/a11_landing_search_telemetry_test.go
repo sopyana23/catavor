@@ -13,6 +13,7 @@ import (
 
 	"catavor-backend/internal/middleware"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
 
 	"github.com/gofiber/fiber/v2"
@@ -43,11 +44,11 @@ func TestProductIndex_PublicScopeAndModerationHidden_A11(t *testing.T) {
 	catB := &models.Category{StoreID: storeB.ID, Name: "Kategori B"}
 	mustCreate(t, db, catB)
 
-	prodA := &models.Product{StoreID: storeA.ID, CategoryID: &catA.ID, ProductType: "physical", Name: "Meja Jati A", Price: 150000, IsActive: true}
-	prodBVisible := &models.Product{StoreID: storeB.ID, CategoryID: &catB.ID, ProductType: "physical", Name: "Kursi Rotan B", Price: 200000, IsActive: true}
-	prodBHidden := &models.Product{StoreID: storeB.ID, CategoryID: &catB.ID, ProductType: "physical", Name: "Kursi Hidden B", Price: 250000, IsActive: true, ModerationStatus: "hidden"}
-	prodARec := &models.Product{StoreID: storeA.ID, CategoryID: &catA.ID, ProductType: "physical", Name: "Lemari Rekomendasi A", Price: 300000, IsActive: true}
-	prodAHidden := &models.Product{StoreID: storeA.ID, CategoryID: &catA.ID, ProductType: "physical", Name: "Lemari Hidden A", Price: 350000, IsActive: true, ModerationStatus: "hidden"}
+	prodA := &models.Product{StoreID: storeA.ID, CategoryID: &catA.ID, ProductType: "physical", Name: "Meja Jati A", Price: security.MoneyFromRupiah(150000), IsActive: true}
+	prodBVisible := &models.Product{StoreID: storeB.ID, CategoryID: &catB.ID, ProductType: "physical", Name: "Kursi Rotan B", Price: security.MoneyFromRupiah(200000), IsActive: true}
+	prodBHidden := &models.Product{StoreID: storeB.ID, CategoryID: &catB.ID, ProductType: "physical", Name: "Kursi Hidden B", Price: security.MoneyFromRupiah(250000), IsActive: true, ModerationStatus: "hidden"}
+	prodARec := &models.Product{StoreID: storeA.ID, CategoryID: &catA.ID, ProductType: "physical", Name: "Lemari Rekomendasi A", Price: security.MoneyFromRupiah(300000), IsActive: true}
+	prodAHidden := &models.Product{StoreID: storeA.ID, CategoryID: &catA.ID, ProductType: "physical", Name: "Lemari Hidden A", Price: security.MoneyFromRupiah(350000), IsActive: true, ModerationStatus: "hidden"}
 	mustCreate(t, db, prodA)
 	mustCreate(t, db, prodBVisible)
 	mustCreate(t, db, prodBHidden)

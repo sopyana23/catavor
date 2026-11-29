@@ -573,7 +573,7 @@ func TestMFAPostgresConcurrencyRollbackAndSingleUse(t *testing.T) {
 			StoreID:     store.ID,
 			Name:        "Produk Uji Hapus PG",
 			ProductType: "physical",
-			Price:       25000,
+			Price:       security.MoneyFromRupiah(25000),
 			IsActive:    true,
 		}
 		if err := pgDB.Create(&prod).Error; err != nil {

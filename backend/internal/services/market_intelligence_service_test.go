@@ -9,6 +9,7 @@ import (
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -113,7 +114,7 @@ func TestGetMacroMarketSummary_NoAvgPriceFanOutAndStrictKAnonymity(t *testing.T)
 			CategoryID:  &catIncluded.ID,
 			Name:        fmt.Sprintf("Kenari %d", i+1),
 			ProductType: "fauna",
-			Price:       prices[i],
+			Price:       security.MoneyFromFloat(prices[i]),
 			IsActive:    true,
 		}
 		if err := db.Create(&p).Error; err != nil {
@@ -143,7 +144,7 @@ func TestGetMacroMarketSummary_NoAvgPriceFanOutAndStrictKAnonymity(t *testing.T)
 			CategoryID:  &catSmall.ID,
 			Name:        fmt.Sprintf("Item %d", i+1),
 			ProductType: "physical",
-			Price:       50000,
+			Price:       security.MoneyFromRupiah(50000),
 			IsActive:    true,
 		}).Error; err != nil {
 			t.Fatal(err)

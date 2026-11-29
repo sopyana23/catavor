@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
 
 	"github.com/gofiber/fiber/v2"
@@ -72,8 +73,8 @@ func seedReportFixtures(t *testing.T, db *gorm.DB) (admin models.User, storeA mo
 	mustCreate(t, db, &storeA)
 	mustCreate(t, db, &storeB)
 
-	prodA = models.Product{StoreID: storeA.ID, Name: "Produk Store A", Price: 150000, ProductType: "physical", IsActive: true}
-	prodB = models.Product{StoreID: storeB.ID, Name: "Produk Store B", Price: 250000, ProductType: "physical", IsActive: true}
+	prodA = models.Product{StoreID: storeA.ID, Name: "Produk Store A", Price: security.MoneyFromRupiah(150000), ProductType: "physical", IsActive: true}
+	prodB = models.Product{StoreID: storeB.ID, Name: "Produk Store B", Price: security.MoneyFromRupiah(250000), ProductType: "physical", IsActive: true}
 	mustCreate(t, db, &prodA)
 	mustCreate(t, db, &prodB)
 	return
@@ -427,7 +428,7 @@ func TestProductVisibility_SuspendedAndBannedStoreBlocked(t *testing.T) {
 	admin, storeA, storeB, prodA, prodB := seedReportFixtures(t, db)
 
 	// Secondary active product on storeA to verify recommendations filter
-	prodA2 := models.Product{StoreID: storeA.ID, Name: "Produk Store A Kedua", Price: 175000, ProductType: "physical", IsActive: true}
+	prodA2 := models.Product{StoreID: storeA.ID, Name: "Produk Store A Kedua", Price: security.MoneyFromRupiah(175000), ProductType: "physical", IsActive: true}
 	mustCreate(t, db, &prodA2)
 
 	// Suspend storeA, ban storeB
@@ -791,4 +792,3 @@ func TestReportUpdateStatus_DismissUnsticksReReviewAndClearsStaleActionAndInclud
 		t.Fatalf("expected prodA unstuck from in_review -> active/none, got is_active=%v moderation_status=%s", updatedProd.IsActive, updatedProd.ModerationStatus)
 	}
 }
-

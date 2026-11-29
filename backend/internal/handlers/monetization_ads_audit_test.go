@@ -18,6 +18,7 @@ import (
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
 
 	"github.com/glebarez/sqlite"
@@ -233,7 +234,7 @@ func TestAdRotator_ProductClickURLAlignmentAndCapEnforcement(t *testing.T) {
 	prod := models.Product{
 		StoreID:     store.ID,
 		Name:        "Burung Kicau Juara",
-		Price:       250000,
+		Price:       security.MoneyFromRupiah(250000),
 		ProductType: "fauna",
 		IsActive:    true,
 	}
@@ -245,7 +246,7 @@ func TestAdRotator_ProductClickURLAlignmentAndCapEnforcement(t *testing.T) {
 		AllowedProductTypes: "all",
 		MaxItemsDisplayed:   6,
 		PricingModel:        "flat_daily",
-		DefaultRatePerDay:   15000,
+		DefaultRatePerDay:   security.MoneyFromRupiah(15000),
 		MinDurationDays:     1,
 		IsActive:            true,
 	}
@@ -387,7 +388,7 @@ func TestAdHandler_CreateCampaignValidationAndAdminOpsWorkflow(t *testing.T) {
 		PrimaryProductType: "fauna",
 	}
 	_ = db.Create(&store).Error
-	prod := models.Product{StoreID: store.ID, Name: "Tanaman Hias", Price: 50000, ProductType: "plant", IsActive: true}
+	prod := models.Product{StoreID: store.ID, Name: "Tanaman Hias", Price: security.MoneyFromRupiah(50000), ProductType: "plant", IsActive: true}
 	_ = db.Create(&prod).Error
 
 	slotStoreOnly := models.AdSlot{
@@ -397,7 +398,7 @@ func TestAdHandler_CreateCampaignValidationAndAdminOpsWorkflow(t *testing.T) {
 		AllowedProductTypes: "fauna",
 		MaxItemsDisplayed:   4,
 		PricingModel:        "flat_daily",
-		DefaultRatePerDay:   25000,
+		DefaultRatePerDay:   security.MoneyFromRupiah(25000),
 		MinDurationDays:     3,
 		IsActive:            true,
 	}

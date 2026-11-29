@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -48,7 +49,7 @@ func newHardeningDB(t *testing.T) *gorm.DB {
 			Name:              "Free",
 			MaxItems:          15,
 			StorageLimitBytes: 100 << 20,
-			PriceMonthly:      0,
+			PriceMonthly:      security.ZeroMoney(),
 			HasCustomDomain:   false,
 			HasVerifiedBadge:  false,
 			SortOrder:         1,
@@ -59,7 +60,7 @@ func newHardeningDB(t *testing.T) *gorm.DB {
 			Name:              "Pro Starter",
 			MaxItems:          150,
 			StorageLimitBytes: 2 << 30,
-			PriceMonthly:      30000,
+			PriceMonthly:      security.MoneyFromRupiah(30000),
 			HasCustomDomain:   false,
 			HasVerifiedBadge:  true,
 			SortOrder:         2,
@@ -70,7 +71,7 @@ func newHardeningDB(t *testing.T) *gorm.DB {
 			Name:              "Pro Bisnis",
 			MaxItems:          -1,
 			StorageLimitBytes: 10 << 30,
-			PriceMonthly:      129000,
+			PriceMonthly:      security.MoneyFromRupiah(129000),
 			HasCustomDomain:   true,
 			HasVerifiedBadge:  true,
 			SortOrder:         3,
@@ -179,12 +180,12 @@ func TestCreateSubscriptionOrder_MidCycleProrationCredit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("upgrade mid-cycle gagal: %v", err)
 	}
-	if ord.ProrationCreditAmount < 14000 || ord.ProrationCreditAmount > 16000 {
-		t.Fatalf("proration credit = %.0f, harap sekitar 15000", ord.ProrationCreditAmount)
+	if ord.ProrationCreditAmount.Lt(security.MoneyFromRupiah(14000)) || ord.ProrationCreditAmount.Gt(security.MoneyFromRupiah(16000)) {
+		t.Fatalf("proration credit = %s, harap sekitar 15000", ord.ProrationCreditAmount)
 	}
-	wantFinal := 129000 - ord.ProrationCreditAmount
+	wantFinal := security.MoneyFromRupiah(129000).Sub(ord.ProrationCreditAmount)
 	if ord.FinalAmount != wantFinal {
-		t.Fatalf("final_amount = %.0f, want %.0f", ord.FinalAmount, wantFinal)
+		t.Fatalf("final_amount = %s, want %s", ord.FinalAmount, wantFinal)
 	}
 	if ord.Type != "upgrade" {
 		t.Fatalf("type = %q, want upgrade", ord.Type)
@@ -256,7 +257,7 @@ func TestUpgradeStorePlan_DeactivatesDomainArchivesAndRestores(t *testing.T) {
 		if err := db.Create(&models.Product{
 			StoreID:  st.ID,
 			Name:     fmt.Sprintf("Produk %02d", i),
-			Price:    10000,
+			Price:    security.MoneyFromRupiah(10000),
 			IsActive: true,
 		}).Error; err != nil {
 			t.Fatalf("seed product %d: %v", i, err)
@@ -302,7 +303,7 @@ func TestOrderStateMachine_ApproveRejectResetExpireAndCouponQuota(t *testing.T) 
 	u, st := seedHardeningUserStore(t, db, "quota-cycle", "free", nil)
 
 	if _, err := CreateCoupon(db, MasterCoupon{
-		Code: "HEMAT10", Label: "Potongan 10k", Type: "discount", Discount: 10000, UsageLimit: 5, MaxUsesPerStore: 1, IsActive: true,
+		Code: "HEMAT10", Label: "Potongan 10k", Type: "discount", Discount: security.MoneyFromRupiah(10000), UsageLimit: 5, MaxUsesPerStore: 1, IsActive: true,
 	}); err != nil {
 		t.Fatalf("CreateCoupon: %v", err)
 	}
@@ -419,7 +420,7 @@ func TestCreateSubscriptionOrder_BlocksDuplicatePendingOrder(t *testing.T) {
 	u, st := seedHardeningUserStore(t, db, "dup-pending", "free", nil)
 
 	if _, err := CreateCoupon(db, MasterCoupon{
-		Code: "HEMATDUP", Label: "Potongan 10k", Type: "discount", Discount: 10000, UsageLimit: 5, MaxUsesPerStore: 1, IsActive: true,
+		Code: "HEMATDUP", Label: "Potongan 10k", Type: "discount", Discount: security.MoneyFromRupiah(10000), UsageLimit: 5, MaxUsesPerStore: 1, IsActive: true,
 	}); err != nil {
 		t.Fatalf("seed coupon: %v", err)
 	}
@@ -468,7 +469,7 @@ func TestCancelPendingSubscriptionOrder_RulesAndIDOR(t *testing.T) {
 	_, stB := seedHardeningUserStore(t, db, "cancel-b", "free", nil)
 
 	if _, err := CreateCoupon(db, MasterCoupon{
-		Code: "BATAL20", Label: "Potongan 20k", Type: "discount", Discount: 20000, UsageLimit: 5, MaxUsesPerStore: 1, IsActive: true,
+		Code: "BATAL20", Label: "Potongan 20k", Type: "discount", Discount: security.MoneyFromRupiah(20000), UsageLimit: 5, MaxUsesPerStore: 1, IsActive: true,
 	}); err != nil {
 		t.Fatalf("seed coupon: %v", err)
 	}
