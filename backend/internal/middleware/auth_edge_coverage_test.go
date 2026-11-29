@@ -4,14 +4,64 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
+	"catavor-backend/internal/config"
 	"catavor-backend/internal/mfa"
 	"catavor-backend/internal/models"
 
 	"github.com/gofiber/fiber/v2"
 )
+
+func TestSessionCookieHelpers(t *testing.T) {
+	if got := SessionCookieMaxAge(&config.Config{JWTExpirationHours: 0}); got != 12*time.Hour {
+		t.Errorf("zero hours MaxAge=%v, want 12h", got)
+	}
+	if got := SessionCookieMaxAge(&config.Config{JWTExpirationHours: 48}); got != 12*time.Hour {
+		t.Errorf("over-24h MaxAge=%v, want 12h", got)
+	}
+	if got := SessionCookieMaxAge(&config.Config{JWTExpirationHours: 6}); got != 6*time.Hour {
+		t.Errorf("valid MaxAge=%v, want 6h", got)
+	}
+	if !IsSecureEnv(&config.Config{AppEnv: "production"}) || !IsSecureEnv(&config.Config{AppEnv: "staging"}) {
+		t.Error("expected Secure=true in production and staging")
+	}
+	if IsSecureEnv(&config.Config{AppEnv: "local"}) {
+		t.Error("expected Secure=false in local")
+	}
+
+	app := newApp()
+	cfg := testCfg()
+	app.Get("/set", func(c *fiber.Ctx) error {
+		SetSessionCookie(c, cfg, "")
+		SetSessionCookie(c, cfg, "tok-abc")
+		return c.SendStatus(200)
+	})
+	app.Get("/clear", func(c *fiber.Ctx) error {
+		ClearSessionCookie(c, cfg)
+		return c.SendStatus(200)
+	})
+
+	respSet, err := app.Test(httptest.NewRequest("GET", "/set", nil), -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = respSet.Body.Close()
+	if !strings.Contains(respSet.Header.Get("Set-Cookie"), SessionCookieName+"=tok-abc") {
+		t.Errorf("expected Set-Cookie header for %s, got %q", SessionCookieName, respSet.Header.Get("Set-Cookie"))
+	}
+
+	respClr, err := app.Test(httptest.NewRequest("GET", "/clear", nil), -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = respClr.Body.Close()
+	if !strings.Contains(respClr.Header.Get("Set-Cookie"), SessionCookieName+"=;") {
+		t.Errorf("expected cleared cookie header, got %q", respClr.Header.Get("Set-Cookie"))
+	}
+}
 
 func TestSlidingAndVerifiedTokenHelpers(t *testing.T) {
 	cfg := testCfg()
