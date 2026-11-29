@@ -27,6 +27,9 @@ func setupTestAnalyticsApp(t *testing.T) (*fiber.App, *gorm.DB) {
 	if err != nil {
 		t.Fatalf("Failed to open sqlite memory db: %v", err)
 	}
+	if sqlDB, sErr := db.DB(); sErr == nil {
+		sqlDB.SetMaxOpenConns(1)
+	}
 
 	if err := db.AutoMigrate(
 		&models.User{},
@@ -470,4 +473,201 @@ func TestGetStoreAnalytics_IncludesPlantAndRespectsPeriodAndWIB(t *testing.T) {
 	if !foundPlant {
 		t.Errorf("expected 'plant' in product_types, got %+v", body.Data.ProductTypes)
 	}
+}
+
+func TestAnalyticsHandler_TrackEvent_StoreProducts_PriceBenchmarks(t *testing.T) {
+	app, db := setupTestAnalyticsApp(t)
+	services.InitStoreTelemetryService(db)
+	cfg := &config.Config{}
+	nilH := NewAnalyticsHandler(cfg, nil)
+	h := NewAnalyticsHandler(cfg, db)
+
+	t.Run("nil_db_guards_503", func(t *testing.T) {
+		nApp := fiber.New(fiber.Config{DisableStartupMessage: true})
+		nApp.Post("/track", nilH.TrackEvent)
+		nApp.Get("/products", nilH.GetStoreAnalyticsProducts)
+		nApp.Get("/bench", nilH.GetCategoryPriceBenchmarks)
+
+		for _, tc := range []struct{ m, p string }{
+			{"POST", "/track"},
+			{"GET", "/products"},
+			{"GET", "/bench"},
+		} {
+			res, _ := nApp.Test(httptest.NewRequest(tc.m, tc.p, nil), -1)
+			_ = res.Body.Close()
+			if res.StatusCode != 503 {
+				t.Errorf("%s %s nil db = %d, want 503", tc.m, tc.p, res.StatusCode)
+			}
+		}
+	})
+
+	store := models.Store{UserID: 91, Slug: "toko-event-wave6", StoreTitle: "Toko Event Wave6"}
+	if err := db.Create(&store).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&models.Product{
+		StoreID: store.ID, Name: "Monstera Variegata", ProductType: "plant",
+		Price: security.MoneyFromRupiah(250000), ViewCount: 20, WaClicksCount: 4, IsActive: true,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&models.Product{
+		StoreID: store.ID, Name: "Pot Keramik Putih", ProductType: "physical",
+		Price: security.MoneyFromRupiah(75000), ViewCount: 10, MarketplaceClicksCount: 2, IsActive: true,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("track_event_filters_dedup_and_metadata", func(t *testing.T) {
+		// Invalid JSON -> 400
+		badReq := httptest.NewRequest(http.MethodPost, "/api/analytics/track", strings.NewReader("{bad"))
+		badReq.Header.Set("Content-Type", "application/json")
+		rBad, _ := app.Test(badReq, -1)
+		_ = rBad.Body.Close()
+		if rBad.StatusCode != 400 {
+			t.Errorf("bad json status = %d, want 400", rBad.StatusCode)
+		}
+
+		// Honeypot & crawler -> 200 silent drop
+		hpReq := httptest.NewRequest(http.MethodPost, "/api/analytics/track", strings.NewReader(`{"store_slug":"toko-event-wave6","_hp_check":"bot"}`))
+		hpReq.Header.Set("Content-Type", "application/json")
+		rHp, _ := app.Test(hpReq, -1)
+		_ = rHp.Body.Close()
+		if rHp.StatusCode != 200 {
+			t.Errorf("honeypot status = %d, want 200", rHp.StatusCode)
+		}
+		botReq := httptest.NewRequest(http.MethodPost, "/api/analytics/track", strings.NewReader(`{"store_slug":"toko-event-wave6"}`))
+		botReq.Header.Set("Content-Type", "application/json")
+		botReq.Header.Set("User-Agent", "Mozilla/5.0 (compatible; Googlebot/2.1)")
+		rBot, _ := app.Test(botReq, -1)
+		_ = rBot.Body.Close()
+		if rBot.StatusCode != 200 {
+			t.Errorf("crawler status = %d, want 200", rBot.StatusCode)
+		}
+
+		// Missing store_slug -> 400; unknown store -> 404
+		emptyReq := httptest.NewRequest(http.MethodPost, "/api/analytics/track", strings.NewReader(`{"event":"store_view"}`))
+		emptyReq.Header.Set("Content-Type", "application/json")
+		emptyReq.Header.Set("User-Agent", "Mozilla/5.0 Chrome/121.0.0.0 Safari/537.36")
+		rEmpty, _ := app.Test(emptyReq, -1)
+		_ = rEmpty.Body.Close()
+		if rEmpty.StatusCode != 400 {
+			t.Errorf("empty slug status = %d, want 400", rEmpty.StatusCode)
+		}
+
+		nfReq := httptest.NewRequest(http.MethodPost, "/api/analytics/track", strings.NewReader(`{"store_slug":"toko-ga-ada","event":"store_view"}`))
+		nfReq.Header.Set("Content-Type", "application/json")
+		nfReq.Header.Set("User-Agent", "Mozilla/5.0 Chrome/121.0.0.0 Safari/537.36")
+		rNf, _ := app.Test(nfReq, -1)
+		_ = rNf.Body.Close()
+		if rNf.StatusCode != 404 {
+			t.Errorf("unknown store status = %d, want 404", rNf.StatusCode)
+		}
+
+		// Valid browser track with timezone fallback & metadata -> 202 Accepted
+		okBody := `{"store_slug":"toko-event-wave6","event":"product_view","product_id":1,"product_type":"plant","session_id":"sess-w6-1","metadata":{"timezone":"Asia/Jakarta","country":"ID","search_keyword":"monstera","price":"250000","source":"instagram"}}`
+		okReq := httptest.NewRequest(http.MethodPost, "/api/analytics/track", strings.NewReader(okBody))
+		okReq.Header.Set("Content-Type", "application/json")
+		okReq.Header.Set("User-Agent", "Mozilla/5.0 Chrome/121.0.0.0 Safari/537.36")
+		rOk, _ := app.Test(okReq, -1)
+		_ = rOk.Body.Close()
+		if rOk.StatusCode != fiber.StatusAccepted {
+			t.Fatalf("valid TrackEvent = %d, want 202", rOk.StatusCode)
+		}
+
+		// Immediate duplicate within TTL -> 200 deduplicated
+		dupReq := httptest.NewRequest(http.MethodPost, "/api/analytics/track", strings.NewReader(okBody))
+		dupReq.Header.Set("Content-Type", "application/json")
+		dupReq.Header.Set("User-Agent", "Mozilla/5.0 Chrome/121.0.0.0 Safari/537.36")
+		rDup, _ := app.Test(dupReq, -1)
+		_ = rDup.Body.Close()
+		if rDup.StatusCode != 200 {
+			t.Errorf("dedup TrackEvent = %d, want 200", rDup.StatusCode)
+		}
+
+		// Legacy wa_click normalization -> 202 Accepted
+		waBody := `{"store_slug":"toko-event-wave6","event":"wa_click","product_id":1,"session_id":"sess-w6-1"}`
+		waReq := httptest.NewRequest(http.MethodPost, "/api/analytics/track", strings.NewReader(waBody))
+		waReq.Header.Set("Content-Type", "application/json")
+		waReq.Header.Set("User-Agent", "Mozilla/5.0 Chrome/121.0.0.0 Safari/537.36")
+		rWa, _ := app.Test(waReq, -1)
+		_ = rWa.Body.Close()
+		if rWa.StatusCode != fiber.StatusAccepted {
+			t.Errorf("legacy wa_click = %d, want 202", rWa.StatusCode)
+		}
+	})
+
+	t.Run("store_analytics_products_and_price_benchmarks", func(t *testing.T) {
+		var curStore *models.Store = &store
+		var curUser *models.User = &models.User{ID: 91, PlatformRole: "merchant"}
+		sApp := fiber.New(fiber.Config{DisableStartupMessage: true})
+		sApp.Use(func(c *fiber.Ctx) error {
+			if curStore != nil {
+				c.Locals("store", curStore)
+			}
+			if curUser != nil {
+				c.Locals("user", curUser)
+			}
+			return c.Next()
+		})
+		sApp.Get("/products", h.GetStoreAnalyticsProducts)
+		sApp.Get("/bench", h.GetCategoryPriceBenchmarks)
+
+		// Missing store -> 403
+		curStore = nil
+		rNoStore, _ := sApp.Test(httptest.NewRequest(http.MethodGet, "/products", nil), -1)
+		_ = rNoStore.Body.Close()
+		if rNoStore.StatusCode != 403 {
+			t.Errorf("missing store = %d, want 403", rNoStore.StatusCode)
+		}
+
+		// Suspended store for non-staff -> 403 STORE_SUSPENDED
+		susp := store
+		susp.IsSuspended = true
+		curStore = &susp
+		rSusp, _ := sApp.Test(httptest.NewRequest(http.MethodGet, "/products", nil), -1)
+		_ = rSusp.Body.Close()
+		if rSusp.StatusCode != 403 {
+			t.Errorf("suspended store = %d, want 403", rSusp.StatusCode)
+		}
+
+		// Healthy store filters & sorts
+		curStore = &store
+		for _, q := range []string{
+			"/products?product_type=plant&search=monstera&sort=actions",
+			"/products?sort=price_desc&page=99&per_page=1",
+			"/products?sort=price_asc",
+		} {
+			res, err := sApp.Test(httptest.NewRequest(http.MethodGet, q, nil), -1)
+			if err != nil {
+				t.Fatalf("%s err: %v", q, err)
+			}
+			raw, _ := io.ReadAll(res.Body)
+			_ = res.Body.Close()
+			if res.StatusCode != 200 {
+				t.Fatalf("%s status = %d body=%s", q, res.StatusCode, string(raw))
+			}
+		}
+
+		// Market Intel toggle disabled for merchant -> 403 on benchmarks
+		if err := db.Create(&models.Setting{Key: "market_intel_enabled", Value: "0"}).Error; err != nil {
+			t.Fatal(err)
+		}
+		rOff, _ := sApp.Test(httptest.NewRequest(http.MethodGet, "/bench", nil), -1)
+		_ = rOff.Body.Close()
+		if rOff.StatusCode != 403 {
+			t.Errorf("benchmarks disabled = %d, want 403", rOff.StatusCode)
+		}
+
+		// Re-enable toggle -> 200
+		db.Model(&models.Setting{}).Where("key = ?", "market_intel_enabled").Update("value", "1")
+		rOn, err := sApp.Test(httptest.NewRequest(http.MethodGet, "/bench", nil), -1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = rOn.Body.Close()
+		if rOn.StatusCode != 200 {
+			t.Errorf("benchmarks enabled = %d, want 200", rOn.StatusCode)
+		}
+	})
 }

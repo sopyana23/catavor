@@ -486,10 +486,10 @@ type mockCloudStorage struct {
 func (m *mockCloudStorage) Upload(ctx context.Context, key string, r io.Reader, size int64, contentType string) (string, error) {
 	return "", nil
 }
-func (m *mockCloudStorage) Delete(ctx context.Context, key string) error { return nil }
+func (m *mockCloudStorage) Delete(ctx context.Context, key string) error          { return nil }
 func (m *mockCloudStorage) DeletePrefix(ctx context.Context, prefix string) error { return nil }
-func (m *mockCloudStorage) GetURL(key string) string { return "" }
-func (m *mockCloudStorage) GetDriverName() string { return "r2" }
+func (m *mockCloudStorage) GetURL(key string) string                              { return "" }
+func (m *mockCloudStorage) GetDriverName() string                                 { return "r2" }
 func (m *mockCloudStorage) Get(ctx context.Context, key string) (io.ReadCloser, string, int64, error) {
 	cleanKey := strings.TrimLeft(filepath.ToSlash(key), "/")
 	data, ok := m.files[cleanKey]
@@ -515,7 +515,7 @@ func TestSupportServeAttachment_CloudStorageDriver(t *testing.T) {
 	mockS3 := &mockCloudStorage{
 		files: map[string][]byte{
 			"private/support/tickets/2026/11/cloud-screenshot.png": []byte("CLOUD_IMAGE_BYTES_OK"),
-			"private/support/tickets/2026/11/rekening-koran.pdf":    []byte("%PDF-1.4 CLOUD_PDF_BYTES_OK"),
+			"private/support/tickets/2026/11/rekening-koran.pdf":   []byte("%PDF-1.4 CLOUD_PDF_BYTES_OK"),
 		},
 	}
 
@@ -915,10 +915,10 @@ func (r *recordingUploadStorage) Upload(ctx context.Context, key string, rd io.R
 	r.uploadedKeys = append(r.uploadedKeys, key)
 	return "", nil
 }
-func (r *recordingUploadStorage) Delete(ctx context.Context, key string) error            { return nil }
-func (r *recordingUploadStorage) DeletePrefix(ctx context.Context, prefix string) error   { return nil }
-func (r *recordingUploadStorage) GetURL(key string) string                                { return "" }
-func (r *recordingUploadStorage) GetDriverName() string                                   { return "r2" }
+func (r *recordingUploadStorage) Delete(ctx context.Context, key string) error          { return nil }
+func (r *recordingUploadStorage) DeletePrefix(ctx context.Context, prefix string) error { return nil }
+func (r *recordingUploadStorage) GetURL(key string) string                              { return "" }
+func (r *recordingUploadStorage) GetDriverName() string                                 { return "r2" }
 func (r *recordingUploadStorage) Get(ctx context.Context, key string) (io.ReadCloser, string, int64, error) {
 	return nil, "", 0, fmt.Errorf("not implemented")
 }
@@ -1680,4 +1680,235 @@ func TestSupportP3_OwnershipTransitionsIdempotencyAndKB(t *testing.T) {
 	if arts := bodyKB["data"].([]any); len(arts) != 1 {
 		t.Fatalf("expected 1 KB article matching literal '25%%', got %d", len(arts))
 	}
+}
+
+func TestSupportHandler_AdminDetailsCannedPresenceAndKBVote(t *testing.T) {
+	db := supportDB(t)
+	if err := db.AutoMigrate(&models.SupportCannedResponse{}, &models.HelpArticle{}); err != nil {
+		t.Fatalf("automigrate canned/help: %v", err)
+	}
+	h := NewSupportHandler(testCfg(), nil, db)
+
+	t.Run("nil_db_guards_return_503", func(t *testing.T) {
+		hNil := NewSupportHandler(testCfg(), nil, nil)
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Get("/admin/tickets/:id", hNil.GetAdminTicketDetails)
+		app.Post("/admin/canned", hNil.CreateCannedResponse)
+		app.Put("/admin/canned/:id", hNil.UpdateCannedResponse)
+		app.Delete("/admin/canned/:id", hNil.DeleteCannedResponse)
+		app.Post("/admin/tickets/:id/presence", hNil.UpdatePresence)
+		app.Get("/admin/tickets/:id/presence", hNil.GetPresence)
+		app.Get("/help/:slug", hNil.GetHelpArticleBySlug)
+		app.Post("/help/:id/helpful", hNil.VoteHelpful)
+
+		for _, tc := range []struct{ m, p string }{
+			{"GET", "/admin/tickets/1"},
+			{"POST", "/admin/canned"},
+			{"PUT", "/admin/canned/1"},
+			{"DELETE", "/admin/canned/1"},
+			{"POST", "/admin/tickets/1/presence"},
+			{"GET", "/admin/tickets/1/presence"},
+			{"GET", "/help/panduan"},
+			{"POST", "/help/1/helpful"},
+		} {
+			res, _ := app.Test(httptest.NewRequest(tc.m, tc.p, nil))
+			_ = res.Body.Close()
+			if res.StatusCode != 503 {
+				t.Errorf("%s %s nil db = %d, want 503", tc.m, tc.p, res.StatusCode)
+			}
+		}
+	})
+
+	t.Run("admin_ticket_details_marks_user_messages_read", func(t *testing.T) {
+		owner := models.User{ID: 55, Name: "Pemilik Tiket", Email: "pemilik-tkt@example.invalid", PlatformRole: "merchant"}
+		mustCreate(t, db, &owner)
+		tkt := models.SupportTicket{TicketNumber: "TCK-ADM-01", UserID: owner.ID, Subject: "Butuh bantuan", Category: "account", Priority: "normal", Status: "open"}
+		mustCreate(t, db, &tkt)
+		msg := models.SupportMessage{TicketID: tkt.ID, SenderID: owner.ID, SenderType: "user", Message: "Halo admin"}
+		mustCreate(t, db, &msg)
+
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Get("/admin/tickets/:id", h.GetAdminTicketDetails)
+
+		res404, _ := app.Test(httptest.NewRequest("GET", "/admin/tickets/TCK-MISSING", nil))
+		_ = res404.Body.Close()
+		if res404.StatusCode != 404 {
+			t.Errorf("missing ticket = %d, want 404", res404.StatusCode)
+		}
+
+		res, _ := app.Test(httptest.NewRequest("GET", fmt.Sprintf("/admin/tickets/%d", tkt.ID), nil))
+		_ = res.Body.Close()
+		if res.StatusCode != 200 {
+			t.Fatalf("admin details status = %d, want 200", res.StatusCode)
+		}
+		var reloadMsg models.SupportMessage
+		db.First(&reloadMsg, msg.ID)
+		if reloadMsg.ReadAt == nil {
+			t.Errorf("GetAdminTicketDetails should mark unread user message read_at")
+		}
+	})
+
+	t.Run("canned_response_crud_validation_and_404", func(t *testing.T) {
+		var actor *models.User
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		auth := func(c *fiber.Ctx) error {
+			if actor != nil {
+				c.Locals("user", actor)
+			}
+			return c.Next()
+		}
+		app.Post("/admin/canned", auth, h.CreateCannedResponse)
+		app.Put("/admin/canned/:id", auth, h.UpdateCannedResponse)
+		app.Delete("/admin/canned/:id", auth, h.DeleteCannedResponse)
+
+		// Unauthenticated -> 401
+		r401, _ := app.Test(httptest.NewRequest("POST", "/admin/canned", strings.NewReader(`{"title":"Hi","content":"Body"}`)))
+		_ = r401.Body.Close()
+		if r401.StatusCode != 401 {
+			t.Errorf("unauthed create canned = %d, want 401", r401.StatusCode)
+		}
+
+		actor = &models.User{ID: 1, Name: "Agen", Email: "agen@example.com", PlatformRole: "support"}
+		// Empty content -> 422, too long title -> 422
+		for _, body := range []string{`{"title":"","content":"isi"}`, fmt.Sprintf(`{"title":"%s","content":"isi"}`, strings.Repeat("x", 65))} {
+			req := httptest.NewRequest("POST", "/admin/canned", strings.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			r, _ := app.Test(req)
+			_ = r.Body.Close()
+			if r.StatusCode != 422 {
+				t.Errorf("canned validation status = %d, want 422", r.StatusCode)
+			}
+		}
+
+		// Create -> 201
+		createReq := httptest.NewRequest("POST", "/admin/canned", strings.NewReader(`{"title":"Salam Pembuka","shortcut":"/salam","category":"general","content":"Halo Kak!"}`))
+		createReq.Header.Set("Content-Type", "application/json")
+		rCreate, _ := app.Test(createReq)
+		var cPayload map[string]any
+		_ = json.NewDecoder(rCreate.Body).Decode(&cPayload)
+		_ = rCreate.Body.Close()
+		if rCreate.StatusCode != 201 {
+			t.Fatalf("create canned status = %d, want 201", rCreate.StatusCode)
+		}
+		createdID := uint(cPayload["data"].(map[string]any)["id"].(float64))
+
+		// Bad ID -> 400, missing ID -> 404, valid update -> 200
+		rBadID, _ := app.Test(httptest.NewRequest("PUT", "/admin/canned/abc", strings.NewReader(`{"title":"X"}`)))
+		_ = rBadID.Body.Close()
+		if rBadID.StatusCode != 400 {
+			t.Errorf("update bad id = %d, want 400", rBadID.StatusCode)
+		}
+		r404, _ := app.Test(httptest.NewRequest("PUT", "/admin/canned/99999", strings.NewReader(`{"title":"X"}`)))
+		_ = r404.Body.Close()
+		if r404.StatusCode != 404 {
+			t.Errorf("update missing id = %d, want 404", r404.StatusCode)
+		}
+
+		updReq := httptest.NewRequest("PUT", fmt.Sprintf("/admin/canned/%d", createdID), strings.NewReader(`{"title":"Salam Baru","content":"Isi Baru","is_active":false}`))
+		updReq.Header.Set("Content-Type", "application/json")
+		rUpd, _ := app.Test(updReq)
+		_ = rUpd.Body.Close()
+		if rUpd.StatusCode != 200 {
+			t.Errorf("update canned = %d, want 200", rUpd.StatusCode)
+		}
+
+		rDelBad, _ := app.Test(httptest.NewRequest("DELETE", "/admin/canned/abc", nil))
+		_ = rDelBad.Body.Close()
+		if rDelBad.StatusCode != 400 {
+			t.Errorf("delete bad id = %d, want 400", rDelBad.StatusCode)
+		}
+		rDel, _ := app.Test(httptest.NewRequest("DELETE", fmt.Sprintf("/admin/canned/%d", createdID), nil))
+		_ = rDel.Body.Close()
+		if rDel.StatusCode != 200 {
+			t.Errorf("delete canned = %d, want 200", rDel.StatusCode)
+		}
+	})
+
+	t.Run("presence_tracking_and_kb_article_vote_dedup", func(t *testing.T) {
+		var actor *models.User
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		auth := func(c *fiber.Ctx) error {
+			if actor != nil {
+				c.Locals("user", actor)
+			}
+			return c.Next()
+		}
+		app.Post("/admin/tickets/:id/presence", auth, h.UpdatePresence)
+		app.Get("/admin/tickets/:id/presence", auth, h.GetPresence)
+		app.Get("/help/:slug", h.GetHelpArticleBySlug)
+		app.Post("/help/:id/helpful", h.VoteHelpful)
+
+		// Unauthed & bad ticket presence
+		rP401, _ := app.Test(httptest.NewRequest("POST", "/admin/tickets/7/presence", nil))
+		_ = rP401.Body.Close()
+		if rP401.StatusCode != 401 {
+			t.Errorf("presence unauthed = %d, want 401", rP401.StatusCode)
+		}
+
+		agent1 := models.User{ID: 701, Name: "Agen Satu", Email: "ag1@example.invalid", PlatformRole: "support"}
+		agent2 := models.User{ID: 702, Name: "Agen Dua", Email: "ag2@example.invalid", PlatformRole: "support"}
+		actor = &agent1
+		rPBad, _ := app.Test(httptest.NewRequest("POST", "/admin/tickets/nonexistent/presence", nil))
+		_ = rPBad.Body.Close()
+		if rPBad.StatusCode != 400 {
+			t.Errorf("presence unknown ticket = %d, want 400", rPBad.StatusCode)
+		}
+
+		reqP := httptest.NewRequest("POST", "/admin/tickets/777/presence", strings.NewReader(`{"is_typing":true}`))
+		reqP.Header.Set("Content-Type", "application/json")
+		rP, _ := app.Test(reqP)
+		_ = rP.Body.Close()
+		if rP.StatusCode != 200 {
+			t.Fatalf("update presence = %d, want 200", rP.StatusCode)
+		}
+
+		actor = &agent2
+		rGetP, _ := app.Test(httptest.NewRequest("GET", "/admin/tickets/777/presence", nil))
+		var pResp map[string]any
+		_ = json.NewDecoder(rGetP.Body).Decode(&pResp)
+		_ = rGetP.Body.Close()
+		if rGetP.StatusCode != 200 {
+			t.Fatalf("get presence = %d, want 200", rGetP.StatusCode)
+		}
+		if list, _ := pResp["data"].([]any); len(list) != 1 || list[0].(map[string]any)["admin_name"] != "Agen Satu" {
+			t.Errorf("expected Agen Satu visible to Agen Dua, got %v", pResp["data"])
+		}
+
+		// Help articles by slug & vote helpful dedup
+		pub := models.HelpArticle{Category: "umum", Title: "Panduan Publik", Slug: "panduan-publik", Content: "Isi", IsPublished: true}
+		draft := models.HelpArticle{Category: "umum", Title: "Panduan Draft", Slug: "panduan-draft", Content: "Isi", IsPublished: true}
+		mustCreate(t, db, &pub)
+		mustCreate(t, db, &draft)
+		db.Model(&draft).Update("is_published", false)
+
+		rDraft, _ := app.Test(httptest.NewRequest("GET", "/help/panduan-draft", nil))
+		_ = rDraft.Body.Close()
+		if rDraft.StatusCode != 404 {
+			t.Errorf("draft article = %d, want 404", rDraft.StatusCode)
+		}
+		rPub, _ := app.Test(httptest.NewRequest("GET", "/help/panduan-publik", nil))
+		_ = rPub.Body.Close()
+		if rPub.StatusCode != 200 {
+			t.Errorf("published article = %d, want 200", rPub.StatusCode)
+		}
+
+		rVoteBad, _ := app.Test(httptest.NewRequest("POST", "/help/abc/helpful", nil))
+		_ = rVoteBad.Body.Close()
+		if rVoteBad.StatusCode != 400 {
+			t.Errorf("bad helpful id = %d, want 400", rVoteBad.StatusCode)
+		}
+
+		for i := 0; i < 3; i++ {
+			rv, _ := app.Test(httptest.NewRequest("POST", fmt.Sprintf("/help/%d/helpful", pub.ID), nil))
+			_ = rv.Body.Close()
+			if rv.StatusCode != 200 {
+				t.Fatalf("vote #%d = %d, want 200", i+1, rv.StatusCode)
+			}
+		}
+		var reloadPub models.HelpArticle
+		db.First(&reloadPub, pub.ID)
+		if reloadPub.HelpfulCount != 1 {
+			t.Errorf("HelpfulCount after 3 votes from same IP = %d, want 1 (deduplicated)", reloadPub.HelpfulCount)
+		}
+	})
 }

@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +17,7 @@ import (
 	"catavor-backend/internal/services"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 // TestRegister_PreFlightPaymentProofValidation menguji jaminan R4-L2:
@@ -269,4 +272,379 @@ func TestSlugCheckRateLimiter_AndGoogleCaseBHardening(t *testing.T) {
 		t.Error("main.go wajib memasang SlugCheckRateLimiter pada check-slug")
 	}
 	_ = middleware.SlugCheckRateLimiter
+}
+
+func sha256HexAuthTest(code string) string {
+	sum := sha256.Sum256([]byte(code))
+	return hex.EncodeToString(sum[:])
+}
+
+func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *testing.T) {
+	t.Run("nil_db_guards_return_503", func(t *testing.T) {
+		h := NewAuthHandler(testCfg(), nil)
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Get("/verify", h.VerifyToken)
+		app.Post("/send-otp", h.SendRegistrationOTP)
+		app.Post("/forgot", h.ForgotPasswordRequest)
+		app.Post("/email-otp", h.RequestEmailChangeOTP)
+		app.Delete("/account", h.DeleteAccount)
+
+		for _, tc := range []struct{ m, p string }{
+			{http.MethodGet, "/verify"},
+			{http.MethodPost, "/send-otp"},
+			{http.MethodPost, "/forgot"},
+			{http.MethodPost, "/email-otp"},
+			{http.MethodDelete, "/account"},
+		} {
+			res, err := app.Test(httptest.NewRequest(tc.m, tc.p, nil))
+			if err != nil {
+				t.Fatalf("%s %s: %v", tc.m, tc.p, err)
+			}
+			_ = res.Body.Close()
+			if res.StatusCode != http.StatusServiceUnavailable {
+				t.Errorf("%s %s = %d, want 503", tc.m, tc.p, res.StatusCode)
+			}
+		}
+	})
+
+	t.Run("verify_token_guards_and_active_store", func(t *testing.T) {
+		db := newTestDB(t)
+		cfg := testCfg()
+		h := NewAuthHandler(cfg, db)
+
+		u := models.User{Name: "Verify Owner", Email: "verify-own@example.invalid", PlatformRole: "merchant", IsPasswordChanged: true, HasCustomPassword: true}
+		mustCreate(t, db, &u)
+		s1 := models.Store{UserID: u.ID, Slug: "vstore-1", StoreTitle: "VStore 1", Plan: "free", DormancyStatus: "active"}
+		s2 := models.Store{UserID: u.ID, Slug: "vstore-2", StoreTitle: "VStore 2", Plan: "pro_starter", DormancyStatus: "active"}
+		mustCreate(t, db, &s1)
+		mustCreate(t, db, &s2)
+		u.Stores = []models.Store{s1, s2}
+		u.Store = &s1
+
+		var actor *models.User
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Get("/verify", func(c *fiber.Ctx) error {
+			if actor != nil {
+				c.Locals("user", actor)
+			}
+			return h.VerifyToken(c)
+		})
+
+		// Missing user -> 401
+		r401, _ := app.Test(httptest.NewRequest(http.MethodGet, "/verify", nil))
+		_ = r401.Body.Close()
+		if r401.StatusCode != http.StatusUnauthorized {
+			t.Errorf("no user status = %d, want 401", r401.StatusCode)
+		}
+
+		// Blacklisted user -> 403 ACCOUNT_BANNED
+		banned := u
+		banned.IsBlacklisted = true
+		actor = &banned
+		rBan, _ := app.Test(httptest.NewRequest(http.MethodGet, "/verify", nil))
+		_ = rBan.Body.Close()
+		if rBan.StatusCode != http.StatusForbidden {
+			t.Errorf("blacklisted user status = %d, want 403", rBan.StatusCode)
+		}
+
+		// User whose only stores are blacklisted -> 403 ACCOUNT_BANNED
+		uAllBan := models.User{Name: "All Ban", Email: "allban@example.invalid", PlatformRole: "merchant"}
+		mustCreate(t, db, &uAllBan)
+		mustCreate(t, db, &models.Store{UserID: uAllBan.ID, Slug: "banned-st", StoreTitle: "Banned", IsBlacklisted: true})
+		actor = &uAllBan
+		rAllBan, _ := app.Test(httptest.NewRequest(http.MethodGet, "/verify", nil))
+		_ = rAllBan.Body.Close()
+		if rAllBan.StatusCode != http.StatusForbidden {
+			t.Errorf("all-banned-stores user status = %d, want 403", rAllBan.StatusCode)
+		}
+
+		// Valid merchant with X-Store-Slug selects store 2
+		actor = &u
+		req := httptest.NewRequest(http.MethodGet, "/verify", nil)
+		req.Header.Set("X-Store-Slug", "vstore-2")
+		res, err := app.Test(req)
+		if err != nil {
+			t.Fatalf("verify valid req: %v", err)
+		}
+		defer res.Body.Close()
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("valid verify status = %d, want 200", res.StatusCode)
+		}
+		var payload map[string]any
+		_ = json.NewDecoder(res.Body).Decode(&payload)
+		if usr, _ := payload["user"].(map[string]any); usr["store_slug"] != "vstore-2" {
+			t.Errorf("active store_slug = %v, want vstore-2", usr["store_slug"])
+		}
+	})
+
+	t.Run("otp_registration_forgot_password_and_email_change_flows", func(t *testing.T) {
+		db := newTestDB(t)
+		_ = db.AutoMigrate(&models.EmailJob{})
+		h := NewAuthHandler(testCfg(), db)
+
+		existing := models.User{Name: "Existing", Email: "existing@example.invalid", PlatformRole: "merchant"}
+		staff := models.User{Name: "Staff", Email: "staff-sec@example.invalid", PlatformRole: "support"}
+		other := models.User{Name: "Other", Email: "taken@example.invalid", PlatformRole: "merchant"}
+		mustCreate(t, db, &existing)
+		mustCreate(t, db, &staff)
+		mustCreate(t, db, &other)
+
+		var authedUser *models.User
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Post("/send-otp", h.SendRegistrationOTP)
+		app.Post("/verify-otp", h.VerifyRegistrationOTP)
+		app.Post("/forgot", h.ForgotPasswordRequest)
+		app.Post("/email-otp", func(c *fiber.Ctx) error {
+			if authedUser != nil {
+				c.Locals("user", authedUser)
+			}
+			return h.RequestEmailChangeOTP(c)
+		})
+
+		// SendRegistrationOTP: invalid email (422), honeypot (200), duplicate email (200 anti-enum)
+		for _, tc := range []struct {
+			body string
+			want int
+		}{
+			{`{"email":"not-an-email"}`, 422},
+			{`{"email":"bot@example.com","website_hp":"spam-filled"}`, 200},
+			{`{"email":"existing@example.invalid","name":"Existing"}`, 200},
+			{`{"email":"fresh-reg@example.com","name":"Fresh User"}`, 200},
+		} {
+			req := httptest.NewRequest(http.MethodPost, "/send-otp", strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			r, _ := app.Test(req)
+			_ = r.Body.Close()
+			if r.StatusCode != tc.want {
+				t.Errorf("send-otp %s status = %d, want %d", tc.body, r.StatusCode, tc.want)
+			}
+		}
+
+		// VerifyRegistrationOTP: wrong OTP -> 422, known seeded hash -> 200 + verification_token
+		now := time.Now().UTC()
+		mustCreate(t, db, &models.EmailVerificationOTP{
+			Email: "direct-otp@example.com", OTPHash: sha256HexAuthTest("654321"), Purpose: "registration", ExpiresAt: now.Add(15 * time.Minute), CreatedAt: now,
+		})
+		badVerify := httptest.NewRequest(http.MethodPost, "/verify-otp", strings.NewReader(`{"email":"direct-otp@example.com","otp":"000000"}`))
+		badVerify.Header.Set("Content-Type", "application/json")
+		rBadV, _ := app.Test(badVerify)
+		_ = rBadV.Body.Close()
+		if rBadV.StatusCode != 422 {
+			t.Errorf("bad verify-otp status = %d, want 422", rBadV.StatusCode)
+		}
+
+		goodVerify := httptest.NewRequest(http.MethodPost, "/verify-otp", strings.NewReader(`{"email":"direct-otp@example.com","otp":"654321"}`))
+		goodVerify.Header.Set("Content-Type", "application/json")
+		rGoodV, _ := app.Test(goodVerify)
+		var vBody map[string]any
+		_ = json.NewDecoder(rGoodV.Body).Decode(&vBody)
+		_ = rGoodV.Body.Close()
+		if rGoodV.StatusCode != 200 || vBody["verification_token"] == "" {
+			t.Errorf("good verify-otp = (%d, %v), want 200 + verification_token", rGoodV.StatusCode, vBody)
+		}
+
+		// ForgotPasswordRequest: invalid email (422), unknown/staff/existing merchant (200 uniform msg)
+		for _, tc := range []struct {
+			body string
+			want int
+		}{
+			{`{"email":"invalid"}`, 422},
+			{`{"email":"nobody@example.com"}`, 200},
+			{`{"email":"staff-sec@example.invalid"}`, 200},
+			{`{"email":"existing@example.invalid"}`, 200},
+		} {
+			req := httptest.NewRequest(http.MethodPost, "/forgot", strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			r, _ := app.Test(req)
+			_ = r.Body.Close()
+			if r.StatusCode != tc.want {
+				t.Errorf("forgot %s status = %d, want %d", tc.body, r.StatusCode, tc.want)
+			}
+		}
+		var staffOtpCount int64
+		db.Model(&models.EmailVerificationOTP{}).Where("email = ?", "staff-sec@example.invalid").Count(&staffOtpCount)
+		if staffOtpCount != 0 {
+			t.Errorf("staff account must NOT receive public password reset OTP")
+		}
+
+		// RequestEmailChangeOTP guards & success
+		rNoAuth, _ := app.Test(httptest.NewRequest(http.MethodPost, "/email-otp", strings.NewReader(`{"new_email":"x@y.com"}`)))
+		_ = rNoAuth.Body.Close()
+		if rNoAuth.StatusCode != 401 {
+			t.Errorf("email-otp unauthed = %d, want 401", rNoAuth.StatusCode)
+		}
+
+		authedUser = &existing
+		for _, tc := range []struct {
+			body string
+			want int
+		}{
+			{`{"new_email":"bad"}`, 422},
+			{`{"new_email":"existing@example.invalid"}`, 422},
+			{`{"new_email":"taken@example.invalid"}`, 422},
+			{`{"new_email":"new-addr@example.com"}`, 200},
+		} {
+			req := httptest.NewRequest(http.MethodPost, "/email-otp", strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			r, _ := app.Test(req)
+			_ = r.Body.Close()
+			if r.StatusCode != tc.want {
+				t.Errorf("email-otp %s status = %d, want %d", tc.body, r.StatusCode, tc.want)
+			}
+		}
+	})
+
+	t.Run("delete_account_security_guards", func(t *testing.T) {
+		db := newTestDB(t)
+		h := NewAuthHandler(testCfg(), db)
+
+		sa := models.User{Name: "Only SA", Email: "sa-only@example.invalid", PlatformRole: "superadmin"}
+		merch := models.User{Name: "Merch Del", Email: "merch-del@example.invalid", PlatformRole: "merchant", HasCustomPassword: true}
+		_ = merch.SetPassword("StrongPass!789")
+		oauthUser := models.User{Name: "OAuth User", Email: "oauth-del@example.invalid", PlatformRole: "merchant", HasCustomPassword: false}
+		mustCreate(t, db, &sa)
+		mustCreate(t, db, &merch)
+		mustCreate(t, db, &oauthUser)
+
+		var actor *models.User
+		var claims *middleware.JWTClaims
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Delete("/account", func(c *fiber.Ctx) error {
+			if actor != nil {
+				c.Locals("user", actor)
+			}
+			if claims != nil {
+				c.Locals("claims", claims)
+			}
+			return h.DeleteAccount(c)
+		})
+
+		// Unauthenticated -> 401
+		r401, _ := app.Test(httptest.NewRequest(http.MethodDelete, "/account", nil))
+		_ = r401.Body.Close()
+		if r401.StatusCode != 401 {
+			t.Errorf("unauthed delete = %d, want 401", r401.StatusCode)
+		}
+
+		// Last superadmin -> 403
+		actor = &sa
+		rSA, _ := app.Test(httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"HAPUS AKUN SAYA"}`)))
+		_ = rSA.Body.Close()
+		if rSA.StatusCode != 403 {
+			t.Errorf("last superadmin delete = %d, want 403", rSA.StatusCode)
+		}
+
+		// Wrong confirm phrase -> 400
+		actor = &merch
+		reqPhrase := httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"SALAH","password":"StrongPass!789"}`))
+		reqPhrase.Header.Set("Content-Type", "application/json")
+		rPhr, _ := app.Test(reqPhrase)
+		_ = rPhr.Body.Close()
+		if rPhr.StatusCode != 400 {
+			t.Errorf("wrong phrase status = %d, want 400", rPhr.StatusCode)
+		}
+
+		// Wrong password -> 400
+		reqPw := httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"HAPUS AKUN SAYA","password":"wrong"}`))
+		reqPw.Header.Set("Content-Type", "application/json")
+		rPw, _ := app.Test(reqPw)
+		_ = rPw.Body.Close()
+		if rPw.StatusCode != 400 {
+			t.Errorf("wrong password status = %d, want 400", rPw.StatusCode)
+		}
+
+		// OAuth without custom password and stale AuthTime (>10m) -> 401 REAUTH_REQUIRED
+		actor = &oauthUser
+		claims = &middleware.JWTClaims{AuthAt: jwt.NewNumericDate(time.Now().UTC().Add(-30 * time.Minute))}
+		reqOAuth := httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"HAPUS AKUN SAYA"}`))
+		reqOAuth.Header.Set("Content-Type", "application/json")
+		rOAuth, _ := app.Test(reqOAuth)
+		_ = rOAuth.Body.Close()
+		if rOAuth.StatusCode != 401 {
+			t.Errorf("stale OAuth delete = %d, want 401 REAUTH_REQUIRED", rOAuth.StatusCode)
+		}
+
+		// DeleteAccount with fresh session but global MFAEnabled requiring MFA setup -> 403 MFA_SETUP_REQUIRED
+		mfaCfg := testCfg()
+		mfaCfg.MFAEnabled = true
+		hMFA := NewAuthHandler(mfaCfg, db)
+		mfaApp := fiber.New(fiber.Config{DisableStartupMessage: true})
+		mfaApp.Use(func(c *fiber.Ctx) error {
+			c.Locals("user", actor)
+			c.Locals("claims", claims)
+			return c.Next()
+		})
+		mfaApp.Delete("/account", hMFA.DeleteAccount)
+
+		oauthUser.TwoFactorEnforced = true
+		actor = &oauthUser
+		claims = &middleware.JWTClaims{AuthAt: jwt.NewNumericDate(time.Now().UTC())}
+		reqMFASetup := httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"HAPUS AKUN SAYA"}`))
+		reqMFASetup.Header.Set("Content-Type", "application/json")
+		rMFASetup, _ := mfaApp.Test(reqMFASetup)
+		_ = rMFASetup.Body.Close()
+		if rMFASetup.StatusCode != 403 {
+			t.Errorf("mfa required without setup = %d, want 403", rMFASetup.StatusCode)
+		}
+
+		// DeleteAccount with MFA active but no mfa_code -> 428 Precondition Required
+		oauthUser.TwoFactorEnabled = true
+		reqMFACode := httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"HAPUS AKUN SAYA"}`))
+		reqMFACode.Header.Set("Content-Type", "application/json")
+		rMFACode, _ := mfaApp.Test(reqMFACode)
+		_ = rMFACode.Body.Close()
+		if rMFACode.StatusCode != fiber.StatusPreconditionRequired {
+			t.Errorf("mfa active without code = %d, want 428", rMFACode.StatusCode)
+		}
+	})
+
+	t.Run("logout_revokes_bearer_cookie_and_claims", func(t *testing.T) {
+		db := newTestDB(t)
+		cfg := testCfg()
+		h := NewAuthHandler(cfg, db)
+
+		tokStr := func(jti string) string {
+			tok := jwt.NewWithClaims(jwt.SigningMethodHS256, &middleware.JWTClaims{
+				UserID: 77,
+				RegisteredClaims: jwt.RegisteredClaims{
+					ID:        jti,
+					Issuer:    middleware.JWTIssuer,
+					Audience:  jwt.ClaimStrings{middleware.JWTAudience},
+					ExpiresAt: jwt.NewNumericDate(time.Now().UTC().Add(1 * time.Hour)),
+				},
+			})
+			signed, err := tok.SignedString([]byte(cfg.JWTSecret))
+			if err != nil {
+				t.Fatalf("sign jwt: %v", err)
+			}
+			return signed
+		}
+
+		bearerTok := tokStr("jti-bearer-w6")
+		cookieTok := tokStr("jti-cookie-w6")
+
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Post("/logout", func(c *fiber.Ctx) error {
+			c.Locals("claims", &middleware.JWTClaims{
+				UserID: 77,
+				RegisteredClaims: jwt.RegisteredClaims{
+					ID:        "jti-local-w6",
+					ExpiresAt: jwt.NewNumericDate(time.Now().UTC().Add(30 * time.Minute)),
+				},
+			})
+			return h.Logout(c)
+		})
+
+		req := httptest.NewRequest(http.MethodPost, "/logout", nil)
+		req.Header.Set("Authorization", "Bearer "+bearerTok)
+		req.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: cookieTok})
+		res, err := app.Test(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		if res.StatusCode != 200 {
+			t.Errorf("Logout status = %d, want 200", res.StatusCode)
+		}
+	})
 }
