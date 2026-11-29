@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -229,5 +230,237 @@ func TestRBACService_AntiSelfLastSuperadminAndMerchantIsolation(t *testing.T) {
 		Actor:    root,
 	}); !errors.Is(err, ErrRBACValidation) {
 		t.Errorf("CreateStaffUser dengan role 'merchant' seharusnya ditolak Validation, dapat: %v", err)
+	}
+}
+
+func TestRBACService_MatrixRolePermsStaffListAndSubscribers(t *testing.T) {
+	db := rbacTestDB(t)
+	svc := GetRBACServiceForDB(db)
+	if svc == nil {
+		t.Fatalf("GetRBACServiceForDB returned nil")
+	}
+	if globalSvc := GetRBACServiceForDB(nil); globalSvc == nil {
+		t.Fatalf("GetRBACServiceForDB(nil) returned nil")
+	}
+
+	// StartRBACCacheSubscriber safely returns when Redis is unavailable.
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	StartRBACCacheSubscriber(ctx)
+
+	root := &models.User{
+		Name:         "Root Super",
+		Email:        "root-rbac-w12@catavor.test",
+		Password:     "hash",
+		PlatformRole: "superadmin",
+	}
+	finUser := &models.User{
+		Name:         "Staff Finance",
+		Email:        "fin-rbac-w12@catavor.test",
+		Password:     "hash",
+		PlatformRole: "finance",
+	}
+	merchUser := &models.User{
+		Name:         "Merchant Biasa",
+		Email:        "merch-rbac-w12@catavor.test",
+		Password:     "hash",
+		PlatformRole: "merchant",
+	}
+	for _, u := range []*models.User{root, finUser, merchUser} {
+		if err := db.Create(u).Error; err != nil {
+			t.Fatalf("create user %s: %v", u.Email, err)
+		}
+	}
+
+	// IsRegisteredStaffRole checks
+	if !svc.IsRegisteredStaffRole("superadmin") || !svc.IsRegisteredStaffRole("finance") {
+		t.Fatalf("expected builtin staff roles to be registered")
+	}
+	if svc.IsRegisteredStaffRole("merchant") || svc.IsRegisteredStaffRole("bad\x00role") || svc.IsRegisteredStaffRole("unknown_role") {
+		t.Fatalf("unexpected positive IsRegisteredStaffRole on invalid/merchant slug")
+	}
+
+	// GetMatrix
+	matrix, err := svc.GetMatrix()
+	if err != nil {
+		t.Fatalf("GetMatrix err=%v", err)
+	}
+	if len(matrix.Roles) != 4 || len(matrix.Permissions) != 10 {
+		t.Fatalf("unexpected GetMatrix sizes: roles=%d perms=%d", len(matrix.Roles), len(matrix.Permissions))
+	}
+
+	// UpdateRolePermissions guards & valid update
+	if err := svc.UpdateRolePermissions("", []string{"audit:logs:read"}, root); !errors.Is(err, ErrRBACValidation) {
+		t.Fatalf("empty slug err=%v, want ErrRBACValidation", err)
+	}
+	if err := svc.UpdateRolePermissions("support", []string{"audit:logs:read"}, finUser); !errors.Is(err, ErrRBACForbidden) {
+		t.Fatalf("non-superadmin err=%v, want ErrRBACForbidden", err)
+	}
+	if err := svc.UpdateRolePermissions("superadmin", []string{"audit:logs:read"}, root); !errors.Is(err, ErrRBACConflict) {
+		t.Fatalf("superadmin target err=%v, want ErrRBACConflict", err)
+	}
+	if err := svc.UpdateRolePermissions("no_such_role", []string{"audit:logs:read"}, root); !errors.Is(err, ErrRBACNotFound) {
+		t.Fatalf("unknown role err=%v, want ErrRBACNotFound", err)
+	}
+	if err := svc.UpdateRolePermissions("finance", []string{"finance:orders:read", "finance:revenue:read"}, root); err != nil {
+		t.Fatalf("UpdateRolePermissions finance err=%v", err)
+	}
+
+	// GetUserPermissions & HasPermission
+	if got := svc.GetUserPermissions(nil); len(got) != 0 {
+		t.Fatalf("nil user perms=%v, want empty", got)
+	}
+	if got := svc.GetUserPermissions(merchUser); len(got) != 0 {
+		t.Fatalf("merchant perms=%v, want empty", got)
+	}
+	if got := (&RBACService{}).GetUserPermissions(root); len(got) != 1 || got[0] != "*" {
+		t.Fatalf("nil-db superadmin perms=%v, want [*]", got)
+	}
+	if got := svc.GetUserPermissions(root); len(got) != 10 {
+		t.Fatalf("db superadmin perms=%d, want 10", len(got))
+	}
+	if got := svc.GetUserPermissions(finUser); len(got) != 2 {
+		t.Fatalf("finance perms=%v, want 2 keys", got)
+	}
+	if !svc.HasPermission(finUser, "finance:orders:read") || svc.HasPermission(finUser, "system:settings:manage") {
+		t.Fatalf("HasPermission mismatch for updated finance role")
+	}
+
+	// GetStaffList excludes merchant
+	staffList, err := svc.GetStaffList()
+	if err != nil {
+		t.Fatalf("GetStaffList err=%v", err)
+	}
+	if len(staffList) != 2 {
+		t.Fatalf("GetStaffList len=%d, want 2 (superadmin+finance)", len(staffList))
+	}
+
+	// CreateCustomRole -> UpdateCustomRole -> DeleteCustomRole guards & happy path
+	custom, err := svc.CreateCustomRole("ops_auditor", "Ops Auditor", "Read audit logs", []string{"audit:logs:read"}, root)
+	if err != nil {
+		t.Fatalf("CreateCustomRole err=%v", err)
+	}
+	if !svc.IsRegisteredStaffRole(custom.Slug) {
+		t.Fatalf("expected custom role %q registered", custom.Slug)
+	}
+	newPerms := []string{"audit:logs:read", "support:tickets:read"}
+	updated, err := svc.UpdateCustomRole("ops_auditor", "Senior Ops Auditor", "Updated desc", &newPerms, root)
+	if err != nil || updated.Name != "Senior Ops Auditor" {
+		t.Fatalf("UpdateCustomRole got=(%+v, %v)", updated, err)
+	}
+
+	// Assign finance user to custom role, assert delete blocked while in use, then revoke & delete
+	_ = db.Model(finUser).Update("platform_role", "ops_auditor").Error
+	if err := svc.DeleteCustomRole("ops_auditor", root); !errors.Is(err, ErrRBACConflict) {
+		t.Fatalf("DeleteCustomRole in-use err=%v, want ErrRBACConflict", err)
+	}
+
+	// RevokeStaffRole guards & happy revoke
+	if err := svc.RevokeStaffRole(finUser.ID, finUser); !errors.Is(err, ErrRBACForbidden) {
+		t.Fatalf("non-superadmin revoke err=%v, want ErrRBACForbidden", err)
+	}
+	if err := svc.RevokeStaffRole(999999, root); !errors.Is(err, ErrRBACNotFound) {
+		t.Fatalf("missing user revoke err=%v, want ErrRBACNotFound", err)
+	}
+	if err := svc.RevokeStaffRole(root.ID, root); !errors.Is(err, ErrRBACConflict) {
+		t.Fatalf("last superadmin/self revoke err=%v, want ErrRBACConflict", err)
+	}
+	if err := svc.RevokeStaffRole(finUser.ID, root); err != nil {
+		t.Fatalf("RevokeStaffRole err=%v", err)
+	}
+	var demoted models.User
+	_ = db.First(&demoted, finUser.ID).Error
+	if demoted.PlatformRole != "merchant" || demoted.TokenVersion <= finUser.TokenVersion {
+		t.Fatalf("unexpected demoted user state: role=%q tokenVersion=%d", demoted.PlatformRole, demoted.TokenVersion)
+	}
+
+	if err := svc.DeleteCustomRole("finance", root); !errors.Is(err, ErrRBACConflict) {
+		t.Fatalf("DeleteCustomRole builtin err=%v, want ErrRBACConflict", err)
+	}
+	if err := svc.DeleteCustomRole("ops_auditor", root); err != nil {
+		t.Fatalf("DeleteCustomRole ops_auditor err=%v", err)
+	}
+	if svc.IsRegisteredStaffRole("ops_auditor") {
+		t.Fatalf("deleted custom role still registered in cache")
+	}
+
+	// AssignStaffRole validation, conflict, and valid promotion/switch paths
+	if err := svc.AssignStaffRole("fin-rbac-w12@catavor.test", "support", finUser); !errors.Is(err, ErrRBACForbidden) {
+		t.Fatalf("non-superadmin AssignStaffRole err=%v, want ErrRBACForbidden", err)
+	}
+	if err := svc.AssignStaffRole("", "support", root); !errors.Is(err, ErrRBACValidation) {
+		t.Fatalf("empty target AssignStaffRole err=%v, want ErrRBACValidation", err)
+	}
+	if err := svc.AssignStaffRole("fin-rbac-w12@catavor.test", "merchant", root); !errors.Is(err, ErrRBACValidation) {
+		t.Fatalf("reserved merchant AssignStaffRole err=%v, want ErrRBACValidation", err)
+	}
+	if err := svc.AssignStaffRole("nonexistent@catavor.test", "support", root); !errors.Is(err, ErrRBACNotFound) {
+		t.Fatalf("missing user AssignStaffRole err=%v, want ErrRBACNotFound", err)
+	}
+	// Promote a plain non-merchant staff-eligible user without store records via AssignStaffRole
+	staffCandidate := &models.User{
+		Name:         "Candidate Ops",
+		Email:        "cand-rbac-w12@catavor.test",
+		Password:     "hash",
+		PlatformRole: "content",
+	}
+	if err := db.Create(staffCandidate).Error; err != nil {
+		t.Fatalf("create staffCandidate: %v", err)
+	}
+	if err := svc.AssignStaffRole("cand-rbac-w12@catavor.test", "missing_role", root); !errors.Is(err, ErrRBACNotFound) {
+		t.Fatalf("missing role AssignStaffRole err=%v, want ErrRBACNotFound", err)
+	}
+	if err := svc.AssignStaffRole("cand-rbac-w12@catavor.test", "support", root); err != nil {
+		t.Fatalf("valid AssignStaffRole err=%v", err)
+	}
+	if err := svc.AssignStaffRole(root.Email, "support", root); !errors.Is(err, ErrRBACConflict) {
+		t.Fatalf("self-demotion AssignStaffRole err=%v, want ErrRBACConflict", err)
+	}
+
+	// CreateStaffUser guard & happy creation branches (default role -> support, duplicate staff conflict, unknown role)
+	if _, err := svc.CreateStaffUser(CreateStaffParams{Name: "NoAuth", Email: "x@catavor.test", Password: "StrongPass!2026w12", Actor: finUser}); !errors.Is(err, ErrRBACForbidden) {
+		t.Fatalf("non-superadmin CreateStaffUser err=%v, want ErrRBACForbidden", err)
+	}
+	if _, err := svc.CreateStaffUser(CreateStaffParams{Name: "", Email: "x@catavor.test", Password: "StrongPass!2026w12", Actor: root}); !errors.Is(err, ErrRBACValidation) {
+		t.Fatalf("empty name CreateStaffUser err=%v, want ErrRBACValidation", err)
+	}
+	if _, err := svc.CreateStaffUser(CreateStaffParams{Name: "BadEmail", Email: "invalid-email", Password: "StrongPass!2026w12", Actor: root}); !errors.Is(err, ErrRBACValidation) {
+		t.Fatalf("bad email CreateStaffUser err=%v, want ErrRBACValidation", err)
+	}
+	if _, err := svc.CreateStaffUser(CreateStaffParams{Name: "WeakPwd", Email: "weak@catavor.test", Password: "123", Actor: root}); !errors.Is(err, ErrRBACValidation) {
+		t.Fatalf("weak pwd CreateStaffUser err=%v, want ErrRBACValidation", err)
+	}
+	if _, err := svc.CreateStaffUser(CreateStaffParams{Name: "DupStaff", Email: root.Email, Password: "StrongPass!2026w12", RoleSlug: "support", Actor: root}); !errors.Is(err, ErrRBACConflict) {
+		t.Fatalf("duplicate staff CreateStaffUser err=%v, want ErrRBACConflict", err)
+	}
+	if _, err := svc.CreateStaffUser(CreateStaffParams{Name: "MissingRole", Email: "new-miss@catavor.test", Password: "StrongPass!2026w12", RoleSlug: "does_not_exist", Actor: root}); !errors.Is(err, ErrRBACNotFound) {
+		t.Fatalf("missing role CreateStaffUser err=%v, want ErrRBACNotFound", err)
+	}
+	createdStaff, err := svc.CreateStaffUser(CreateStaffParams{Name: "New Default Support", Email: "support-default-w12@catavor.test", Password: "StrongPass!2026w12", RoleSlug: "", Actor: root})
+	if err != nil || createdStaff.PlatformRole != "support" {
+		t.Fatalf("default CreateStaffUser=(%+v, %v), want role support", createdStaff, err)
+	}
+
+	// UpdateCustomRole & DeleteCustomRole extra guards
+	if _, err := svc.UpdateCustomRole("finance", "Hack", "", nil, finUser); !errors.Is(err, ErrRBACForbidden) {
+		t.Fatalf("non-superadmin UpdateCustomRole err=%v, want ErrRBACForbidden", err)
+	}
+	if _, err := svc.UpdateCustomRole("", "", "", nil, root); !errors.Is(err, ErrRBACValidation) {
+		t.Fatalf("empty UpdateCustomRole err=%v, want ErrRBACValidation", err)
+	}
+	if _, err := svc.UpdateCustomRole("ghost_role", "Ghost", "", nil, root); !errors.Is(err, ErrRBACNotFound) {
+		t.Fatalf("missing UpdateCustomRole err=%v, want ErrRBACNotFound", err)
+	}
+	if _, err := svc.UpdateCustomRole("finance", "Mutated Sys", "", nil, root); !errors.Is(err, ErrRBACConflict) {
+		t.Fatalf("system role UpdateCustomRole err=%v, want ErrRBACConflict", err)
+	}
+	if err := svc.DeleteCustomRole("superadmin", finUser); !errors.Is(err, ErrRBACForbidden) {
+		t.Fatalf("non-superadmin DeleteCustomRole err=%v, want ErrRBACForbidden", err)
+	}
+	if err := svc.DeleteCustomRole("", root); !errors.Is(err, ErrRBACValidation) {
+		t.Fatalf("empty DeleteCustomRole err=%v, want ErrRBACValidation", err)
+	}
+	if err := svc.DeleteCustomRole("ghost_role", root); !errors.Is(err, ErrRBACNotFound) {
+		t.Fatalf("missing DeleteCustomRole err=%v, want ErrRBACNotFound", err)
 	}
 }

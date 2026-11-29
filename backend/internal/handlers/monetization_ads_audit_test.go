@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -20,6 +21,7 @@ import (
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
+	"catavor-backend/internal/storage"
 
 	"github.com/glebarez/sqlite"
 	"github.com/gofiber/fiber/v2"
@@ -737,4 +739,538 @@ func TestAdHandlerEndpointsShowcaseSlotsMyCampaignsAnalyticsAndPending(t *testin
 			t.Fatalf("staff GetPendingCampaigns status=%d, want 200", respStaff.StatusCode)
 		}
 	})
+}
+
+func buildMultipartProofRequest(t *testing.T, urlPath, fieldName, fileName string, content []byte) *http.Request {
+	t.Helper()
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	if fieldName != "" {
+		fw, err := mw.CreateFormFile(fieldName, fileName)
+		if err != nil {
+			t.Fatalf("CreateFormFile: %v", err)
+		}
+		if _, err := fw.Write(content); err != nil {
+			t.Fatalf("write multipart bytes: %v", err)
+		}
+	}
+	_ = mw.WriteField("sender_name", "Budi Santoso")
+	_ = mw.WriteField("sender_bank", "BCA")
+	if err := mw.Close(); err != nil {
+		t.Fatalf("close multipart: %v", err)
+	}
+	req := httptest.NewRequest(http.MethodPost, urlPath, &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	return req
+}
+
+func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
+	db := openMonetizationAuditDB(t)
+	privateDir := t.TempDir()
+	cfg := &config.Config{
+		JWTSecret:          "wave12-ads-secret",
+		StorageLocalRoot:   t.TempDir(),
+		StoragePrivateRoot: privateDir,
+		StoragePublicURL:   "https://cdn.catavor.test",
+	}
+	localStore := storage.NewLocalStorageService(cfg)
+	h := NewAdHandler(cfg, db, localStore)
+	nilH := NewAdHandler(cfg, nil, nil)
+
+	merchant := models.User{Name: "Owner", Email: "ads-owner@catavor.test", Password: "x", PlatformRole: "merchant"}
+	staff := models.User{Name: "AdsAdmin", Email: "ads-staff@catavor.test", Password: "x", PlatformRole: "finance"}
+	_ = db.Create(&merchant).Error
+	_ = db.Create(&staff).Error
+
+	store := models.Store{
+		UserID:             merchant.ID,
+		StoreTitle:         "Toko Wave 12",
+		Slug:               "toko-wave-12",
+		PrimaryProductType: "fauna",
+		DormancyStatus:     "active",
+	}
+	_ = db.Create(&store).Error
+
+	slot := models.AdSlot{
+		SlotCode:            "landing_hero_showcase",
+		Name:                "Hero Showcase",
+		TargetEntity:        "store",
+		PricingModel:        "flat_daily",
+		DefaultRatePerDay:   security.MoneyFromRupiah(50000),
+		MinDurationDays:     3,
+		MaxItemsDisplayed:   6,
+		IsActive:            true,
+		AllowedProductTypes: "all",
+	}
+	_ = db.Create(&slot).Error
+
+	order := models.AdOrder{
+		OrderNumber:          "INV-AD-WAVE12",
+		CampaignID:           1,
+		StoreID:              store.ID,
+		UserID:               merchant.ID,
+		SlotNameSnapshot:     slot.Name,
+		PricingModelSnapshot: slot.PricingModel,
+		DurationDays:         3,
+		OriginalAmount:       security.MoneyFromRupiah(150000),
+		FinalAmount:          security.MoneyFromRupiah(150000),
+		PaymentStatus:        "pending",
+	}
+	_ = db.Create(&order).Error
+
+	app := fiber.New()
+	app.Get("/showcase", h.GetFeaturedShowcase)
+	app.Get("/showcase-nil", nilH.GetFeaturedShowcase)
+	app.Post("/orders/:order_id/proof", func(c *fiber.Ctx) error {
+		if c.Get("X-Store") == "1" {
+			c.Locals("store", &store)
+		}
+		return c.Next()
+	}, h.UploadPaymentProof)
+	app.Patch("/admin/slots/:id", func(c *fiber.Ctx) error {
+		switch c.Get("X-Actor") {
+		case "merchant":
+			c.Locals("user", &merchant)
+		case "staff":
+			c.Locals("user", &staff)
+		}
+		return c.Next()
+	}, h.AdminUpdateSlot)
+	app.Patch("/admin/slots-nil/:id", nilH.AdminUpdateSlot)
+
+	// 1. GetFeaturedShowcase when disabled vs enabled
+	t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "false")
+	rDis, _ := app.Test(httptest.NewRequest(http.MethodGet, "/showcase", nil))
+	var disRes struct {
+		Success         bool `json:"success"`
+		FeatureDisabled bool `json:"feature_disabled"`
+	}
+	_ = json.NewDecoder(rDis.Body).Decode(&disRes)
+	_ = rDis.Body.Close()
+	if rDis.StatusCode != 200 || !disRes.FeatureDisabled {
+		t.Fatalf("disabled showcase status=%d feature_disabled=%v", rDis.StatusCode, disRes.FeatureDisabled)
+	}
+
+	// UploadPaymentProof blocked with 503 when disabled
+	rProofDis, _ := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/orders/%d/proof", order.ID), nil))
+	_ = rProofDis.Body.Close()
+	if rProofDis.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("disabled upload proof status=%d, want 503", rProofDis.StatusCode)
+	}
+
+	// Enable flag for runtime coverage
+	t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "true")
+	rNilShow, _ := app.Test(httptest.NewRequest(http.MethodGet, "/showcase-nil", nil))
+	_ = rNilShow.Body.Close()
+	if rNilShow.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("nil showcase status=%d, want 503", rNilShow.StatusCode)
+	}
+
+	rShow, err := app.Test(httptest.NewRequest(http.MethodGet, "/showcase?limit=4&session_id=w12", nil))
+	if err != nil {
+		t.Fatalf("GetFeaturedShowcase err=%v", err)
+	}
+	_ = rShow.Body.Close()
+	if rShow.StatusCode != http.StatusOK {
+		t.Fatalf("enabled GetFeaturedShowcase status=%d, want 200", rShow.StatusCode)
+	}
+
+	// 2. UploadPaymentProof validation & happy PNG upload
+	for _, tc := range []struct {
+		name string
+		req  *http.Request
+		want int
+	}{
+		{"no_store", httptest.NewRequest(http.MethodPost, "/orders/1/proof", nil), 401},
+		{
+			"bad_order_id",
+			func() *http.Request {
+				r := httptest.NewRequest(http.MethodPost, "/orders/abc/proof", nil)
+				r.Header.Set("X-Store", "1")
+				return r
+			}(),
+			400,
+		},
+		{
+			"missing_order",
+			func() *http.Request {
+				r := httptest.NewRequest(http.MethodPost, "/orders/99999/proof", nil)
+				r.Header.Set("X-Store", "1")
+				return r
+			}(),
+			404,
+		},
+		{
+			"missing_file",
+			func() *http.Request {
+				r := buildMultipartProofRequest(t, fmt.Sprintf("/orders/%d/proof", order.ID), "", "", nil)
+				r.Header.Set("X-Store", "1")
+				return r
+			}(),
+			400,
+		},
+		{
+			"invalid_magic_byte",
+			func() *http.Request {
+				r := buildMultipartProofRequest(t, fmt.Sprintf("/orders/%d/proof", order.ID), "proof", "shell.php", []byte("<?php echo 1; ?>"))
+				r.Header.Set("X-Store", "1")
+				return r
+			}(),
+			400,
+		},
+	} {
+		t.Run("proof_"+tc.name, func(t *testing.T) {
+			resp, err := app.Test(tc.req)
+			if err != nil {
+				t.Fatalf("err=%v", err)
+			}
+			_ = resp.Body.Close()
+			if resp.StatusCode != tc.want {
+				t.Fatalf("status=%d, want %d", resp.StatusCode, tc.want)
+			}
+		})
+	}
+
+	// Minimal valid PNG magic bytes + IHDR
+	pngBytes := []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R', 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0}
+	okReq := buildMultipartProofRequest(t, fmt.Sprintf("/orders/%d/proof", order.ID), "proof", "transfer.png", pngBytes)
+	okReq.Header.Set("X-Store", "1")
+	rOk, err := app.Test(okReq)
+	if err != nil {
+		t.Fatalf("UploadPaymentProof PNG err=%v", err)
+	}
+	_ = rOk.Body.Close()
+	if rOk.StatusCode != http.StatusOK {
+		t.Fatalf("UploadPaymentProof PNG status=%d, want 200", rOk.StatusCode)
+	}
+
+	var refreshedOrder models.AdOrder
+	if err := db.First(&refreshedOrder, order.ID).Error; err != nil {
+		t.Fatalf("reload order: %v", err)
+	}
+	if refreshedOrder.PaymentStatus != "pending_verification" || !strings.HasPrefix(refreshedOrder.PaymentProofURL, "private/ad_proofs/") {
+		t.Fatalf("unexpected order after proof upload: status=%q key=%q", refreshedOrder.PaymentStatus, refreshedOrder.PaymentProofURL)
+	}
+	diskRel := strings.TrimPrefix(refreshedOrder.PaymentProofURL, "private/")
+	if _, statErr := os.Stat(filepath.Join(privateDir, filepath.FromSlash(diskRel))); statErr != nil {
+		t.Fatalf("expected private proof on disk at %s: %v", diskRel, statErr)
+	}
+
+	// 3. AdminUpdateSlot nil DB, auth, validation, and happy update
+	rNilSlot, _ := app.Test(httptest.NewRequest(http.MethodPatch, "/admin/slots-nil/1", nil))
+	_ = rNilSlot.Body.Close()
+	if rNilSlot.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("nil AdminUpdateSlot=%d, want 503", rNilSlot.StatusCode)
+	}
+
+	for _, tc := range []struct {
+		name  string
+		actor string
+		id    string
+		body  string
+		want  int
+	}{
+		{"merchant_forbidden", "merchant", fmt.Sprintf("%d", slot.ID), `{"name":"X"}`, 403},
+		{"bad_id", "staff", "abc", `{}`, 400},
+		{"bad_json", "staff", fmt.Sprintf("%d", slot.ID), `{bad`, 400},
+		{"not_found", "staff", "99999", `{"name":"X"}`, 404},
+		{"empty_name", "staff", fmt.Sprintf("%d", slot.ID), `{"name":"   "}`, 400},
+		{"negative_rate", "staff", fmt.Sprintf("%d", slot.ID), `{"default_rate_per_day":-100}`, 400},
+		{"bad_min_duration", "staff", fmt.Sprintf("%d", slot.ID), `{"min_duration_days":0}`, 400},
+		{"bad_max_items", "staff", fmt.Sprintf("%d", slot.ID), `{"max_items_displayed":99}`, 400},
+	} {
+		t.Run("slot_"+tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPatch, "/admin/slots/"+tc.id, strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("X-Actor", tc.actor)
+			resp, _ := app.Test(req)
+			_ = resp.Body.Close()
+			if resp.StatusCode != tc.want {
+				t.Fatalf("status=%d, want %d", resp.StatusCode, tc.want)
+			}
+		})
+	}
+
+	patchBody := `{"name":"Hero Updated","description":"Slot unggulan","default_rate_per_day":75000,"min_duration_days":7,"max_items_displayed":8,"allowed_product_types":"","is_active":false}`
+	patchReq := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/admin/slots/%d", slot.ID), strings.NewReader(patchBody))
+	patchReq.Header.Set("Content-Type", "application/json")
+	patchReq.Header.Set("X-Actor", "staff")
+	rPatch, err := app.Test(patchReq)
+	if err != nil {
+		t.Fatalf("AdminUpdateSlot happy err=%v", err)
+	}
+	_ = rPatch.Body.Close()
+	if rPatch.StatusCode != http.StatusOK {
+		t.Fatalf("AdminUpdateSlot happy status=%d, want 200", rPatch.StatusCode)
+	}
+	var updatedSlot models.AdSlot
+	_ = db.First(&updatedSlot, slot.ID).Error
+	if updatedSlot.Name != "Hero Updated" || updatedSlot.DefaultRatePerDay != security.MoneyFromRupiah(75000) || updatedSlot.AllowedProductTypes != "all" || updatedSlot.IsActive {
+		t.Fatalf("unexpected updated slot: %+v", updatedSlot)
+	}
+
+	// 4. AdminGetOrderProof guards & owner/superadmin reads on uploaded proof
+	otherUser := models.User{Name: "Other", Email: "other-w12@catavor.test", Password: "x", PlatformRole: "merchant"}
+	superUser := models.User{Name: "Root", Email: "root-w12@catavor.test", Password: "x", PlatformRole: "superadmin"}
+	_ = db.Create(&otherUser).Error
+	_ = db.Create(&superUser).Error
+
+	app.Get("/orders-nil/:order_id/proof", nilH.AdminGetOrderProof)
+	app.Get("/orders/:order_id/proof", func(c *fiber.Ctx) error {
+		switch c.Get("X-Actor") {
+		case "owner":
+			c.Locals("user", &merchant)
+			c.Locals("store", &store)
+		case "other":
+			c.Locals("user", &otherUser)
+		case "superadmin":
+			c.Locals("user", &superUser)
+		}
+		return c.Next()
+	}, h.AdminGetOrderProof)
+
+	rProofNil, _ := app.Test(httptest.NewRequest(http.MethodGet, "/orders-nil/1/proof", nil))
+	_ = rProofNil.Body.Close()
+	if rProofNil.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("nil AdminGetOrderProof=%d, want 503", rProofNil.StatusCode)
+	}
+
+	for _, tc := range []struct {
+		name  string
+		actor string
+		id    string
+		want  int
+	}{
+		{"bad_id", "owner", "0", 400},
+		{"not_found", "owner", "99999", 404},
+		{"unauth", "", fmt.Sprintf("%d", order.ID), 401},
+		{"other_forbidden", "other", fmt.Sprintf("%d", order.ID), 403},
+		{"owner_ok", "owner", fmt.Sprintf("%d", order.ID), 200},
+		{"superadmin_ok", "superadmin", fmt.Sprintf("%d", order.ID), 200},
+	} {
+		t.Run("get_proof_"+tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/orders/"+tc.id+"/proof", nil)
+			if tc.actor != "" {
+				req.Header.Set("X-Actor", tc.actor)
+			}
+			resp, err := app.Test(req)
+			if err != nil {
+				t.Fatalf("err=%v", err)
+			}
+			_ = resp.Body.Close()
+			if resp.StatusCode != tc.want {
+				t.Fatalf("status=%d, want %d", resp.StatusCode, tc.want)
+			}
+		})
+	}
+
+	// 5. GetCampaignAnalytics & VerifyAdPayment reject flow
+	camp := models.AdCampaign{
+		CampaignCode: "CMP-W12-001",
+		StoreID:      store.ID,
+		AdSlotID:     slot.ID,
+		TargetType:   "store",
+		CampaignName: "Promo Wave 12",
+		Status:       "pending_payment",
+		StartAt:      time.Now().UTC(),
+		EndAt:        time.Now().UTC().AddDate(0, 0, 3),
+	}
+	_ = db.Create(&camp).Error
+	_ = db.Model(&order).Update("campaign_id", camp.ID).Error
+
+	app.Get("/campaigns/:id/analytics", func(c *fiber.Ctx) error {
+		if c.Get("X-Store") == "1" {
+			c.Locals("store", &store)
+		}
+		if c.Get("X-Actor") == "merchant" {
+			c.Locals("user", &merchant)
+		}
+		return c.Next()
+	}, h.GetCampaignAnalytics)
+	app.Post("/admin/orders/:order_id/verify", func(c *fiber.Ctx) error {
+		switch c.Get("X-Actor") {
+		case "merchant":
+			c.Locals("user", &merchant)
+		case "staff":
+			c.Locals("user", &staff)
+		}
+		return c.Next()
+	}, h.VerifyAdPayment)
+
+	t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "false")
+	rAnaDis, _ := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/campaigns/%d/analytics", camp.ID), nil))
+	_ = rAnaDis.Body.Close()
+	if rAnaDis.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("disabled analytics=%d, want 503", rAnaDis.StatusCode)
+	}
+
+	t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "true")
+	rAnaNoStore, _ := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/campaigns/%d/analytics", camp.ID), nil))
+	_ = rAnaNoStore.Body.Close()
+	if rAnaNoStore.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("no-store analytics=%d, want 401", rAnaNoStore.StatusCode)
+	}
+
+	reqAnaBad := httptest.NewRequest(http.MethodGet, "/campaigns/abc/analytics", nil)
+	reqAnaBad.Header.Set("X-Store", "1")
+	rAnaBad, _ := app.Test(reqAnaBad)
+	_ = rAnaBad.Body.Close()
+	if rAnaBad.StatusCode != http.StatusBadRequest {
+		t.Fatalf("bad-id analytics=%d, want 400", rAnaBad.StatusCode)
+	}
+
+	reqAnaMiss := httptest.NewRequest(http.MethodGet, "/campaigns/99999/analytics", nil)
+	reqAnaMiss.Header.Set("X-Store", "1")
+	rAnaMiss, _ := app.Test(reqAnaMiss)
+	_ = rAnaMiss.Body.Close()
+	if rAnaMiss.StatusCode != http.StatusNotFound {
+		t.Fatalf("missing analytics=%d, want 404", rAnaMiss.StatusCode)
+	}
+
+	reqAnaOk := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/campaigns/%d/analytics", camp.ID), nil)
+	reqAnaOk.Header.Set("X-Store", "1")
+	reqAnaOk.Header.Set("X-Actor", "merchant")
+	rAnaOk, _ := app.Test(reqAnaOk)
+	_ = rAnaOk.Body.Close()
+	if rAnaOk.StatusCode != http.StatusOK {
+		t.Fatalf("valid analytics=%d, want 200", rAnaOk.StatusCode)
+	}
+
+	// VerifyAdPayment reject path
+	rVerMerch := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/admin/orders/%d/verify", order.ID), strings.NewReader(`{"action":"reject"}`))
+	rVerMerch.Header.Set("Content-Type", "application/json")
+	rVerMerch.Header.Set("X-Actor", "merchant")
+	respVerMerch, _ := app.Test(rVerMerch)
+	_ = respVerMerch.Body.Close()
+	if respVerMerch.StatusCode != http.StatusForbidden {
+		t.Fatalf("merchant VerifyAdPayment=%d, want 403", respVerMerch.StatusCode)
+	}
+
+	rVerReject := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/admin/orders/%d/verify", order.ID), strings.NewReader(`{"action":"reject"}`))
+	rVerReject.Header.Set("Content-Type", "application/json")
+	rVerReject.Header.Set("X-Actor", "staff")
+	respVerReject, _ := app.Test(rVerReject)
+	_ = respVerReject.Body.Close()
+	if respVerReject.StatusCode != http.StatusOK {
+		t.Fatalf("staff VerifyAdPayment reject=%d, want 200", respVerReject.StatusCode)
+	}
+
+	// 6. GetSectorShowcase, GetAvailableSlots & GetMyCampaigns flag/nil/happy checks
+	app.Get("/sector/:product_type", h.GetSectorShowcase)
+	app.Get("/sector-nil/:product_type", nilH.GetSectorShowcase)
+	app.Get("/slots", h.GetAvailableSlots)
+	app.Get("/slots-nil", nilH.GetAvailableSlots)
+	app.Get("/my-campaigns", func(c *fiber.Ctx) error {
+		if c.Get("X-Store") == "1" {
+			c.Locals("store", &store)
+		}
+		if c.Get("X-Actor") == "merchant" {
+			c.Locals("user", &merchant)
+		}
+		return c.Next()
+	}, h.GetMyCampaigns)
+
+	t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "false")
+	rSecDis, _ := app.Test(httptest.NewRequest(http.MethodGet, "/sector/fauna", nil))
+	_ = rSecDis.Body.Close()
+	if rSecDis.StatusCode != http.StatusOK {
+		t.Fatalf("disabled GetSectorShowcase=%d, want 200", rSecDis.StatusCode)
+	}
+	rSlotsDis, _ := app.Test(httptest.NewRequest(http.MethodGet, "/slots", nil))
+	_ = rSlotsDis.Body.Close()
+	if rSlotsDis.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("disabled GetAvailableSlots=%d, want 503", rSlotsDis.StatusCode)
+	}
+	rMyDis, _ := app.Test(httptest.NewRequest(http.MethodGet, "/my-campaigns", nil))
+	_ = rMyDis.Body.Close()
+	if rMyDis.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("disabled GetMyCampaigns=%d, want 503", rMyDis.StatusCode)
+	}
+
+	t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "true")
+	rSecNil, _ := app.Test(httptest.NewRequest(http.MethodGet, "/sector-nil/fauna", nil))
+	_ = rSecNil.Body.Close()
+	if rSecNil.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("nil GetSectorShowcase=%d, want 503", rSecNil.StatusCode)
+	}
+	rSecOk, _ := app.Test(httptest.NewRequest(http.MethodGet, "/sector/invalid_sector?limit=8", nil))
+	_ = rSecOk.Body.Close()
+	if rSecOk.StatusCode != http.StatusOK {
+		t.Fatalf("enabled GetSectorShowcase=%d, want 200", rSecOk.StatusCode)
+	}
+	rSlotsNil, _ := app.Test(httptest.NewRequest(http.MethodGet, "/slots-nil", nil))
+	_ = rSlotsNil.Body.Close()
+	if rSlotsNil.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("nil GetAvailableSlots=%d, want 503", rSlotsNil.StatusCode)
+	}
+	rSlotsOk, _ := app.Test(httptest.NewRequest(http.MethodGet, "/slots", nil))
+	_ = rSlotsOk.Body.Close()
+	if rSlotsOk.StatusCode != http.StatusOK {
+		t.Fatalf("enabled GetAvailableSlots=%d, want 200", rSlotsOk.StatusCode)
+	}
+	rMyAnon, _ := app.Test(httptest.NewRequest(http.MethodGet, "/my-campaigns", nil))
+	_ = rMyAnon.Body.Close()
+	if rMyAnon.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("anon GetMyCampaigns=%d, want 401", rMyAnon.StatusCode)
+	}
+	reqMyOk := httptest.NewRequest(http.MethodGet, "/my-campaigns", nil)
+	reqMyOk.Header.Set("X-Store", "1")
+	reqMyOk.Header.Set("X-Actor", "merchant")
+	rMyOk, _ := app.Test(reqMyOk)
+	_ = rMyOk.Body.Close()
+	if rMyOk.StatusCode != http.StatusOK {
+		t.Fatalf("valid GetMyCampaigns=%d, want 200", rMyOk.StatusCode)
+	}
+
+	// 7. HandleAdClick redirects & HMAC verification + RecordImpressionBatch bounds
+	_ = db.Model(&camp).Update("status", "active").Error
+	app.Get("/ads/click", h.HandleAdClick)
+	app.Post("/ads/impressions", h.RecordImpressionBatch)
+	app.Post("/ads/impressions-nil", nilH.RecordImpressionBatch)
+
+	rClkEmpty, _ := app.Test(httptest.NewRequest(http.MethodGet, "/ads/click", nil))
+	_ = rClkEmpty.Body.Close()
+	if rClkEmpty.StatusCode != http.StatusTemporaryRedirect || rClkEmpty.Header.Get("Location") != "/" {
+		t.Fatalf("empty click=%d loc=%q, want 307 /", rClkEmpty.StatusCode, rClkEmpty.Header.Get("Location"))
+	}
+
+	rClkMiss, _ := app.Test(httptest.NewRequest(http.MethodGet, "/ads/click?c=CMP-UNKNOWN", nil))
+	_ = rClkMiss.Body.Close()
+	if rClkMiss.StatusCode != http.StatusTemporaryRedirect || rClkMiss.Header.Get("Location") != "/" {
+		t.Fatalf("unknown click=%d loc=%q, want 307 /", rClkMiss.StatusCode, rClkMiss.Header.Get("Location"))
+	}
+
+	ts := time.Now().UTC().Unix()
+	dest := "/u/" + store.Slug
+	mac := hmac.New(sha256.New, []byte(cfg.JWTSecret))
+	mac.Write([]byte(fmt.Sprintf("%s|%s|%d", camp.CampaignCode, dest, ts)))
+	sig := hex.EncodeToString(mac.Sum(nil))
+	rClkValid, _ := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/ads/click?c=%s&ts=%d&sig=%s&is_wa=1", url.QueryEscape(camp.CampaignCode), ts, sig), nil))
+	_ = rClkValid.Body.Close()
+	if rClkValid.StatusCode != http.StatusTemporaryRedirect || rClkValid.Header.Get("Location") != dest {
+		t.Fatalf("valid click=%d loc=%q, want 307 %q", rClkValid.StatusCode, rClkValid.Header.Get("Location"), dest)
+	}
+
+	rImpNil, _ := app.Test(httptest.NewRequest(http.MethodPost, "/ads/impressions-nil", nil))
+	_ = rImpNil.Body.Close()
+	if rImpNil.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("nil RecordImpressionBatch=%d, want 503", rImpNil.StatusCode)
+	}
+	rImpEmptyReq := httptest.NewRequest(http.MethodPost, "/ads/impressions", strings.NewReader(`[]`))
+	rImpEmptyReq.Header.Set("Content-Type", "application/json")
+	rImpEmpty, _ := app.Test(rImpEmptyReq)
+	_ = rImpEmpty.Body.Close()
+	if rImpEmpty.StatusCode != http.StatusOK {
+		t.Fatalf("empty RecordImpressionBatch=%d, want 200", rImpEmpty.StatusCode)
+	}
+
+	bigBatch := make([]map[string]int, 51)
+	bigRaw, _ := json.Marshal(bigBatch)
+	rImpBigReq := httptest.NewRequest(http.MethodPost, "/ads/impressions", bytes.NewReader(bigRaw))
+	rImpBigReq.Header.Set("Content-Type", "application/json")
+	rImpBig, _ := app.Test(rImpBigReq)
+	_ = rImpBig.Body.Close()
+	if rImpBig.StatusCode != http.StatusBadRequest {
+		t.Fatalf("oversized RecordImpressionBatch=%d, want 400", rImpBig.StatusCode)
+	}
 }
