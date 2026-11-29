@@ -24,6 +24,9 @@ func DeleteStoreRecords(tx *gorm.DB, storeIDs ...uint) error {
 	if len(storeIDs) == 0 {
 		return nil
 	}
+	if tx == nil {
+		return errors.New("database transaction unavailable")
+	}
 	for _, id := range storeIDs {
 		if id == 0 {
 			return errors.New("missing store ID")
@@ -96,6 +99,9 @@ func RemoveStoreMedia(ctx context.Context, db *gorm.DB, driver storage.StorageSe
 	if storeID == 0 {
 		return errors.New("missing store ID")
 	}
+	if db == nil {
+		return errors.New("database handle unavailable")
+	}
 	id := strconv.FormatUint(uint64(storeID), 10)
 	attempt := db.Exec("UPDATE pending_store_media_deletions SET last_attempt_at=? WHERE store_id=? AND NOT EXISTS (SELECT 1 FROM stores WHERE id=?)", time.Now().UTC(), storeID, storeID)
 	if attempt.Error != nil {
@@ -151,6 +157,9 @@ func RemoveStoreMedia(ctx context.Context, db *gorm.DB, driver storage.StorageSe
 }
 
 func retryDeletedStoreMedia(db *gorm.DB) {
+	if db == nil {
+		return
+	}
 	var ids []uint
 	if err := db.Table("pending_store_media_deletions").Order("last_attempt_at ASC NULLS FIRST, store_id").Limit(100).Pluck("store_id", &ids).Error; err != nil {
 		log.Error().Err(err).Msg("Failed to read pending store media cleanup")

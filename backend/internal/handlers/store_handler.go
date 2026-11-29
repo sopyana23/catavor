@@ -1235,7 +1235,13 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	store := c.Locals("store").(*models.Store)
+	store, ok := c.Locals("store").(*models.Store)
+	if !ok || store == nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"success": false,
+			"message": "Autentikasi profil katalog diperlukan.",
+		})
+	}
 
 	var payload map[string]interface{}
 	if err := c.BodyParser(&payload); err != nil {

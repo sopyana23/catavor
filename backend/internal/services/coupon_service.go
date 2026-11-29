@@ -19,7 +19,7 @@ type MasterCoupon struct {
 	Label           string     `json:"label"`
 	Type            string     `json:"type"` // "free" (100% free) | "discount" (nominal rupiah)
 	Discount        float64    `json:"discount"`
-	UsageLimit      int        `json:"usage_limit"`        // 0 = unlimited global
+	UsageLimit      int        `json:"usage_limit"` // 0 = unlimited global
 	UsedCount       int        `json:"used_count"`
 	MaxUsesPerStore int        `json:"max_uses_per_store"` // 0 = unlimited per store
 	IsActive        bool       `json:"is_active"`
@@ -270,6 +270,9 @@ func CreateCoupon(db *gorm.DB, input MasterCoupon) (*MasterCoupon, error) {
 		return nil, err
 	}
 	code := strings.ToUpper(strings.TrimSpace(input.Code))
+	if code == "" {
+		return nil, errors.New("kode kupon tidak boleh kosong")
+	}
 	now := time.Now().UTC()
 	perStore := input.MaxUsesPerStore
 	if perStore < 0 {
@@ -281,16 +284,20 @@ func CreateCoupon(db *gorm.DB, input MasterCoupon) (*MasterCoupon, error) {
 		if err := tx.Where("UPPER(code) = ?", code).First(&existing).Error; err == nil {
 			return fmt.Errorf("CONFLICT:kode kupon \"%s\" sudah terdaftar", code)
 		}
-		disc := input.Discount
-		if input.Type == "free" {
+		typ := strings.ToLower(strings.TrimSpace(input.Type))
+		if typ != "free" {
+			typ = "discount"
+		}
+		disc := maxFloatZero(input.Discount)
+		if typ == "free" {
 			disc = 0
 		}
 		created = models.Coupon{
 			Code:            code,
 			Label:           strings.TrimSpace(input.Label),
-			Type:            input.Type,
+			Type:            typ,
 			Discount:        disc,
-			UsageLimit:      input.UsageLimit,
+			UsageLimit:      maxIntZero(input.UsageLimit),
 			UsedCount:       0,
 			MaxUsesPerStore: perStore,
 			IsActive:        input.IsActive,
