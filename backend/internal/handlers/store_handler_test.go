@@ -978,3 +978,151 @@ func TestUpdateStore_MissingStoreLocalReturns401(t *testing.T) {
 		t.Errorf("success = true, want false")
 	}
 }
+
+func TestStoreHandler_IndexFauna_GetMyStores_DeleteStoreGuards(t *testing.T) {
+	t.Run("nil_db_guards_503", func(t *testing.T) {
+		h := NewStoreHandler(nil, testCfg())
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Get("/stores/:slug/fauna", h.IndexFauna)
+		app.Get("/my-stores", h.GetMyStores)
+		app.Delete("/stores/:id", h.DeleteStore)
+
+		for _, tc := range []struct{ m, p string }{
+			{"GET", "/stores/toko/fauna"},
+			{"GET", "/my-stores"},
+			{"DELETE", "/stores/1"},
+		} {
+			res, err := app.Test(httptest.NewRequest(tc.m, tc.p, nil))
+			if err != nil {
+				t.Fatalf("%s %s: %v", tc.m, tc.p, err)
+			}
+			_ = res.Body.Close()
+			if res.StatusCode != 503 {
+				t.Errorf("%s %s nil db = %d, want 503", tc.m, tc.p, res.StatusCode)
+			}
+		}
+	})
+
+	t.Run("index_fauna_filters_banned_and_suspended", func(t *testing.T) {
+		db := newTestDB(t)
+		_ = db.AutoMigrate(&models.BlacklistedSlug{})
+		h := NewStoreHandler(db, testCfg())
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Get("/stores/:slug/fauna", h.IndexFauna)
+
+		mustCreate(t, db, &models.BlacklistedSlug{Slug: "bl-fauna-w10", StoreTitle: "Blocked"})
+		owner := models.User{Name: "Fauna Owner", Email: "fauna-w10@example.invalid", PlatformRole: "merchant"}
+		mustCreate(t, db, &owner)
+
+		suspSt := models.Store{UserID: owner.ID, Slug: "susp-fauna-w10", StoreTitle: "Susp", IsSuspended: true, DormancyStatus: "suspended"}
+		okSt := models.Store{UserID: owner.ID, Slug: "ok-fauna-w10", StoreTitle: "OK Store", DormancyStatus: "active"}
+		mustCreate(t, db, &suspSt)
+		mustCreate(t, db, &okSt)
+		mustCreate(t, db, &models.Product{
+			StoreID: okSt.ID, Name: "Burung Murai Batu", ProductType: "fauna", Class: "Aves",
+			Habitat: "Hutan", ConservationStatus: "Aman", Price: security.MoneyFromRupiah(1500000), IsActive: true,
+		})
+
+		// Blacklisted & missing -> 404
+		for _, slug := range []string{"bl-fauna-w10", "no-such-store"} {
+			r, _ := app.Test(httptest.NewRequest("GET", "/stores/"+slug+"/fauna", nil))
+			_ = r.Body.Close()
+			if r.StatusCode != 404 {
+				t.Errorf("IndexFauna(%s) = %d, want 404", slug, r.StatusCode)
+			}
+		}
+
+		// Suspended store returns 200 with count=0
+		rSusp, _ := app.Test(httptest.NewRequest("GET", "/stores/susp-fauna-w10/fauna", nil))
+		var suspBody map[string]any
+		_ = json.NewDecoder(rSusp.Body).Decode(&suspBody)
+		_ = rSusp.Body.Close()
+		if rSusp.StatusCode != 200 || suspBody["count"].(float64) != 0 {
+			t.Errorf("suspended IndexFauna = (%d, %v)", rSusp.StatusCode, suspBody)
+		}
+
+		// Active store with filters & sort -> 200 & pagination.total_items == 1
+		rOK, _ := app.Test(httptest.NewRequest("GET", "/stores/ok-fauna-w10/fauna?search=murai&product_type=fauna&class=Aves&habitat=Hutan&status=Aman&sort=price_asc", nil))
+		var okBody map[string]any
+		_ = json.NewDecoder(rOK.Body).Decode(&okBody)
+		_ = rOK.Body.Close()
+		pag, _ := okBody["pagination"].(map[string]any)
+		if rOK.StatusCode != 200 || pag == nil || pag["total_items"].(float64) != 1 {
+			t.Errorf("active IndexFauna = (%d, %v)", rOK.StatusCode, okBody)
+		}
+	})
+
+	t.Run("get_my_stores_and_delete_store_security_guards", func(t *testing.T) {
+		db := newTestDB(t)
+		h := NewStoreHandler(db, testCfg())
+
+		owner := models.User{Name: "Store Owner", Email: "myst-owner@example.invalid", PlatformRole: "merchant", HasCustomPassword: true}
+		_ = owner.SetPassword("StrongStore!2026")
+		stranger := models.User{Name: "Stranger", Email: "myst-stranger@example.invalid", PlatformRole: "merchant"}
+		mustCreate(t, db, &owner)
+		mustCreate(t, db, &stranger)
+		st := models.Store{UserID: owner.ID, Slug: "my-store-w10", StoreTitle: "My Store W10", DormancyStatus: "active"}
+		mustCreate(t, db, &st)
+
+		var actor *models.User
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Use(func(c *fiber.Ctx) error {
+			if actor != nil {
+				c.Locals("user", actor)
+			}
+			return c.Next()
+		})
+		app.Get("/my-stores", h.GetMyStores)
+		app.Delete("/stores/:id", h.DeleteStore)
+
+		// Unauthed GetMyStores & DeleteStore -> 401
+		rMy401, _ := app.Test(httptest.NewRequest("GET", "/my-stores", nil))
+		_ = rMy401.Body.Close()
+		if rMy401.StatusCode != 401 {
+			t.Errorf("unauthed GetMyStores = %d, want 401", rMy401.StatusCode)
+		}
+		rDel401, _ := app.Test(httptest.NewRequest("DELETE", "/stores/1", nil))
+		_ = rDel401.Body.Close()
+		if rDel401.StatusCode != 401 {
+			t.Errorf("unauthed DeleteStore = %d, want 401", rDel401.StatusCode)
+		}
+
+		// Authed GetMyStores -> 200 + active_slug
+		actor = &owner
+		rMy, _ := app.Test(httptest.NewRequest("GET", "/my-stores", nil))
+		var myBody map[string]any
+		_ = json.NewDecoder(rMy.Body).Decode(&myBody)
+		_ = rMy.Body.Close()
+		if rMy.StatusCode != 200 || myBody["active_slug"] != "my-store-w10" {
+			t.Errorf("GetMyStores = (%d, %v)", rMy.StatusCode, myBody)
+		}
+
+		// DeleteStore: invalid id 400, missing 404, cross-owner 403, bad json 400, wrong slug 400, wrong password 400
+		actor = &stranger
+		rCross, _ := app.Test(httptest.NewRequest("DELETE", fmt.Sprintf("/stores/%d", st.ID), nil))
+		_ = rCross.Body.Close()
+		if rCross.StatusCode != 403 {
+			t.Errorf("cross-owner DeleteStore = %d, want 403", rCross.StatusCode)
+		}
+
+		actor = &owner
+		for _, tc := range []struct {
+			id, body string
+			want     int
+		}{
+			{"abc", `{}`, 400},
+			{"99999", `{}`, 404},
+			{fmt.Sprintf("%d", st.ID), `{bad`, 400},
+			{fmt.Sprintf("%d", st.ID), `{"confirm_slug":"wrong-slug","password":"StrongStore!2026"}`, 400},
+			{fmt.Sprintf("%d", st.ID), `{"confirm_slug":"my-store-w10","password":"wrong-password"}`, 400},
+		} {
+			req := httptest.NewRequest("DELETE", "/stores/"+tc.id, strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			res, _ := app.Test(req)
+			_ = res.Body.Close()
+			if res.StatusCode != tc.want {
+				t.Errorf("DeleteStore id=%s body=%s = %d, want %d", tc.id, tc.body, res.StatusCode, tc.want)
+			}
+		}
+	})
+}

@@ -792,3 +792,63 @@ func TestReportUpdateStatus_DismissUnsticksReReviewAndClearsStaleActionAndInclud
 		t.Fatalf("expected prodA unstuck from in_review -> active/none, got is_active=%v moderation_status=%s", updatedProd.IsActive, updatedProd.ModerationStatus)
 	}
 }
+
+func TestReportHandler_HelpersAndModerationNotifications(t *testing.T) {
+	// 1. Helper unit assertions (0%-covered pure functions)
+	if !isEnforcementAction("warning_issued") || !isEnforcementAction("item_needs_fix") || isEnforcementAction("dismissed") {
+		t.Errorf("isEnforcementAction mismatch")
+	}
+	if got := extractStorageKeyFromURL("/storage/stores/7/a.webp"); got != "stores/7/a.webp" {
+		t.Errorf("extractStorageKeyFromURL = %q", got)
+	}
+	for _, pt := range []string{"fauna", "physical", "digital", "service", "food", "property", "custom_type", ""} {
+		if lbl := mapProductTypeLabel(pt); lbl == "" {
+			t.Errorf("mapProductTypeLabel(%q) returned empty", pt)
+		}
+	}
+	if tr := truncateRunes("abcdefghij", 6); tr != "abc..." {
+		t.Errorf("truncateRunes = %q, want abc...", tr)
+	}
+	if title, msg, nType, _ := buildModerationNotificationContent("item_needs_fix", "Kucing", "RPT-1", "item", "Perbaiki deskripsi"); title == "" || msg == "" || nType == "" {
+		t.Errorf("buildModerationNotificationContent unexpected empty outputs")
+	}
+
+	// 2. UpdateStatus item_needs_fix triggers moderation notifications & email
+	db := newReportTestDB(t)
+	owner := models.User{Name: "Rep Owner", Email: "rep-mod@example.com", PlatformRole: "merchant"}
+	admin := models.User{Name: "Rep Admin", Email: "rep-adm@example.com", PlatformRole: "superadmin"}
+	mustCreate(t, db, &owner)
+	mustCreate(t, db, &admin)
+
+	st := models.Store{UserID: owner.ID, Slug: "rep-mod-store", StoreTitle: "Rep Mod Store", DormancyStatus: "active"}
+	mustCreate(t, db, &st)
+	prod := models.Product{StoreID: st.ID, Name: "Item NeedsFix W10", ProductType: "physical", Price: security.MoneyFromRupiah(45000), IsActive: true}
+	mustCreate(t, db, &prod)
+	rpt := models.Report{
+		ReportNumber: "RPT-MOD-W10", TargetType: "item", StoreID: st.ID, StoreSlug: st.Slug,
+		StoreTitle: st.StoreTitle, ProductID: &prod.ID, ItemName: prod.Name, ItemType: "physical",
+		ReasonCategory: "misleading", ReasonLabel: "Deskripsi ambigu", Status: "pending",
+	}
+	mustCreate(t, db, &rpt)
+
+	app := setupReportTestApp(t, db, &admin)
+	res := call(t, app, "PUT", "/api/admin/reports/"+rpt.ReportNumber, map[string]any{
+		"status":       "action_taken",
+		"action_taken": "item_needs_fix",
+		"admin_notes":  "Lengkapi foto asli produk.",
+	})
+	if res.Status != http.StatusOK {
+		t.Fatalf("item_needs_fix status=%d raw=%s", res.Status, res.Raw)
+	}
+
+	var refreshedProd models.Product
+	db.First(&refreshedProd, prod.ID)
+	if refreshedProd.ModerationStatus != "needs_fix" || refreshedProd.IsActive {
+		t.Errorf("expected needs_fix + inactive product, got (%q, active=%v)", refreshedProd.ModerationStatus, refreshedProd.IsActive)
+	}
+	var notifCount int64
+	db.Model(&models.Notification{}).Where("target_id = ? AND target_type = 'single_store'", st.ID).Count(&notifCount)
+	if notifCount == 0 {
+		t.Errorf("expected moderation notification created for store")
+	}
+}

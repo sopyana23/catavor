@@ -555,4 +555,102 @@ func TestProductA9Remediation_SQLite(t *testing.T) {
 	})
 }
 
+func TestProductHandler_ResubmitMediaRefAndDetailedInfoSanitization(t *testing.T) {
+	// 1. sanitizeDetailedInfoMap coverage
+	if got := sanitizeDetailedInfoMap(nil); got != nil {
+		t.Errorf("nil raw map = %v, want nil", got)
+	}
+	sanitized := sanitizeDetailedInfoMap(map[string]interface{}{
+		"images":              []string{"/storage/stores/1/a.webp", "javascript:alert(1)"},
+		"shopee_url":          "https://shopee.co.id/item",
+		"enable_wa_direct":    true,
+		"native_region":       "<b>Kalimantan</b>",
+		"purchase_links":      []interface{}{map[string]interface{}{"platform": "Tokopedia", "url": "https://tokopedia.com/x"}},
+		"ignored_script_html": "<script>alert(1)</script>",
+	})
+	if imgs, ok := sanitized["images"].([]string); !ok || len(imgs) != 1 || imgs[0] != "/storage/stores/1/a.webp" {
+		t.Errorf("sanitized images = %#v", sanitized["images"])
+	}
+
+	// 2. isMediaURLReferencedElsewhere & ResubmitForReview
+	db := newTestDB(t)
+	_ = db.AutoMigrate(&models.Notification{}, &models.Report{})
+	user, st := merchantFixtures(t, db)
+	now := time.Now().UTC()
+
+	prodFix := models.Product{
+		StoreID: st.ID, Name: "Produk Fix W10", ProductType: "physical",
+		Price: security.MoneyFromRupiah(50000), ImageURL: "/storage/stores/1/shared.webp",
+		ModerationStatus: "needs_fix", IsActive: false, ModeratedAt: &now,
+	}
+	prodNormal := models.Product{
+		StoreID: st.ID, Name: "Produk Normal W10", ProductType: "physical",
+		Price: security.MoneyFromRupiah(50000), ImageURL: "/storage/stores/1/shared.webp",
+		ModerationStatus: "none", IsActive: true,
+	}
+	mustCreate(t, db, &prodFix)
+	mustCreate(t, db, &prodNormal)
+	mustCreate(t, db, &models.ProductImage{ProductID: prodNormal.ID, ImageURL: "/storage/stores/1/gal.webp", SortOrder: 1})
+	mustCreate(t, db, &models.Report{
+		ReportNumber: "RPT-RESUB-W10", TargetType: "item", StoreID: st.ID,
+		ProductID: &prodFix.ID, ReasonCategory: "info", ReasonLabel: "Info Kurang", Status: "pending",
+	})
+
+	if !isMediaURLReferencedElsewhere(db, prodFix.ID, "/storage/stores/1/shared.webp") {
+		t.Errorf("shared product image should report referenced elsewhere")
+	}
+	if !isMediaURLReferencedElsewhere(db, prodFix.ID, "/storage/stores/1/gal.webp") {
+		t.Errorf("shared gallery image should report referenced elsewhere")
+	}
+	if isMediaURLReferencedElsewhere(db, prodFix.ID, "/storage/stores/1/unused.webp") {
+		t.Errorf("unused URL should not be referenced")
+	}
+
+	ph := NewProductHandler(testCfg(), db)
+	var withStore bool
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(func(c *fiber.Ctx) error {
+		if withStore {
+			c.Locals("store", st)
+			c.Locals("user", user)
+		}
+		return c.Next()
+	})
+	app.Post("/products/:id/resubmit", ph.ResubmitForReview)
+
+	// Guard: missing store -> 403
+	if r := call(t, app, "POST", "/products/1/resubmit", nil); r.Status != 403 {
+		t.Errorf("missing store resubmit = %d, want 403", r.Status)
+	}
+
+	withStore = true
+	// Invalid/missing ID -> 404
+	if r := call(t, app, "POST", "/products/abc/resubmit", nil); r.Status != 404 {
+		t.Errorf("bad id resubmit = %d, want 404", r.Status)
+	}
+	if r := call(t, app, "POST", "/products/999999/resubmit", nil); r.Status != 404 {
+		t.Errorf("missing product resubmit = %d, want 404", r.Status)
+	}
+	// Normal product not in needs_fix/hidden -> 400
+	if r := call(t, app, "POST", "/products/"+strconv.FormatUint(uint64(prodNormal.ID), 10)+"/resubmit", nil); r.Status != 400 {
+		t.Errorf("non-moderated resubmit = %d, want 400", r.Status)
+	}
+
+	// Happy ResubmitForReview -> 200, transitions status to in_review & report to re_review
+	rOK := call(t, app, "POST", "/products/"+strconv.FormatUint(uint64(prodFix.ID), 10)+"/resubmit", nil)
+	if rOK.Status != 200 {
+		t.Fatalf("happy resubmit = %d raw=%s", rOK.Status, rOK.Raw)
+	}
+	var updatedP models.Product
+	db.First(&updatedP, prodFix.ID)
+	if updatedP.ModerationStatus != "in_review" || updatedP.ResubmitCount != 1 {
+		t.Errorf("updated product = (%q, count=%d)", updatedP.ModerationStatus, updatedP.ResubmitCount)
+	}
+	var updatedR models.Report
+	db.Where("report_number = ?", "RPT-RESUB-W10").First(&updatedR)
+	if updatedR.Status != "re_review" {
+		t.Errorf("associated report status = %q, want re_review", updatedR.Status)
+	}
+}
+
 // PART4

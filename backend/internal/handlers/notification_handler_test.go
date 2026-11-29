@@ -668,13 +668,13 @@ func TestNotificationRecipientPrivacyAndFilteredTotal(t *testing.T) {
 		RecipientName:  s2.StoreTitle,
 	})
 	mkNotif(t, db, models.Notification{
-		ID:       "notif-sys-priv-2",
+		ID:         "notif-sys-priv-2",
 		TargetType: "single_store",
-		TargetID: s1.ID,
-		Title:    "Update Katalog",
-		Message:  "Info umum",
-		Category: "PANDUAN",
-		Type:     "system",
+		TargetID:   s1.ID,
+		Title:      "Update Katalog",
+		Message:    "Info umum",
+		Category:   "PANDUAN",
+		Type:       "system",
 	})
 
 	status, body, raw := notifCall(t, app, "GET", "/api/notifications?slug="+s1.Slug+"&category=security", u1.ID)
@@ -708,5 +708,82 @@ func TestNotificationRecipientPrivacyAndFilteredTotal(t *testing.T) {
 	cStatus, cBody, cRaw := notifCall(t, app, "DELETE", "/api/notifications/read/clear", u1.ID)
 	if cStatus != 200 || int(cBody["cleared_count"].(float64)) != 1 {
 		t.Fatalf("clear without slug status=%d cleared=%v raw=%s", cStatus, cBody["cleared_count"], cRaw)
+	}
+}
+
+func TestNotificationHandler_AutomationRoutesAndHandlers(t *testing.T) {
+	db := newTestDB(t)
+	_ = db.AutoMigrate(&models.Notification{}, &models.NotificationRead{}, &models.SupportTicket{}, &models.SupportMessage{})
+	_ = db.Exec(`CREATE TABLE IF NOT EXISTS pending_store_media_deletions (store_id INTEGER PRIMARY KEY, last_attempt_at DATETIME)`).Error
+	h := NewNotificationHandler(db)
+	cfg := testCfg()
+
+	staff := models.User{Name: "Auto Super", Email: "auto-super@example.invalid", PlatformRole: "superadmin"}
+	mustCreate(t, db, &staff)
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(func(c *fiber.Ctx) error {
+		c.Locals("user", &staff)
+		c.Locals("user_id", staff.ID)
+		return c.Next()
+	})
+	h.RegisterAutomationRoutes(app.Group("/api/admin"), cfg)
+
+	// Note: middleware.RequirePermission returns 401 when JWT isn't in request unless we mount direct handler routes too
+	directApp := fiber.New(fiber.Config{DisableStartupMessage: true})
+	directApp.Use(func(c *fiber.Ctx) error {
+		c.Locals("user", &staff)
+		c.Locals("user_id", staff.ID)
+		return c.Next()
+	})
+	directApp.Get("/status", h.GetAutomationStatus)
+	directApp.Get("/logs", h.GetAutomationLogs)
+	directApp.Get("/preview", h.PreviewAutomation)
+	directApp.Post("/trigger", h.TriggerAutomationBot)
+
+	// GetAutomationStatus & GetAutomationLogs
+	rStat, _ := directApp.Test(httptest.NewRequest("GET", "/status", nil))
+	_ = rStat.Body.Close()
+	if rStat.StatusCode != 200 {
+		t.Errorf("GetAutomationStatus = %d, want 200", rStat.StatusCode)
+	}
+	rLogs, _ := directApp.Test(httptest.NewRequest("GET", "/logs?bot=all&status=all&page=0&limit=500", nil))
+	_ = rLogs.Body.Close()
+	if rLogs.StatusCode != 200 {
+		t.Errorf("GetAutomationLogs = %d, want 200", rLogs.StatusCode)
+	}
+
+	// PreviewAutomation bad age -> 400; SQLite rejects PG ::timestamptz -> 503 (200 verified in DisposablePostgres test)
+	rPrevBad, _ := directApp.Test(httptest.NewRequest("GET", "/preview?age_days=-1", nil))
+	_ = rPrevBad.Body.Close()
+	if rPrevBad.StatusCode != 400 {
+		t.Errorf("PreviewAutomation bad age = %d, want 400", rPrevBad.StatusCode)
+	}
+	rPrevOK, _ := directApp.Test(httptest.NewRequest("GET", "/preview?age_days=31", nil))
+	_ = rPrevOK.Body.Close()
+	if rPrevOK.StatusCode != 503 && rPrevOK.StatusCode != 200 {
+		t.Errorf("PreviewAutomation = %d, want 503 (SQLite) or 200 (PG)", rPrevOK.StatusCode)
+	}
+
+	// TriggerAutomationBot across synchronous cases + unknown action -> 400
+	for _, tc := range []struct {
+		body string
+		want int
+	}{
+		{`{"action":"weekly_summary"}`, 200},
+		{`{"action":"promo_expiry"}`, 200},
+		{`{"action":"flash_sale"}`, 200},
+		{`{"action":"ticket_retention"}`, 200},
+		{`{"action":"storage_sweeper"}`, 200},
+		{`{"action":"test_guide"}`, 200},
+		{`{"action":"no_such_bot"}`, 400},
+	} {
+		req := httptest.NewRequest("POST", "/trigger", strings.NewReader(tc.body))
+		req.Header.Set("Content-Type", "application/json")
+		res, _ := directApp.Test(req)
+		_ = res.Body.Close()
+		if res.StatusCode != tc.want {
+			t.Errorf("TriggerAutomationBot(%s) = %d, want %d", tc.body, res.StatusCode, tc.want)
+		}
 	}
 }
