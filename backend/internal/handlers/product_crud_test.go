@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"catavor-backend/internal/models"
 
@@ -363,6 +364,194 @@ func TestProductDestroy_SQLite(t *testing.T) {
 		}
 		if !strings.Contains(r.Raw, "DELETION_LIMIT_EXCEEDED") {
 			t.Errorf("kode error tidak ada: %s", r.Raw)
+		}
+	})
+}
+
+func TestProductA9Remediation_SQLite(t *testing.T) {
+	t.Run("validasi_harga_stok_order_dan_sanitasi_detailed_info", func(t *testing.T) {
+		db := newTestDB(t)
+		u, st := merchantFixtures(t, db)
+		app := merchantApp(db, st, u)
+
+		for _, bad := range []struct {
+			name    string
+			payload map[string]any
+		}{
+			{"harga_negatif", map[string]any{"name": "Item", "price": -100}},
+			{"stok_negatif", map[string]any{"name": "Item", "price": 1000, "stock": -2}},
+			{"max_order_negatif", map[string]any{"name": "Item", "price": 1000, "min_order": 1, "max_order": -1}},
+		} {
+			r := call(t, app, "POST", "/products", bad.payload)
+			if r.Status != 422 {
+				t.Errorf("%s: status = %d, want 422; body=%s", bad.name, r.Status, r.Raw)
+			}
+		}
+
+		r := call(t, app, "POST", "/products", map[string]any{
+			"name":         "Makanan Kucing Premium",
+			"product_type": "physical",
+			"price":        50000,
+			"stock":        15,
+			"min_order":    5,
+			"max_order":    2,
+			"detailed_info": map[string]any{
+				"shipping_terms": "<script>alert(1)</script>Kirim Instan",
+				"purchase_links": []map[string]any{
+					{"platform": "Shopee", "url": "https://shopee.co.id/produk"},
+					{"platform": "Jahil", "url": "javascript:alert(1)"},
+				},
+			},
+		})
+		if r.Status != 201 {
+			t.Fatalf("status = %d, want 201; body=%s", r.Status, r.Raw)
+		}
+
+		var got models.Product
+		if err := db.Where("store_id = ? AND name = ?", st.ID, "Makanan Kucing Premium").First(&got).Error; err != nil {
+			t.Fatalf("reload product: %v", err)
+		}
+		if got.MaxOrder == nil || *got.MaxOrder != 5 {
+			t.Errorf("max_order = %v, want 5 (clamped to min_order)", got.MaxOrder)
+		}
+		var attrs map[string]any
+		_ = json.Unmarshal(got.Attributes, &attrs)
+		if attrs["stock"] != float64(15) {
+			t.Errorf("attributes.stock = %v, want 15 (kontrak tidak boleh buang stock)", attrs["stock"])
+		}
+		var dInfo map[string]any
+		_ = json.Unmarshal(got.DetailedInfo, &dInfo)
+		rawTerms, _ := dInfo["shipping_terms"].(string)
+		if strings.Contains(rawTerms, "<script>") {
+			t.Errorf("detailed_info.shipping_terms masih mengandung script: %q", rawTerms)
+		}
+		links, _ := dInfo["purchase_links"].([]any)
+		if len(links) != 1 {
+			t.Fatalf("purchase_links len = %d, want 1 (javascript link wajib dibuang): %#v", len(links), links)
+		}
+	})
+
+	t.Run("update_variants_dan_preserve_partial_update", func(t *testing.T) {
+		db := newTestDB(t)
+		u, st := merchantFixtures(t, db)
+		app := merchantApp(db, st, u)
+
+		createRes := call(t, app, "POST", "/products", map[string]any{
+			"name":         "Baju Reptil",
+			"product_type": "physical",
+			"price":        40000,
+			"variants": []map[string]any{
+				{"variant_name": "Merah S", "sku": "BR-S", "stock_qty": 3},
+			},
+		})
+		if createRes.Status != 201 {
+			t.Fatalf("create status = %d; body=%s", createRes.Status, createRes.Raw)
+		}
+		var p models.Product
+		db.Where("store_id = ?", st.ID).First(&p)
+
+		// Partial update tanpa variants: varian lama harus tetap terjaga
+		rPartial := call(t, app, "PUT", "/products/"+strconv.FormatUint(uint64(p.ID), 10), map[string]any{
+			"price": 45000,
+		})
+		if rPartial.Status != 200 {
+			t.Fatalf("partial put status = %d; body=%s", rPartial.Status, rPartial.Raw)
+		}
+		var vCount int64
+		db.Model(&models.ProductVariant{}).Where("product_id = ?", p.ID).Count(&vCount)
+		if vCount != 1 {
+			t.Fatalf("partial update menghilangkan varian existing: count=%d", vCount)
+		}
+
+		// Update dengan field variants eksplisit: ganti ke 2 varian baru
+		rVar := call(t, app, "PUT", "/products/"+strconv.FormatUint(uint64(p.ID), 10), map[string]any{
+			"variants": []map[string]any{
+				{"variant_name": "Biru M", "sku": "BR-M", "stock_qty": 7},
+				{"variant_name": "Hijau L", "sku": "BR-L", "stock_qty": -5},
+			},
+		})
+		if rVar.Status != 200 {
+			t.Fatalf("variants put status = %d; body=%s", rVar.Status, rVar.Raw)
+		}
+		var vars []models.ProductVariant
+		db.Where("product_id = ?", p.ID).Order("id ASC").Find(&vars)
+		if len(vars) != 2 || vars[0].VariantName != "Biru M" || vars[1].StockQty != 0 {
+			t.Fatalf("sinkronisasi varian tidak sesuai: %+v", vars)
+		}
+	})
+
+	t.Run("anti_bait_and_switch_image_change_dan_kosongkan_galeri", func(t *testing.T) {
+		db := newTestDB(t)
+		if err := db.AutoMigrate(&models.AdCampaign{}); err != nil {
+			t.Fatalf("automigrate AdCampaign: %v", err)
+		}
+		u, st := merchantFixtures(t, db)
+		app := merchantApp(db, st, u)
+
+		p := &models.Product{
+			StoreID:     st.ID,
+			Name:        "Terrarium Kaca",
+			ProductType: "physical",
+			Price:       120000,
+			Description: "Deskripsi awal",
+			ImageURL:    "https://cdn.test/old.jpg",
+			IsActive:    true,
+		}
+		mustCreate(t, db, p)
+		mustCreate(t, db, &models.ProductImage{ProductID: p.ID, ImageURL: "https://cdn.test/old.jpg", IsPrimary: true})
+
+		camp := &models.AdCampaign{
+			CampaignCode:    "CMP-A9-01",
+			StoreID:         st.ID,
+			AdSlotID:        1,
+			TargetType:      "product",
+			TargetProductID: &p.ID,
+			TargetID:        uint64(p.ID),
+			CampaignName:    "Promo Terrarium",
+			StartAt:         time.Now().UTC(),
+			EndAt:           time.Now().UTC().Add(24 * time.Hour),
+			Status:          "active",
+		}
+		mustCreate(t, db, camp)
+
+		r := call(t, app, "PUT", "/products/"+strconv.FormatUint(uint64(p.ID), 10), map[string]any{
+			"image_url":      "https://cdn.test/new.jpg",
+			"description":    "",
+			"gallery_images": []string{},
+		})
+		if r.Status != 200 {
+			t.Fatalf("put status = %d; body=%s", r.Status, r.Raw)
+		}
+
+		var gotCamp models.AdCampaign
+		db.First(&gotCamp, camp.ID)
+		if gotCamp.Status != "in_review" {
+			t.Errorf("AdCampaign status = %q, want 'in_review' saat image_url diubah", gotCamp.Status)
+		}
+		var gotProd models.Product
+		db.First(&gotProd, p.ID)
+		if gotProd.Description != "" {
+			t.Errorf("description = %q, want kosong saat eksplisit dikosongkan", gotProd.Description)
+		}
+		var imgCount int64
+		db.Model(&models.ProductImage{}).Where("product_id = ?", p.ID).Count(&imgCount)
+		if imgCount != 0 {
+			t.Errorf("ProductImage count = %d, want 0 saat gallery_images: []", imgCount)
+		}
+	})
+
+	t.Run("show_dan_recommendations_non_numeric_404", func(t *testing.T) {
+		db := newTestDB(t)
+		ph := NewProductHandler(testCfg(), db)
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Get("/products/:id", ph.Show)
+		app.Get("/products/:id/recommendations", ph.GetRecommendations)
+
+		for _, ep := range []string{"/products/bukan-angka", "/products/bukan-angka/recommendations"} {
+			r := call(t, app, "GET", ep, nil)
+			if r.Status != 404 {
+				t.Errorf("%s: status = %d, want 404", ep, r.Status)
+			}
 		}
 	})
 }

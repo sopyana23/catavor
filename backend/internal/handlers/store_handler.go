@@ -713,7 +713,8 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 	if search != "" {
 		escapedSearch := escapeLikePattern(strings.ToLower(search))
 		searchPattern := "%" + escapedSearch + "%"
-		query = query.Where("LOWER(name) LIKE ? OR LOWER(scientific_name) LIKE ? OR LOWER(description) LIKE ?", searchPattern, searchPattern, searchPattern)
+		// Grup kurung wajib agar OR tidak memecah tenant isolation (store_id) & moderation filter.
+		query = query.Where("(LOWER(name) LIKE ? OR LOWER(scientific_name) LIKE ? OR LOWER(description) LIKE ?)", searchPattern, searchPattern, searchPattern)
 	}
 
 	if productType != "" && productType != "all" {
@@ -731,11 +732,11 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 	}
 
 	if habitatFilter != "" && habitatFilter != "all" {
-		query = query.Where("habitat LIKE ?", "%"+habitatFilter+"%")
+		query = query.Where("LOWER(habitat) LIKE ?", "%"+escapeLikePattern(strings.ToLower(habitatFilter))+"%")
 	}
 
 	if statusFilter != "" && statusFilter != "all" && !isMerchantView {
-		query = query.Where("conservation_status LIKE ?", "%"+statusFilter+"%")
+		query = query.Where("LOWER(conservation_status) LIKE ?", "%"+escapeLikePattern(strings.ToLower(statusFilter))+"%")
 	}
 
 	var totalItems int64
@@ -776,6 +777,9 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 
 		offset := (page - 1) * limit
 		query = query.Offset(offset).Limit(limit)
+	} else {
+		// Batas aman respons default tanpa pagination agar katalog raksasa tidak memicu OOM.
+		query = query.Limit(500)
 	}
 
 	var products []models.Product
@@ -866,6 +870,13 @@ func (h *StoreHandler) CatalogMetrics(c *fiber.Ctx) error {
 			"message": "Toko tidak ditemukan.",
 		})
 	}
+	if store.DormancyStatus == "banned" || store.DormancyStatus == "purged" || store.IsBlacklisted {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"code":    "STORE_BANNED",
+			"message": "Katalog toko telah dinonaktifkan secara permanen.",
+		})
+	}
 
 	isMerchantView := h.isMerchantRequester(c, &store)
 	cacheKey := fmt.Sprintf("catavor:store:%d:products:catalog_metrics:mv%t", store.ID, isMerchantView)
@@ -899,20 +910,22 @@ func (h *StoreHandler) CatalogMetrics(c *fiber.Ctx) error {
 	newBaseQuery().Count(&totalItems)
 
 	var activeItems int64
-	h.db.Model(&models.Product{}).Where("store_id = ? AND is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", store.ID).Count(&activeItems)
-
 	var archivedItems int64
-	h.db.Model(&models.Product{}).Where("store_id = ? AND is_active = false AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", store.ID).Count(&archivedItems)
+	if isMerchantView {
+		h.db.Model(&models.Product{}).Where("store_id = ? AND is_active = true AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", store.ID).Count(&activeItems)
+		h.db.Model(&models.Product{}).Where("store_id = ? AND is_active = false AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", store.ID).Count(&archivedItems)
+	} else {
+		activeItems = totalItems
+		archivedItems = 0
+	}
 
 	var outOfStockItems int64
-	h.db.Model(&models.Product{}).
-		Where("store_id = ? AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", store.ID).
+	newBaseQuery().
 		Where(productOutOfStockCondition(h.db)).
 		Count(&outOfStockItems)
 
 	var lowStockItems int64
-	h.db.Model(&models.Product{}).
-		Where("store_id = ? AND (moderation_status IS NULL OR moderation_status = 'none' OR moderation_status NOT IN ('hidden', 'banned'))", store.ID).
+	newBaseQuery().
 		Where(productLowStockCondition(h.db)).
 		Count(&lowStockItems)
 

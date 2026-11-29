@@ -201,3 +201,83 @@ func TestCatalogMetricsAndProductStockFilter(t *testing.T) {
 	checkStockFilter("in_stock", 6)
 	checkStockFilter("out_of_stock", 4)
 }
+
+func TestStoreIndexProducts_SearchTenantAndModerationIsolation(t *testing.T) {
+	db := newTestDB(t)
+	if err := db.AutoMigrate(&models.Category{}, &models.Product{}, &models.ProductVariant{}, &models.ProductImage{}, &models.BlacklistedSlug{}); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+
+	uA := models.User{Name: "Owner A", Email: "ownera@test.local", Password: "x", PlatformRole: "merchant"}
+	uB := models.User{Name: "Owner B", Email: "ownerb@test.local", Password: "x", PlatformRole: "merchant"}
+	mustCreate(t, db, &uA)
+	mustCreate(t, db, &uB)
+
+	stA := models.Store{UserID: uA.ID, Slug: "toko-a", StoreTitle: "Toko A", Plan: "free", PlanStatus: "active", DormancyStatus: "active"}
+	stB := models.Store{UserID: uB.ID, Slug: "toko-b", StoreTitle: "Toko B", Plan: "free", PlanStatus: "active", DormancyStatus: "active"}
+	mustCreate(t, db, &stA)
+	mustCreate(t, db, &stB)
+
+	mustCreate(t, db, &models.Product{StoreID: stA.ID, Name: "Kucing Persia", ProductType: "fauna", Price: 100000, IsActive: true, ModerationStatus: "none"})
+	archived := &models.Product{StoreID: stA.ID, Name: "Arsip A", Description: "Ras Persia Arsip", ProductType: "fauna", Price: 50000, IsActive: false, ModerationStatus: "none"}
+	mustCreate(t, db, archived)
+	db.Model(archived).Update("is_active", false)
+	mustCreate(t, db, &models.Product{StoreID: stA.ID, Name: "Banned A", Description: "Persia Banned", ProductType: "fauna", Price: 50000, IsActive: true, ModerationStatus: "banned"})
+	mustCreate(t, db, &models.Product{StoreID: stB.ID, Name: "Anjing", ScientificName: "Felis Persia Cross", Description: "Persia milik B", ProductType: "fauna", Price: 200000, IsActive: true, ModerationStatus: "none"})
+
+	storeH := NewStoreHandler(db, &config.Config{JWTSecret: "test-secret"})
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/api/u/:slug/products", storeH.IndexProducts)
+	app.Get("/api/u/:slug/catalog-metrics", storeH.CatalogMetrics)
+
+	req := httptest.NewRequest("GET", "/api/u/toko-a/products?search=persia", nil)
+	resp, err := app.Test(req, -1)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	if resp.StatusCode != 200 {
+		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	}
+	var out struct {
+		Data []struct {
+			ID      uint   `json:"id"`
+			StoreID uint   `json:"store_id"`
+			Name    string `json:"name"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out.Data) != 1 || out.Data[0].StoreID != stA.ID || out.Data[0].Name != "Kucing Persia" {
+		t.Fatalf("search leak / unexpected rows: %+v", out.Data)
+	}
+
+	// CatalogMetrics publik wajib menyembunyikan item terarsip (archived_items == 0, out_of_stock hanya item aktif)
+	mReq := httptest.NewRequest("GET", "/api/u/toko-a/catalog-metrics", nil)
+	mRes, err := app.Test(mReq, -1)
+	if err != nil {
+		t.Fatalf("metrics request: %v", err)
+	}
+	var mBody struct {
+		Data struct {
+			TotalItems    int64 `json:"total_items"`
+			ActiveItems   int64 `json:"active_items"`
+			ArchivedItems int64 `json:"archived_items"`
+		} `json:"data"`
+	}
+	_ = json.NewDecoder(mRes.Body).Decode(&mBody)
+	if mBody.Data.TotalItems != 1 || mBody.Data.ActiveItems != 1 || mBody.Data.ArchivedItems != 0 {
+		t.Fatalf("public metrics leak archived items: %+v", mBody.Data)
+	}
+
+	// Toko blacklisted wajib 404 STORE_BANNED di CatalogMetrics
+	db.Model(&stB).Update("is_blacklisted", true)
+	bReq := httptest.NewRequest("GET", "/api/u/toko-b/catalog-metrics", nil)
+	bRes, err := app.Test(bReq, -1)
+	if err != nil {
+		t.Fatalf("banned metrics request: %v", err)
+	}
+	if bRes.StatusCode != 404 {
+		t.Fatalf("blacklisted store metrics status = %d, want 404", bRes.StatusCode)
+	}
+}

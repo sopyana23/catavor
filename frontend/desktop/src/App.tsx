@@ -14390,6 +14390,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
       const isFauna = crudForm.product_type === 'fauna';
       const isPlant = crudForm.product_type === 'plant';
+      const effectiveAvailabilityStatus = selectedConservationStatus || crudForm.conservation_status || getAvailabilityStatusOptions(crudForm.product_type)[0].value;
 
       const payload = {
         name: crudForm.name,
@@ -14397,7 +14398,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         class: selectedClass,
         habitat: isFauna ? (selectedHabitat || '') : '',
         diet: isFauna ? (crudForm.diet || '') : '',
-        conservation_status: selectedConservationStatus || crudForm.conservation_status || getAvailabilityStatusOptions(crudForm.product_type)[0].value,
+        conservation_status: effectiveAvailabilityStatus,
         price: crudForm.price,
         min_order: minOrderNum,
         max_order: maxOrderNum,
@@ -14410,6 +14411,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         is_active: crudForm.is_active !== false,
         attributes: {
           ...crudForm.attributes,
+          conservation_status: effectiveAvailabilityStatus,
           ...(isFauna ? { habitat: selectedHabitat || '', diet: crudForm.diet || '' } : {}),
           min_order: minOrderNum,
           max_order: maxOrderNum,
@@ -14419,6 +14421,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
         },
         detailed_info: {
+          conservation_status: effectiveAvailabilityStatus,
           native_region: crudForm.native_region,
           lifespan: crudForm.lifespan,
           weight: crudForm.weight,
@@ -23236,10 +23239,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                 { value: '10', label: '10' },
                                 { value: '25', label: '25' },
                                 { value: '50', label: '50' },
+                                { value: '100', label: '100' },
                               ]}
                               placeholder="10"
                               showCheckmark={false}
-                              style={{ width: '74px' }}
+                              style={{ width: '78px' }}
                               ariaLabel="Jumlah Baris per Halaman"
                             />
                           </div>
@@ -23743,7 +23747,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0.25rem', fontSize: '0.8rem', color: 'var(--text-secondary)', flexWrap: 'wrap', gap: '0.75rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                         <div>
-                          Menampilkan <strong style={{ color: 'var(--text-primary)' }}>{displayedAdminItems.length}</strong> dari <strong style={{ color: 'var(--text-primary)' }}>{displayedTotalItems}</strong> total item
+                          {displayedTotalItems > 0 ? (
+                            <>
+                              Menampilkan <strong style={{ color: 'var(--text-primary)' }}>{((adminPage - 1) * adminPerPage) + 1} – {Math.min(adminPage * adminPerPage, displayedTotalItems)}</strong> dari <strong style={{ color: 'var(--text-primary)' }}>{displayedTotalItems}</strong> data
+                            </>
+                          ) : (
+                            <>Menampilkan <strong style={{ color: 'var(--text-primary)' }}>0</strong> data</>
+                          )}
                         </div>
                         {isServerFiltering && (
                           <Loader size={13} className="animate-spin" style={{ color: 'var(--primary)', opacity: 0.8 }} />
@@ -23751,15 +23761,24 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       </div>
 
                       {displayedTotalPages > 1 && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                          <button 
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            disabled={adminPage === 1 || isServerFiltering}
+                            onClick={() => setAdminPage(1)}
+                            className="desktop-pagination-btn"
+                            title="Halaman Awal"
+                          >
+                            Awal
+                          </button>
+                          <button
                             type="button"
                             disabled={adminPage === 1 || isServerFiltering}
                             onClick={() => setAdminPage(prev => Math.max(prev - 1, 1))}
                             className="desktop-pagination-btn"
                             title="Halaman Sebelumnya"
                           >
-                            &larr; Prev
+                            &larr; Sebelumnya
                           </button>
 
                             {Array.from({ length: displayedTotalPages }).map((_, idx) => {
@@ -23792,15 +23811,56 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               );
                             })}
 
-                            <button 
+                            <button
                               type="button"
                               disabled={adminPage === displayedTotalPages || isServerFiltering}
                               onClick={() => setAdminPage(prev => Math.min(prev + 1, displayedTotalPages))}
                               className="desktop-pagination-btn"
                               title="Halaman Berikutnya"
                             >
-                              Next &rarr;
+                              Selanjutnya &rarr;
                             </button>
+                            <button
+                              type="button"
+                              disabled={adminPage === displayedTotalPages || isServerFiltering}
+                              onClick={() => setAdminPage(displayedTotalPages)}
+                              className="desktop-pagination-btn"
+                              title="Halaman Akhir"
+                            >
+                              Akhir
+                            </button>
+                            <form
+                              onSubmit={(ev) => {
+                                ev.preventDefault();
+                                const input = ev.currentTarget.elements.namedItem('quickJumpPage') as HTMLInputElement | null;
+                                const raw = parseInt(input?.value || '', 10);
+                                if (!Number.isNaN(raw)) {
+                                  setAdminPage(Math.min(displayedTotalPages, Math.max(1, raw)));
+                                  if (input) input.value = '';
+                                }
+                              }}
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginLeft: '0.35rem' }}
+                            >
+                              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Ke hal:</span>
+                              <input
+                                name="quickJumpPage"
+                                type="number"
+                                min={1}
+                                max={displayedTotalPages}
+                                placeholder={String(adminPage)}
+                                aria-label="Lompat ke halaman"
+                                style={{
+                                  width: '54px',
+                                  height: '30px',
+                                  padding: '0 0.4rem',
+                                  fontSize: '0.78rem',
+                                  borderRadius: '6px',
+                                  border: '1px solid var(--border-light)',
+                                  backgroundColor: 'var(--bg-card)',
+                                  color: 'var(--text-primary)'
+                                }}
+                              />
+                            </form>
                           </div>
                         )}
                       </div>

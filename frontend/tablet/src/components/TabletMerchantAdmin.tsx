@@ -2236,13 +2236,25 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
       const isFauna = productForm.product_type === 'fauna';
       const isPlant = productForm.product_type === 'plant';
-      const isNoShipping = productForm.product_type === 'service' || productForm.product_type === 'digital' || productForm.product_type === 'property';
+      const shippingTermsLower = (productForm.shipping_terms || productForm.shipping_coverage || '').toLowerCase();
+      const isNoShipping = productForm.product_type === 'service'
+        || productForm.product_type === 'digital'
+        || productForm.product_type === 'property'
+        || shippingTermsLower.includes('ambil sendiri')
+        || shippingTermsLower.includes('pickup only')
+        || shippingTermsLower.includes('dine-in')
+        || shippingTermsLower.includes('no shipping');
+      const isNoMinMax = productForm.product_type === 'service' || productForm.product_type === 'property';
+      const minOrderNum = isNoMinMax ? 1 : Math.max(1, parseInt(String(productForm.min_order), 10) || 1);
+      const maxOrderParsed = isNoMinMax ? null : (productForm.max_order !== '' && productForm.max_order !== null && productForm.max_order !== undefined ? parseInt(String(productForm.max_order), 10) : null);
+      const maxOrderNum = isNoMinMax ? null : ((maxOrderParsed && maxOrderParsed > 0) ? Math.max(minOrderNum, maxOrderParsed) : null);
+      const normalizedStock = Number.isFinite(Number(productForm.stock)) ? Math.max(0, Number(productForm.stock)) : 1;
       const effectiveAvailabilityStatus = productForm.conservation_status || productForm.attributes?.conservation_status || getAvailabilityStatusOptions((productForm.product_type || 'physical') as ItemCategoryType)[0].value;
 
       const payload = {
         name: productForm.name.trim(),
         price: Number(productForm.price),
-        stock: Number(productForm.stock) || 1,
+        stock: normalizedStock,
         class: effectiveClass,
         category_id: productForm.category_id ? Number(productForm.category_id) : (matchedCat ? matchedCat.id : undefined),
         product_type: productForm.product_type,
@@ -2256,18 +2268,19 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         video_url: productForm.video_url || null,
         is_active: productForm.is_active !== false,
         is_shipping_available: !isNoShipping,
-        min_order: (productForm.product_type === 'service' || productForm.product_type === 'property') ? 1 : (Number(productForm.min_order) || 1),
-        max_order: (productForm.product_type === 'service' || productForm.product_type === 'property') ? null : (productForm.max_order !== '' && productForm.max_order !== null ? Number(productForm.max_order) : null),
+        min_order: minOrderNum,
+        max_order: maxOrderNum,
         gallery_images: validPhotos,
         attributes: {
           ...(productForm.attributes || {}),
+          stock: normalizedStock,
           conservation_status: effectiveAvailabilityStatus,
           ...(productForm.product_type === 'fauna' ? {
             habitat: productForm.attributes?.habitat || 'General',
             diet: productForm.attributes?.diet || ''
           } : {}),
-          min_order: (productForm.product_type === 'service' || productForm.product_type === 'property') ? 1 : (Number(productForm.min_order) || 1),
-          max_order: (productForm.product_type === 'service' || productForm.product_type === 'property') ? null : (productForm.max_order !== '' ? Number(productForm.max_order) : null),
+          min_order: minOrderNum,
+          max_order: maxOrderNum,
           enable_wa_rekber: productForm.product_type === 'property' ? false : (productForm.enable_wa_rekber !== false),
           enable_wa_direct: productForm.enable_wa_direct !== false,
           whatsapp_contact_id: productForm.whatsapp_contact_id || 'default'

@@ -38,6 +38,13 @@ func NewProductHandler(cfg *config.Config, db *gorm.DB, strg ...storage.StorageS
 	return h
 }
 
+type ProductVariantInput struct {
+	VariantName   string   `json:"variant_name"`
+	SKU           string   `json:"sku"`
+	PriceOverride *float64 `json:"price_override"`
+	StockQty      int      `json:"stock_qty"`
+}
+
 type ProductRequest struct {
 	Name                string                 `json:"name"`
 	ScientificName      string                 `json:"scientific_name"`
@@ -47,6 +54,8 @@ type ProductRequest struct {
 	Diet                string                 `json:"diet"`
 	ConservationStatus  string                 `json:"conservation_status"`
 	Price               float64                `json:"price"`
+	Stock               *int                   `json:"stock"`
+	Unit                string                 `json:"unit"`
 	MinOrder            int                    `json:"min_order"`
 	MaxOrder            *int                   `json:"max_order"`
 	VideoURL            string                 `json:"video_url"`
@@ -59,12 +68,227 @@ type ProductRequest struct {
 	GalleryImages       []string               `json:"gallery_images"`
 	IsActive            *bool                  `json:"is_active"`
 	IsResubmit          *bool                  `json:"is_resubmit"`
-	Variants            []struct {
-		VariantName   string   `json:"variant_name"`
-		SKU           string   `json:"sku"`
-		PriceOverride *float64 `json:"price_override"`
-		StockQty      int      `json:"stock_qty"`
-	} `json:"variants"`
+	Variants            []ProductVariantInput  `json:"variants"`
+}
+
+func parsePositiveUintParam(raw string) (uint, bool) {
+	parsed, err := strconv.ParseUint(strings.TrimSpace(raw), 10, 64)
+	if err != nil || parsed == 0 {
+		return 0, false
+	}
+	return uint(parsed), true
+}
+
+func resolveOrderLimitsFromRequest(minReq int, maxReq *int) (int, *int, error) {
+	if maxReq != nil && *maxReq < 0 {
+		return 1, nil, fmt.Errorf("Maksimal pembelian tidak boleh bernilai negatif.")
+	}
+	var maxArg interface{}
+	if maxReq != nil && *maxReq > 0 {
+		maxArg = *maxReq
+	}
+	minOrder, maxOrder := security.ValidateOrderLimits(minReq, maxArg)
+	return minOrder, maxOrder, nil
+}
+
+func sanitizeDetailedInfoMap(raw map[string]interface{}) map[string]interface{} {
+	if raw == nil {
+		return nil
+	}
+	out := make(map[string]interface{}, len(raw))
+	urlKeys := map[string]bool{
+		"shopee_url": true, "tokopedia_url": true, "lazada_url": true,
+		"bukalapak_url": true, "custom_shop_url": true,
+	}
+	boolKeys := map[string]bool{
+		"enable_wa_rekber": true, "enable_wa_direct": true,
+	}
+	plainTextKeys := map[string]bool{
+		"native_region": true, "lifespan": true, "weight": true,
+		"shipping_terms": true, "warranty_info": true, "shipping_coverage": true,
+		"conservation_status": true, "whatsapp_contact_id": true, "custom_shop_name": true,
+	}
+
+	for k, v := range raw {
+		switch {
+		case k == "images":
+			if slice, ok := v.([]interface{}); ok {
+				cleaned := make([]string, 0, len(slice))
+				for _, item := range slice {
+					if str, ok := item.(string); ok {
+						if u := security.SanitizeURL(str); u != "" {
+							cleaned = append(cleaned, u)
+						}
+					}
+				}
+				out["images"] = cleaned
+			} else if sliceStr, ok := v.([]string); ok {
+				cleaned := make([]string, 0, len(sliceStr))
+				for _, str := range sliceStr {
+					if u := security.SanitizeURL(str); u != "" {
+						cleaned = append(cleaned, u)
+					}
+				}
+				out["images"] = cleaned
+			}
+		case k == "purchase_links":
+			if slice, ok := v.([]interface{}); ok {
+				cleanedLinks := make([]map[string]string, 0, len(slice))
+				for _, item := range slice {
+					if m, ok := item.(map[string]interface{}); ok {
+						rawPlat, _ := m["platform"].(string)
+						rawLinkURL, _ := m["url"].(string)
+						plat := security.SanitizePlainText(rawPlat, 80)
+						cleanURL := security.SanitizeURL(rawLinkURL)
+						if plat != "" && cleanURL != "" {
+							cleanedLinks = append(cleanedLinks, map[string]string{
+								"platform": plat,
+								"url":      cleanURL,
+							})
+						}
+					}
+				}
+				out["purchase_links"] = cleanedLinks
+			}
+		case urlKeys[k]:
+			if str, ok := v.(string); ok {
+				if cleanURL := security.SanitizeURL(str); cleanURL != "" {
+					out[k] = cleanURL
+				}
+			}
+		case boolKeys[k]:
+			if b, ok := v.(bool); ok {
+				out[k] = b
+			}
+		case k == "stock":
+			switch n := v.(type) {
+			case float64:
+				if !math.IsNaN(n) && !math.IsInf(n, 0) && n >= 0 {
+					out[k] = int(n)
+				}
+			case int:
+				if n >= 0 {
+					out[k] = n
+				}
+			case string:
+				out[k] = security.SanitizePlainText(n, 60)
+			}
+		case plainTextKeys[k]:
+			switch sv := v.(type) {
+			case string:
+				out[k] = security.SanitizePlainText(sv, 1000)
+			case float64:
+				if !math.IsNaN(sv) && !math.IsInf(sv, 0) {
+					out[k] = sv
+				}
+			case int:
+				out[k] = sv
+			}
+		default:
+			switch sv := v.(type) {
+			case string:
+				out[k] = security.SanitizePlainText(sv, 1000)
+			case bool, float64, int:
+				out[k] = sv
+			}
+		}
+	}
+	return out
+}
+
+func resolveOrCreateCategoryTx(tx *gorm.DB, storeID uint, pType string, requestedCatID *uint, className string) *uint {
+	if requestedCatID != nil {
+		var cat models.Category
+		if err := tx.Where("id = ? AND store_id = ?", *requestedCatID, storeID).First(&cat).Error; err == nil {
+			return &cat.ID
+		}
+	}
+	if className == "" {
+		return nil
+	}
+	var cat models.Category
+	if err := tx.Where("store_id = ? AND LOWER(name) = ?", storeID, strings.ToLower(className)).First(&cat).Error; err == nil {
+		return &cat.ID
+	}
+	slug := security.SanitizeSlug(className)
+	if slug == "" {
+		slug = fmt.Sprintf("kategori-%d", time.Now().UTC().UnixNano())
+	}
+	newCat := models.Category{
+		StoreID:     storeID,
+		Name:        className,
+		Slug:        slug,
+		ProductType: pType,
+		SortOrder:   0,
+		IsActive:    true,
+	}
+	if err := tx.Create(&newCat).Error; err == nil {
+		return &newCat.ID
+	}
+	// Fallback jika slug berbenturan dengan kategori existing toko
+	newCat.Slug = fmt.Sprintf("%s-%d", slug, time.Now().UTC().UnixNano()%100000)
+	if err := tx.Create(&newCat).Error; err == nil {
+		return &newCat.ID
+	}
+	return nil
+}
+
+func syncProductVariantsTx(tx *gorm.DB, productID uint, inputs []ProductVariantInput, replaceExisting bool) error {
+	if replaceExisting {
+		if err := tx.Where("product_id = ?", productID).Delete(&models.ProductVariant{}).Error; err != nil {
+			return err
+		}
+	}
+	for _, v := range inputs {
+		vName := security.SanitizePlainText(v.VariantName, 100)
+		if vName == "" {
+			continue
+		}
+		stockQty := v.StockQty
+		if stockQty < 0 {
+			stockQty = 0
+		}
+		var priceOverride *float64
+		if v.PriceOverride != nil {
+			p := security.ValidatePrice(*v.PriceOverride)
+			priceOverride = &p
+		}
+		variant := models.ProductVariant{
+			ProductID:     productID,
+			VariantName:   vName,
+			SKU:           security.SanitizePlainText(v.SKU, 100),
+			PriceOverride: priceOverride,
+			StockQty:      stockQty,
+			IsActive:      true,
+		}
+		if err := tx.Create(&variant).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func isMediaURLReferencedElsewhere(db *gorm.DB, excludeProductID uint, mediaURL string) bool {
+	var otherProdCount int64
+	db.Model(&models.Product{}).
+		Where("deleted_at IS NULL AND id != ? AND image_url = ?", excludeProductID, mediaURL).
+		Count(&otherProdCount)
+	if otherProdCount > 0 {
+		return true
+	}
+	var otherGalleryCount int64
+	db.Model(&models.ProductImage{}).
+		Joins("JOIN products ON products.id = product_images.product_id").
+		Where("products.deleted_at IS NULL AND product_images.product_id != ? AND product_images.image_url = ?", excludeProductID, mediaURL).
+		Count(&otherGalleryCount)
+	if otherGalleryCount > 0 {
+		return true
+	}
+	var otherDetailedCount int64
+	db.Model(&models.Product{}).
+		Where("deleted_at IS NULL AND id != ? AND CAST(detailed_info AS TEXT) LIKE ?", excludeProductID, "%"+escapeLikePattern(mediaURL)+"%").
+		Count(&otherDetailedCount)
+	return otherDetailedCount > 0
 }
 
 func isStorePubliclyBanned(s *models.Store) bool {
@@ -315,10 +539,17 @@ func (h *ProductHandler) Show(c *fiber.Ctx) error {
 			"message": "Parameter ID produk tidak valid.",
 		})
 	}
+	idUint, ok := parsePositiveUintParam(id)
+	if !ok {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Produk tidak ditemukan.",
+		})
+	}
 
 	var product models.Product
 
-	if err := h.db.Preload("Category").Preload("Images").Preload("Variants").Preload("Store").First(&product, id).Error; err != nil {
+	if err := h.db.Preload("Category").Preload("Images").Preload("Variants").Preload("Store").First(&product, idUint).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Produk tidak ditemukan.",
@@ -432,9 +663,24 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 		})
 	}
 
-	minOrder := req.MinOrder
-	if minOrder < 1 {
-		minOrder = 1
+	if math.IsNaN(req.Price) || math.IsInf(req.Price, 0) || req.Price < 0 {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+			"success": false,
+			"message": "Harga produk tidak valid atau bernilai negatif.",
+		})
+	}
+	if req.Stock != nil && *req.Stock < 0 {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+			"success": false,
+			"message": "Stok produk tidak boleh bernilai negatif.",
+		})
+	}
+	minOrder, maxOrder, orderErr := resolveOrderLimitsFromRequest(req.MinOrder, req.MaxOrder)
+	if orderErr != nil {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+			"success": false,
+			"message": orderErr.Error(),
+		})
 	}
 
 	isShipping := true
@@ -478,38 +724,17 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 		delete(req.Attributes, "diet")
 	}
 
-	// Auto-associate Category relation if category_id not explicitly sent or validate store ownership
-	var categoryID *uint
-	if req.CategoryID != nil {
-		var cat models.Category
-		if err := h.db.Where("id = ? AND store_id = ?", *req.CategoryID, store.ID).First(&cat).Error; err == nil {
-			categoryID = &cat.ID
+	if req.Stock != nil {
+		if req.Attributes == nil {
+			req.Attributes = map[string]interface{}{}
 		}
-	}
-	className := security.SanitizePlainText(req.Class, 100)
-	if categoryID == nil && className != "" {
-		var cat models.Category
-		if err := h.db.Where("store_id = ? AND LOWER(name) = ?", store.ID, strings.ToLower(className)).First(&cat).Error; err == nil {
-			categoryID = &cat.ID
-		} else {
-			slug := strings.ToLower(className)
-			slug = strings.ReplaceAll(slug, " & ", "-")
-			slug = strings.ReplaceAll(slug, " ", "-")
-			slug = strings.ReplaceAll(slug, "/", "-")
-			newCat := models.Category{
-				StoreID:     store.ID,
-				Name:        className,
-				Slug:        slug,
-				ProductType: pType,
-				SortOrder:   0,
-				IsActive:    true,
-			}
-			if err := h.db.Create(&newCat).Error; err == nil {
-				categoryID = &newCat.ID
-			}
+		if _, exists := req.Attributes["stock"]; !exists {
+			req.Attributes["stock"] = *req.Stock
 		}
 	}
 
+	className := security.SanitizePlainText(req.Class, 100)
+	req.DetailedInfo = sanitizeDetailedInfoMap(req.DetailedInfo)
 	detailedInfoBytes, _ := json.Marshal(req.DetailedInfo)
 	// Kontrak atribut per tipe (models.ProductAttributeSchema): key di luar
 	// allow-list dibuang, sehingga mobile & desktop tidak bisa lagi menyimpan
@@ -519,16 +744,15 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 
 	product := models.Product{
 		StoreID:             store.ID,
-		CategoryID:          categoryID,
 		Name:                name,
 		ScientificName:      scientificName,
-		Class:               security.SanitizePlainText(req.Class, 100),
+		Class:               className,
 		Habitat:             habitat,
 		Diet:                diet,
 		ConservationStatus:  security.SanitizePlainText(req.ConservationStatus, 100),
-		Price:               math.Max(0, req.Price),
+		Price:               security.ValidatePrice(req.Price),
 		MinOrder:            minOrder,
-		MaxOrder:            req.MaxOrder,
+		MaxOrder:            maxOrder,
 		VideoURL:            security.SanitizeVideoURL(req.VideoURL),
 		IsShippingAvailable: isShipping,
 		Description:         security.SanitizeRichText(req.Description, 5000),
@@ -542,12 +766,16 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 	// Pre-validate multi-images gallery if provided (direct or fallback to detailed_info.images)
 	galleryImages := req.GalleryImages
 	if len(galleryImages) == 0 && req.DetailedInfo != nil {
-		if rawImgs, ok := req.DetailedInfo["images"]; ok {
-			if slice, ok := rawImgs.([]interface{}); ok {
-				for _, item := range slice {
-					if str, ok := item.(string); ok && strings.TrimSpace(str) != "" {
-						galleryImages = append(galleryImages, strings.TrimSpace(str))
-					}
+		if rawImgs, ok := req.DetailedInfo["images"].([]string); ok {
+			for _, str := range rawImgs {
+				if strings.TrimSpace(str) != "" {
+					galleryImages = append(galleryImages, strings.TrimSpace(str))
+				}
+			}
+		} else if rawImgs, ok := req.DetailedInfo["images"].([]interface{}); ok {
+			for _, item := range rawImgs {
+				if str, ok := item.(string); ok && strings.TrimSpace(str) != "" {
+					galleryImages = append(galleryImages, strings.TrimSpace(str))
 				}
 			}
 		}
@@ -579,8 +807,11 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 		actorEmail = u.Email
 	}
 
-	// ACID Database Transaction: All-or-Nothing (No half-baked / orphaned product records)
+	// ACID Database Transaction: All-or-Nothing (No half-baked / orphaned product or category records)
 	txErr := h.db.Transaction(func(tx *gorm.DB) error {
+		// 0. Resolve or auto-create Category inside atomic transaction
+		product.CategoryID = resolveOrCreateCategoryTx(tx, store.ID, pType, req.CategoryID, className)
+
 		// 1. Insert product record
 		if err := tx.Create(&product).Error; err != nil {
 			return err
@@ -606,21 +837,8 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 
 		// 3. Insert variants if provided
 		if len(req.Variants) > 0 {
-			for _, v := range req.Variants {
-				vName := security.SanitizePlainText(v.VariantName, 100)
-				if vName != "" {
-					variant := models.ProductVariant{
-						ProductID:     product.ID,
-						VariantName:   vName,
-						SKU:           security.SanitizePlainText(v.SKU, 100),
-						PriceOverride: v.PriceOverride,
-						StockQty:      v.StockQty,
-						IsActive:      true,
-					}
-					if err := tx.Create(&variant).Error; err != nil {
-						return err
-					}
-				}
+			if err := syncProductVariantsTx(tx, product.ID, req.Variants, false); err != nil {
+				return err
 			}
 		}
 
@@ -693,9 +911,15 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 		})
 	}
 
-	id := c.Params("id")
+	idUint, ok := parsePositiveUintParam(c.Params("id"))
+	if !ok {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Produk tidak ditemukan atau bukan milik toko Anda.",
+		})
+	}
 	var product models.Product
-	if err := h.db.Where("id = ? AND store_id = ?", id, store.ID).First(&product).Error; err != nil {
+	if err := h.db.Where("id = ? AND store_id = ?", idUint, store.ID).First(&product).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Produk tidak ditemukan atau bukan milik toko Anda.",
@@ -704,6 +928,7 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 
 	oldPrice := product.Price
 	oldName := product.Name
+	oldImageURL := product.ImageURL
 
 	// Capture existing images before update to detect removed files for hard deletion
 	oldImagesMap := make(map[string]bool)
@@ -785,41 +1010,17 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 		product.ScientificName = ""
 	}
 
+	categoryResolveClass := ""
 	if req.Class != "" {
-		className := security.SanitizePlainText(req.Class, 100)
-		product.Class = className
-		if req.CategoryID != nil {
-			var cat models.Category
-			if err := h.db.Where("id = ? AND store_id = ?", *req.CategoryID, store.ID).First(&cat).Error; err == nil {
-				product.CategoryID = &cat.ID
-			}
-		} else {
-			var cat models.Category
-			if err := h.db.Where("store_id = ? AND LOWER(name) = ?", store.ID, strings.ToLower(className)).First(&cat).Error; err == nil {
-				product.CategoryID = &cat.ID
-			} else {
-				slug := strings.ToLower(className)
-				slug = strings.ReplaceAll(slug, " & ", "-")
-				slug = strings.ReplaceAll(slug, " ", "-")
-				slug = strings.ReplaceAll(slug, "/", "-")
-				newCat := models.Category{
-					StoreID:     store.ID,
-					Name:        className,
-					Slug:        slug,
-					ProductType: effectiveType,
-					SortOrder:   0,
-					IsActive:    true,
-				}
-				if err := h.db.Create(&newCat).Error; err == nil {
-					product.CategoryID = &newCat.ID
-				}
-			}
-		}
-	} else if req.CategoryID != nil {
-		var cat models.Category
-		if err := h.db.Where("id = ? AND store_id = ?", *req.CategoryID, store.ID).First(&cat).Error; err == nil {
-			product.CategoryID = &cat.ID
-		}
+		categoryResolveClass = security.SanitizePlainText(req.Class, 100)
+		product.Class = categoryResolveClass
+	}
+
+	if req.Stock != nil && *req.Stock < 0 {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+			"success": false,
+			"message": "Stok produk tidak boleh bernilai negatif.",
+		})
 	}
 
 	if effectiveType == "fauna" {
@@ -858,17 +1059,34 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 		product.ConservationStatus = security.SanitizePlainText(req.ConservationStatus, 100)
 	}
 	if _, hasPrice := rawFields["price"]; hasPrice {
-		if req.Price >= 0 {
-			product.Price = req.Price
+		if math.IsNaN(req.Price) || math.IsInf(req.Price, 0) || req.Price < 0 {
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+				"success": false,
+				"message": "Harga produk tidak valid atau bernilai negatif.",
+			})
 		}
+		product.Price = security.ValidatePrice(req.Price)
 	}
-	if _, hasMinOrder := rawFields["min_order"]; hasMinOrder {
-		if req.MinOrder > 0 {
-			product.MinOrder = req.MinOrder
+	_, hasMinOrder := rawFields["min_order"]
+	_, hasMaxOrder := rawFields["max_order"]
+	if hasMinOrder || hasMaxOrder {
+		minIn := product.MinOrder
+		if hasMinOrder {
+			minIn = req.MinOrder
 		}
-	}
-	if _, hasMaxOrder := rawFields["max_order"]; hasMaxOrder {
-		product.MaxOrder = req.MaxOrder
+		maxIn := product.MaxOrder
+		if hasMaxOrder {
+			maxIn = req.MaxOrder
+		}
+		minOut, maxOut, orderErr := resolveOrderLimitsFromRequest(minIn, maxIn)
+		if orderErr != nil {
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+				"success": false,
+				"message": orderErr.Error(),
+			})
+		}
+		product.MinOrder = minOut
+		product.MaxOrder = maxOut
 	}
 	if _, hasVideo := rawFields["video_url"]; hasVideo {
 		product.VideoURL = security.SanitizeVideoURL(req.VideoURL)
@@ -878,17 +1096,19 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 			product.IsShippingAvailable = *req.IsShippingAvailable
 		}
 	}
-	if req.Description != "" {
+	if _, hasDesc := rawFields["description"]; hasDesc {
 		product.Description = security.SanitizeRichText(req.Description, 5000)
 	}
-	if req.ImageURL != "" {
+	if _, hasImgURL := rawFields["image_url"]; hasImgURL {
 		product.ImageURL = security.SanitizeURL(req.ImageURL)
 	}
 	if req.DetailedInfo != nil {
+		req.DetailedInfo = sanitizeDetailedInfoMap(req.DetailedInfo)
 		b, _ := json.Marshal(req.DetailedInfo)
 		product.DetailedInfo = datatypes.JSON(b)
 	}
-	if req.Attributes != nil {
+	_, hasStockField := rawFields["stock"]
+	if req.Attributes != nil || (hasStockField && req.Stock != nil) {
 		// Defensive merge: preserve existing product attributes not explicitly modified in partial payload
 		mergedAttrs := make(map[string]interface{})
 		if len(product.Attributes) > 0 {
@@ -896,6 +1116,11 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 		}
 		for k, v := range req.Attributes {
 			mergedAttrs[k] = v
+		}
+		if hasStockField && req.Stock != nil {
+			if _, exists := req.Attributes["stock"]; !exists {
+				mergedAttrs["stock"] = *req.Stock
+			}
 		}
 		// Same contract as Store: unknown keys for this type are dropped.
 		b, _ := json.Marshal(models.FilterProductAttributes(product.ProductType, mergedAttrs))
@@ -912,14 +1137,25 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 	}
 
 	// Pre-validate update gallery images before starting transaction
+	_, hasGalleryField := rawFields["gallery_images"]
+	hasDetailedImages := false
+	if req.DetailedInfo != nil {
+		_, hasDetailedImages = req.DetailedInfo["images"]
+	}
+	hasExplicitGalleryUpdate := hasGalleryField || hasDetailedImages
+
 	updateGallery := req.GalleryImages
 	if len(updateGallery) == 0 && req.DetailedInfo != nil {
-		if rawImgs, ok := req.DetailedInfo["images"]; ok {
-			if slice, ok := rawImgs.([]interface{}); ok {
-				for _, item := range slice {
-					if str, ok := item.(string); ok && strings.TrimSpace(str) != "" {
-						updateGallery = append(updateGallery, strings.TrimSpace(str))
-					}
+		if rawImgs, ok := req.DetailedInfo["images"].([]string); ok {
+			for _, str := range rawImgs {
+				if strings.TrimSpace(str) != "" {
+					updateGallery = append(updateGallery, strings.TrimSpace(str))
+				}
+			}
+		} else if rawImgs, ok := req.DetailedInfo["images"].([]interface{}); ok {
+			for _, item := range rawImgs {
+				if str, ok := item.(string); ok && strings.TrimSpace(str) != "" {
+					updateGallery = append(updateGallery, strings.TrimSpace(str))
 				}
 			}
 		}
@@ -963,16 +1199,24 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 
 	var itemReports []models.Report
 	now := time.Now().UTC()
+	_, hasVariants := rawFields["variants"]
 
 	// ACID Database Transaction: All-or-Nothing (No half-baked / inconsistent state)
 	txErr := h.db.Transaction(func(tx *gorm.DB) error {
+		// 0. Resolve or auto-create Category inside atomic transaction
+		if req.CategoryID != nil || categoryResolveClass != "" {
+			if resolvedCatID := resolveOrCreateCategoryTx(tx, store.ID, effectiveType, req.CategoryID, categoryResolveClass); resolvedCatID != nil {
+				product.CategoryID = resolvedCatID
+			}
+		}
+
 		// 1. Save product record
 		if err := tx.Save(&product).Error; err != nil {
 			return err
 		}
 
-		// 2. Update gallery images
-		if len(updateGallery) > 0 {
+		// 2. Update gallery images (termasuk penghapusan seluruh galeri saat gallery_images: [])
+		if len(updateGallery) > 0 || hasExplicitGalleryUpdate {
 			if err := tx.Where("product_id = ?", product.ID).Delete(&models.ProductImage{}).Error; err != nil {
 				return err
 			}
@@ -989,6 +1233,13 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 						return err
 					}
 				}
+			}
+		}
+
+		// 2b. Sinkronisasi varian saat field variants dikirim eksplisit dalam payload
+		if hasVariants {
+			if err := syncProductVariantsTx(tx, product.ID, req.Variants, true); err != nil {
+				return err
 			}
 		}
 
@@ -1009,10 +1260,8 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 		}
 
 		// 3b. Anti Bait-and-Switch Guard (Sistem Periklanan):
-		// Jika produk ini sedang aktif dalam kampanye iklan berbayar (status = 'active') dan merchant
-		// mengubah judul, harga, atau foto produk, maka penayangan iklan otomatis dibekukan (status = 'in_review')
-		// dan ditarik dari beranda utama hingga ditinjau ulang oleh admin platform.
-		if oldName != product.Name || oldPrice != product.Price || (req.ImageURL != "" && req.ImageURL != product.ImageURL) {
+		// Bandingkan terhadap oldImageURL (sebelum mutasi product.ImageURL di atas).
+		if oldName != product.Name || oldPrice != product.Price || oldImageURL != product.ImageURL {
 			_ = tx.Model(&models.AdCampaign{}).
 				Where("target_type = 'product' AND target_product_id = ? AND status = 'active'", product.ID).
 				Updates(map[string]interface{}{
@@ -1088,6 +1337,13 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 			newImagesMap[ug] = true
 		}
 	}
+	if !hasExplicitGalleryUpdate {
+		for _, eg := range existingGalleryImgs {
+			if eg.ImageURL != "" {
+				newImagesMap[eg.ImageURL] = true
+			}
+		}
+	}
 
 	if len(product.DetailedInfo) > 0 {
 		var dInfo map[string]interface{}
@@ -1104,14 +1360,7 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 
 	for oldImg := range oldImagesMap {
 		if !newImagesMap[oldImg] && isOwnedStoreMediaKey(store.ID, oldImg) {
-			var otherProdCount int64
-			h.db.Model(&models.Product{}).Where("deleted_at IS NULL AND id != ? AND image_url = ?", product.ID, oldImg).Count(&otherProdCount)
-			var otherGalleryCount int64
-			h.db.Model(&models.ProductImage{}).
-				Joins("JOIN products ON products.id = product_images.product_id").
-				Where("products.deleted_at IS NULL AND product_images.product_id != ? AND product_images.image_url = ?", product.ID, oldImg).
-				Count(&otherGalleryCount)
-			if otherProdCount == 0 && otherGalleryCount == 0 {
+			if !isMediaURLReferencedElsewhere(h.db, product.ID, oldImg) {
 				_, _ = services.HardDeleteFile(oldImg, h.storage)
 			}
 		}
@@ -1196,9 +1445,15 @@ func (h *ProductHandler) Destroy(c *fiber.Ctx) error {
 		})
 	}
 
-	id := c.Params("id")
+	idUint, ok := parsePositiveUintParam(c.Params("id"))
+	if !ok {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Produk tidak ditemukan atau bukan milik toko Anda.",
+		})
+	}
 	var product models.Product
-	if err := h.db.Where("id = ? AND store_id = ?", id, store.ID).First(&product).Error; err != nil {
+	if err := h.db.Where("id = ? AND store_id = ?", idUint, store.ID).First(&product).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Produk tidak ditemukan atau bukan milik toko Anda.",
@@ -1366,9 +1621,15 @@ func formatRupiahInt(n int) string {
 
 // GetRecommendations returns related products within the same store.
 func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
-	id := c.Params("id")
+	idUint, ok := parsePositiveUintParam(c.Params("id"))
+	if !ok {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Produk tidak ditemukan.",
+		})
+	}
 	var current models.Product
-	if err := h.db.Preload("Store").First(&current, id).Error; err != nil {
+	if err := h.db.Preload("Store").First(&current, idUint).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Produk tidak ditemukan.",
@@ -1430,9 +1691,15 @@ func (h *ProductHandler) ResubmitForReview(c *fiber.Ctx) error {
 		})
 	}
 
-	id := c.Params("id")
+	idUint, ok := parsePositiveUintParam(c.Params("id"))
+	if !ok {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Produk tidak ditemukan atau bukan milik toko Anda.",
+		})
+	}
 	var product models.Product
-	if err := h.db.Where("id = ? AND store_id = ?", id, store.ID).First(&product).Error; err != nil {
+	if err := h.db.Where("id = ? AND store_id = ?", idUint, store.ID).First(&product).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Produk tidak ditemukan.",
