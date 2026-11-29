@@ -224,6 +224,7 @@ func openSearchTelemetryTestDB(t *testing.T) *gorm.DB {
 		&models.SearchAnalytics{},
 		&models.SearchDailyRollup{},
 		&models.MarketDailyRollup{},
+		&models.CategoryPriceBenchmark{},
 	); err != nil {
 		t.Fatalf("automigrate: %v", err)
 	}
@@ -344,5 +345,71 @@ func TestPurgeOldSearchAnalytics90D_AndClickPersistence_SQLite(t *testing.T) {
 	}
 	if sr.ClickedProductCount != 2 {
 		t.Errorf("ClickedProductCount = %d, want 2", sr.ClickedProductCount)
+	}
+}
+
+func TestCalculatePriceBenchmarks_SQLiteAndKAnonymity(t *testing.T) {
+	if err := CalculatePriceBenchmarks(nil, ""); err != nil {
+		t.Fatalf("nil db should return nil, got %v", err)
+	}
+
+	db := openSearchTelemetryTestDB(t)
+	targetDate := time.Now().UTC().Format("2006-01-02")
+
+	catOk := models.Category{StoreID: 1, Name: "Kandang Reptil", Slug: "kandang-reptil", ProductType: "physical"}
+	catTwoStores := models.Category{StoreID: 1, Name: "Kurang Toko", Slug: "kurang-toko", ProductType: "physical"}
+	catFourSamples := models.Category{StoreID: 1, Name: "Kurang Sampel", Slug: "kurang-sampel", ProductType: "physical"}
+	for _, c := range []*models.Category{&catOk, &catTwoStores, &catFourSamples} {
+		db.Create(c)
+	}
+
+	// Category satisfying KAnonymityMinStores (>=3 stores) and sample >= 5
+	prices := []int64{100000, 200000, 300000, 400000, 500000}
+	for i, pr := range prices {
+		storeID := uint((i % 3) + 1)
+		db.Create(&models.Product{
+			StoreID:     storeID,
+			CategoryID:  &catOk.ID,
+			Name:        "Terrarium",
+			ProductType: "physical",
+			Price:       security.MoneyFromRupiah(pr),
+			IsActive:    true,
+		})
+	}
+	// Violates store count (only 2 stores despite 5 items)
+	for i := 0; i < 5; i++ {
+		db.Create(&models.Product{
+			StoreID: uint((i % 2) + 10), CategoryID: &catTwoStores.ID, Name: "DuaToko",
+			ProductType: "physical", Price: security.MoneyFromRupiah(150000), IsActive: true,
+		})
+	}
+	// Violates sample count (4 stores, 4 items < 5)
+	for i := 0; i < 4; i++ {
+		db.Create(&models.Product{
+			StoreID: uint(20 + i), CategoryID: &catFourSamples.ID, Name: "EmpatSampel",
+			ProductType: "physical", Price: security.MoneyFromRupiah(150000), IsActive: true,
+		})
+	}
+
+	if err := CalculatePriceBenchmarks(db, targetDate); err != nil {
+		t.Fatalf("CalculatePriceBenchmarks failed: %v", err)
+	}
+
+	var rows []models.CategoryPriceBenchmark
+	db.Where("date = ?", targetDate).Find(&rows)
+	if len(rows) != 1 {
+		t.Fatalf("benchmark count = %d, want 1 (%+v)", len(rows), rows)
+	}
+	b := rows[0]
+	if b.CategoryName != "Kandang Reptil" || b.SampleCount != 5 {
+		t.Fatalf("unexpected benchmark row: %+v", b)
+	}
+	if b.MinPrice != security.MoneyFromRupiah(100000) ||
+		b.P25Price != security.MoneyFromRupiah(200000) ||
+		b.MedianPrice != security.MoneyFromRupiah(300000) ||
+		b.P75Price != security.MoneyFromRupiah(400000) ||
+		b.MaxPrice != security.MoneyFromRupiah(500000) {
+		t.Errorf("unexpected quartiles: min=%s p25=%s med=%s p75=%s max=%s",
+			b.MinPrice, b.P25Price, b.MedianPrice, b.P75Price, b.MaxPrice)
 	}
 }
