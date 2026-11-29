@@ -963,4 +963,17 @@ func TestAdminListStores_NullDormancyAndDetailRedaction_SQLite(t *testing.T) {
 	})
 }
 
+func TestUpdateStore_MissingStoreLocalReturns401(t *testing.T) {
+	db := newTestDB(t)
+	app := storeApp(t, db)
 
+	code, resp := storeReq(t, app, "PUT", "/stores/profile", `{"store_title":"Tanpa Toko"}`, map[string]string{
+		"X-Test-Actor": "owner",
+	})
+	if code != 401 {
+		t.Fatalf("status = %d, want 401 without panic when c.Locals(\"store\") missing (resp: %v)", code, resp)
+	}
+	if ok, _ := resp["success"].(bool); ok {
+		t.Errorf("success = true, want false")
+	}
+}
