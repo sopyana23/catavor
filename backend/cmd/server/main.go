@@ -542,8 +542,8 @@ func main() {
 		// Multi-Store User Management
 		authOnly.Get("/user/stores", storeHandler.GetMyStores)
 		authOnly.Get("/user/stores/check-slug", storeHandler.CheckSlug)
-		authOnly.Post("/user/stores", storeHandler.CreateStore)
-		authOnly.Post("/user/stores/create", storeHandler.CreateStore)
+		authOnly.Post("/user/stores", middleware.AuthRateLimiter(), storeHandler.CreateStore)
+		authOnly.Post("/user/stores/create", middleware.AuthRateLimiter(), storeHandler.CreateStore)
 		authOnly.Post("/user/stores/switch", storeHandler.SwitchStore)
 
 		// Connected Devices & Active Session Management

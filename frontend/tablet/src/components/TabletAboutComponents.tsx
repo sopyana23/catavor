@@ -19,7 +19,7 @@ import {
   FileCheck
 } from 'lucide-react';
 import { FormattedText } from './RichTextarea';
-import { safeOpenUrl } from '../utils/urlSecurity';
+import { checkUrlSecurity, safeOpenUrl } from '../utils/urlSecurity';
 import { parseWAContacts } from './TabletStoreCatalog';
 
 export interface DaySchedule {
@@ -738,12 +738,19 @@ export function SocialMediaSection({ rawSocialLinks, onSafeRedirect }: { rawSoci
         {validLinks.map((link: any, idx: number) => {
           const handle = extractSocialHandle(link.url, link.platform, link.label);
           const hasHandle = handle && handle !== link.platform;
-          const fullUrl = link.url.trim().startsWith('http://') || link.url.trim().startsWith('https://')
-            ? link.url.trim()
-            : `https://${link.url.trim()}`;
+          const rawTrimmed = link.url.trim();
+          const candidateUrl = (rawTrimmed.startsWith('http://') || rawTrimmed.startsWith('https://') || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawTrimmed))
+            ? rawTrimmed
+            : `https://${rawTrimmed}`;
+          const urlSec = checkUrlSecurity(candidateUrl);
+          if (!urlSec.isSafe) {
+            return null;
+          }
+          const fullUrl = urlSec.sanitizedUrl;
 
           const handleClick = (e: React.MouseEvent) => {
             e.preventDefault();
+            if (!urlSec.isSafe) return;
             if (onSafeRedirect) {
               onSafeRedirect(fullUrl);
             } else {

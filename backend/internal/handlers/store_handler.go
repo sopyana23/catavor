@@ -1325,7 +1325,7 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 	oldSlug := store.Slug
 	slugChanged := false
 	if rawSlug, ok := payload["slug"].(string); ok {
-		cleanNewSlug := cleanSlug(rawSlug)
+		cleanNewSlug := security.SanitizeSlug(rawSlug)
 		if cleanNewSlug != "" && cleanNewSlug != oldSlug {
 			if len(cleanNewSlug) < 3 || len(cleanNewSlug) > 50 {
 				return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
@@ -1362,12 +1362,13 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 
 	// Record Activity Log Metadata
 	userVal := c.Locals("user")
+	var userPtr *models.User
 	var userID *uint
 	actorName := "Pemilik Toko"
 	actorEmail := "owner@catavor.com"
 	actorRole := "merchant"
-	if userVal != nil {
-		u := userVal.(*models.User)
+	if u, ok := userVal.(*models.User); ok && u != nil {
+		userPtr = u
 		userID = &u.ID
 		actorName = u.Name
 		actorEmail = u.Email
@@ -1426,9 +1427,9 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 		database.InvalidateCustomDomainCache(context.Background(), *store.CustomDomain)
 	}
 
-	// Multi-Layer Rollback: Berkas fisik lama di Cloudflare R2 / storage DIHAPUS HANYA
+	// Multi-Layer Rollback: Berkas fisik lama (lokal maupun R2/S3) DIHAPUS HANYA
 	// setelah transaksi basis data berhasil di-commit (AGENTS.md Rule 10).
-	if len(filesToDelete) > 0 && h.storage != nil {
+	if len(filesToDelete) > 0 {
 		for _, f := range filesToDelete {
 			go func(fileToDel string, strg storage.StorageService) {
 				_, _ = services.HardDeleteFile(fileToDel, strg)
@@ -1436,14 +1437,31 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 		}
 	}
 
-	return c.JSON(fiber.Map{
+	var refreshedToken string
+	if slugChanged && userPtr != nil {
+		cfg := h.cfg
+		if cfg == nil {
+			cfg = config.LoadConfig()
+		}
+		if tok, rotErr := h.rotateStoreContextSession(c, userPtr, store, cfg); rotErr == nil {
+			refreshedToken = tok
+		} else {
+			log.Warn().Err(rotErr).Uint("store_id", store.ID).Msg("store: gagal merotasi token sesi pasca perubahan slug")
+		}
+	}
+
+	resp := fiber.Map{
 		"success":      true,
 		"message":      "Profil toko berhasil diperbarui.",
 		"data":         store,
 		"new_slug":     store.Slug,
 		"old_slug":     oldSlug,
 		"slug_changed": slugChanged,
-	})
+	}
+	if refreshedToken != "" {
+		resp["token"] = refreshedToken
+	}
+	return c.JSON(resp)
 }
 
 func extractStoreFromContext(c *fiber.Ctx) (*models.Store, bool) {
@@ -2125,38 +2143,20 @@ func removeJSONString(jsonBytes datatypes.JSON, val string) datatypes.JSON {
 	return datatypes.JSON(b)
 }
 
-// GetMyStores returns all store catalog profiles owned by the logged-in user
-func (h *StoreHandler) GetMyStores(c *fiber.Ctx) error {
-	if h.db == nil {
-		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
-			"success": false,
-			"message": "Database belum diinisialisasi.",
-		})
-	}
-	user, ok := c.Locals("user").(*models.User)
-	if !ok || user == nil {
-		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-			"success": false,
-			"message": "Autentikasi diperlukan.",
-		})
-	}
+func buildUserStoreSummaries(db *gorm.DB, userID uint) ([]fiber.Map, []models.Store, error) {
 	var stores []models.Store
-	if err := h.db.Where("user_id = ? AND dormancy_status != 'banned' AND is_blacklisted = false", user.ID).Order("id asc").Find(&stores).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"success": false,
-			"message": "Gagal mengambil daftar katalog toko.",
-		})
+	if err := db.Where("user_id = ? AND dormancy_status != 'banned' AND is_blacklisted = false", userID).
+		Order("id asc").Find(&stores).Error; err != nil {
+		return nil, nil, err
 	}
-
-	var result []fiber.Map
+	result := make([]fiber.Map, 0, len(stores))
 	for _, s := range stores {
 		theme := s.StoreTheme
 		if theme == "" {
 			theme = "navy"
 		}
 		var itemCount int64
-		h.db.Model(&models.Product{}).Where("store_id = ?", s.ID).Count(&itemCount)
-
+		db.Model(&models.Product{}).Where("store_id = ?", s.ID).Count(&itemCount)
 		result = append(result, fiber.Map{
 			"id":                s.ID,
 			"slug":              s.Slug,
@@ -2173,6 +2173,31 @@ func (h *StoreHandler) GetMyStores(c *fiber.Ctx) error {
 			"suspension_reason": s.SuspensionReason,
 			"last_activity_at":  s.LastActivityAt,
 			"created_at":        s.CreatedAt,
+		})
+	}
+	return result, stores, nil
+}
+
+// GetMyStores returns all store catalog profiles owned by the logged-in user
+func (h *StoreHandler) GetMyStores(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
+	user, ok := c.Locals("user").(*models.User)
+	if !ok || user == nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"success": false,
+			"message": "Autentikasi diperlukan.",
+		})
+	}
+	result, stores, err := buildUserStoreSummaries(h.db, user.ID)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal mengambil daftar katalog toko.",
 		})
 	}
 
@@ -2301,34 +2326,46 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 		MasterCategories:     defaultMasterCategories,
 	}
 
-	if err := h.db.Create(&newStore).Error; err != nil {
+	txErr := h.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&newStore).Error; err != nil {
+			return err
+		}
+		services.RecordActivity(services.RecordActivityParams{
+			DB:          tx,
+			StoreID:     &newStore.ID,
+			UserID:      &user.ID,
+			ActorRole:   "merchant",
+			ActorName:   user.Name,
+			ActorEmail:  user.Email,
+			Action:      "store.create",
+			Category:    "store",
+			EntityType:  "store",
+			EntityID:    &newStore.ID,
+			EntityTitle: newStore.StoreTitle,
+			Description: fmt.Sprintf("Membuat profil katalog baru '%s' (%s).", newStore.StoreTitle, newStore.Slug),
+			Changes: map[string]interface{}{
+				"slug":        newStore.Slug,
+				"store_title": newStore.StoreTitle,
+				"plan":        newStore.Plan,
+			},
+			IPAddress: c.IP(),
+			UserAgent: c.Get("User-Agent"),
+		})
+		return nil
+	})
+	if txErr != nil {
+		lowerErr := strings.ToLower(txErr.Error())
+		if strings.Contains(lowerErr, "unique") || strings.Contains(lowerErr, "duplicate") {
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+				"success": false,
+				"message": "Link username toko sudah terpakai. Silakan pilih nama lain.",
+			})
+		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
 			"message": "Gagal membuat profil katalog baru.",
 		})
 	}
-
-	services.RecordActivity(services.RecordActivityParams{
-		DB:          h.db,
-		StoreID:     &newStore.ID,
-		UserID:      &user.ID,
-		ActorRole:   "merchant",
-		ActorName:   user.Name,
-		ActorEmail:  user.Email,
-		Action:      "store.create",
-		Category:    "store",
-		EntityType:  "store",
-		EntityID:    &newStore.ID,
-		EntityTitle: newStore.StoreTitle,
-		Description: fmt.Sprintf("Membuat profil katalog baru '%s' (%s).", newStore.StoreTitle, newStore.Slug),
-		Changes: map[string]interface{}{
-			"slug":        newStore.Slug,
-			"store_title": newStore.StoreTitle,
-			"plan":        newStore.Plan,
-		},
-		IPAddress: c.IP(),
-		UserAgent: c.Get("User-Agent"),
-	})
 
 	cfg := h.cfg
 	if cfg == nil {
@@ -2342,30 +2379,7 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 		})
 	}
 
-	// Fetch all stores of user
-	var allStores []models.Store
-	h.db.Where("user_id = ?", user.ID).Order("id asc").Find(&allStores)
-	var storeSummaries []fiber.Map
-	for _, s := range allStores {
-		theme := s.StoreTheme
-		if theme == "" {
-			theme = "navy"
-		}
-		var itemCount int64
-		h.db.Model(&models.Product{}).Where("store_id = ?", s.ID).Count(&itemCount)
-		storeSummaries = append(storeSummaries, fiber.Map{
-			"id":              s.ID,
-			"slug":            s.Slug,
-			"store_title":     s.StoreTitle,
-			"store_slogan":    s.StoreSlogan,
-			"store_theme":     theme,
-			"store_logo_url":  s.StoreLogoURL,
-			"plan":            s.Plan,
-			"payment_status":  s.PaymentStatus,
-			"whatsapp_number": s.WhatsappNumber,
-			"item_count":      itemCount,
-		})
-	}
+	storeSummaries, _, _ := buildUserStoreSummaries(h.db, user.ID)
 
 	activeStoreSummary := fiber.Map{
 		"id":              newStore.ID,
@@ -2483,35 +2497,7 @@ func (h *StoreHandler) SwitchStore(c *fiber.Ctx) error {
 		theme = "navy"
 	}
 
-	// Fetch all stores of user (excluding banned stores)
-	var allStores []models.Store
-	h.db.Where("user_id = ? AND dormancy_status != 'banned' AND is_blacklisted = false", user.ID).Order("id asc").Find(&allStores)
-	var storeSummaries []fiber.Map
-	for _, s := range allStores {
-		th := s.StoreTheme
-		if th == "" {
-			th = "navy"
-		}
-		var itemCount int64
-		h.db.Model(&models.Product{}).Where("store_id = ?", s.ID).Count(&itemCount)
-		storeSummaries = append(storeSummaries, fiber.Map{
-			"id":                s.ID,
-			"slug":              s.Slug,
-			"store_title":       s.StoreTitle,
-			"store_slogan":      s.StoreSlogan,
-			"store_theme":       th,
-			"store_logo_url":    s.StoreLogoURL,
-			"plan":              s.Plan,
-			"payment_status":    s.PaymentStatus,
-			"whatsapp_number":   s.WhatsappNumber,
-			"item_count":        itemCount,
-			"dormancy_status":   s.DormancyStatus,
-			"is_suspended":      s.IsSuspended || s.DormancyStatus == "suspended",
-			"suspension_reason": s.SuspensionReason,
-			"last_activity_at":  s.LastActivityAt,
-			"created_at":        s.CreatedAt,
-		})
-	}
+	storeSummaries, _, _ := buildUserStoreSummaries(h.db, user.ID)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -2674,28 +2660,33 @@ func (h *StoreHandler) DeleteStore(c *fiber.Ctx) error {
 		log.Error().Err(err).Uint("store_id", store.ID).Msg("Catalog media cleanup incomplete")
 	}
 	InvalidateStoreProfileCache(store.Slug)
+	InvalidateStoreProductsCache(store.ID)
 	if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" {
 		database.InvalidateCustomDomainCache(context.Background(), *store.CustomDomain)
 	}
-	// Fetch remaining active stores of user
-	var remainingStores []models.Store
-	h.db.Where("user_id = ? AND dormancy_status != 'banned' AND is_blacklisted = false", user.ID).
-		Order("id asc").Find(&remainingStores)
+	// Fetch remaining active stores of user as sanitized summary DTOs
+	remainingSummaries, remainingStores, _ := buildUserStoreSummaries(h.db, user.ID)
 
 	var nextToken string
 	var nextStore *models.Store
+	var nextStoreSummary interface{}
 	if len(remainingStores) > 0 {
 		nextStore = &remainingStores[0]
+		nextStoreSummary = remainingSummaries[0]
 	}
-	nextToken, _ = h.rotateStoreContextSession(c, user, nextStore, cfg)
+	var rotErr error
+	nextToken, rotErr = h.rotateStoreContextSession(c, user, nextStore, cfg)
+	if rotErr != nil {
+		log.Warn().Err(rotErr).Uint("store_id", store.ID).Msg("store: gagal merotasi sesi pasca-penghapusan katalog")
+	}
 
 	return c.JSON(fiber.Map{
 		"success":          true,
 		"message":          fmt.Sprintf("Profil katalog '%s' berhasil dihapus permanen.", store.StoreTitle),
-		"remaining_stores": remainingStores,
-		"remaining_count":  len(remainingStores),
+		"remaining_stores": remainingSummaries,
+		"remaining_count":  len(remainingSummaries),
 		"new_token":        nextToken,
-		"next_store":       nextStore,
+		"next_store":       nextStoreSummary,
 	})
 }
 

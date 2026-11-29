@@ -23,6 +23,7 @@ export interface TabletDangerZoneViewProps {
     id?: number;
     email?: string;
     name?: string;
+    has_custom_password?: boolean;
   } | null;
   userStores: Array<{
     id: number;
@@ -31,7 +32,7 @@ export interface TabletDangerZoneViewProps {
   }>;
   token: string;
   apiBase?: string;
-  onStoreDeleted: (deletedSlug: string, remainingStores: any[]) => void;
+  onStoreDeleted: (deletedSlug: string, remainingStores: any[], newToken?: string) => void;
   onAccountDeleted: () => void;
   showToast: (msg: string, type?: 'success' | 'error') => void;
   onExportCatalog?: (format: 'csv' | 'json') => void;
@@ -63,8 +64,11 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
   // Form states for Account Deletion
   const [accountPhraseConfirmation, setAccountPhraseConfirmation] = useState<string>('');
   const [accountPassword, setAccountPassword] = useState<string>('');
+  const [accountMfaRequired, setAccountMfaRequired] = useState<boolean>(false);
+  const [accountMfaCode, setAccountMfaCode] = useState<string>('');
   const [isDeletingAccount, setIsDeletingAccount] = useState<boolean>(false);
   const [accountDeleteError, setAccountDeleteError] = useState<string | null>(null);
+  const requiresPassword = currentUser?.has_custom_password !== false;
 
   // Catalog Export State & Fallback Handler
   const [isExporting, setIsExporting] = useState<boolean>(false);
@@ -141,6 +145,8 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
       setShowAccountDeleteModal(false);
       setAccountPhraseConfirmation('');
       setAccountPassword('');
+      setAccountMfaRequired(false);
+      setAccountMfaCode('');
       setAccountDeleteError(null);
     },
     modalId: 'tablet_delete_account_modal'
@@ -162,7 +168,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
       return;
     }
 
-    if (!storePassword) {
+    if (requiresPassword && !storePassword) {
       setStoreDeleteError('Kata sandi akun wajib diisi untuk verifikasi keamanan.');
       return;
     }
@@ -196,7 +202,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
       showToast(`Profil katalog "${currentStore.store_title || expectedStoreSlug}" telah berhasil dihapus permanen.`, 'success');
 
       const remaining = data.remaining_stores || userStores.filter(s => s.id !== currentStore.id);
-      onStoreDeleted(expectedStoreSlug, remaining);
+      onStoreDeleted(expectedStoreSlug, remaining, data.new_token);
     } catch (err: any) {
       setStoreDeleteError(err.message || 'Terjadi kesalahan sistem saat menghapus katalog.');
     } finally {
@@ -213,8 +219,13 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
       return;
     }
 
-    if (!accountPassword) {
+    if (requiresPassword && !accountPassword) {
       setAccountDeleteError('Kata sandi akun wajib diisi untuk otentikasi penghapusan akun.');
+      return;
+    }
+
+    if (accountMfaRequired && !accountMfaCode.trim()) {
+      setAccountDeleteError('Masukkan kode 6 digit authenticator atau kode cadangan untuk konfirmasi akhir.');
       return;
     }
 
@@ -222,20 +233,29 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
     setAccountDeleteError(null);
 
     try {
+      const payload: Record<string, string> = {
+        confirm_phrase: accountPhraseConfirmation.trim(),
+        confirmation: accountPhraseConfirmation.trim(),
+        password: accountPassword
+      };
+      if (accountMfaCode.trim()) {
+        payload.mfa_code = accountMfaCode.trim();
+      }
       const res = await fetch(`${apiBase}/user/account`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({
-          confirm_phrase: accountPhraseConfirmation.trim(),
-          confirmation: accountPhraseConfirmation.trim(),
-          password: accountPassword
-        })
+        body: JSON.stringify(payload)
       });
 
       const data = await res.json();
+      if (res.status === 428 && data.code === 'MFA_STEP_UP_REQUIRED') {
+        setAccountMfaRequired(true);
+        setAccountDeleteError(data.message || 'Masukkan kode 6 digit authenticator atau kode cadangan untuk melanjutkan.');
+        return;
+      }
       if (!res.ok || !data.success) {
         throw new Error(data.message || 'Gagal menghapus akun pengguna');
       }
@@ -243,6 +263,8 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
       setShowAccountDeleteModal(false);
       setAccountPhraseConfirmation('');
       setAccountPassword('');
+      setAccountMfaRequired(false);
+      setAccountMfaCode('');
 
       showToast('Akun Anda dan seluruh data katalog berhasil dihapus permanen.', 'success');
       onAccountDeleted();
@@ -673,33 +695,35 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                 />
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
-                  Kata Sandi Akun Pengelola
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <input
-                    type="password"
-                    required
-                    value={storePassword}
-                    onChange={(e) => setStorePassword(e.target.value)}
-                    placeholder="Masukkan kata sandi akun Anda"
-                    disabled={isDeletingStore}
-                    style={{
-                      width: '100%',
-                      padding: '0.7rem 2.2rem 0.7rem 0.85rem',
-                      borderRadius: '0.55rem',
-                      backgroundColor: 'var(--bg-deep)',
-                      border: '1px solid var(--border-light)',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.88rem',
-                      outline: 'none',
-                      boxSizing: 'border-box'
-                    }}
-                  />
-                  <Lock size={15} style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+              {requiresPassword && (
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                    Kata Sandi Akun Pengelola
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type="password"
+                      required
+                      value={storePassword}
+                      onChange={(e) => setStorePassword(e.target.value)}
+                      placeholder="Masukkan kata sandi akun Anda"
+                      disabled={isDeletingStore}
+                      style={{
+                        width: '100%',
+                        padding: '0.7rem 2.2rem 0.7rem 0.85rem',
+                        borderRadius: '0.55rem',
+                        backgroundColor: 'var(--bg-deep)',
+                        border: '1px solid var(--border-light)',
+                        color: 'var(--text-primary)',
+                        fontSize: '0.88rem',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                    <Lock size={15} style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '0.35rem' }}>
                 <button
@@ -722,7 +746,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={!isStoreSlugMatched || !storePassword || isDeletingStore}
+                  disabled={!isStoreSlugMatched || (requiresPassword && !storePassword) || isDeletingStore}
                   style={{
                     minHeight: '44px',
                     padding: '0.65rem 1.25rem',
@@ -732,8 +756,8 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                     color: '#ffffff',
                     fontSize: '0.85rem',
                     fontWeight: 800,
-                    cursor: (!isStoreSlugMatched || !storePassword || isDeletingStore) ? 'not-allowed' : 'pointer',
-                    opacity: (!isStoreSlugMatched || !storePassword || isDeletingStore) ? 0.6 : 1,
+                    cursor: (!isStoreSlugMatched || (requiresPassword && !storePassword) || isDeletingStore) ? 'not-allowed' : 'pointer',
+                    opacity: (!isStoreSlugMatched || (requiresPassword && !storePassword) || isDeletingStore) ? 0.6 : 1,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.5rem'
@@ -896,33 +920,62 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                 />
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
-                  Kata Sandi Akun untuk Otentikasi
-                </label>
-                <div style={{ position: 'relative' }}>
+              {requiresPassword && (
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                    Kata Sandi Akun untuk Otentikasi
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type="password"
+                      required
+                      value={accountPassword}
+                      onChange={(e) => setAccountPassword(e.target.value)}
+                      placeholder="Masukkan kata sandi akun Anda"
+                      disabled={isDeletingAccount}
+                      style={{
+                        width: '100%',
+                        padding: '0.7rem 2.2rem 0.7rem 0.85rem',
+                        borderRadius: '0.55rem',
+                        backgroundColor: 'var(--bg-deep)',
+                        border: '1px solid var(--border-light)',
+                        color: 'var(--text-primary)',
+                        fontSize: '0.88rem',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                    <Lock size={15} style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                  </div>
+                </div>
+              )}
+
+              {accountMfaRequired && (
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                    Kode Autentikator MFA (6 digit / Kode Cadangan)
+                  </label>
                   <input
-                    type="password"
-                    required
-                    value={accountPassword}
-                    onChange={(e) => setAccountPassword(e.target.value)}
-                    placeholder="Masukkan kata sandi akun Anda"
+                    type="text"
+                    inputMode="numeric"
+                    value={accountMfaCode}
+                    onChange={(e) => setAccountMfaCode(e.target.value)}
+                    placeholder="Masukkan kode 6 digit MFA atau kode cadangan"
                     disabled={isDeletingAccount}
                     style={{
                       width: '100%',
-                      padding: '0.7rem 2.2rem 0.7rem 0.85rem',
+                      padding: '0.7rem 0.85rem',
                       borderRadius: '0.55rem',
                       backgroundColor: 'var(--bg-deep)',
-                      border: '1px solid var(--border-light)',
+                      border: '1.5px solid #f59e0b',
                       color: 'var(--text-primary)',
-                      fontSize: '0.88rem',
+                      fontSize: '0.9rem',
                       outline: 'none',
                       boxSizing: 'border-box'
                     }}
                   />
-                  <Lock size={15} style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                 </div>
-              </div>
+              )}
 
               <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '0.35rem' }}>
                 <button
@@ -945,7 +998,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={!isAccountPhraseMatched || !accountPassword || isDeletingAccount}
+                  disabled={!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount}
                   style={{
                     minHeight: '44px',
                     padding: '0.65rem 1.25rem',
@@ -955,8 +1008,8 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                     color: '#ffffff',
                     fontSize: '0.85rem',
                     fontWeight: 800,
-                    cursor: (!isAccountPhraseMatched || !accountPassword || isDeletingAccount) ? 'not-allowed' : 'pointer',
-                    opacity: (!isAccountPhraseMatched || !accountPassword || isDeletingAccount) ? 0.6 : 1,
+                    cursor: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount) ? 'not-allowed' : 'pointer',
+                    opacity: (!isAccountPhraseMatched || (requiresPassword && !accountPassword) || (accountMfaRequired && !accountMfaCode.trim()) || isDeletingAccount) ? 0.6 : 1,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.5rem'

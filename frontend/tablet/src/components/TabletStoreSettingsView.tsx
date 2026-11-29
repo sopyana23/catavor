@@ -806,6 +806,7 @@ export interface TabletStoreSettingsViewProps {
   onViewPublicCatalog?: () => void;
   onUnauthorized?: () => void;
   onSlugChanged?: (newSlug: string) => void;
+  onTokenUpdate?: (newToken: string) => void;
   onStoreUpdated?: (settings: any) => void;
   handleUploadImage: (file: File, category?: 'products' | 'branding') => Promise<string | null>;
   isNavExpanded?: boolean;
@@ -822,6 +823,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   onViewPublicCatalog: _onViewPublicCatalog,
   onUnauthorized,
   onSlugChanged,
+  onTokenUpdate,
   onStoreUpdated,
   handleUploadImage,
   isNavExpanded = false
@@ -1089,11 +1091,19 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           onStoreUpdated(payload);
         }
 
+        if (data.token) {
+          try {
+            localStorage.setItem('catavor_token', data.token);
+          } catch {}
+          if (onTokenUpdate) onTokenUpdate(data.token);
+        }
+
         if (data.slug_changed && data.new_slug) {
           const newSlug = data.new_slug;
           setSettingsSlug(newSlug);
           try {
-            localStorage.setItem('catavor_active_store_slug', newSlug);
+            localStorage.setItem('catavor_active_slug', newSlug);
+            sessionStorage.setItem('catavor_active_slug_selected', newSlug);
           } catch {}
           if (onSlugChanged) onSlugChanged(newSlug);
           showToast(`Tautan katalog berhasil diperbarui ke catavor.com/${newSlug}!`);

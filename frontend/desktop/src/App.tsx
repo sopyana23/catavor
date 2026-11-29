@@ -1907,7 +1907,7 @@ export const extractSocialHandle = (url: string, platform: string, customLabel?:
   return platform;
 };
 
-export function SocialMediaSection({ rawSocialLinks }: { rawSocialLinks?: string | any[] | null }) {
+export function SocialMediaSection({ rawSocialLinks, onSafeRedirect }: { rawSocialLinks?: string | any[] | null; onSafeRedirect?: (rawUrl?: string, e?: React.MouseEvent) => void }) {
   const validLinks = useMemo(() => {
     if (!rawSocialLinks) return [];
     let parsed: any[] = [];
@@ -1938,13 +1938,28 @@ export function SocialMediaSection({ rawSocialLinks }: { rawSocialLinks?: string
         {validLinks.map((link: any, idx: number) => {
           const handle = extractSocialHandle(link.url, link.platform, link.label);
           const hasHandle = handle && handle !== link.platform;
+          const rawUrl = String(link.url || '').trim();
+          const candidateUrl = (rawUrl.startsWith('http://') || rawUrl.startsWith('https://') || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawUrl))
+            ? rawUrl
+            : `https://${rawUrl}`;
+          const urlSec = checkUrlSecurity(candidateUrl);
+          if (!urlSec.isSafe) {
+            return null;
+          }
 
           return (
             <a
               key={idx}
-              href={link.url}
+              href={urlSec.isSafe ? urlSec.sanitizedUrl : '#'}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={(e) => {
+                if (onSafeRedirect) {
+                  onSafeRedirect(urlSec.sanitizedUrl, e);
+                } else if (!urlSec.isSafe) {
+                  e.preventDefault();
+                }
+              }}
               className="glass-panel"
               style={{
                 display: 'flex',
@@ -13857,12 +13872,20 @@ Terima kasih atas perhatian dan kerja samanya.`;
           document.body.setAttribute('data-theme', updated.store_theme);
         }
 
+        if (data.token) {
+          try {
+            localStorage.setItem('catavor_token', data.token);
+          } catch {}
+          setToken(data.token);
+        }
+
         if (data.slug_changed && data.new_slug) {
           const newSlug = data.new_slug;
           setStoreSlug(newSlug);
           setUserStores(prev => (prev || []).map(s => s.id === store.id ? { ...s, slug: newSlug } : s));
           try {
-            localStorage.setItem('catavor_active_store_slug', newSlug);
+            localStorage.setItem('catavor_active_slug', newSlug);
+            sessionStorage.setItem('catavor_active_slug_selected', newSlug);
             const currentPath = window.location.pathname;
             const updatedPath = currentPath.replace(new RegExp(`^/${currentNormalized}\\b`), `/${newSlug}`);
             window.history.replaceState({}, '', updatedPath || `/${newSlug}/admin?tab=settings`);
@@ -20496,7 +20519,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             {hasWebsite && <OfficialWebsiteCard url={settings.official_website} />}
 
                             {/* Social Media Section */}
-                            {hasSocial && <SocialMediaSection rawSocialLinks={settings.social_links} />}
+                            {hasSocial && <SocialMediaSection rawSocialLinks={settings.social_links} onSafeRedirect={handleSafeExternalRedirect} />}
                           </div>
                         </div>
                       )}
@@ -26253,11 +26276,17 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         (userStores && userStores[0]) ||
                         (settings ? { id: (settings as any).id || (settings as any).store_id || 0, slug: storeSlug || '', store_title: (settings as any).store_title } : null)
                       }
-                      currentUser={adminUser ? { id: adminUser.id, email: adminUser.email, name: adminUser.name } : null}
+                      currentUser={adminUser ? { id: adminUser.id, email: adminUser.email, name: adminUser.name, has_custom_password: Boolean((adminUser as any).has_custom_password !== false) } : null}
                       userStores={userStores || []}
                       token={token || ''}
                       apiBase={API_BASE}
-                      onStoreDeleted={(deletedSlug, remainingStores) => {
+                      onStoreDeleted={(_deletedSlug, remainingStores, newToken) => {
+                        if (newToken) {
+                          try {
+                            localStorage.setItem('catavor_token', newToken);
+                          } catch {}
+                          setToken(newToken);
+                        }
                         setUserStores(remainingStores);
                         try {
                           localStorage.setItem('catavor_stores', JSON.stringify(remainingStores));
@@ -26265,12 +26294,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         if (remainingStores && remainingStores.length > 0) {
                           handleSwitchStore(remainingStores[0].slug);
                         } else {
-                          setStoreSlug(null);
-                          setIsFirstTimeLogin(true);
-                          setView('admin');
-                          setAdminTab('items');
-                          window.history.pushState({}, '', '/admin');
-                          window.location.reload();
+                          handleLogout();
                         }
                       }}
                       onAccountDeleted={() => {

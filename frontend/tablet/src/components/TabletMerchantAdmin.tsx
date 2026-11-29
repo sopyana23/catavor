@@ -542,6 +542,105 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     return false;
   });
   const [switchingSlug, setSwitchingSlug] = useState<string | null>(null);
+  const [showCreateStoreModal, setShowCreateStoreModal] = useState<boolean>(false);
+  const [createStoreForm, setCreateStoreForm] = useState({
+    store_name: '',
+    store_slug: '',
+    store_slogan: '',
+    whatsapp_number: '',
+    store_theme: 'navy'
+  });
+  const [createStoreSlugChecking, setCreateStoreSlugChecking] = useState<boolean>(false);
+  const [createStoreSlugStatus, setCreateStoreSlugStatus] = useState<{ available: boolean; message: string } | null>(null);
+  const [createStoreLoading, setCreateStoreLoading] = useState<boolean>(false);
+  const [createStoreError, setCreateStoreError] = useState<string | null>(null);
+
+  useModalBackHandler({
+    isOpen: showCreateStoreModal,
+    onClose: () => {
+      if (!createStoreLoading) setShowCreateStoreModal(false);
+    },
+    modalId: 'tablet-create-store-modal'
+  });
+
+  useEffect(() => {
+    const clean = createStoreForm.store_slug.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+    if (!showCreateStoreModal || clean.length < 3) {
+      setCreateStoreSlugStatus(null);
+      setCreateStoreSlugChecking(false);
+      return;
+    }
+    setCreateStoreSlugChecking(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/user/stores/check-slug?slug=${encodeURIComponent(clean)}`, {
+          headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' }
+        });
+        const data = await res.json().catch(() => ({}));
+        setCreateStoreSlugStatus({
+          available: Boolean(data.available),
+          message: data.message || (data.available ? 'Username link tersedia!' : 'Username link sudah digunakan.')
+        });
+      } catch {
+        setCreateStoreSlugStatus(null);
+      } finally {
+        setCreateStoreSlugChecking(false);
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [showCreateStoreModal, createStoreForm.store_slug, token]);
+
+  const handleCreateStoreSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!createStoreForm.store_name.trim() || !createStoreForm.store_slug.trim()) {
+      setCreateStoreError('Nama katalog dan username link wajib diisi.');
+      return;
+    }
+    if (createStoreSlugStatus && !createStoreSlugStatus.available) {
+      setCreateStoreError(createStoreSlugStatus.message || 'Username link sudah digunakan.');
+      return;
+    }
+    setCreateStoreLoading(true);
+    setCreateStoreError(null);
+    try {
+      const res = await fetch('/api/user/stores/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(createStoreForm)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        if (data.token && !data.mfa_required && !data.mfa_setup_required) {
+          localStorage.setItem('catavor_token', data.token);
+          onTokenUpdate?.(data.token);
+        }
+        if (data.stores) {
+          localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
+          setUserStores(data.stores);
+        }
+        const newSlug = data.store?.slug || createStoreForm.store_slug;
+        if (newSlug) {
+          try { sessionStorage.setItem('catavor_active_slug_selected', newSlug); } catch {}
+          localStorage.setItem('catavor_active_slug', newSlug);
+          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUser?.id || '0', slug: newSlug });
+        }
+        setShowCreateStoreModal(false);
+        setShowStoreChooserModal(false);
+        showToast('Profil katalog baru berhasil dibuat!', 'success');
+        window.location.href = appendViewParam(`/${newSlug}/admin`);
+      } else {
+        setCreateStoreError(data.message || 'Gagal membuat profil katalog baru.');
+      }
+    } catch {
+      setCreateStoreError('Koneksi terputus saat membuat katalog baru.');
+    } finally {
+      setCreateStoreLoading(false);
+    }
+  };
 
   const fetchUserStores = useCallback(async () => {
     if (!token) return;
@@ -644,6 +743,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         body: JSON.stringify({ store_slug: targetStore.slug })
       });
       if (res.ok) {
+        const swData = await res.json().catch(() => ({}));
+        if (swData?.token) {
+          localStorage.setItem('catavor_token', swData.token);
+          onTokenUpdate?.(swData.token);
+        }
         try { sessionStorage.setItem('catavor_active_slug_selected', targetStore.slug); } catch {}
         localStorage.setItem('catavor_active_slug', targetStore.slug);
         if (targetStore.store_theme && onThemeChange) {
@@ -4033,15 +4137,27 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   };
 
   // User stores list for Danger Zone multi-store coordination (uses state declared at top)
-  const handleStoreDeleted = (deletedSlug: string, remainingStores: any[]) => {
+  const handleStoreDeleted = (_deletedSlug: string, remainingStores: any[], newToken?: string) => {
+    if (newToken) {
+      try {
+        localStorage.setItem('catavor_token', newToken);
+      } catch {}
+      onTokenUpdate?.(newToken);
+    }
     setUserStores(remainingStores);
     try {
       localStorage.setItem('catavor_stores', JSON.stringify(remainingStores));
     } catch {}
     if (remainingStores && remainingStores.length > 0) {
-      window.location.href = `/${remainingStores[0].slug}/admin`;
+      const nextSlug = remainingStores[0].slug;
+      try {
+        localStorage.setItem('catavor_active_slug', nextSlug);
+        sessionStorage.setItem('catavor_active_slug_selected', nextSlug);
+      } catch {}
+      broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUser?.id || '0', slug: nextSlug });
+      window.location.href = `/${nextSlug}/admin`;
     } else {
-      onLogout();
+      handleAccountDeleted();
     }
   };
 
@@ -11295,6 +11411,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             onSlugChanged={(_newSlug) => {
               fetchStoreProfile();
             }}
+            onTokenUpdate={onTokenUpdate}
             onStoreUpdated={(updated) => {
               if (updated.store_logo_url || updated.logo_url) {
                 setStoreSettings(prev => ({
@@ -13913,12 +14030,223 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         activeSlug={storeSlug}
         onSelectStore={handleSwitchStore}
         onCreateNewStore={() => {
-          window.location.href = '/register/step-1';
+          setShowStoreChooserModal(false);
+          setCreateStoreError(null);
+          setShowCreateStoreModal(true);
         }}
         onLogout={onLogout}
         switchingSlug={switchingSlug}
         activeTheme={storeSettings.store_theme || 'navy'}
       />
+
+      {showCreateStoreModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+            backdropFilter: 'blur(6px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.5rem'
+          }}
+          onClick={() => { if (!createStoreLoading) setShowCreateStoreModal(false); }}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: '520px',
+              backgroundColor: 'var(--bg-card)',
+              border: '1px solid var(--border-light)',
+              borderRadius: '1.15rem',
+              overflow: 'hidden',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{
+              padding: '1.15rem 1.5rem',
+              borderBottom: '1px solid var(--border-light)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.75rem',
+              backgroundColor: 'var(--bg-deep)'
+            }}>
+              <div style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '10px',
+                backgroundColor: 'rgba(14, 165, 233, 0.12)',
+                color: 'var(--primary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                <StoreIcon size={20} />
+              </div>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  Buat Profil Katalog Baru
+                </h3>
+                <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                  Tambahkan etalase bisnis baru di bawah akun Anda
+                </span>
+              </div>
+            </div>
+
+            <form onSubmit={handleCreateStoreSubmit} style={{ padding: '1.35rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {createStoreError && (
+                <div style={{
+                  padding: '0.75rem 0.9rem',
+                  borderRadius: '0.6rem',
+                  backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                  border: '1px solid rgba(239, 68, 68, 0.35)',
+                  color: '#ef4444',
+                  fontSize: '0.82rem',
+                  fontWeight: 600
+                }}>
+                  {createStoreError}
+                </div>
+              )}
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                  Nama Katalog / Toko *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={createStoreForm.store_name}
+                  onChange={(e) => setCreateStoreForm(prev => ({ ...prev, store_name: e.target.value }))}
+                  placeholder="Contoh: Catavor Heritage Nursery"
+                  disabled={createStoreLoading}
+                  style={{
+                    width: '100%',
+                    minHeight: '44px',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.6rem',
+                    backgroundColor: 'var(--bg-deep)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.88rem',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                  Link Username Katalog (Slug) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={createStoreForm.store_slug}
+                  onChange={(e) => setCreateStoreForm(prev => ({ ...prev, store_slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') }))}
+                  placeholder="contoh: nursery-jakarta"
+                  disabled={createStoreLoading}
+                  style={{
+                    width: '100%',
+                    minHeight: '44px',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.6rem',
+                    backgroundColor: 'var(--bg-deep)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.88rem',
+                    boxSizing: 'border-box'
+                  }}
+                />
+                {createStoreSlugChecking && (
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'block', marginTop: '0.25rem' }}>
+                    Memeriksa ketersediaan username...
+                  </span>
+                )}
+                {!createStoreSlugChecking && createStoreSlugStatus && (
+                  <span style={{
+                    fontSize: '0.74rem',
+                    fontWeight: 600,
+                    color: createStoreSlugStatus.available ? '#10b981' : '#ef4444',
+                    display: 'block',
+                    marginTop: '0.25rem'
+                  }}>
+                    {createStoreSlugStatus.message}
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                  Nomor WhatsApp Bisnis (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={createStoreForm.whatsapp_number}
+                  onChange={(e) => setCreateStoreForm(prev => ({ ...prev, whatsapp_number: e.target.value }))}
+                  placeholder="Contoh: 6281234567890"
+                  disabled={createStoreLoading}
+                  style={{
+                    width: '100%',
+                    minHeight: '44px',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.6rem',
+                    backgroundColor: 'var(--bg-deep)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.88rem',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.4rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateStoreModal(false)}
+                  disabled={createStoreLoading}
+                  style={{
+                    minHeight: '44px',
+                    padding: '0.65rem 1.25rem',
+                    borderRadius: '0.6rem',
+                    border: '1px solid var(--border-light)',
+                    backgroundColor: 'transparent',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    cursor: createStoreLoading ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={createStoreLoading || createStoreSlugChecking}
+                  style={{
+                    minHeight: '44px',
+                    padding: '0.65rem 1.35rem',
+                    borderRadius: '0.6rem',
+                    border: 'none',
+                    backgroundColor: 'var(--primary)',
+                    color: '#ffffff',
+                    fontSize: '0.85rem',
+                    fontWeight: 800,
+                    cursor: createStoreLoading ? 'not-allowed' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem'
+                  }}
+                >
+                  <Plus size={16} />
+                  <span>{createStoreLoading ? 'Membuat...' : 'Buat Katalog'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* ==========================================================
           CATALOG DATA EXPORT MODAL (TABLET NATIVE)

@@ -2387,7 +2387,14 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 	}
 
 	// Tolak lebih awal sebelum mengonsumsi OTP sekali pakai apabila akun wajib/aktif MFA
-	// belum menyertakan kode faktor kedua pada perubahan kredensial.
+	// belum menyertakan kode faktor kedua pada perubahan kredensial, atau bila perubahan email tidak menyertakan token/OTP email baru.
+	if emailChanging && strings.TrimSpace(req.NewEmailToken) == "" && strings.TrimSpace(req.NewEmailOTP) == "" {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+			"success": false,
+			"code":    "EMAIL_OTP_VERIFICATION_REQUIRED",
+			"message": "Perubahan alamat email memerlukan verifikasi OTP ke alamat email baru tersebut. Silakan minta kode verifikasi email terlebih dahulu.",
+		})
+	}
 	if emailChanging || req.Password != "" {
 		if mfa.RequiresMFA(user, h.cfg != nil && h.cfg.MFAEnabled) {
 			if !user.TwoFactorEnabled {
@@ -2679,6 +2686,13 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 		if activeStore == nil {
 			activeStore = user.Store
 		}
+		if activeStore == nil && h.db != nil {
+			var fallbackStore models.Store
+			if err := h.db.Where("user_id = ? AND dormancy_status != 'banned' AND is_blacklisted = false", user.ID).
+				Order("id ASC").First(&fallbackStore).Error; err == nil {
+				activeStore = &fallbackStore
+			}
+		}
 		signedTok, _, _, signErr := middleware.GenerateTokenWithOptions(user, activeStore, h.cfg, middleware.TokenOptions{
 			TokenID:           candidateTokenID,
 			MFAVerified:       mfaActive || (claims != nil && claims.MfaVerified),
@@ -2712,6 +2726,9 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 	if passwordWasChanged {
 		action = "auth.password_changed"
 		desc = fmt.Sprintf("Pengguna %s berhasil mengganti kata sandi akun.", user.Name)
+	} else if emailChanging {
+		action = "auth.email_changed"
+		desc = fmt.Sprintf("Pengguna %s mengubah alamat email akun menjadi %s.", user.Name, user.Email)
 	}
 
 	services.RecordActivity(services.RecordActivityParams{
@@ -2733,6 +2750,16 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 	if passwordWasChanged {
 		subj, body := services.BuildPasswordChangedSecurityEmail(user.Name, user.Email, c.Get("User-Agent"), c.IP())
 		_, _ = services.EnqueueEmail(user.Email, user.Name, "Catavor Keamanan", subj, body, "security_alert", fmt.Sprintf("pwd_change_%d_%d", user.ID, time.Now().Unix()))
+	}
+	if emailChanging && originalEmail != "" {
+		subj, body := services.BuildPasswordChangedSecurityEmail(user.Name, originalEmail, c.Get("User-Agent"), c.IP())
+		alertSubj := "Peringatan Keamanan: Alamat Email Akun Catavor Diubah"
+		alertBody := fmt.Sprintf("<p>Halo %s,</p><p>Alamat email akun Catavor Anda baru saja diubah dari <strong>%s</strong> menjadi <strong>%s</strong> (IP: %s).</p><p>Jika Anda tidak merasa melakukan perubahan ini, segera hubungi tim dukungan Catavor.</p>",
+			security.SanitizePlainText(user.Name, 100), originalEmail, user.Email, security.SanitizePlainText(c.IP(), 64))
+		if subj != "" && body != "" && len(alertBody) == 0 {
+			alertBody = body
+		}
+		_, _ = services.EnqueueEmail(originalEmail, user.Name, "Catavor Keamanan", alertSubj, alertBody, "security_alert", fmt.Sprintf("email_change_%d_%d", user.ID, time.Now().Unix()))
 	}
 
 	resMap := fiber.Map{
@@ -3331,8 +3358,21 @@ func (h *AuthHandler) DeleteAccount(c *fiber.Ctx) error {
 		cfg = config.LoadConfig()
 	}
 
-	// 2b. Enforce MFA step-up when MFA is active/required on the account
+	// 2a. Enforce fresh re-authentication for OAuth accounts without password & non-MFA
 	now := time.Now().UTC()
+	if (!user.HasCustomPassword || user.Password == "") && !mfa.RequiresMFA(user, cfg != nil && cfg.MFAEnabled) {
+		claims, _ := c.Locals("claims").(*middleware.JWTClaims)
+		sessionFresh := claims != nil && !claims.GetAuthTime().IsZero() && now.Sub(claims.GetAuthTime()) <= mfa.FreshReauthMaxAge
+		if !sessionFresh {
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+				"success": false,
+				"code":    "REAUTH_REQUIRED",
+				"message": "Penghapusan akun memerlukan autentikasi segar (<= 10 menit). Silakan masuk ulang terlebih dahulu.",
+			})
+		}
+	}
+
+	// 2b. Enforce MFA step-up when MFA is active/required on the account
 	if mfa.RequiresMFA(user, cfg != nil && cfg.MFAEnabled) {
 		if !user.TwoFactorEnabled {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
@@ -3499,6 +3539,8 @@ func (h *AuthHandler) DeleteAccount(c *fiber.Ctx) error {
 		if err := services.RemoveStoreMedia(c.Context(), h.db, driver, cfg, store.ID); err != nil {
 			log.Error().Err(err).Uint("store_id", store.ID).Msg("Account catalog media cleanup incomplete")
 		}
+		InvalidateStoreProfileCache(store.Slug)
+		InvalidateStoreProductsCache(store.ID)
 		if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" {
 			database.InvalidateCustomDomainCache(c.Context(), *store.CustomDomain)
 		}

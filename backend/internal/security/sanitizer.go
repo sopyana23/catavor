@@ -1,6 +1,7 @@
 package security
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -535,16 +536,50 @@ func ValidatePrice(price float64) float64 {
 	return math.Round(price*100) / 100
 }
 
-// SanitizeSocialLinksJSON cleans an array of social links JSON string
+// SanitizeSocialLinks cleans an array of social links / about card objects JSON string.
+// Memvalidasi JSON secara terstruktur: URL (url/link) wajib lolos SanitizeURL (menolak javascript:/data:)
+// tanpa HTML-escaping karakter '&' menjadi '&amp;', sementara teks lainnya dibersihkan dengan SanitizePlainText.
 func SanitizeSocialLinks(jsonStr string) string {
-	if strings.TrimSpace(jsonStr) == "" {
+	trimmed := strings.TrimSpace(strings.ReplaceAll(jsonStr, "\x00", ""))
+	if trimmed == "" || strings.EqualFold(trimmed, "null") {
 		return "[]"
 	}
-	// SECURITY (L2): strip tag/atribut dengan allowlist parser, bukan regex
-	// blacklist. Nilai ini masuk ke JSON lalu dirender, jadi wajib bersih.
-	cleaned := strings.ReplaceAll(jsonStr, "\x00", "")
-	cleaned = richTextPolicy.Sanitize(cleaned)
-	return cleaned
+	var items []map[string]interface{}
+	if err := json.Unmarshal([]byte(trimmed), &items); err != nil {
+		return "[]"
+	}
+	cleaned := make([]map[string]interface{}, 0, len(items))
+	for _, item := range items {
+		if item == nil {
+			continue
+		}
+		outItem := make(map[string]interface{}, len(item))
+		for k, v := range item {
+			lk := strings.ToLower(strings.TrimSpace(k))
+			switch val := v.(type) {
+			case string:
+				if lk == "url" || lk == "link" || strings.HasSuffix(lk, "_url") {
+					if safeURL := SanitizeURL(val); safeURL != "" {
+						outItem[k] = safeURL
+					}
+				} else {
+					outItem[k] = SanitizePlainText(val, 2000)
+				}
+			case bool, float64, int:
+				outItem[k] = val
+			}
+		}
+		if len(outItem) > 0 {
+			cleaned = append(cleaned, outItem)
+		}
+	}
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(cleaned); err != nil {
+		return "[]"
+	}
+	return strings.TrimSpace(buf.String())
 }
 
 // ClampText restricts text length safely by runes

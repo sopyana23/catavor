@@ -311,8 +311,8 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
                 type="button"
                 onClick={onClose}
                 style={{
-                  width: '42px',
-                  height: '42px',
+                  width: '44px',
+                  height: '44px',
                   borderRadius: '50%',
                   backgroundColor: theme.userCardBg,
                   border: `1px solid ${theme.borderHover}`,
@@ -369,6 +369,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
               onClick={onLogout}
               style={{
                 padding: '0.5rem 0.95rem',
+                minHeight: '44px',
                 borderRadius: '0.65rem',
                 fontSize: '0.78rem',
                 fontWeight: 700,

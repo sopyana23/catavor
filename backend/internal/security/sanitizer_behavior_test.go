@@ -558,11 +558,17 @@ func TestSanitizeSocialLinks(t *testing.T) {
 		}
 	})
 
-	t.Run("tag script dibuang", func(t *testing.T) {
-		in := `[{"url":"<script>alert(1)</script>"}]`
+	t.Run("tag script dan skema javascript dibuang, ampersand URL utuh", func(t *testing.T) {
+		in := `[{"platform":"<b>IG</b><script>alert(1)</script>","url":"javascript:alert(1)"},{"platform":"YouTube","url":"https://youtube.com/watch?v=abc&t=10"}]`
 		got := SanitizeSocialLinks(in)
-		if strings.Contains(strings.ToLower(got), "<script") {
-			t.Errorf("script lolos: %q", got)
+		if strings.Contains(strings.ToLower(got), "<script") || strings.Contains(strings.ToLower(got), "javascript:") {
+			t.Errorf("XSS lolos: %q", got)
+		}
+		if strings.Contains(got, "&amp;") {
+			t.Errorf("URL ter-corrupt HTML entity: %q", got)
+		}
+		if !strings.Contains(got, "watch?v=abc&t=10") {
+			t.Errorf("query parameter URL sah hilang: %q", got)
 		}
 	})
 }
