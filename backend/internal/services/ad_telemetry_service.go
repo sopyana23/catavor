@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"sync"
@@ -218,10 +219,15 @@ func (s *AdTelemetryService) FlushToDatabase(db *gorm.DB) (cycleErr error) {
 			continue
 		}
 
+		initCTR := 0.0
+		if c.Impressions > 0 {
+			initCTR = math.Round((float64(c.Clicks)/float64(c.Impressions))*10000) / 100
+		}
+
 		// Kueri Idempoten PostgreSQL ON CONFLICT DO UPDATE
 		query := `
-			INSERT INTO ad_daily_metrics (campaign_id, ad_slot_id, store_id, date, impressions_count, clicks_count, wa_clicks_count, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+			INSERT INTO ad_daily_metrics (campaign_id, ad_slot_id, store_id, date, impressions_count, clicks_count, wa_clicks_count, ctr_percentage, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 			ON CONFLICT (campaign_id, date) 
 			DO UPDATE SET 
 				impressions_count = ad_daily_metrics.impressions_count + EXCLUDED.impressions_count,
@@ -234,7 +240,7 @@ func (s *AdTelemetryService) FlushToDatabase(db *gorm.DB) (cycleErr error) {
 				END,
 				updated_at = CURRENT_TIMESTAMP;
 		`
-		if err := db.Exec(query, k.CampaignID, k.AdSlotID, k.StoreID, k.Date, c.Impressions, c.Clicks, c.WaClicks).Error; err != nil {
+		if err := db.Exec(query, k.CampaignID, k.AdSlotID, k.StoreID, k.Date, c.Impressions, c.Clicks, c.WaClicks, initCTR).Error; err != nil {
 			s.mu.Lock()
 			if pending := s.buffer[k]; pending != nil {
 				pending.Impressions += c.Impressions
