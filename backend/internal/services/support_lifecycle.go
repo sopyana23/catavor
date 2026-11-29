@@ -1,6 +1,7 @@
 package services
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -12,6 +13,9 @@ import (
 
 // RunSupportLifecycle applies the same transitions for the scheduler and the administrator.
 func RunSupportLifecycle(db *gorm.DB, strg storage.StorageService, origin, actor string) (string, error) {
+	if db == nil {
+		return "", errors.New("database unavailable")
+	}
 	start := time.Now().UTC()
 	var reminders, resolved, closed, breaches int64
 	err := db.Transaction(func(tx *gorm.DB) error {
