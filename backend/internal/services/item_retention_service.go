@@ -720,7 +720,7 @@ func hasActiveTicket(db *gorm.DB, storeID uint, productID uint) bool {
 func hasActiveReport(db *gorm.DB, productID uint) bool {
 	var count int64
 	err := db.Model(&models.Report{}).
-		Where("target_type = 'item' AND fauna_id = ? AND status IN ('pending', 'investigating', 'action_taken', 're_review')", productID).
+		Where("target_type = 'item' AND (product_id = ? OR fauna_id = ?) AND status IN ('pending', 'investigating', 'action_taken', 're_review')", productID, productID).
 		Count(&count).Error
 	return err == nil && count > 0
 }
