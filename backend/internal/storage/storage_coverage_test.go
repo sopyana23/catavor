@@ -3,12 +3,15 @@ package storage
 import (
 	"bytes"
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"catavor-backend/internal/config"
 )
@@ -55,15 +58,15 @@ func TestNewS3StorageService_EndpointAndPublicURL(t *testing.T) {
 	defer ts.Close()
 
 	cfg := &config.Config{
-		StorageDriver:     "s3",
-		StorageLocalRoot:  root,
+		StorageDriver:      "s3",
+		StorageLocalRoot:   root,
 		StoragePrivateRoot: private,
-		S3Endpoint:        ts.URL, // http://host:port -> dipangkas jadi host:port
-		S3Bucket:          "bucket-uji",
-		S3AccessKeyID:     "aki",
-		S3SecretAccessKey: "sak",
-		S3UsePathStyle:    true,
-		S3SSL:             false,
+		S3Endpoint:         ts.URL, // http://host:port -> dipangkas jadi host:port
+		S3Bucket:           "bucket-uji",
+		S3AccessKeyID:      "aki",
+		S3SecretAccessKey:  "sak",
+		S3UsePathStyle:     true,
+		S3SSL:              false,
 	}
 
 	svc, err := NewS3StorageService(cfg)
@@ -83,12 +86,13 @@ func TestNewS3StorageService_EndpointAndPublicURL(t *testing.T) {
 }
 
 // Catatan perilaku terverifikasi (bukan bug):
-//   "/etc/passwd" dan "a\b.txt" TIDAK ditolak, karena di Windows
-//   filepath.IsAbs("/etc/passwd") == false dan HasPrefix(root) tetap terpenuhi.
-//   Keduanya tetap TERKURUNG di dalam root (<root>\etc\passwd), jadi bukan
-//   traversal keluar. Yang benar-benar berbahaya adalah "..", dan bentuk itu
-//   ditolak. Jalur baca nyata (LocalStorageService.Get -> resolveSafeKey)
-//   diuji terpisah dan 0 dari 6 bentuk traversal lolos.
+//
+//	"/etc/passwd" dan "a\b.txt" TIDAK ditolak, karena di Windows
+//	filepath.IsAbs("/etc/passwd") == false dan HasPrefix(root) tetap terpenuhi.
+//	Keduanya tetap TERKURUNG di dalam root (<root>\etc\passwd), jadi bukan
+//	traversal keluar. Yang benar-benar berbahaya adalah "..", dan bentuk itu
+//	ditolak. Jalur baca nyata (LocalStorageService.Get -> resolveSafeKey)
+//	diuji terpisah dan 0 dari 6 bentuk traversal lolos.
 func TestS3ResolveMirrorPath_PublicVsPrivate(t *testing.T) {
 	root := t.TempDir()
 	private := t.TempDir()
@@ -200,5 +204,194 @@ func TestMimeByExtension(t *testing.T) {
 		if got := mimeByExtension(ext); got != want {
 			t.Errorf("mimeByExtension(%q) = %q, want %q", ext, got, want)
 		}
+	}
+}
+
+func TestS3StorageService_MockHTTPUploadGetPresignAndDelete(t *testing.T) {
+	// Also test remaining mimeByExtension types
+	for ext, want := range map[string]string{
+		".gif":  "image/gif",
+		".svg":  "image/svg+xml",
+		".mp4":  "video/mp4",
+		".webm": "video/webm",
+		".json": "application/json",
+		".csv":  "text/csv",
+		".txt":  "text/plain",
+	} {
+		if got := mimeByExtension(ext); got != want {
+			t.Errorf("mimeByExtension(%q) = %q, want %q", ext, got, want)
+		}
+	}
+
+	var mu sync.Mutex
+	objects := map[string][]byte{}
+	var force500 bool
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if force500 {
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`<Error><Code>AccessDenied</Code></Error>`))
+			return
+		}
+		path := strings.TrimPrefix(r.URL.Path, "/bucket-w11")
+		key := strings.TrimLeft(path, "/")
+
+		if path == "/" || path == "" {
+			if r.URL.Query().Has("location") {
+				w.Header().Set("Content-Type", "application/xml")
+				_, _ = w.Write([]byte(`<?xml version="1.0" encoding="UTF-8"?><LocationConstraint xmlns="http://s3.amazonaws.com/doc/2006-03-01/">us-east-1</LocationConstraint>`))
+				return
+			}
+			if r.URL.Query().Has("list-type") {
+				prefix := r.URL.Query().Get("prefix")
+				mu.Lock()
+				var items strings.Builder
+				for k := range objects {
+					if strings.HasPrefix(k, prefix) {
+						items.WriteString("<Contents><Key>" + k + "</Key><LastModified>2026-11-29T00:00:00Z</LastModified><ETag>\"w11etag\"</ETag><Size>3</Size></Contents>")
+					}
+				}
+				mu.Unlock()
+				w.Header().Set("Content-Type", "application/xml")
+				_, _ = w.Write([]byte(`<?xml version="1.0" encoding="UTF-8"?><ListBucketResult><Name>bucket-w11</Name><IsTruncated>false</IsTruncated>` + items.String() + `</ListBucketResult>`))
+				return
+			}
+			if r.URL.Query().Has("delete") {
+				_, _ = io.Copy(io.Discard, r.Body)
+				mu.Lock()
+				for k := range objects {
+					delete(objects, k)
+				}
+				mu.Unlock()
+				w.Header().Set("Content-Type", "application/xml")
+				_, _ = w.Write([]byte(`<?xml version="1.0" encoding="UTF-8"?><DeleteResult></DeleteResult>`))
+				return
+			}
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		switch r.Method {
+		case http.MethodPut:
+			b, _ := io.ReadAll(r.Body)
+			mu.Lock()
+			objects[key] = b
+			mu.Unlock()
+			w.Header().Set("ETag", `"w11etag"`)
+			w.WriteHeader(http.StatusOK)
+		case http.MethodHead:
+			mu.Lock()
+			_, ok := objects[key]
+			mu.Unlock()
+			if !ok {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			w.Header().Set("Content-Length", "3")
+			w.Header().Set("Content-Type", "application/octet-stream")
+			w.Header().Set("Last-Modified", "Sun, 29 Nov 2026 00:00:00 GMT")
+			w.Header().Set("ETag", `"w11etag"`)
+			w.WriteHeader(http.StatusOK)
+		case http.MethodGet:
+			mu.Lock()
+			b, ok := objects[key]
+			mu.Unlock()
+			if !ok {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			w.Header().Set("Content-Type", "application/octet-stream")
+			w.Header().Set("Last-Modified", "Sun, 29 Nov 2026 00:00:00 GMT")
+			w.Header().Set("ETag", `"w11etag"`)
+			_, _ = w.Write(b)
+		case http.MethodDelete:
+			mu.Lock()
+			delete(objects, key)
+			mu.Unlock()
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.WriteHeader(http.StatusMethodNotAllowed)
+		}
+	}))
+	defer ts.Close()
+
+	localRoot := t.TempDir()
+	privRoot := t.TempDir()
+	cfg := &config.Config{
+		StorageDriver:      "s3",
+		StorageLocalRoot:   localRoot,
+		StoragePrivateRoot: privRoot,
+		StoragePublicURL:   "https://cdn.example.com",
+		S3Endpoint:         ts.URL,
+		S3Region:           "us-east-1",
+		S3Bucket:           "bucket-w11",
+		S3AccessKeyID:      "aki-w11",
+		S3SecretAccessKey:  "sak-w11",
+		S3UsePathStyle:     true,
+		S3SSL:              false,
+	}
+	svc, err := NewS3StorageService(cfg)
+	if err != nil {
+		t.Fatalf("NewS3StorageService: %v", err)
+	}
+	ctx := context.Background()
+
+	// 1. Happy Upload + mirror copy + GetURL
+	payload := []byte("png")
+	u, err := svc.Upload(ctx, "stores/1/pic.png", bytes.NewReader(payload), int64(len(payload)), "")
+	if err != nil || u != "https://cdn.example.com/stores/1/pic.png" {
+		t.Fatalf("Upload = (%q, %v)", u, err)
+	}
+	if _, statErr := os.Stat(filepath.Join(localRoot, "stores", "1", "pic.png")); statErr != nil {
+		t.Errorf("expected local mirror file: %v", statErr)
+	}
+
+	// 2. Get happy + mimeByExtension fallback + empty key error
+	if _, _, _, gErr := svc.Get(ctx, ""); gErr == nil {
+		t.Errorf("empty Get key should fail")
+	}
+	rc, ct, _, err := svc.Get(ctx, "stores/1/pic.png")
+	if err != nil {
+		t.Fatalf("S3 Get: %v", err)
+	}
+	gotBytes, _ := io.ReadAll(rc)
+	_ = rc.Close()
+	if !strings.Contains(string(gotBytes), "png") || ct != "image/png" {
+		t.Errorf("Get = (%q, %q)", string(gotBytes), ct)
+	}
+
+	// 3. GetPresignedURL valid & empty error
+	if _, pErr := svc.GetPresignedURL(ctx, "", time.Minute); pErr == nil {
+		t.Errorf("empty presign key should fail")
+	}
+	ps, err := svc.GetPresignedURL(ctx, "stores/1/pic.png", time.Minute)
+	if err != nil || !strings.Contains(ps, "pic.png") {
+		t.Errorf("GetPresignedURL = (%q, %v)", ps, err)
+	}
+
+	// 4. Delete + DeletePrefix guards & happy path
+	if err := svc.Delete(ctx, "stores/1/pic.png"); err != nil {
+		t.Errorf("S3 Delete: %v", err)
+	}
+	if err := svc.DeletePrefix(ctx, ""); err == nil {
+		t.Errorf("empty DeletePrefix should fail")
+	}
+	if _, err := svc.Upload(ctx, "private/proof/doc.pdf", bytes.NewReader(payload), int64(len(payload)), "application/pdf"); err != nil {
+		t.Fatalf("private Upload: %v", err)
+	}
+	if got := svc.GetURL("private/proof/doc.pdf"); got != "" {
+		t.Errorf("private GetURL = %q, want empty", got)
+	}
+	if err := svc.DeletePrefix(ctx, "private/proof/"); err != nil {
+		t.Errorf("S3 DeletePrefix: %v", err)
+	}
+
+	// 5. S3 upstream error fallback writes to local mirror when ReadSeeker, fails when non-seeker
+	force500 = true
+	if _, err := svc.Upload(ctx, "stores/1/fallback.png", bytes.NewReader(payload), int64(len(payload)), "image/png"); err != nil {
+		t.Errorf("Upload seeker fallback on 500 failed: %v", err)
+	}
+	if _, err := svc.Upload(ctx, "stores/1/nonseek.png", io.NopCloser(bytes.NewReader(payload)), int64(len(payload)), "image/png"); err == nil {
+		t.Errorf("Upload non-seeker on 500 should error")
 	}
 }

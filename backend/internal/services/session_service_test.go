@@ -6,6 +6,7 @@ import (
 
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
+	"strings"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -339,5 +340,114 @@ func TestCleanupExpiredUserSessions(t *testing.T) {
 	db.Model(&models.UserSession{}).Where("user_id = ?", 40).Count(&count)
 	if count != 2 {
 		t.Errorf("expected 2 sessions remaining, got %d", count)
+	}
+}
+
+func TestSessionService_RotateStrictGraceRevokeTxAndHelpers(t *testing.T) {
+	// 1. Helpers: RegisterSessionFingerprintRevoker, resolveSessionBlacklistTTL, sanitizeSessionIP, runBackground
+	var revoked []string
+	RegisterSessionFingerprintRevoker(func(tid string) { revoked = append(revoked, tid) })
+	t.Cleanup(func() { RegisterSessionFingerprintRevoker(nil) })
+
+	invokeFingerprintRevoker("  ") // ignored
+	invokeFingerprintRevoker("tok-fp-1")
+	if len(revoked) != 1 || revoked[0] != "tok-fp-1" {
+		t.Errorf("revoked callbacks = %v, want [tok-fp-1]", revoked)
+	}
+
+	now := time.Now().UTC()
+	if ttl := resolveSessionBlacklistTTL(time.Time{}, now); ttl != defaultBlacklistFallbackTTL {
+		t.Errorf("zero exp ttl = %v", ttl)
+	}
+	if ttl := resolveSessionBlacklistTTL(now.Add(-5*time.Minute), now); ttl != time.Minute {
+		t.Errorf("expired ttl = %v, want 1m", ttl)
+	}
+	if ttl := resolveSessionBlacklistTTL(now.Add(2*time.Hour), now); ttl != 2*time.Hour {
+		t.Errorf("future ttl = %v, want 2h", ttl)
+	}
+
+	if ip := sanitizeSessionIP(""); ip != "0.0.0.0" {
+		t.Errorf("empty ip = %q", ip)
+	}
+	if ip := sanitizeSessionIP(" 203.0.113.5, 10.0.0.1 "); ip != "203.0.113.5" {
+		t.Errorf("comma ip = %q", ip)
+	}
+	if ip := sanitizeSessionIP(strings.Repeat("1", 80)); len(ip) != 64 {
+		t.Errorf("truncated ip len = %d, want 64", len(ip))
+	}
+
+	runBackground("panic_test", func() { panic("recovered cleanly") })
+
+	// 2. DB lifecycle: RevokeUserSessionsTx, RotateUserSessionToken, Strict & StrictWithGrace, RevokeAll
+	db := sessionTestDB(t)
+	useGlobalDB(t, db)
+
+	if _, err := RevokeUserSessionsTx(nil, 1, "", now); err != ErrSessionStorageUnavailable {
+		t.Errorf("RevokeUserSessionsTx(nil) = %v", err)
+	}
+	if ids, err := RevokeUserSessionsTx(db, 0, "", now); err != nil || len(ids) != 0 {
+		t.Errorf("RevokeUserSessionsTx(0) = (%v, %v)", ids, err)
+	}
+
+	exp := now.Add(24 * time.Hour)
+	_, err := CreateDurableUserSession(db, 55, "tok-rot-1", exp, "198.51.100.1", "Mozilla/5.0")
+	if err != nil {
+		t.Fatalf("CreateDurableUserSession: %v", err)
+	}
+	_, err = CreateDurableUserSession(db, 55, "tok-keep-1", exp, "198.51.100.2", "Mozilla/5.0")
+	if err != nil {
+		t.Fatalf("CreateDurableUserSession keep: %v", err)
+	}
+
+	// Non-strict RotateUserSessionToken sets grace
+	if err := RotateUserSessionToken(db, "tok-rot-1", "tok-rot-2", exp.Add(time.Hour), "198.51.100.3, 10.0.0.2"); err != nil {
+		t.Fatalf("RotateUserSessionToken: %v", err)
+	}
+	var rotRow models.UserSession
+	db.Where("token_id = ?", "tok-rot-2").First(&rotRow)
+	if rotRow.PrevTokenID != "tok-rot-1" || rotRow.PrevTokenGraceUntil == nil {
+		t.Errorf("non-strict rotate prev/grace = (%q, %v)", rotRow.PrevTokenID, rotRow.PrevTokenGraceUntil)
+	}
+
+	// StrictWithGrace guards & transitions
+	useGlobalDB(t, nil)
+	if err := RotateUserSessionTokenStrict(nil, 55, "tok-rot-2", "tok-rot-3", exp, ""); err != ErrSessionStorageUnavailable {
+		t.Errorf("nil global+arg db = %v, want ErrSessionStorageUnavailable", err)
+	}
+	useGlobalDB(t, db)
+	if err := RotateUserSessionTokenStrict(db, 0, "tok-rot-2", "tok-rot-3", exp, ""); err != ErrSessionInvalidInput {
+		t.Errorf("zero userID strict = %v, want ErrSessionInvalidInput", err)
+	}
+	if err := RotateUserSessionTokenStrict(db, 55, "tok-missing", "tok-rot-3", exp, ""); err != ErrSessionNotFound {
+		t.Errorf("missing token strict = %v, want ErrSessionNotFound", err)
+	}
+
+	// nil db arg falls back to global database.DB cleanly
+	if err := RotateUserSessionTokenStrictWithGrace(nil, 55, "tok-rot-2", "tok-rot-3", exp.Add(2*time.Hour), "198.51.100.4", 45*time.Second); err != nil {
+		t.Fatalf("StrictWithGrace: %v", err)
+	}
+	if err := RotateUserSessionTokenStrict(db, 55, "tok-rot-3", "tok-rot-4", exp.Add(3*time.Hour), "198.51.100.5"); err != nil {
+		t.Fatalf("Strict without grace: %v", err)
+	}
+	var rotStrictRow models.UserSession
+	db.Where("token_id = ?", "tok-rot-4").First(&rotStrictRow)
+	if rotStrictRow.PrevTokenID != "" || rotStrictRow.PrevTokenGraceUntil != nil {
+		t.Errorf("strict rotate should clear prev/grace, got (%q, %v)", rotStrictRow.PrevTokenID, rotStrictRow.PrevTokenGraceUntil)
+	}
+
+	// RevokeUserSessionsTx except tok-keep-1 returns tok-rot-4 and preserves tok-keep-1
+	revIDs, err := RevokeUserSessionsTx(db, 55, "tok-keep-1", now)
+	if err != nil || len(revIDs) != 1 || revIDs[0] != "tok-rot-4" {
+		t.Errorf("RevokeUserSessionsTx = (%v, %v), want [tok-rot-4]", revIDs, err)
+	}
+
+	// RevokeAllSessionsForUser revokes remaining active session tok-keep-1
+	if err := RevokeAllSessionsForUser(db, 55); err != nil {
+		t.Fatalf("RevokeAllSessionsForUser: %v", err)
+	}
+	var remActive int64
+	db.Model(&models.UserSession{}).Where("user_id = ? AND is_revoked = false", 55).Count(&remActive)
+	if remActive != 0 {
+		t.Errorf("remaining active sessions = %d, want 0", remActive)
 	}
 }

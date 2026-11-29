@@ -241,3 +241,103 @@ func TestIsTokenJTIUsedAndVerifyStepUpAndMutate(t *testing.T) {
 		t.Fatalf("factorFailureSentinel unwrap failed")
 	}
 }
+
+func TestRedeemChallenge_GuardsSetupTokenAndUniqueHelper(t *testing.T) {
+	// 1. isUniqueViolation checks
+	if isUniqueViolation(nil) {
+		t.Errorf("nil err must return false")
+	}
+	if !isUniqueViolation(gorm.ErrDuplicatedKey) {
+		t.Errorf("gorm.ErrDuplicatedKey must return true")
+	}
+	if !isUniqueViolation(errors.New("ERROR: duplicate key value violates unique constraint (SQLSTATE 23505)")) {
+		t.Errorf("postgres 23505 msg must return true")
+	}
+	if isUniqueViolation(errors.New("other error")) {
+		t.Errorf("unrelated error must return false")
+	}
+
+	// 2. ParseSetupToken / IssueSetupToken guards
+	now := time.Unix(fixedUnix, 0).UTC()
+	if _, _, _, err := IssueSetupToken("", 1, 1, now); err == nil {
+		t.Errorf("empty key IssueSetupToken must error")
+	}
+	sTok, _, _, err := IssueSetupToken(testJWT, 42, 3, now)
+	if err != nil || sTok == "" {
+		t.Fatalf("IssueSetupToken: (%q, %v)", sTok, err)
+	}
+	if _, err := ParseSetupToken(testJWT, "not.a.jwt", now); err == nil {
+		t.Errorf("malformed setup token must fail")
+	}
+	if _, err := ParseSetupToken(testJWT, sTok, now.Add(2*time.Hour)); err == nil {
+		t.Errorf("expired setup token must fail")
+	}
+	claims, err := ParseSetupToken(testJWT, sTok, now.Add(time.Minute))
+	if err != nil || claims.UserID != 42 || claims.TokenVersion != 3 {
+		t.Fatalf("ParseSetupToken valid = (%+v, %v)", claims, err)
+	}
+
+	// 3. RedeemChallenge pre-flight & factor guards
+	db := newTestDB(t)
+	noopHook := func(tx *gorm.DB, lockedUser *models.User) (uint, string, error) {
+		return 1, "sid-1", nil
+	}
+	if _, _, err := RedeemChallenge(nil, testKey, &ChallengeClaims{UserID: 1}, FactorTOTP, "123456", now, noopHook); !errors.Is(err, ErrStorageUnavailable) {
+		t.Errorf("nil db RedeemChallenge = %v", err)
+	}
+	if _, _, err := RedeemChallenge(db, testKey, nil, FactorTOTP, "123456", now, noopHook); !errors.Is(err, ErrChallengeInvalid) {
+		t.Errorf("nil claims RedeemChallenge = %v", err)
+	}
+
+	enrolled, secret := enrolledUser(t, db)
+	banned := &models.User{
+		Name: "BanMFA", Email: "banmfa@example.test", Password: "x", PlatformRole: "merchant",
+		IsBlacklisted: true, TwoFactorEnabled: true, TwoFactorSecretEnc: enrolled.TwoFactorSecretEnc, TokenVersion: 2,
+	}
+	if err := db.Create(banned).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	ch := func(uid uint, ver int, jti string) *ChallengeClaims {
+		c := &ChallengeClaims{UserID: uid, TokenVersion: ver}
+		c.ID = jti
+		return c
+	}
+
+	if _, _, err := RedeemChallenge(db, testKey, ch(banned.ID, 2, "j1"), "webauthn", "123456", now, noopHook); !errors.Is(err, ErrFactorDisabled) {
+		t.Errorf("unsupported factor = %v, want ErrFactorDisabled", err)
+	}
+	if _, _, err := RedeemChallenge(db, testKey, ch(banned.ID, 2, "j1"), FactorTOTP, "   ", now, noopHook); !errors.Is(err, ErrFactorInvalid) {
+		t.Errorf("empty code = %v, want ErrFactorInvalid", err)
+	}
+	if _, _, err := RedeemChallenge(db, testKey, ch(999999, 2, "j1"), FactorTOTP, "123456", now, noopHook); !errors.Is(err, ErrChallengeInvalid) {
+		t.Errorf("missing user = %v, want ErrChallengeInvalid", err)
+	}
+	if _, _, err := RedeemChallenge(db, testKey, ch(enrolled.ID, 99, "j1"), FactorTOTP, "123456", now, noopHook); !errors.Is(err, ErrChallengeInvalid) {
+		t.Errorf("token_version mismatch = %v, want ErrChallengeInvalid", err)
+	}
+	if _, _, err := RedeemChallenge(db, testKey, ch(banned.ID, 2, "j2"), FactorTOTP, "123456", now, noopHook); !errors.Is(err, ErrAccountBanned) {
+		t.Errorf("banned user = %v, want ErrAccountBanned", err)
+	}
+
+	// Happy TOTP redeem + immediate replay of same challenge JTI -> ErrChallengeRedeemed
+	validCode, _ := security.GenerateTOTPCode(secret, security.TOTPStepAt(now))
+	uRes, usedF, err := RedeemChallenge(db, testKey, ch(enrolled.ID, enrolled.TokenVersion, "jti-happy-w11"), FactorTOTP, validCode, now, noopHook)
+	if err != nil || uRes == nil || usedF != FactorTOTP {
+		t.Fatalf("happy RedeemChallenge = (%v, %q, %v)", uRes, usedF, err)
+	}
+	if _, _, err := RedeemChallenge(db, testKey, ch(enrolled.ID, enrolled.TokenVersion, "jti-happy-w11"), FactorTOTP, validCode, now.Add(35*time.Second), noopHook); !errors.Is(err, ErrChallengeRedeemed) {
+		t.Errorf("reused challenge JTI = %v, want ErrChallengeRedeemed", err)
+	}
+
+	// Wrong code increments challenge failure; VerifyTOTPFactor guards
+	if _, _, err := RedeemChallenge(db, testKey, ch(enrolled.ID, enrolled.TokenVersion, "jti-bad-w11"), FactorTOTP, "000000", now, noopHook); !errors.Is(err, ErrFactorInvalid) {
+		t.Errorf("wrong TOTP redeem = %v, want ErrFactorInvalid", err)
+	}
+	if err := VerifyTOTPFactor(nil, testKey, enrolled, validCode, "jv", now); !errors.Is(err, ErrStorageUnavailable) {
+		t.Errorf("VerifyTOTPFactor nil db = %v", err)
+	}
+	if err := VerifyTOTPFactor(db, testKey, nil, validCode, "jv", now); !errors.Is(err, ErrNotEnrolled) {
+		t.Errorf("VerifyTOTPFactor nil user = %v", err)
+	}
+}
