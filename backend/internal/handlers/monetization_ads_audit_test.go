@@ -564,3 +564,176 @@ func TestAdHandler_CreateCampaignValidationAndAdminOpsWorkflow(t *testing.T) {
 		t.Fatalf("expected nosniff security header on proof")
 	}
 }
+
+func TestAdHandlerEndpointsShowcaseSlotsMyCampaignsAnalyticsAndPending(t *testing.T) {
+	db := openMonetizationAuditDB(t)
+	cfg := &config.Config{JWTSecret: "ad-handler-test-secret-0123456789"}
+	h := NewAdHandler(cfg, db, nil)
+
+	owner := models.User{Name: "Owner Ad", Email: "owner-ad@test.local", PlatformRole: "merchant"}
+	otherOwner := models.User{Name: "Other Ad", Email: "other-ad@test.local", PlatformRole: "merchant"}
+	staff := models.User{Name: "Staff Content", Email: "staff-ad@test.local", PlatformRole: "content"}
+	for _, u := range []*models.User{&owner, &otherOwner, &staff} {
+		if err := db.Create(u).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	stOwn := models.Store{UserID: owner.ID, Slug: "toko-ad-1", StoreTitle: "Toko Ad 1", DormancyStatus: "active"}
+	stOther := models.Store{UserID: otherOwner.ID, Slug: "toko-ad-2", StoreTitle: "Toko Ad 2", DormancyStatus: "active"}
+	for _, s := range []*models.Store{&stOwn, &stOther} {
+		if err := db.Create(s).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	slot := models.AdSlot{SlotCode: "landing_sector_fauna", Name: "Fauna Spotlight", TargetEntity: "store", IsActive: true}
+	if err := db.Create(&slot).Error; err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	campOwn := models.AdCampaign{
+		CampaignCode: "CMP-OWN-1", StoreID: stOwn.ID, AdSlotID: slot.ID,
+		TargetType: "store", TargetID: uint64(stOwn.ID), CampaignName: "Own Camp",
+		StartAt: now, EndAt: now.Add(24 * time.Hour), Status: "active", TargetProductType: "fauna",
+	}
+	campOther := models.AdCampaign{
+		CampaignCode: "CMP-OTH-1", StoreID: stOther.ID, AdSlotID: slot.ID,
+		TargetType: "store", TargetID: uint64(stOther.ID), CampaignName: "Other Camp",
+		StartAt: now, EndAt: now.Add(24 * time.Hour), Status: "active", TargetProductType: "fauna",
+	}
+	if err := db.Create(&campOwn).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&campOther).Error; err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Create(&models.AdDailyMetric{
+		CampaignID: campOwn.ID, AdSlotID: slot.ID, StoreID: stOwn.ID,
+		Date: now.Format("2006-01-02"), ImpressionsCount: 42,
+	}).Error
+	_ = db.Create(&models.AdOrder{
+		OrderNumber: "AD-ORD-PEND-1", StoreID: stOwn.ID, UserID: owner.ID,
+		CampaignID: campOwn.ID, SlotNameSnapshot: slot.Name, PaymentStatus: "pending_verification",
+	}).Error
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	inject := func(c *fiber.Ctx) error {
+		switch c.Get("X-Actor") {
+		case "owner":
+			c.Locals("user", &owner)
+			c.Locals("store", &stOwn)
+		case "staff-inspect":
+			c.Locals("user", &staff)
+			c.Locals("store", &stOwn)
+		case "staff":
+			c.Locals("user", &staff)
+		}
+		return c.Next()
+	}
+	app.Get("/public/ads/showcase/:product_type", h.GetSectorShowcase)
+	app.Get("/merchant/ads/slots", inject, h.GetAvailableSlots)
+	app.Get("/merchant/ads/campaigns", inject, h.GetMyCampaigns)
+	app.Get("/merchant/ads/campaigns/:id/analytics", inject, h.GetCampaignAnalytics)
+	app.Get("/ops/ads/pending", inject, h.GetPendingCampaigns)
+
+	t.Run("feature_disabled_returns_safe_fallbacks", func(t *testing.T) {
+		t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "0")
+		respPub, _ := app.Test(httptest.NewRequest("GET", "/public/ads/showcase/fauna", nil), -1)
+		_ = respPub.Body.Close()
+		if respPub.StatusCode != 200 {
+			t.Fatalf("showcase disabled status=%d, want 200", respPub.StatusCode)
+		}
+		respSlots, _ := app.Test(httptest.NewRequest("GET", "/merchant/ads/slots", nil), -1)
+		_ = respSlots.Body.Close()
+		if respSlots.StatusCode != 503 {
+			t.Fatalf("slots disabled status=%d, want 503", respSlots.StatusCode)
+		}
+	})
+
+	t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "1")
+
+	t.Run("sector_showcase_and_slots", func(t *testing.T) {
+		respSec, _ := app.Test(httptest.NewRequest("GET", "/public/ads/showcase/fauna?limit=4", nil), -1)
+		_ = respSec.Body.Close()
+		if respSec.StatusCode != 200 {
+			t.Fatalf("showcase fauna status=%d, want 200", respSec.StatusCode)
+		}
+		respBadSec, _ := app.Test(httptest.NewRequest("GET", "/public/ads/showcase/bogus", nil), -1)
+		_ = respBadSec.Body.Close()
+		if respBadSec.StatusCode != 200 {
+			t.Fatalf("showcase bogus fallback status=%d, want 200", respBadSec.StatusCode)
+		}
+		respSlots, _ := app.Test(httptest.NewRequest("GET", "/merchant/ads/slots", nil), -1)
+		_ = respSlots.Body.Close()
+		if respSlots.StatusCode != 200 {
+			t.Fatalf("slots status=%d, want 200", respSlots.StatusCode)
+		}
+	})
+
+	t.Run("my_campaigns_tenant_isolation_and_analytics_idor", func(t *testing.T) {
+		reqUnauth := httptest.NewRequest("GET", "/merchant/ads/campaigns", nil)
+		respUnauth, _ := app.Test(reqUnauth, -1)
+		_ = respUnauth.Body.Close()
+		if respUnauth.StatusCode != 401 {
+			t.Fatalf("missing store status=%d, want 401", respUnauth.StatusCode)
+		}
+
+		reqStaffDeny := httptest.NewRequest("GET", "/merchant/ads/campaigns", nil)
+		reqStaffDeny.Header.Set("X-Actor", "staff-inspect")
+		respStaffDeny, _ := app.Test(reqStaffDeny, -1)
+		_ = respStaffDeny.Body.Close()
+		if respStaffDeny.StatusCode != 403 {
+			t.Fatalf("unauthorized staff inspect status=%d, want 403", respStaffDeny.StatusCode)
+		}
+
+		reqOwn := httptest.NewRequest("GET", "/merchant/ads/campaigns", nil)
+		reqOwn.Header.Set("X-Actor", "owner")
+		respOwn, _ := app.Test(reqOwn, -1)
+		var out struct {
+			Success bool                `json:"success"`
+			Data    []models.AdCampaign `json:"data"`
+		}
+		_ = json.NewDecoder(respOwn.Body).Decode(&out)
+		_ = respOwn.Body.Close()
+		if respOwn.StatusCode != 200 || len(out.Data) != 1 || out.Data[0].CampaignCode != "CMP-OWN-1" {
+			t.Fatalf("GetMyCampaigns isolation failed: status=%d data=%+v", respOwn.StatusCode, out.Data)
+		}
+
+		// Cross-tenant analytics must return 404.
+		reqIDOR := httptest.NewRequest("GET", fmt.Sprintf("/merchant/ads/campaigns/%d/analytics", campOther.ID), nil)
+		reqIDOR.Header.Set("X-Actor", "owner")
+		respIDOR, _ := app.Test(reqIDOR, -1)
+		_ = respIDOR.Body.Close()
+		if respIDOR.StatusCode != 404 {
+			t.Fatalf("cross-tenant analytics status=%d, want 404", respIDOR.StatusCode)
+		}
+
+		// Own campaign analytics must succeed.
+		reqAna := httptest.NewRequest("GET", fmt.Sprintf("/merchant/ads/campaigns/%d/analytics", campOwn.ID), nil)
+		reqAna.Header.Set("X-Actor", "owner")
+		respAna, _ := app.Test(reqAna, -1)
+		_ = respAna.Body.Close()
+		if respAna.StatusCode != 200 {
+			t.Fatalf("own analytics status=%d, want 200", respAna.StatusCode)
+		}
+	})
+
+	t.Run("pending_campaigns_staff_only", func(t *testing.T) {
+		reqMerch := httptest.NewRequest("GET", "/ops/ads/pending", nil)
+		reqMerch.Header.Set("X-Actor", "owner")
+		respMerch, _ := app.Test(reqMerch, -1)
+		_ = respMerch.Body.Close()
+		if respMerch.StatusCode != 403 {
+			t.Fatalf("merchant GetPendingCampaigns status=%d, want 403", respMerch.StatusCode)
+		}
+
+		reqStaff := httptest.NewRequest("GET", "/ops/ads/pending", nil)
+		reqStaff.Header.Set("X-Actor", "staff")
+		respStaff, _ := app.Test(reqStaff, -1)
+		_ = respStaff.Body.Close()
+		if respStaff.StatusCode != 200 {
+			t.Fatalf("staff GetPendingCampaigns status=%d, want 200", respStaff.StatusCode)
+		}
+	})
+}
