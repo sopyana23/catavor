@@ -24,7 +24,7 @@ Dokumen ini menjadi **Single Source of Truth (SSOT)** lintas sesi untuk melacak 
 
 ## 1. Peta Status Audit Seluruh Modul Platform
 
-### 1.1 Modul Sudah Diaudit & Terverifikasi (`20` Modul)
+### 1.1 Modul Sudah Diaudit & Terverifikasi (`21` Modul)
 
 | No | Modul / Fitur | Cakupan Audit | Referensi Commit & Dokumen | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -48,6 +48,7 @@ Dokumen ini menjadi **Single Source of Truth (SSOT)** lintas sesi untuk melacak 
 | 18 (**A5**) | **Safe Domains & Peringatan Tautan Eksternal** | `safe_domain_handler.go`, `models/safe_domain.go`, `database/redis.go`, `urlSecurity.ts` (`3` device), `ExternalLinkWarningModal.tsx` (`3` device), `AdminSafeDomainsManagement.tsx` (`3` device), `PlatformRolePortal.tsx` (`Mobile`), `Desktop/Mobile App.tsx`, `TabletStoreCatalog.tsx` | Audit & Remediasi `2026-11-28` (lihat [Bagian A5](#a5-audit-mendalam-safe-domains--peringatan-tautan-eksternal-2026-11-28); suite baru `safe_domain_handler_test.go`; HTTP + Playwright `5/5` pass) | **AUDITED & VERIFIED** |
 | 19 (**A6**) | **Connected Devices & Manajemen Sesi Aktif** | `session_handler.go`, `session_service.go`, `session.go`, `middleware/auth.go`, `session_fingerprint.go`, `sse_ticket.go`, `utils/device.go`, `notification_handler.go` + `notification_hub.go`, `ConnectedDevicesView.tsx` (Desktop & Mobile), `TabletConnectedDevicesView.tsx`, `PlatformRolePortal` / `TabletPlatformConsole` | Audit & Remediasi `2026-11-29` (lihat [Bagian A6](#a6-audit-mendalam-connected-devices--manajemen-sesi-aktif-2026-11-28); suite baru `session_handler_test.go`; `go test -count=1 ./...` `13/13` pass; Tri-Build `0` error; HTTP + Playwright `4/4` pass) | **AUDITED & VERIFIED** |
 | 20 (**A7**) | **Share Catalog, QR Code & Etalase Discovery Publik (`7` Tipe Katalog)** | `spa_handler.go`, `store_handler.go`, `store_public.go`, `ad_rotator_service.go`, `PublicFeaturedShowcase.tsx`, `catalogShare.ts`, `DesktopShareCatalogView.tsx`, `TabletShareCatalogView.tsx`, `TabletQRCodeModal.tsx`, `Desktop/Mobile/Tablet App.tsx` | Audit & Remediasi `2026-11-29` (lihat [Bagian A7](#a7-audit-mendalam-share-catalog-qr-code--etalase-discovery-publik-7-tipe-katalog-2026-11-29); suite baru `a7_share_qr_opengraph_test.go`; `go test -count=1 ./...` `13/13` pass; Tri-Build `0` error; HTTP + Playwright `4/4` pass) | **AUDITED & VERIFIED** |
+| 21 (**A8**) | **Artikel, Kategori & Master Kategori** | `category_handler.go`, `store_handler.go` (`Add/Rename/DeleteMasterOption`, `ApplyMasterPreset`, `LoadMasterCategoryCache`), `article_handler.go` (jalur tidak hidup), `cmd/server/main.go`, `Desktop/Mobile App.tsx`, `TabletMerchantAdmin.tsx` | Audit & Remediasi `2026-11-29` (lihat [Bagian A8](#a8-audit-mendalam-artikel-kategori--master-kategori-2026-11-29); suite baru `a8_article_category_test.go`; `go test -count=1 ./...` `13/13` pass; Tri-Build `0` error; HTTP + Playwright `4/4` pass) | **AUDITED & VERIFIED** |
 
 ---
 
@@ -57,11 +58,9 @@ Dokumen ini menjadi **Single Source of Truth (SSOT)** lintas sesi untuk melacak 
 
 ---
 
-### 1.3 Antrean Modul Tersisa Untuk Audit Berikutnya (`1` Modul)
+### 1.3 Antrean Modul Tersisa Untuk Audit Berikutnya (`0` Modul)
 
-| Urutan | Modul / Fitur Tersisa | Area Kode Utama | Alasan / Indikasi Risiko Awal | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| **A8** | **Artikel (`article_handler.go`) & Master Kategori (`category_handler.go`)** | `article_handler.go`, `category_handler.go` | `article_handler.go` belum punya unit test dan terakhir disentuh saat refactor DI (`2a36e96e`). Perlu verifikasi apakah masih rute aktif atau jalur mati (*dead path*). | **NOT YET AUDITED** |
+*Seluruh modul pada peta platform telah diaudit dan terverifikasi (`21/21`).*
 
 ---
 
@@ -663,4 +662,52 @@ Temuan **A7.1–A7.5** telah dituntaskan lintas backend & Tri-Frontend (temuan *
 
 ---
 
-*(Gunakan format sub-section `### A8`, dst. di bawah garis ini saat melaksanakan audit modul berikutnya secara berurutan.)*
+### A8. Audit Mendalam: Artikel, Kategori & Master Kategori (`2026-11-29`)
+
+#### A8.1 Ruang Lingkup & File Terinspeksi
+Audit dilakukan menyeluruh pada rute server, handler artikel & kategori, manajemen opsi master kategori toko (`store_handler.go`), unit test terkait, serta pemanggil Tri-Frontend:
+- **Backend & Routing**:
+  - [main.go](file:///c:/MyProject/DFauna/backend/cmd/server/main.go) (pemetaan rute kategori & master opsi serta konfirmasi absennya rute `ArticleHandler`)
+  - [article_handler.go](file:///c:/MyProject/DFauna/backend/internal/handlers/article_handler.go) (jalur tidak hidup / *dead path*) & [article.go](file:///c:/MyProject/DFauna/backend/internal/models/article.go)
+  - [category_handler.go](file:///c:/MyProject/DFauna/backend/internal/handlers/category_handler.go)
+  - [store_handler.go](file:///c:/MyProject/DFauna/backend/internal/handlers/store_handler.go) (`AddMasterOption`, `RenameMasterOption`, `DeleteMasterOption`, `ApplyMasterPreset`, `GetMasterCategoriesHandler`, `LoadMasterCategoryCache`)
+  - [handlers_sqlite_test.go](file:///c:/MyProject/DFauna/backend/internal/handlers/handlers_sqlite_test.go) & [privilege_escalation_test.go](file:///c:/MyProject/DFauna/backend/internal/handlers/privilege_escalation_test.go)
+- **Tri-Frontend**:
+  - Desktop: [desktop/src/App.tsx](file:///c:/MyProject/DFauna/frontend/desktop/src/App.tsx)
+  - Tablet: [TabletMerchantAdmin.tsx](file:///c:/MyProject/DFauna/frontend/tablet/src/components/TabletMerchantAdmin.tsx)
+  - Mobile: [mobile/src/App.tsx](file:///c:/MyProject/DFauna/frontend/mobile/src/App.tsx)
+
+#### A8.2 Kondisi Terverifikasi Aman
+1. **Penghapusan Jalur Eskalasi `/articles` (`N-18`)**: `ArticleHandler` tidak lagi terdaftar di `main.go` (konten bantuan aktif dilayani `SupportHandler` di `/api/help/articles*`), sehingga tidak ada celah mutasi artikel oleh merchant biasa.
+2. **Transaksi Atomik `CategoryHandler.Destroy` & Isolasi Tenant**: Penghapusan kategori melepaskan relasi produk (`category_id = nil`) dan menghapus kategori dalam satu transaksi atomik (`store_id = store.ID`), serta memeriksa `blacklisted_slugs` / banned store pada `Index` berbasis slug.
+3. **Proteksi Standar Sistem Master Kategori**: `AddMasterOption` dan `DeleteMasterOption` menolak manipulasi/penghapusan kategori standar bawaan sistem (`IsSystemDefaultCategory`), serta `RenameMasterOption` & `DeleteMasterOption` memakai transaksi DB atomik.
+
+#### A8.3 Temuan Audit Terverifikasi (`0` P0, `3` P1, `2` P2, `1` P3 Dead Path)
+| ID | Sev | Area | Temuan & Akar Masalah |
+| :--- | :--- | :--- | :--- |
+| **A8.1** | **P1** | Cache Stale, Error Swallowing & Cross-Type Mutation pada Master Options (`store_handler.go`) | `Add/Rename/DeleteMasterOption` & `ApplyMasterPreset` tidak menginvalidasi cache profil/produk, menelan error `Save`, tidak mengisolasi `AND product_type = ?` saat rename/delete di tabel `products`, dan rentan duplikasi array JSON saat rename. |
+| **A8.2** | **P1** | Filter Aktif/Suspended, Duplikat, Validasi Tipe & Cache Produk (`category_handler.go`) | `Index` belum memfilter `is_active = true` + status `suspended` untuk pengunjung publik; `Store` belum mendukung `is_active` atomik (`default:true`), validasi `7` tipe katalog, maupun penolakan duplikat `409`; `Update` membiarkan nama kosong pascasanitasi; mutasi kategori belum menginvalidasi cache produk. |
+| **A8.3** | **P1** | Cakupan Test (`CategoryHandler`, `MasterOptions`, `ArticleHandler`) | Sebelum remediasi hanya tersedia test transaksi `Destroy` dan nil-DB; belum ada unit test untuk validasi, isolasi `product_type`, invalidasi cache, maupun `ArticleHandler`. |
+| **A8.4** | **P2** | Touch Target, Auth Sync, Payload `replacement_option` & Dedup Stale UI Tri-Frontend | Tombol Edit/Hapus Tablet (`28px`) dan Mobile (`11px`) `< 44px`; Mobile hilang `checkAuthResponse`; Desktop & Mobile mengirim key `replacement` alih-alih `replacement_option`; `effectiveType` Desktop selalu jatuh ke `'physical'` saat menambah kategori tab lain; dan `loadData()` `< 1200ms` dedup menahan sinkronisasi state lokal. |
+| **A8.5** | **P2** | Sinkronisasi `ApplyMasterPreset` & Reload Cache (`store_handler.go`) | `ApplyMasterPreset` belum menyinkronkan `MasterCategories[presetType]` dan `LoadMasterCategoryCache` memakai `sync.Once` global. |
+| **A8.6** | **P3 (Dead Path)** | Bug Defensif pada Jalur Kode Tidak Hidup (`article_handler.go`) | Jalur tidak hidup: perbaikan `.Error`/`RowsAffected`, duplikat slug `409`, optional `*bool` pada `Update`, check `IsCommentsEnabled`/`ParentID`/`.UTC()` pada `StoreComment`, dan bounded query `GetAdminComments`. |
+
+#### A8.4 Ringkasan Remediasi Terpasang (`2` Gelombang) & Bukti Verifikasi Final (`2026-11-29`)
+- **Gelombang 1 — Backend Hardening & Regression Tests**:
+  - [category_handler.go](file:///c:/MyProject/DFauna/backend/internal/handlers/category_handler.go) & [main.go](file:///c:/MyProject/DFauna/backend/cmd/server/main.go): Filter publik `is_active = true` + guard `suspended` (`isCallerAuthorizedForStore`), dukungan atomik `is_active *bool` di `Store` via `h.db.Transaction` (menutup GORM `default:true` zero-value skip), validasi `7` tipe katalog (`isValidCatalogProductType`), tolak duplikat `409` per `(store_id, product_type, name/slug)`, guard nama kosong `422` pascasanitasi di `Update`, dan invalidasi `InvalidateStoreProductsCache(store.ID)` di `Store`/`Update`/`Destroy`.
+  - [store_handler.go](file:///c:/MyProject/DFauna/backend/internal/handlers/store_handler.go): `extractStoreFromContext`, propagasi error `Save`, filter `AND product_type = ?` saat rename/delete item di tabel `products`, `replaceUniqueFoldedString` anti-duplikat array, sinkronisasi `MasterCategories[presetType]` pada `ApplyMasterPreset`, invalidasi `InvalidateStoreProfileCache` + `InvalidateStoreProductsCache` di 4 mutasi, serta `sync.RWMutex` + `ReloadMasterCategoryCache`.
+  - [article_handler.go](file:///c:/MyProject/DFauna/backend/internal/handlers/article_handler.go) (*jalur tidak hidup — severity rendah*): pemeriksaan `.Error` & `RowsAffected == 0`, fallback/duplikat slug `409`, optional `*bool` di `Update`, validasi `IsCommentsEnabled` + `ParentID` + `.UTC()` di `StoreComment`, filter approved comment pada `Index`/`Show`, dan `GetAdminComments` bounded `100` baris.
+  - [a8_article_category_test.go](file:///c:/MyProject/DFauna/backend/internal/handlers/a8_article_category_test.go): Suite regresi `TestCategoryHandler_CRUDIsolationAndValidation`, `TestStoreHandler_MasterOptionsScopedProductTypeAndPresets`, dan `TestArticleHandler_DeadPathHardening`.
+- **Gelombang 2 — Tri-Frontend Ergonomi, Auth & State Sync (`Desktop`, `Tablet`, `Mobile`)**:
+  - [desktop/src/App.tsx](file:///c:/MyProject/DFauna/frontend/desktop/src/App.tsx) & [mobile/src/App.tsx](file:///c:/MyProject/DFauna/frontend/mobile/src/App.tsx): Perbaikan key `replacement` -> `replacement_option` pada modal hapus master kategori, perbaikan `effectiveType` Desktop (`productTypeOverride || masterCategoryContextTab`), helper `syncMasterOptionsFromStore` + `apiClient.invalidate()` pascamutasi agar mutasi cepat `< 1200ms` langsung tersinkronisasi, safe JSON parsing, `checkAuthResponse`, serta tombol Edit/Hapus/Input/Tambah Mobile `>= 44px`.
+  - [TabletMerchantAdmin.tsx](file:///c:/MyProject/DFauna/frontend/tablet/src/components/TabletMerchantAdmin.tsx): Pembesaran tombol Edit/Hapus kategori menjadi `minWidth/minHeight >= 44px` + `aria-label`, guard `r.ok`, dan safe JSON parsing.
+
+| Jenis Verifikasi | Hasil Terukur Terbaru | Ringkasan Cakupan |
+| :--- | :--- | :--- |
+| **`go test -count=1 ./...`** | **PASS `13/13` paket** (`exit 0`) | Termasuk `internal/handlers` (`22.961s`, mencakup `a8_article_category_test.go`), `internal/services` (`16.191s`), `internal/middleware` (`0.487s`), `internal/security` (`0.141s`). |
+| **Tri-Build (`Desktop` + `Tablet` + `Mobile`)** | **0 Error** | Desktop (`2010` modules, `1.10s`), Tablet (`2021` modules, `1.08s`), Mobile (`2005` modules, `2.90s`). |
+| **Runtime HTTP + Playwright Tri-Frontend E2E (`catavor_audit_tmp`, port `8199`)** | **4/4 Checks PASS** (`exit 0`) | `http_a8` (`422/409/201/200`, guard publik `is_active: false`, rename/delete `product_type`-scoped, preset sinkron `/api/master-categories`); `desktop_e2e` (`1280x800`, Add/Rename/Delete w/ `replacement_option` & isolasi `food` vs `physical`, `0` pageerror); `tablet_e2e` (`768x1024` iPad UA, `edit=44x44`, `del=44x44`, Add/Rename/Delete, `0` pageerror); `mobile_e2e` (`390x844` iPhone UA, `inputH=44`, `add=97.42x44`, `edit=44x44`, `del=44x44`, Add/Rename/Delete w/ `replacement_option`, `0` pageerror). |
+
+---
+
+*(Seluruh `21/21` modul pada peta platform telah diaudit dan terverifikasi.)*
