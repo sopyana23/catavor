@@ -24,7 +24,7 @@ Dokumen ini menjadi **Single Source of Truth (SSOT)** lintas sesi untuk melacak 
 
 ## 1. Peta Status Audit Seluruh Modul Platform
 
-### 1.1 Modul Sudah Diaudit & Terverifikasi (`24` Modul)
+### 1.1 Modul Sudah Diaudit & Terverifikasi (`25` Modul)
 
 | No | Modul / Fitur | Cakupan Audit | Referensi Commit & Dokumen | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -52,6 +52,7 @@ Dokumen ini menjadi **Single Source of Truth (SSOT)** lintas sesi untuk melacak 
 | 22 (**A9**) | **Core Katalog, CRUD Produk & Form `7` Tipe Katalog Tri-Frontend** | `product_handler.go`, `product_stock_sql.go`, `models/product_attribute_schema.go`, `store_handler.go` (`IndexProducts`, `CatalogMetrics`), `product_crud_test.go`, `store_catalog_metrics_test.go`, `TabletMerchantAdmin.tsx`, `Desktop App.tsx` (*Mobile Codebase Freeze* dipertahankan) | Audit & Remediasi `2026-11-29` (lihat [Bagian A9](#a9-audit-mendalam-core-katalog-crud-produk--form-7-tipe-katalog-tri-frontend-2026-11-29); `go test -count=1 ./...` `13/13` pass; Tri-Build `0` error; PostgreSQL + Redis + Headless Chromium Tri-Frontend E2E pass) | **AUDITED & VERIFIED** |
 | 23 (**A10**) | **Profil Toko Publik, Multi-Store, Pengaturan Akun & Danger Zone** | `UpdateStore`, `GetMyStores`, `CreateStore`, `SwitchStore`, `DeleteStore`, `store_deletion.go`, `UpdateProfile`, `DeleteAccount`, `SanitizeSocialLinks`, `Desktop App.tsx`, `DangerZoneSettingsView`, `TabletMerchantAdmin`, `TabletStoreSettingsView`, `TabletDangerZoneView`, `StoreChooserModal` (*Mobile Codebase Freeze* dipertahankan) | Audit & Remediasi `2026-11-29` (lihat [Bagian A10](#a10-audit-mendalam-profil-toko-publik-multi-store-pengaturan-akun--danger-zone-2026-11-29); suite baru `a10_store_account_test.go`; `go test -count=1 ./...` `13/13` pass; Tri-Build `0` error; PostgreSQL + Redis + Headless Chromium E2E pass) | **AUDITED & VERIFIED** |
 | 24 (**A11**) | **Landing Page Publik Utama, Pencarian Global & Telemetri** | `ProductHandler.Index`/`GetRecommendations`, `FeaturedStores`, `TrackSearchEvent`, `SearchTelemetryService`, `TabletPublicLanding`, `tablet/src/App.tsx`, `TabletStoreCatalog`, `desktop/src/App.tsx`, `PublicFeaturedShowcase` (*Mobile Codebase Freeze* dipertahankan) | Audit & Remediasi `2026-11-29` (lihat [Bagian A11](#a11-audit-mendalam-landing-page-publik-utama-pencarian-global--telemetri-2026-11-29); suite baru `a11_landing_search_telemetry_test.go`; `go test -count=1 ./...` `13/13` pass; Tri-Build `0` error; PostgreSQL + Redis + Headless Chromium E2E pass) | **AUDITED & VERIFIED** |
+| 25 (**A12**) | **Edge Middleware, Observability, Antrean Email & Ops** | `middleware/{csp,security}.go`, `health_handler.go`, `client_log_handler.go`, `email_queue_service.go`, `mailer.go`, `database/redis.go`, `cmd/server/main.go` | Audit & Remediasi `2026-11-29` (lihat [Bagian A12](#a12-audit-mendalam-edge-middleware-observability-antrean-email--ops-2026-11-29); suite baru `email_queue_service_test.go` + test tambahan di `mailer_test.go`, `security_test.go`, `client_log_selfcheck_test.go`, `health_handler_test.go`; `go test -p 1 -count=1 ./...` `13/13` pass; Tri-Build `0` error; PostgreSQL + Redis + SIGTERM runtime pass) | **AUDITED & VERIFIED** |
 
 ---
 
@@ -61,11 +62,9 @@ Dokumen ini menjadi **Single Source of Truth (SSOT)** lintas sesi untuk melacak 
 
 ---
 
-### 1.3 Antrean Modul Tersisa Untuk Audit Berikutnya (`1` Modul)
+### 1.3 Antrean Modul Tersisa Untuk Audit Berikutnya (`0` Modul)
 
-| No | Modul | Lingkup Utama | Status |
-|---|---|---|---|
-| 25 (**A12**) | **Edge Middleware, Observability, Antrean Email & Ops** | `middleware/{csp,csrf,security,tenant}.go`, `health_handler.go`, `client_log_handler.go`, `email_queue_service.go`, `mailer.go` | **NOT YET AUDITED** |
+*Seluruh `25` modul utama platform telah diaudit, diremediasi, dan diverifikasi (`25/25 AUDITED & VERIFIED`). Backlog khusus UI Mobile tetap tercatat untuk dikerjakan bersama ketika *Mobile Codebase Freeze* dicabut.*
 
 ---
 
@@ -857,4 +856,44 @@ Verifikasi silang 5 tahap alur pengguna end-to-end (*Onboarding OTP -> Katalog &
 
 ---
 
-*(Status antrean saat ini: `24` modul `AUDITED & VERIFIED`, `0` modul pending remediasi, dan `1` modul (`A12`) menunggu giliran audit.)*
+### A12. Audit Mendalam Edge Middleware, Observability, Antrean Email & Ops (`2026-11-29`)
+
+#### A12.1 Cakupan Audit
+Modul penutup (ke-`25` dari `25`) yang meninjau pertahanan edge HTTP, observabilitas operasional, antrean pengiriman email asinkron, serta lifecycle *graceful shutdown* backend Go:
+- Edge Middleware: [csp.go](file:///c:/MyProject/DFauna/backend/internal/middleware/csp.go), [security.go](file:///c:/MyProject/DFauna/backend/internal/middleware/security.go), beserta `csrf.go` & `tenant.go`
+- Observability & Ingestion: [health_handler.go](file:///c:/MyProject/DFauna/backend/internal/handlers/health_handler.go), [client_log_handler.go](file:///c:/MyProject/DFauna/backend/internal/handlers/client_log_handler.go)
+- Email Queue, SMTP Mailer & Lifecycle Shutdown: [email_queue_service.go](file:///c:/MyProject/DFauna/backend/internal/services/email_queue_service.go), [mailer.go](file:///c:/MyProject/DFauna/backend/internal/services/mailer.go), [redis.go](file:///c:/MyProject/DFauna/backend/internal/database/redis.go), [main.go](file:///c:/MyProject/DFauna/backend/cmd/server/main.go)
+
+#### A12.2 Daftar Temuan Audit Terverifikasi
+
+| ID | Sev | Area & Sumber | Masalah Terverifikasi | Risiko / Dampak Nyata |
+| :--- | :--- | :--- | :--- | :--- |
+| **A12-01** | **P1** | SMTP Timeout & Header/Envelope Hygiene ([mailer.go](file:///c:/MyProject/DFauna/backend/internal/services/mailer.go)) | Koneksi SMTP sebelumnya belum memiliki batas dial & IO deadline yang ketat, berpotensi menahan worker tanpa batas bila peer SMTP menggantung; selain itu validasi penerima/pengirim serta header standar RFC `Date` dan `Message-ID` belum lengkap. | Worker email dapat macet berkepanjangan saat SMTP upstream lambat/mati, dan email keluar kurang patuh standar deliverable RFC. |
+| **A12-02** | **P1** | Worker Reliability, Orphaned `processing` Recovery & Graceful Shutdown ([email_queue_service.go](file:///c:/MyProject/DFauna/backend/internal/services/email_queue_service.go), [redis.go](file:///c:/MyProject/DFauna/backend/internal/database/redis.go), [main.go](file:///c:/MyProject/DFauna/backend/cmd/server/main.go)) | Worker email sebelumnya rentan menyisakan row berstatus `processing` jika proses berhenti mendadak, belum memiliki claim atomik berbasis baris pada `dispatchJob`, menelan error fallback `SendHTMLEmail`, serta shutdown sinyal `SIGTERM`/`SIGINT` belum mengoordinasikan drain `ShutdownEmailWorker`, `SearchTelemetryService().Stop()`, dan `database.CloseRedis()`. | Email tertahan selamanya di status `processing` setelah crash/restart dan pekerjaan latar terputus tidak teratur saat deploy/shutdown. |
+| **A12-03** | **P2** | Edge Middleware CSP/CORS/HSTS Guards ([csp.go](file:///c:/MyProject/DFauna/backend/internal/middleware/csp.go), [security.go](file:///c:/MyProject/DFauna/backend/internal/middleware/security.go)) | Penjagaan indeks tag pada injeksi nonce CSP memerlukan guard eksplisit terhadap nilai negatif, direktif `media-src` dan `worker-src` perlu dilengkapi, logika environment lokal antara CSP/CORS/CSRF belum seragam, dan penyusunan header keamanan berulang tiap request tanpa cache. | Alokasi berulang per request HTTP serta ketidakkonsistenan kebijakan CSP/CORS di konfigurasi non-lokal maupun media/worker browser. |
+| **A12-04** | **P2** | Client Log Hardening & Readiness Redis Telemetry ([client_log_handler.go](file:///c:/MyProject/DFauna/backend/internal/handlers/client_log_handler.go), [health_handler.go](file:///c:/MyProject/DFauna/backend/internal/handlers/health_handler.go)) | Pengecekan honeypot `X-Hp-Check` perlu dijatuhkan sebelum parsing payload, regex redaksi query parameter belum mencakup parameter sensitif OTP/MFA/magic/recovery/session, kontrol karakter newline/tab pada tag/metadata perlu dipotong, dan `/readyz` belum melaporkan status kesiapan Redis non-blocking (`ok`/`degraded`/`disabled`). | Kebocoran parameter token/OTP di log server, risiko log injection, serta visibilitas `/readyz` terhadap kesehatan Redis belum tampak. |
+
+#### A12.3 Remediasi Terpasang & Bukti Verifikasi Terukur (`2026-11-29`)
+
+- **Gelombang 1 — SMTP Mailer & Async Email Worker Resilience**:
+  - [mailer.go](file:///c:/MyProject/DFauna/backend/internal/services/mailer.go): Menambahkan batas waktu jaringan via `sendSMTPWithTimeout` (`smtpDialTimeout = 15 * time.Second`, `smtpIOTimeout = 20 * time.Second`) memakai `net.DialTimeout` + `conn.SetDeadline` + STARTTLS/AUTH/Quit; sanitasi envelope recipient (`sanitizeHeaderValue`), guard pengirim `cfg.From` kosong, serta header RFC `Date` dan `Message-ID` di `buildEmailMessage`.
+  - [email_queue_service.go](file:///c:/MyProject/DFauna/backend/internal/services/email_queue_service.go): Menambahkan `defer recover()` di `runWorker()`, `recoverStaleProcessingJobs()` (`staleEmailProcessingThreshold = 5 * time.Minute`) saat boot dan tiap tick, claim guard atomik berbasis `RowsAffected > 0` pada `dispatchJob`, observasi kegagalan fallback `SendHTMLEmail` lewat `observeCycle("email_queue", 0, 0, ...)`, dan `ShutdownEmailWorker(ctx)` tersinkronisasi melalui `workerDoneChan`.
+  - [redis.go](file:///c:/MyProject/DFauna/backend/internal/database/redis.go) & [main.go](file:///c:/MyProject/DFauna/backend/cmd/server/main.go): Menambahkan `CloseRedis()` dan merangkai shutdown terkoordinasi `SearchTelemetryService().Stop()`, `ShutdownEmailWorker(shutdownCtx)`, `app.ShutdownWithTimeout(5 * time.Second)`, dan `database.CloseRedis()` saat `SIGTERM`/`SIGINT`.
+- **Gelombang 2 — Edge Security Headers, Client Log Hygiene & `/readyz` Redis Visibility**:
+  - [csp.go](file:///c:/MyProject/DFauna/backend/internal/middleware/csp.go) & [security.go](file:///c:/MyProject/DFauna/backend/internal/middleware/security.go): Menambahkan guard `gtIdx < 0` sebelum slicing `openTag`, menyatukan `isLocalAppEnv(cfg)` across CSP/CORS/CSRF, melengkapi `media-src 'self' blob: data: https: ...` dan `worker-src 'self' blob:`, serta melakukan caching bagian header statis CSP/HSTS lewat `resolveSecurityHeaderParts()` dengan `sync.RWMutex` berbasis snapshot konfigurasi.
+  - [client_log_handler.go](file:///c:/MyProject/DFauna/backend/internal/handlers/client_log_handler.go) & [health_handler.go](file:///c:/MyProject/DFauna/backend/internal/handlers/health_handler.go): Memindahkan penolakan dini `X-Hp-Check` sebelum `BodyParser`/regex, memperluas `queryParamRegex` (`otp`, `code`, `mfa_code`, `magic_token`, `recovery_token`, `reset_token`, `session`, `session_id`), menambahkan `clipSingleLineClientLog`, dan menyertakan status Redis non-blocking (`ok` | `degraded` | `disabled`) pada `/readyz`.
+- **Suite Test Baru & Regresi A12**:
+  - [email_queue_service_test.go](file:///c:/MyProject/DFauna/backend/internal/services/email_queue_service_test.go): `TestEmailQueue_EnqueueAndDedup_A12`, `TestEmailQueue_StaleProcessingRecoveryAndAtomicClaim_A12`, `TestEmailQueue_BackoffAndGracefulShutdown_A12`.
+  - [mailer_test.go](file:///c:/MyProject/DFauna/backend/internal/services/mailer_test.go): `TestBuildEmailMessage_IncludesDateAndMessageID_A12`, `TestSendHTMLEmail_DialTimeoutPreventsHang_A12`, `TestSendHTMLEmail_RejectsInvalidRecipientOrEmptyFrom_A12`.
+  - [security_test.go](file:///c:/MyProject/DFauna/backend/internal/middleware/security_test.go): `TestCSPIncludesMediaAndWorkerSrc_A12`, `TestCORSEmptyOriginsStagingDisablesCredentials_A12`.
+  - [client_log_selfcheck_test.go](file:///c:/MyProject/DFauna/backend/internal/handlers/client_log_selfcheck_test.go) & [health_handler_test.go](file:///c:/MyProject/DFauna/backend/internal/handlers/health_handler_test.go): `TestClientLog_RedactsOTPMFAAndRejectsHoneypotEarly_A12`, `TestHealthHandler_ReadinessIncludesRedisState_A12`.
+
+| Jenis Verifikasi | Hasil Terukur Terbaru | Ringkasan Cakupan |
+| :--- | :--- | :--- |
+| **`go test -p 1 -count=1 ./...`** | **PASS `13/13` paket** (`exit 0`) | `cmd/admin-cli` (`0.912s`), `cmd/server` (`0.041s`), `internal/config` (`0.311s`), `internal/database` (`0.919s`), `internal/handlers` (`22.343s`), `internal/logutil` (`0.023s`), `internal/mfa` (`0.068s`), `internal/middleware` (`0.326s`), `internal/models` (`0.041s`), `internal/security` (`0.035s`), `internal/services` (`14.828s`), `internal/storage` (`0.107s`), `internal/utils` (`0.028s`). |
+| **Tri-Build (`Desktop` + `Tablet` + `Mobile`)** | **0 Error** | Desktop (`2010` modules, `2.90s`), Tablet (`2021` modules, `1.67s`), Mobile (`2005` modules, `1.70s`). |
+| **Runtime PostgreSQL + Redis + Go Server (`catavor_a12_verify`, port `8200`)** | **PASS (`exit 0`)** | `/readyz` (`{'db': 'ok', 'redis': 'ok', 'status': 'ready'}`), `/healthz` (`200`, `status: "ok"`), CSP (`media-src`, `worker-src`, nonce `sha256` hash), ClientLog honeypot drop + redaksi `otp=[REDACTED]` / `mfa_code=[REDACTED]` + cross-origin POST `403 CSRF_REJECTED`, serta *graceful shutdown* `CTRL_BREAK_EVENT` (`Email queue worker received shutdown signal`, `Server stopped.`). |
+
+---
+
+*(Status antrean saat ini: `25/25` modul utama `AUDITED & VERIFIED`, `0` modul pending remediasi, dan `0` modul antrean tersisa. *Mobile Codebase Freeze* masih aktif dengan backlog terpisah dari A9–A11.)*
