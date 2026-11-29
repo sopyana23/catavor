@@ -534,6 +534,16 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 			t.Errorf("last superadmin delete = %d, want 403", rSA.StatusCode)
 		}
 
+		// Invalid JSON -> 400
+		actor = &merch
+		reqBadJSON := httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader("{bad"))
+		reqBadJSON.Header.Set("Content-Type", "application/json")
+		rBadJ, _ := app.Test(reqBadJSON)
+		_ = rBadJ.Body.Close()
+		if rBadJ.StatusCode != 400 {
+			t.Errorf("bad json status = %d, want 400", rBadJ.StatusCode)
+		}
+
 		// Wrong confirm phrase -> 400
 		actor = &merch
 		reqPhrase := httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"SALAH","password":"StrongPass!789"}`))
@@ -645,6 +655,78 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		_ = res.Body.Close()
 		if res.StatusCode != 200 {
 			t.Errorf("Logout status = %d, want 200", res.StatusCode)
+		}
+	})
+
+	t.Run("check_email_and_profile_password_otp", func(t *testing.T) {
+		db := newTestDB(t)
+		_ = db.AutoMigrate(&models.EmailJob{})
+		cfg := testCfg()
+		h := NewAuthHandler(cfg, db)
+		nilH := NewAuthHandler(cfg, nil)
+
+		var u *models.User
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Post("/check-nil", nilH.CheckEmail)
+		app.Post("/check", h.CheckEmail)
+		app.Post("/prof-otp-nil", nilH.RequestProfilePasswordOTP)
+		app.Post("/prof-otp", func(c *fiber.Ctx) error {
+			if u != nil {
+				c.Locals("user", u)
+			}
+			return h.RequestProfilePasswordOTP(c)
+		})
+
+		// CheckEmail guards
+		for _, tc := range []struct {
+			p, body string
+			want    int
+		}{
+			{"/check-nil", `{"email":"a@example.com"}`, 503},
+			{"/check", `{bad`, 400},
+			{"/check", `{"email":""}`, 400},
+			{"/check", `{"email":"bukan-email"}`, 422},
+			{"/check", `{"email":"valid@example.com"}`, 200},
+		} {
+			req := httptest.NewRequest(http.MethodPost, tc.p, strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			res, _ := app.Test(req)
+			_ = res.Body.Close()
+			if res.StatusCode != tc.want {
+				t.Errorf("%s %s = %d, want %d", tc.p, tc.body, res.StatusCode, tc.want)
+			}
+		}
+
+		// RequestProfilePasswordOTP guards & happy path
+		r503, _ := app.Test(httptest.NewRequest(http.MethodPost, "/prof-otp-nil", nil))
+		_ = r503.Body.Close()
+		if r503.StatusCode != 503 {
+			t.Errorf("prof-otp-nil = %d, want 503", r503.StatusCode)
+		}
+
+		r401, _ := app.Test(httptest.NewRequest(http.MethodPost, "/prof-otp", nil))
+		_ = r401.Body.Close()
+		if r401.StatusCode != 401 {
+			t.Errorf("prof-otp no user = %d, want 401", r401.StatusCode)
+		}
+
+		bannedU := models.User{ID: 81, Name: "Banned", Email: "ban-prof@example.invalid", IsBlacklisted: true}
+		u = &bannedU
+		r403, _ := app.Test(httptest.NewRequest(http.MethodPost, "/prof-otp", nil))
+		_ = r403.Body.Close()
+		if r403.StatusCode != 403 {
+			t.Errorf("prof-otp banned = %d, want 403", r403.StatusCode)
+		}
+
+		goodU := models.User{Name: "Good Prof", Email: "good-prof@example.com", PlatformRole: "merchant"}
+		if err := db.Create(&goodU).Error; err != nil {
+			t.Fatal(err)
+		}
+		u = &goodU
+		r200, _ := app.Test(httptest.NewRequest(http.MethodPost, "/prof-otp", nil))
+		_ = r200.Body.Close()
+		if r200.StatusCode != 200 {
+			t.Errorf("prof-otp valid = %d, want 200", r200.StatusCode)
 		}
 	})
 }
