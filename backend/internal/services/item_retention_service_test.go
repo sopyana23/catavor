@@ -2,6 +2,8 @@ package services
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -202,5 +204,78 @@ func TestProcessItemRetentionCycle_GuardsNeedsFixAndExactTicketIDBoundary(t *tes
 	db.Unscoped().Model(&models.Product{}).Where("id = ?", needsFixProd.ID).Count(&countNeedsFix)
 	if countNeedsFix != 1 {
 		t.Fatalf("needs_fix product should remain intact in DB, count=%d", countNeedsFix)
+	}
+}
+
+func TestItemRetentionHelpers_FilterMediaSymlinkAndActiveReport(t *testing.T) {
+	if got := filterUnreferencedMedia(nil, 1, []string{"/storage/a.webp"}); got != nil {
+		t.Fatalf("nil db filter = %v, want nil", got)
+	}
+
+	db, err := gorm.Open(sqlite.Open("file:"+t.Name()+"?mode=memory&cache=shared"), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	if err := db.AutoMigrate(&models.User{}, &models.Store{}, &models.Product{}, &models.ProductImage{}, &models.Report{}); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+	t.Cleanup(func() {
+		if sqlDB, err := db.DB(); err == nil {
+			_ = sqlDB.Close()
+		}
+	})
+
+	u := models.User{Name: "Ret Helper", Email: "rethelper@example.invalid"}
+	db.Create(&u)
+	st := models.Store{UserID: u.ID, Slug: "ret-helper", StoreTitle: "Ret Helper", StoreLogoURL: "/storage/shared-logo.webp"}
+	db.Create(&st)
+
+	pTarget := models.Product{StoreID: st.ID, Name: "Target", Price: security.MoneyFromRupiah(10000)}
+	pOther := models.Product{StoreID: st.ID, Name: "Other", ImageURL: "/storage/shared-prod.webp", Price: security.MoneyFromRupiah(10000)}
+	db.Create(&pTarget)
+	db.Create(&pOther)
+	db.Create(&models.ProductImage{ProductID: pOther.ID, ImageURL: "/storage/shared-gallery.webp", SortOrder: 1})
+
+	unref := filterUnreferencedMedia(db, pTarget.ID, []string{
+		"",
+		"/storage/shared-prod.webp",
+		"/storage/shared-gallery.webp",
+		"/storage/shared-logo.webp",
+		"/storage/orphan-only.webp",
+		"/storage/orphan-only.webp", // dup should be deduplicated
+	})
+	if len(unref) != 1 || unref[0] != "/storage/orphan-only.webp" {
+		t.Fatalf("unreferenced = %v, want [/storage/orphan-only.webp]", unref)
+	}
+
+	// Active vs resolved report guard
+	if hasActiveReport(db, pTarget.ID) {
+		t.Fatalf("expected false with no reports")
+	}
+	fID := pTarget.ID
+	db.Create(&models.Report{ReportNumber: "RPT-RET-01", TargetType: "item", FaunaID: &fID, ReasonCategory: "spam", ReasonLabel: "Test", Status: "resolved"})
+	if hasActiveReport(db, pTarget.ID) {
+		t.Fatalf("resolved report should not block retention")
+	}
+	db.Create(&models.Report{ReportNumber: "RPT-RET-02", TargetType: "item", FaunaID: &fID, ReasonCategory: "illegal", ReasonLabel: "Pending", Status: "pending"})
+	if !hasActiveReport(db, pTarget.ID) {
+		t.Fatalf("pending report must block retention")
+	}
+
+	// safeRemoveDirIfNoSymlink checks
+	safeRemoveDirIfNoSymlink("")
+	safeRemoveDirIfNoSymlink(filepath.Join(t.TempDir(), "does-not-exist"))
+	realDir := filepath.Join(t.TempDir(), "store-folder")
+	if err := os.MkdirAll(realDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(realDir, "a.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	safeRemoveDirIfNoSymlink(realDir)
+	if _, statErr := os.Stat(realDir); !os.IsNotExist(statErr) {
+		t.Errorf("expected real dir removed, statErr=%v", statErr)
 	}
 }
