@@ -287,8 +287,8 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
               type="button"
               onClick={onClose}
               style={{
-                width: '36px',
-                height: '36px',
+                width: '44px',
+                height: '44px',
                 borderRadius: '50%',
                 backgroundColor: theme.userCardBg,
                 border: `1px solid ${theme.borderHover}`,
@@ -335,7 +335,8 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
           type="button"
           onClick={onLogout}
           style={{
-            padding: '0.45rem 0.85rem',
+            minHeight: '44px',
+            padding: '0.45rem 0.9rem',
             borderRadius: '0.55rem',
             fontSize: '0.75rem',
             fontWeight: 700,
@@ -656,6 +657,7 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                       type="button"
                       disabled={isSwitching}
                       style={{
+                        minHeight: '44px',
                         padding: '0.52rem 0.95rem',
                         borderRadius: '0.65rem',
                         fontSize: '0.76rem',
@@ -738,6 +740,7 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
           onClick={onCreateNewStore}
           style={{
             width: '100%',
+            minHeight: '44px',
             padding: '0.75rem',
             borderRadius: '0.75rem',
             fontSize: '0.85rem',

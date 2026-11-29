@@ -136,7 +136,8 @@ import {
   HardDriveDownload,
   FileSpreadsheet,
   LogIn,
-  Megaphone
+  Megaphone,
+  Lightbulb
 } from 'lucide-react'
 import './App.css'
 import { getItemModerationMeta } from '../../shared/moderation/itemModerationBadge'
@@ -2313,7 +2314,13 @@ export const extractSocialHandle = (url: string, platform: string, customLabel?:
   return platform;
 };
 
-export function SocialMediaSection({ rawSocialLinks }: { rawSocialLinks?: string | any[] | null }) {
+export function SocialMediaSection({
+  rawSocialLinks,
+  onSafeRedirect
+}: {
+  rawSocialLinks?: string | any[] | null;
+  onSafeRedirect?: (rawUrl?: string, e?: React.MouseEvent) => void;
+}) {
   const validLinks = useMemo(() => {
     if (!rawSocialLinks) return [];
     let parsed: any[] = [];
@@ -2344,13 +2351,28 @@ export function SocialMediaSection({ rawSocialLinks }: { rawSocialLinks?: string
         {validLinks.map((link: any, idx: number) => {
           const handle = extractSocialHandle(link.url, link.platform, link.label);
           const hasHandle = handle && handle !== link.platform;
+          const rawUrl = String(link.url || '').trim();
+          const candidateUrl = (rawUrl.startsWith('http://') || rawUrl.startsWith('https://') || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawUrl))
+            ? rawUrl
+            : `https://${rawUrl}`;
+          const urlSec = checkUrlSecurity(candidateUrl);
+          if (!urlSec.isSafe) {
+            return null;
+          }
 
           return (
             <a
               key={idx}
-              href={link.url}
+              href={urlSec.isSafe ? urlSec.sanitizedUrl : '#'}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={(e) => {
+                if (onSafeRedirect) {
+                  onSafeRedirect(urlSec.sanitizedUrl, e);
+                } else if (!urlSec.isSafe) {
+                  e.preventDefault();
+                }
+              }}
               className="glass-panel"
               style={{
                 display: 'flex',
@@ -4308,6 +4330,27 @@ function App() {
   const [copiedAccountToast, setCopiedAccountToast] = useState<boolean>(false);
   const [externalUrlWarning, setExternalUrlWarning] = useState<string | null>(null);
 
+  const resolveSafeRekberHref = (rawUrl?: string): string => {
+    const sec = checkUrlSecurity(rawUrl || 'https://rekbersyariah.com');
+    return sec.isSafe && sec.sanitizedUrl !== '#' ? sec.sanitizedUrl : 'https://rekbersyariah.com';
+  };
+
+  const getAnonymousSessionId = (): string => {
+    if (typeof window === 'undefined') return '';
+    try {
+      let sid = sessionStorage.getItem('catavor_sid');
+      if (!sid) {
+        sid = (typeof crypto !== 'undefined' && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : Math.random().toString(36).substring(2) + Date.now().toString(36);
+        sessionStorage.setItem('catavor_sid', sid);
+      }
+      return sid;
+    } catch {
+      return '';
+    }
+  };
+
   const handleSafeExternalRedirect = (rawUrl?: string, e?: React.MouseEvent) => {
     if (e) {
       e.preventDefault();
@@ -5102,10 +5145,8 @@ function App() {
   const [landingCategory, setLandingCategory] = useState<ItemCategoryType>('physical');
   const [pricingBillingCycle, setPricingBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
-  const [searchStoreQuery, setSearchStoreQuery] = useState<string>('');
   const [previewProductModal, setPreviewProductModal] = useState<any | null>(null);
   const [simulatedOrderToast, setSimulatedOrderToast] = useState<string | null>(null);
-  const [featuredStores, setFeaturedStores] = useState<any[]>([]);
   // Policy & Privacy System States
   const [policies, setPolicies] = useState<{ [key: string]: { type: string, version: string, title: string, content: string, published_at?: string, effective_date?: string, updated_at?: string } }>({
     terms: {
@@ -6705,8 +6746,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
 
           // Anonymous Search Telemetry & Demand Gap Ingestion (Zero PII)
           const totalFound = json.pagination?.total_items ?? json.data.length;
-          if (debouncedSearch.trim().length >= 3 && !append) {
+          if (debouncedSearch.trim().length >= 2 && !append) {
             try {
+              const sid = getAnonymousSessionId();
               fetch('/api/telemetry/search', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -6714,8 +6756,10 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
                   keyword: debouncedSearch.trim(),
                   store_slug: slug,
                   product_type: productTypeFilter,
+                  category_slug: classFilter !== 'all' ? classFilter : '',
                   result_count: totalFound,
                   is_zero_result: totalFound === 0,
+                  session_id: sid,
                   _hp_check: ''
                 }),
                 keepalive: true
@@ -7314,8 +7358,15 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     }
   }, [selectedFauna?.id, isStoreOwner]);
 
-  const handleSwitchStore = async (targetSlug: string) => {
-    if (!token || !targetSlug) return;
+  const handleSwitchStore = async (targetSlug: string, overrideToken?: string) => {
+    const activeAuthToken = overrideToken || (() => {
+      try {
+        return localStorage.getItem('catavor_token') || localStorage.getItem('token');
+      } catch {
+        return null;
+      }
+    })() || token;
+    if (!activeAuthToken || !targetSlug) return;
     setIsFirstTimeLogin(false);
     if (storeSlug && targetSlug.toLowerCase() === storeSlug.toLowerCase() && !isFirstTimeLogin) {
       setShowStoreSwitcherModal(false);
@@ -7335,7 +7386,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${activeAuthToken}`,
           'Accept': 'application/json'
         },
         body: JSON.stringify({ slug: targetSlug })
@@ -12314,22 +12365,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
             }
           }
         }
-      } else {
-        // Portal mode: Fetch featured stores with SWR
-        const { data: featuredData } = await apiClient.swr<any>('/stores/featured', {
-          ttlMs: 5 * 60 * 1000,
-          onFresh: (freshFeatured) => {
-            if (freshFeatured?.success && Array.isArray(freshFeatured.data)) {
-              setFeaturedStores(freshFeatured.data);
-            }
-          }
-        });
-        if (featuredData && featuredData.success) {
-          // N-27: API mengembalikan {"data":null,"success":true} saat belum ada
-          // toko unggulan. Tanpa cek Array.isArray, state menjadi null dan
-          // landing page crash di `featuredStores.filter(...)`.
-          setFeaturedStores(Array.isArray(featuredData.data) ? featuredData.data : []);
-        }
       }
     } catch (err: any) {
       console.error(err);
@@ -14434,10 +14469,19 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
         if (data.slug_changed && data.new_slug) {
           const newSlug = data.new_slug;
+          if (data.token) {
+            try {
+              localStorage.setItem('catavor_token', data.token);
+            } catch { }
+            setToken(data.token);
+          }
           setStoreSlug(newSlug);
-          setUserStores(prev => (prev || []).map(s => s.id === store.id ? { ...s, slug: newSlug } : s));
+          const updatedStores = (userStores || []).map(s => s.id === store.id ? { ...s, slug: newSlug } : s);
+          setUserStores(updatedStores);
           try {
-            localStorage.setItem('catavor_active_store_slug', newSlug);
+            localStorage.setItem('catavor_active_slug', newSlug);
+            sessionStorage.setItem('catavor_active_slug_selected', newSlug);
+            localStorage.setItem('catavor_stores', JSON.stringify(updatedStores));
             const currentPath = window.location.pathname;
             const updatedPath = currentPath.replace(new RegExp(`^/${currentNormalized}\\b`), `/${newSlug}`);
             window.history.replaceState({}, '', updatedPath || `/${newSlug}/admin?tab=settings`);
@@ -16156,13 +16200,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
   const isAnyAdminPath = currentPath.includes('/admin') || currentPath.includes('/platform') || currentPath.includes('/ops');
   if (!storeSlug && !error && !isAnyAdminPath) {
     const activeIndustryData = LANDING_INDUSTRIES.find(ind => ind.id === landingCategory) || LANDING_INDUSTRIES[0];
-    const filteredStores = (featuredStores || []).filter(st => {
-      if (!searchStoreQuery.trim()) return true;
-      const q = searchStoreQuery.toLowerCase();
-      return (st.store_title && st.store_title.toLowerCase().includes(q)) ||
-        (st.slug && st.slug.toLowerCase().includes(q)) ||
-        (st.store_slogan && st.store_slogan.toLowerCase().includes(q));
-    });
+    const safeRekberHref = resolveSafeRekberHref(platformSettings.rekber_website_url);
 
     return (
       <>
@@ -16591,7 +16629,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', background: '#ffffff', padding: '0.85rem', borderRadius: '0.75rem', border: '1px solid #e2e8f0', fontSize: '0.75rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ color: '#64748b', fontWeight: 600 }}>Web Mitra:</span>
-                          <a href={platformSettings.rekber_website_url || 'https://rekbersyariah.com'} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', textDecoration: 'none' }}>
+                          <a href={safeRekberHref} target="_blank" rel="noopener noreferrer" onClick={(e) => handleSafeExternalRedirect(safeRekberHref, e)} style={{ color: '#2563eb', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', textDecoration: 'none' }}>
                             <span>{getCleanDomain(platformSettings.rekber_website_url)}</span>
                             <ExternalLink size={12} />
                           </a>
@@ -16609,11 +16647,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       {/* Actions */}
                       <div style={{ display: 'flex', gap: '0.5rem' }}>
                         <a
-                          href={platformSettings.rekber_website_url || 'https://rekbersyariah.com'}
+                          href={safeRekberHref}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={(e) => handleSafeExternalRedirect(safeRekberHref, e)}
                           className="btn-portal-secondary"
-                          style={{ flex: 1, padding: '0.55rem', fontSize: '0.75rem', fontWeight: 700, borderRadius: '0.55rem', justifyContent: 'center', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                          style={{ flex: 1, minHeight: '44px', padding: '0.55rem', fontSize: '0.75rem', fontWeight: 700, borderRadius: '0.55rem', justifyContent: 'center', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
                         >
                           <ExternalLink size={13} />
                           <span>Situs Web</span>
@@ -16673,9 +16712,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       </div>
 
                       {/* Buyer tips callout */}
-                      <div style={{ padding: '0.75rem', borderRadius: '0.75rem', background: '#eff6ff', border: '1px solid #bfdbfe', fontSize: '0.72rem', color: '#1e3a8a', lineHeight: 1.45 }}>
-                        <div style={{ fontWeight: 800, marginBottom: '0.2rem' }}>💡 Belum ada tombol Rekber di toko penjual?</div>
-                        Minta santun via chat WhatsApp penjual: <em>&ldquo;Halo kak, apakah pesanan ini bisa melalui mitra resmi Rekber Syariah ({getCleanDomain(platformSettings.rekber_website_url)}) agar lebih aman?&rdquo;</em>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', padding: '0.75rem', borderRadius: '0.75rem', background: '#eff6ff', border: '1px solid #bfdbfe', fontSize: '0.72rem', color: '#1e3a8a', lineHeight: 1.45 }}>
+                        <Lightbulb size={15} style={{ color: '#2563eb', flexShrink: 0, marginTop: '0.1rem' }} />
+                        <div>
+                          <div style={{ fontWeight: 800, marginBottom: '0.2rem' }}>Belum ada tombol Rekber di toko penjual?</div>
+                          Minta santun via chat WhatsApp penjual: <em>&ldquo;Halo kak, apakah pesanan ini bisa melalui mitra resmi Rekber Syariah ({getCleanDomain(platformSettings.rekber_website_url)}) agar lebih aman?&rdquo;</em>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -20935,7 +20977,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         window.history.replaceState({}, '', '/' + slug);
                       }
                     })}
-                    style={{ flex: 1, height: '42px', fontSize: '0.85rem', borderRadius: '0.35rem' }}
+                    style={{ flex: 1, height: '44px', fontSize: '0.85rem', borderRadius: '0.35rem' }}
                   >
                     Kembali
                   </button>
@@ -20952,7 +20994,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     }}
                     style={{
                       flex: 1,
-                      height: '42px',
+                      height: '44px',
                       fontSize: '0.85rem',
                       display: 'flex',
                       alignItems: 'center',
@@ -20976,7 +21018,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     }}
                     style={{
                       flex: 1,
-                      height: '42px',
+                      height: '44px',
                       fontSize: '0.85rem',
                       display: 'flex',
                       alignItems: 'center',
@@ -21841,7 +21883,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       className="form-input"
                       style={{
                         flex: 1,
-                        height: '42px',
+                        height: '44px',
                         padding: '0 0.85rem',
                         fontSize: '0.85rem',
                         display: 'flex',
@@ -21898,7 +21940,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     }}
                     className="form-input"
                     style={{
-                      height: '42px',
+                      height: '44px',
                       padding: '0 0.85rem',
                       fontSize: '0.85rem',
                       display: 'flex',
@@ -21942,7 +21984,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '42px',
+                            height: '44px',
                             padding: '0 0.85rem',
                             fontSize: '0.85rem',
                             display: 'flex',
@@ -22045,7 +22087,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         }}
                         className="form-input"
                         style={{
-                          height: '42px',
+                          height: '44px',
                           padding: '0 0.85rem',
                           fontSize: '0.85rem',
                           display: 'flex',
@@ -22173,7 +22215,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '42px',
+                            height: '44px',
                             padding: '0 0.85rem',
                             fontSize: '0.85rem',
                             display: 'flex',
@@ -22230,7 +22272,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '42px',
+                            height: '44px',
                             padding: '0 0.85rem',
                             fontSize: '0.85rem',
                             display: 'flex',
@@ -22271,7 +22313,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '42px',
+                            height: '44px',
                             padding: '0 0.85rem',
                             fontSize: '0.85rem',
                             display: 'flex',
@@ -22407,7 +22449,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '42px',
+                            height: '44px',
                             padding: '0 0.85rem',
                             fontSize: '0.85rem',
                             display: 'flex',
@@ -22451,7 +22493,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '42px',
+                            height: '44px',
                             padding: '0 0.85rem',
                             fontSize: '0.85rem',
                             display: 'flex',
@@ -22509,7 +22551,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         }}
                         className="form-input"
                         style={{
-                          height: '42px',
+                          height: '44px',
                           padding: '0 0.85rem',
                           fontSize: '0.85rem',
                           display: 'flex',
@@ -22582,7 +22624,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         }}
                         className="form-input"
                         style={{
-                          height: '42px',
+                          height: '44px',
                           padding: '0 0.85rem',
                           fontSize: '0.85rem',
                           display: 'flex',
@@ -22675,7 +22717,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         placeholder="Contoh: Monstera deliciosa, Sansevieria..."
                         value={crudForm.scientific_name}
                         onChange={(e) => setCrudForm({ ...crudForm, scientific_name: e.target.value })}
-                        style={{ height: '42px', fontStyle: 'italic', boxSizing: 'border-box' }}
+                        style={{ height: '44px', fontStyle: 'italic', boxSizing: 'border-box' }}
                       />
                     </div>
 
@@ -22704,7 +22746,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '42px',
+                            height: '44px',
                             padding: '0 0.65rem',
                             fontSize: '0.82rem',
                             display: 'flex',
@@ -22749,7 +22791,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '42px',
+                            height: '44px',
                             padding: '0 0.65rem',
                             fontSize: '0.82rem',
                             display: 'flex',
@@ -22785,7 +22827,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           required
                           value={crudForm.attributes.planting_medium || ''}
                           onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, planting_medium: e.target.value } })}
-                          style={{ height: '42px', fontSize: '0.82rem', padding: '0 0.65rem', boxSizing: 'border-box' }}
+                          style={{ height: '44px', fontSize: '0.82rem', padding: '0 0.65rem', boxSizing: 'border-box' }}
                         />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
@@ -22798,7 +22840,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           placeholder="Contoh: 25-35 cm, Pot D15"
                           value={crudForm.attributes.plant_size || ''}
                           onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, plant_size: e.target.value } })}
-                          style={{ height: '42px', fontSize: '0.82rem', padding: '0 0.65rem', boxSizing: 'border-box' }}
+                          style={{ height: '44px', fontSize: '0.82rem', padding: '0 0.65rem', boxSizing: 'border-box' }}
                         />
                       </div>
                     </div>
@@ -22827,7 +22869,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '42px',
+                            height: '44px',
                             padding: '0 0.65rem',
                             fontSize: '0.82rem',
                             display: 'flex',
@@ -22872,7 +22914,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '42px',
+                            height: '44px',
                             padding: '0 0.65rem',
                             fontSize: '0.82rem',
                             display: 'flex',
@@ -23331,8 +23373,11 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
                   {/* Smart Tip for Food */}
                   {crudForm.product_type === 'food' && (
-                    <div style={{ padding: '0.55rem 0.75rem', borderRadius: '0.45rem', backgroundColor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.2)', marginBottom: '0.65rem', fontSize: '0.7rem', color: 'var(--text-secondary)', lineHeight: 1.35 }}>
-                      💡 <strong>Tips Kuliner:</strong> Untuk makanan siap saji / instan, gunakan <strong>Chat WA Langsung</strong> atau tautan <strong>GoFood/ShopeeFood</strong>. Opsi <strong>Rekber Syariah</strong> disarankan untuk frozen food, snack tahan lama, hampers, atau katering besar.
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', padding: '0.55rem 0.75rem', borderRadius: '0.45rem', backgroundColor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.2)', marginBottom: '0.65rem', fontSize: '0.7rem', color: 'var(--text-secondary)', lineHeight: 1.35 }}>
+                      <Lightbulb size={14} style={{ color: '#10b981', flexShrink: 0, marginTop: '0.1rem' }} />
+                      <div>
+                        <strong>Tips Kuliner:</strong> Untuk makanan siap saji / instan, gunakan <strong>Chat WA Langsung</strong> atau tautan <strong>GoFood/ShopeeFood</strong>. Opsi <strong>Rekber Syariah</strong> disarankan untuk frozen food, snack tahan lama, hampers, atau katering besar.
+                      </div>
                     </div>
                   )}
 
@@ -23506,7 +23551,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             }}
                             className="form-input"
                             style={{
-                              height: '42px',
+                              height: '44px',
                               padding: '0 0.85rem',
                               fontSize: '0.82rem',
                               display: 'flex',
@@ -25900,7 +25945,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                 {hasWebsite && <OfficialWebsiteCard url={settings.official_website} />}
 
                                 {/* Social Media Section */}
-                                {hasSocial && <SocialMediaSection rawSocialLinks={settings.social_links} />}
+                                {hasSocial && <SocialMediaSection rawSocialLinks={settings.social_links} onSafeRedirect={handleSafeExternalRedirect} />}
                               </div>
                             </div>
                           )}
@@ -27877,13 +27922,17 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                             border: adminActiveFilter === 'archived' ? '1px solid #f59e0b' : '1px solid var(--border-light)',
                                             cursor: 'pointer',
                                             whiteSpace: 'nowrap',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '0.35rem',
                                             backgroundColor: adminActiveFilter === 'archived' ? '#f59e0b' : 'var(--bg-deep)',
                                             color: adminActiveFilter === 'archived' ? '#ffffff' : 'var(--text-secondary)',
                                             boxShadow: adminActiveFilter === 'archived' ? '0 2px 8px rgba(245, 158, 11, 0.25)' : 'none',
                                             transition: 'all 0.2s ease'
                                           }}
                                         >
-                                          🔒 Arsip ({faunas.filter(f => (f as any).is_active === false).length})
+                                          <Archive size={13} />
+                                          <span>Arsip ({faunas.filter(f => (f as any).is_active === false).length})</span>
                                         </button>
                                       </div>
 
@@ -29573,24 +29622,39 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                               (userStores && userStores[0]) ||
                                               (settings ? { id: (settings as any).id || (settings as any).store_id || 0, slug: storeSlug || '', store_title: (settings as any).store_title } : null)
                                             }
-                                            currentUser={adminUser ? { id: adminUser.id, email: adminUser.email, name: adminUser.name } : null}
+                                            currentUser={adminUser ? { id: adminUser.id, email: adminUser.email, name: adminUser.name, has_custom_password: Boolean((adminUser as any).has_custom_password !== false) } : null}
                                             userStores={userStores || []}
                                             token={token || ''}
                                             apiBase={API_BASE}
-                                            onStoreDeleted={(deletedSlug, remainingStores) => {
+                                            onStoreDeleted={(_deletedSlug, remainingStores, newToken) => {
+                                              if (newToken) {
+                                                try {
+                                                  localStorage.setItem('catavor_token', newToken);
+                                                } catch { }
+                                                setToken(newToken);
+                                              }
                                               setUserStores(remainingStores);
                                               try {
                                                 localStorage.setItem('catavor_stores', JSON.stringify(remainingStores));
                                               } catch { }
                                               if (remainingStores && remainingStores.length > 0) {
-                                                handleSwitchStore(remainingStores[0].slug);
+                                                const nextSlug = remainingStores[0].slug;
+                                                const currentUserId = (adminUser as any)?.id;
+                                                if (currentUserId) {
+                                                  saveUserActiveSlug(currentUserId, nextSlug);
+                                                  broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: nextSlug });
+                                                } else {
+                                                  try {
+                                                    localStorage.setItem('catavor_active_slug', nextSlug);
+                                                    sessionStorage.setItem('catavor_active_slug_selected', nextSlug);
+                                                  } catch { }
+                                                }
+                                                setStoreSlug(nextSlug);
+                                                if (typeof window !== 'undefined') {
+                                                  window.location.replace(`/${nextSlug}/admin`);
+                                                }
                                               } else {
-                                                setStoreSlug(null);
-                                                setIsFirstTimeLogin(true);
-                                                setView('tabs');
-                                                setAdminSubTab('menu');
-                                                window.history.pushState({}, '', '/admin');
-                                                window.location.reload();
+                                                handleLogout();
                                               }
                                             }}
                                             onAccountDeleted={() => {
@@ -29824,24 +29888,39 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                       (userStores && userStores[0]) ||
                                                       (settings ? { id: (settings as any).id || (settings as any).store_id || 0, slug: storeSlug || '', store_title: (settings as any).store_title } : null)
                                                     }
-                                                    currentUser={adminUser ? { id: adminUser.id, email: adminUser.email, name: adminUser.name } : null}
+                                                    currentUser={adminUser ? { id: adminUser.id, email: adminUser.email, name: adminUser.name, has_custom_password: Boolean((adminUser as any).has_custom_password !== false) } : null}
                                                     userStores={userStores || []}
                                                     token={token || ''}
                                                     apiBase={API_BASE}
-                                                    onStoreDeleted={(deletedSlug, remainingStores) => {
+                                                    onStoreDeleted={(_deletedSlug, remainingStores, newToken) => {
+                                                      if (newToken) {
+                                                        try {
+                                                          localStorage.setItem('catavor_token', newToken);
+                                                        } catch { }
+                                                        setToken(newToken);
+                                                      }
                                                       setUserStores(remainingStores);
                                                       try {
                                                         localStorage.setItem('catavor_stores', JSON.stringify(remainingStores));
                                                       } catch { }
                                                       if (remainingStores && remainingStores.length > 0) {
-                                                        handleSwitchStore(remainingStores[0].slug);
+                                                        const nextSlug = remainingStores[0].slug;
+                                                        const currentUserId = (adminUser as any)?.id;
+                                                        if (currentUserId) {
+                                                          saveUserActiveSlug(currentUserId, nextSlug);
+                                                          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: nextSlug });
+                                                        } else {
+                                                          try {
+                                                            localStorage.setItem('catavor_active_slug', nextSlug);
+                                                            sessionStorage.setItem('catavor_active_slug_selected', nextSlug);
+                                                          } catch { }
+                                                        }
+                                                        setStoreSlug(nextSlug);
+                                                        if (typeof window !== 'undefined') {
+                                                          window.location.replace(`/${nextSlug}/admin`);
+                                                        }
                                                       } else {
-                                                        setStoreSlug(null);
-                                                        setIsFirstTimeLogin(true);
-                                                        setView('tabs');
-                                                        setAdminSubTab('menu');
-                                                        window.history.pushState({}, '', '/admin');
-                                                        window.location.reload();
+                                                        handleLogout();
                                                       }
                                                     }}
                                                     onAccountDeleted={() => {
@@ -34638,8 +34717,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     left: '0.75rem',
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    width: '42px',
-                    height: '42px',
+                    width: '44px',
+                    height: '44px',
                     borderRadius: '50%',
                     backgroundColor: 'rgba(0,0,0,0.65)',
                     border: '1px solid rgba(255,255,255,0.2)',
@@ -34673,8 +34752,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     right: '0.75rem',
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    width: '42px',
-                    height: '42px',
+                    width: '44px',
+                    height: '44px',
                     borderRadius: '50%',
                     backgroundColor: 'rgba(0,0,0,0.65)',
                     border: '1px solid rgba(255,255,255,0.2)',
@@ -35461,8 +35540,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
                   {[
                     { key: 'all', label: `Semua (${faunas.length})` },
-                    { key: 'active', label: `✓ Aktif (${faunas.filter(f => (f as any).is_active !== false).length})` },
-                    { key: 'archived', label: `🔒 Arsip (${faunas.filter(f => (f as any).is_active === false).length})` }
+                    { key: 'active', label: `Aktif (${faunas.filter(f => (f as any).is_active !== false).length})` },
+                    { key: 'archived', label: `Arsip (${faunas.filter(f => (f as any).is_active === false).length})` }
                   ].map((s) => {
                     const isSelected = adminActiveFilter === s.key;
                     return (
@@ -36400,12 +36479,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
       {/* LUXURY MOBILE BOTTOM SHEET: CRUD FORM DROPDOWN PICKER */}
       {crudDropdownPicker && (
         <div
-          className="bottom-sheet-backdrop"
+          className={`bottom-sheet-backdrop ${closingSheet === 'crud_dropdown' ? 'is-closing' : ''}`}
           style={{ zIndex: 11000 }}
-          onClick={() => setCrudDropdownPicker(null)}
+          onClick={() => closeSheetWithAnimation('crud_dropdown')}
         >
           <div
-            className="bottom-sheet-content"
+            className={`bottom-sheet-content ${closingSheet === 'crud_dropdown' ? 'is-closing' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
               transform: `translateY(${Math.max(0, sheetDragY)}px)`,
@@ -36457,7 +36536,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     style={opt.isAction ? { borderStyle: 'dashed', borderColor: 'var(--primary)', backgroundColor: 'var(--primary-glow)' } : {}}
                     onClick={() => {
                       crudDropdownPicker.onSelect(opt.value);
-                      setCrudDropdownPicker(null);
+                      closeSheetWithAnimation('crud_dropdown');
                     }}
                   >
                     <div className="bottom-sheet-item-left">
@@ -36649,9 +36728,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             {/* Footer Button & Official Website Link */}
             <div style={{ marginTop: '0.75rem', padding: '0.75rem 1.25rem 1.25rem', borderTop: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <a
-                href={platformSettings.rekber_website_url || 'https://rekbersyariah.com'}
+                href={resolveSafeRekberHref(platformSettings.rekber_website_url)}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(e) => handleSafeExternalRedirect(resolveSafeRekberHref(platformSettings.rekber_website_url), e)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -36661,6 +36741,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   color: 'var(--primary)',
                   fontWeight: 700,
                   textDecoration: 'none',
+                  minHeight: '44px',
                   padding: '0.4rem',
                   borderRadius: '0.5rem',
                   backgroundColor: 'var(--primary-glow)'
@@ -37279,7 +37360,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   type="button"
                   onClick={() => setShowDiscardConfirmSheet(false)}
                   style={{
-                    height: '42px',
+                    height: '44px',
                     width: '100%',
                     borderRadius: '0.85rem',
                     backgroundColor: 'transparent',
