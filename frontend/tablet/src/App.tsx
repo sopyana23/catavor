@@ -266,6 +266,7 @@ export const App: React.FC = () => {
     websiteUrl: 'https://rekbersyariah.com',
     waNumber: '62811220227'
   });
+  const [subscriptionPlans, setSubscriptionPlans] = useState<any[]>([]);
 
   // Login Form State
   const [loginEmail, setLoginEmail] = useState('');
@@ -395,6 +396,20 @@ export const App: React.FC = () => {
       }
     };
     fetchPlatformSettings();
+    const fetchPlans = async () => {
+      try {
+        const res = await fetch('/api/subscription/plans', { headers: { Accept: 'application/json' } });
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.success && Array.isArray(json.data)) {
+            setSubscriptionPlans(json.data);
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to fetch tablet subscription plans:', err);
+      }
+    };
+    fetchPlans();
   }, []);
 
   // Reaktif sinkronkan Google AdSense di head hanya pada katalog publik paket Free yang aktif & berkonten
@@ -2467,12 +2482,38 @@ export const App: React.FC = () => {
   }
 
   // 5. PUBLIC LANDING PAGE ROUTE FOR TABLET (Default)
+  const tabletStoresList: any[] = (() => {
+    try {
+      const raw = localStorage.getItem('catavor_stores');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  })();
+  const tabletSelectedSlug = typeof window !== 'undefined' ? sessionStorage.getItem('catavor_active_slug_selected') : null;
+  const tabletHasValidSelectedSlug = Boolean(
+    tabletSelectedSlug && tabletStoresList.some((s: any) => s?.slug?.toLowerCase() === tabletSelectedSlug.toLowerCase())
+  );
+  const tabletDashboardLabel = currentUser
+    ? isPlatformAdmin(currentUser)
+      ? 'Konsol Pengelola'
+      : tabletStoresList.length > 1 && !tabletHasValidSelectedSlug
+        ? 'Pilih Profil Katalog'
+        : tabletStoresList.length === 0
+          ? 'Buat Katalog'
+          : 'Kelola Toko'
+    : 'Dashboard Toko';
+
   return (
     <TabletPublicLanding
+      rekberEnabled={platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false'}
       rekberLogoUrl={rekberSettings.logoUrl}
       rekberPartnerName={rekberSettings.partnerName}
       rekberWebsiteUrl={rekberSettings.websiteUrl}
       rekberWaNumber={rekberSettings.waNumber}
+      subscriptionPlans={subscriptionPlans}
+      dashboardLabel={tabletDashboardLabel}
+      onOpenDashboard={() => navigateTo(resolveAuthenticatedRedirect(currentUser))}
       onSelectStore={(slug) => navigateTo(`/${slug}`)}
       onOpenLogin={() => navigateTo('/login')}
       onRegister={() => {

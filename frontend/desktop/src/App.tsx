@@ -5165,7 +5165,6 @@ function App() {
   const [landingCategory, setLandingCategory] = useState<ItemCategoryType>('physical');
   const [pricingBillingCycle, setPricingBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
-  const [searchStoreQuery, setSearchStoreQuery] = useState<string>('');
   const [previewProductModal, setPreviewProductModal] = useState<any | null>(null);
   const [simulatedOrderToast, setSimulatedOrderToast] = useState<string | null>(null);
   // Policy & Privacy System States
@@ -5695,7 +5694,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     );
   };
 
-  const [featuredStores, setFeaturedStores] = useState<any[]>([]);
   const editorRef = useRef<HTMLDivElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
   const savedRangeRef = useRef<Range | null>(null)
@@ -6526,7 +6524,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           const totalFound = json.pagination?.total_items ?? json.data.length;
           if (debouncedSearch.trim().length >= 2 && !append) {
             try {
-              const sid = sessionStorage.getItem('catavor_sid') || '';
+              const sid = getAnonymousSessionId();
               fetch('/api/telemetry/search', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -6534,6 +6532,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
                   keyword: debouncedSearch.trim(),
                   store_slug: slug,
                   product_type: productTypeFilter,
+                  category_slug: classFilter !== 'all' ? classFilter : '',
                   result_count: totalFound,
                   is_zero_result: totalFound === 0,
                   session_id: sid,
@@ -11754,22 +11753,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
           document.body.setAttribute('data-theme', 'navy');
           setError(settingsData?.message || 'Katalog / Store tidak ditemukan.');
         }
-      } else {
-        // Portal mode: Fetch featured stores with SWR
-        const { data: featuredData } = await apiClient.swr<any>('/stores/featured', {
-          ttlMs: 5 * 60 * 1000,
-          onFresh: (freshFeatured) => {
-            if (freshFeatured?.success && Array.isArray(freshFeatured.data)) {
-              setFeaturedStores(freshFeatured.data);
-            }
-          }
-        });
-        if (featuredData && featuredData.success) {
-          // N-27: API mengembalikan {"data":null,"success":true} saat belum ada
-          // toko unggulan. Tanpa cek Array.isArray, state menjadi null dan
-          // landing page crash di `featuredStores.filter(...)`.
-          setFeaturedStores(Array.isArray(featuredData.data) ? featuredData.data : []);
-        }
       }
     } catch (err: any) {
       console.error(err);
@@ -15449,13 +15432,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const isAnyAdminPath = currentPath.includes('/admin') || currentPath.includes('/platform') || currentPath.includes('/ops');
   if (!storeSlug && !error && !isAnyAdminPath) {
     const activeIndustryData = LANDING_INDUSTRIES.find(ind => ind.id === landingCategory) || LANDING_INDUSTRIES[0];
-    const filteredStores = (featuredStores || []).filter(st => {
-      if (!searchStoreQuery.trim()) return true;
-      const q = searchStoreQuery.toLowerCase();
-      return (st.store_title && st.store_title.toLowerCase().includes(q)) || 
-             (st.slug && st.slug.toLowerCase().includes(q)) ||
-             (st.store_slogan && st.store_slogan.toLowerCase().includes(q));
-    });
+    const safeRekberWebsiteSec = checkUrlSecurity(platformSettings.rekber_website_url || 'https://rekbersyariah.com');
+    const safeRekberHref = (safeRekberWebsiteSec.isSafe && safeRekberWebsiteSec.sanitizedUrl !== '#') ? safeRekberWebsiteSec.sanitizedUrl : 'https://rekbersyariah.com';
 
     const handleLandingPlanSelect = (plan: 'free' | 'pro_starter' | 'pro_business') => {
       const isAuth = hasValidSessionToken();
@@ -15912,7 +15890,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     Belanja Tenang &amp; Bebas Ragu Bersama <span style={{ color: '#2563eb' }}>{platformSettings.rekber_partner_name || 'Rekber Syariah'}</span>
                   </h2>
                   <p style={{ fontSize: '0.98rem', color: '#64748b', lineHeight: 1.65, margin: 0 }}>
-                    Platform Catavor bekerja sama resmi dengan <strong>{platformSettings.rekber_partner_name || 'Rekber Syariah'}</strong> (<a href={platformSettings.rekber_website_url || 'https://rekbersyariah.com'} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 700 }}>{getCleanDomain(platformSettings.rekber_website_url)}</a>) guna menghadirkan fasilitas rekening bersama pihak ketiga yang amanah, adil, transparan, dan 100% bebas riba.
+                    Platform Catavor bekerja sama resmi dengan <strong>{platformSettings.rekber_partner_name || 'Rekber Syariah'}</strong> (<a href={safeRekberHref} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 700 }}>{getCleanDomain(platformSettings.rekber_website_url)}</a>) guna menghadirkan fasilitas rekening bersama pihak ketiga yang amanah, adil, transparan, dan 100% bebas riba.
                   </p>
                 </div>
 
@@ -15940,7 +15918,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     </p>
 
                     <div style={{ padding: '1rem 1.15rem', borderRadius: '0.85rem', background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '0.84rem', color: '#334155', lineHeight: 1.6 }}>
-                      <strong style={{ color: '#0f172a' }}>💡 Cara Kerja Proteksi:</strong> Dana pembayaran pembeli ditampung sementara di rekening escrow resmi mitra. Uang <em>tidak akan diteruskan</em> ke penjual hingga pembeli menerima dan memverifikasi barang dalam kondisi baik.
+                      <strong style={{ color: '#0f172a' }}>Cara Kerja Proteksi:</strong> Dana pembayaran pembeli ditampung sementara di rekening escrow resmi mitra. Uang <em>tidak akan diteruskan</em> ke penjual hingga pembeli menerima dan memverifikasi barang dalam kondisi baik.
                     </div>
 
                     {/* Benefit Points */}
@@ -16025,8 +16003,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', background: '#ffffff', padding: '1.1rem', borderRadius: '0.85rem', border: '1px solid #e2e8f0', fontSize: '0.84rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ color: '#64748b', fontWeight: 600 }}>Situs Web Resmi:</span>
-                        <a 
-                          href={platformSettings.rekber_website_url || 'https://rekbersyariah.com'} 
+                        <a
+                          href={safeRekberHref}
                           target="_blank" 
                           rel="noopener noreferrer" 
                           style={{ color: '#2563eb', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.3rem', textDecoration: 'none' }}
@@ -16053,7 +16031,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     {/* Action Buttons */}
                     <div style={{ display: 'flex', gap: '0.75rem', marginTop: 'auto' }}>
                       <a
-                        href={platformSettings.rekber_website_url || 'https://rekbersyariah.com'}
+                        href={safeRekberHref}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn-portal-secondary"

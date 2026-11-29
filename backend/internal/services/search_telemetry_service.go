@@ -306,17 +306,36 @@ func (s *SearchTelemetryService) startBatchFlusher() {
 		}
 
 		now := time.Now().UTC()
+		isPostgres := s.db.Dialector != nil && s.db.Dialector.Name() == "postgres"
 		for _, acc := range accMap {
-			_ = s.db.Exec(`
-				INSERT INTO search_daily_rollups (date, keyword, product_type, search_volume, zero_result_count, clicked_product_count, ctr_percentage, created_at, updated_at)
-				VALUES (?, ?, ?, ?, ?, 0, 0.0, ?, ?)
-				ON CONFLICT (date, keyword) DO UPDATE SET
-					search_volume = search_daily_rollups.search_volume + EXCLUDED.search_volume,
-					zero_result_count = search_daily_rollups.zero_result_count + EXCLUDED.zero_result_count,
-					product_type = CASE WHEN search_daily_rollups.product_type = 'all' OR search_daily_rollups.product_type = '' THEN EXCLUDED.product_type ELSE search_daily_rollups.product_type END,
-					ctr_percentage = ROUND(LEAST(100.0, (search_daily_rollups.clicked_product_count::numeric / GREATEST(search_daily_rollups.search_volume + EXCLUDED.search_volume, 1)::numeric) * 100), 2),
-					updated_at = EXCLUDED.updated_at
-			`, acc.date, acc.keyword, acc.productType, acc.vol, acc.zero, now, now).Error
+			var err error
+			if isPostgres {
+				err = s.db.Exec(`
+					INSERT INTO search_daily_rollups (date, keyword, product_type, search_volume, zero_result_count, clicked_product_count, ctr_percentage, created_at, updated_at)
+					VALUES (?, ?, ?, ?, ?, 0, 0.0, ?, ?)
+					ON CONFLICT (date, keyword) DO UPDATE SET
+						search_volume = search_daily_rollups.search_volume + EXCLUDED.search_volume,
+						zero_result_count = search_daily_rollups.zero_result_count + EXCLUDED.zero_result_count,
+						product_type = CASE WHEN search_daily_rollups.product_type = 'all' OR search_daily_rollups.product_type = '' THEN EXCLUDED.product_type ELSE search_daily_rollups.product_type END,
+						ctr_percentage = ROUND(LEAST(100.0, (search_daily_rollups.clicked_product_count::numeric / GREATEST(search_daily_rollups.search_volume + EXCLUDED.search_volume, 1)::numeric) * 100), 2),
+						updated_at = EXCLUDED.updated_at
+				`, acc.date, acc.keyword, acc.productType, acc.vol, acc.zero, now, now).Error
+			} else {
+				err = s.db.Exec(`
+					INSERT INTO search_daily_rollups (date, keyword, product_type, search_volume, zero_result_count, clicked_product_count, ctr_percentage, created_at, updated_at)
+					VALUES (?, ?, ?, ?, ?, 0, 0.0, ?, ?)
+					ON CONFLICT (date, keyword) DO UPDATE SET
+						search_volume = search_daily_rollups.search_volume + EXCLUDED.search_volume,
+						zero_result_count = search_daily_rollups.zero_result_count + EXCLUDED.zero_result_count,
+						product_type = CASE WHEN search_daily_rollups.product_type = 'all' OR search_daily_rollups.product_type = '' THEN EXCLUDED.product_type ELSE search_daily_rollups.product_type END,
+						ctr_percentage = ROUND(MIN(100.0, (CAST(search_daily_rollups.clicked_product_count AS REAL) / MAX(search_daily_rollups.search_volume + EXCLUDED.search_volume, 1)) * 100.0), 2),
+						updated_at = EXCLUDED.updated_at
+				`, acc.date, acc.keyword, acc.productType, acc.vol, acc.zero, now, now).Error
+			}
+			observeCycle("search_rollup", 0, 0, err)
+			if err != nil {
+				log.Warn().Err(err).Str("keyword", acc.keyword).Msg("Failed to upsert live search daily rollup")
+			}
 		}
 	}
 
@@ -370,14 +389,26 @@ func (s *SearchTelemetryService) persistSearchClick(ev searchClickEvent) {
 		return
 	}
 	now := time.Now().UTC()
-	err := s.db.Exec(`
-		INSERT INTO search_daily_rollups (date, keyword, product_type, search_volume, zero_result_count, clicked_product_count, ctr_percentage, created_at, updated_at)
-		VALUES (?, ?, ?, 1, 0, 1, 100.0, ?, ?)
-		ON CONFLICT (date, keyword) DO UPDATE SET
-			clicked_product_count = search_daily_rollups.clicked_product_count + 1,
-			ctr_percentage = ROUND(LEAST(100.0, ((search_daily_rollups.clicked_product_count + 1)::numeric / GREATEST(search_daily_rollups.search_volume, 1)::numeric) * 100), 2),
-			updated_at = ?
-	`, ev.date, ev.keyword, ev.productType, now, now, now).Error
+	var err error
+	if s.db.Dialector != nil && s.db.Dialector.Name() == "postgres" {
+		err = s.db.Exec(`
+			INSERT INTO search_daily_rollups (date, keyword, product_type, search_volume, zero_result_count, clicked_product_count, ctr_percentage, created_at, updated_at)
+			VALUES (?, ?, ?, 1, 0, 1, 100.0, ?, ?)
+			ON CONFLICT (date, keyword) DO UPDATE SET
+				clicked_product_count = search_daily_rollups.clicked_product_count + 1,
+				ctr_percentage = ROUND(LEAST(100.0, ((search_daily_rollups.clicked_product_count + 1)::numeric / GREATEST(search_daily_rollups.search_volume, 1)::numeric) * 100), 2),
+				updated_at = ?
+		`, ev.date, ev.keyword, ev.productType, now, now, now).Error
+	} else {
+		err = s.db.Exec(`
+			INSERT INTO search_daily_rollups (date, keyword, product_type, search_volume, zero_result_count, clicked_product_count, ctr_percentage, created_at, updated_at)
+			VALUES (?, ?, ?, 1, 0, 1, 100.0, ?, ?)
+			ON CONFLICT (date, keyword) DO UPDATE SET
+				clicked_product_count = search_daily_rollups.clicked_product_count + 1,
+				ctr_percentage = ROUND(MIN(100.0, (CAST(search_daily_rollups.clicked_product_count + 1 AS REAL) / MAX(search_daily_rollups.search_volume, 1)) * 100.0), 2),
+				updated_at = ?
+		`, ev.date, ev.keyword, ev.productType, now, now, now).Error
+	}
 	observeCycle("search_click", 0, 0, err)
 	if err != nil {
 		log.Warn().Err(err).Str("keyword", ev.keyword).Msg("Failed to record search click attribution")

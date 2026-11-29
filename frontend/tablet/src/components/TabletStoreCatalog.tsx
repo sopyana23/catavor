@@ -945,7 +945,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         const totalFound = json.pagination?.total_items ?? json.data.length;
         if (debouncedSearch.trim().length >= 2) {
           try {
-            const sid = sessionStorage.getItem('ctv_sid') || '';
+            let sid = sessionStorage.getItem('ctv_sid') || '';
+            if (!sid) {
+              sid = 'tab_' + Math.random().toString(36).substring(2, 12);
+              sessionStorage.setItem('ctv_sid', sid);
+            }
             fetch('/api/telemetry/search', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },

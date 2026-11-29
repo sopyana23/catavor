@@ -1866,9 +1866,15 @@ func (h *AnalyticsHandler) TrackSearchEvent(c *fiber.Ctx) error {
 	if len(storeSlug) > 100 {
 		storeSlug = storeSlug[:100]
 	}
-	catSlug := strings.TrimSpace(req.CategorySlug)
-	if len(catSlug) > 100 {
-		catSlug = catSlug[:100]
+	catSlug := strings.Map(func(r rune) rune {
+		if r == '\r' || r == '\n' || r == '\t' || r == '<' || r == '>' {
+			return ' '
+		}
+		return r
+	}, strings.TrimSpace(req.CategorySlug))
+	catSlug = strings.Join(strings.Fields(catSlug), " ")
+	if runes := []rune(catSlug); len(runes) > 100 {
+		catSlug = strings.TrimSpace(string(runes[:100]))
 	}
 	pType := strings.ToLower(strings.TrimSpace(req.ProductType))
 	switch pType {
@@ -1882,11 +1888,14 @@ func (h *AnalyticsHandler) TrackSearchEvent(c *fiber.Ctx) error {
 	if sessID == "" {
 		sessID = c.Get("X-Session-ID")
 	}
+	if runes := []rune(sessID); len(runes) > 80 {
+		sessID = string(runes[:80])
+	}
 	globalSessionSearchCache.put(c.IP(), sessID, cleanKw, pType)
 
-	// Sliding-window keyword deduplication per IP + Store + Keyword (TTL 60s)
-	// Prevents repeated enter-pressing / bot looping from inflating search analytics
-	dedupKey := fmt.Sprintf("search:%s:%s:%s", c.IP(), strings.ToLower(storeSlug), cleanKw)
+	// Sliding-window keyword deduplication per IP + SessionID (CGNAT resilience) + Store + Keyword (TTL 60s)
+	// Prevents repeated enter-pressing from inflating search analytics without dropping distinct users behind shared NAT.
+	dedupKey := fmt.Sprintf("search:%s:%s:%s:%s", c.IP(), sessID, strings.ToLower(storeSlug), cleanKw)
 	if telemetryDedup.isDuplicate(dedupKey, 60) {
 		return c.Status(fiber.StatusAccepted).JSON(fiber.Map{
 			"success": true,
@@ -1913,8 +1922,8 @@ func (h *AnalyticsHandler) TrackSearchEvent(c *fiber.Ctx) error {
 		return r
 	}, strings.TrimSpace(req.City))
 	city = strings.Join(strings.Fields(city), " ")
-	if len(city) > 60 {
-		city = strings.TrimSpace(city[:60])
+	if runes := []rune(city); len(runes) > 60 {
+		city = strings.TrimSpace(string(runes[:60]))
 	}
 	if city == "" {
 		city = "Indonesia"

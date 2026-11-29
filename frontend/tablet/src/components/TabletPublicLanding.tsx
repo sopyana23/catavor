@@ -34,6 +34,7 @@ import {
 
 import { ErrorBoundary } from './ErrorBoundary';
 import { PublicFeaturedShowcase } from '../../../shared/monetization/PublicFeaturedShowcase';
+import { checkUrlSecurity } from '../utils/urlSecurity';
 
 export const CATALOG_TYPES_INFO = [
   {
@@ -145,9 +146,18 @@ export const LANDING_FAQS = [
 export interface TabletPublicLandingProps {
   onSelectStore?: (slug: string) => void;
   onOpenLogin: () => void;
+  onOpenDashboard?: () => void;
+  dashboardLabel?: string;
   onRegister?: () => void;
   onSelectPlan?: (plan: 'free' | 'pro_starter' | 'pro_business', billing: 'monthly' | 'annual') => void;
   currentUser: any;
+  subscriptionPlans?: Array<{
+    code?: string;
+    price_monthly?: number;
+    max_items?: number;
+    max_images_per_item?: number;
+  }>;
+  rekberEnabled?: boolean;
   // Identitas mitra escrow dari setelan platform. Desktop dan mobile merender
   // logo mitra yang diunggah admin; tablet sebelumnya memakai ikon generik,
   // sehingga landing tablet tidak menampilkan mitra resmi yang sama.
@@ -159,9 +169,13 @@ export interface TabletPublicLandingProps {
 
 export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
   onOpenLogin,
+  onOpenDashboard,
+  dashboardLabel,
   onRegister,
   onSelectPlan,
   currentUser,
+  subscriptionPlans = [],
+  rekberEnabled = true,
   rekberLogoUrl,
   rekberPartnerName,
   rekberWebsiteUrl,
@@ -169,12 +183,16 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
 }) => {
   const effectivePartnerName = (rekberPartnerName || 'Rekber Syariah').trim();
   const rawRekberUrl = (rekberWebsiteUrl || 'https://rekbersyariah.com').trim();
-  const effectiveRekberUrl = /^https?:\/\//i.test(rawRekberUrl) ? rawRekberUrl : `https://${rawRekberUrl}`;
+  const candidateRekberUrl = /^https?:\/\//i.test(rawRekberUrl) ? rawRekberUrl : `https://${rawRekberUrl}`;
+  const rekberUrlSec = checkUrlSecurity(candidateRekberUrl);
+  const effectiveRekberUrl = (rekberUrlSec.isSafe && rekberUrlSec.sanitizedUrl !== '#')
+    ? rekberUrlSec.sanitizedUrl
+    : 'https://rekbersyariah.com';
   const effectiveRekberDomain = (() => {
     try {
       return new URL(effectiveRekberUrl).hostname || 'rekbersyariah.com';
     } catch {
-      return rawRekberUrl.replace(/^https?:\/\//i, '').split('/')[0] || 'rekbersyariah.com';
+      return 'rekbersyariah.com';
     }
   })();
   const effectiveRekberWA = ((rekberWaNumber || '62811220227').trim().replace(/\D/g, '') || '62811220227');
@@ -215,14 +233,14 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
       badge: '3 Langkah',
       subtitle: 'Alur Mudah'
     },
-    {
+    ...(rekberEnabled ? [{
       id: 'escrow-partner',
       label: 'Transaksi Aman',
       shortLabel: 'Rekber',
       icon: ShieldCheck,
       badge: 'Escrow',
       subtitle: 'Bebas Riba'
-    },
+    }] : []),
     {
       id: 'pricing-section',
       label: 'Paket & Harga',
@@ -306,7 +324,9 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
       const currentScroll = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
       const headerOffset = stickyContainerRef.current ? stickyContainerRef.current.offsetHeight : 135;
       const scrollPos = currentScroll + headerOffset + 60;
-      const sectionIds = ['catalog-types', 'features-section', 'steps-section', 'escrow-partner', 'pricing-section', 'faq-section'];
+      const sectionIds = rekberEnabled
+        ? ['catalog-types', 'features-section', 'steps-section', 'escrow-partner', 'pricing-section', 'faq-section']
+        : ['catalog-types', 'features-section', 'steps-section', 'pricing-section', 'faq-section'];
 
       for (let i = sectionIds.length - 1; i >= 0; i--) {
         const el = document.getElementById(sectionIds[i]);
@@ -323,7 +343,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [rekberEnabled]);
 
   // Auto-scroll active pill into view smoothly without clipping edges
   useEffect(() => {
@@ -471,7 +491,13 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
           {currentUser ? (
             <button
               type="button"
-              onClick={() => window.location.href = '/admin?view=tablet'}
+              onClick={() => {
+                if (onOpenDashboard) {
+                  onOpenDashboard();
+                } else {
+                  window.location.href = '/admin?view=tablet';
+                }
+              }}
               style={{
                 minHeight: '44px',
                 padding: '0 1.25rem',
@@ -489,7 +515,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               }}
             >
               <StoreIcon size={15} />
-              <span>Dashboard Toko</span>
+              <span>{dashboardLabel || 'Dashboard Toko'}</span>
             </button>
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -1504,6 +1530,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
       {/* =========================================================================
           SECTION 4: KEMITRAAN RESMI REKBER & TRANSAKSI AMAN ESCROW (#escrow-partner)
           ========================================================================= */}
+      {rekberEnabled && (
       <section id="escrow-partner" style={{
         maxWidth: 'var(--tablet-container-max, 960px)',
         margin: `0 auto ${sectionGap} auto`,
@@ -1864,12 +1891,13 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                 fontWeight: 600,
                 fontSize: isMiniTablet ? '0.78rem' : '0.84rem'
               }}>
-                &ldquo;Halo kak, saya ingin pesan produk ini. Apakah pembayarannya bisa melalui mitra resmi Rekber Syariah (rekbersyariah.com)? Terima kasih.&rdquo;
+                &ldquo;Halo kak, saya ingin pesan produk ini. Apakah pembayarannya bisa melalui mitra resmi Rekber Syariah ({effectiveRekberDomain})? Terima kasih.&rdquo;
               </div>
             </div>
           </div>
         </div>
       </section>
+      )}
 
       {/* =========================================================================
           SECTION 5: PAKET & HARGA (#pricing-section)
@@ -1958,6 +1986,20 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
           gridTemplateColumns: isExpandedPlus ? 'repeat(3, 1fr)' : useTabbedPricing ? '1fr' : 'repeat(2, 1fr)',
           gap: useTabbedPricing ? '1rem' : '1.15rem'
         }}>
+          {(() => {
+            const freePlan = subscriptionPlans.find(p => p.code === 'free');
+            const starterPlan = subscriptionPlans.find(p => p.code === 'pro_starter');
+            const bizPlan = subscriptionPlans.find(p => p.code === 'pro_business');
+            const freePrice = Number(freePlan?.price_monthly ?? 0);
+            const starterPrice = Number(starterPlan?.price_monthly ?? 30000);
+            const bizPrice = Number(bizPlan?.price_monthly ?? 129000);
+            const freeMaxItems = freePlan?.max_items || 15;
+            const starterMaxItems = starterPlan?.max_items || 150;
+            const freeMaxPhotos = freePlan?.max_images_per_item || 5;
+            const starterMaxPhotos = starterPlan?.max_images_per_item || 10;
+            const bizMaxPhotos = bizPlan?.max_images_per_item || 10;
+            return (
+              <>
           {/* Plan 1: Free */}
           {(!useTabbedPricing || selectedPlanTab === 'free') && (
             <div style={{
@@ -1976,18 +2018,18 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                     Gratis
                   </span>
                   <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#16a34a', backgroundColor: 'rgba(22, 163, 74, 0.12)', padding: '0.15rem 0.55rem', borderRadius: '999px' }}>
-                    Rp 0
+                    Rp {freePrice.toLocaleString('id-ID')}
                   </span>
                 </div>
                 <div style={{ fontSize: isMiniTablet ? '1.85rem' : '2.1rem', fontWeight: 900, color: '#0f172a', margin: '0.35rem 0 0.55rem 0' }}>
-                  Rp 0 <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 500 }}>/ selamanya</span>
+                  Rp {freePrice.toLocaleString('id-ID')} <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 500 }}>/ selamanya</span>
                 </div>
                 <p style={{ fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#64748b', marginBottom: '0.85rem', lineHeight: 1.5 }}>
                   Cocok untuk usaha rintisan yang baru memulai digitalisasi produk &amp; katalog online.
                 </p>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#334155' }}>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Check size={16} color="#16a34a" /> Maksimal 15 item produk</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Check size={16} color="#16a34a" /> 100 MB Storage &amp; 5 foto/item</li>
+                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Check size={16} color="#16a34a" /> Maksimal {freeMaxItems} item produk</li>
+                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Check size={16} color="#16a34a" /> 100 MB Storage &amp; {freeMaxPhotos} foto/item</li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Check size={16} color="#16a34a" /> Halaman profil bisnis</li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Check size={16} color="#16a34a" /> Subdomain kustom (catavor.com/toko)</li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Check size={16} color="#16a34a" /> WhatsApp Direct Order</li>
@@ -2059,15 +2101,15 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                   </span>
                 </div>
                 <div style={{ fontSize: isMiniTablet ? '1.85rem' : '2.1rem', fontWeight: 900, color: '#0f172a', margin: '0.35rem 0 0.55rem 0', display: 'flex', alignItems: 'baseline', gap: '0.4rem' }}>
-                  <span style={{ color: '#0284c7' }}>Rp 30.000</span>
+                  <span style={{ color: '#0284c7' }}>Rp {starterPrice.toLocaleString('id-ID')}</span>
                   <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 500 }}>/ bulan</span>
                 </div>
                 <p style={{ fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#64748b', marginBottom: '0.85rem', lineHeight: 1.5 }}>
                   Untuk toko aktif &amp; UKM berkembang dengan kuota item besar &amp; branding mandiri.
                 </p>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#0f172a' }}>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#0284c7" /> <strong>150 item produk aktif</strong></li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#0284c7" /> <strong>2 GB Storage &amp; 10 foto/item</strong></li>
+                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#0284c7" /> <strong>{starterMaxItems} item produk aktif</strong></li>
+                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#0284c7" /> <strong>2 GB Storage &amp; {starterMaxPhotos} foto/item</strong></li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#0284c7" /> Lencana Toko Terverifikasi</li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#0284c7" /> Prioritas Pencarian Platform</li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#0284c7" /> <strong>100% Bebas Watermark</strong></li>
@@ -2146,7 +2188,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                   </span>
                 </div>
                 <div style={{ fontSize: isMiniTablet ? '1.85rem' : '2.1rem', fontWeight: 900, color: '#0f172a', margin: '0.35rem 0 0.55rem 0', display: 'flex', alignItems: 'baseline', gap: '0.4rem' }}>
-                  <span style={{ color: '#d97706' }}>Rp 129.000</span>
+                  <span style={{ color: '#d97706' }}>Rp {bizPrice.toLocaleString('id-ID')}</span>
                   <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 500 }}>/ bulan</span>
                 </div>
                 <p style={{ fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#64748b', marginBottom: '0.85rem', lineHeight: 1.5 }}>
@@ -2154,7 +2196,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                 </p>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridColumn: isRegular ? 2 : undefined, gridRow: isRegular ? '1 / span 4' : undefined, alignSelf: isRegular ? 'stretch' : undefined, alignContent: isRegular ? 'space-between' : undefined, gridTemplateColumns: useTabbedPricing || isRegular ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: '0.5rem 1.25rem', fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#0f172a' }}>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#d97706" /> <strong>Unlimited Produk &amp; Jasa</strong></li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#d97706" /> <strong>10 GB Storage &amp; 10 foto/item</strong></li>
+                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#d97706" /> <strong>10 GB Storage &amp; {bizMaxPhotos} foto/item</strong></li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#d97706" /> <strong>Custom Domain (toko.com)</strong></li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#d97706" /> Lencana Toko Terverifikasi</li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#d97706" /> Prioritas VIP Support 24/7</li>
@@ -2196,6 +2238,9 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               </div>
             </div>
           )}
+              </>
+            );
+          })()}
         </div>
       </section>
 

@@ -352,7 +352,8 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 		targetSlug = strings.TrimSpace(c.Query("slug"))
 	}
 
-	if storeVal, ok := c.Locals("store").(*models.Store); ok && storeVal != nil {
+	scope := strings.ToLower(strings.TrimSpace(c.Query("scope")))
+	if storeVal, ok := c.Locals("store").(*models.Store); ok && storeVal != nil && scope != "public" {
 		storeID = storeVal.ID
 		isMerchantView = true
 	} else if targetSlug != "" {
@@ -389,7 +390,7 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 				})
 			}
 		}
-	} else {
+	} else if scope != "public" {
 		claims := middleware.ExtractVerifiedOptionalClaims(c, h.db, h.cfg)
 		if claims != nil && claims.StoreID > 0 {
 			storeID = claims.StoreID
@@ -406,8 +407,12 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 			Where("st_vis.is_suspended = ? AND st_vis.is_blacklisted = ? AND (st_vis.dormancy_status IS NULL OR st_vis.dormancy_status = '' OR st_vis.dormancy_status NOT IN ('suspended', 'banned', 'purged'))", false, false)
 	}
 
-	// Defense-in-depth: Never return banned items in merchant or public catalog view
-	query = query.Where("products.moderation_status != 'banned' OR products.moderation_status IS NULL")
+	// Defense-in-depth: Never return banned items, and hide moderation_status='hidden' from public storefront visitors
+	if isMerchantView {
+		query = query.Where("products.moderation_status != 'banned' OR products.moderation_status IS NULL")
+	} else {
+		query = query.Where("products.moderation_status IS NULL OR products.moderation_status = '' OR products.moderation_status NOT IN ('banned', 'hidden')")
+	}
 
 	// Status filter: for merchant dashboard allow 'all', 'active', 'archived'. For public always active only.
 	statusFilter := strings.ToLower(strings.TrimSpace(c.Query("status")))
@@ -421,6 +426,10 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 	}
 
 	if search := strings.TrimSpace(c.Query("search")); search != "" {
+		// Batasi panjang kueri pencarian (maks 120 rune) agar wildcard LIKE pada JSONB/TEXT tidak membebani DB.
+		if runes := []rune(search); len(runes) > 120 {
+			search = strings.TrimSpace(string(runes[:120]))
+		}
 		escaped := escapeLikePattern(search)
 		searchTerm := "%" + strings.ToLower(escaped) + "%"
 		query = query.Joins("LEFT JOIN categories c_srch ON c_srch.id = products.category_id").
@@ -464,6 +473,9 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 	if pStr := strings.TrimSpace(c.Query("page")); pStr != "" {
 		if pVal, err := strconv.Atoi(pStr); err == nil && pVal > 0 {
 			page = pVal
+			if page > 1000 {
+				page = 1000
+			}
 		}
 	}
 	if lStr := strings.TrimSpace(c.Query("limit")); lStr != "" {
@@ -1655,7 +1667,7 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 				"data":         []models.Product{},
 			})
 		}
-		if !current.IsActive || current.ModerationStatus == "banned" {
+		if !current.IsActive || current.ModerationStatus == "banned" || current.ModerationStatus == "hidden" {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"success":     false,
 				"is_inactive": true,
@@ -1665,7 +1677,8 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 	}
 
 	var recs []models.Product
-	recQ := h.db.Where("store_id = ? AND id != ? AND is_active = ? AND (moderation_status != 'banned' OR moderation_status IS NULL)", current.StoreID, current.ID, true)
+	recQ := h.db.Preload("Category").Preload("Images").Preload("Variants").
+		Where("store_id = ? AND id != ? AND is_active = ? AND (moderation_status IS NULL OR moderation_status = '' OR moderation_status NOT IN ('banned', 'hidden'))", current.StoreID, current.ID, true)
 	if current.CategoryID != nil && *current.CategoryID > 0 {
 		recQ = recQ.Where("category_id = ? OR product_type = ?", *current.CategoryID, current.ProductType)
 	} else if current.Class != "" {

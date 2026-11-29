@@ -1031,9 +1031,17 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 
 	query := h.db.Where("is_suspended = false AND dormancy_status NOT IN (?) AND is_blacklisted = false AND NOT EXISTS (SELECT 1 FROM blacklisted_slugs bs WHERE LOWER(bs.slug) = LOWER(stores.slug))", []string{"suspended", "banned", "purged"})
 
-	// Optional product_type / specialization filter
-	if pType := strings.TrimSpace(c.Query("product_type")); pType != "" && pType != "all" {
-		query = query.Where("primary_product_type = ?", pType)
+	// Optional product_type / specialization filter (allowlisted against 7 catalog types)
+	if pType := strings.ToLower(strings.TrimSpace(c.Query("product_type"))); pType != "" && pType != "all" {
+		switch pType {
+		case "physical", "food", "digital", "service", "plant", "fauna", "property":
+			query = query.Where("primary_product_type = ?", pType)
+		default:
+			return c.JSON(fiber.Map{
+				"success": true,
+				"data":    []interface{}{},
+			})
+		}
 	}
 
 	limit := 12
