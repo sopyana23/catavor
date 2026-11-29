@@ -45,10 +45,10 @@ func CalculateRolling7DayTrendingScores(db *gorm.DB) (cycleErr error) {
 			WHERE date >= ?
 			GROUP BY product_id
 		)
-		UPDATE products p
+		UPDATE products
 		SET trending_score_7d = COALESCE(rs.score_7d, 0)
 		FROM rolling_scores rs
-		WHERE p.id = rs.product_id;
+		WHERE products.id = rs.product_id;
 	`
 	if err := db.Exec(queryProducts, sevenDaysAgo).Error; err != nil {
 		log.Error().Err(err).Msg("Gagal memperbarui trending_score_7d pada tabel products")
@@ -76,10 +76,10 @@ func CalculateRolling7DayTrendingScores(db *gorm.DB) (cycleErr error) {
 			WHERE date >= ?
 			GROUP BY store_id
 		)
-		UPDATE stores s
+		UPDATE stores
 		SET trending_score_7d = COALESCE(rss.score_7d, 0)
 		FROM rolling_store_scores rss
-		WHERE s.id = rss.store_id;
+		WHERE stores.id = rss.store_id;
 	`
 	if err := db.Exec(queryStores, sevenDaysAgo).Error; err != nil {
 		log.Error().Err(err).Msg("Gagal memperbarui trending_score_7d pada tabel stores")
