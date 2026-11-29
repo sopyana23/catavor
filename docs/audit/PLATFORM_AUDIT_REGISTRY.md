@@ -734,7 +734,7 @@ Verifikasi silang 5 tahap alur pengguna end-to-end (*Onboarding OTP -> Katalog &
 
 ### A9. Audit Mendalam Core Katalog, CRUD Produk & Form `7` Tipe Katalog Tri-Frontend (`2026-11-29`)
 
-**Status**: `AUDITED & VERIFIED` (`2026-11-29`) — Seluruh temuan aktif `A9-01` s.d. `A9-09` telah diperbaiki dan diverifikasi lintas unit test, Tri-Build, serta PostgreSQL + Redis + Chromium E2E; `A9-10` ditahan sesuai *Mobile Codebase Freeze* dan `A9-11` dicatat sebagai utang skema keuangan lintas-modul terencana.
+**Status**: `AUDITED & VERIFIED` (`2026-11-29`) — Seluruh temuan aktif `A9-01` s.d. `A9-10` (termasuk backlog Mobile `A9-10` pasca-pencabutan sementara *Mobile Codebase Freeze*) telah diperbaiki dan diverifikasi lintas unit test, Tri-Build, serta PostgreSQL + Redis + Chromium E2E; `A9-11` dicatat sebagai utang skema keuangan lintas-modul terencana.
 
 #### A9.1 Cakupan File & Titik Kritis yang Diperiksa
 
@@ -767,7 +767,7 @@ Verifikasi silang 5 tahap alur pengguna end-to-end (*Onboarding OTP -> Katalog &
 - **Gelombang 2 — Penyelarasan Tri-Frontend (`Tablet` & `Desktop`; `Mobile Codebase Freeze` dipertahankan)**:
   - [TabletMerchantAdmin.tsx](file:///c:/MyProject/DFauna/frontend/tablet/src/components/TabletMerchantAdmin.tsx): Penyelarasan `isNoShipping` untuk opsi ambil sendiri/no-shipping lintas tipe, clamping `max_order >= min_order`, dan sinkronisasi `attributes.stock`.
   - [desktop/src/App.tsx](file:///c:/MyProject/DFauna/frontend/desktop/src/App.tsx): Penambahan `conservation_status` ke `attributes` & `detailed_info`, penambahan opsi `100` pada dropdown baris admin, ringkasan rentang `X – Y dari Z data`, tombol `Awal`/`Akhir`, dan form *Quick Jump to Page* (`Ke hal:`).
-  - *Item Ditunda*: `A9-10` (migrasi modal bertumpuk `crudDropdownPicker` & tombol `42px` pada [mobile/src/App.tsx](file:///c:/MyProject/DFauna/frontend/mobile/src/App.tsx)) tetap ditahan sesuai mandat *Mobile Codebase Freeze* sampai ada instruksi khusus. `A9-11` (`float64` Price DTO) dicatat sebagai utang skema jangka menengah.
+  - *Penutupan Backlog Mobile (`A9-10`, `2026-11-29`)*: Sheet CRUD Mobile dikonfirmasi berbentuk halaman penuh (*Full-Page Item Editor* & *Create Ticket*), sehingga `crudDropdownPicker` membuka satu Bottom Sheet tunggal (bukan nested modal); seluruh tombol trigger/input `.form-input`, tombol navigasi detail, dan opsi picker (`50px`) dinaikkan ke `>= 44px` (`index.css` & `App.tsx`), animasi keluar `closingSheet === 'crud_dropdown'` disambungkan, serta emoji `💡`/`🔒` dibersihkan ([Mobile App.tsx](file:///c:/MyProject/DFauna/frontend/mobile/src/App.tsx), [index.css](file:///c:/MyProject/DFauna/frontend/mobile/src/index.css)). `A9-11` (`float64` Price DTO) tetap dicatat sebagai utang skema jangka menengah.
 
 | Jenis Verifikasi | Hasil Terukur Terbaru | Ringkasan Cakupan |
 | :--- | :--- | :--- |
@@ -779,7 +779,7 @@ Verifikasi silang 5 tahap alur pengguna end-to-end (*Onboarding OTP -> Katalog &
 
 ### A10. Audit Mendalam Profil Toko Publik, Multi-Store, Pengaturan Akun & Danger Zone (`2026-11-29`)
 
-**Status**: `AUDITED & VERIFIED` (`2026-11-29`) — Seluruh temuan backend, Desktop, dan Tablet (`A10-01` s.d. `A10-07` non-Mobile) telah diperbaiki dan terverifikasi lintas unit test, Tri-Build, serta PostgreSQL + Redis + Chromium E2E; penyesuaian UI Mobile ([mobile/src/App.tsx](file:///c:/MyProject/DFauna/frontend/mobile/src/App.tsx), [mobile/src/components/DangerZoneSettingsView.tsx](file:///c:/MyProject/DFauna/frontend/mobile/src/components/DangerZoneSettingsView.tsx), [StoreChooserSheet.tsx](file:///c:/MyProject/DFauna/frontend/mobile/src/components/StoreChooserSheet.tsx)) ditahan sesuai mandat *Mobile Codebase Freeze* (`A10-01` tetap terlindungi dari sumber karena `SanitizeSocialLinks` backend menolak skema berbahaya).
+**Status**: `AUDITED & VERIFIED` (`2026-11-29`) — Seluruh temuan backend, Desktop, Tablet, maupun backlog Mobile (`A10-01` s.d. `A10-07`) telah diperbaiki tuntas pasca-pencabutan sementara *Mobile Codebase Freeze* dan terverifikasi lintas unit test, Tri-Build, serta PostgreSQL + Redis + Chromium E2E.
 
 #### A10.1 Cakupan File & Titik Kritis yang Diperiksa
 
@@ -896,4 +896,19 @@ Modul penutup (ke-`25` dari `25`) yang meninjau pertahanan edge HTTP, observabil
 
 ---
 
-*(Status antrean saat ini: `25/25` modul utama `AUDITED & VERIFIED`, `0` modul pending remediasi, dan `0` modul antrean tersisa. *Mobile Codebase Freeze* masih aktif dengan backlog terpisah dari A9–A11.)*
+### M9–M11. Penutupan Backlog UI Mobile `A9–A11` (`2026-11-29`)
+
+Pasca-pencabutan sementara *Mobile Codebase Freeze* atas izin Dzik, seluruh backlog UI Mobile dari **A9**, **A10**, dan **A11** (beserta perbaikan bug race kondisi rotasi token multi-store yang ditemukan saat E2E) telah diselesaikan:
+
+- **A9 (`A9-10`)**: Mengklarifikasi bahwa `crudDropdownPicker` beroperasi di atas halaman penuh (*Full-Page Editor* & *Create Ticket*), menaikkan seluruh kontrol `.form-input` (`min-height: 44px`), tombol navigasi/picker CRUD, lightbox, dan filter status ke `>= 44px`, menghubungkan `closingSheet === 'crud_dropdown'` untuk transisi tutup mulus, serta mengganti emoji `💡` (Food smart tip) dan `🔒` (Arsip) dengan ikon Lucide `Lightbulb`/`Archive` ([mobile/src/App.tsx](file:///c:/MyProject/DFauna/frontend/mobile/src/App.tsx), [mobile/src/index.css](file:///c:/MyProject/DFauna/frontend/mobile/src/index.css)).
+- **A10 (`A10-01`, `A10-03`, `A10-04`, `A10-07`)**: Menambahkan `checkUrlSecurity` + `onSafeRedirect` pada `SocialMediaSection`, memperbaiki `catavor_active_slug` + rotasi token saat rename slug toko, menaikkan tombol `StoreChooserSheet` header/row/footer ke `>= 44px` ([StoreChooserSheet.tsx](file:///c:/MyProject/DFauna/frontend/mobile/src/components/StoreChooserSheet.tsx)), menambahkan `428 MFA_STEP_UP_REQUIRED` + `has_custom_password` + penerusan `new_token` di [mobile/DangerZoneSettingsView.tsx](file:///c:/MyProject/DFauna/frontend/mobile/src/components/DangerZoneSettingsView.tsx), serta menutup bug *double token rotation race* saat `onStoreDeleted` pada Mobile agar tidak memicu `401` oleh efek sesi lama. *(Catatan blocker: sinkronisasi patch serupa ke `frontend/desktop/src/App.tsx` ditangguhkan dan berkas Desktop dipulihkan bersih ke `HEAD` karena anomali proses/editor mengosongkan `frontend/desktop/src/App.tsx` menjadi `0` byte saat `tsc -b` berjalan.)*
+- **A11 (`A11-03`, `A11-04`, `A11-05`)**: Menambahkan `getAnonymousSessionId()` (`catavor_sid`), `category_slug`, dan ambang batas pencarian `>= 2` karakter pada telemetri katalog Mobile; menghapus dead state `featuredStores`/`searchStoreQuery` & dead fetch `/api/stores/featured`; mengganti emoji `💡` pada blok Rekber Landing dengan `Lightbulb` dan memvalidasi URL mitra Rekber lewat `resolveSafeRekberHref`.
+
+| Jenis Verifikasi | Hasil Terukur Terbaru | Ringkasan Cakupan |
+| :--- | :--- | :--- |
+| **Tri-Build (`Desktop` + `Tablet` + `Mobile`)** | **0 Error** | Desktop (`2010` modules, `1.68s`), Tablet (`2021` modules, `1.23s`), Mobile (`2005` modules, `1.36s`). |
+| **Playwright Headless Chromium Mobile E2E (`390x844`, `catavor_mobile_verify`, port `8201`)** | **PASS `7/7` cek (`exit 0`)** | `A11-04` (`0` `/api/stores/featured`, `0` pageerrors), `A11-05` (`0` emoji `💡`/`🔒`, link aman), `A11-03` (`"ku"` menembak `/api/telemetry/search` dengan `session_id` & `category_slug` -> `1` baris PG `search_analytics`), `A10-01` (`SocialMediaSection` tampil YouTube & blokir `javascript:alert(1)`), `A10-07` (`backH=44`, `logoutH=44`, `rowH=[44,44]`, `createH=44`), `A9-10` (`15` kontrol CRUD `>= 44px`, picker height `50px` buka-tutup mulus), dan `A10-03` (inline MFA input `428`, real `DELETE /api/stores/mobstore-a` merotasi JWT ke `mobstore-b` `/api/auth/verify` `200`, redirect ke `/mobstore-b/admin`). |
+
+---
+
+*(Status antrean saat ini: `25/25` modul utama `AUDITED & VERIFIED`, `0` modul pending remediasi, `0` backlog UI Mobile `A9–A11` tersisa. *Mobile Codebase Freeze* diberlakukan kembali.)*
