@@ -153,6 +153,8 @@ export interface TabletPublicLandingProps {
   // sehingga landing tablet tidak menampilkan mitra resmi yang sama.
   rekberLogoUrl?: string;
   rekberPartnerName?: string;
+  rekberWebsiteUrl?: string;
+  rekberWaNumber?: string;
 }
 
 export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
@@ -161,8 +163,21 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
   onSelectPlan,
   currentUser,
   rekberLogoUrl,
-  rekberPartnerName
+  rekberPartnerName,
+  rekberWebsiteUrl,
+  rekberWaNumber
 }) => {
+  const effectivePartnerName = (rekberPartnerName || 'Rekber Syariah').trim();
+  const rawRekberUrl = (rekberWebsiteUrl || 'https://rekbersyariah.com').trim();
+  const effectiveRekberUrl = /^https?:\/\//i.test(rawRekberUrl) ? rawRekberUrl : `https://${rawRekberUrl}`;
+  const effectiveRekberDomain = (() => {
+    try {
+      return new URL(effectiveRekberUrl).hostname || 'rekbersyariah.com';
+    } catch {
+      return rawRekberUrl.replace(/^https?:\/\//i, '').split('/')[0] || 'rekbersyariah.com';
+    }
+  })();
+  const effectiveRekberWA = ((rekberWaNumber || '62811220227').trim().replace(/\D/g, '') || '62811220227');
   const [selectedCatalogFormat, setSelectedCatalogFormat] = useState<string>('physical');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [selectedPlanTab, setSelectedPlanTab] = useState<'free' | 'pro_starter' | 'pro_business'>('pro_starter');
@@ -1516,10 +1531,10 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             <span>Kemitraan Resmi &amp; Transaksi Aman Escrow</span>
           </div>
           <h2 style={{ fontSize: isMiniTablet ? '1.65rem' : '2.1rem', fontWeight: 900, color: '#0f172a', margin: '0 0 0.5rem 0', letterSpacing: '-0.02em', lineHeight: 1.25 }}>
-            Belanja Tenang &amp; Bebas Ragu Bersama <span style={{ color: '#2563eb' }}>Rekber Syariah</span>
+            Belanja Tenang &amp; Bebas Ragu Bersama <span style={{ color: '#2563eb' }}>{effectivePartnerName}</span>
           </h2>
           <p style={{ fontSize: isMiniTablet ? '0.86rem' : '0.94rem', color: '#64748b', lineHeight: 1.6, maxWidth: '750px', margin: '0 auto' }}>
-            Platform Catavor bekerja sama resmi dengan <strong>Rekber Syariah</strong> (<a href="https://rekbersyariah.com" target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 700 }}>rekbersyariah.com</a>) guna menghadirkan fasilitas rekening bersama pihak ketiga yang amanah, adil, transparan, dan 100% bebas riba.
+            Platform Catavor bekerja sama resmi dengan <strong>{effectivePartnerName}</strong> (<a href={effectiveRekberUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 700 }}>{effectiveRekberDomain}</a>) guna menghadirkan fasilitas rekening bersama pihak ketiga yang amanah, adil, transparan, dan 100% bebas riba.
           </p>
         </div>
 
@@ -1637,7 +1652,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                   <h3 style={{ fontSize: isMiniTablet ? '1.05rem' : isRegular ? '1.12rem' : '1.2rem', fontWeight: 900, margin: 0, color: '#0f172a' }}>
-                    Rekber Syariah
+                    {effectivePartnerName}
                   </h3>
                   <span style={{
                     fontSize: '0.65rem',
@@ -1672,12 +1687,12 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: '#64748b', fontWeight: 600 }}>Situs Web Resmi:</span>
                 <a
-                  href="https://rekbersyariah.com"
+                  href={effectiveRekberUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ color: '#2563eb', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textDecoration: 'none', minHeight: '44px' }}
                 >
-                  <span>rekbersyariah.com</span>
+                  <span>{effectiveRekberDomain}</span>
                   <ExternalLink size={13} />
                 </a>
               </div>
@@ -1685,20 +1700,20 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: '#64748b', fontWeight: 600 }}>WhatsApp Admin:</span>
                 <a
-                  href="https://wa.me/62811220227"
+                  href={`https://wa.me/${effectiveRekberWA}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ color: '#16a34a', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textDecoration: 'none', minHeight: '44px' }}
                 >
                   <MessageCircle size={14} />
-                  <span>+62811220227</span>
+                  <span>+{effectiveRekberWA}</span>
                 </a>
               </div>
             </div>
 
             <div style={{ display: 'flex', flexDirection: isRegular ? 'column' : 'row', gap: '0.65rem', marginTop: 'auto' }}>
               <a
-                href="https://rekbersyariah.com"
+                href={effectiveRekberUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
@@ -1723,7 +1738,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                 <span>Kunjungi Situs</span>
               </a>
               <a
-                href={`https://wa.me/62811220227?text=${encodeURIComponent('Halo Admin Rekber Syariah, saya ingin berkonsultasi mengenai transaksi pembelian barang melalui platform Catavor.')}`}
+                href={`https://wa.me/${effectiveRekberWA}?text=${encodeURIComponent(`Halo Admin ${effectivePartnerName}, saya ingin berkonsultasi mengenai transaksi pembelian barang melalui platform Catavor.`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{

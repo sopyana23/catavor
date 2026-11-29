@@ -342,6 +342,36 @@ func GetStoreQuotaInfo(db *gorm.DB, storeID uint) (*StoreQuotaInfo, error) {
 	return quota, nil
 }
 
+// InvalidateStoreBillingCaches clears quota, storefront public profile, and custom-domain caches for a store.
+func InvalidateStoreBillingCaches(ctx context.Context, db *gorm.DB, storeID uint, storeHint ...*models.Store) {
+	if storeID == 0 {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	database.InvalidateStoreQuotaCache(ctx, storeID)
+
+	var st *models.Store
+	if len(storeHint) > 0 && storeHint[0] != nil {
+		st = storeHint[0]
+	} else if db != nil {
+		var loaded models.Store
+		if err := db.Select("id, slug, custom_domain").First(&loaded, storeID).Error; err == nil {
+			st = &loaded
+		}
+	}
+	if st == nil {
+		return
+	}
+	if strings.TrimSpace(st.Slug) != "" {
+		database.InvalidateStoreProfileCache(ctx, st.Slug)
+	}
+	if st.CustomDomain != nil && strings.TrimSpace(*st.CustomDomain) != "" {
+		database.InvalidateCustomDomainCache(ctx, *st.CustomDomain)
+	}
+}
+
 // GetStoreQuotaInfoFresh forces a database query by invalidating the cache first.
 func GetStoreQuotaInfoFresh(db *gorm.DB, storeID uint) (*StoreQuotaInfo, error) {
 	database.InvalidateStoreQuotaCache(context.Background(), storeID)
@@ -504,10 +534,7 @@ func UpgradeStorePlan(db *gorm.DB, storeID uint, targetPlanCode string, duration
 		Time("expires_at", newExpiresAt).
 		Msg("Store subscription successfully updated")
 
-	database.InvalidateStoreQuotaCache(context.Background(), storeID)
-	if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" {
-		database.InvalidateCustomDomainCache(context.Background(), *store.CustomDomain)
-	}
+	InvalidateStoreBillingCaches(context.Background(), db, storeID, &store)
 	GetNotificationHub().UpdateStorePlan(storeID, store.Plan)
 	freshQuota, qErr := GetStoreQuotaInfo(db, storeID)
 	if qErr == nil && freshQuota != nil {
@@ -827,10 +854,7 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 			continue
 		}
 
-		database.InvalidateStoreQuotaCache(context.Background(), store.ID)
-		if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" {
-			database.InvalidateCustomDomainCache(context.Background(), *store.CustomDomain)
-		}
+		InvalidateStoreBillingCaches(context.Background(), db, store.ID, &store)
 		GetNotificationHub().UpdateStorePlan(store.ID, targetPlanCode)
 		log.Info().
 			Uint("store_id", store.ID).
@@ -1354,6 +1378,7 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 		}
 		DispatchSubscriptionOrderPending(db, &order)
 	} else {
+		InvalidateStoreBillingCaches(context.Background(), db, storeID)
 		var expiresAt *time.Time
 		if quota != nil {
 			expiresAt = quota.PlanExpiresAt
@@ -1400,10 +1425,7 @@ func reconcileStorePlanAfterOrderRevertInTx(tx *gorm.DB, storeID uint, revertedO
 				if err := tx.Save(&st).Error; err != nil {
 					return err
 				}
-				database.InvalidateStoreQuotaCache(context.Background(), storeID)
-				if st.CustomDomain != nil && strings.TrimSpace(*st.CustomDomain) != "" {
-					database.InvalidateCustomDomainCache(context.Background(), *st.CustomDomain)
-				}
+				InvalidateStoreBillingCaches(context.Background(), tx, storeID, &st)
 				return nil
 			}
 		}
@@ -1454,7 +1476,7 @@ func RejectSubscriptionOrder(db *gorm.DB, orderID uint, adminID uint, reason str
 		Str("reason", cleanReason).
 		Msg("Subscription order rejected by finance admin")
 
-	database.InvalidateStoreQuotaCache(context.Background(), order.StoreID)
+	InvalidateStoreBillingCaches(context.Background(), db, order.StoreID)
 	if freshQuota, qErr := GetStoreQuotaInfo(db, order.StoreID); qErr == nil && freshQuota != nil {
 		GetNotificationHub().BroadcastQuotaEvent(order.StoreID, freshQuota)
 	}
@@ -1494,7 +1516,7 @@ func ResetSubscriptionOrderToPending(db *gorm.DB, orderID uint, adminID uint) (*
 		return nil, txErr
 	}
 
-	database.InvalidateStoreQuotaCache(context.Background(), order.StoreID)
+	InvalidateStoreBillingCaches(context.Background(), db, order.StoreID)
 	if freshQuota, qErr := GetStoreQuotaInfo(db, order.StoreID); qErr == nil && freshQuota != nil {
 		GetNotificationHub().BroadcastQuotaEvent(order.StoreID, freshQuota)
 	}
@@ -1551,6 +1573,8 @@ func ApproveSubscriptionOrder(db *gorm.DB, orderID uint, adminID uint) (*models.
 	if txErr != nil {
 		return nil, nil, txErr
 	}
+
+	InvalidateStoreBillingCaches(context.Background(), db, order.StoreID)
 
 	log.Info().
 		Uint("order_id", order.ID).

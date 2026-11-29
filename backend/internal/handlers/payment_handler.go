@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -144,6 +145,8 @@ func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 					"message": "Gagal commit status pesanan.",
 				})
 			}
+
+			services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
 
 			log.Info().
 				Uint("order_id", order.ID).
@@ -463,6 +466,8 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 				"message": "Gagal menyelesaikan transaksi aktivasi paket.",
 			})
 		}
+
+		services.InvalidateStoreBillingCaches(context.Background(), h.db, lockedOrder.StoreID)
 
 		return c.JSON(fiber.Map{
 			"success": true,

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"strconv"
 	"testing"
 	"time"
@@ -461,4 +462,18 @@ func TestApproveSubscriptionOrder_Transaction(t *testing.T) {
 	if reloaded.Plan != "pro_starter" {
 		t.Errorf("store.Plan = %q, want 'pro_starter'", reloaded.Plan)
 	}
+}
+
+func TestInvalidateStoreBillingCaches_SafeEdges(t *testing.T) {
+	db := newUpgradeDB(t)
+	st := seedStore(t, db, "free", nil)
+	domain := "toko.contoh.id"
+	db.Model(st).Update("custom_domain", domain)
+
+	// Guard: nil ctx / zero storeID / nil db / valid store hint must not panic or error
+	InvalidateStoreBillingCaches(nil, nil, 0)
+	InvalidateStoreBillingCaches(context.Background(), nil, st.ID, st)
+	InvalidateStoreBillingCaches(context.Background(), db, st.ID)
+	var emptyCtx context.Context
+	InvalidateStoreBillingCaches(emptyCtx, db, st.ID)
 }

@@ -4238,7 +4238,11 @@ function App() {
   const [copiedAccountToast, setCopiedAccountToast] = useState<boolean>(false);
   const [externalUrlWarning, setExternalUrlWarning] = useState<string | null>(null);
 
-  const handleSafeExternalRedirect = (rawUrl?: string) => {
+  const handleSafeExternalRedirect = (rawUrl?: string, e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     if (!rawUrl) return;
     const sec = checkUrlSecurity(rawUrl);
     if (!sec.isSafe || sec.sanitizedUrl === '#') {
@@ -33588,33 +33592,37 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               : 'Pilih toko online atau marketplace resmi pilihan Anda di bawah ini untuk diarahkan langsung ke halaman produk:'}
                           </p>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                            {normalizedLinks.map((link, index) => (
-                              <a 
-                                key={index}
-                                href={link.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => {
-                                  if (!isStoreOwner) {
-                                    trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name, platform: link.platform });
-                                  }
-                                }}
-                                style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
-                              >
-                                <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                  {selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />}
-                                </div>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                  <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                    {selectedFauna.product_type === 'service' ? `Order di ${link.platform}` : `Beli di ${link.platform}`}
-                                  </span>
-                                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                    {selectedFauna.product_type === 'service' ? `Buka profil / lapak jasa resmi kami di ${link.platform}` : `Buka halaman produk resmi di ${link.platform}`}
-                                  </span>
-                                </div>
-                                <ExternalLink size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
-                              </a>
-                            ))}
+                            {normalizedLinks.map((link, index) => {
+                              const sec = checkUrlSecurity(link.url);
+                              return (
+                                <a
+                                  key={index}
+                                  href={sec.isSafe ? sec.sanitizedUrl : '#'}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => {
+                                    if (!isStoreOwner) {
+                                      trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name, platform: link.platform });
+                                    }
+                                    handleSafeExternalRedirect(link.url, e);
+                                  }}
+                                  style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                                >
+                                  <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                    {selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />}
+                                  </div>
+                                  <div style={{ flex: 1, minWidth: 0 }}>
+                                    <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                      {selectedFauna.product_type === 'service' ? `Order di ${link.platform}` : `Beli di ${link.platform}`}
+                                    </span>
+                                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                      {selectedFauna.product_type === 'service' ? `Buka profil / lapak jasa resmi kami di ${link.platform}` : `Buka halaman produk resmi di ${link.platform}`}
+                                    </span>
+                                  </div>
+                                  <ExternalLink size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
+                                </a>
+                              );
+                            })}
                           </div>
                         </>
                       ) : (
@@ -33624,32 +33632,37 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           </p>
 
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                            {normalizedLinks.length === 1 && (
-                              <a 
-                                href={normalizedLinks[0].url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => {
-                                  if (!isStoreOwner) {
-                                    trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name, platform: normalizedLinks[0].platform });
-                                  }
-                                }}
-                                style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
-                              >
-                                <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                  {selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />}
-                                </div>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                  <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
-                                    {selectedFauna.product_type === 'service' ? `Order di ${normalizedLinks[0].platform}` : `Beli di ${normalizedLinks[0].platform}`}
-                                  </span>
-                                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-                                    {selectedFauna.product_type === 'service' ? `Buka profil / lapak jasa resmi kami di ${normalizedLinks[0].platform}` : `Buka transaksi resmi kami di ${normalizedLinks[0].platform}`}
-                                  </span>
-                                </div>
-                                <ExternalLink size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
-                              </a>
-                            )}
+                            {normalizedLinks.length === 1 && (() => {
+                              const singleLink = normalizedLinks[0];
+                              const sec = checkUrlSecurity(singleLink.url);
+                              return (
+                                <a
+                                  href={sec.isSafe ? sec.sanitizedUrl : '#'}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => {
+                                    if (!isStoreOwner) {
+                                      trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name, platform: singleLink.platform });
+                                    }
+                                    handleSafeExternalRedirect(singleLink.url, e);
+                                  }}
+                                  style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
+                                >
+                                  <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                    {selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />}
+                                  </div>
+                                  <div style={{ flex: 1, minWidth: 0 }}>
+                                    <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
+                                      {selectedFauna.product_type === 'service' ? `Order di ${singleLink.platform}` : `Beli di ${singleLink.platform}`}
+                                    </span>
+                                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
+                                      {selectedFauna.product_type === 'service' ? `Buka profil / lapak jasa resmi kami di ${singleLink.platform}` : `Buka transaksi resmi kami di ${singleLink.platform}`}
+                                    </span>
+                                  </div>
+                                  <ExternalLink size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
+                                </a>
+                              );
+                            })()}
 
                             {normalizedLinks.length >= 2 && (
                               <div 

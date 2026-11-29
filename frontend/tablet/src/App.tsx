@@ -260,9 +260,11 @@ export const App: React.FC = () => {
   });
 
   // Identitas mitra escrow dari /api/settings, untuk kartu Rekber di landing.
-  const [rekberSettings, setRekberSettings] = useState<{ logoUrl: string; partnerName: string }>({
+  const [rekberSettings, setRekberSettings] = useState<{ logoUrl: string; partnerName: string; websiteUrl: string; waNumber: string }>({
     logoUrl: '',
-    partnerName: 'Rekber Syariah'
+    partnerName: 'Rekber Syariah',
+    websiteUrl: 'https://rekbersyariah.com',
+    waNumber: '62811220227'
   });
 
   // Login Form State
@@ -377,7 +379,9 @@ export const App: React.FC = () => {
             // landing tablet menampilkan ikon generik alih-alih logo mitra.
             setRekberSettings({
               logoUrl: (s.rekber_logo_url || '').trim(),
-              partnerName: (s.rekber_partner_name || 'Rekber Syariah').trim()
+              partnerName: (s.rekber_partner_name || 'Rekber Syariah').trim(),
+              websiteUrl: (s.rekber_website_url || 'https://rekbersyariah.com').trim(),
+              waNumber: ((s.rekber_wa_number || '62811220227').trim().replace(/\D/g, '') || '62811220227')
             });
             if (s.ga_measurement_id) {
               const isGaEnabled = s.ga_enabled === '1' || s.ga_enabled === 'true';
@@ -2467,6 +2471,8 @@ export const App: React.FC = () => {
     <TabletPublicLanding
       rekberLogoUrl={rekberSettings.logoUrl}
       rekberPartnerName={rekberSettings.partnerName}
+      rekberWebsiteUrl={rekberSettings.websiteUrl}
+      rekberWaNumber={rekberSettings.waNumber}
       onSelectStore={(slug) => navigateTo(`/${slug}`)}
       onOpenLogin={() => navigateTo('/login')}
       onRegister={() => {

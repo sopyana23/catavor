@@ -845,10 +845,7 @@ func InvalidateStoreProductsCache(storeID uint) {
 
 // InvalidateStoreProfileCache purges cached profile and about info for a specific store.
 func InvalidateStoreProfileCache(slug string) {
-	if database.IsRedisAvailable() && database.RedisClient != nil && slug != "" {
-		ctx := context.Background()
-		_ = database.RedisClient.Del(ctx, fmt.Sprintf("catavor:store:%s:profile", strings.ToLower(slug))).Err()
-	}
+	database.InvalidateStoreProfileCache(context.Background(), slug)
 }
 
 // CatalogMetrics returns aggregated metrics (total counts, by_type, by_category, by_status, total_value) with Redis Cache-Aside.

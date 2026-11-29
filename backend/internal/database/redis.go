@@ -319,6 +319,15 @@ func InvalidateStoreQuotaCache(ctx context.Context, storeID uint) {
 	_ = RedisClient.Del(ctx, key).Err()
 }
 
+// InvalidateStoreProfileCache purges cached storefront profile metadata for a store slug.
+func InvalidateStoreProfileCache(ctx context.Context, slug string) {
+	clean := strings.ToLower(strings.TrimSpace(slug))
+	if !IsRedisAvailable() || clean == "" {
+		return
+	}
+	_ = RedisClient.Del(ctx, fmt.Sprintf("catavor:store:%s:profile", clean)).Err()
+}
+
 // GetCustomDomainCache fetches cached serialized store metadata for a resolved custom domain host.
 func GetCustomDomainCache(ctx context.Context, domain string) (string, bool) {
 	normalized := strings.ToLower(strings.TrimSpace(domain))
