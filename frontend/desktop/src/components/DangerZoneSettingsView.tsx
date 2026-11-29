@@ -16,6 +16,7 @@ import {
   FileSpreadsheet
 } from 'lucide-react';
 import { setupModalBackInterceptor } from '../utils/navigation';
+import { saveUserActiveSlug, broadcastAuthEvent } from '../utils/authSync';
 
 export interface DangerZoneSettingsViewProps {
   currentStore: {
@@ -198,6 +199,32 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       }
 
       const remaining = data.remaining_stores || userStores.filter(s => s.id !== currentStore.id);
+      if (data.new_token && Array.isArray(remaining) && remaining.length > 0 && remaining[0]?.slug) {
+        const nextSlug = remaining[0].slug;
+        try {
+          localStorage.setItem('catavor_token', data.new_token);
+          localStorage.setItem('catavor_stores', JSON.stringify(remaining));
+          localStorage.removeItem(`catavor_store_${expectedStoreSlug.toLowerCase()}`);
+          const rawUser = localStorage.getItem('catavor_user');
+          if (rawUser) {
+            const parsedUser = JSON.parse(rawUser);
+            parsedUser.store_slug = nextSlug;
+            parsedUser.stores = remaining;
+            localStorage.setItem('catavor_user', JSON.stringify(parsedUser));
+          }
+          if (currentUser?.id) {
+            saveUserActiveSlug(currentUser.id, nextSlug);
+            broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUser.id, slug: nextSlug });
+          } else {
+            localStorage.setItem('catavor_active_slug', nextSlug);
+            sessionStorage.setItem('catavor_active_slug_selected', nextSlug);
+          }
+        } catch {}
+        if (typeof window !== 'undefined') {
+          window.location.replace(`/${nextSlug}/admin`);
+          return;
+        }
+      }
       onStoreDeleted(expectedStoreSlug, remaining, data.new_token);
     } catch (err: any) {
       setStoreDeleteError(err.message || 'Terjadi kesalahan sistem saat menghapus katalog.');
