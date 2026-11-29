@@ -730,3 +730,189 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		}
 	})
 }
+
+func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
+	t.Run("forgot_password_reset_guards_and_happy_path", func(t *testing.T) {
+		db := newTestDB(t)
+		_ = db.AutoMigrate(&models.EmailJob{}, &models.ActivityLog{})
+		cfg := testCfg()
+		h := NewAuthHandler(cfg, db)
+		nilH := NewAuthHandler(cfg, nil)
+
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Post("/reset-nil", nilH.ForgotPasswordReset)
+		app.Post("/reset", h.ForgotPasswordReset)
+
+		r503, _ := app.Test(httptest.NewRequest("POST", "/reset-nil", nil))
+		_ = r503.Body.Close()
+		if r503.StatusCode != 503 {
+			t.Errorf("nil db = %d, want 503", r503.StatusCode)
+		}
+
+		// Bad JSON -> 400, empty/mismatch -> 422, weak password -> 422, bad OTP -> 422
+		for _, tc := range []struct {
+			body string
+			want int
+		}{
+			{"{bad", 400},
+			{`{"email":"u@example.com","new_password":"","confirm_password":""}`, 422},
+			{`{"email":"u@example.com","new_password":"NewPass!99","confirm_password":"diff"}`, 422},
+			{`{"email":"u@example.com","new_password":"123","confirm_password":"123"}`, 422},
+			{`{"email":"u@example.com","otp":"000000","new_password":"StrongReset!2026","confirm_password":"StrongReset!2026"}`, 422},
+		} {
+			req := httptest.NewRequest("POST", "/reset", strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			res, _ := app.Test(req)
+			_ = res.Body.Close()
+			if res.StatusCode != tc.want {
+				t.Errorf("ForgotPasswordReset(%s) = %d, want %d", tc.body, res.StatusCode, tc.want)
+			}
+		}
+
+		// Seed valid OTP row for unknown email -> 404 without panic
+		issueResetOTP := func(email, code string) {
+			mustCreate(t, db, &models.EmailVerificationOTP{
+				Email:     email,
+				OTPHash:   sha256HexAuthTest(code),
+				Purpose:   "password_reset",
+				ExpiresAt: time.Now().UTC().Add(15 * time.Minute),
+			})
+		}
+		issueResetOTP("ghost-reset@example.com", "112233")
+		reqMiss := httptest.NewRequest("POST", "/reset", strings.NewReader(`{"email":"ghost-reset@example.com","otp":"112233","new_password":"StrongReset!2026","confirm_password":"StrongReset!2026"}`))
+		reqMiss.Header.Set("Content-Type", "application/json")
+		rMiss, _ := app.Test(reqMiss)
+		_ = rMiss.Body.Close()
+		if rMiss.StatusCode != 404 {
+			t.Errorf("missing user = %d, want 404", rMiss.StatusCode)
+		}
+
+		// Staff recovery blocked -> 403 STAFF_RECOVERY_RESTRICTED
+		staff := models.User{Name: "Staff Reset", Email: "staff-reset@example.com", PlatformRole: "support"}
+		mustCreate(t, db, &staff)
+		issueResetOTP(staff.Email, "223344")
+		reqStaff := httptest.NewRequest("POST", "/reset", strings.NewReader(`{"email":"staff-reset@example.com","otp":"223344","new_password":"StrongReset!2026","confirm_password":"StrongReset!2026"}`))
+		reqStaff.Header.Set("Content-Type", "application/json")
+		rStaff, _ := app.Test(reqStaff)
+		_ = rStaff.Body.Close()
+		if rStaff.StatusCode != 403 {
+			t.Errorf("staff reset = %d, want 403", rStaff.StatusCode)
+		}
+
+		// Happy merchant password reset -> 200 & password updated
+		merch := models.User{Name: "Merch Reset", Email: "merch-reset@example.com", PlatformRole: "merchant", HasCustomPassword: true, IsPasswordChanged: true, TokenVersion: 1}
+		if err := merch.SetPassword("OldResetPass!2026"); err != nil {
+			t.Fatal(err)
+		}
+		mustCreate(t, db, &merch)
+		issueResetOTP(merch.Email, "334455")
+
+		// Reuse previous password -> 422
+		reqReuse := httptest.NewRequest("POST", "/reset", strings.NewReader(`{"email":"merch-reset@example.com","otp":"334455","new_password":"OldResetPass!2026","confirm_password":"OldResetPass!2026"}`))
+		reqReuse.Header.Set("Content-Type", "application/json")
+		rReuse, _ := app.Test(reqReuse)
+		_ = rReuse.Body.Close()
+		if rReuse.StatusCode != 422 {
+			t.Errorf("password reuse = %d, want 422", rReuse.StatusCode)
+		}
+
+		// New unused password with fresh OTP -> 200
+		issueResetOTP(merch.Email, "445566")
+		reqOK := httptest.NewRequest("POST", "/reset", strings.NewReader(`{"email":"merch-reset@example.com","otp":"445566","new_password":"BrandNewReset!2026","confirm_password":"BrandNewReset!2026"}`))
+		reqOK.Header.Set("Content-Type", "application/json")
+		rOK, _ := app.Test(reqOK)
+		_ = rOK.Body.Close()
+		if rOK.StatusCode != 200 {
+			t.Fatalf("ForgotPasswordReset happy path = %d, want 200", rOK.StatusCode)
+		}
+		var updatedMerch models.User
+		db.First(&updatedMerch, merch.ID)
+		if !updatedMerch.CheckPassword("BrandNewReset!2026") || updatedMerch.TokenVersion != 2 {
+			t.Errorf("password not updated or token_version not bumped: ver=%d", updatedMerch.TokenVersion)
+		}
+	})
+
+	t.Run("update_profile_validation_mfa_and_name_update", func(t *testing.T) {
+		db := newTestDB(t)
+		cfg := testCfg()
+		h := NewAuthHandler(cfg, db)
+		nilH := NewAuthHandler(cfg, nil)
+
+		u := models.User{Name: "Profile Old", Email: "prof-w8@example.com", PlatformRole: "merchant", HasCustomPassword: true}
+		_ = u.SetPassword("StrongProf!2026")
+		mustCreate(t, db, &u)
+		other := models.User{Name: "Other", Email: "taken-w8@example.com", PlatformRole: "merchant"}
+		mustCreate(t, db, &other)
+
+		var actor *models.User
+		app := fiber.New(fiber.Config{DisableStartupMessage: true})
+		app.Put("/prof-nil", nilH.UpdateProfile)
+		app.Put("/prof", func(c *fiber.Ctx) error {
+			if actor != nil {
+				c.Locals("user", actor)
+			}
+			return h.UpdateProfile(c)
+		})
+
+		r503, _ := app.Test(httptest.NewRequest("PUT", "/prof-nil", nil))
+		_ = r503.Body.Close()
+		if r503.StatusCode != 503 {
+			t.Errorf("nil db = %d, want 503", r503.StatusCode)
+		}
+		r401, _ := app.Test(httptest.NewRequest("PUT", "/prof", nil))
+		_ = r401.Body.Close()
+		if r401.StatusCode != 401 {
+			t.Errorf("unauthed = %d, want 401", r401.StatusCode)
+		}
+
+		actor = &u
+		for _, tc := range []struct {
+			body string
+			want int
+		}{
+			{"{bad", 400},
+			{`{"email":"not-an-email"}`, 422},
+			{`{"email":"taken-w8@example.com"}`, 422},
+			{`{"email":"fresh-w8@example.com"}`, 422}, // EMAIL_OTP_VERIFICATION_REQUIRED
+		} {
+			req := httptest.NewRequest("PUT", "/prof", strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			res, _ := app.Test(req)
+			_ = res.Body.Close()
+			if res.StatusCode != tc.want {
+				t.Errorf("UpdateProfile(%s) = %d, want %d", tc.body, res.StatusCode, tc.want)
+			}
+		}
+
+		// Credential change with TwoFactorEnforced & !TwoFactorEnabled -> 403 MFA_SETUP_REQUIRED
+		u.TwoFactorEnforced = true
+		reqMFASetup := httptest.NewRequest("PUT", "/prof", strings.NewReader(`{"password":"AnotherStrong!2026"}`))
+		reqMFASetup.Header.Set("Content-Type", "application/json")
+		rSetup, _ := app.Test(reqMFASetup)
+		_ = rSetup.Body.Close()
+		if rSetup.StatusCode != 403 {
+			t.Errorf("MFA setup required = %d, want 403", rSetup.StatusCode)
+		}
+
+		// TwoFactorEnabled without mfa code -> 428 MFA_STEP_UP_REQUIRED
+		u.TwoFactorEnabled = true
+		reqMFAStep := httptest.NewRequest("PUT", "/prof", strings.NewReader(`{"password":"AnotherStrong!2026"}`))
+		reqMFAStep.Header.Set("Content-Type", "application/json")
+		rStep, _ := app.Test(reqMFAStep)
+		_ = rStep.Body.Close()
+		if rStep.StatusCode != fiber.StatusPreconditionRequired {
+			t.Errorf("MFA step-up required = %d, want 428", rStep.StatusCode)
+		}
+
+		// Simple name update succeeds -> 200
+		u.TwoFactorEnforced = false
+		u.TwoFactorEnabled = false
+		reqName := httptest.NewRequest("PUT", "/prof", strings.NewReader(`{"name":"Profile Renamed"}`))
+		reqName.Header.Set("Content-Type", "application/json")
+		rName, _ := app.Test(reqName)
+		_ = rName.Body.Close()
+		if rName.StatusCode != 200 {
+			t.Errorf("UpdateProfile name = %d, want 200", rName.StatusCode)
+		}
+	})
+}

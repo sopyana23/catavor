@@ -130,3 +130,124 @@ func TestNotificationCleaner_PreservesComplianceAndPurgesExpiredOrOrphaned(t *te
 		t.Fatalf("unexpected cleanup state: exp=%d oldGuide=%d secKeep=%d orphan=%d", countExp, countOldGuide, countSec, countOrphan)
 	}
 }
+
+func TestNotificationHub_TargetMatchingSessionsAndTicketRemoval(t *testing.T) {
+	// 1. PlanMatchesTarget coverage
+	planCases := []struct {
+		client, target string
+		want           bool
+	}{
+		{"pro_starter", "", false},
+		{"", "free", true},
+		{"pro_starter", "pro", true},
+		{"pro_business", "pro", true},
+		{"free", "pro", false},
+		{"PRO_STARTER", " pro_starter ", true},
+	}
+	for _, tc := range planCases {
+		if got := PlanMatchesTarget(tc.client, tc.target); got != tc.want {
+			t.Errorf("PlanMatchesTarget(%q, %q) = %v, want %v", tc.client, tc.target, got, tc.want)
+		}
+	}
+
+	hub := GetNotificationHub()
+	if hub.IsClientTargetMatchForTest(nil, &models.Notification{TargetType: "all"}) {
+		t.Errorf("nil client must return false")
+	}
+
+	// 2. RegisterWithSession, UpdateClientSessionToken, DisconnectSession, DisconnectOtherSessions, UpdateStorePlan
+	c1 := hub.RegisterWithSession(701, 801, "free", "merchant", "jti-a")
+	c2 := hub.RegisterWithSession(701, 801, "free", "merchant", "jti-b")
+	c3 := hub.RegisterWithSession(702, 802, "pro_starter", "support", "jti-c", true)
+	defer hub.Unregister(c1)
+	defer hub.Unregister(c2)
+	defer hub.Unregister(c3)
+
+	if hub.GetActiveClientsCount() < 3 {
+		t.Errorf("GetActiveClientsCount = %d, want >= 3", hub.GetActiveClientsCount())
+	}
+
+	// UpdateStorePlan updates c1 & c2 for store 801
+	if n := hub.UpdateStorePlan(801, " pro_business "); n != 2 {
+		t.Errorf("UpdateStorePlan(801) = %d, want 2", n)
+	}
+	if hub.UpdateStorePlan(0, "free") != 0 {
+		t.Errorf("UpdateStorePlan(0) must be 0")
+	}
+
+	// IsClientTargetMatchForTest across target types
+	for _, tc := range []struct {
+		name  string
+		c     *SSEClient
+		notif *models.Notification
+		want  bool
+	}{
+		{"all", c1, &models.Notification{TargetType: "all"}, true},
+		{"plan_pro", c1, &models.Notification{TargetType: "plan", TargetPlanCode: "pro"}, true},
+		{"single_store_hit", c1, &models.Notification{TargetType: "single_store", TargetID: 801}, true},
+		{"single_store_miss", c1, &models.Notification{TargetType: "single_store", TargetID: 999}, false},
+		{"single_user_hit", c1, &models.Notification{TargetType: "single_user", TargetID: 701}, true},
+		{"role_staff_hit", c3, &models.Notification{TargetType: "superadmin"}, true},
+		{"role_merch_miss", c1, &models.Notification{TargetType: "role"}, false},
+		{"specific_user", c3, &models.Notification{TargetType: "specific", TargetRecipients: `[{"type":"user","id":702}]`}, true},
+		{"specific_empty", c1, &models.Notification{TargetType: "specific"}, false},
+		{"unknown", c1, &models.Notification{TargetType: "other"}, false},
+	} {
+		if got := hub.IsClientTargetMatchForTest(tc.c, tc.notif); got != tc.want {
+			t.Errorf("target match %s = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+
+	// BroadcastTicketEvent (merchant + CanReadSupport vs broadcast-all)
+	hub.BroadcastTicketEvent("ticket_replied", map[string]any{"id": 1}, 701, 801, "support")
+	select {
+	case raw := <-c1.Send:
+		if !strings.Contains(string(raw), `"event":"ticket_replied"`) {
+			t.Errorf("c1 ticket frame = %s", string(raw))
+		}
+	case <-time.After(150 * time.Millisecond):
+		t.Errorf("c1 missed BroadcastTicketEvent")
+	}
+	select {
+	case raw := <-c3.Send:
+		if !strings.Contains(string(raw), `"event":"ticket_replied"`) {
+			t.Errorf("c3 support staff ticket frame = %s", string(raw))
+		}
+	case <-time.After(150 * time.Millisecond):
+		t.Errorf("c3 missed BroadcastTicketEvent")
+	}
+	// Drain c2
+	select {
+	case <-c2.Send:
+	case <-time.After(50 * time.Millisecond):
+	}
+
+	// BroadcastRemoval empty ID no-op + scoped notification_deleted delivery
+	hub.BroadcastRemoval("   ", nil)
+	hub.BroadcastRemoval("del-notif-1", &models.Notification{TargetType: "single_store", TargetID: 801})
+	select {
+	case raw := <-c1.Send:
+		if !strings.Contains(string(raw), `"event":"notification_deleted"`) {
+			t.Errorf("c1 removal frame = %s", string(raw))
+		}
+	case <-time.After(150 * time.Millisecond):
+		t.Errorf("c1 missed BroadcastRemoval")
+	}
+
+	// UpdateClientSessionToken & session disconnect helpers
+	if hub.UpdateClientSessionToken("jti-a", "jti-a") != 0 {
+		t.Errorf("same token update should return 0")
+	}
+	if n := hub.UpdateClientSessionToken("jti-a", "jti-a-rot"); n != 1 {
+		t.Errorf("UpdateClientSessionToken = %d, want 1", n)
+	}
+	if n := hub.DisconnectOtherSessions(701, "jti-a-rot"); n != 1 {
+		t.Errorf("DisconnectOtherSessions = %d, want 1 (jti-b)", n)
+	}
+	if n := hub.DisconnectSession("jti-a-rot"); n != 1 {
+		t.Errorf("DisconnectSession(jti-a-rot) = %d, want 1", n)
+	}
+	if hub.DisconnectAllUserSessions(702) != 1 {
+		t.Errorf("DisconnectAllUserSessions(702) want 1")
+	}
+}
