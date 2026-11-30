@@ -21,6 +21,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	"gorm.io/gorm"
 )
 
 func main() {
@@ -51,64 +52,14 @@ func main() {
 		}
 	}
 
-	// 4. Initialize Fiber App with Industrial SaaS timeouts (WriteTimeout 0 for SSE streaming)
-	app := fiber.New(fiber.Config{
-		AppName:                 "Catavor Multi-Channel Commerce Server",
-		BodyLimit:               12 * 1024 * 1024,  // 12 MB max payload
-		ReadTimeout:             0,                 // Unlimited for streaming & SSE
-		WriteTimeout:            0,                 // Unlimited write deadline for persistent SSE streams (prevents net::ERR_INCOMPLETE_CHUNKED_ENCODING)
-		IdleTimeout:             300 * time.Second, // 5 menit (mencegah socket hangup saat tab idle)
-		DisableStartupMessage:   false,
-		ProxyHeader:             fiber.HeaderXForwardedFor,
-		EnableTrustedProxyCheck: true,
-		EnableIPValidation:      true,
-		// N-15: daftar ini sebelumnya di-hardcode ke "127.0.0.1","::1" plus
-		// seluruh RFC1918, sehingga header X-Forwarded-For dapat dipalsukan dari
-		// jaringan lokal dan rate limiter berbasis IP bisa dilewati. Sekarang
-		// dapat dikonfigurasi lewat TRUSTED_PROXIES (default hanya loopback).
-		TrustedProxies: cfg.TrustedProxies,
-	})
-
-	// 5. Setup Security Middlewares (CORS, Headers, Recovery, Tracing, Logger)
-	// M2: daftarkan dist dir agar hash script inline dihitung dari index.html
-	// yang benar-benar disajikan (bukan hardcode yang cepat basi).
-	middleware.SetCSPDistDirs(cfg.DesktopDistDir, cfg.TabletDistDir, cfg.MobileDistDir)
-	middleware.SetupSecurityMiddlewares(app, cfg)
-	services.ConfigureAuditHMACKey(os.Getenv("AUDIT_HMAC_KEY"), cfg.JWTSecret)
-
-	// 6. Setup Storage & Handlers
+	// 4. Initialize Storage & Fiber Application Routes
 	storageService, err := storage.NewStorageService(cfg)
 	if err != nil {
 		log.Fatal().Err(err).Msg("Fatal: Storage service initialization failed")
 	}
+	app, supportHandler := buildServerApp(cfg, database.DB, storageService)
 
-	authHandler := handlers.NewAuthHandler(cfg, database.DB, storageService)
-	mfaEnabled := cfg.MFAEnabled
-	mfaHandler := handlers.NewMFAHandler(cfg, database.DB, cfg.MFAEncryptionKey, cfg.JWTSecret, mfaEnabled)
-	sessionHandler := handlers.NewSessionHandler(cfg, database.DB)
-	storeHandler := handlers.NewStoreHandler(database.DB, cfg, storageService)
-	// Muat cache master categories dari DB (single source of truth).
-	handlers.LoadMasterCategoryCache(database.DB)
-	handlers.LoadMasterPresetCache(database.DB)
-	subscriptionHandler := handlers.NewSubscriptionHandler(database.DB, cfg, storageService)
-	paymentHandler := handlers.NewPaymentHandler(database.DB)
-	productHandler := handlers.NewProductHandler(cfg, database.DB, storageService)
-	categoryHandler := handlers.NewCategoryHandler(database.DB, cfg)
-	settingHandler := handlers.NewSettingHandler(database.DB, storageService)
-	reportHandler := handlers.NewReportHandler(database.DB)
-	supportHandler := handlers.NewSupportHandler(cfg, storageService, database.DB)
-	analyticsHandler := handlers.NewAnalyticsHandler(cfg, database.DB)
-	storageHandler := handlers.NewStorageHandler(cfg, storageService, database.DB)
-	notificationHandler := handlers.NewNotificationHandler(database.DB, cfg)
-	activityLogHandler := handlers.NewActivityLogHandler(database.DB)
-	healthHandler := handlers.NewHealthHandler(database.DB)
-	rbacHandler := handlers.NewRBACHandler(database.DB)
-	dormancyHandler := handlers.NewDormancyHandler(database.DB)
-	safeDomainHandler := handlers.NewSafeDomainHandler(database.DB)
-	catalogExportHandler := handlers.NewCatalogExportHandler(cfg, database.DB)
-	spaHandler := handlers.NewSPAHandler(cfg, database.DB)
-	adHandler := handlers.NewAdHandler(cfg, database.DB, storageService)
-	// Initialize Automation Tracker
+	// 5. Initialize Background Workers & Telemetry Flusher
 	services.InitAutomationTracker(database.DB, storageService)
 
 	// Initialize Search Telemetry & Demand Gap Buffer Ingestion
@@ -222,6 +173,105 @@ func main() {
 
 	// Start Background Rolling 7-Day Velocity Worker (Recalculates product/store trending scores every 2 hours)
 	services.StartTrendingCalculatorWorker(database.DB, 2*time.Hour)
+
+	// 10. Graceful Shutdown & Server Listen
+	bindHost := strings.TrimSpace(cfg.BindAddr)
+	if bindHost == "" {
+		bindHost = "0.0.0.0"
+	}
+	listenAddr := fmt.Sprintf("%s:%s", bindHost, cfg.Port)
+	useTLS := cfg.TLSCertFile != "" && cfg.TLSKeyFile != ""
+	scheme := "http"
+	if useTLS {
+		scheme = "https"
+	}
+
+	go func() {
+		var err error
+		if useTLS {
+			// TLS langsung dari proses: dipakai bila tidak ada reverse proxy.
+			err = app.ListenTLS(listenAddr, cfg.TLSCertFile, cfg.TLSKeyFile)
+		} else {
+			err = app.Listen(listenAddr)
+		}
+		if err != nil {
+			log.Info().Err(err).Msg("Server shutting down")
+		}
+	}()
+
+	log.Info().
+		Str("address", fmt.Sprintf("%s://localhost:%s", scheme, cfg.Port)).
+		Bool("tls", useTLS).
+		Str("environment", cfg.AppEnv).
+		Msg("Catavor Golang Server is LIVE and ready!")
+
+	// Graceful shutdown channel
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+	<-quit
+
+	log.Info().Msg("Gracefully shutting down server...")
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer shutdownCancel()
+	if svc := services.GetStoreTelemetryService(); svc != nil {
+		svc.Stop()
+	}
+	if searchSvc := services.GetSearchTelemetryService(); searchSvc != nil {
+		searchSvc.Stop()
+	}
+	services.ShutdownEmailWorker(shutdownCtx)
+	_ = app.ShutdownWithTimeout(5 * time.Second)
+	database.CloseRedis()
+	log.Info().Msg("Server stopped.")
+}
+
+// buildServerApp constructs the hardened Fiber instance, attaches security middlewares,
+// and registers static assets, API groups, RBAC routes, and SPA fallback without starting background workers.
+func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.StorageService) (*fiber.App, *handlers.SupportHandler) {
+	// 4. Initialize Fiber App with Industrial SaaS timeouts (WriteTimeout 0 for SSE streaming)
+	app := fiber.New(fiber.Config{
+		AppName:                 "Catavor Multi-Channel Commerce Server",
+		BodyLimit:               12 * 1024 * 1024,  // 12 MB max payload
+		ReadTimeout:             0,                 // Unlimited for streaming & SSE
+		WriteTimeout:            0,                 // Unlimited write deadline for persistent SSE streams (prevents net::ERR_INCOMPLETE_CHUNKED_ENCODING)
+		IdleTimeout:             300 * time.Second, // 5 menit (mencegah socket hangup saat tab idle)
+		DisableStartupMessage:   false,
+		ProxyHeader:             fiber.HeaderXForwardedFor,
+		EnableTrustedProxyCheck: true,
+		EnableIPValidation:      true,
+		TrustedProxies:          cfg.TrustedProxies,
+	})
+
+	// 5. Setup Security Middlewares (CORS, Headers, Recovery, Tracing, Logger)
+	middleware.SetCSPDistDirs(cfg.DesktopDistDir, cfg.TabletDistDir, cfg.MobileDistDir)
+	middleware.SetupSecurityMiddlewares(app, cfg)
+	services.ConfigureAuditHMACKey(os.Getenv("AUDIT_HMAC_KEY"), cfg.JWTSecret)
+
+	// 6. Setup Handlers
+	authHandler := handlers.NewAuthHandler(cfg, db, storageService)
+	mfaHandler := handlers.NewMFAHandler(cfg, db, cfg.MFAEncryptionKey, cfg.JWTSecret, cfg.MFAEnabled)
+	sessionHandler := handlers.NewSessionHandler(cfg, db)
+	storeHandler := handlers.NewStoreHandler(db, cfg, storageService)
+	handlers.LoadMasterCategoryCache(db)
+	handlers.LoadMasterPresetCache(db)
+	subscriptionHandler := handlers.NewSubscriptionHandler(db, cfg, storageService)
+	paymentHandler := handlers.NewPaymentHandler(db)
+	productHandler := handlers.NewProductHandler(cfg, db, storageService)
+	categoryHandler := handlers.NewCategoryHandler(db, cfg)
+	settingHandler := handlers.NewSettingHandler(db, storageService)
+	reportHandler := handlers.NewReportHandler(db)
+	supportHandler := handlers.NewSupportHandler(cfg, storageService, db)
+	analyticsHandler := handlers.NewAnalyticsHandler(cfg, db)
+	storageHandler := handlers.NewStorageHandler(cfg, storageService, db)
+	notificationHandler := handlers.NewNotificationHandler(db, cfg)
+	activityLogHandler := handlers.NewActivityLogHandler(db)
+	healthHandler := handlers.NewHealthHandler(db)
+	rbacHandler := handlers.NewRBACHandler(db)
+	dormancyHandler := handlers.NewDormancyHandler(db)
+	safeDomainHandler := handlers.NewSafeDomainHandler(db)
+	catalogExportHandler := handlers.NewCatalogExportHandler(cfg, db)
+	spaHandler := handlers.NewSPAHandler(cfg, db)
+	adHandler := handlers.NewAdHandler(cfg, db, storageService)
 
 	// 7. Static Asset Directories with Hardened Security Headers
 	// SECURITY (ST-01, N-58): route statis /storage hanya boleh menyajikan aset
@@ -842,53 +892,5 @@ func main() {
 	// 9. SPA Wildcard Fallback Router for Desktop & Mobile clients
 	app.Get("/*", spaHandler.ServeSPA)
 
-	// 10. Graceful Shutdown & Server Listen
-	bindHost := strings.TrimSpace(cfg.BindAddr)
-	if bindHost == "" {
-		bindHost = "0.0.0.0"
-	}
-	listenAddr := fmt.Sprintf("%s:%s", bindHost, cfg.Port)
-	useTLS := cfg.TLSCertFile != "" && cfg.TLSKeyFile != ""
-	scheme := "http"
-	if useTLS {
-		scheme = "https"
-	}
-
-	go func() {
-		var err error
-		if useTLS {
-			// TLS langsung dari proses: dipakai bila tidak ada reverse proxy.
-			err = app.ListenTLS(listenAddr, cfg.TLSCertFile, cfg.TLSKeyFile)
-		} else {
-			err = app.Listen(listenAddr)
-		}
-		if err != nil {
-			log.Info().Err(err).Msg("Server shutting down")
-		}
-	}()
-
-	log.Info().
-		Str("address", fmt.Sprintf("%s://localhost:%s", scheme, cfg.Port)).
-		Bool("tls", useTLS).
-		Str("environment", cfg.AppEnv).
-		Msg("Catavor Golang Server is LIVE and ready!")
-
-	// Graceful shutdown channel
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
-	<-quit
-
-	log.Info().Msg("Gracefully shutting down server...")
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer shutdownCancel()
-	if svc := services.GetStoreTelemetryService(); svc != nil {
-		svc.Stop()
-	}
-	if searchSvc := services.GetSearchTelemetryService(); searchSvc != nil {
-		searchSvc.Stop()
-	}
-	services.ShutdownEmailWorker(shutdownCtx)
-	_ = app.ShutdownWithTimeout(5 * time.Second)
-	database.CloseRedis()
-	log.Info().Msg("Server stopped.")
+	return app, supportHandler
 }
