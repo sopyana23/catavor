@@ -38,6 +38,15 @@ import { formatPhoneNumber, parseWAContacts, type WAContactItem } from '../utils
 import { useModalBackHandler } from '../utils/navigation';
 import type { StoreQuotaData } from './TabletSubscriptionModal';
 import { CustomDomainSettingsPanel } from '../../../shared/custom-domain/CustomDomainSettingsPanel';
+import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import {
+  focusFieldByKey,
+  safeParseArrayJson,
+  validateStoreSettingsFields,
+  type AboutCardInput,
+  type FieldErrors,
+  type SocialLinkInput
+} from '../../../shared/validation/commonFormValidation';
 
 // =========================================================================
 // TYPES & CONSTANTS
@@ -830,6 +839,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 }) => {
   const [settingsSubTab, setSettingsSubTab] = useState<TabletSettingsSubTab>('general');
   const [saving, setSaving] = useState(false);
+  const [settingsFieldErrors, setSettingsFieldErrors] = useState<FieldErrors<string>>({});
   const [logoUploading, setLogoUploading] = useState(false);
   const [bannerUploading, setBannerUploading] = useState(false);
 
@@ -1043,11 +1053,31 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     const currentNormalized = (storeSlug || '').toLowerCase();
     const cleanNewSlug = settingsSlug.trim().toLowerCase();
 
-    if (cleanNewSlug && cleanNewSlug !== currentNormalized && !forceConfirmSlug) {
-      if (slugCheckStatus === 'invalid' || slugCheckStatus === 'taken') {
-        showToast(slugCheckMessage || 'ID tautan katalog tidak valid atau sudah terpakai.', 'error');
-        return;
+    const validation = validateStoreSettingsFields({
+      storeTitle: settingsForm.store_title || '',
+      slug: cleanNewSlug,
+      currentSlug: currentNormalized,
+      slugCheckStatus,
+      slugCheckMessage,
+      storeSlogan: settingsForm.store_slogan || '',
+      officialWebsite: settingsForm.official_website || '',
+      socialLinks: safeParseArrayJson<SocialLinkInput>(settingsForm.social_links),
+      aboutCards: safeParseArrayJson<AboutCardInput>(settingsForm.about_cards),
+    });
+    if (!validation.valid) {
+      setSettingsFieldErrors(validation.errors);
+      if (validation.targetTab && settingsSubTab !== validation.targetTab) {
+        setSettingsSubTab(validation.targetTab);
       }
+      if (validation.firstErrorKey) {
+        setTimeout(() => focusFieldByKey(validation.firstErrorKey!, document), 60);
+      }
+      showToast('Mohon periksa kembali kolom pengaturan yang masih kosong atau tidak valid.', 'error');
+      return;
+    }
+    setSettingsFieldErrors({});
+
+    if (cleanNewSlug && cleanNewSlug !== currentNormalized && !forceConfirmSlug) {
       setShowSlugConfirmModal(true);
       return;
     }
@@ -1492,21 +1522,25 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           3. FORM SUB-TABS (General, Contact, About)
           =================================================================== */}
       {(settingsSubTab === 'general' || settingsSubTab === 'contact' || settingsSubTab === 'about') && (
-        <form onSubmit={handleSettingsSave} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <form noValidate onSubmit={handleSettingsSave} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
           {/* SUB-TAB 1: PROFIL & IDENTITAS UTAMA */}
           {settingsSubTab === 'general' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              <div>
+              <div data-field-key="settings_store_title">
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--text-primary)' }}>
                   Nama / Judul Katalog *
                 </label>
                 <input
                   type="text"
                   placeholder="Contoh: Catavor Digital"
-                  required
                   value={settingsForm.store_title}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, store_title: e.target.value })}
+                  onChange={(e) => {
+                    setSettingsForm({ ...settingsForm, store_title: e.target.value });
+                    if (settingsFieldErrors.settings_store_title) {
+                      setSettingsFieldErrors(prev => ({ ...prev, settings_store_title: undefined }));
+                    }
+                  }}
                   style={{
                     width: '100%',
                     minHeight: '44px',
@@ -1516,12 +1550,14 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                     border: '1px solid var(--border-light)',
                     color: 'var(--text-primary)',
                     fontSize: '0.88rem',
-                    boxSizing: 'border-box'
+                    boxSizing: 'border-box',
+                    ...catalogInvalidInputStyle(settingsFieldErrors.settings_store_title)
                   }}
                 />
+                <CatalogFieldError message={settingsFieldErrors.settings_store_title} />
               </div>
 
-              <div>
+              <div data-field-key="settings_store_slug">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.4rem' }}>
                   <label style={{ margin: 0, fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                     ID / Tautan Katalog *
@@ -1567,11 +1603,13 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                   <input
                     type="text"
                     placeholder="nama-katalog-anda"
-                    required
                     value={settingsSlug}
                     onChange={(e) => {
                       const val = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
                       setSettingsSlug(val);
+                      if (settingsFieldErrors.settings_store_slug) {
+                        setSettingsFieldErrors(prev => ({ ...prev, settings_store_slug: undefined }));
+                      }
                     }}
                     style={{
                       flex: 1,
@@ -1580,14 +1618,16 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                       borderRadius: '0 0.5rem 0.5rem 0',
                       backgroundColor: 'var(--bg-deep)',
                       border: '1px solid',
-                      borderColor: slugCheckStatus === 'available' ? '#10b981' : (slugCheckStatus === 'taken' || slugCheckStatus === 'invalid') ? '#ef4444' : 'var(--border-light)',
+                      borderColor: settingsFieldErrors.settings_store_slug ? '#ef4444' : slugCheckStatus === 'available' ? '#10b981' : (slugCheckStatus === 'taken' || slugCheckStatus === 'invalid') ? '#ef4444' : 'var(--border-light)',
                       color: 'var(--text-primary)',
                       fontFamily: 'monospace',
                       fontSize: '0.88rem',
-                      boxSizing: 'border-box'
+                      boxSizing: 'border-box',
+                      ...catalogInvalidInputStyle(settingsFieldErrors.settings_store_slug)
                     }}
                   />
                 </div>
+                <CatalogFieldError message={settingsFieldErrors.settings_store_slug} />
                 <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', margin: '0.35rem 0 0 0', lineHeight: 1.4 }}>
                   Alamat unik katalog Anda untuk dibagikan ke calon pembeli. Hanya boleh huruf kecil, angka, dan tanda hubung (-).
                 </p>
@@ -1679,16 +1719,20 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
               </div>
 
               {/* SLOGAN */}
-              <div>
+              <div data-field-key="settings_store_slogan">
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--text-primary)' }}>
                   Slogan / Tagline Utama *
                 </label>
                 <input
                   type="text"
                   placeholder="Slogan atau tagline bisnis Anda..."
-                  required
                   value={settingsForm.store_slogan}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, store_slogan: e.target.value })}
+                  onChange={(e) => {
+                    setSettingsForm({ ...settingsForm, store_slogan: e.target.value });
+                    if (settingsFieldErrors.settings_store_slogan) {
+                      setSettingsFieldErrors(prev => ({ ...prev, settings_store_slogan: undefined }));
+                    }
+                  }}
                   style={{
                     width: '100%',
                     minHeight: '44px',
@@ -1698,9 +1742,11 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                     border: '1px solid var(--border-light)',
                     color: 'var(--text-primary)',
                     fontSize: '0.88rem',
-                    boxSizing: 'border-box'
+                    boxSizing: 'border-box',
+                    ...catalogInvalidInputStyle(settingsFieldErrors.settings_store_slogan)
                   }}
                 />
+                <CatalogFieldError message={settingsFieldErrors.settings_store_slogan} />
               </div>
 
               {/* BANNER SAMPUL */}
@@ -1800,7 +1846,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                 />
               </div>
 
-              <div style={{ borderTop: '1px dashed var(--border-light)', paddingTop: '1.25rem' }}>
+              <div data-field-key="settings_official_website" style={{ borderTop: '1px dashed var(--border-light)', paddingTop: '1.25rem' }}>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
                   Website Resmi / Portal Official
                 </label>
@@ -1808,7 +1854,12 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                   type="url"
                   placeholder="Contoh: https://website-resmi.com"
                   value={settingsForm.official_website}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, official_website: e.target.value })}
+                  onChange={(e) => {
+                    setSettingsForm({ ...settingsForm, official_website: e.target.value });
+                    if (settingsFieldErrors.settings_official_website) {
+                      setSettingsFieldErrors(prev => ({ ...prev, settings_official_website: undefined }));
+                    }
+                  }}
                   style={{
                     width: '100%',
                     minHeight: '44px',
@@ -1818,9 +1869,11 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                     border: '1px solid var(--border-light)',
                     color: 'var(--text-primary)',
                     fontSize: '0.88rem',
-                    boxSizing: 'border-box'
+                    boxSizing: 'border-box',
+                    ...catalogInvalidInputStyle(settingsFieldErrors.settings_official_website)
                   }}
                 />
+                <CatalogFieldError message={settingsFieldErrors.settings_official_website} />
                 <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.35rem' }}>
                   * Kosongkan jika tidak ada. Jika diisi, tombol Website Resmi akan otomatis tampil di bagian Hubungi Kami.
                 </span>
@@ -2018,19 +2071,22 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                                 </div>
                               </div>
 
-                              <div>
+                              <div data-field-key={`settings_social_url_${index}`}>
                                 <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: '0.3rem' }}>
                                   URL / Tautan Profil *
                                 </label>
                                 <input
                                   type="url"
                                   placeholder="Contoh: https://instagram.com/akun"
-                                  required
                                   value={link.url}
                                   onChange={(e) => {
                                     const newLinks = [...currentLinks];
                                     newLinks[index].url = e.target.value;
                                     setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
+                                    const errKey = `settings_social_url_${index}`;
+                                    if (settingsFieldErrors[errKey]) {
+                                      setSettingsFieldErrors(prev => ({ ...prev, [errKey]: undefined }));
+                                    }
                                   }}
                                   style={{
                                     width: '100%',
@@ -2040,9 +2096,11 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                                     backgroundColor: 'var(--bg-card)',
                                     border: '1px solid var(--border-light)',
                                     color: 'var(--text-primary)',
-                                    boxSizing: 'border-box'
+                                    boxSizing: 'border-box',
+                                    ...catalogInvalidInputStyle(settingsFieldErrors[`settings_social_url_${index}`])
                                   }}
                                 />
+                                <CatalogFieldError message={settingsFieldErrors[`settings_social_url_${index}`]} />
                               </div>
                             </div>
                           ))}
@@ -2248,46 +2306,22 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                                 </div>
                               </div>
 
-                              <div>
+                              <div data-field-key={`settings_about_card_title_${index}`}>
                                 <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: '0.3rem' }}>
                                   Judul Komitmen *
                                 </label>
                                 <input
                                   type="text"
                                   placeholder="Contoh: Garansi Keamanan"
-                                  required
                                   value={card.title}
                                   onChange={(e) => {
                                     const newCards = [...currentCards];
                                     newCards[index].title = e.target.value;
                                     setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
-                                  }}
-                                  style={{
-                                    width: '100%',
-                                    padding: '0.55rem 0.75rem',
-                                    fontSize: '0.82rem',
-                                    borderRadius: '0.45rem',
-                                    backgroundColor: 'var(--bg-card)',
-                                    border: '1px solid var(--border-light)',
-                                    color: 'var(--text-primary)',
-                                    boxSizing: 'border-box'
-                                  }}
-                                />
-                              </div>
-
-                              <div>
-                                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: '0.3rem' }}>
-                                  Deskripsi Kartu *
-                                </label>
-                                <textarea
-                                  rows={3}
-                                  placeholder="Penjelasan singkat komitmen..."
-                                  required
-                                  value={card.content}
-                                  onChange={(e) => {
-                                    const newCards = [...currentCards];
-                                    newCards[index].content = e.target.value;
-                                    setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
+                                    const errKey = `settings_about_card_title_${index}`;
+                                    if (settingsFieldErrors[errKey]) {
+                                      setSettingsFieldErrors(prev => ({ ...prev, [errKey]: undefined }));
+                                    }
                                   }}
                                   style={{
                                     width: '100%',
@@ -2298,9 +2332,43 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                                     border: '1px solid var(--border-light)',
                                     color: 'var(--text-primary)',
                                     boxSizing: 'border-box',
-                                    resize: 'vertical'
+                                    ...catalogInvalidInputStyle(settingsFieldErrors[`settings_about_card_title_${index}`])
                                   }}
                                 />
+                                <CatalogFieldError message={settingsFieldErrors[`settings_about_card_title_${index}`]} />
+                              </div>
+
+                              <div data-field-key={`settings_about_card_content_${index}`}>
+                                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: '0.3rem' }}>
+                                  Deskripsi Kartu *
+                                </label>
+                                <textarea
+                                  rows={3}
+                                  placeholder="Penjelasan singkat komitmen..."
+                                  value={card.content}
+                                  onChange={(e) => {
+                                    const newCards = [...currentCards];
+                                    newCards[index].content = e.target.value;
+                                    setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
+                                    const errKey = `settings_about_card_content_${index}`;
+                                    if (settingsFieldErrors[errKey]) {
+                                      setSettingsFieldErrors(prev => ({ ...prev, [errKey]: undefined }));
+                                    }
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    padding: '0.55rem 0.75rem',
+                                    fontSize: '0.82rem',
+                                    borderRadius: '0.45rem',
+                                    backgroundColor: 'var(--bg-card)',
+                                    border: '1px solid var(--border-light)',
+                                    color: 'var(--text-primary)',
+                                    boxSizing: 'border-box',
+                                    resize: 'vertical',
+                                    ...catalogInvalidInputStyle(settingsFieldErrors[`settings_about_card_content_${index}`])
+                                  }}
+                                />
+                                <CatalogFieldError message={settingsFieldErrors[`settings_about_card_content_${index}`]} />
                               </div>
                             </div>
                           ))}

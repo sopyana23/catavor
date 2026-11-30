@@ -1,0 +1,299 @@
+export type FieldErrors<K extends string = string> = Partial<Record<K, string>>;
+
+export interface ValidationOutcome<K extends string = string> {
+  valid: boolean;
+  errors: FieldErrors<K>;
+  firstErrorKey: K | null;
+}
+
+export interface SettingsValidationOutcome extends ValidationOutcome<string> {
+  targetTab: 'general' | 'contact' | 'about' | null;
+}
+
+export function isValidEmailAddress(email: string): boolean {
+  const trimmed = (email || '').trim();
+  if (!trimmed || /\s/.test(trimmed)) return false;
+  const atIdx = trimmed.indexOf('@');
+  if (atIdx <= 0 || atIdx !== trimmed.lastIndexOf('@')) return false;
+  const domain = trimmed.slice(atIdx + 1);
+  if (!domain || !domain.includes('.') || domain.startsWith('.') || domain.endsWith('.')) {
+    return false;
+  }
+  return true;
+}
+
+export function isValidHttpUrl(raw: string): boolean {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function finalizeOutcome<K extends string>(
+  errors: FieldErrors<K>,
+  order: readonly K[],
+): ValidationOutcome<K> {
+  const firstErrorKey = order.find((k) => Boolean(errors[k])) ?? (Object.keys(errors)[0] as K | undefined) ?? null;
+  return {
+    valid: firstErrorKey === null,
+    errors,
+    firstErrorKey,
+  };
+}
+
+export function validateLoginFields(input: {
+  email: string;
+  password: string;
+}): ValidationOutcome<'email' | 'password'> {
+  const errors: FieldErrors<'email' | 'password'> = {};
+  const email = (input.email || '').trim();
+  if (!email) {
+    errors.email = 'Alamat email wajib diisi.';
+  } else if (!isValidEmailAddress(email)) {
+    errors.email = 'Format alamat email tidak valid.';
+  }
+  if (!input.password) {
+    errors.password = 'Kata sandi wajib diisi.';
+  }
+  return finalizeOutcome(errors, ['email', 'password']);
+}
+
+export function validateForgotPasswordEmail(email: string): ValidationOutcome<'email'> {
+  const errors: FieldErrors<'email'> = {};
+  const trimmed = (email || '').trim();
+  if (!trimmed) {
+    errors.email = 'Alamat email wajib diisi.';
+  } else if (!isValidEmailAddress(trimmed)) {
+    errors.email = 'Format alamat email tidak valid.';
+  }
+  return finalizeOutcome(errors, ['email']);
+}
+
+export function validateForgotPasswordReset(input: {
+  otp: string;
+  newPassword: string;
+  confirmPassword: string;
+}): ValidationOutcome<'otp' | 'new_password' | 'confirm_password'> {
+  const errors: FieldErrors<'otp' | 'new_password' | 'confirm_password'> = {};
+  const otp = (input.otp || '').trim();
+  if (!otp) {
+    errors.otp = 'Kode OTP 6 digit wajib diisi.';
+  } else if (!/^\d{6}$/.test(otp)) {
+    errors.otp = 'Kode OTP harus terdiri dari 6 digit angka.';
+  }
+
+  if (!input.newPassword) {
+    errors.new_password = 'Kata sandi baru wajib diisi.';
+  } else if (input.newPassword.length < 10) {
+    errors.new_password = 'Kata sandi baru minimal 10 karakter.';
+  } else if (new TextEncoder().encode(input.newPassword).length > 72) {
+    errors.new_password = 'Kata sandi baru maksimal 72 byte.';
+  }
+
+  if (!input.confirmPassword) {
+    errors.confirm_password = 'Konfirmasi kata sandi wajib diisi.';
+  } else if (input.newPassword !== input.confirmPassword) {
+    errors.confirm_password = 'Konfirmasi kata sandi tidak cocok.';
+  }
+
+  return finalizeOutcome(errors, ['otp', 'new_password', 'confirm_password']);
+}
+
+export function validateFirstPasswordFields(input: {
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}): ValidationOutcome<'name' | 'email' | 'password' | 'confirm_password'> {
+  const errors: FieldErrors<'name' | 'email' | 'password' | 'confirm_password'> = {};
+  if (!(input.name || '').trim()) {
+    errors.name = 'Nama pengelola wajib diisi.';
+  }
+  const email = (input.email || '').trim();
+  if (!email) {
+    errors.email = 'Alamat email wajib diisi.';
+  } else if (!isValidEmailAddress(email)) {
+    errors.email = 'Format alamat email tidak valid.';
+  }
+  if (!input.password) {
+    errors.password = 'Kata sandi baru wajib diisi.';
+  } else if (input.password.length < 10) {
+    errors.password = 'Kata sandi baru minimal 10 karakter.';
+  } else if (new TextEncoder().encode(input.password).length > 72) {
+    errors.password = 'Kata sandi maksimal 72 byte.';
+  }
+  if (!input.confirmPassword) {
+    errors.confirm_password = 'Konfirmasi kata sandi wajib diisi.';
+  } else if (input.password !== input.confirmPassword) {
+    errors.confirm_password = 'Konfirmasi kata sandi tidak cocok.';
+  }
+  return finalizeOutcome(errors, ['name', 'email', 'password', 'confirm_password']);
+}
+
+export function validateProfileNameField(name: string): ValidationOutcome<'name'> {
+  const errors: FieldErrors<'name'> = {};
+  const trimmed = (name || '').trim();
+  if (!trimmed) {
+    errors.name = 'Nama lengkap pengelola wajib diisi.';
+  } else if (trimmed.length < 2) {
+    errors.name = 'Nama lengkap minimal 2 karakter.';
+  }
+  return finalizeOutcome(errors, ['name']);
+}
+
+export function validateCreateStoreFields(input: {
+  storeName: string;
+  storeSlug: string;
+  slugUnavailable?: boolean;
+  slugMessage?: string;
+}): ValidationOutcome<'store_name' | 'store_slug'> {
+  const errors: FieldErrors<'store_name' | 'store_slug'> = {};
+  if (!(input.storeName || '').trim()) {
+    errors.store_name = 'Nama katalog / usaha wajib diisi.';
+  }
+  const cleanSlug = (input.storeSlug || '').trim();
+  if (!cleanSlug) {
+    errors.store_slug = 'Link username katalog wajib diisi.';
+  } else if (input.slugUnavailable) {
+    errors.store_slug = input.slugMessage || 'Username link katalog sudah digunakan. Silakan pilih username lain.';
+  }
+  return finalizeOutcome(errors, ['store_name', 'store_slug']);
+}
+
+export function validateSupportTicketFields(input: {
+  subject: string;
+  message: string;
+}): ValidationOutcome<'subject' | 'message'> {
+  const errors: FieldErrors<'subject' | 'message'> = {};
+  if (!(input.subject || '').trim()) {
+    errors.subject = 'Judul kendala / subjek wajib diisi.';
+  }
+  if (!(input.message || '').trim()) {
+    errors.message = 'Rincian pesan kendala wajib diisi.';
+  }
+  return finalizeOutcome(errors, ['subject', 'message']);
+}
+
+export interface AboutCardInput {
+  icon?: string;
+  title?: string;
+  content?: string;
+}
+
+export interface SocialLinkInput {
+  platform?: string;
+  url?: string;
+}
+
+export function validateStoreSettingsFields(input: {
+  storeTitle: string;
+  slug: string;
+  currentSlug?: string;
+  slugCheckStatus?: string;
+  slugCheckMessage?: string;
+  storeSlogan: string;
+  officialWebsite?: string;
+  socialLinks?: SocialLinkInput[];
+  aboutCards?: AboutCardInput[];
+}): SettingsValidationOutcome {
+  const errors: FieldErrors<string> = {};
+  let targetTab: 'general' | 'contact' | 'about' | null = null;
+  let firstErrorKey: string | null = null;
+
+  const record = (key: string, msg: string, tab: 'general' | 'contact' | 'about') => {
+    errors[key] = msg;
+    if (!firstErrorKey) {
+      firstErrorKey = key;
+      targetTab = tab;
+    }
+  };
+
+  if (!(input.storeTitle || '').trim()) {
+    record('settings_store_title', 'Nama / judul katalog wajib diisi.', 'general');
+  }
+
+  const cleanSlug = (input.slug || '').trim().toLowerCase();
+  const currentNormalized = (input.currentSlug || '').trim().toLowerCase();
+  if (!cleanSlug) {
+    record('settings_store_slug', 'ID / tautan katalog wajib diisi.', 'general');
+  } else if (
+    cleanSlug !== currentNormalized &&
+    (input.slugCheckStatus === 'invalid' || input.slugCheckStatus === 'taken')
+  ) {
+    record(
+      'settings_store_slug',
+      input.slugCheckMessage || 'ID tautan katalog tidak valid atau sudah terpakai.',
+      'general',
+    );
+  }
+
+  if (!(input.storeSlogan || '').trim()) {
+    record('settings_store_slogan', 'Slogan / tagline utama wajib diisi.', 'general');
+  }
+
+  const officialSite = (input.officialWebsite || '').trim();
+  if (officialSite && !isValidHttpUrl(officialSite)) {
+    record(
+      'settings_official_website',
+      'URL website resmi harus diawali http:// atau https://.',
+      'contact',
+    );
+  }
+
+  if (Array.isArray(input.socialLinks)) {
+    input.socialLinks.forEach((link, idx) => {
+      const u = (link?.url || '').trim();
+      const key = `settings_social_url_${idx}`;
+      if (!u) {
+        record(key, 'URL tautan profil wajib diisi.', 'contact');
+      } else if (!isValidHttpUrl(u)) {
+        record(key, 'Format URL harus valid dan diawali http:// atau https://.', 'contact');
+      }
+    });
+  }
+
+  if (Array.isArray(input.aboutCards)) {
+    input.aboutCards.forEach((card, idx) => {
+      if (!(card?.title || '').trim()) {
+        record(`settings_about_card_title_${idx}`, 'Judul komitmen wajib diisi.', 'about');
+      }
+      if (!(card?.content || '').trim()) {
+        record(`settings_about_card_content_${idx}`, 'Deskripsi kartu komitmen wajib diisi.', 'about');
+      }
+    });
+  }
+
+  return {
+    valid: firstErrorKey === null,
+    errors,
+    firstErrorKey,
+    targetTab,
+  };
+}
+
+export function safeParseArrayJson<T>(raw: string | undefined | null): T[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function focusFieldByKey(fieldKey: string, root: ParentNode | null = typeof document !== 'undefined' ? document : null): void {
+  if (!root || typeof window === 'undefined') return;
+  window.requestAnimationFrame(() => {
+    const target = root.querySelector<HTMLElement>(`[data-field-key="${fieldKey}"]`);
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const focusable = target.matches('input, textarea, select, button, [contenteditable="true"]')
+      ? target
+      : target.querySelector<HTMLElement>('input, textarea, select, [contenteditable="true"], button');
+    focusable?.focus?.();
+  });
+}

@@ -172,6 +172,12 @@ import {
   CatalogFreePriceSwitch,
   catalogInvalidInputStyle
 } from '../../../shared/catalog/CatalogFieldValidationUI';
+import {
+  focusFieldByKey,
+  validateCreateStoreFields,
+  validateProfileNameField,
+  type FieldErrors
+} from '../../../shared/validation/commonFormValidation';
 
 export type ItemCategoryType = 'physical' | 'food' | 'service' | 'digital' | 'fauna' | 'property' | 'plant';
 
@@ -572,6 +578,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const [createStoreSlugStatus, setCreateStoreSlugStatus] = useState<{ available: boolean; message: string } | null>(null);
   const [createStoreLoading, setCreateStoreLoading] = useState<boolean>(false);
   const [createStoreError, setCreateStoreError] = useState<string | null>(null);
+  const [createStoreFieldErrors, setCreateStoreFieldErrors] = useState<FieldErrors<'store_name' | 'store_slug'>>({});
 
   useModalBackHandler({
     isOpen: showCreateStoreModal,
@@ -610,14 +617,21 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const handleCreateStoreSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!createStoreForm.store_name.trim() || !createStoreForm.store_slug.trim()) {
-      setCreateStoreError('Nama katalog dan username link wajib diisi.');
+    const validation = validateCreateStoreFields({
+      storeName: createStoreForm.store_name,
+      storeSlug: createStoreForm.store_slug,
+      slugUnavailable: Boolean(createStoreSlugStatus && !createStoreSlugStatus.available),
+      slugMessage: createStoreSlugStatus?.message,
+    });
+    if (!validation.valid) {
+      setCreateStoreFieldErrors(validation.errors);
+      setCreateStoreError(null);
+      if (validation.firstErrorKey) {
+        focusFieldByKey(`create_store_${validation.firstErrorKey}`, document);
+      }
       return;
     }
-    if (createStoreSlugStatus && !createStoreSlugStatus.available) {
-      setCreateStoreError(createStoreSlugStatus.message || 'Username link sudah digunakan.');
-      return;
-    }
+    setCreateStoreFieldErrors({});
     setCreateStoreLoading(true);
     setCreateStoreError(null);
     try {
@@ -3994,6 +4008,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const [backupPasswordError, setBackupPasswordError] = useState<string | null>(null);
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileFieldErrors, setProfileFieldErrors] = useState<FieldErrors<'name'>>({});
+  const [passwordFieldErrors, setPasswordFieldErrors] = useState<FieldErrors<'old_password' | 'otp' | 'new_password' | 'confirm_password'>>({});
 
   // OTP Password Recovery States
   const [profilePasswordMode, setProfilePasswordMode] = useState<'standard' | 'otp'>('standard');
@@ -4048,57 +4064,49 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     const newPass = passwordForm.new_password.trim();
     const confirmPass = passwordForm.confirm_password.trim();
     const oldPass = passwordForm.old_password.trim();
+    const nextPassErrs: FieldErrors<'old_password' | 'otp' | 'new_password' | 'confirm_password'> = {};
 
     if (hasCustomPassword) {
       if (profilePasswordMode === 'standard' && !oldPass) {
-        const msg = 'Kata sandi saat ini wajib diisi';
-        setBackupPasswordError(msg);
-        showToast(msg, 'error');
-        return;
+        nextPassErrs.old_password = 'Kata sandi saat ini wajib diisi.';
       }
       if (profilePasswordMode === 'otp' && (!profileOtpCode || profileOtpCode.trim().length !== 6)) {
-        const msg = 'Kode verifikasi OTP harus berjumlah 6 digit angka';
-        setProfileOtpError(msg);
-        setBackupPasswordError(msg);
-        showToast(msg, 'error');
-        return;
+        nextPassErrs.otp = 'Kode verifikasi OTP harus berjumlah 6 digit angka.';
+        setProfileOtpError(nextPassErrs.otp);
       }
     }
 
     if ([...newPass].length < 10) {
-      const msg = 'Kata sandi baru minimal 10 karakter';
-      setBackupPasswordError(msg);
-      showToast(msg, 'error');
-      return;
-    }
-    if (new TextEncoder().encode(newPass).length > 72) {
-      const msg = 'Kata sandi baru maksimal 72 karakter/byte';
-      setBackupPasswordError(msg);
-      showToast(msg, 'error');
-      return;
-    }
-    if ([...newPass].length < 15) {
+      nextPassErrs.new_password = 'Kata sandi baru minimal 10 karakter.';
+    } else if (new TextEncoder().encode(newPass).length > 72) {
+      nextPassErrs.new_password = 'Kata sandi baru maksimal 72 karakter/byte.';
+    } else if ([...newPass].length < 15) {
       const hasLetter = /[a-zA-Z]/.test(newPass);
       const hasNumberOrSymbol = /[0-9]/.test(newPass) || /[^a-zA-Z0-9\s]/.test(newPass);
       if (!hasLetter || !hasNumberOrSymbol) {
-        const msg = 'Kata sandi 10-14 karakter harus mengombinasikan huruf dengan angka atau simbol';
-        setBackupPasswordError(msg);
-        showToast(msg, 'error');
-        return;
+        nextPassErrs.new_password = 'Kata sandi 10-14 karakter harus mengombinasikan huruf dengan angka atau simbol.';
       }
+    } else if (hasCustomPassword && profilePasswordMode === 'standard' && oldPass && newPass === oldPass) {
+      nextPassErrs.new_password = 'Kata sandi baru tidak boleh sama dengan kata sandi saat ini.';
     }
-    if (newPass !== confirmPass) {
-      const msg = 'Konfirmasi kata sandi tidak cocok';
-      setBackupPasswordError(msg);
-      showToast(msg, 'error');
+
+    if (!confirmPass) {
+      nextPassErrs.confirm_password = 'Konfirmasi kata sandi wajib diisi.';
+    } else if (newPass && newPass !== confirmPass) {
+      nextPassErrs.confirm_password = 'Konfirmasi kata sandi tidak cocok.';
+    }
+
+    const order: Array<'old_password' | 'otp' | 'new_password' | 'confirm_password'> = ['old_password', 'otp', 'new_password', 'confirm_password'];
+    const firstErrKey = order.find((k) => Boolean(nextPassErrs[k]));
+    if (firstErrKey) {
+      const firstMsg = nextPassErrs[firstErrKey]!;
+      setPasswordFieldErrors(nextPassErrs);
+      setBackupPasswordError(firstMsg);
+      focusFieldByKey(`pwd_${firstErrKey}`, document);
+      showToast(firstMsg, 'error');
       return;
     }
-    if (hasCustomPassword && profilePasswordMode === 'standard' && oldPass && newPass === oldPass) {
-      const msg = 'Kata sandi baru tidak boleh sama dengan kata sandi saat ini';
-      setBackupPasswordError(msg);
-      showToast(msg, 'error');
-      return;
-    }
+    setPasswordFieldErrors({});
 
     setSaving(true);
     setBackupPasswordError(null);
@@ -4212,16 +4220,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const handleUpdateProfileName = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = profileName.trim();
-    if (!trimmed) {
-      setProfileError('Nama lengkap pengelola wajib diisi');
-      showToast('Nama lengkap pengelola wajib diisi', 'error');
+    const validation = validateProfileNameField(trimmed);
+    if (!validation.valid) {
+      setProfileFieldErrors(validation.errors);
+      setProfileError(validation.errors.name || null);
+      focusFieldByKey('profile_name', document);
       return;
     }
-    if (trimmed.length < 2) {
-      setProfileError('Nama lengkap minimal 2 karakter');
-      showToast('Nama lengkap minimal 2 karakter', 'error');
-      return;
-    }
+    setProfileFieldErrors({});
 
     setUpdatingProfileName(true);
     setProfileError(null);
@@ -12100,19 +12106,23 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 </div>
 
                 {/* Edit Profile Name Form */}
-                <form onSubmit={handleUpdateProfileName} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                  <div className="form-group">
+                <form noValidate onSubmit={handleUpdateProfileName} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                  <div className="form-group" data-field-key="profile_name">
                     <label className="form-label">
                       Nama Lengkap Pengelola / Admin *
                     </label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       className="form-input"
-                      required
                       placeholder="Nama lengkap Anda..."
                       value={profileName}
-                      onChange={(e) => setProfileName(e.target.value)}
+                      onChange={(e) => {
+                        setProfileName(e.target.value);
+                        if (profileFieldErrors.name) setProfileFieldErrors(prev => ({ ...prev, name: undefined }));
+                      }}
+                      style={catalogInvalidInputStyle(profileFieldErrors.name)}
                     />
+                    <CatalogFieldError message={profileFieldErrors.name} />
                     <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', margin: '0.35rem 0 0 0' }}>
                       Nama ini digunakan sebagai identitas akun pengelola dan ditampilkan pada catatan riwayat log aktivitas.
                     </p>
@@ -12684,9 +12694,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           )}
                         </div>
                       ) : (
-                        <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginTop: '0.75rem' }}>
+                        <form noValidate onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginTop: '0.75rem' }}>
                           {hasCustomPassword && (
-                            <div style={{ maxWidth: '460px' }}>
+                            <div style={{ maxWidth: '460px' }} data-field-key="pwd_old_password">
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', flexWrap: 'wrap', gap: '0.4rem' }}>
                                 <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 700, margin: 0 }}>Kata Sandi Saat Ini</label>
                                 <button
@@ -12705,12 +12715,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                               <div style={{ position: 'relative' }}>
                                 <input
                                   type={showOldPassword ? 'text' : 'password'}
-                                  required
                                   className="form-input"
                                   placeholder="Masukkan kata sandi akun saat ini"
                                   value={passwordForm.old_password}
-                                  onChange={(e) => setPasswordForm({ ...passwordForm, old_password: e.target.value })}
-                                  style={{ paddingRight: '2.5rem' }}
+                                  onChange={(e) => {
+                                    setPasswordForm({ ...passwordForm, old_password: e.target.value });
+                                    if (passwordFieldErrors.old_password) setPasswordFieldErrors(prev => ({ ...prev, old_password: undefined }));
+                                  }}
+                                  style={{ paddingRight: '2.5rem', ...catalogInvalidInputStyle(passwordFieldErrors.old_password) }}
                                 />
                                 <button
                                   type="button"
@@ -12734,23 +12746,26 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   {showOldPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
                               </div>
+                              <CatalogFieldError message={passwordFieldErrors.old_password} />
                             </div>
                           )}
 
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem' }}>
-                            <div className="form-group">
+                            <div className="form-group" data-field-key="pwd_new_password">
                               <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 700 }}>
                                 Kata Sandi Baru
                               </label>
                               <div style={{ position: 'relative' }}>
                                 <input
                                   type={showNewPassword ? 'text' : 'password'}
-                                  required
                                   className="form-input"
                                   placeholder="Minimal 10 karakter"
                                   value={passwordForm.new_password}
-                                  onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
-                                  style={{ paddingRight: '2.5rem' }}
+                                  onChange={(e) => {
+                                    setPasswordForm({ ...passwordForm, new_password: e.target.value });
+                                    if (passwordFieldErrors.new_password) setPasswordFieldErrors(prev => ({ ...prev, new_password: undefined }));
+                                  }}
+                                  style={{ paddingRight: '2.5rem', ...catalogInvalidInputStyle(passwordFieldErrors.new_password) }}
                                 />
                                 <button
                                   type="button"
@@ -12774,21 +12789,24 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
                               </div>
+                              <CatalogFieldError message={passwordFieldErrors.new_password} />
                             </div>
 
-                            <div className="form-group">
+                            <div className="form-group" data-field-key="pwd_confirm_password">
                               <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 700 }}>
                                 Konfirmasi Kata Sandi Baru
                               </label>
                               <div style={{ position: 'relative' }}>
                                 <input
                                   type={showConfirmPassword ? 'text' : 'password'}
-                                  required
                                   className="form-input"
                                   placeholder="Ulangi kata sandi baru"
                                   value={passwordForm.confirm_password}
-                                  onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
-                                  style={{ paddingRight: '2.5rem' }}
+                                  onChange={(e) => {
+                                    setPasswordForm({ ...passwordForm, confirm_password: e.target.value });
+                                    if (passwordFieldErrors.confirm_password) setPasswordFieldErrors(prev => ({ ...prev, confirm_password: undefined }));
+                                  }}
+                                  style={{ paddingRight: '2.5rem', ...catalogInvalidInputStyle(passwordFieldErrors.confirm_password) }}
                                 />
                                 <button
                                   type="button"
@@ -12812,6 +12830,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
                               </div>
+                              <CatalogFieldError message={passwordFieldErrors.confirm_password} />
                             </div>
                           </div>
 
@@ -14519,7 +14538,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               </div>
             </div>
 
-            <form onSubmit={handleCreateStoreSubmit} style={{ padding: '1.35rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <form noValidate onSubmit={handleCreateStoreSubmit} style={{ padding: '1.35rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {createStoreError && (
                 <div style={{
                   padding: '0.75rem 0.9rem',
@@ -14534,15 +14553,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 </div>
               )}
 
-              <div>
+              <div data-field-key="create_store_store_name">
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
                   Nama Katalog / Toko *
                 </label>
                 <input
                   type="text"
-                  required
                   value={createStoreForm.store_name}
-                  onChange={(e) => setCreateStoreForm(prev => ({ ...prev, store_name: e.target.value }))}
+                  onChange={(e) => {
+                    setCreateStoreForm(prev => ({ ...prev, store_name: e.target.value }));
+                    if (createStoreFieldErrors.store_name) setCreateStoreFieldErrors(prev => ({ ...prev, store_name: undefined }));
+                  }}
                   placeholder="Contoh: Catavor Heritage Nursery"
                   disabled={createStoreLoading}
                   style={{
@@ -14554,20 +14575,24 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     border: '1px solid var(--border-light)',
                     color: 'var(--text-primary)',
                     fontSize: '0.88rem',
-                    boxSizing: 'border-box'
+                    boxSizing: 'border-box',
+                    ...catalogInvalidInputStyle(createStoreFieldErrors.store_name)
                   }}
                 />
+                <CatalogFieldError message={createStoreFieldErrors.store_name} />
               </div>
 
-              <div>
+              <div data-field-key="create_store_store_slug">
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
                   Link Username Katalog (Slug) *
                 </label>
                 <input
                   type="text"
-                  required
                   value={createStoreForm.store_slug}
-                  onChange={(e) => setCreateStoreForm(prev => ({ ...prev, store_slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') }))}
+                  onChange={(e) => {
+                    setCreateStoreForm(prev => ({ ...prev, store_slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') }));
+                    if (createStoreFieldErrors.store_slug) setCreateStoreFieldErrors(prev => ({ ...prev, store_slug: undefined }));
+                  }}
                   placeholder="contoh: nursery-jakarta"
                   disabled={createStoreLoading}
                   style={{
@@ -14579,9 +14604,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     border: '1px solid var(--border-light)',
                     color: 'var(--text-primary)',
                     fontSize: '0.88rem',
-                    boxSizing: 'border-box'
+                    boxSizing: 'border-box',
+                    ...catalogInvalidInputStyle(createStoreFieldErrors.store_slug)
                   }}
                 />
+                <CatalogFieldError message={createStoreFieldErrors.store_slug} />
                 {createStoreSlugChecking && (
                   <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'block', marginTop: '0.25rem' }}>
                     Memeriksa ketersediaan username...

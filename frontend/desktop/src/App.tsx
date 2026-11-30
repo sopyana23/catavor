@@ -162,6 +162,21 @@ import {
   CatalogFreePriceSwitch,
   catalogInvalidInputStyle
 } from '../../shared/catalog/CatalogFieldValidationUI'
+import {
+  focusFieldByKey,
+  safeParseArrayJson,
+  validateCreateStoreFields,
+  validateFirstPasswordFields,
+  validateForgotPasswordEmail,
+  validateForgotPasswordReset,
+  validateLoginFields,
+  validateProfileNameField,
+  validateStoreSettingsFields,
+  validateSupportTicketFields,
+  type AboutCardInput,
+  type FieldErrors,
+  type SocialLinkInput
+} from '../../shared/validation/commonFormValidation'
 export { getCatalogReportReasons }
 import { CustomDomainSettingsPanel } from '../../shared/custom-domain/CustomDomainSettingsPanel'
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext'
@@ -7568,14 +7583,21 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
 
   const handleCreateStoreSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!createStoreForm.store_name.trim() || !createStoreForm.store_slug.trim()) {
-      setCreateStoreError('Nama katalog dan username link wajib diisi.');
+    const validation = validateCreateStoreFields({
+      storeName: createStoreForm.store_name,
+      storeSlug: createStoreForm.store_slug,
+      slugUnavailable: Boolean(createStoreSlugStatus && !createStoreSlugStatus.available),
+      slugMessage: createStoreSlugStatus?.message,
+    });
+    if (!validation.valid) {
+      setCreateStoreFieldErrors(validation.errors);
+      setCreateStoreError(null);
+      if (validation.firstErrorKey) {
+        focusFieldByKey(`create_store_${validation.firstErrorKey}`, document);
+      }
       return;
     }
-    if (createStoreSlugStatus && !createStoreSlugStatus.available) {
-      setCreateStoreError('Username link katalog sudah digunakan. Silakan pilih username lain.');
-      return;
-    }
+    setCreateStoreFieldErrors({});
     setCreateStoreLoading(true);
     setCreateStoreError(null);
     try {
@@ -9280,6 +9302,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const [loginForm, setLoginForm] = useState({ email: '', password: '' })
   const [loginLoading, setLoginLoading] = useState(false)
   const [loginError, setLoginError] = useState<string | null>(null)
+  const [loginFieldErrors, setLoginFieldErrors] = useState<FieldErrors<'email' | 'password'>>({})
+  const [forgotFieldErrors, setForgotFieldErrors] = useState<FieldErrors<'email' | 'otp' | 'new_password' | 'confirm_password'>>({})
+  const [createStoreFieldErrors, setCreateStoreFieldErrors] = useState<FieldErrors<'store_name' | 'store_slug'>>({})
+  const [settingsFieldErrors, setSettingsFieldErrors] = useState<FieldErrors<string>>({})
+  const [ticketFieldErrors, setTicketFieldErrors] = useState<FieldErrors<'subject' | 'message'>>({})
+  const [profileFieldErrors, setProfileFieldErrors] = useState<FieldErrors<'name'>>({})
   const [mfaChallenge, setMfaChallenge] = useState<{ challenge: string; email: string; slug: string } | null>(null)
   const [mfaSetupPending, setMfaSetupPending] = useState<{ setupToken: string; email: string; slug: string } | null>(null)
   const [mfaStepUpAction, setMfaStepUpAction] = useState<{
@@ -9296,6 +9324,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   })
   const [firstPasswordLoading, setFirstPasswordLoading] = useState(false)
   const [firstPasswordError, setFirstPasswordError] = useState<string | null>(null)
+  const [firstPasswordFieldErrors, setFirstPasswordFieldErrors] = useState<FieldErrors<'name' | 'email' | 'password' | 'confirm_password'>>({})
 
   // CRUD Form State
   const [crudMode, setCrudMode] = useState<'create' | 'edit'>(() => {
@@ -12923,10 +12952,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
   const handleSendForgotPasswordOTP = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!forgotEmail || !forgotEmail.trim()) {
-      setForgotError('Masukkan alamat email terdaftar.');
+    const validation = validateForgotPasswordEmail(forgotEmail);
+    if (!validation.valid) {
+      setForgotFieldErrors(validation.errors);
+      setForgotError(validation.errors.email || null);
+      focusFieldByKey('forgot_email', document);
       return;
     }
+    setForgotFieldErrors({});
     setForgotLoading(true);
     setForgotError(null);
     try {
@@ -12952,22 +12985,20 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
   const handleResetForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!forgotOTP || forgotOTP.trim().length !== 6) {
-      setForgotError('Masukkan 6-digit kode OTP angka.');
+    const validation = validateForgotPasswordReset({
+      otp: forgotOTP,
+      newPassword: forgotNewPassword,
+      confirmPassword: forgotConfirmPassword,
+    });
+    if (!validation.valid) {
+      setForgotFieldErrors(validation.errors);
+      if (validation.firstErrorKey) {
+        setForgotError(validation.errors[validation.firstErrorKey] || null);
+        focusFieldByKey(`forgot_${validation.firstErrorKey}`, document);
+      }
       return;
     }
-    if (forgotNewPassword.length < 10) {
-      setForgotError('Kata sandi baru minimal 10 karakter.');
-      return;
-    }
-    if (new TextEncoder().encode(forgotNewPassword).length > 72) {
-      setForgotError('Kata sandi baru maksimal 72 karakter/byte.');
-      return;
-    }
-    if (forgotNewPassword !== forgotConfirmPassword) {
-      setForgotError('Konfirmasi kata sandi tidak cocok.');
-      return;
-    }
+    setForgotFieldErrors({});
     setForgotLoading(true);
     setForgotError(null);
     try {
@@ -13086,14 +13117,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
       } else {
         if (data.errors) {
           const firstErr = Object.values(data.errors)[0] as string[];
-          alert(firstErr[0] || 'Gagal memproses pendaftaran.');
+          showToast(firstErr[0] || 'Gagal memproses pendaftaran.', 'error');
         } else {
-          alert(data.message || 'Pendaftaran gagal.');
+          showToast(data.message || 'Pendaftaran gagal.', 'error');
         }
       }
     } catch (err) {
       console.error(err);
-      alert('Koneksi terputus. Pastikan server backend Catavor aktif.');
+      showToast('Koneksi terputus. Pastikan server backend Catavor aktif.', 'error');
     } finally {
       setRegisterLoading(false);
     }
@@ -13334,8 +13365,20 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setLoginLoading(true)
     setLoginError(null)
+    const validation = validateLoginFields({
+      email: loginForm.email,
+      password: loginForm.password,
+    })
+    if (!validation.valid) {
+      setLoginFieldErrors(validation.errors)
+      if (validation.firstErrorKey) {
+        focusFieldByKey(`login_${validation.firstErrorKey}`, document)
+      }
+      return
+    }
+    setLoginFieldErrors({})
+    setLoginLoading(true)
 
     const currentRequestedSlug = getStoreSlug();
     const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase().split('?')[0].replace(/\/+$/, '') : '';
@@ -13385,19 +13428,21 @@ Terima kasih atas perhatian dan kerja samanya.`;
     e.preventDefault()
     setFirstPasswordError(null)
 
-    if (firstPasswordForm.password.length < 10) {
-      setFirstPasswordError('Password baru minimal harus 10 karakter.')
+    const validation = validateFirstPasswordFields({
+      name: firstPasswordForm.name,
+      email: firstPasswordForm.email,
+      password: firstPasswordForm.password,
+      confirmPassword: firstPasswordForm.confirm_password,
+    })
+    if (!validation.valid) {
+      setFirstPasswordFieldErrors(validation.errors)
+      if (validation.firstErrorKey) {
+        setFirstPasswordError(validation.errors[validation.firstErrorKey] || null)
+        focusFieldByKey(`first_pwd_${validation.firstErrorKey}`, document)
+      }
       return
     }
-    if (new TextEncoder().encode(firstPasswordForm.password).length > 72) {
-      setFirstPasswordError('Password maksimal 72 byte.')
-      return
-    }
-
-    if (firstPasswordForm.password !== firstPasswordForm.confirm_password) {
-      setFirstPasswordError('Konfirmasi password tidak cocok.')
-      return
-    }
+    setFirstPasswordFieldErrors({})
 
     const firstPayload = {
       name: firstPasswordForm.name,
@@ -13531,9 +13576,17 @@ Terima kasih atas perhatian dan kerja samanya.`;
   // Handle Admin Profile Update
   const handleProfileUpdate = async (e: React.FormEvent) => {
     e.preventDefault()
-    setProfileLoading(true)
     setProfileSuccess(null)
     setProfileError(null)
+    const validation = validateProfileNameField(profileForm.name)
+    if (!validation.valid) {
+      setProfileFieldErrors(validation.errors)
+      setProfileError(validation.errors.name || null)
+      focusFieldByKey('profile_name', document)
+      return
+    }
+    setProfileFieldErrors({})
+    setProfileLoading(true)
 
     const applyProfileSuccess = (resData: any) => {
       if (resData.token) {
@@ -13881,12 +13934,32 @@ Terima kasih atas perhatian dan kerja samanya.`;
     const currentNormalized = ((settings as any)?.slug || storeSlug || '').toLowerCase();
     const cleanNewSlug = settingsSlug.trim().toLowerCase();
 
-    // If slug changed, validate and ask for confirmation
-    if (cleanNewSlug && cleanNewSlug !== currentNormalized && !forceConfirmSlug) {
-      if (slugCheckStatus === 'invalid' || slugCheckStatus === 'taken') {
-        showToast(slugCheckMessage || 'ID tautan katalog tidak valid atau sudah terpakai.', 'error');
-        return;
+    const validation = validateStoreSettingsFields({
+      storeTitle: settingsForm.store_title || '',
+      slug: cleanNewSlug,
+      currentSlug: currentNormalized,
+      slugCheckStatus,
+      slugCheckMessage,
+      storeSlogan: settingsForm.store_slogan || '',
+      officialWebsite: settingsForm.official_website || '',
+      socialLinks: safeParseArrayJson<SocialLinkInput>(settingsForm.social_links),
+      aboutCards: safeParseArrayJson<AboutCardInput>(settingsForm.about_cards),
+    });
+    if (!validation.valid) {
+      setSettingsFieldErrors(validation.errors);
+      if (validation.targetTab && settingsSubTab !== validation.targetTab) {
+        setSettingsSubTab(validation.targetTab);
       }
+      if (validation.firstErrorKey) {
+        setTimeout(() => focusFieldByKey(validation.firstErrorKey!, document), 60);
+      }
+      showToast('Mohon periksa kembali kolom pengaturan yang masih kosong atau tidak valid.', 'error');
+      return;
+    }
+    setSettingsFieldErrors({});
+
+    // If slug changed, ask for confirmation
+    if (cleanNewSlug && cleanNewSlug !== currentNormalized && !forceConfirmSlug) {
       setShowSlugConfirmModal(true);
       return;
     }
@@ -15422,17 +15495,19 @@ Terima kasih atas perhatian dan kerja samanya.`;
             </div>
           )}
 
-          <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-            <div>
+          <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+            <div data-field-key="login_email">
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
                 Email Akun Pengelola
               </label>
               <input
                 type="email"
-                required
                 placeholder="staf@catavor.com"
                 value={loginForm.email}
-                onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
+                onChange={(e) => {
+                  setLoginForm({ ...loginForm, email: e.target.value });
+                  if (loginFieldErrors.email) setLoginFieldErrors(prev => ({ ...prev, email: undefined }));
+                }}
                 style={{
                   width: '100%',
                   padding: '0.85rem 1rem',
@@ -15442,20 +15517,24 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   color: '#ffffff',
                   fontSize: '0.9rem',
                   boxSizing: 'border-box',
-                  outline: 'none'
+                  outline: 'none',
+                  ...catalogInvalidInputStyle(loginFieldErrors.email)
                 }}
               />
+              <CatalogFieldError message={loginFieldErrors.email} />
             </div>
-            <div>
+            <div data-field-key="login_password">
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
                 Kata Sandi
               </label>
               <input
                 type="password"
-                required
                 placeholder="••••••••"
                 value={loginForm.password}
-                onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                onChange={(e) => {
+                  setLoginForm({ ...loginForm, password: e.target.value });
+                  if (loginFieldErrors.password) setLoginFieldErrors(prev => ({ ...prev, password: undefined }));
+                }}
                 style={{
                   width: '100%',
                   padding: '0.85rem 1rem',
@@ -15465,9 +15544,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   color: '#ffffff',
                   fontSize: '0.9rem',
                   boxSizing: 'border-box',
-                  outline: 'none'
+                  outline: 'none',
+                  ...catalogInvalidInputStyle(loginFieldErrors.password)
                 }}
               />
+              <CatalogFieldError message={loginFieldErrors.password} />
             </div>
 
             <button
@@ -16561,15 +16642,17 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 <div style={{ flex: 1, height: '1px', backgroundColor: '#e2e8f0' }} />
               </div>
 
-              <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div>
+              <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div data-field-key="login_email">
                   <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>Email Administrator</label>
                   <input 
                     type="email" 
-                    required 
                     placeholder="nama@email.com" 
                     value={loginForm.email} 
-                    onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
+                    onChange={(e) => {
+                      setLoginForm({ ...loginForm, email: e.target.value });
+                      if (loginFieldErrors.email) setLoginFieldErrors(prev => ({ ...prev, email: undefined }));
+                    }}
                     style={{
                       width: '100%',
                       padding: '0.75rem 0.9rem',
@@ -16579,11 +16662,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       color: '#0f172a',
                       fontSize: '0.88rem',
                       outline: 'none',
-                      boxSizing: 'border-box'
+                      boxSizing: 'border-box',
+                      ...catalogInvalidInputStyle(loginFieldErrors.email)
                     }}
                   />
+                  <CatalogFieldError message={loginFieldErrors.email} />
                 </div>
-                <div>
+                <div data-field-key="login_password">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                     <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', margin: 0 }}>Kata Sandi</label>
                     <button
@@ -16593,6 +16678,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         setForgotPasswordStep(1);
                         setForgotError(null);
                         setForgotSuccess(null);
+                        setForgotFieldErrors({});
                         setShowForgotPasswordModal(true);
                       }}
                       style={{
@@ -16610,10 +16696,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   </div>
                   <input 
                     type="password" 
-                    required 
                     placeholder="Masukkan kata sandi..." 
                     value={loginForm.password} 
-                    onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                    onChange={(e) => {
+                      setLoginForm({ ...loginForm, password: e.target.value });
+                      if (loginFieldErrors.password) setLoginFieldErrors(prev => ({ ...prev, password: undefined }));
+                    }}
                     style={{
                       width: '100%',
                       padding: '0.75rem 0.9rem',
@@ -16623,9 +16711,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       color: '#0f172a',
                       fontSize: '0.88rem',
                       outline: 'none',
-                      boxSizing: 'border-box'
+                      boxSizing: 'border-box',
+                      ...catalogInvalidInputStyle(loginFieldErrors.password)
                     }}
                   />
+                  <CatalogFieldError message={loginFieldErrors.password} />
                 </div>
                 <button 
                   type="submit" 
@@ -17237,7 +17327,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
               {/* STEP 3: Plan Selection (Free vs Pro Starter vs Pro Bisnis) */}
               {registerStep === 3 && (
-                <form onSubmit={handleRegisterSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <form noValidate onSubmit={handleRegisterSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   {/* Billing Cycle Pill Indicator (Monthly Only) */}
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.25rem' }}>
                     <div style={{
@@ -17642,14 +17732,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 </div>
               )}
 
-              <form onSubmit={handleCreateStoreSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                <div>
+              <form noValidate onSubmit={handleCreateStoreSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <div data-field-key="create_store_store_name">
                   <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
                     Nama Katalog / Usaha *
                   </label>
                   <input
                     type="text"
-                    required
                     placeholder="Contoh: Studio Foto Kreatif, Toko Roti Enak"
                     value={createStoreForm.store_name}
                     onChange={(e) => {
@@ -17660,15 +17749,17 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         store_name: name,
                         store_slug: prev.store_slug === '' || prev.store_slug === autoSlug.slice(0, -1) ? autoSlug : prev.store_slug
                       }));
+                      if (createStoreFieldErrors.store_name) setCreateStoreFieldErrors(prev => ({ ...prev, store_name: undefined }));
                       if (!createStoreForm.store_slug || createStoreForm.store_slug === autoSlug.slice(0, -1)) {
                         checkCreateStoreSlug(autoSlug);
                       }
                     }}
-                    style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box', ...catalogInvalidInputStyle(createStoreFieldErrors.store_name) }}
                   />
+                  <CatalogFieldError message={createStoreFieldErrors.store_name} />
                 </div>
 
-                <div>
+                <div data-field-key="create_store_store_slug">
                   <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
                     Username Link Katalog (Slug URL) *
                   </label>
@@ -17678,11 +17769,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     </span>
                     <input
                       type="text"
-                      required
                       placeholder="nama-katalog"
                       value={createStoreForm.store_slug}
-                      onChange={(e) => checkCreateStoreSlug(e.target.value)}
-                      style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 7.5rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: `1px solid ${createStoreSlugStatus?.available === true ? 'var(--primary)' : createStoreSlugStatus?.available === false ? 'var(--danger)' : 'var(--border-light)'}`, color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+                      onChange={(e) => {
+                        checkCreateStoreSlug(e.target.value);
+                        if (createStoreFieldErrors.store_slug) setCreateStoreFieldErrors(prev => ({ ...prev, store_slug: undefined }));
+                      }}
+                      style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 7.5rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: `1px solid ${createStoreFieldErrors.store_slug ? 'var(--danger)' : createStoreSlugStatus?.available === true ? 'var(--primary)' : createStoreSlugStatus?.available === false ? 'var(--danger)' : 'var(--border-light)'}`, color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box', ...catalogInvalidInputStyle(createStoreFieldErrors.store_slug) }}
                     />
                     {createStoreSlugChecking && (
                       <span style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
@@ -17690,6 +17783,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       </span>
                     )}
                   </div>
+                  <CatalogFieldError message={createStoreFieldErrors.store_slug} />
                   {createStoreSlugStatus && (
                     <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', fontWeight: 600, color: createStoreSlugStatus.available ? 'var(--primary)' : 'var(--danger)' }}>
                       {createStoreSlugStatus.available ? '✓ ' : '✕ '}
@@ -21871,8 +21965,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-light)' }} />
                 </div>
 
-                <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem', marginTop: '1rem' }}>
-                  <div>
+                <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem', marginTop: '1rem' }}>
+                  <div data-field-key="login_email">
                     <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
                       Email Administrator
                     </label>
@@ -21884,15 +21978,18 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       borderRadius: '0.75rem',
                       backgroundColor: 'var(--bg-deep)',
                       border: '1.5px solid var(--border-light)',
-                      minHeight: '44px'
+                      minHeight: '44px',
+                      ...catalogInvalidInputStyle(loginFieldErrors.email)
                     }}>
                       <Mail size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                       <input 
                         type="email" 
-                        required 
                         placeholder="admin@catavor.com" 
                         value={loginForm.email} 
-                        onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
+                        onChange={(e) => {
+                          setLoginForm({ ...loginForm, email: e.target.value });
+                          if (loginFieldErrors.email) setLoginFieldErrors(prev => ({ ...prev, email: undefined }));
+                        }}
                         style={{
                           flex: 1,
                           background: 'transparent',
@@ -21904,9 +22001,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         }}
                       />
                     </div>
+                    <CatalogFieldError message={loginFieldErrors.email} />
                   </div>
 
-                  <div>
+                  <div data-field-key="login_password">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                       <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                         Kata Sandi
@@ -21920,15 +22018,18 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       borderRadius: '0.75rem',
                       backgroundColor: 'var(--bg-deep)',
                       border: '1.5px solid var(--border-light)',
-                      minHeight: '44px'
+                      minHeight: '44px',
+                      ...catalogInvalidInputStyle(loginFieldErrors.password)
                     }}>
                       <Lock size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                       <input 
                         type="password" 
-                        required 
                         placeholder="••••••••" 
                         value={loginForm.password} 
-                        onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                        onChange={(e) => {
+                          setLoginForm({ ...loginForm, password: e.target.value });
+                          if (loginFieldErrors.password) setLoginFieldErrors(prev => ({ ...prev, password: undefined }));
+                        }}
                         style={{
                           flex: 1,
                           background: 'transparent',
@@ -21940,6 +22041,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         }}
                       />
                     </div>
+                    <CatalogFieldError message={loginFieldErrors.password} />
                   </div>
 
                   <button 
@@ -22013,48 +22115,64 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 </div>
               )}
 
-              <form onSubmit={handleFirstPasswordSubmit}>
-                <div className="form-group">
+              <form noValidate onSubmit={handleFirstPasswordSubmit}>
+                <div className="form-group" data-field-key="first_pwd_name">
                   <label className="form-label">Nama Lengkap Admin</label>
                   <input 
                     type="text" 
                     className="form-input"
-                    required
                     value={firstPasswordForm.name}
-                    onChange={(e) => setFirstPasswordForm({ ...firstPasswordForm, name: e.target.value })}
+                    onChange={(e) => {
+                      setFirstPasswordForm({ ...firstPasswordForm, name: e.target.value });
+                      if (firstPasswordFieldErrors.name) setFirstPasswordFieldErrors(prev => ({ ...prev, name: undefined }));
+                    }}
+                    style={catalogInvalidInputStyle(firstPasswordFieldErrors.name)}
                   />
+                  <CatalogFieldError message={firstPasswordFieldErrors.name} />
                 </div>
-                <div className="form-group">
+                <div className="form-group" data-field-key="first_pwd_email">
                   <label className="form-label">Email Admin</label>
                   <input 
                     type="email" 
-                    className="form-input" 
-                    required
+                    className="form-input"
                     value={firstPasswordForm.email}
-                    onChange={(e) => setFirstPasswordForm({ ...firstPasswordForm, email: e.target.value })}
+                    onChange={(e) => {
+                      setFirstPasswordForm({ ...firstPasswordForm, email: e.target.value });
+                      if (firstPasswordFieldErrors.email) setFirstPasswordFieldErrors(prev => ({ ...prev, email: undefined }));
+                    }}
+                    style={catalogInvalidInputStyle(firstPasswordFieldErrors.email)}
                   />
+                  <CatalogFieldError message={firstPasswordFieldErrors.email} />
                 </div>
-                <div className="form-group">
+                <div className="form-group" data-field-key="first_pwd_password">
                   <label className="form-label">Password Baru *</label>
                   <input 
                     type="password" 
-                    className="form-input" 
-                    placeholder="Minimal 6 karakter..."
-                    required
+                    className="form-input"
+                    placeholder="Minimal 10 karakter..."
                     value={firstPasswordForm.password}
-                    onChange={(e) => setFirstPasswordForm({ ...firstPasswordForm, password: e.target.value })}
+                    onChange={(e) => {
+                      setFirstPasswordForm({ ...firstPasswordForm, password: e.target.value });
+                      if (firstPasswordFieldErrors.password) setFirstPasswordFieldErrors(prev => ({ ...prev, password: undefined }));
+                    }}
+                    style={catalogInvalidInputStyle(firstPasswordFieldErrors.password)}
                   />
+                  <CatalogFieldError message={firstPasswordFieldErrors.password} />
                 </div>
-                <div className="form-group" style={{ marginBottom: '1.5rem' }}>
+                <div className="form-group" style={{ marginBottom: '1.5rem' }} data-field-key="first_pwd_confirm_password">
                   <label className="form-label">Konfirmasi Password Baru *</label>
                   <input 
                     type="password" 
-                    className="form-input" 
+                    className="form-input"
                     placeholder="Ketik ulang password baru..."
-                    required
                     value={firstPasswordForm.confirm_password}
-                    onChange={(e) => setFirstPasswordForm({ ...firstPasswordForm, confirm_password: e.target.value })}
+                    onChange={(e) => {
+                      setFirstPasswordForm({ ...firstPasswordForm, confirm_password: e.target.value });
+                      if (firstPasswordFieldErrors.confirm_password) setFirstPasswordFieldErrors(prev => ({ ...prev, confirm_password: undefined }));
+                    }}
+                    style={catalogInvalidInputStyle(firstPasswordFieldErrors.confirm_password)}
                   />
+                  <CatalogFieldError message={firstPasswordFieldErrors.confirm_password} />
                 </div>
                 <button 
                   type="submit" 
@@ -24271,7 +24389,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
                   {/* FORM SUB-TABS (General, Contact, About) */}
                   {(settingsSubTab === 'general' || settingsSubTab === 'contact' || settingsSubTab === 'about') && (
-                    <form onSubmit={handleSettingsSave} style={{ maxWidth: '600px', marginTop: '1rem' }} className="animate-fade-in">
+                    <form noValidate onSubmit={handleSettingsSave} style={{ maxWidth: '600px', marginTop: '1rem' }} className="animate-fade-in">
                       {settingsSuccess && (
                         <div className="alert-message alert-success">
                           {settingsSuccess}
@@ -24281,19 +24399,25 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       {/* SUB-TAB 1: PROFIL & IDENTITAS UTAMA */}
                       {settingsSubTab === 'general' && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                          <div className="form-group">
+                          <div className="form-group" data-field-key="settings_store_title">
                             <label className="form-label">Nama / Judul Katalog *</label>
                             <input 
                               type="text" 
                               className="form-input" 
                               placeholder="Contoh: Catavor Digital"
-                              required
                               value={settingsForm.store_title || ''}
-                              onChange={(e) => setSettingsForm({ ...settingsForm, store_title: e.target.value })}
+                              onChange={(e) => {
+                                setSettingsForm({ ...settingsForm, store_title: e.target.value });
+                                if (settingsFieldErrors.settings_store_title) {
+                                  setSettingsFieldErrors(prev => ({ ...prev, settings_store_title: undefined }));
+                                }
+                              }}
+                              style={catalogInvalidInputStyle(settingsFieldErrors.settings_store_title)}
                             />
+                            <CatalogFieldError message={settingsFieldErrors.settings_store_title} />
                           </div>
 
-                          <div className="form-group">
+                          <div className="form-group" data-field-key="settings_store_slug">
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.4rem' }}>
                               <label className="form-label" style={{ margin: 0 }}>ID / Tautan Katalog *</label>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.74rem' }}>
@@ -24337,20 +24461,24 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                 type="text" 
                                 className="form-input" 
                                 placeholder="nama-katalog-anda"
-                                required
                                 value={settingsSlug}
                                 onChange={(e) => {
                                   const val = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
                                   setSettingsSlug(val);
+                                  if (settingsFieldErrors.settings_store_slug) {
+                                    setSettingsFieldErrors(prev => ({ ...prev, settings_store_slug: undefined }));
+                                  }
                                 }}
                                 style={{
                                   borderRadius: '0 0.5rem 0.5rem 0',
                                   fontFamily: 'monospace',
                                   fontSize: '0.85rem',
-                                  borderColor: slugCheckStatus === 'available' ? '#34d399' : (slugCheckStatus === 'taken' || slugCheckStatus === 'invalid') ? '#f87171' : undefined
+                                  borderColor: settingsFieldErrors.settings_store_slug ? '#f87171' : slugCheckStatus === 'available' ? '#34d399' : (slugCheckStatus === 'taken' || slugCheckStatus === 'invalid') ? '#f87171' : undefined,
+                                  ...catalogInvalidInputStyle(settingsFieldErrors.settings_store_slug)
                                 }}
                               />
                             </div>
+                            <CatalogFieldError message={settingsFieldErrors.settings_store_slug} />
                             <p style={{ fontSize: '0.74rem', color: '#94a3b8', margin: '0.35rem 0 0 0', lineHeight: 1.4 }}>
                               Alamat unik katalog Anda untuk dibagikan ke calon pembeli. Hanya boleh huruf kecil, angka, dan tanda hubung (-).
                             </p>
@@ -24406,16 +24534,22 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             </div>
                           </div>
 
-                          <div className="form-group">
+                          <div className="form-group" data-field-key="settings_store_slogan">
                             <label className="form-label">Slogan / Tagline Utama *</label>
                             <input 
                               type="text" 
                               className="form-input" 
                               placeholder="Slogan atau tagline bisnis Anda..."
-                              required
                               value={settingsForm.store_slogan}
-                              onChange={(e) => setSettingsForm({ ...settingsForm, store_slogan: e.target.value })}
+                              onChange={(e) => {
+                                setSettingsForm({ ...settingsForm, store_slogan: e.target.value });
+                                if (settingsFieldErrors.settings_store_slogan) {
+                                  setSettingsFieldErrors(prev => ({ ...prev, settings_store_slogan: undefined }));
+                                }
+                              }}
+                              style={catalogInvalidInputStyle(settingsFieldErrors.settings_store_slogan)}
                             />
+                            <CatalogFieldError message={settingsFieldErrors.settings_store_slogan} />
                           </div>
 
                         </div>
@@ -24431,7 +24565,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             />
                           </div>
 
-                          <div className="form-group" style={{ borderTop: '1px dashed var(--border-light)', paddingTop: '1.25rem' }}>
+                          <div className="form-group" data-field-key="settings_official_website" style={{ borderTop: '1px dashed var(--border-light)', paddingTop: '1.25rem' }}>
                             <label className="form-label" style={{ fontWeight: 800 }}>
                               Website Resmi / Portal Official
                             </label>
@@ -24440,8 +24574,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               className="form-input" 
                               placeholder="Contoh: https://website-resmi.com"
                               value={settingsForm.official_website || ''}
-                              onChange={(e) => setSettingsForm({ ...settingsForm, official_website: e.target.value })}
+                              onChange={(e) => {
+                                setSettingsForm({ ...settingsForm, official_website: e.target.value });
+                                if (settingsFieldErrors.settings_official_website) {
+                                  setSettingsFieldErrors(prev => ({ ...prev, settings_official_website: undefined }));
+                                }
+                              }}
+                              style={catalogInvalidInputStyle(settingsFieldErrors.settings_official_website)}
                             />
+                            <CatalogFieldError message={settingsFieldErrors.settings_official_website} />
                             <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.25rem' }}>
                               * Kosongkan jika tidak ada. Jika diisi, tombol Website Resmi akan otomatis tampil di bagian Hubungi Kami.
                             </span>
@@ -24606,21 +24747,25 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                             </div>
                                           </div>
 
-                                          <div className="form-group" style={{ marginBottom: 0 }}>
+                                          <div className="form-group" style={{ marginBottom: 0 }} data-field-key={`settings_social_url_${index}`}>
                                             <label className="form-label" style={{ fontSize: '0.75rem' }}>URL / Tautan Profil *</label>
                                             <input
                                               type="url"
                                               className="form-input"
                                               placeholder="Contoh: https://instagram.com/akun"
-                                              required
                                               value={link.url}
                                               onChange={(e) => {
                                                 const newLinks = [...currentLinks];
                                                 newLinks[index].url = e.target.value;
                                                 setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
+                                                const errKey = `settings_social_url_${index}`;
+                                                if (settingsFieldErrors[errKey]) {
+                                                  setSettingsFieldErrors(prev => ({ ...prev, [errKey]: undefined }));
+                                                }
                                               }}
-                                              style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
+                                              style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem', ...catalogInvalidInputStyle(settingsFieldErrors[`settings_social_url_${index}`]) }}
                                             />
+                                            <CatalogFieldError message={settingsFieldErrors[`settings_social_url_${index}`]} />
                                           </div>
                                         </div>
                                       ))}
@@ -24764,38 +24909,46 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                         </select>
                                       </div>
 
-                                      <div className="form-group" style={{ marginBottom: '0.75rem' }}>
+                                      <div className="form-group" style={{ marginBottom: '0.75rem' }} data-field-key={`settings_about_card_title_${index}`}>
                                         <label className="form-label" style={{ fontSize: '0.75rem' }}>Judul Komitmen *</label>
                                         <input
                                           type="text"
                                           className="form-input"
                                           placeholder="Contoh: Garansi Keamanan"
-                                          required
                                           value={card.title}
                                           onChange={(e) => {
                                             const newCards = [...currentCards];
                                             newCards[index].title = e.target.value;
                                             setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
+                                            const errKey = `settings_about_card_title_${index}`;
+                                            if (settingsFieldErrors[errKey]) {
+                                              setSettingsFieldErrors(prev => ({ ...prev, [errKey]: undefined }));
+                                            }
                                           }}
-                                          style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
+                                          style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem', ...catalogInvalidInputStyle(settingsFieldErrors[`settings_about_card_title_${index}`]) }}
                                         />
+                                        <CatalogFieldError message={settingsFieldErrors[`settings_about_card_title_${index}`]} />
                                       </div>
 
-                                      <div className="form-group" style={{ marginBottom: 0 }}>
+                                      <div className="form-group" style={{ marginBottom: 0 }} data-field-key={`settings_about_card_content_${index}`}>
                                         <label className="form-label" style={{ fontSize: '0.75rem' }}>Deskripsi Kartu *</label>
                                         <textarea
                                           rows={4}
                                           className="form-input"
                                           placeholder="Penjelasan singkat komitmen..."
-                                          required
                                           value={card.content}
                                           onChange={(e) => {
                                             const newCards = [...currentCards];
                                             newCards[index].content = e.target.value;
                                             setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
+                                            const errKey = `settings_about_card_content_${index}`;
+                                            if (settingsFieldErrors[errKey]) {
+                                              setSettingsFieldErrors(prev => ({ ...prev, [errKey]: undefined }));
+                                            }
                                           }}
-                                          style={{ fontSize: '0.8rem', padding: '0.5rem 0.65rem', minHeight: '90px', resize: 'vertical' }}
+                                          style={{ fontSize: '0.8rem', padding: '0.5rem 0.65rem', minHeight: '90px', resize: 'vertical', ...catalogInvalidInputStyle(settingsFieldErrors[`settings_about_card_content_${index}`]) }}
                                         />
+                                        <CatalogFieldError message={settingsFieldErrors[`settings_about_card_content_${index}`]} />
                                       </div>
                                     </div>
                                   ))}
@@ -25187,17 +25340,21 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       </div>
 
                       {/* Edit Profile Name Form */}
-                      <form onSubmit={handleProfileUpdate} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                        <div className="form-group">
+                      <form noValidate onSubmit={handleProfileUpdate} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                        <div className="form-group" data-field-key="profile_name">
                           <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>Nama Lengkap Pengelola / Admin *</label>
                           <input 
                             type="text" 
                             className="form-input" 
-                            required
                             placeholder="Nama lengkap Anda..."
                             value={profileForm.name}
-                            onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                            onChange={(e) => {
+                              setProfileForm({ ...profileForm, name: e.target.value });
+                              if (profileFieldErrors.name) setProfileFieldErrors(prev => ({ ...prev, name: undefined }));
+                            }}
+                            style={catalogInvalidInputStyle(profileFieldErrors.name)}
                           />
+                          <CatalogFieldError message={profileFieldErrors.name} />
                           <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', margin: '0.35rem 0 0 0' }}>
                             Nama ini digunakan sebagai identitas akun pengelola dan ditampilkan pada catatan riwayat log aktivitas.
                           </p>
@@ -29983,7 +30140,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           </button>
                         </div>
 
-                        <form onSubmit={async (e) => {
+                        <form noValidate onSubmit={async (e) => {
                           e.preventDefault();
                           const isSuspendedAccount = settings.dormancy_status === 'suspended' || settings.is_suspended;
                           const finalSubject = (isSuspendedAccount && !newTicketForm.subject.trim())
@@ -29993,10 +30150,19 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             ? `Halo Tim Kepatuhan & Bantuan Platform Catavor,\n\nSaya selaku pengelola profil katalog mengajukan permohonan peninjauan kembali atas penangguhan/pembekuan pada profil katalog kami:\n- Nama Profil Katalog: ${settings.store_title || '-'}\n- Status Terdeteksi: ${settings.dormancy_status || 'suspended'}\n\nKami siap memberikan bukti kepatuhan atau melakukan perbaikan katalog yang diperlukan sesuai panduan komunitas platform.\n\nTerima kasih atas perhatian dan dukungannya.`
                             : newTicketForm.message.trim();
 
-                          if (!finalSubject || !finalMessage) {
-                            showToast('Mohon isi Judul dan Detail Kendala.', 'error');
+                          const validation = validateSupportTicketFields({
+                            subject: finalSubject,
+                            message: finalMessage,
+                          });
+                          if (!validation.valid) {
+                            setTicketFieldErrors(validation.errors);
+                            if (validation.firstErrorKey) {
+                              focusFieldByKey(`ticket_${validation.firstErrorKey}`, document);
+                            }
+                            showToast('Mohon lengkapi judul kendala dan rincian pesan terlebih dahulu.', 'error');
                             return;
                           }
+                          setTicketFieldErrors({});
 
                           setIsSubmittingTicket(true);
                           try {
@@ -30039,7 +30205,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           }
                         }} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
 
-                          <div className="form-group">
+                          <div className="form-group" data-field-key="ticket_subject">
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                               <label className="form-label" style={{ margin: 0 }}>Judul Kendala / Subjek *</label>
                               {!(settings.dormancy_status === 'suspended' || settings.is_suspended) && (
@@ -30061,10 +30227,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               onChange={(e) => {
                                 if (!(settings.dormancy_status === 'suspended' || settings.is_suspended)) {
                                   setNewTicketForm({ ...newTicketForm, subject: e.target.value });
+                                  if (ticketFieldErrors.subject) setTicketFieldErrors(prev => ({ ...prev, subject: undefined }));
                                 }
                               }}
                               readOnly={settings.dormancy_status === 'suspended' || settings.is_suspended}
-                              required
                               style={
                                 (settings.dormancy_status === 'suspended' || settings.is_suspended)
                                   ? {
@@ -30074,9 +30240,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                       fontWeight: 700,
                                       border: '1px solid var(--border-light)'
                                     }
-                                  : undefined
+                                  : catalogInvalidInputStyle(ticketFieldErrors.subject)
                               }
                             />
+                            <CatalogFieldError message={ticketFieldErrors.subject} />
                             {!(settings.dormancy_status === 'suspended' || settings.is_suspended) && (
                               <div style={{ marginTop: '0.55rem' }}>
                                 <HelpDeflectionSuggestions subject={newTicketForm.subject} formFactor="desktop" />
@@ -30149,17 +30316,20 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             </div>
                           )}
 
-                          <div className="form-group">
+                          <div className="form-group" data-field-key="ticket_message">
                             <label className="form-label">Detail Pesan & Pertanyaan *</label>
                             <textarea
                               rows={(settings.dormancy_status === 'suspended' || settings.is_suspended) ? 6 : 4}
                               className="form-input"
                               placeholder={(settings.dormancy_status === 'suspended' || settings.is_suspended) ? "Tuliskan rincian klarifikasi atau kronologi banding Anda..." : "Jelaskan detail pertanyaan atau kendala Anda selengkap mungkin..."}
                               value={newTicketForm.message}
-                              onChange={(e) => setNewTicketForm({ ...newTicketForm, message: e.target.value })}
-                              required
-                              style={{ resize: 'vertical', minHeight: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? '130px' : '90px' }}
+                              onChange={(e) => {
+                                setNewTicketForm({ ...newTicketForm, message: e.target.value });
+                                if (ticketFieldErrors.message) setTicketFieldErrors(prev => ({ ...prev, message: undefined }));
+                              }}
+                              style={{ resize: 'vertical', minHeight: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? '130px' : '90px', ...catalogInvalidInputStyle(ticketFieldErrors.message) }}
                             />
+                            <CatalogFieldError message={ticketFieldErrors.message} />
                             {(settings.dormancy_status === 'suspended' || settings.is_suspended) && (
                               <p style={{ margin: '0.45rem 0 0 0', fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.45, display: 'flex', alignItems: 'flex-start', gap: '0.35rem' }}>
                                 <Info size={14} style={{ flexShrink: 0, marginTop: '2px', color: 'var(--primary)' }} />
@@ -33811,18 +33981,21 @@ Terima kasih atas perhatian dan kerja samanya.`;
             )}
 
             {forgotPasswordStep === 1 ? (
-              <form onSubmit={handleSendForgotPasswordOTP}>
-                <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+              <form noValidate onSubmit={handleSendForgotPasswordOTP}>
+                <div className="form-group" style={{ marginBottom: '1.25rem' }} data-field-key="forgot_email">
                   <label className="form-label" style={{ color: 'var(--text-primary)', fontSize: '0.82rem', fontWeight: 700 }}>Alamat Email Terdaftar</label>
                   <input
                     type="email"
-                    required
                     className="form-input"
                     placeholder="nama@email.com"
                     value={forgotEmail}
-                    onChange={(e) => setForgotEmail(e.target.value)}
-                    style={{ backgroundColor: 'var(--bg-deep)', color: 'var(--text-primary)', border: '1px solid var(--border-light)' }}
+                    onChange={(e) => {
+                      setForgotEmail(e.target.value);
+                      if (forgotFieldErrors.email) setForgotFieldErrors(prev => ({ ...prev, email: undefined }));
+                    }}
+                    style={{ backgroundColor: 'var(--bg-deep)', color: 'var(--text-primary)', border: '1px solid var(--border-light)', ...catalogInvalidInputStyle(forgotFieldErrors.email) }}
                   />
+                  <CatalogFieldError message={forgotFieldErrors.email} />
                 </div>
                 <button
                   type="submit"
@@ -33842,15 +34015,18 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleResetForgotPassword}>
-                <div style={{ marginBottom: '1rem' }}>
+              <form noValidate onSubmit={handleResetForgotPassword}>
+                <div style={{ marginBottom: '1rem' }} data-field-key="forgot_otp">
                   <label className="form-label" style={{ color: 'var(--text-primary)', fontSize: '0.82rem', fontWeight: 700 }}>Kode OTP 6-Digit</label>
                   <input
                     type="text"
                     maxLength={6}
                     placeholder="------"
                     value={forgotOTP}
-                    onChange={(e) => setForgotOTP(e.target.value.replace(/[^0-9]/g, ''))}
+                    onChange={(e) => {
+                      setForgotOTP(e.target.value.replace(/[^0-9]/g, ''));
+                      if (forgotFieldErrors.otp) setForgotFieldErrors(prev => ({ ...prev, otp: undefined }));
+                    }}
                     style={{
                       width: '100%',
                       padding: '0.75rem',
@@ -33864,21 +34040,25 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       border: '1.5px solid var(--primary)',
                       color: 'var(--primary)',
                       outline: 'none',
-                      boxSizing: 'border-box'
+                      boxSizing: 'border-box',
+                      ...catalogInvalidInputStyle(forgotFieldErrors.otp)
                     }}
                   />
+                  <CatalogFieldError message={forgotFieldErrors.otp} />
                 </div>
-                <div style={{ marginBottom: '0.85rem' }}>
+                <div style={{ marginBottom: '0.85rem' }} data-field-key="forgot_new_password">
                   <label style={{ display: 'block', color: 'var(--text-primary)', fontSize: '0.82rem', fontWeight: 700, marginBottom: '0.35rem' }}>Kata Sandi Baru</label>
                   <div style={{ position: 'relative' }}>
                     <input
                       type={showForgotNewPasswordText ? 'text' : 'password'}
-                      required
                       placeholder="Minimal 10 karakter"
                       className="form-input"
                       value={forgotNewPassword}
-                      onChange={(e) => setForgotNewPassword(e.target.value)}
-                      style={{ backgroundColor: 'var(--bg-deep)', color: 'var(--text-primary)', border: '1px solid var(--border-light)', paddingRight: '2.5rem' }}
+                      onChange={(e) => {
+                        setForgotNewPassword(e.target.value);
+                        if (forgotFieldErrors.new_password) setForgotFieldErrors(prev => ({ ...prev, new_password: undefined }));
+                      }}
+                      style={{ backgroundColor: 'var(--bg-deep)', color: 'var(--text-primary)', border: '1px solid var(--border-light)', paddingRight: '2.5rem', ...catalogInvalidInputStyle(forgotFieldErrors.new_password) }}
                     />
                     <button
                       type="button"
@@ -33902,18 +34082,21 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       {showForgotNewPasswordText ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
+                  <CatalogFieldError message={forgotFieldErrors.new_password} />
                 </div>
-                <div style={{ marginBottom: '1.25rem' }}>
+                <div style={{ marginBottom: '1.25rem' }} data-field-key="forgot_confirm_password">
                   <label style={{ display: 'block', color: 'var(--text-primary)', fontSize: '0.82rem', fontWeight: 700, marginBottom: '0.35rem' }}>Konfirmasi Kata Sandi Baru</label>
                   <div style={{ position: 'relative' }}>
                     <input
                       type={showForgotConfirmPasswordText ? 'text' : 'password'}
-                      required
                       placeholder="Ulangi kata sandi baru"
                       className="form-input"
                       value={forgotConfirmPassword}
-                      onChange={(e) => setForgotConfirmPassword(e.target.value)}
-                      style={{ backgroundColor: 'var(--bg-deep)', color: 'var(--text-primary)', border: '1px solid var(--border-light)', paddingRight: '2.5rem' }}
+                      onChange={(e) => {
+                        setForgotConfirmPassword(e.target.value);
+                        if (forgotFieldErrors.confirm_password) setForgotFieldErrors(prev => ({ ...prev, confirm_password: undefined }));
+                      }}
+                      style={{ backgroundColor: 'var(--bg-deep)', color: 'var(--text-primary)', border: '1px solid var(--border-light)', paddingRight: '2.5rem', ...catalogInvalidInputStyle(forgotFieldErrors.confirm_password) }}
                     />
                     <button
                       type="button"
@@ -33937,10 +34120,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       {showForgotConfirmPasswordText ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
+                  <CatalogFieldError message={forgotFieldErrors.confirm_password} />
                 </div>
                 <button
                   type="submit"
-                  disabled={forgotLoading || forgotOTP.length !== 6}
+                  disabled={forgotLoading}
                   className="btn-primary btn-full"
                   style={{ padding: '0.75rem', fontWeight: 800, fontSize: '0.85rem', borderRadius: '0.65rem', backgroundColor: 'var(--primary)', color: '#ffffff', border: 'none', boxShadow: '0 4px 14px var(--primary-glow)', cursor: 'pointer' }}
                 >
@@ -35501,14 +35685,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
               </div>
             )}
 
-            <form onSubmit={handleCreateStoreSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              <div>
+            <form noValidate onSubmit={handleCreateStoreSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div data-field-key="create_store_store_name">
                 <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
                   Nama Katalog / Usaha *
                 </label>
                 <input
                   type="text"
-                  required
                   placeholder="Contoh: Studio Foto Kreatif, Toko Roti Enak"
                   value={createStoreForm.store_name}
                   onChange={(e) => {
@@ -35519,15 +35702,17 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       store_name: name,
                       store_slug: prev.store_slug === '' || prev.store_slug === autoSlug.slice(0, -1) ? autoSlug : prev.store_slug
                     }));
+                    if (createStoreFieldErrors.store_name) setCreateStoreFieldErrors(prev => ({ ...prev, store_name: undefined }));
                     if (!createStoreForm.store_slug || createStoreForm.store_slug === autoSlug.slice(0, -1)) {
                       checkCreateStoreSlug(autoSlug);
                     }
                   }}
-                  style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box', ...catalogInvalidInputStyle(createStoreFieldErrors.store_name) }}
                 />
+                <CatalogFieldError message={createStoreFieldErrors.store_name} />
               </div>
 
-              <div>
+              <div data-field-key="create_store_store_slug">
                 <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
                   Username Link Katalog (Slug URL) *
                 </label>
@@ -35537,11 +35722,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   </span>
                   <input
                     type="text"
-                    required
                     placeholder="nama-katalog"
                     value={createStoreForm.store_slug}
-                    onChange={(e) => checkCreateStoreSlug(e.target.value)}
-                    style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 7.5rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: `1px solid ${createStoreSlugStatus?.available === true ? 'var(--primary)' : createStoreSlugStatus?.available === false ? 'var(--danger)' : 'var(--border-light)'}`, color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+                    onChange={(e) => {
+                      checkCreateStoreSlug(e.target.value);
+                      if (createStoreFieldErrors.store_slug) setCreateStoreFieldErrors(prev => ({ ...prev, store_slug: undefined }));
+                    }}
+                    style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 7.5rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: `1px solid ${createStoreFieldErrors.store_slug ? 'var(--danger)' : createStoreSlugStatus?.available === true ? 'var(--primary)' : createStoreSlugStatus?.available === false ? 'var(--danger)' : 'var(--border-light)'}`, color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box', ...catalogInvalidInputStyle(createStoreFieldErrors.store_slug) }}
                   />
                   {createStoreSlugChecking && (
                     <span style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
@@ -35549,6 +35736,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     </span>
                   )}
                 </div>
+                <CatalogFieldError message={createStoreFieldErrors.store_slug} />
                 {createStoreSlugStatus && (
                   <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', fontWeight: 600, color: createStoreSlugStatus.available ? 'var(--primary)' : 'var(--danger)' }}>
                     {createStoreSlugStatus.available ? '✓ ' : '✕ '}

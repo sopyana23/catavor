@@ -41,6 +41,12 @@ import {
   HelpDeflectionSuggestions,
   generateSupportIdempotencyKey,
 } from '../../../shared/support/SharedHelpKnowledgeBase';
+import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import {
+  focusFieldByKey,
+  validateSupportTicketFields,
+  type FieldErrors,
+} from '../../../shared/validation/commonFormValidation';
 
 export interface TicketAttachment {
   id?: number | string;
@@ -166,6 +172,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
     message: ''
   });
   const [ticketNewAttachments, setTicketNewAttachments] = useState<TicketAttachment[]>([]);
+  const [ticketFieldErrors, setTicketFieldErrors] = useState<FieldErrors<'subject' | 'message'>>({});
   const [isSubmittingTicket, setIsSubmittingTicket] = useState<boolean>(false);
   const [isUploadingAttachment, setIsUploadingAttachment] = useState<boolean>(false);
 
@@ -663,10 +670,19 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
       ? `Halo Tim Kepatuhan & Bantuan Platform Catavor,\n\nSaya selaku pengelola profil katalog mengajukan permohonan peninjauan kembali atas penangguhan/pembekuan pada profil katalog kami:\n- Nama Profil Katalog: ${settings?.store_title || '-'}\n- Status Terdeteksi: ${settings?.dormancy_status || 'suspended'}\n\nKami siap memberikan bukti kepatuhan atau melakukan perbaikan katalog yang diperlukan sesuai panduan komunitas platform.\n\nTerima kasih atas perhatian dan dukungannya.`
       : newTicketForm.message.trim();
 
-    if (!finalSubject || !finalMessage) {
-      showToast('Mohon isi Judul dan Detail Pesan Kendala.', 'error');
+    const validation = validateSupportTicketFields({
+      subject: finalSubject,
+      message: finalMessage,
+    });
+    if (!validation.valid) {
+      setTicketFieldErrors(validation.errors);
+      if (validation.firstErrorKey) {
+        focusFieldByKey(`ticket_${validation.firstErrorKey}`, document);
+      }
+      showToast('Mohon lengkapi judul kendala dan rincian pesan terlebih dahulu.', 'error');
       return;
     }
+    setTicketFieldErrors({});
 
     setIsSubmittingTicket(true);
     try {
@@ -1413,19 +1429,21 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                   </button>
                 </div>
 
-                <form onSubmit={handleCreateTicketSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-                  <div>
+                <form noValidate onSubmit={handleCreateTicketSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+                  <div data-field-key="ticket_subject">
                     <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--text-secondary)' }}>
                       SUBJEK KENDALA *
                     </label>
                     <input
                       type="text"
-                      required
                       placeholder="Contoh: Kendala Verifikasi Pembayaran Upgrade Paket"
                       value={isSuspendedAccount ? (newTicketForm.subject || `Banding Kepatuhan: Peninjauan Pembekuan Profil Katalog (${settings?.store_title || storeSlug || 'Katalog'})`) : newTicketForm.subject}
                       readOnly={isSuspendedAccount}
                       onChange={(e) => {
-                        if (!isSuspendedAccount) setNewTicketForm({ ...newTicketForm, subject: e.target.value });
+                        if (!isSuspendedAccount) {
+                          setNewTicketForm({ ...newTicketForm, subject: e.target.value });
+                          if (ticketFieldErrors.subject) setTicketFieldErrors(prev => ({ ...prev, subject: undefined }));
+                        }
                       }}
                       style={{
                         width: '100%',
@@ -1437,9 +1455,11 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                         color: 'var(--text-primary)',
                         fontSize: '0.86rem',
                         outline: 'none',
-                        boxSizing: 'border-box'
+                        boxSizing: 'border-box',
+                        ...catalogInvalidInputStyle(ticketFieldErrors.subject)
                       }}
                     />
+                    <CatalogFieldError message={ticketFieldErrors.subject} />
                     {!isSuspendedAccount && (
                       <div style={{ marginTop: '0.55rem' }}>
                         <HelpDeflectionSuggestions subject={newTicketForm.subject} formFactor="tablet" />
@@ -1477,16 +1497,18 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                     </div>
                   </div>
 
-                  <div>
+                  <div data-field-key="ticket_message">
                     <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--text-secondary)' }}>
                       RINCIAN KENDALA *
                     </label>
                     <textarea
                       rows={5}
-                      required
                       placeholder="Jelaskan secara mendetail kronologi atau kendala yang dialami..."
                       value={newTicketForm.message}
-                      onChange={(e) => setNewTicketForm({ ...newTicketForm, message: e.target.value })}
+                      onChange={(e) => {
+                        setNewTicketForm({ ...newTicketForm, message: e.target.value });
+                        if (ticketFieldErrors.message) setTicketFieldErrors(prev => ({ ...prev, message: undefined }));
+                      }}
                       style={{
                         width: '100%',
                         padding: '0.75rem',
@@ -1498,9 +1520,11 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                         outline: 'none',
                         resize: 'vertical',
                         lineHeight: 1.5,
-                        boxSizing: 'border-box'
+                        boxSizing: 'border-box',
+                        ...catalogInvalidInputStyle(ticketFieldErrors.message)
                       }}
                     />
+                    <CatalogFieldError message={ticketFieldErrors.message} />
                   </div>
 
                   {/* Attachment Manager */}
@@ -2179,7 +2203,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                       </div>
                     )}
 
-                    <form onSubmit={handleSendReplySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                    <form noValidate onSubmit={handleSendReplySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                       <textarea
                         rows={2}
                         value={ticketReplyText}

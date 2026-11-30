@@ -47,6 +47,12 @@ import {
 } from '../../shared/branding/platformBranding';
 import { MFAChallengeView } from './components/MFAChallengeView';
 import { MFAOnboardingModal } from './components/MFAOnboardingModal';
+import { CatalogFieldError, catalogInvalidInputStyle } from '../../shared/catalog/CatalogFieldValidationUI';
+import {
+  focusFieldByKey,
+  validateLoginFields,
+  type FieldErrors,
+} from '../../shared/validation/commonFormValidation';
 
 const RESERVED_SLUGS = [
   'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'register', 'checkout', 'admin', 'platform', 'ops',
@@ -286,6 +292,7 @@ export const App: React.FC = () => {
   const [loginPassword, setLoginPassword] = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [loginFieldErrors, setLoginFieldErrors] = useState<FieldErrors<'email' | 'password'>>({});
   const [mfaChallenge, setMfaChallenge] = useState<{ challenge: string; email: string; slug: string } | null>(null);
   const [mfaSetupPending, setMfaSetupPending] = useState<{ setupToken: string; email: string; slug: string } | null>(null);
   const [loginRedirectPortal, setLoginRedirectPortal] = useState<string | null>(null);
@@ -770,9 +777,21 @@ export const App: React.FC = () => {
   // Perform Login
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoginLoading(true);
     setLoginError(null);
     setLoginRedirectPortal(null);
+    const validation = validateLoginFields({
+      email: loginEmail,
+      password: loginPassword,
+    });
+    if (!validation.valid) {
+      setLoginFieldErrors(validation.errors);
+      if (validation.firstErrorKey) {
+        focusFieldByKey(`login_${validation.firstErrorKey}`, document);
+      }
+      return;
+    }
+    setLoginFieldErrors({});
+    setLoginLoading(true);
     const authPortal = isPlatformAdminPath ? 'admin' : 'merchant';
     try {
       const res = await fetch('/api/login', {
@@ -1600,17 +1619,19 @@ export const App: React.FC = () => {
             </div>
           )}
 
-          <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-            <div>
+          <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+            <div data-field-key="login_email">
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
                 Email Akun Pengelola
               </label>
               <input
                 type="email"
-                required
                 placeholder="staf@catavor.com"
                 value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
+                onChange={(e) => {
+                  setLoginEmail(e.target.value);
+                  if (loginFieldErrors.email) setLoginFieldErrors(prev => ({ ...prev, email: undefined }));
+                }}
                 style={{
                   width: '100%',
                   padding: '0.85rem 1rem',
@@ -1620,20 +1641,24 @@ export const App: React.FC = () => {
                   color: '#ffffff',
                   fontSize: '0.9rem',
                   boxSizing: 'border-box',
-                  outline: 'none'
+                  outline: 'none',
+                  ...catalogInvalidInputStyle(loginFieldErrors.email)
                 }}
               />
+              <CatalogFieldError message={loginFieldErrors.email} />
             </div>
-            <div>
+            <div data-field-key="login_password">
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
                 Kata Sandi
               </label>
               <input
                 type="password"
-                required
                 placeholder="••••••••"
                 value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
+                onChange={(e) => {
+                  setLoginPassword(e.target.value);
+                  if (loginFieldErrors.password) setLoginFieldErrors(prev => ({ ...prev, password: undefined }));
+                }}
                 style={{
                   width: '100%',
                   padding: '0.85rem 1rem',
@@ -1643,9 +1668,11 @@ export const App: React.FC = () => {
                   color: '#ffffff',
                   fontSize: '0.9rem',
                   boxSizing: 'border-box',
-                  outline: 'none'
+                  outline: 'none',
+                  ...catalogInvalidInputStyle(loginFieldErrors.password)
                 }}
               />
+              <CatalogFieldError message={loginFieldErrors.password} />
             </div>
 
             <button
@@ -1837,7 +1864,7 @@ export const App: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+            <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
               <button
                 type="button"
                 onClick={handleGoogleSSO}
@@ -1876,7 +1903,7 @@ export const App: React.FC = () => {
                 <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-light)' }} />
               </div>
 
-              <div>
+              <div data-field-key="login_email">
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
                   Email Administrator
                 </label>
@@ -1888,15 +1915,18 @@ export const App: React.FC = () => {
                   borderRadius: '0.75rem',
                   backgroundColor: 'var(--bg-deep)',
                   border: '1.5px solid var(--border-light)',
-                  minHeight: '44px'
+                  minHeight: '44px',
+                  ...catalogInvalidInputStyle(loginFieldErrors.email)
                 }}>
                   <Mail size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                   <input
                     type="email"
-                    required
                     placeholder="admin@catavor.com"
                     value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
+                    onChange={(e) => {
+                      setLoginEmail(e.target.value);
+                      if (loginFieldErrors.email) setLoginFieldErrors(prev => ({ ...prev, email: undefined }));
+                    }}
                     style={{
                       flex: 1,
                       background: 'transparent',
@@ -1908,9 +1938,10 @@ export const App: React.FC = () => {
                     }}
                   />
                 </div>
+                <CatalogFieldError message={loginFieldErrors.email} />
               </div>
 
-              <div>
+              <div data-field-key="login_password">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                   <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                     Kata Sandi
@@ -1924,15 +1955,18 @@ export const App: React.FC = () => {
                   borderRadius: '0.75rem',
                   backgroundColor: 'var(--bg-deep)',
                   border: '1.5px solid var(--border-light)',
-                  minHeight: '44px'
+                  minHeight: '44px',
+                  ...catalogInvalidInputStyle(loginFieldErrors.password)
                 }}>
                   <Lock size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                   <input
                     type="password"
-                    required
                     placeholder="••••••••"
                     value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
+                    onChange={(e) => {
+                      setLoginPassword(e.target.value);
+                      if (loginFieldErrors.password) setLoginFieldErrors(prev => ({ ...prev, password: undefined }));
+                    }}
                     style={{
                       flex: 1,
                       background: 'transparent',
@@ -1944,6 +1978,7 @@ export const App: React.FC = () => {
                     }}
                   />
                 </div>
+                <CatalogFieldError message={loginFieldErrors.password} />
               </div>
 
               <button
@@ -2361,7 +2396,7 @@ export const App: React.FC = () => {
             </div>
           )}
 
-          <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+          <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
             <button
               type="button"
               onClick={handleGoogleSSO}
@@ -2397,7 +2432,7 @@ export const App: React.FC = () => {
               <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-light)' }} />
             </div>
 
-            <div>
+            <div data-field-key="login_email">
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem' }}>
                 Alamat Email
               </label>
@@ -2408,15 +2443,18 @@ export const App: React.FC = () => {
                 padding: '0.75rem 1rem',
                 borderRadius: '0.65rem',
                 backgroundColor: 'var(--bg-deep)',
-                border: '1px solid var(--border-light)'
+                border: '1px solid var(--border-light)',
+                ...catalogInvalidInputStyle(loginFieldErrors.email)
               }}>
                 <Mail size={18} color="var(--text-muted)" />
                 <input
                   type="email"
-                  required
                   placeholder="merchant@email.com"
                   value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
+                  onChange={(e) => {
+                    setLoginEmail(e.target.value);
+                    if (loginFieldErrors.email) setLoginFieldErrors(prev => ({ ...prev, email: undefined }));
+                  }}
                   style={{
                     flex: 1,
                     background: 'transparent',
@@ -2427,9 +2465,10 @@ export const App: React.FC = () => {
                   }}
                 />
               </div>
+              <CatalogFieldError message={loginFieldErrors.email} />
             </div>
 
-            <div>
+            <div data-field-key="login_password">
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem' }}>
                 Kata Sandi
               </label>
@@ -2440,15 +2479,18 @@ export const App: React.FC = () => {
                 padding: '0.75rem 1rem',
                 borderRadius: '0.65rem',
                 backgroundColor: 'var(--bg-deep)',
-                border: '1px solid var(--border-light)'
+                border: '1px solid var(--border-light)',
+                ...catalogInvalidInputStyle(loginFieldErrors.password)
               }}>
                 <Lock size={18} color="var(--text-muted)" />
                 <input
                   type="password"
-                  required
                   placeholder="••••••••"
                   value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
+                  onChange={(e) => {
+                    setLoginPassword(e.target.value);
+                    if (loginFieldErrors.password) setLoginFieldErrors(prev => ({ ...prev, password: undefined }));
+                  }}
                   style={{
                     flex: 1,
                     background: 'transparent',
@@ -2459,6 +2501,7 @@ export const App: React.FC = () => {
                   }}
                 />
               </div>
+              <CatalogFieldError message={loginFieldErrors.password} />
             </div>
 
             <button

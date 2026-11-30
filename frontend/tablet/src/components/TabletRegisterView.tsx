@@ -29,6 +29,7 @@ import {
   sendRegistrationOtpApi
 } from '../../../shared/auth/registrationOtp';
 import { SharedRegistrationOtpModal } from '../../../shared/auth/SharedRegistrationOtpModal';
+import { isValidEmailAddress } from '../../../shared/validation/commonFormValidation';
 
 export interface TabletRegisterViewProps {
   initialStep?: 1 | 2 | 3;
@@ -222,7 +223,11 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
   const validateStep1 = (): boolean => {
     const errors: Record<string, string> = {};
     if (!registerForm.name.trim()) errors.name = 'Nama lengkap wajib diisi.';
-    if (!registerForm.email.trim() || !registerForm.email.includes('@')) errors.email = 'Alamat email valid wajib diisi.';
+    if (!registerForm.email.trim()) {
+      errors.email = 'Alamat email wajib diisi.';
+    } else if (!isValidEmailAddress(registerForm.email)) {
+      errors.email = 'Format alamat email tidak valid.';
+    }
     if (!registerForm.google_id) {
       if (!registerForm.password || registerForm.password.length < 10) {
         errors.password = 'Kata sandi minimal 10 karakter.';
@@ -612,6 +617,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             )}
 
             <form
+              noValidate
               onSubmit={handleStep1Submit}
               style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}
             >
@@ -835,6 +841,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
         {/* STEP 2: Informasi Toko & Slug */}
         {registerStep === 2 && (
           <form
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
               if (!validateStep2()) {
