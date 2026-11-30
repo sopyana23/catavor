@@ -440,39 +440,29 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
         }}>
         {/* Brand */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer' }} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-          {dynamicLightLogo ? (
-            <img
-              src={dynamicLightLogo}
-              alt={platformBranding.siteTitle || 'Catavor'}
-              style={{ height: isMiniTablet ? '34px' : '38px', maxWidth: '170px', objectFit: 'contain', display: 'block' }}
-            />
-          ) : (
-            <>
-              <div style={{
-                width: isMiniTablet ? '36px' : '40px',
-                height: isMiniTablet ? '36px' : '40px',
-                borderRadius: '10px',
-                background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#ffffff',
-                boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)'
-              }}>
-                <StoreIcon size={isMiniTablet ? 18 : 20} />
+          <div style={{
+            width: isMiniTablet ? '36px' : '40px',
+            height: isMiniTablet ? '36px' : '40px',
+            borderRadius: '10px',
+            background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: '#ffffff',
+            boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)'
+          }}>
+            <StoreIcon size={isMiniTablet ? 18 : 20} />
+          </div>
+          <div>
+            <div style={{ fontSize: isMiniTablet ? '1.15rem' : '1.25rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>
+              Catavor
+            </div>
+            {!isMiniTablet && (
+              <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+                Platform Katalog Digital &amp; Biolink Usaha
               </div>
-              <div>
-                <div style={{ fontSize: isMiniTablet ? '1.15rem' : '1.25rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>
-                  Catavor
-                </div>
-                {!isMiniTablet && (
-                  <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
-                    Platform Katalog Digital &amp; Biolink Usaha
-                  </div>
-                )}
-              </div>
-            </>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Action Controls */}

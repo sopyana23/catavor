@@ -15702,22 +15702,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
               />
             </div>
-          ) : (
-            <div style={{
-              width: '68px',
-              height: '68px',
-              borderRadius: '1.15rem',
-              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              boxShadow: '0 10px 25px rgba(37, 99, 235, 0.28)',
-              marginBottom: '1.15rem'
-            }}>
-              <Store size={32} />
-            </div>
-          )
+          ) : null
         ) : (
           <div style={{
             width: '80px',
@@ -16298,22 +16283,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 ) : (
                   <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', cursor: 'pointer' }} onClick={() => setPortalTab('home')}>
-                      {dynamicPlatformLightLogo ? (
-                        <img
-                          src={dynamicPlatformLightLogo}
-                          alt={platformBranding.siteTitle || 'Catavor'}
-                          style={{ height: '30px', maxWidth: '145px', objectFit: 'contain', display: 'block' }}
-                        />
-                      ) : (
-                        <>
-                          <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff' }}>
-                            <Store size={16} />
-                          </div>
-                          <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                            Catavor
-                          </span>
-                        </>
-                      )}
+                      <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff' }}>
+                        <Store size={16} />
+                      </div>
+                      <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                        Catavor
+                      </span>
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>

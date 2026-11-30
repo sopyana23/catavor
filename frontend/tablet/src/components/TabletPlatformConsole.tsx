@@ -2951,6 +2951,10 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         setBroadcastRefreshRev(n => n + 1);
       } else if (activeView === 'automation') {
         setAutomationRevision(n => n + 1);
+      } else if (activeView === 'branding') {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('catavor:refresh-branding'));
+        }
       } else if (activeView === 'audit') {
         await fetchAuditLogs();
       }

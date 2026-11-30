@@ -20,6 +20,7 @@ export interface PlatformBrandingConfig {
 }
 
 export const PLATFORM_BRANDING_UPDATED_EVENT = 'catavor_platform_branding_updated';
+const PLATFORM_BRANDING_STORAGE_KEY = 'catavor_platform_branding_cache_v1';
 
 const DEFAULT_BRANDING_CONFIG: PlatformBrandingConfig = {
   primaryLogoUrl: '',
@@ -28,6 +29,46 @@ const DEFAULT_BRANDING_CONFIG: PlatformBrandingConfig = {
   emailLogoUrl: '',
   siteTitle: 'Catavor',
 };
+
+function readBrandingFromStorage(): PlatformBrandingConfig | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(PLATFORM_BRANDING_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      primaryLogoUrl: sanitizeClientBrandUrl(parsed.primaryLogoUrl),
+      darkLogoUrl: sanitizeClientBrandUrl(parsed.darkLogoUrl),
+      faviconUrl: sanitizeClientBrandUrl(parsed.faviconUrl),
+      emailLogoUrl: sanitizeClientBrandUrl(parsed.emailLogoUrl),
+      siteTitle: String(parsed.siteTitle || '').trim() || 'Catavor',
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeBrandingToStorage(cfg: PlatformBrandingConfig): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(PLATFORM_BRANDING_STORAGE_KEY, JSON.stringify(cfg));
+  } catch {}
+}
+
+function preloadBrandingImages(cfg: PlatformBrandingConfig): void {
+  if (typeof window === 'undefined' || typeof Image === 'undefined') return;
+  const urls = Array.from(
+    new Set([cfg.primaryLogoUrl, cfg.darkLogoUrl, cfg.faviconUrl, cfg.emailLogoUrl].filter(Boolean)),
+  );
+  urls.forEach((src) => {
+    try {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+    } catch {}
+  });
+}
 
 let cachedBrandingConfig: PlatformBrandingConfig | null = null;
 let inflightBrandingFetch: Promise<PlatformBrandingConfig> | null = null;
@@ -85,6 +126,8 @@ export function resolveBrandingAssetSrc(
 export function seedPlatformBrandingCache(settings?: Record<string, any> | null): PlatformBrandingConfig {
   const resolved = resolvePlatformBranding(settings);
   cachedBrandingConfig = resolved;
+  writeBrandingToStorage(resolved);
+  preloadBrandingImages(resolved);
   return resolved;
 }
 
@@ -168,10 +211,21 @@ export function usePlatformBranding(options?: {
   initialSettings?: Record<string, any> | null;
 }): PlatformBrandingConfig {
   const [branding, setBranding] = useState<PlatformBrandingConfig>(() => {
-    if (options?.initialSettings) {
-      return seedPlatformBrandingCache(options.initialSettings);
+    const stored = cachedBrandingConfig || readBrandingFromStorage();
+    if (stored) {
+      cachedBrandingConfig = stored;
+      preloadBrandingImages(stored);
+      return stored;
     }
-    return cachedBrandingConfig || { ...DEFAULT_BRANDING_CONFIG };
+    if (options?.initialSettings) {
+      const hasAnyKey = PLATFORM_BRANDING_KEYS.some(
+        (key) => typeof options.initialSettings?.[key] === 'string',
+      );
+      if (hasAnyKey) {
+        return seedPlatformBrandingCache(options.initialSettings);
+      }
+    }
+    return { ...DEFAULT_BRANDING_CONFIG };
   });
 
   useEffect(() => {
@@ -215,6 +269,8 @@ export function usePlatformBranding(options?: {
             ? (customEvent.detail as PlatformBrandingConfig)
             : resolvePlatformBranding(customEvent.detail as Record<string, any>);
         cachedBrandingConfig = next;
+        writeBrandingToStorage(next);
+        preloadBrandingImages(next);
         setBranding(next);
         if (options?.syncHead) {
           syncDocumentBranding(next, { isStorefront: options.isStorefront });

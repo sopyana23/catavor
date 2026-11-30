@@ -2654,22 +2654,7 @@ export const App: React.FC = () => {
                 style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
               />
             </div>
-          ) : (
-            <div style={{
-              width: '74px',
-              height: '74px',
-              borderRadius: '1.25rem',
-              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              boxShadow: '0 12px 30px rgba(37, 99, 235, 0.28)',
-              marginBottom: '1.25rem'
-            }}>
-              <Store size={36} />
-            </div>
-          )
+          ) : null
         ) : (
           <div style={{
             width: '84px',

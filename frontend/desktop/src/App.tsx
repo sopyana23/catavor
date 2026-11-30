@@ -15079,22 +15079,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
               />
             </div>
-          ) : (
-            <div style={{
-              width: '76px',
-              height: '76px',
-              borderRadius: '1.25rem',
-              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              boxShadow: '0 12px 30px rgba(37, 99, 235, 0.28)',
-              marginBottom: '1.25rem'
-            }}>
-              <Store size={36} />
-            </div>
-          )
+          ) : null
         ) : (
           <div style={{
             width: '88px',
@@ -15572,24 +15557,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 <>
                   {/* Brand Logo */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer' }} onClick={() => setPortalTab('home')}>
-                    {dynamicPlatformLightLogo ? (
-                      <img
-                        src={dynamicPlatformLightLogo}
-                        alt={platformBranding.siteTitle || 'Catavor'}
-                        style={{ height: '38px', maxWidth: '175px', objectFit: 'contain', display: 'block' }}
-                      />
-                    ) : (
-                      <>
-                        <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff', boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)' }}>
-                          <Store size={20} />
-                        </div>
-                        <div>
-                          <span style={{ fontSize: '1.35rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>
-                            Catavor
-                          </span>
-                        </div>
-                      </>
-                    )}
+                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff', boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)' }}>
+                      <Store size={20} />
+                    </div>
+                    <div>
+                      <span style={{ fontSize: '1.35rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>
+                        Catavor
+                      </span>
+                    </div>
                   </div>
 
                   {/* Desktop Nav Links */}

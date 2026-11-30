@@ -9,7 +9,6 @@ import {
   Loader2,
   Mail,
   Moon,
-  RefreshCw,
   RotateCcw,
   Save,
   ShieldCheck,
@@ -165,6 +164,17 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
 
   useEffect(() => {
     loadSettings();
+    const handleExternalRefresh = () => {
+      loadSettings();
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('catavor:refresh-branding', handleExternalRefresh);
+    }
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('catavor:refresh-branding', handleExternalRefresh);
+      }
+    };
   }, [loadSettings]);
 
   const isDirty = useMemo(
@@ -400,6 +410,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
           </div>
         </div>
 
+        {(isDirty || canEdit) && (
         <div
           style={{
             display: 'flex',
@@ -409,30 +420,6 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
             justifyContent: isMobile ? 'stretch' : 'flex-end',
           }}
         >
-          <button
-            type="button"
-            onClick={loadSettings}
-            disabled={loading || saving}
-            style={{
-              minHeight: '42px',
-              padding: '0 14px',
-              borderRadius: '10px',
-              border: `1px solid ${borderCol}`,
-              backgroundColor: 'transparent',
-              color: textSec,
-              fontWeight: 600,
-              fontSize: '0.84rem',
-              cursor: loading || saving ? 'not-allowed' : 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-            }}
-          >
-            <RefreshCw size={15} />
-            Muat Ulang
-          </button>
-
           {isDirty && (
             <button
               type="button"
@@ -487,6 +474,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
             </button>
           )}
         </div>
+        )}
       </div>
 
       {!canEdit && (

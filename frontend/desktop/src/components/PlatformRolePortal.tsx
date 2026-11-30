@@ -4454,6 +4454,11 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               if (activeView === 'broadcast') {
                 setBroadcastRefreshRev((n) => n + 1);
                 showToast('Daftar siaran berhasil diperbarui', 'success');
+              } else if (activeView === 'branding') {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent('catavor:refresh-branding'));
+                }
+                showToast('Konfigurasi branding dimuat ulang', 'success');
               } else {
                 loadData();
                 showToast('Data platform berhasil diperbarui', 'success');
