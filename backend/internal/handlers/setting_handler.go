@@ -40,6 +40,56 @@ func NewSettingHandler(db *gorm.DB, storageService ...storage.StorageService) *S
 
 // extractPlatformStorageKey extracts a relative platform object key (e.g. platform/payments/qris/... or platform/partners/...)
 // from either a storage URL or raw object key string.
+func isPlatformAssetSettingKey(key string) bool {
+	switch key {
+	case "payment_qris_manual_image",
+		"rekber_logo_url",
+		"platform_logo_primary_url",
+		"platform_logo_dark_url",
+		"platform_favicon_url",
+		"platform_logo_email_url":
+		return true
+	default:
+		return false
+	}
+}
+
+func validatePlatformBrandingURLs(payload map[string]string) error {
+	for _, k := range []string{
+		"platform_logo_primary_url",
+		"platform_logo_dark_url",
+		"platform_favicon_url",
+		"platform_logo_email_url",
+	} {
+		raw, exists := payload[k]
+		if !exists {
+			continue
+		}
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" {
+			payload[k] = ""
+			continue
+		}
+		if strings.ContainsAny(trimmed, "\r\n<>\"'") || strings.Contains(trimmed, "..") {
+			return fmt.Errorf("URL %s mengandung karakter yang tidak diizinkan.", k)
+		}
+		if strings.HasPrefix(trimmed, "/storage/") ||
+			strings.HasPrefix(trimmed, "/desktop/") ||
+			strings.HasPrefix(trimmed, "/tablet/") ||
+			strings.HasPrefix(trimmed, "/mobile/") ||
+			strings.HasPrefix(trimmed, "/img/") {
+			payload[k] = trimmed
+			continue
+		}
+		u, err := url.Parse(trimmed)
+		if err != nil || !strings.EqualFold(u.Scheme, "https") || u.Host == "" {
+			return fmt.Errorf("URL %s harus berupa path aset platform (/storage/...) atau HTTPS yang valid.", k)
+		}
+		payload[k] = u.String()
+	}
+	return nil
+}
+
 func extractPlatformStorageKey(raw string) string {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -113,6 +163,10 @@ func (h *SettingHandler) PublicIndex(c *fiber.Ctx) error {
 		"legal_entity_name":             true,
 		"legal_jurisdiction":            true,
 		"legal_warning_banner":          true,
+		"platform_logo_primary_url":     true,
+		"platform_logo_dark_url":        true,
+		"platform_favicon_url":          true,
+		"platform_logo_email_url":       true,
 	}
 
 	keys := make([]string, 0, len(publicKeys))
@@ -204,6 +258,10 @@ var allowedAdminSettingKeys = map[string]bool{
 	"legal_entity_name":             true,
 	"legal_jurisdiction":            true,
 	"legal_warning_banner":          true,
+	"platform_logo_primary_url":     true,
+	"platform_logo_dark_url":        true,
+	"platform_favicon_url":          true,
+	"platform_logo_email_url":       true,
 }
 
 var richTextSettingKeys = map[string]bool{
@@ -357,6 +415,11 @@ func (h *SettingHandler) applyFallbacks(res map[string]string) {
 	// Set fallbacks if missing
 	if _, ok := res["store_title"]; !ok {
 		res["store_title"] = "Catavor"
+	}
+	for _, brandKey := range []string{"platform_logo_primary_url", "platform_logo_dark_url", "platform_favicon_url", "platform_logo_email_url"} {
+		if _, ok := res[brandKey]; !ok {
+			res[brandKey] = ""
+		}
 	}
 	if _, ok := res["articles_enabled"]; !ok {
 		res["articles_enabled"] = "0"
@@ -729,6 +792,13 @@ func (h *SettingHandler) Store(c *fiber.Ctx) error {
 		payload["aulaa_base_url"] = validURL
 	}
 
+	if err := validatePlatformBrandingURLs(payload); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": err.Error(),
+		})
+	}
+
 	if err := validateAndPrepareMonetizationSettings(h.db, payload); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
@@ -872,6 +942,7 @@ func validateAndPrepareMonetizationSettings(db *gorm.DB, payload map[string]stri
 
 func (h *SettingHandler) persistPlatformSettings(c *fiber.Ctx, payload map[string]string, successMsg string) error {
 	var filesToDelete []string
+	candidateOldKeys := make(map[string]struct{})
 	monetizationChanges := make(map[string]string)
 	generalChanges := make(map[string]string)
 
@@ -912,17 +983,28 @@ func (h *SettingHandler) persistPlatformSettings(c *fiber.Ctx, payload map[strin
 				}
 			} else {
 				// Standar Industri: jika aset dinamis platform diganti atau dikosongkan,
-				// catat file lama untuk dibersihkan dari Cloudflare R2 / Storage setelah commit.
-				if h.storage != nil && (sanitizedKey == "payment_qris_manual_image" || sanitizedKey == "rekber_logo_url") {
+				// kumpulkan kunci lama lalu evaluasi seluruh referensi setelah seluruh key di-update dalam tx.
+				if h.storage != nil && isPlatformAssetSettingKey(sanitizedKey) {
 					oldKey := extractPlatformStorageKey(s.Value)
 					newKey := extractPlatformStorageKey(sanitizedVal)
 					if oldKey != "" && oldKey != newKey {
-						filesToDelete = append(filesToDelete, oldKey)
+						candidateOldKeys[oldKey] = struct{}{}
 					}
 				}
 				s.Value = sanitizedVal
 				if err := tx.Save(&s).Error; err != nil {
 					return err
+				}
+			}
+		}
+		if h.storage != nil && len(candidateOldKeys) > 0 {
+			for oldKey := range candidateOldKeys {
+				var refCount int64
+				_ = tx.Model(&models.Setting{}).
+					Where("value LIKE ?", "%"+oldKey+"%").
+					Count(&refCount).Error
+				if refCount == 0 {
+					filesToDelete = append(filesToDelete, oldKey)
 				}
 			}
 		}
@@ -989,12 +1071,15 @@ func (h *SettingHandler) persistPlatformSettings(c *fiber.Ctx, payload map[strin
 	// Multi-Layer Rollback (AGENTS.md Rule 10): Hapus berkas fisik lama dari Cloudflare R2 / storage
 	// HANYA setelah transaksi database berhasil di-commit.
 	if len(filesToDelete) > 0 && h.storage != nil {
+		delCtx, delCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		for _, k := range filesToDelete {
-			go func(key string) {
-				_ = h.storage.Delete(context.Background(), key)
-			}(k)
+			_ = h.storage.Delete(delCtx, k)
 		}
+		delCancel()
 	}
+
+	InvalidateSPAPlatformBrandingCache()
+	services.InvalidateEmailBrandingCache()
 
 	return c.JSON(fiber.Map{
 		"success": true,

@@ -451,18 +451,10 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	}
 
 	app.Get("/favicon.ico", func(c *fiber.Ctx) error {
-		for _, base := range []string{publicRoot, ".", ".."} {
-			favPath := filepath.Join(base, "public", "favicon.ico")
-			if _, err := os.Stat(filepath.Join(base, "favicon.ico")); err == nil {
-				favPath = filepath.Join(base, "favicon.ico")
-			}
-			if fi, err := os.Stat(favPath); err == nil && !fi.IsDir() {
-				c.Set("Content-Type", "image/x-icon")
-				c.Set("Cache-Control", "public, max-age=86400")
-				return c.SendFile(favPath)
-			}
-		}
-		return c.Status(fiber.StatusNotFound).Send(nil)
+		return servePlatformBrandAsset(c, db, cfg, storageService, publicRoot, true)
+	})
+	app.Get("/logo.png", func(c *fiber.Ctx) error {
+		return servePlatformBrandAsset(c, db, cfg, storageService, publicRoot, false)
 	})
 
 	// 8. Register API Endpoints
@@ -896,4 +888,65 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	app.Get("/*", spaHandler.ServeSPA)
 
 	return app, supportHandler
+}
+
+func servePlatformBrandAsset(c *fiber.Ctx, db *gorm.DB, cfg *config.Config, storageService storage.StorageService, publicRoot string, preferFavicon bool) error {
+	_, primaryLogoURL, faviconURL := handlers.GetPlatformBrandAssets(db)
+	chosen := primaryLogoURL
+	if preferFavicon {
+		if strings.TrimSpace(faviconURL) != "" {
+			chosen = faviconURL
+		}
+	} else if strings.TrimSpace(chosen) == "" {
+		chosen = faviconURL
+	}
+
+	chosen = strings.TrimSpace(chosen)
+	if idx := strings.Index(chosen, "platform/"); idx != -1 && storageService != nil {
+		objectKey := strings.TrimLeft(chosen[idx:], "/")
+		if !strings.Contains(objectKey, "..") {
+			if rc, ct, _, err := storageService.Get(c.Context(), objectKey); err == nil {
+				data, readErr := io.ReadAll(io.LimitReader(rc, 5*1024*1024))
+				_ = rc.Close()
+				if readErr == nil && len(data) > 0 {
+					if ct == "" {
+						ct = "image/png"
+					}
+					c.Set("Content-Type", ct)
+					c.Set("Cache-Control", "public, max-age=300")
+					c.Set("X-Content-Type-Options", "nosniff")
+					return c.Send(data)
+				}
+			}
+		}
+	}
+
+	candidates := []string{
+		filepath.Join(publicRoot, "logo.png"),
+		filepath.Join(cfg.DesktopDistDir, "logo.png"),
+		filepath.Join(publicRoot, "img", "logo.png"),
+		filepath.Join(".", "public", "desktop", "logo.png"),
+		filepath.Join(".", "public", "logo.png"),
+		filepath.Join("..", "public", "desktop", "logo.png"),
+	}
+	if preferFavicon {
+		candidates = append([]string{
+			filepath.Join(publicRoot, "favicon.ico"),
+			filepath.Join(".", "public", "favicon.ico"),
+		}, candidates...)
+	}
+
+	for _, p := range candidates {
+		if fi, err := os.Stat(p); err == nil && !fi.IsDir() && fi.Size() > 0 {
+			if strings.HasSuffix(strings.ToLower(p), ".ico") {
+				c.Set("Content-Type", "image/x-icon")
+			} else {
+				c.Set("Content-Type", "image/png")
+			}
+			c.Set("Cache-Control", "public, max-age=86400")
+			c.Set("X-Content-Type-Options", "nosniff")
+			return c.SendFile(p)
+		}
+	}
+	return c.Status(fiber.StatusNotFound).Send(nil)
 }

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
 	"fmt"
@@ -8,8 +9,89 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"time"
 )
+
+type emailPlatformBranding struct {
+	StoreTitle string
+	LogoURL    string
+	LoadedAt   time.Time
+}
+
+var (
+	emailBrandMu    sync.RWMutex
+	emailBrandCache emailPlatformBranding
+)
+
+// InvalidateEmailBrandingCache resets the cached email header logo so updated settings apply immediately.
+func InvalidateEmailBrandingCache() {
+	emailBrandMu.Lock()
+	emailBrandCache = emailPlatformBranding{}
+	emailBrandMu.Unlock()
+}
+
+// ResolveEmailPlatformBranding returns the platform display name and absolute raster HTTPS logo URL for emails.
+func ResolveEmailPlatformBranding() (storeTitle string, logoURL string) {
+	emailBrandMu.RLock()
+	cached := emailBrandCache
+	emailBrandMu.RUnlock()
+	if !cached.LoadedAt.IsZero() && time.Since(cached.LoadedAt) < 15*time.Second {
+		return cached.StoreTitle, cached.LogoURL
+	}
+
+	res := emailPlatformBranding{StoreTitle: "Catavor", LoadedAt: time.Now()}
+	if database.DB != nil {
+		var rows []models.Setting
+		if err := database.DB.Where("key IN ?", []string{
+			"store_title",
+			"platform_logo_email_url",
+			"platform_logo_dark_url",
+			"platform_logo_primary_url",
+		}).Find(&rows).Error; err == nil {
+			m := make(map[string]string, len(rows))
+			for _, r := range rows {
+				m[r.Key] = strings.TrimSpace(r.Value)
+			}
+			if t := m["store_title"]; t != "" {
+				res.StoreTitle = t
+			}
+			for _, key := range []string{"platform_logo_email_url", "platform_logo_dark_url", "platform_logo_primary_url"} {
+				cand := m[key]
+				if cand == "" {
+					continue
+				}
+				lower := strings.ToLower(cand)
+				if strings.HasPrefix(lower, "data:") || strings.HasSuffix(lower, ".svg") {
+					continue
+				}
+				if strings.HasPrefix(cand, "/") && !strings.HasPrefix(cand, "//") {
+					res.LogoURL = getBaseURL() + cand
+					break
+				}
+				if strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "http://") {
+					res.LogoURL = cand
+					break
+				}
+			}
+		}
+	}
+	emailBrandMu.Lock()
+	emailBrandCache = res
+	emailBrandMu.Unlock()
+	return res.StoreTitle, res.LogoURL
+}
+
+// BuildEmailHeaderBrandCell renders either an absolute <img> platform logo or clean brand wordmark for email headers.
+func BuildEmailHeaderBrandCell() string {
+	storeTitle, logoURL := ResolveEmailPlatformBranding()
+	safeTitle := html.EscapeString(storeTitle)
+	if logoURL != "" {
+		safeLogo := html.EscapeString(logoURL)
+		return fmt.Sprintf(`<td style="vertical-align: middle;"><img src="%s" alt="%s" height="32" style="height: 32px; width: auto; max-width: 170px; display: block; border: 0;" /></td>`, safeLogo, safeTitle)
+	}
+	return fmt.Sprintf(`<td style="vertical-align: middle;"><span style="font-size: 17px; font-weight: 900; letter-spacing: 0.06em; color: #38bdf8;">%s</span></td>`, strings.ToUpper(safeTitle))
+}
 
 // getBaseURL returns the configured application base URL (e.g., http://localhost:8000)
 func getBaseURL() string {
@@ -120,11 +202,9 @@ func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaB
                   <td style="padding-bottom: 16px;">
                     <table role="presentation" border="0" cellpadding="0" cellspacing="0">
                       <tr>
-                        <td style="vertical-align: middle;">
-                          <span style="font-size: 17px; font-weight: 900; letter-spacing: 0.06em; color: #38bdf8;">CATAVOR</span>
-                        </td>
-                        <td style="vertical-align: middle; padding-left: 8px;">
-                          <span style="font-size: 11px; color: #94a3b8; font-weight: 500; border-left: 1px solid #334155; padding-left: 8px; line-height: 1; white-space: nowrap;">Platform Katalog Digital</span>
+                        `+BuildEmailHeaderBrandCell()+`
+                        <td style="vertical-align: middle; padding-left: 10px;">
+                          <span style="font-size: 11px; color: #94a3b8; font-weight: 500; border-left: 1px solid #334155; padding-left: 10px; line-height: 1; white-space: nowrap;">Platform Katalog Digital</span>
                         </td>
                       </tr>
                     </table>

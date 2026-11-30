@@ -143,6 +143,12 @@ func (s *OTPService) generateAndSendOTP(email string, recipientName string, purp
 		displayRecipientName = "Pengelola Katalog"
 	}
 	safeRecipientName := html.EscapeString(displayRecipientName)
+	brandTitle, brandLogoURL := ResolveEmailPlatformBranding()
+	safeBrandTitle := html.EscapeString(brandTitle)
+	otpHeaderBrand := fmt.Sprintf(`<h1 style="margin: 0; font-size: 24px; font-weight: 800; color: #ffffff; letter-spacing: 0.5px;">%s</h1>`, strings.ToUpper(safeBrandTitle))
+	if brandLogoURL != "" {
+		otpHeaderBrand = fmt.Sprintf(`<img src="%s" alt="%s" height="40" style="height: 40px; width: auto; max-width: 200px; display: inline-block; border: 0; margin: 0 auto 6px auto;" />`, html.EscapeString(brandLogoURL), safeBrandTitle)
+	}
 
 	htmlBody := fmt.Sprintf(`<!DOCTYPE html>
 <html lang="id">
@@ -160,7 +166,7 @@ func (s *OTPService) generateAndSendOTP(email string, recipientName string, purp
           <!-- Header Branding -->
           <tr>
             <td style="padding: 28px 32px; background: linear-gradient(135deg, #0284c7 0%%, #2563eb 100%%); text-align: center;">
-              <h1 style="margin: 0; font-size: 24px; font-weight: 800; color: #ffffff; letter-spacing: 0.5px;">CATAVOR</h1>
+              `+otpHeaderBrand+`
               <p style="margin: 4px 0 0 0; font-size: 13px; color: #e0f2fe; font-weight: 500;">Platform Katalog & Toko Digital Mandiri</p>
             </td>
           </tr>

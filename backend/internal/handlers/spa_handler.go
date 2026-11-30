@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/models"
@@ -17,6 +19,64 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/gorm"
 )
+
+var faviconLinkRegex = regexp.MustCompile(`(?i)<link\s+[^>]*rel=["'](?:shortcut\s+)?icon["'][^>]*>`)
+
+type spaPlatformBranding struct {
+	StoreTitle     string
+	PrimaryLogoURL string
+	FaviconURL     string
+	LoadedAt       time.Time
+}
+
+var (
+	spaBrandingMu    sync.RWMutex
+	spaBrandingCache spaPlatformBranding
+)
+
+// InvalidateSPAPlatformBrandingCache clears the cached platform branding so SPA HTML
+// immediately reflects uploaded logos or favicons.
+func InvalidateSPAPlatformBrandingCache() {
+	spaBrandingMu.Lock()
+	spaBrandingCache = spaPlatformBranding{}
+	spaBrandingMu.Unlock()
+}
+
+// GetPlatformBrandAssets returns sanitized platform brand logo and favicon URLs from settings.
+func GetPlatformBrandAssets(db *gorm.DB) (storeTitle, primaryLogoURL, faviconURL string) {
+	if db == nil {
+		return "Catavor", "", ""
+	}
+	spaBrandingMu.RLock()
+	cached := spaBrandingCache
+	spaBrandingMu.RUnlock()
+	if !cached.LoadedAt.IsZero() && time.Since(cached.LoadedAt) < 15*time.Second {
+		return cached.StoreTitle, cached.PrimaryLogoURL, cached.FaviconURL
+	}
+
+	var rows []models.Setting
+	if err := db.Where("key IN ?", []string{"store_title", "platform_logo_primary_url", "platform_favicon_url"}).Find(&rows).Error; err != nil {
+		return "Catavor", "", ""
+	}
+	res := spaPlatformBranding{StoreTitle: "Catavor", LoadedAt: time.Now()}
+	for _, r := range rows {
+		val := strings.TrimSpace(r.Value)
+		switch r.Key {
+		case "store_title":
+			if val != "" {
+				res.StoreTitle = val
+			}
+		case "platform_logo_primary_url":
+			res.PrimaryLogoURL = val
+		case "platform_favicon_url":
+			res.FaviconURL = val
+		}
+	}
+	spaBrandingMu.Lock()
+	spaBrandingCache = res
+	spaBrandingMu.Unlock()
+	return res.StoreTitle, res.PrimaryLogoURL, res.FaviconURL
+}
 
 var tabletUARegex = regexp.MustCompile(`(?i)(ipad|tablet|playbook|silk|kindle)`)
 var androidRegex = regexp.MustCompile(`(?i)android`)
@@ -262,9 +322,20 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		))
 	}
 
+	hasStoreOG := false
 	if hasSlug && !isBlacklistedSlug && !isPrivateSPARoute(path) && h.db != nil {
 		if ogTags := buildStorefrontOpenGraphMeta(c, h.db, h.cfg, targetSlug, customResolved); ogTags != "" {
 			headBuilder.WriteString(ogTags)
+			hasStoreOG = true
+		}
+	}
+
+	_, brandLogoURL, brandFaviconURL := GetPlatformBrandAssets(h.db)
+	effectiveFavicon := firstNonEmptyTrimmed(brandFaviconURL, brandLogoURL, "/desktop/logo.png")
+	if !hasStoreOG && !isPrivateSPARoute(path) {
+		origin := resolveSPAOrigin(c, h.cfg, customResolved)
+		if ogLogo := sanitizeOGImageURL(firstNonEmptyTrimmed(brandLogoURL, "/desktop/logo.png"), origin); ogLogo != "" {
+			headBuilder.WriteString(fmt.Sprintf("\n    <meta property=\"og:image\" content=\"%s\" />", html.EscapeString(ogLogo)))
 		}
 	}
 
@@ -276,20 +347,26 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		return c.SendFile(indexPath)
 	}
 
+	htmlStr := string(rawHTML)
+	if effectiveFavicon != "" {
+		escIcon := html.EscapeString(effectiveFavicon)
+		iconMarkup := fmt.Sprintf("<link rel=\"icon\" href=\"%s\" />\n    <link rel=\"shortcut icon\" href=\"%s\" />\n    <link rel=\"apple-touch-icon\" href=\"%s\" />", escIcon, escIcon, escIcon)
+		if faviconLinkRegex.MatchString(htmlStr) {
+			htmlStr = faviconLinkRegex.ReplaceAllString(htmlStr, iconMarkup)
+		} else {
+			headBuilder.WriteString("\n    " + iconMarkup)
+		}
+	}
+
 	if headBuilder.Len() > 0 {
 		headBuilder.WriteString("\n  </head>")
-		htmlStr := strings.Replace(string(rawHTML), "</head>", headBuilder.String(), 1)
-		if isBlacklistedSlug {
-			return c.Status(fiber.StatusNotFound).SendString(htmlStr)
-		}
-		return c.SendString(htmlStr)
+		htmlStr = strings.Replace(htmlStr, "</head>", headBuilder.String(), 1)
 	}
 
 	if isBlacklistedSlug {
-		return c.Status(fiber.StatusNotFound).Send(rawHTML)
+		return c.Status(fiber.StatusNotFound).SendString(htmlStr)
 	}
-
-	return c.Send(rawHTML)
+	return c.SendString(htmlStr)
 }
 
 func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config, slug string, customResolved *services.ResolvedCustomDomain) string {

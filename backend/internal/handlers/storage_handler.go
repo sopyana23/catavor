@@ -45,6 +45,35 @@ func NewStorageHandler(cfg *config.Config, storage storage.StorageService, db *g
 	}
 }
 
+func imageHasAlphaTransparency(img image.Image) bool {
+	if img == nil {
+		return false
+	}
+	if op, ok := img.(interface{ Opaque() bool }); ok {
+		return !op.Opaque()
+	}
+	return false
+}
+
+func encodeSanitizedImage(img image.Image, decodedFmt string, forcePNG bool) (*bytes.Buffer, string, string, error) {
+	buf := new(bytes.Buffer)
+	preferPNG := forcePNG || strings.EqualFold(decodedFmt, "png") || imageHasAlphaTransparency(img)
+	if preferPNG {
+		if err := png.Encode(buf, img); err != nil {
+			return nil, "", "", err
+		}
+		return buf, "image/png", ".png", nil
+	}
+	if err := jpeg.Encode(buf, img, &jpeg.Options{Quality: 85}); err != nil {
+		buf.Reset()
+		if pngErr := png.Encode(buf, img); pngErr != nil {
+			return nil, "", "", pngErr
+		}
+		return buf, "image/png", ".png", nil
+	}
+	return buf, "image/jpeg", ".jpg", nil
+}
+
 // Upload handles secure, multi-tenant scoped image and support document uploads with magic-byte validation and EXIF sanitization.
 func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 	file, err := c.FormFile("image")
@@ -214,7 +243,7 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 		}
 
 		// 3. EXIF Payload Stripping & Memory Image Decoding
-		img, _, err := image.Decode(bytes.NewReader(fileBytes))
+		img, decodedFmt, err := image.Decode(bytes.NewReader(fileBytes))
 		if err != nil {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 				"success": false,
@@ -222,24 +251,36 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 			})
 		}
 
-		// 4. Auto-Resize to max 1920x1920 maintaining aspect ratio
+		// 4. Auto-Resize maintaining aspect ratio (varian khusus untuk platform_branding agar tajam & ringan)
 		bounds := img.Bounds()
-		if bounds.Dx() > 1920 || bounds.Dy() > 1920 {
-			img = imaging.Fit(img, 1920, 1920, imaging.Lanczos)
+		variant := strings.ToLower(strings.TrimSpace(c.Query("variant", c.FormValue("variant", ""))))
+		maxW, maxH := 1920, 1920
+		if category == "platform_branding" {
+			switch variant {
+			case "favicon":
+				maxW, maxH = 256, 256
+			case "email":
+				maxW, maxH = 600, 240
+			default:
+				maxW, maxH = 1024, 512
+			}
+		}
+		if bounds.Dx() > maxW || bounds.Dy() > maxH {
+			img = imaging.Fit(img, maxW, maxH, imaging.Lanczos)
 		}
 
-		// 5. Re-encode Image cleanly without any EXIF/webshell metadata
-		if err := jpeg.Encode(buf, img, &jpeg.Options{Quality: 85}); err != nil {
-			buf.Reset()
-			if err := png.Encode(buf, img); err != nil {
-				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-					"success": false,
-					"message": "Gagal memproses dan mengompresi gambar.",
-				})
-			}
-			contentType = "image/png"
-			ext = ".png"
+		// 5. Re-encode cleanly tanpa EXIF/webshell sambil mempertahankan alpha transparency untuk PNG/platform_branding
+		forcePNG := category == "platform_branding" && (variant == "favicon" || strings.EqualFold(decodedFmt, "png") || imageHasAlphaTransparency(img))
+		encodedBuf, encCT, encExt, encErr := encodeSanitizedImage(img, decodedFmt, forcePNG)
+		if encErr != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal memproses dan mengompresi gambar.",
+			})
 		}
+		buf = encodedBuf
+		contentType = encCT
+		ext = encExt
 	}
 
 	now := time.Now().UTC()
