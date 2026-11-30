@@ -6926,7 +6926,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       const target = e.target as HTMLElement | null;
       if (!target) return;
       if (target.closest('button, a, .nav-item, .fauna-card, [role="button"], [data-nav]')) {
-        if (!target.closest('[data-back], .back-btn, .btn-back, [aria-label*="kembali" i], [aria-label*="back" i], [aria-label*="batal" i]')) {
+        if (!target.closest('[data-back], .back-btn, .btn-back, .btn-back-circle, [aria-label*="kembali" i], [aria-label*="back" i], [aria-label*="batal" i], [title*="kembali" i], [title*="batal" i]')) {
           markUserNavigation();
         }
       }
@@ -12048,6 +12048,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
       params.set('item', activeItemId);
     }
 
+    const curSearchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const curViewParam = curSearchParams?.get('view');
+    if (curViewParam === 'desktop' && !params.has('view')) {
+      params.set('view', 'desktop');
+    }
+
     const queryString = params.toString() ? `?${params.toString()}` : '';
     const fullTarget = `${targetPath}${queryString}`;
 
@@ -12059,12 +12065,21 @@ Terima kasih atas perhatian dan kerja samanya.`;
         window.location.pathname.includes('/edit/') ||
         window.location.pathname.includes('/share')
       );
+      const samePath = window.location.pathname.toLowerCase() === targetPath.toLowerCase();
+      const samePrimaryQuery = (
+        (curSearchParams?.get('item') || '') === (params.get('item') || '') &&
+        (curSearchParams?.get('id') || '') === (params.get('id') || '') &&
+        (curSearchParams?.get('ticket') || '') === (params.get('ticket') || '') &&
+        (curSearchParams?.get('order') || '') === (params.get('order') || '') &&
+        (curSearchParams?.get('proof') || '') === (params.get('proof') || '') &&
+        ((curSearchParams?.get('view') === 'desktop' ? '' : (curSearchParams?.get('view') || '')) ===
+          (params.get('view') === 'desktop' ? '' : (params.get('view') || '')))
+      );
 
-      // Canonical rule: pushState ONLY for explicit user-initiated navigation.
-      // popstate traversal, initial mount, and modal-driven URL sync must NEVER push (they replace),
-      // otherwise the back button is trapped (browser moves back, effect pushes forward again).
+      // Canonical rule: pushState ONLY for explicit user-initiated navigation to a distinct route.
+      // popstate traversal, initial mount, modal sync, and same-route query normalization must NEVER push.
       const isUserInitiated = isUserNavRef.current && !isPopStateRef.current && !isInitialLoadRef.current;
-      if (isPopStateRef.current || isModalTransition || !isUserInitiated) {
+      if (isPopStateRef.current || isModalTransition || !isUserInitiated || (samePath && samePrimaryQuery)) {
         window.history.replaceState(
           { view, adminTab, settingsSubTab, activePublicTab, item: selectedFauna?.id, ticket: selectedTicket?.id, notifId: selectedNotificationDetail?.id },
           '',

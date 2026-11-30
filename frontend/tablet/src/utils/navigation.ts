@@ -9,17 +9,20 @@ interface ModalEntry {
   id: string;
   onClose: () => void;
   stateKey: string;
+  closedByPopstate?: boolean;
 }
 
 const modalStack: ModalEntry[] = [];
+const activeModalKeys = new Set<string>();
 let isPopstateListenerActive = false;
-let isInternalBackTriggered = false;
 let pendingProgrammaticPops = 0;
+let orphanSkipCount = 0;
+let lastOrphanSkipTime = 0;
 
 function ensurePopstateListener() {
   if (isPopstateListenerActive || typeof window === 'undefined') return;
 
-  window.addEventListener('popstate', () => {
+  window.addEventListener('popstate', (event) => {
     // If popstate was triggered by our own modal cleanup popping its own dummy entry,
     // consume the pop and do NOT pop or close any parent modal from the stack!
     if (pendingProgrammaticPops > 0) {
@@ -37,7 +40,8 @@ function ensurePopstateListener() {
     if (modalStack.length > 0) {
       const topModal = modalStack.pop();
       if (topModal) {
-        isInternalBackTriggered = true;
+        topModal.closedByPopstate = true;
+        activeModalKeys.delete(topModal.stateKey);
         window.__catavor_is_modal_popping = true;
         try {
           topModal.onClose();
@@ -46,8 +50,27 @@ function ensurePopstateListener() {
         }
         setTimeout(() => {
           window.__catavor_is_modal_popping = false;
-        }, 120);
+        }, 30);
         return;
+      }
+    }
+
+    const stateObj = (event as PopStateEvent).state;
+    if (
+      modalStack.length === 0 &&
+      stateObj &&
+      stateObj.__catavor_modal === true &&
+      !activeModalKeys.has(stateObj.modalKey) &&
+      window.history.length > 1
+    ) {
+      const now = Date.now();
+      if (now - lastOrphanSkipTime > 300) {
+        orphanSkipCount = 0;
+      }
+      if (orphanSkipCount < 3) {
+        orphanSkipCount++;
+        lastOrphanSkipTime = now;
+        window.history.back();
       }
     }
   });
@@ -192,15 +215,17 @@ export function useModalBackHandler({
         onCloseRef.current();
       },
     };
+    activeModalKeys.add(uniqueKey);
     modalStack.push(entry);
 
     return () => {
+      activeModalKeys.delete(uniqueKey);
       const index = modalStack.findIndex((m) => m.stateKey === uniqueKey);
       if (index !== -1) {
         modalStack.splice(index, 1);
       }
 
-      if (!isInternalBackTriggered && window.history.state?.modalKey === uniqueKey) {
+      if (!entry.closedByPopstate && window.history.state?.modalKey === uniqueKey) {
         pendingProgrammaticPops++;
         window.__catavor_is_modal_popping = true;
         window.history.back();
@@ -213,7 +238,6 @@ export function useModalBackHandler({
           }
         }, 400);
       }
-      isInternalBackTriggered = false;
     };
   }, [isOpen, modalId, disabled]);
 }
@@ -235,15 +259,17 @@ export function setupModalBackInterceptor(onClose: () => void, modalId: string =
     stateKey: uniqueKey,
     onClose,
   };
+  activeModalKeys.add(uniqueKey);
   modalStack.push(entry);
 
   return () => {
+    activeModalKeys.delete(uniqueKey);
     const index = modalStack.findIndex((m) => m.stateKey === uniqueKey);
     if (index !== -1) {
       modalStack.splice(index, 1);
     }
 
-    if (!isInternalBackTriggered && window.history.state?.modalKey === uniqueKey) {
+    if (!entry.closedByPopstate && window.history.state?.modalKey === uniqueKey) {
       pendingProgrammaticPops++;
       window.__catavor_is_modal_popping = true;
       window.history.back();
@@ -256,7 +282,6 @@ export function setupModalBackInterceptor(onClose: () => void, modalId: string =
         }
       }, 400);
     }
-    isInternalBackTriggered = false;
   };
 }
 

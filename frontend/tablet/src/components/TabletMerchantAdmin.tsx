@@ -1742,7 +1742,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         url.searchParams.delete('type');
         url.searchParams.delete('catalog_type');
       }
-      window.history.pushState({}, '', url.toString());
+      window.history.replaceState(window.history.state || {}, '', url.toString());
     } catch {}
 
     const typeConfig = getItemTypeFormConfig((chosenType || 'physical') as ItemCategoryType);
@@ -1828,7 +1828,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       url.searchParams.set('action', 'new');
       url.searchParams.delete('type');
       url.searchParams.delete('catalog_type');
-      window.history.pushState({}, '', url.toString());
+      window.history.replaceState(window.history.state || {}, '', url.toString());
     } catch {}
   }, []);
 
@@ -1958,7 +1958,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       url.searchParams.set('id', String(prod.id));
       url.searchParams.set('type', prod.product_type || 'physical');
       url.searchParams.delete('item');
-      window.history.pushState({ tab: 'items', action: 'edit', id: prod.id, type: prod.product_type }, '', url.toString());
+      window.history.replaceState(window.history.state || {}, '', url.toString());
     } catch {}
 
     let loadedPhotos: string[] = [];

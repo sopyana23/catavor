@@ -1063,11 +1063,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
-      // Update URL search query
+      // Update URL search query without pushing a second entry (useModalBackHandler manages Back 1:1)
       try {
         const url = new URL(window.location.href);
         url.searchParams.set('item', String(id));
-        window.history.pushState({}, '', url.toString());
+        window.history.replaceState(window.history.state || {}, '', url.toString());
       } catch { }
 
       // Fetch deep product details via apiClient
@@ -1105,12 +1105,15 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     } catch { }
   }, []);
 
-  // Auto-open product detail from query params on load
+  // Auto-open product detail from query params on initial load only
+  const hasAutoOpenedQueryItemRef = useRef<boolean>(false);
   useEffect(() => {
+    if (hasAutoOpenedQueryItemRef.current) return;
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const itemParam = params.get('item');
       if (itemParam && !isNaN(Number(itemParam)) && faunas.length > 0) {
+        hasAutoOpenedQueryItemRef.current = true;
         fetchDetails(Number(itemParam));
       }
     }

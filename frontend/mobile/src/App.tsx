@@ -5860,7 +5860,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       const target = e.target as HTMLElement | null;
       if (!target) return;
       if (target.closest('button, a, .nav-item, .bottom-nav-item, .fauna-card, [role="button"], [data-nav]')) {
-        if (!target.closest('[data-back], .back-btn, .btn-back, [aria-label*="kembali" i], [aria-label*="back" i], [aria-label*="batal" i]')) {
+        if (!target.closest('[data-back], .back-btn, .btn-back, .btn-back-circle, [aria-label*="kembali" i], [aria-label*="back" i], [aria-label*="batal" i], [title*="kembali" i], [title*="batal" i]')) {
           markUserNavigation();
         }
       }
@@ -9584,7 +9584,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   useModalBackHandler({ isOpen: showFilterSheet, onClose: () => setShowFilterSheet(false), modalId: 'filter-sheet' });
   useModalBackHandler({ isOpen: showAdminFilterSheet, onClose: () => setShowAdminFilterSheet(false), modalId: 'admin-filter-sheet' });
   const exitProductTypeSelectorRef = useRef<() => void>(() => {});
-  useModalBackHandler({ isOpen: showProductTypeSelector, onClose: () => exitProductTypeSelectorRef.current(), modalId: 'product-type-selector' });
+  useModalBackHandler({ isOpen: showProductTypeSelector, onClose: () => exitProductTypeSelectorRef.current(), modalId: 'product-type-selector', disabled: view !== 'fauna-editor' });
   useModalBackHandler({ isOpen: showRegOTPModal, onClose: () => setShowRegOTPModal(false), modalId: 'mobile-reg-otp-modal' });
   useModalBackHandler({ isOpen: Boolean(reportModalData), onClose: () => setReportModalData(null), modalId: 'report-modal' });
   useModalBackHandler({ isOpen: showRekberExplainerModal, onClose: () => setShowRekberExplainerModal(false), modalId: 'rekber-explainer' });
@@ -10537,7 +10537,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
               setMobileSettingsTab(mappedSec as any);
             } else if (['account', 'akun', 'keamanan', 'security', 'danger', 'profile', 'devices', 'audit-logs'].includes(mappedSec)) {
               setMobileSettingsTab('account');
-              const fourth = parts[3]?.toLowerCase();
+              const fourth = parts[4]?.toLowerCase();
               if (fourth === 'profile' || mappedSec === 'profile') setMobileAccountSubTab('profile');
               else if (fourth === 'devices' || mappedSec === 'security' || mappedSec === 'devices') setMobileAccountSubTab('devices');
               else if (fourth === 'audit-logs' || fourth === 'logs' || mappedSec === 'audit-logs') { setMobileAccountSubTab('audit_logs'); fetchActivityLogs(1, false); }
@@ -10933,7 +10933,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 setMobileSettingsTab(mappedSec as any);
               } else if (['account', 'akun', 'keamanan', 'security', 'danger', 'profile', 'devices', 'audit-logs'].includes(mappedSec)) {
                 setMobileSettingsTab('account');
-                const fourth = parts[3]?.toLowerCase();
+                const fourth = parts[4]?.toLowerCase();
                 if (fourth === 'profile' || mappedSec === 'profile') setMobileAccountSubTab('profile');
                 else if (fourth === 'devices' || mappedSec === 'security' || mappedSec === 'devices') setMobileAccountSubTab('devices');
                 else if (fourth === 'audit-logs' || fourth === 'logs' || mappedSec === 'audit-logs') { setMobileAccountSubTab('audit_logs'); fetchActivityLogs(1, false); }
@@ -12657,22 +12657,39 @@ Terima kasih atas perhatian dan kerja samanya.`;
       params.set('item', activeItemId);
     }
 
+    const curSearchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const curViewParam = curSearchParams?.get('view');
+    if (curViewParam === 'mobile' && !params.has('view')) {
+      params.set('view', 'mobile');
+    }
+
     const queryString = params.toString() ? `?${params.toString()}` : '';
     const fullTarget = `${targetPath}${queryString}`;
 
     if (window.location.pathname + window.location.search !== fullTarget) {
-      // Canonical rule: pushState ONLY for explicit user-initiated navigation.
-      // popstate traversal / initial mount must never push (else back button is trapped).
+      // Canonical rule: pushState ONLY for explicit user-initiated navigation to a distinct route.
+      // popstate traversal, initial mount, and same-pathname query normalization (after direct pushState)
+      // must replace rather than push duplicate history entries.
+      const samePath = window.location.pathname.toLowerCase() === targetPath.toLowerCase();
+      const samePrimaryQuery = (
+        (curSearchParams?.get('item') || '') === (params.get('item') || '') &&
+        (curSearchParams?.get('id') || '') === (params.get('id') || '') &&
+        (curSearchParams?.get('ticket') || '') === (params.get('ticket') || '') &&
+        (curSearchParams?.get('order') || '') === (params.get('order') || '') &&
+        (curSearchParams?.get('proof') || '') === (params.get('proof') || '') &&
+        ((curSearchParams?.get('view') === 'mobile' ? '' : (curSearchParams?.get('view') || '')) ===
+          (params.get('view') === 'mobile' ? '' : (params.get('view') || '')))
+      );
       const isUserInitiated = isUserNavRef.current && !isPopStateRef.current && !isInitialLoadRef.current;
-      if (isPopStateRef.current || !isUserInitiated) {
+      if (isPopStateRef.current || !isUserInitiated || (samePath && samePrimaryQuery)) {
         window.history.replaceState(
-          { tab: activeTab, subTab: adminSubTab, isCreatingTicket, section: mobileSettingsTab, view, item: selectedFauna?.id, ticket: selectedTicket?.id, notifId: selectedNotification?.id },
+          { tab: activeTab, subTab: adminSubTab, isCreatingTicket, section: mobileSettingsTab, accountSubTab: mobileAccountSubTab, view, item: selectedFauna?.id, ticket: selectedTicket?.id, notifId: selectedNotification?.id },
           '',
           fullTarget
         );
       } else {
         window.history.pushState(
-          { tab: activeTab, subTab: adminSubTab, isCreatingTicket, section: mobileSettingsTab, view, item: selectedFauna?.id, ticket: selectedTicket?.id, notifId: selectedNotification?.id },
+          { tab: activeTab, subTab: adminSubTab, isCreatingTicket, section: mobileSettingsTab, accountSubTab: mobileAccountSubTab, view, item: selectedFauna?.id, ticket: selectedTicket?.id, notifId: selectedNotification?.id },
           '',
           fullTarget
         );
@@ -12687,7 +12704,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       isInitialLoadRef.current = false;
     }
     isUserNavRef.current = false;
-  }, [activeTab, aboutSubView, isSuspendedAccountState, adminSubTab, isCreatingTicket, mobileSettingsTab, crudMode, editId, view, isDetailActive, selectedFauna, selectedTicket, selectedNotification, storeSlug, error, showStoreSwitcherModal, mobileSubPageView]);
+  }, [activeTab, aboutSubView, isSuspendedAccountState, adminSubTab, isCreatingTicket, mobileSettingsTab, mobileAccountSubTab, crudMode, editId, view, isDetailActive, selectedFauna, selectedTicket, selectedNotification, storeSlug, error, showStoreSwitcherModal, mobileSubPageView]);
 
   // Auto-redirect or recovery if authenticated user lands on /login (Mobile)
   useEffect(() => {
@@ -14765,6 +14782,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
 
     // New item creation: completely fresh reset for the selected type
+    markUserNavigation()
     resetCrudState(type)
     setView('fauna-editor')
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -21109,6 +21127,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 <>
                   <button
                     type="button"
+                    data-back="true"
+                    aria-label="Kembali"
                     className="btn-secondary"
                     onClick={() => smartBack(() => {
                       handleCloseDetailSheet();
@@ -21775,6 +21795,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   });
                 }}
                 className="btn-back-circle"
+                data-back="true"
+                aria-label="Batal"
                 title="Batal"
               >
                 <ChevronLeft size={20} />
@@ -24375,6 +24397,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                 }
                               })}
                               className="btn-back-circle"
+                              data-back="true"
+                              aria-label="Kembali"
                               title="Kembali"
                             >
                               <ChevronLeft size={20} />
@@ -24594,6 +24618,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                   });
                                 }}
                                 className="btn-back-circle"
+                                data-back="true"
+                                aria-label="Kembali"
                                 title="Kembali"
                               >
                                 <ChevronLeft size={20} />
@@ -33958,6 +33984,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                   <button
                     type="button"
+                    data-back="true"
+                    aria-label="Kembali"
                     className="btn-secondary"
                     onClick={() => setFaunaToDelete(null)}
                     style={{ flex: 1, fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.35rem', cursor: 'pointer' }}
@@ -34017,6 +34045,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                   <button
                     type="button"
+                    data-back="true"
+                    aria-label="Kembali"
                     className="btn-secondary"
                     onClick={() => setDeleteMasterModalData(null)}
                     style={{ flex: 1, fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.35rem', cursor: 'pointer' }}
