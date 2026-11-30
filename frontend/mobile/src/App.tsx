@@ -9569,7 +9569,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
   useModalBackHandler({ isOpen: showSortSheet, onClose: () => setShowSortSheet(false), modalId: 'sort-sheet' });
   useModalBackHandler({ isOpen: showFilterSheet, onClose: () => setShowFilterSheet(false), modalId: 'filter-sheet' });
   useModalBackHandler({ isOpen: showAdminFilterSheet, onClose: () => setShowAdminFilterSheet(false), modalId: 'admin-filter-sheet' });
-  useModalBackHandler({ isOpen: showProductTypeSelector, onClose: () => setShowProductTypeSelector(false), modalId: 'product-type-selector' });
+  const exitProductTypeSelectorRef = useRef<() => void>(() => {});
+  useModalBackHandler({ isOpen: showProductTypeSelector, onClose: () => exitProductTypeSelectorRef.current(), modalId: 'product-type-selector' });
   useModalBackHandler({ isOpen: showRegOTPModal, onClose: () => setShowRegOTPModal(false), modalId: 'mobile-reg-otp-modal' });
   useModalBackHandler({ isOpen: Boolean(reportModalData), onClose: () => setReportModalData(null), modalId: 'report-modal' });
   useModalBackHandler({ isOpen: showRekberExplainerModal, onClose: () => setShowRekberExplainerModal(false), modalId: 'rekber-explainer' });
@@ -14709,6 +14710,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       setAdminSubTab('items')
     }
   }
+  exitProductTypeSelectorRef.current = handleExitProductTypeSelector
 
   // Open Item Clarification Ticket for Moderated/Hidden Items
   const handleOpenItemClarificationTicket = (item: any) => {
@@ -23749,45 +23751,47 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         <div
           className="ambient-glow-bg"
           style={{
-            minHeight: '100vh',
+            height: '100dvh',
+            maxHeight: '100dvh',
             display: 'flex',
             flexDirection: 'column',
             backgroundColor: 'var(--bg-deep)',
-            overflowY: 'auto',
+            overflow: 'hidden',
             width: '100%',
             maxWidth: '100vw',
             boxSizing: 'border-box'
           }}
         >
-          {/* Sticky Header Bar */}
+          {/* Pinned Header Bar */}
           <div style={{
-            position: 'sticky',
-            top: 0,
+            flexShrink: 0,
             zIndex: 50,
             backgroundColor: 'var(--header-bg)',
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
             borderBottom: '1px solid var(--border-light)',
-            padding: '0.85rem 1rem',
+            padding: '0.75rem 1rem',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: '0.75rem',
             boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)'
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
               <button
                 type="button"
                 onClick={() => smartBack(handleExitProductTypeSelector)}
                 className="btn-back-circle"
                 title="Kembali"
+                style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0 }}
               >
                 <ChevronLeft size={20} />
               </button>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, lineHeight: 1.2 }}>
                   Pilih Tipe Item Katalog
                 </h3>
-                <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600, display: 'block' }}>
                   Step 1 dari 2: Kategori Item Katalog
                 </span>
               </div>
@@ -23800,19 +23804,35 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 background: 'var(--btn-secondary-bg)',
                 border: '1px solid var(--btn-secondary-border)',
                 color: 'var(--text-secondary)',
-                fontSize: '0.75rem',
+                fontSize: '0.78rem',
                 cursor: 'pointer',
                 fontWeight: 700,
-                padding: '0.35rem 0.75rem',
-                borderRadius: '9999px'
+                padding: '0.45rem 0.9rem',
+                minHeight: '44px',
+                borderRadius: '9999px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
               }}
             >
               Batal
             </button>
           </div>
 
-          {/* Page Body Container */}
-          <div style={{ flex: 1, padding: '1.25rem 1rem 3rem 1rem', maxWidth: '600px', width: '100%', margin: '0 auto' }}>
+          {/* Dedicated Scrollable Body Container (isolated from body lock) */}
+          <div style={{
+            flex: '1 1 auto',
+            minHeight: 0,
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehaviorY: 'contain',
+            padding: '1.15rem 1rem calc(3rem + env(safe-area-inset-bottom, 0px)) 1rem',
+            boxSizing: 'border-box',
+            width: '100%'
+          }}>
+          <div style={{ maxWidth: '600px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
 
             {/* Hero Banner Header */}
             <div
@@ -23885,7 +23905,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     Pakaian, Aksesoris, Gadget, Kerajinan, &amp; Produk Fisik.
                   </p>
                   <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
-                    ⚡ Form: Stok, Kondisi, Berat, Merek, Varian
+                    <Layers size={12} style={{ flexShrink: 0, opacity: 0.85 }} /> Form: Stok, Kondisi, Berat, Merek, Varian
                   </div>
                 </div>
                 <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'rgba(59, 130, 246, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -23938,7 +23958,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     Kuliner, Camilan, Frozen Food, Minuman Olahan, &amp; Katering.
                   </p>
                   <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
-                    ⚡ Form: Porsi, Expired Date, Suhu Simpan, Sertifikasi
+                    <Layers size={12} style={{ flexShrink: 0, opacity: 0.85 }} /> Form: Porsi, Expired Date, Suhu Simpan, Sertifikasi
                   </div>
                 </div>
                 <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'rgba(239, 68, 68, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -23991,7 +24011,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     E-book, Template, File PDF, Source Code, Lisensi &amp; Unduhan.
                   </p>
                   <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
-                    ⚡ Form: Format File, Ukuran File, &amp; Tipe Lisensi
+                    <Layers size={12} style={{ flexShrink: 0, opacity: 0.85 }} /> Form: Format File, Ukuran File, &amp; Tipe Lisensi
                   </div>
                 </div>
                 <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'rgba(139, 92, 246, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -24044,7 +24064,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     Grooming, Desain, Service, Repair, Kursus, &amp; Konsultasi.
                   </p>
                   <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
-                    ⚡ Form: Estimasi Durasi, Lokasi Layanan, &amp; Area Jangkauan
+                    <Layers size={12} style={{ flexShrink: 0, opacity: 0.85 }} /> Form: Estimasi Durasi, Lokasi Layanan, &amp; Area Jangkauan
                   </div>
                 </div>
                 <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'rgba(245, 158, 11, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -24097,7 +24117,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     Tanaman Hias Daun, Bibit Buah, Bunga, Kaktus, Bonsai, &amp; Tanaman Air.
                   </p>
                   <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
-                    ⚡ Form: Kebutuhan Cahaya, Penyiraman, Media Tanam, Ukuran
+                    <Layers size={12} style={{ flexShrink: 0, opacity: 0.85 }} /> Form: Kebutuhan Cahaya, Penyiraman, Media Tanam, Ukuran
                   </div>
                 </div>
                 <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'rgba(16, 185, 129, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -24150,7 +24170,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     Pet Shop, Reptil, Burung, Ikan Hias, Mamalia, &amp; Hewan Peliharaan.
                   </p>
                   <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
-                    ⚡ Form: Nama Latin, Asal, Bobot, Masa Hidup
+                    <Layers size={12} style={{ flexShrink: 0, opacity: 0.85 }} /> Form: Nama Latin, Asal, Bobot, Masa Hidup
                   </div>
                 </div>
                 <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'rgba(16, 185, 129, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -24203,7 +24223,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     Rumah, Apartemen, Tanah, Ruko, Villa, Kost, &amp; Ruang Usaha.
                   </p>
                   <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
-                    ⚡ Form: SHM, LT/LB, KT/KM, Listrik, Virtual Tour
+                    <Layers size={12} style={{ flexShrink: 0, opacity: 0.85 }} /> Form: SHM, LT/LB, KT/KM, Listrik, Virtual Tour
                   </div>
                 </div>
                 <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'rgba(2, 132, 199, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -24239,6 +24259,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
               </button>
             </div>
 
+          </div>
           </div>
         </div>
       ) : (

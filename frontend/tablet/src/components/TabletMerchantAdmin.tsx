@@ -6193,21 +6193,23 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     <div style={{
                       display: 'flex',
                       flexDirection: 'column',
-                      height: '100%',
-                      padding: '1.25rem 1.5rem',
-                      overflowY: 'auto',
-                      backgroundColor: 'var(--bg-deep)',
-                      gap: '1rem'
+                      flex: '1 1 auto',
+                      minHeight: 0,
+                      overflow: 'hidden',
+                      backgroundColor: 'var(--bg-deep)'
                     }}>
-                      {/* Header Bar */}
+                      {/* Pinned Header Bar */}
                       <div style={{
+                        flexShrink: 0,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        gap: '0.75rem',
                         borderBottom: '1px solid var(--border-light)',
-                        paddingBottom: '0.85rem'
+                        padding: '1rem 1.5rem',
+                        backgroundColor: 'var(--bg-deep)'
                       }}>
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                           <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
                             Pilih Tipe Item Katalog
                           </h3>
@@ -6232,19 +6234,37 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             } catch {}
                           }}
                           style={{
-                            padding: '0.4rem 0.85rem',
+                            minHeight: '44px',
+                            padding: '0.45rem 1rem',
                             borderRadius: '999px',
                             backgroundColor: 'var(--bg-card)',
                             border: '1px solid var(--border-light)',
                             color: 'var(--text-secondary)',
-                            fontSize: '0.78rem',
+                            fontSize: '0.8rem',
                             fontWeight: 700,
-                            cursor: 'pointer'
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0
                           }}
                         >
                           Batal
                         </button>
                       </div>
+
+                      {/* Dedicated Scrollable Step 1 Body */}
+                      <div style={{
+                        flex: '1 1 auto',
+                        minHeight: 0,
+                        overflowY: 'auto',
+                        WebkitOverflowScrolling: 'touch',
+                        overscrollBehaviorY: 'contain',
+                        padding: '1.25rem 1.5rem 1.75rem 1.5rem',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '1rem'
+                      }}>
 
                       {/* Hero Card */}
                       <div style={{
@@ -6375,6 +6395,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           );
                         })}
                       </div>
+                      </div>
                     </div>
                   );
                 }
@@ -6388,7 +6409,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     style={{
                       display: 'flex',
                       flexDirection: 'column',
-                      height: '100%',
+                      flex: '1 1 auto',
+                      minHeight: 0,
                       maxHeight: '92vh',
                       overflow: 'hidden'
                     }}
@@ -6491,7 +6513,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     {/* 2. SCROLLABLE FORM BODY */}
                     <div style={{
                       flex: 1,
+                      minHeight: 0,
                       overflowY: 'auto',
+                      WebkitOverflowScrolling: 'touch',
+                      overscrollBehaviorY: 'contain',
                       padding: '1.5rem',
                       display: 'flex',
                       flexDirection: 'column',
