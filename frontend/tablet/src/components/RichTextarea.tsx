@@ -1462,12 +1462,13 @@ export const ButtonInsertModal: React.FC<{
 
 export const HeadingDropdown: React.FC<{
   onSelect: (level: 1 | 2 | 3) => void;
+  onBeforeOpen?: () => void;
   btnClassName?: string;
   isZen?: boolean;
   theme?: any;
   isDark?: boolean;
   activeHeading?: 1 | 2 | 3 | null;
-}> = ({ onSelect, btnClassName = "rich-btn-format", isZen = false, theme, isDark = false, activeHeading = null }) => {
+}> = ({ onSelect, onBeforeOpen, btnClassName = "rich-btn-format", isZen = false, theme, isDark = false, activeHeading = null }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -1476,14 +1477,16 @@ export const HeadingDropdown: React.FC<{
   const calculateCoords = () => {
     if (!buttonRef.current) return { top: 0, left: 0 };
     const rect = buttonRef.current.getBoundingClientRect();
+    const vh = window.visualViewport?.height || window.innerHeight;
+    const vw = window.visualViewport?.width || window.innerWidth;
     const menuWidth = isZen ? 205 : 190;
     const menuHeight = 150;
     let top = rect.bottom + 5;
-    if (top + menuHeight > window.innerHeight - 8 && rect.top > menuHeight + 10) {
+    if (top + menuHeight > vh - 8 && rect.top > menuHeight + 10) {
       top = Math.max(10, rect.top - menuHeight - 5);
     }
     let left = rect.left;
-    if (left + menuWidth > window.innerWidth - 10) {
+    if (left + menuWidth > vw - 10) {
       left = Math.max(10, rect.right - menuWidth);
     }
     if (left < 10) left = 10;
@@ -1494,6 +1497,7 @@ export const HeadingDropdown: React.FC<{
     e.preventDefault();
     e.stopPropagation();
     if (!isOpen) {
+      onBeforeOpen?.();
       setCoords(calculateCoords());
     }
     setIsOpen(prev => !prev);
@@ -1504,7 +1508,8 @@ export const HeadingDropdown: React.FC<{
     const handleScrollOrResize = () => {
       if (!buttonRef.current) return;
       const rect = buttonRef.current.getBoundingClientRect();
-      if (rect.bottom < 0 || rect.top > window.innerHeight) {
+      const vh = window.visualViewport?.height || window.innerHeight;
+      if (rect.bottom < 0 || rect.top > vh) {
         setIsOpen(false);
         return;
       }
@@ -1525,15 +1530,20 @@ export const HeadingDropdown: React.FC<{
       if (e.key === 'Escape') setIsOpen(false);
     };
 
+    const vv = window.visualViewport;
+    const resyncTimer = setTimeout(handleScrollOrResize, 160);
     window.addEventListener('resize', handleScrollOrResize);
     window.addEventListener('scroll', handleScrollOrResize, true);
+    vv?.addEventListener('resize', handleScrollOrResize);
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('touchstart', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      clearTimeout(resyncTimer);
       window.removeEventListener('resize', handleScrollOrResize);
       window.removeEventListener('scroll', handleScrollOrResize, true);
+      vv?.removeEventListener('resize', handleScrollOrResize);
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
@@ -1700,12 +1710,13 @@ export const HeadingDropdown: React.FC<{
 
 export const ListDropdown: React.FC<{
   onSelect: (type: 'bullet' | 'number') => void;
+  onBeforeOpen?: () => void;
   btnClassName?: string;
   isZen?: boolean;
   theme?: any;
   isDark?: boolean;
   activeList?: 'bullet' | 'number' | null;
-}> = ({ onSelect, btnClassName = "rich-btn-format", isZen = false, theme, isDark = false, activeList = null }) => {
+}> = ({ onSelect, onBeforeOpen, btnClassName = "rich-btn-format", isZen = false, theme, isDark = false, activeList = null }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -1714,14 +1725,16 @@ export const ListDropdown: React.FC<{
   const calculateCoords = () => {
     if (!buttonRef.current) return { top: 0, left: 0 };
     const rect = buttonRef.current.getBoundingClientRect();
+    const vh = window.visualViewport?.height || window.innerHeight;
+    const vw = window.visualViewport?.width || window.innerWidth;
     const menuWidth = isZen ? 205 : 190;
     const menuHeight = 110;
     let top = rect.bottom + 5;
-    if (top + menuHeight > window.innerHeight - 8 && rect.top > menuHeight + 10) {
+    if (top + menuHeight > vh - 8 && rect.top > menuHeight + 10) {
       top = Math.max(10, rect.top - menuHeight - 5);
     }
     let left = rect.left;
-    if (left + menuWidth > window.innerWidth - 10) {
+    if (left + menuWidth > vw - 10) {
       left = Math.max(10, rect.right - menuWidth);
     }
     if (left < 10) left = 10;
@@ -1732,6 +1745,7 @@ export const ListDropdown: React.FC<{
     e.preventDefault();
     e.stopPropagation();
     if (!isOpen) {
+      onBeforeOpen?.();
       setCoords(calculateCoords());
     }
     setIsOpen(prev => !prev);
@@ -1742,7 +1756,8 @@ export const ListDropdown: React.FC<{
     const handleScrollOrResize = () => {
       if (!buttonRef.current) return;
       const rect = buttonRef.current.getBoundingClientRect();
-      if (rect.bottom < 0 || rect.top > window.innerHeight) {
+      const vh = window.visualViewport?.height || window.innerHeight;
+      if (rect.bottom < 0 || rect.top > vh) {
         setIsOpen(false);
         return;
       }
@@ -1763,15 +1778,20 @@ export const ListDropdown: React.FC<{
       if (e.key === 'Escape') setIsOpen(false);
     };
 
+    const vv = window.visualViewport;
+    const resyncTimer = setTimeout(handleScrollOrResize, 160);
     window.addEventListener('resize', handleScrollOrResize);
     window.addEventListener('scroll', handleScrollOrResize, true);
+    vv?.addEventListener('resize', handleScrollOrResize);
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('touchstart', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      clearTimeout(resyncTimer);
       window.removeEventListener('resize', handleScrollOrResize);
       window.removeEventListener('scroll', handleScrollOrResize, true);
+      vv?.removeEventListener('resize', handleScrollOrResize);
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
@@ -2558,6 +2578,34 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     }
   };
 
+  /** Save current Visual/Markdown cursor range and blur editor so soft keyboard hides cleanly while option menus/modals are open. */
+  const captureSelectionAndDismissKeyboard = (editorType: 'standard' | 'fullscreen') => {
+    activeEditorRef.current = editorType;
+    if (editorMode === 'visual') {
+      const targetDiv = (editorType === 'fullscreen' ? fullscreenVisualRef : visualEditorRef).current;
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && targetDiv) {
+        const range = sel.getRangeAt(0);
+        if (targetDiv.contains(range.commonAncestorContainer) || targetDiv.contains(range.startContainer)) {
+          savedRangeRef.current = range.cloneRange();
+        }
+      }
+      targetDiv?.blur();
+    } else {
+      const el = (editorType === 'fullscreen' ? fullscreenTextareaRef : textareaRef).current;
+      if (el) {
+        savedTextareaRangeRef.current = {
+          start: el.selectionStart,
+          end: el.selectionEnd
+        };
+        el.blur();
+      }
+    }
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+      document.activeElement.blur();
+    }
+  };
+
   const handleEditorClick = (
     e: React.MouseEvent<HTMLDivElement>,
     _targetRef: React.RefObject<HTMLDivElement | null>,
@@ -2571,6 +2619,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     if (btnNode) {
       e.preventDefault();
       e.stopPropagation();
+      captureSelectionAndDismissKeyboard(editorType);
       setEditingButtonNode(btnNode);
       setModalInitialText(btnNode.getAttribute('data-label') || btnNode.innerText || '');
       setModalInitialUrl(btnNode.getAttribute('data-url') || '');
@@ -2594,6 +2643,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         return;
       }
 
+      captureSelectionAndDismissKeyboard(editorType);
       setEditingLinkNode(linkNode);
       setModalInitialText(linkNode.innerText || linkNode.textContent || '');
       setModalInitialUrl(targetUrl);
@@ -2641,6 +2691,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       if (lineText.trim() === '') {
         const newText = currentVal.substring(0, lineStart) + prefix + currentVal.substring(start);
         onChange(newText);
+        el.focus();
         setTimeout(() => {
           el.focus();
           const newPos = lineStart + prefix.length;
@@ -2653,6 +2704,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         const insertText = '\n' + prefix;
         const newText = currentVal.substring(0, start) + insertText + currentVal.substring(end);
         onChange(newText);
+        el.focus();
         setTimeout(() => {
           el.focus();
           const newPos = start + insertText.length;
@@ -2675,6 +2727,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     const replacement = selected ? `${actualPrefix}${selected}${suffix}` : `${actualPrefix}${defaultText}${suffix}`;
     const newValue = currentVal.substring(0, start) + replacement + currentVal.substring(end);
     onChange(newValue);
+    el.focus();
     setTimeout(() => {
       el.focus();
       const newCursor = selected ? start + actualPrefix.length + selected.length + suffix.length : start + actualPrefix.length;
@@ -2804,6 +2857,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
           txt = range.toString().trim();
         }
       }
+      captureSelectionAndDismissKeyboard(editorType);
       setModalInitialText(txt);
       setModalInitialUrl('');
       setIsLinkEditing(false);
@@ -2818,6 +2872,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         savedTextareaRangeRef.current = { start, end };
         txt = el.value.substring(start, end).trim();
       }
+      captureSelectionAndDismissKeyboard(editorType);
       setModalInitialText(txt);
       setModalInitialUrl('');
       setIsLinkEditing(false);
@@ -2839,6 +2894,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
           txt = range.toString().trim();
         }
       }
+      captureSelectionAndDismissKeyboard(editorType);
       setModalInitialText(txt);
       setModalInitialUrl('');
       setModalInitialVariant('primary');
@@ -2855,6 +2911,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         savedTextareaRangeRef.current = { start, end };
         txt = el.value.substring(start, end).trim();
       }
+      captureSelectionAndDismissKeyboard(editorType);
       setModalInitialText(txt);
       setModalInitialUrl('');
       setModalInitialVariant('primary');
@@ -2927,6 +2984,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         isInternalUpdateRef.current = true;
         handleVisualInput(targetDivRef);
       }
+      targetDivRef.current?.focus();
     } else {
       const ref = activeEditorRef.current === 'fullscreen' ? fullscreenTextareaRef : textareaRef;
       applyFormatToRef(ref, '', '', `[${linkText}](${linkUrl})`);
@@ -3016,6 +3074,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         isInternalUpdateRef.current = true;
         handleVisualInput(targetDivRef);
       }
+      targetDivRef.current?.focus();
     } else {
       const ref = activeEditorRef.current === 'fullscreen' ? fullscreenTextareaRef : textareaRef;
       applyFormatToRef(ref, '\n', '\n', `[button:${btnLabel}|${btnUrl}|${btnVariant}|${btnSize}]`);
@@ -3340,6 +3399,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
 
         {/* Heading Dropdown */}
         <HeadingDropdown
+          onBeforeOpen={() => captureSelectionAndDismissKeyboard('standard')}
           onSelect={(level) => handleFormatHeading(level, 'standard')}
           btnClassName="rich-btn-format"
           activeHeading={activeFormats.heading}
@@ -3349,6 +3409,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
 
         {/* List Dropdown */}
         <ListDropdown
+          onBeforeOpen={() => captureSelectionAndDismissKeyboard('standard')}
           onSelect={(type) => handleFormatList(type, 'standard')}
           btnClassName="rich-btn-format"
           activeList={activeFormats.list}
@@ -3836,6 +3897,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
                 <em>I</em>
               </button>
               <HeadingDropdown
+                onBeforeOpen={() => captureSelectionAndDismissKeyboard('fullscreen')}
                 onSelect={(level) => handleFormatHeading(level, 'fullscreen')}
                 isZen
                 activeHeading={activeFormats.heading}
@@ -3843,6 +3905,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
                 isDark={activeIsDark}
               />
               <ListDropdown
+                onBeforeOpen={() => captureSelectionAndDismissKeyboard('fullscreen')}
                 onSelect={(type) => handleFormatList(type, 'fullscreen')}
                 isZen
                 activeList={activeFormats.list}
