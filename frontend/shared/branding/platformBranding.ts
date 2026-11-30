@@ -121,6 +121,9 @@ export function dispatchPlatformBrandingUpdated(settings: Record<string, any>): 
   const resolved = seedPlatformBrandingCache(settings);
   syncDocumentBranding(resolved);
   if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem('catavor_platform_settings_updated', String(Date.now()));
+    } catch {}
     window.dispatchEvent(new CustomEvent(PLATFORM_BRANDING_UPDATED_EVENT, { detail: resolved }));
     window.dispatchEvent(new CustomEvent('catavor_platform_settings_updated', { detail: settings }));
   }

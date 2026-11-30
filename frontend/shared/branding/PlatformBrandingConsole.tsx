@@ -123,16 +123,15 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
 
   const fileInputRefs = useRef<Partial<Record<PlatformBrandingVariant, HTMLInputElement | null>>>({});
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
+  const onSavedRef = useRef(onSaved);
+  onSavedRef.current = onSaved;
 
-  const notify = useCallback(
-    (type: 'success' | 'error' | 'info', message: string) => {
-      setFeedback({ type, message });
-      if (showToast) {
-        showToast(type, message);
-      }
-    },
-    [showToast],
-  );
+  const notify = useCallback((type: 'success' | 'error' | 'info', message: string) => {
+    setFeedback({ type, message });
+    showToastRef.current?.(type, message);
+  }, []);
 
   const loadSettings = useCallback(async () => {
     setLoading(true);
@@ -187,6 +186,38 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
   const faviconPreview = resolveBrandingAssetSrc(previewConfig, 'favicon');
   const emailLogoPreview = resolveBrandingAssetSrc(previewConfig, 'email');
 
+  const persistBrandingPatch = useCallback(
+    async (patch: Partial<BrandingFormState>, successMsg: string) => {
+      const payload: Record<string, string> = {};
+      (Object.keys(patch) as PlatformBrandingKey[]).forEach((key) => {
+        payload[key] = String(patch[key] ?? '').trim();
+      });
+
+      const res = await fetch(`${apiBaseUrl}/admin/settings`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error || json?.message || 'Gagal menyimpan konfigurasi branding');
+      }
+
+      setSavedValues((prevSaved) => {
+        const nextSaved = { ...prevSaved, ...payload };
+        dispatchPlatformBrandingUpdated({ ...nextSaved, store_title: siteTitle });
+        onSavedRef.current?.(nextSaved);
+        return nextSaved;
+      });
+      setFormValues((prevForm) => ({ ...prevForm, ...payload }));
+      notify('success', successMsg);
+    },
+    [apiBaseUrl, token, siteTitle, notify],
+  );
+
   const handleUploadFile = async (spec: BrandingSlotSpec, file: File | null) => {
     if (!file || !canEdit) return;
     if (!file.type.startsWith('image/')) {
@@ -219,10 +250,9 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
       }
 
       const uploadedUrl = String(json.url).trim();
-      setFormValues((prev) => ({ ...prev, [spec.key]: uploadedUrl }));
-      notify(
-        'info',
-        `${spec.title} terunggah ke ${json.storage_driver === 's3' ? 'Cloudflare R2' : 'Storage'}. Klik "Simpan Branding Platform" untuk mengaktifkan di seluruh platform.`,
+      await persistBrandingPatch(
+        { [spec.key]: uploadedUrl },
+        `${spec.title} berhasil diunggah ke ${json.storage_driver === 's3' ? 'Cloudflare R2' : 'Storage'} dan langsung aktif.`,
       );
     } catch (err: any) {
       notify('error', err?.message || 'Gagal mengunggah gambar');
@@ -233,33 +263,37 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
     }
   };
 
+  const handleClearSlot = async (spec: BrandingSlotSpec) => {
+    if (!canEdit || saving || uploadingVariant) return;
+    setUploadingVariant(spec.variant);
+    setFeedback(null);
+    try {
+      await persistBrandingPatch(
+        { [spec.key]: '' },
+        `${spec.title} berhasil dikosongkan dan dikembalikan ke fallback bawaan.`,
+      );
+    } catch (err: any) {
+      notify('error', err?.message || 'Gagal menghapus logo');
+    } finally {
+      setUploadingVariant(null);
+    }
+  };
+
   const handleSave = async () => {
     if (!canEdit || saving) return;
     setSaving(true);
     setFeedback(null);
     try {
-      const payload: Record<string, string> = {};
-      PLATFORM_BRANDING_KEYS.forEach((key) => {
-        payload[key] = (formValues[key] || '').trim();
-      });
-
-      const res = await fetch(`${apiBaseUrl}/admin/settings`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json();
-      if (!res.ok || !json?.success) {
-        throw new Error(json?.error || json?.message || 'Gagal menyimpan konfigurasi branding');
-      }
-
-      setSavedValues({ ...formValues });
-      dispatchPlatformBrandingUpdated({ ...payload, store_title: siteTitle });
-      onSaved?.(payload);
-      notify('success', 'Branding & logo platform berhasil disimpan dan diterapkan ke seluruh halaman & email.');
+      const patch: BrandingFormState = {
+        platform_logo_primary_url: (formValues.platform_logo_primary_url || '').trim(),
+        platform_logo_dark_url: (formValues.platform_logo_dark_url || '').trim(),
+        platform_favicon_url: (formValues.platform_favicon_url || '').trim(),
+        platform_logo_email_url: (formValues.platform_logo_email_url || '').trim(),
+      };
+      await persistBrandingPatch(
+        patch,
+        'Branding & logo platform berhasil disimpan dan diterapkan ke seluruh halaman & email.',
+      );
     } catch (err: any) {
       notify('error', err?.message || 'Gagal menyimpan branding platform');
     } finally {
@@ -325,7 +359,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
               <h2 style={{ margin: 0, fontSize: isMobile ? '1rem' : '1.08rem', fontWeight: 700, color: textPri }}>
                 Identitas Visual & Logo Platform Catavor
               </h2>
-              {isDirty && (
+              {isDirty ? (
                 <span
                   style={{
                     fontSize: '0.72rem',
@@ -337,13 +371,31 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
                     border: `1px solid ${isDark ? 'rgba(245, 158, 11, 0.3)' : '#fde68a'}`,
                   }}
                 >
-                  Perubahan belum disimpan
+                  Perubahan URL manual belum disimpan
+                </span>
+              ) : (
+                <span
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : '#ecfdf5',
+                    color: isDark ? '#6ee7b7' : '#047857',
+                    border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.3)' : '#a7f3d0'}`,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
+                >
+                  <CheckCircle2 size={12} />
+                  Tersimpan Otomatis saat Unggah
                 </span>
               )}
             </div>
             <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: textMut, lineHeight: 1.45 }}>
-              Aset disimpan persisten di Cloudflare R2 / StorageService dengan transparansi PNG utuh, lalu disinkronkan
-              otomatis ke Desktop, Tablet, Mobile, tab browser, dan header email.
+              Unggah atau ganti logo akan langsung tersimpan ke Cloudflare R2 &amp; database dan aktif seketika di Desktop,
+              Tablet, Mobile, tab browser, dan header email.
             </p>
           </div>
         </div>
@@ -407,7 +459,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
             </button>
           )}
 
-          {canEdit && (
+          {canEdit && isDirty && (
             <button
               type="button"
               onClick={handleSave}
@@ -417,7 +469,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
                 padding: '0 18px',
                 borderRadius: '10px',
                 border: 'none',
-                backgroundColor: isDirty ? '#0284c7' : isDark ? '#1e293b' : '#0f172a',
+                backgroundColor: '#0284c7',
                 color: '#ffffff',
                 fontWeight: 700,
                 fontSize: '0.85rem',
@@ -431,7 +483,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
               }}
             >
               {saving ? <Loader2 size={16} /> : <Save size={16} />}
-              {saving ? 'Menyimpan...' : 'Simpan Branding Platform'}
+              {saving ? 'Menyimpan...' : 'Simpan URL Manual'}
             </button>
           )}
         </div>
@@ -987,10 +1039,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
                       <button
                         type="button"
                         disabled={isUploading || saving}
-                        onClick={() => {
-                          setFormValues((prev) => ({ ...prev, [spec.key]: '' }));
-                          notify('info', `${spec.title} dikosongkan. Klik Simpan untuk menerapkan.`);
-                        }}
+                        onClick={() => handleClearSlot(spec)}
                         style={{
                           minHeight: '44px',
                           padding: '0 12px',
