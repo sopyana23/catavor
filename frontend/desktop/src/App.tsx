@@ -4579,6 +4579,7 @@ function App() {
   const [isExportingActivity, setIsExportingActivity] = useState<boolean>(false);
   const [copiedActivityDiff, setCopiedActivityDiff] = useState<boolean>(false);
   const activitySearchTimerRef = useRef<number | null>(null);
+  const activityRequestSeqRef = useRef<number>(0);
 
   useModalBackHandler({
     isOpen: Boolean(activitySelectedLog),
@@ -4587,14 +4588,19 @@ function App() {
   });
 
   const fetchActivityLogs = useCallback(async (pageToFetch: number = 1, append: boolean = false, category: string = activityCategory, search: string = activitySearch, limit: number = activityLimit) => {
+    const reqSeq = ++activityRequestSeqRef.current;
     try {
       if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
-        setActivityLoading(false);
+        if (reqSeq === activityRequestSeqRef.current) {
+          setActivityLoading(false);
+        }
         return;
       }
       const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
       if (!token) {
-        setActivityLoading(false);
+        if (reqSeq === activityRequestSeqRef.current) {
+          setActivityLoading(false);
+        }
         return;
       }
       setActivityLoading(true);
@@ -4615,8 +4621,10 @@ function App() {
           ...(slug ? { 'X-Store-Slug': slug } : {})
         }
       });
+      if (reqSeq !== activityRequestSeqRef.current) return;
       if (res.ok) {
         const json = await res.json();
+        if (reqSeq !== activityRequestSeqRef.current) return;
         const dataList = Array.isArray(json.data) ? json.data : [];
         if (append) {
           setActivityLogs(prev => {
@@ -4632,9 +4640,13 @@ function App() {
         setActivityHasMore(Boolean(json.has_more));
       }
     } catch (err) {
-      console.warn('Failed to fetch activity logs:', err);
+      if (reqSeq === activityRequestSeqRef.current) {
+        console.warn('Failed to fetch activity logs:', err);
+      }
     } finally {
-      setActivityLoading(false);
+      if (reqSeq === activityRequestSeqRef.current) {
+        setActivityLoading(false);
+      }
     }
   }, [storeSlug, activityCategory, activitySearch, activityLimit]);
 
@@ -9663,6 +9675,26 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
     return 'info';
   });
+
+  const isDesktopAuditLogsVisible = Boolean(
+    token &&
+    view === 'admin' &&
+    !isSuspendedAccount &&
+    (adminTab === 'audit_logs' || (adminTab === 'profile' && profileSubTab === 'logs'))
+  );
+  const prevDesktopAuditLogsKeyRef = useRef<string>('');
+
+  useEffect(() => {
+    if (!isDesktopAuditLogsVisible) {
+      prevDesktopAuditLogsKeyRef.current = '';
+      return;
+    }
+    const activeKey = `${storeSlug || ''}:${token || ''}`;
+    if (prevDesktopAuditLogsKeyRef.current !== activeKey) {
+      prevDesktopAuditLogsKeyRef.current = activeKey;
+      fetchActivityLogs(1, false, activityCategory, activitySearch, activityLimit);
+    }
+  }, [isDesktopAuditLogsVisible, storeSlug, token, activityCategory, activitySearch, activityLimit, fetchActivityLogs]);
 
   const [profileForm, setProfileForm] = useState({
     name: adminUser?.name || 'Administrator',
@@ -25916,7 +25948,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
                             <span style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--primary)', backgroundColor: 'var(--primary-glow)', padding: '0.35rem 0.85rem', borderRadius: '999px', border: '1px solid var(--border-light)', whiteSpace: 'nowrap' }}>
-                              {activityTotal.toLocaleString('id-ID')} Rekaman
+                              {activityLoading && activityLogs.length === 0 ? 'Memuat...' : `${activityTotal.toLocaleString('id-ID')} Rekaman`}
                             </span>
                             <button
                               type="button"

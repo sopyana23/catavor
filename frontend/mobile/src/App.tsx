@@ -4722,6 +4722,7 @@ function App() {
   const [isExportingActivity, setIsExportingActivity] = useState<boolean>(false);
   const activitySentinelRef = useRef<HTMLDivElement | null>(null);
   const activitySearchTimerRef = useRef<number | null>(null);
+  const activityRequestSeqRef = useRef<number>(0);
 
   useModalBackHandler({
     isOpen: Boolean(activitySelectedLog),
@@ -4730,14 +4731,19 @@ function App() {
   });
 
   const fetchActivityLogs = useCallback(async (pageToFetch: number = 1, append: boolean = false, category: string = activityCategory, search: string = activitySearch) => {
+    const reqSeq = ++activityRequestSeqRef.current;
     try {
       if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
-        setActivityLoading(false);
+        if (reqSeq === activityRequestSeqRef.current) {
+          setActivityLoading(false);
+        }
         return;
       }
       const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
       if (!token) {
-        setActivityLoading(false);
+        if (reqSeq === activityRequestSeqRef.current) {
+          setActivityLoading(false);
+        }
         return;
       }
       setActivityLoading(true);
@@ -4758,8 +4764,10 @@ function App() {
           ...(slug ? { 'X-Store-Slug': slug } : {})
         }
       });
+      if (reqSeq !== activityRequestSeqRef.current) return;
       if (res.ok) {
         const json = await res.json();
+        if (reqSeq !== activityRequestSeqRef.current) return;
         const dataList = Array.isArray(json.data) ? json.data : [];
         if (append) {
           setActivityLogs(prev => {
@@ -4775,9 +4783,13 @@ function App() {
         setActivityHasMore(Boolean(json.has_more));
       }
     } catch (err) {
-      console.warn('Failed to fetch activity logs:', err);
+      if (reqSeq === activityRequestSeqRef.current) {
+        console.warn('Failed to fetch activity logs:', err);
+      }
     } finally {
-      setActivityLoading(false);
+      if (reqSeq === activityRequestSeqRef.current) {
+        setActivityLoading(false);
+      }
     }
   }, [storeSlug, activityCategory, activitySearch]);
 
@@ -9539,6 +9551,27 @@ Terima kasih atas perhatian dan kerja samanya.`;
   };
 
   const [mobileAccountSubTab, setMobileAccountSubTab] = useState<'menu' | 'profile' | 'devices' | 'audit_logs' | 'danger'>('menu');
+
+  const isMobileAuditLogsVisible = Boolean(
+    token &&
+    activeTab === 'admin' &&
+    !isSuspendedAccountState &&
+    (adminSubTab === 'audit_logs' ||
+      (adminSubTab === 'settings' && mobileSettingsTab === 'account' && mobileAccountSubTab === 'audit_logs'))
+  );
+  const prevMobileAuditLogsKeyRef = useRef<string>('');
+
+  useEffect(() => {
+    if (!isMobileAuditLogsVisible) {
+      prevMobileAuditLogsKeyRef.current = '';
+      return;
+    }
+    const activeKey = `${storeSlug || ''}:${token || ''}`;
+    if (prevMobileAuditLogsKeyRef.current !== activeKey) {
+      prevMobileAuditLogsKeyRef.current = activeKey;
+      fetchActivityLogs(1, false, activityCategory, activitySearch);
+    }
+  }, [isMobileAuditLogsVisible, storeSlug, token, activityCategory, activitySearch, fetchActivityLogs]);
 
   // Intercept back actions for open overlays/modals (conforming to AGENTS.md Rule 2)
   useModalBackHandler({ isOpen: showLightbox, onClose: () => setShowLightbox(false), modalId: 'lightbox' });
@@ -19847,7 +19880,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
               Riwayat Aktivitas &amp; Log
             </h3>
             <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '0.1rem 0 0 0' }}>
-              {activityTotal.toLocaleString('id-ID')} rekaman aksi operasional tercatat
+              {activityLoading && activityLogs.length === 0
+                ? 'Memuat rekaman aktivitas...'
+                : `${activityTotal.toLocaleString('id-ID')} rekaman aksi operasional tercatat`}
             </p>
           </div>
         </div>
@@ -24405,7 +24440,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                               if (mobileSettingsTab === 'account') {
                                 if (mobileAccountSubTab === 'profile') return { title: 'Profil Pengguna', subtitle: '' };
                                 if (mobileAccountSubTab === 'devices') return { title: 'Sesi & Perangkat', subtitle: '' };
-                                if (mobileAccountSubTab === 'audit_logs') return { title: 'Riwayat Log', subtitle: `${activityTotal} Rekaman` };
+                                if (mobileAccountSubTab === 'audit_logs') return { title: 'Riwayat Log', subtitle: activityLoading && activityLogs.length === 0 ? 'Memuat...' : `${activityTotal.toLocaleString('id-ID')} Rekaman` };
                                 if (mobileAccountSubTab === 'danger') return { title: 'Penutupan Akun', subtitle: '' };
                                 return { title: 'Akun & Keamanan', subtitle: '' };
                               }
@@ -24434,7 +24469,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             case 'profile':
                               return { title: 'Profil Akun', subtitle: '' };
                             case 'audit_logs':
-                              return { title: 'Riwayat Log', subtitle: `${activityTotal} Rekaman` };
+                              return { title: 'Riwayat Log', subtitle: activityLoading && activityLogs.length === 0 ? 'Memuat...' : `${activityTotal.toLocaleString('id-ID')} Rekaman` };
                             case 'share':
                               return { title: 'Bagikan Katalog', subtitle: '' };
                             default:
@@ -29833,6 +29868,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                 className="glass-panel"
                                                 onClick={() => {
                                                   const slug = getStoreSlug();
+                                                  setActivityCategory('all');
+                                                  setActivitySearch('');
+                                                  setActivitySearchInput('');
+                                                  setActivityPage(1);
                                                   setMobileAccountSubTab('audit_logs');
                                                   if (slug) window.history.pushState({}, '', `/${slug}/admin/settings/account/audit-logs`);
                                                 }}

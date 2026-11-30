@@ -89,6 +89,9 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
   const [searchInput, setSearchInput] = useState<string>('');
   const [selectedLog, setSelectedLog] = useState<ActivityLogItem | null>(null);
   const [copiedDiff, setCopiedDiff] = useState<boolean>(false);
+  const requestSeqRef = React.useRef<number>(0);
+  const showToastRef = React.useRef(showToast);
+  showToastRef.current = showToast;
 
   // Modal Back Interceptor (Rule 2: Hardware/browser back safely closes modal)
   useModalBackHandler({
@@ -115,6 +118,7 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
       limit = pageSize
     ) => {
       if (!token) return;
+      const reqSeq = ++requestSeqRef.current;
       setLoading(true);
       try {
         const params = new URLSearchParams({
@@ -131,24 +135,32 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
             ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
           }
         });
+        if (reqSeq !== requestSeqRef.current) return;
 
         if (res.ok) {
           const json = await res.json();
+          if (reqSeq !== requestSeqRef.current) return;
           const items = Array.isArray(json.data) ? json.data : [];
           setLogs(items);
           setTotalRecords(typeof json.total === 'number' ? json.total : items.length);
           setPage(json.page || targetPage);
         } else {
           const errData = await res.json().catch(() => ({}));
-          showToast(errData.message || 'Gagal memuat jejak aktivitas toko', 'error');
+          if (reqSeq === requestSeqRef.current) {
+            showToastRef.current(errData.message || 'Gagal memuat jejak aktivitas toko', 'error');
+          }
         }
       } catch {
-        showToast('Terjadi kesalahan jaringan saat memuat audit log', 'error');
+        if (reqSeq === requestSeqRef.current) {
+          showToastRef.current('Terjadi kesalahan jaringan saat memuat audit log', 'error');
+        }
       } finally {
-        setLoading(false);
+        if (reqSeq === requestSeqRef.current) {
+          setLoading(false);
+        }
       }
     },
-    [token, storeSlug, page, categoryFilter, searchQuery, pageSize, authFetch, showToast]
+    [token, storeSlug, page, categoryFilter, searchQuery, pageSize, authFetch]
   );
 
   // Synchronize on page, category, or debounced search changes
@@ -372,7 +384,7 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
               whiteSpace: 'nowrap'
             }}
           >
-            {totalRecords.toLocaleString('id-ID')} Rekaman
+            {loading && logs.length === 0 ? 'Memuat...' : `${totalRecords.toLocaleString('id-ID')} Rekaman`}
           </span>
 
           <button
