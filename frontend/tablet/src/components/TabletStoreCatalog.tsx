@@ -2081,7 +2081,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 )}
 
                 {/* Counter Pill */}
-                {totalGalleryImages > 1 && (
+                {totalGalleryImages >= 1 && (
                   <div style={{
                     position: 'absolute',
                     top: '0.75rem',

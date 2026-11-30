@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, X } from 'lucide-react';
+import { RotateCcw, X } from 'lucide-react';
 
 export interface ProofLightboxProps {
   imageUrl: string;
@@ -233,7 +233,7 @@ export const ProofLightbox: React.FC<ProofLightboxProps> = ({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* FLOATING TOP TOOLBAR */}
+      {/* FLOATING TOP TOOLBAR (Touch-First: Pinch / Double-Tap to zoom natively without +/- buttons) */}
       <div
         style={{
           position: 'absolute',
@@ -251,98 +251,38 @@ export const ProofLightbox: React.FC<ProofLightboxProps> = ({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          onClick={handleZoomOut}
-          disabled={zoom <= 0.5}
-          title="Zoom Out (-)"
-          style={{
-            width: btnSize,
-            height: btnSize,
-            borderRadius: '999px',
-            background: 'transparent',
-            border: 'none',
-            color: zoom <= 0.5 ? 'rgba(255,255,255,0.3)' : '#ffffff',
-            cursor: zoom <= 0.5 ? 'not-allowed' : 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}
-        >
-          <ZoomOut size={iconSize} />
-        </button>
-
-        <span
-          onClick={handleResetZoom}
-          title="Klik untuk reset zoom (100%)"
-          style={{
-            fontSize: isWideTablet ? '0.92rem' : '0.82rem',
-            fontWeight: 800,
-            color: '#38bdf8',
-            fontFamily: 'monospace',
-            minWidth: isWideTablet ? '56px' : '48px',
-            textAlign: 'center',
-            cursor: 'pointer',
-            padding: '2px 6px',
-            borderRadius: '4px'
-          }}
-        >
-          {Math.round(zoom * 100)}%
-        </span>
-
-        <button
-          type="button"
-          onClick={handleZoomIn}
-          disabled={zoom >= 4.0}
-          title="Zoom In (+)"
-          style={{
-            width: btnSize,
-            height: btnSize,
-            borderRadius: '999px',
-            background: 'transparent',
-            border: 'none',
-            color: zoom >= 4.0 ? 'rgba(255,255,255,0.3)' : '#ffffff',
-            cursor: zoom >= 4.0 ? 'not-allowed' : 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}
-        >
-          <ZoomIn size={iconSize} />
-        </button>
-
-        <div style={{ width: '1px', height: isWideTablet ? '22px' : '18px', backgroundColor: 'rgba(255,255,255,0.2)', margin: '0 0.15rem' }} />
-
-        <button
-          type="button"
-          onClick={handleResetZoom}
-          title="Reset Zoom (0)"
-          style={{
-            minHeight: isWideTablet ? '40px' : '36px',
-            padding: isWideTablet ? '0.4rem 0.95rem' : '0.35rem 0.75rem',
-            borderRadius: '999px',
-            background: 'rgba(255,255,255,0.08)',
-            border: '1px solid rgba(255,255,255,0.12)',
-            color: '#cbd5e1',
-            fontSize: isWideTablet ? '0.82rem' : '0.76rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem'
-          }}
-        >
-          <RotateCcw size={isWideTablet ? 15 : 14} />
-          <span>Reset</span>
-        </button>
+        {zoom !== 1.0 && (
+          <button
+            type="button"
+            onClick={handleResetZoom}
+            title="Reset Zoom (0)"
+            style={{
+              minHeight: isWideTablet ? '44px' : '44px',
+              padding: isWideTablet ? '0.4rem 0.95rem' : '0.35rem 0.75rem',
+              borderRadius: '999px',
+              background: 'rgba(255,255,255,0.1)',
+              border: '1px solid rgba(255,255,255,0.14)',
+              color: '#e2e8f0',
+              fontSize: isWideTablet ? '0.82rem' : '0.76rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem'
+            }}
+          >
+            <RotateCcw size={isWideTablet ? 15 : 14} />
+            <span>Reset ({Math.round(zoom * 100)}%)</span>
+          </button>
+        )}
 
         <button
           type="button"
           onClick={onClose}
           title="Tutup (Esc)"
           style={{
-            minHeight: isWideTablet ? '40px' : '36px',
-            padding: isWideTablet ? '0.4rem 1.15rem' : '0.35rem 0.85rem',
+            minHeight: '44px',
+            padding: isWideTablet ? '0.4rem 1.15rem' : '0.35rem 0.95rem',
             borderRadius: '999px',
             background: 'rgba(239, 68, 68, 0.2)',
             border: '1px solid rgba(239, 68, 68, 0.4)',
@@ -353,7 +293,7 @@ export const ProofLightbox: React.FC<ProofLightboxProps> = ({
             display: 'flex',
             alignItems: 'center',
             gap: '0.4rem',
-            marginLeft: '0.2rem'
+            transition: 'all 0.15s ease'
           }}
         >
           <X size={isWideTablet ? 17 : 15} />

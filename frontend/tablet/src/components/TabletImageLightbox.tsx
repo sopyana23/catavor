@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   X,
-  ZoomIn,
-  ZoomOut,
   ChevronLeft,
   ChevronRight,
   RotateCcw
@@ -15,6 +13,7 @@ export interface TabletImageLightboxProps {
   images: string[];
   initialIndex?: number;
   productName?: string;
+  showCounter?: boolean;
   onClose: () => void;
 }
 
@@ -23,6 +22,7 @@ export const TabletImageLightbox: React.FC<TabletImageLightboxProps> = ({
   images,
   initialIndex = 0,
   productName,
+  showCounter = true,
   onClose
 }) => {
   const [currentIndex, setCurrentIndex] = useState<number>(initialIndex);
@@ -321,99 +321,62 @@ export const TabletImageLightbox: React.FC<TabletImageLightboxProps> = ({
         animation: 'fadeIn 0.2s ease-out'
       }}
     >
-      {/* Top Floating Pill Control Bar */}
-      <div
-        style={{
-          position: 'absolute',
-          top: '1.25rem',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          display: 'flex',
-          gap: '0.65rem',
-          backgroundColor: 'rgba(18, 24, 27, 0.85)',
-          padding: '0.45rem 1.15rem',
-          borderRadius: '999px',
-          border: '1px solid rgba(255, 255, 255, 0.15)',
-          boxShadow: '0 8px 30px rgba(0, 0, 0, 0.65)',
-          alignItems: 'center',
-          zIndex: 10020
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Zoom Out Button */}
-        <button
-          type="button"
-          onClick={handleZoomOut}
-          disabled={zoomScale <= 1}
+      {/* Top Floating Pill Control Bar (Touch-first: pinch/double-tap zoom, show item photo count & reset when zoomed) */}
+      {(showCounter || zoomScale > 1) && (
+        <div
           style={{
-            padding: '0.35rem 0.55rem',
-            color: zoomScale <= 1 ? 'rgba(255,255,255,0.35)' : '#ffffff',
+            position: 'absolute',
+            top: '1.25rem',
+            left: '50%',
+            transform: 'translateX(-50%)',
             display: 'flex',
-            alignItems: 'center',
-            gap: '0.25rem',
-            backgroundColor: 'transparent',
-            border: 'none',
-            borderRadius: '0.35rem',
-            cursor: zoomScale <= 1 ? 'not-allowed' : 'pointer',
-            transition: 'color 0.15s ease'
-          }}
-          title="Perkecil (Zoom Out)"
-        >
-          <ZoomOut size={16} />
-        </button>
-
-        {/* Zoom Reset / Current Scale Indicator */}
-        <button
-          type="button"
-          onClick={handleResetZoom}
-          style={{
-            fontSize: '0.8rem',
-            color: zoomScale > 1 ? '#10b981' : '#ffffff',
-            fontWeight: 700,
-            backgroundColor: 'rgba(255, 255, 255, 0.08)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
+            gap: '0.65rem',
+            backgroundColor: 'rgba(18, 24, 27, 0.85)',
+            padding: '0.45rem 1.05rem',
             borderRadius: '999px',
-            padding: '0.2rem 0.65rem',
-            cursor: zoomScale > 1 ? 'pointer' : 'default',
-            display: 'inline-flex',
+            border: '1px solid rgba(255, 255, 255, 0.15)',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.65)',
             alignItems: 'center',
-            gap: '0.3rem'
+            zIndex: 10020
           }}
-          title={zoomScale > 1 ? 'Klik untuk reset zoom (100%)' : 'Skala saat ini'}
+          onClick={(e) => e.stopPropagation()}
         >
-          {zoomScale > 1 && <RotateCcw size={11} />}
-          <span>{Math.round(zoomScale * 100)}%</span>
-        </button>
+          {showCounter && (
+            <span style={{ fontSize: '0.8rem', color: '#ffffff', fontWeight: 700, minWidth: '40px', textAlign: 'center' }}>
+              {currentIndex + 1} / {images.length}
+            </span>
+          )}
 
-        {/* Zoom In Button */}
-        <button
-          type="button"
-          onClick={handleZoomIn}
-          disabled={zoomScale >= 4}
-          style={{
-            padding: '0.35rem 0.55rem',
-            color: zoomScale >= 4 ? 'rgba(255,255,255,0.35)' : '#ffffff',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.25rem',
-            backgroundColor: 'transparent',
-            border: 'none',
-            borderRadius: '0.35rem',
-            cursor: zoomScale >= 4 ? 'not-allowed' : 'pointer',
-            transition: 'color 0.15s ease'
-          }}
-          title="Perbesar (Zoom In)"
-        >
-          <ZoomIn size={16} />
-        </button>
+          {showCounter && zoomScale > 1 && (
+            <span style={{ width: '1px', height: '16px', backgroundColor: 'rgba(255, 255, 255, 0.2)' }} />
+          )}
 
-        <span style={{ width: '1px', height: '16px', backgroundColor: 'rgba(255, 255, 255, 0.2)' }} />
-
-        {/* Photo Counter */}
-        <span style={{ fontSize: '0.8rem', color: '#ffffff', fontWeight: 600, minWidth: '40px', textAlign: 'center' }}>
-          {currentIndex + 1} / {images.length}
-        </span>
-      </div>
+          {zoomScale > 1 && (
+            <button
+              type="button"
+              onClick={handleResetZoom}
+              style={{
+                fontSize: '0.78rem',
+                color: '#10b981',
+                fontWeight: 700,
+                backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                borderRadius: '999px',
+                padding: '0.25rem 0.7rem',
+                minHeight: '34px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem'
+              }}
+              title="Reset zoom (100%)"
+            >
+              <RotateCcw size={12} />
+              <span>Reset ({Math.round(zoomScale * 100)}%)</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Top Right Close Button */}
       <button

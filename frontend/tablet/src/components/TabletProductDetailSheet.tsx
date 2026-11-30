@@ -613,8 +613,8 @@ export const TabletProductDetailSheet: React.FC<TabletProductDetailSheetProps> =
                 </button>
               )}
 
-              {/* Floating Photo Counter Badge */}
-              {images.length > 1 && (
+              {/* Floating Photo Counter Badge (Item uploaded photos >= 1) */}
+              {images.length >= 1 && (Boolean(product?.image_url) || Boolean(product?.gallery_images?.length) || Boolean(product?.detailed_info?.images?.length)) && (
                 <div style={{
                   position: 'absolute',
                   ...(product.conservation_status

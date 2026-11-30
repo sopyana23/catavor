@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, X } from 'lucide-react';
+import { RotateCcw, X } from 'lucide-react';
 import { useAuthenticatedMediaUrl } from '../../../shared/finance/AuthenticatedProofImage';
 
 export interface ProofLightboxProps {
@@ -223,7 +223,7 @@ export const ProofLightbox: React.FC<ProofLightboxProps> = ({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* FLOATING TOP TOOLBAR (Compact & Ergonomic for Smartphones) */}
+      {/* FLOATING TOP TOOLBAR (Touch-First: No +/- zoom buttons; pinch/double-tap natively) */}
       <div
         style={{
           position: 'absolute',
@@ -231,8 +231,8 @@ export const ProofLightbox: React.FC<ProofLightboxProps> = ({
           zIndex: 10,
           display: 'flex',
           alignItems: 'center',
-          gap: '0.3rem',
-          padding: '0.28rem 0.6rem',
+          gap: '0.45rem',
+          padding: '0.32rem 0.6rem',
           borderRadius: '999px',
           background: 'rgba(15, 23, 42, 0.88)',
           border: '1px solid rgba(255, 255, 255, 0.16)',
@@ -244,90 +244,30 @@ export const ProofLightbox: React.FC<ProofLightboxProps> = ({
         onPointerDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          onClick={handleZoomOut}
-          disabled={zoom <= 0.5}
-          title="Zoom Out (-)"
-          style={{
-            width: '32px',
-            height: '32px',
-            borderRadius: '999px',
-            background: 'transparent',
-            border: 'none',
-            color: zoom <= 0.5 ? 'rgba(255,255,255,0.25)' : '#ffffff',
-            cursor: zoom <= 0.5 ? 'not-allowed' : 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}
-        >
-          <ZoomOut size={15} />
-        </button>
-
-        <span
-          onClick={handleResetZoom}
-          title="Klik untuk reset zoom (100%)"
-          style={{
-            fontSize: '0.74rem',
-            fontWeight: 800,
-            color: '#38bdf8',
-            fontFamily: 'monospace',
-            minWidth: '42px',
-            textAlign: 'center',
-            cursor: 'pointer',
-            padding: '1px 4px',
-            borderRadius: '4px'
-          }}
-        >
-          {Math.round(zoom * 100)}%
-        </span>
-
-        <button
-          type="button"
-          onClick={handleZoomIn}
-          disabled={zoom >= 4.0}
-          title="Zoom In (+)"
-          style={{
-            width: '32px',
-            height: '32px',
-            borderRadius: '999px',
-            background: 'transparent',
-            border: 'none',
-            color: zoom >= 4.0 ? 'rgba(255,255,255,0.25)' : '#ffffff',
-            cursor: zoom >= 4.0 ? 'not-allowed' : 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}
-        >
-          <ZoomIn size={15} />
-        </button>
-
-        <div style={{ width: '1px', height: '16px', backgroundColor: 'rgba(255,255,255,0.18)', margin: '0 0.1rem' }} />
-
-        <button
-          type="button"
-          onClick={handleResetZoom}
-          title="Reset Zoom (0)"
-          style={{
-            minHeight: '28px',
-            padding: '0.2rem 0.55rem',
-            borderRadius: '999px',
-            background: 'rgba(255,255,255,0.08)',
-            border: '1px solid rgba(255,255,255,0.1)',
-            color: '#cbd5e1',
-            fontSize: '0.7rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.25rem'
-          }}
-        >
-          <RotateCcw size={12} />
-          <span>Reset</span>
-        </button>
+        {zoom !== 1.0 && (
+          <button
+            type="button"
+            onClick={handleResetZoom}
+            title="Reset Zoom (0)"
+            style={{
+              minHeight: '34px',
+              padding: '0.25rem 0.7rem',
+              borderRadius: '999px',
+              background: 'rgba(255,255,255,0.1)',
+              border: '1px solid rgba(255,255,255,0.14)',
+              color: '#e2e8f0',
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.3rem'
+            }}
+          >
+            <RotateCcw size={12} />
+            <span>Reset ({Math.round(zoom * 100)}%)</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -339,22 +279,21 @@ export const ProofLightbox: React.FC<ProofLightboxProps> = ({
           style={{
             touchAction: 'manipulation',
             WebkitTapHighlightColor: 'transparent',
-            minHeight: '28px',
-            padding: '0.2rem 0.7rem',
+            minHeight: '34px',
+            padding: '0.25rem 0.85rem',
             borderRadius: '999px',
             background: 'rgba(239, 68, 68, 0.2)',
             border: '1px solid rgba(239, 68, 68, 0.35)',
             color: '#fca5a5',
-            fontSize: '0.7rem',
+            fontSize: '0.74rem',
             fontWeight: 800,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.25rem',
-            marginLeft: '0.15rem'
+            gap: '0.3rem'
           }}
         >
-          <X size={13} />
+          <X size={14} />
           <span>Tutup</span>
         </button>
       </div>

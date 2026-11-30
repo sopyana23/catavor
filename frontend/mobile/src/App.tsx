@@ -21,7 +21,7 @@ import {
   Database,
   User,
   ZoomIn,
-  ZoomOut,
+  RotateCcw,
   ChevronLeft,
   ChevronRight,
   Crown,
@@ -9505,6 +9505,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const attachmentTouchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const [attachmentDragOffset, setAttachmentDragOffset] = useState<number>(0);
   const [isAttachmentSwiping, setIsAttachmentSwiping] = useState<boolean>(false);
+  const lightboxPinchStartDistRef = useRef<number | null>(null);
+  const lightboxPinchStartScaleRef = useRef<number>(1);
+  const lightboxLastTapRef = useRef<number>(0);
 
 
   // Multi-image management states (Deferred Upload with Instant Blob Previews)
@@ -20634,7 +20637,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     )}
 
                     {/* Floating Pill Counter */}
-                    {totalGalleryImages > 1 && (
+                    {totalGalleryImages >= 1 && (
                       <div
                         style={{
                           position: 'absolute',
@@ -34258,12 +34261,33 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   ? `translate(${panPosition.x}px, ${panPosition.y}px) scale(${zoomScale})`
                   : (lightboxDragOffset !== 0 ? `translateX(${lightboxDragOffset}px)` : 'none'),
                 transition: isDragging || isLightboxSwiping ? 'none' : 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
-                touchAction: zoomScale > 1 ? 'none' : 'pan-y'
+                touchAction: 'none'
               }}
               onTouchStart={(e) => {
-                if (e.touches.length === 1) {
+                if (e.touches.length === 2) {
+                  lightboxTouchStartRef.current = null;
+                  setIsLightboxSwiping(false);
+                  setIsDragging(false);
+                  lightboxPinchStartDistRef.current = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                  );
+                  lightboxPinchStartScaleRef.current = zoomScale;
+                } else if (e.touches.length === 1) {
+                  const now = Date.now();
+                  if (now - lightboxLastTapRef.current < 300) {
+                    lightboxLastTapRef.current = 0;
+                    if (zoomScale > 1) {
+                      setZoomScale(1);
+                      setPanPosition({ x: 0, y: 0 });
+                    } else {
+                      setZoomScale(2.5);
+                    }
+                    return;
+                  }
+                  lightboxLastTapRef.current = now;
                   const touch = e.touches[0];
-                  lightboxTouchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+                  lightboxTouchStartRef.current = { x: touch.clientX, y: touch.clientY, time: now };
                   if (zoomScale > 1) {
                     setIsDragging(true);
                     setDragStart({ x: touch.clientX - panPosition.x, y: touch.clientY - panPosition.y });
@@ -34274,7 +34298,15 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 }
               }}
               onTouchMove={(e) => {
-                if (isDragging && zoomScale > 1 && e.touches.length === 1) {
+                if (e.touches.length === 2 && lightboxPinchStartDistRef.current !== null) {
+                  const dist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                  );
+                  const nextScale = Math.min(4, Math.max(1, +(lightboxPinchStartScaleRef.current * (dist / lightboxPinchStartDistRef.current)).toFixed(2)));
+                  setZoomScale(nextScale);
+                  if (nextScale <= 1) setPanPosition({ x: 0, y: 0 });
+                } else if (isDragging && zoomScale > 1 && e.touches.length === 1) {
                   const touch = e.touches[0];
                   setPanPosition({
                     x: touch.clientX - dragStart.x,
@@ -34290,6 +34322,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 }
               }}
               onTouchEnd={(e) => {
+                if (lightboxPinchStartDistRef.current !== null) {
+                  lightboxPinchStartDistRef.current = null;
+                }
                 if (zoomScale > 1) {
                   setIsDragging(false);
                 } else {
@@ -34317,6 +34352,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 }
               }}
               onTouchCancel={() => {
+                lightboxPinchStartDistRef.current = null;
                 setIsDragging(false);
                 setIsLightboxSwiping(false);
                 setLightboxDragOffset(0);
@@ -34395,51 +34431,48 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             </div>
           </div>
 
-          {/* Bottom Control Bar */}
+          {/* Bottom Control Pill (Touch-First: photo count & reset when zoomed, zero +/- buttons) */}
           <div
             style={{
               display: 'flex',
-              gap: '1.25rem',
-              background: 'rgba(0,0,0,0.6)',
-              padding: '0.4rem 1rem',
+              gap: '0.75rem',
+              background: 'rgba(0,0,0,0.65)',
+              padding: '0.45rem 1rem',
               borderRadius: '2rem',
-              border: '1px solid rgba(255,255,255,0.1)',
+              border: '1px solid rgba(255,255,255,0.12)',
               alignItems: 'center',
               zIndex: 3100,
-              marginTop: '1.5rem',
-              marginBottom: '1rem'
+              marginTop: '1.25rem',
+              marginBottom: '0.85rem'
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              type="button"
-              style={{ padding: '0.25rem 0.5rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '0.25rem', background: 'transparent', border: 'none', cursor: 'pointer' }}
-              onClick={(e) => {
-                e.stopPropagation()
-                setZoomScale(prev => Math.max(1, prev - 0.5))
-                if (zoomScale <= 1.5) setPanPosition({ x: 0, y: 0 })
-              }}
-            >
-              <ZoomOut size={16} />
-            </button>
-            <span style={{ fontSize: '0.8rem', color: '#fff', fontWeight: 600 }}>{zoomScale.toFixed(1)}x</span>
-            <button
-              type="button"
-              style={{ padding: '0.25rem 0.5rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '0.25rem', background: 'transparent', border: 'none', cursor: 'pointer' }}
-              onClick={(e) => {
-                e.stopPropagation()
-                setZoomScale(prev => Math.min(4, prev + 0.5))
-              }}
-            >
-              <ZoomIn size={16} />
-            </button>
-            <span style={{ width: '1px', height: '14px', background: 'rgba(255,255,255,0.2)' }}></span>
-            <span style={{ fontSize: '0.8rem', color: '#fff' }}>
-              {(selectedFauna.detailed_info?.images && Array.isArray(selectedFauna.detailed_info.images))
-                ? `${lightboxIndex + 1} / ${selectedFauna.detailed_info.images.length}`
-                : '1 / 1'
+            <span style={{ fontSize: '0.8rem', color: '#fff', fontWeight: 700 }}>
+              {(selectedFauna.detailed_info?.images && Array.isArray(selectedFauna.detailed_info.images) && selectedFauna.detailed_info.images.length > 0)
+                ? `${lightboxIndex + 1} / ${selectedFauna.detailed_info.images.length} Foto`
+                : '1 / 1 Foto'
               }
             </span>
+            {zoomScale > 1 ? (
+              <>
+                <span style={{ width: '1px', height: '14px', background: 'rgba(255,255,255,0.2)' }}></span>
+                <button
+                  type="button"
+                  style={{ padding: '0.2rem 0.55rem', color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(255,255,255,0.08)', border: 'none', borderRadius: '999px', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer' }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setZoomScale(1);
+                    setPanPosition({ x: 0, y: 0 });
+                  }}
+                >
+                  <RotateCcw size={12} /> Reset ({Math.round(zoomScale * 100)}%)
+                </button>
+              </>
+            ) : (
+              <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.65)', fontWeight: 500 }}>
+                Cubit / ketuk 2x untuk zoom
+              </span>
+            )}
           </div>
 
           {/* Bottom Thumbnails Strip */}
@@ -34503,17 +34536,47 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 alignItems: 'center',
                 justifyContent: 'center',
                 transform: `translate(${panPosition.x}px, ${panPosition.y}px) scale(${zoomScale})`,
-                transition: isDragging ? 'none' : 'transform 0.15s ease-out'
+                transition: isDragging ? 'none' : 'transform 0.15s ease-out',
+                touchAction: 'none'
               }}
               onTouchStart={(e) => {
-                if (zoomScale > 1 && e.touches.length === 1) {
-                  setIsDragging(true)
-                  const touch = e.touches[0]
-                  setDragStart({ x: touch.clientX - panPosition.x, y: touch.clientY - panPosition.y })
+                if (e.touches.length === 2) {
+                  setIsDragging(false)
+                  lightboxPinchStartDistRef.current = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                  )
+                  lightboxPinchStartScaleRef.current = zoomScale
+                } else if (e.touches.length === 1) {
+                  const now = Date.now()
+                  if (now - lightboxLastTapRef.current < 300) {
+                    lightboxLastTapRef.current = 0
+                    if (zoomScale > 1) {
+                      setZoomScale(1)
+                      setPanPosition({ x: 0, y: 0 })
+                    } else {
+                      setZoomScale(2.5)
+                    }
+                    return
+                  }
+                  lightboxLastTapRef.current = now
+                  if (zoomScale > 1) {
+                    setIsDragging(true)
+                    const touch = e.touches[0]
+                    setDragStart({ x: touch.clientX - panPosition.x, y: touch.clientY - panPosition.y })
+                  }
                 }
               }}
               onTouchMove={(e) => {
-                if (isDragging && zoomScale > 1 && e.touches.length === 1) {
+                if (e.touches.length === 2 && lightboxPinchStartDistRef.current !== null) {
+                  const dist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                  )
+                  const nextScale = Math.min(4, Math.max(1, +(lightboxPinchStartScaleRef.current * (dist / lightboxPinchStartDistRef.current)).toFixed(2)))
+                  setZoomScale(nextScale)
+                  if (nextScale <= 1) setPanPosition({ x: 0, y: 0 })
+                } else if (isDragging && zoomScale > 1 && e.touches.length === 1) {
                   const touch = e.touches[0]
                   setPanPosition({
                     x: touch.clientX - dragStart.x,
@@ -34521,7 +34584,14 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   })
                 }
               }}
-              onTouchEnd={() => setIsDragging(false)}
+              onTouchEnd={() => {
+                lightboxPinchStartDistRef.current = null
+                setIsDragging(false)
+              }}
+              onTouchCancel={() => {
+                lightboxPinchStartDistRef.current = null
+                setIsDragging(false)
+              }}
               onDoubleClick={() => {
                 if (zoomScale > 1) {
                   setZoomScale(1)
@@ -34544,43 +34614,38 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             </div>
           </div>
 
-          {/* Bottom Control Bar */}
+          {/* Touch Hint / Reset Pill (Zero +/- zoom buttons, zero photo count for single non-item image) */}
           <div
             style={{
               display: 'flex',
-              gap: '1.25rem',
-              background: 'rgba(0,0,0,0.6)',
-              padding: '0.4rem 1rem',
+              alignItems: 'center',
+              gap: '0.5rem',
+              background: 'rgba(0,0,0,0.62)',
+              padding: '0.4rem 0.9rem',
               borderRadius: '2rem',
               marginTop: '1rem',
               zIndex: 3100,
-              backdropFilter: 'blur(5px)'
+              backdropFilter: 'blur(6px)',
+              border: '1px solid rgba(255,255,255,0.1)'
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              type="button"
-              style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.8rem' }}
-              onClick={() => {
-                setZoomScale(prev => Math.min(prev + 0.5, 4))
-              }}
-            >
-              <ZoomIn size={16} /> Perbesar
-            </button>
-            <span style={{ color: 'rgba(255,255,255,0.4)' }}>|</span>
-            <button
-              type="button"
-              style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.8rem' }}
-              onClick={() => {
-                setZoomScale(prev => {
-                  const next = Math.max(prev - 0.5, 1)
-                  if (next === 1) setPanPosition({ x: 0, y: 0 })
-                  return next
-                })
-              }}
-            >
-              <ZoomOut size={16} /> Perkecil
-            </button>
+            {zoomScale > 1 ? (
+              <button
+                type="button"
+                style={{ background: 'none', border: 'none', color: '#38bdf8', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.76rem', fontWeight: 700, padding: '0.15rem 0.35rem' }}
+                onClick={() => {
+                  setZoomScale(1)
+                  setPanPosition({ x: 0, y: 0 })
+                }}
+              >
+                <RotateCcw size={13} /> Reset Zoom ({Math.round(zoomScale * 100)}%)
+              </button>
+            ) : (
+              <span style={{ fontSize: '0.74rem', color: 'rgba(255,255,255,0.72)', fontWeight: 500 }}>
+                Cubit 2 jari atau ketuk 2x untuk perbesar
+              </span>
+            )}
           </div>
         </div>
       )}
@@ -34901,9 +34966,30 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   }
                 }}
                 onTouchStart={(e) => {
-                  if (e.touches.length === 1) {
+                  if (e.touches.length === 2) {
+                    attachmentTouchStartRef.current = null;
+                    setIsAttachmentSwiping(false);
+                    setIsDragging(false);
+                    lightboxPinchStartDistRef.current = Math.hypot(
+                      e.touches[0].clientX - e.touches[1].clientX,
+                      e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    lightboxPinchStartScaleRef.current = zoomScale;
+                  } else if (e.touches.length === 1) {
+                    const now = Date.now();
+                    if (now - lightboxLastTapRef.current < 300) {
+                      lightboxLastTapRef.current = 0;
+                      if (zoomScale > 1) {
+                        setZoomScale(1);
+                        setPanPosition({ x: 0, y: 0 });
+                      } else {
+                        setZoomScale(2.5);
+                      }
+                      return;
+                    }
+                    lightboxLastTapRef.current = now;
                     const touch = e.touches[0];
-                    attachmentTouchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+                    attachmentTouchStartRef.current = { x: touch.clientX, y: touch.clientY, time: now };
                     if (zoomScale > 1) {
                       setIsDragging(true);
                       setDragStart({ x: touch.clientX - panPosition.x, y: touch.clientY - panPosition.y });
@@ -34914,7 +35000,15 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   }
                 }}
                 onTouchMove={(e) => {
-                  if (isDragging && zoomScale > 1 && e.touches.length === 1) {
+                  if (e.touches.length === 2 && lightboxPinchStartDistRef.current !== null) {
+                    const dist = Math.hypot(
+                      e.touches[0].clientX - e.touches[1].clientX,
+                      e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    const nextScale = Math.min(3.5, Math.max(1, +(lightboxPinchStartScaleRef.current * (dist / lightboxPinchStartDistRef.current)).toFixed(2)));
+                    setZoomScale(nextScale);
+                    if (nextScale <= 1) setPanPosition({ x: 0, y: 0 });
+                  } else if (isDragging && zoomScale > 1 && e.touches.length === 1) {
                     const touch = e.touches[0];
                     setPanPosition({
                       x: touch.clientX - dragStart.x,
@@ -34930,6 +35024,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   }
                 }}
                 onTouchEnd={(e) => {
+                  if (lightboxPinchStartDistRef.current !== null) {
+                    lightboxPinchStartDistRef.current = null;
+                  }
                   if (zoomScale > 1) {
                     setIsDragging(false);
                   } else {
@@ -34954,6 +35051,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   }
                 }}
                 onTouchCancel={() => {
+                  lightboxPinchStartDistRef.current = null;
                   setIsDragging(false);
                   setIsAttachmentSwiping(false);
                   setAttachmentDragOffset(0);
@@ -35001,38 +35099,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Zoom Controls Pill */}
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.75rem',
-                backgroundColor: 'rgba(0,0,0,0.7)',
-                padding: '0.35rem 0.85rem',
-                borderRadius: '999px',
-                border: '1px solid rgba(255,255,255,0.15)',
-                backdropFilter: 'blur(10px)'
-              }}>
-                <button
-                  type="button"
-                  title="Zoom Out"
-                  disabled={zoomScale <= 0.75}
-                  onClick={() => setZoomScale(prev => Math.max(prev - 0.3, 0.75))}
-                  style={{ background: 'none', border: 'none', color: zoomScale <= 0.75 ? 'rgba(255,255,255,0.3)' : '#ffffff', cursor: zoomScale <= 0.75 ? 'default' : 'pointer', display: 'flex', alignItems: 'center' }}
-                >
-                  <ZoomOut size={16} />
-                </button>
-                <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#ffffff', minWidth: '45px', textAlign: 'center' }}>
-                  {Math.round(zoomScale * 100)}%
-                </span>
-                <button
-                  type="button"
-                  title="Zoom In"
-                  disabled={zoomScale >= 3.5}
-                  onClick={() => setZoomScale(prev => Math.min(prev + 0.3, 3.5))}
-                  style={{ background: 'none', border: 'none', color: zoomScale >= 3.5 ? 'rgba(255,255,255,0.3)' : '#ffffff', cursor: zoomScale >= 3.5 ? 'default' : 'pointer', display: 'flex', alignItems: 'center' }}
-                >
-                  <ZoomIn size={16} />
-                </button>
+              {/* Touch Hint / Reset Pill (Zero +/- zoom buttons on touch device) */}
+              {zoomScale !== 1 ? (
                 <button
                   type="button"
                   title="Reset Zoom"
@@ -35041,19 +35109,27 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     setPanPosition({ x: 0, y: 0 });
                   }}
                   style={{
-                    padding: '0.15rem 0.45rem',
-                    borderRadius: '4px',
-                    backgroundColor: 'rgba(255,255,255,0.12)',
-                    border: 'none',
-                    fontSize: '0.68rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    backgroundColor: 'rgba(0,0,0,0.72)',
+                    padding: '0.4rem 0.9rem',
+                    borderRadius: '999px',
+                    border: '1px solid rgba(255,255,255,0.16)',
+                    backdropFilter: 'blur(10px)',
+                    fontSize: '0.75rem',
                     fontWeight: 700,
-                    color: '#ffffff',
+                    color: '#38bdf8',
                     cursor: 'pointer'
                   }}
                 >
-                  Reset
+                  <RotateCcw size={12} /> Reset Zoom ({Math.round(zoomScale * 100)}%)
                 </button>
-              </div>
+              ) : (
+                <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.68)', fontWeight: 500 }}>
+                  Cubit 2 jari atau ketuk 2x untuk perbesar
+                </span>
+              )}
 
               {/* Thumbnail Preview Strip (if > 1 image) */}
               {total > 1 && (
