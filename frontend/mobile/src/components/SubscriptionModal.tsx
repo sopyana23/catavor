@@ -468,7 +468,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     if (delta > 0) {
       setDetailSheetDragY(delta);
     } else {
-      setDetailSheetDragY(delta * 0.18);
+      setDetailSheetDragY(0);
     }
   };
 
@@ -3207,7 +3207,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                   display: 'flex',
                   flexDirection: 'column',
                   overflow: 'hidden',
-                  transform: `translateY(${detailSheetDragY}px)`,
+                  transform: `translateY(${Math.max(0, detailSheetDragY)}px)`,
                   transition: isDetailSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
                 }}
               >

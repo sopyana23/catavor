@@ -64,7 +64,7 @@ function useBottomSheetDrag(onDismiss: () => void, isBlocked = false) {
     if (!isDragging || isBlocked) return;
     const delta = clientY - touchStartY.current;
     // Elastic rubber-banding when pulling upward past resting detent
-    const nextY = delta > 0 ? delta : delta * 0.18;
+    const nextY = delta > 0 ? delta : 0;
     dragYRef.current = nextY;
     setDragY(nextY);
   };
@@ -1646,7 +1646,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
               flexDirection: 'column',
               gap: '0.5rem',
               overflow: 'hidden',
-              transform: `translateY(${assignSheetDrag.dragY}px)`,
+              transform: `translateY(${Math.max(0, assignSheetDrag.dragY)}px)`,
               transition: assignSheetDrag.isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -1836,7 +1836,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
               flexDirection: 'column',
               gap: '0.5rem',
               overflow: 'hidden',
-              transform: `translateY(${createSheetDrag.dragY}px)`,
+              transform: `translateY(${Math.max(0, createSheetDrag.dragY)}px)`,
               transition: createSheetDrag.isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -2110,7 +2110,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
               gap: '1rem',
               overflowY: 'auto',
               overscrollBehavior: 'contain',
-              transform: `translateY(${editRoleSheetDrag.dragY}px)`,
+              transform: `translateY(${Math.max(0, editRoleSheetDrag.dragY)}px)`,
               transition: editRoleSheetDrag.isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -2333,7 +2333,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
               flexDirection: 'column',
               gap: '0.95rem',
               overscrollBehavior: 'contain',
-              transform: `translateY(${confirmSheetDrag.dragY}px)`,
+              transform: `translateY(${Math.max(0, confirmSheetDrag.dragY)}px)`,
               transition: confirmSheetDrag.isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >

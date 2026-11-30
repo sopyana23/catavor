@@ -47,7 +47,7 @@ export const MobileAuditDiffSheet: React.FC<MobileAuditDiffSheetProps> = ({
     if (startYRef.current === null) return;
     const delta = e.touches[0].clientY - startYRef.current;
     if (delta < 0) {
-      setDragY(delta * 0.18);
+      setDragY(0);
     } else {
       setDragY(delta);
     }

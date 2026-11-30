@@ -1549,7 +1549,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
               }}
               onTouchMove={(e) => {
                 const delta = e.touches[0].clientY - resetTouchStartY.current;
-                setResetDragY(delta < 0 ? delta * 0.18 : delta);
+                setResetDragY(delta > 0 ? delta : 0);
               }}
               onTouchEnd={() => {
                 setIsResetDragging(false);

@@ -344,7 +344,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     if (delta > 0) {
       setSheetDragY(delta);
     } else {
-      setSheetDragY(delta * 0.15);
+      setSheetDragY(0);
     }
   };
 
@@ -3269,7 +3269,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             style={{
               backgroundColor: 'var(--bg-card, #ffffff)',
               background: 'var(--bg-card, #ffffff)',
-              transform: `translateY(${sheetDragY}px)`,
+              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -3379,7 +3379,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               width: '100%',
               boxSizing: 'border-box',
               overflow: 'hidden',
-              transform: `translateY(${sheetDragY}px)`,
+              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
             onClick={(e) => e.stopPropagation()}

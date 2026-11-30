@@ -70,7 +70,7 @@ export function MFAChallengeView({
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!isDragging || busy || closingRef.current) return;
     const delta = e.touches[0].clientY - startYRef.current;
-    setDragOffset(delta < 0 ? delta * 0.18 : delta);
+    setDragOffset(delta > 0 ? delta : 0);
   };
 
   const handleTouchEnd = () => {

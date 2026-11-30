@@ -74,7 +74,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
     if (Math.abs(delta) > 4) {
       targetDidDragRef.current = true;
     }
-    const nextY = delta > 0 ? delta : delta * 0.15;
+    const nextY = delta > 0 ? delta : 0;
     targetDragYRef.current = nextY;
     setTargetSheetDragY(nextY);
   }, []);
@@ -113,7 +113,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
     if (Math.abs(delta) > 4) {
       othersDidDragRef.current = true;
     }
-    const nextY = delta > 0 ? delta : delta * 0.15;
+    const nextY = delta > 0 ? delta : 0;
     othersDragYRef.current = nextY;
     setOthersSheetDragY(nextY);
   }, []);
@@ -553,7 +553,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
               borderTopRightRadius: '1.25rem',
               padding: '0.75rem 1.25rem 2rem 1.25rem',
               border: '1px solid var(--border-light)',
-              transform: `translateY(${targetSheetDragY}px)`,
+              transform: `translateY(${Math.max(0, targetSheetDragY)}px)`,
               transition: isTargetSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               overscrollBehavior: 'contain'
             }}
@@ -692,7 +692,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
               borderTopRightRadius: '1.25rem',
               padding: '0.75rem 1.25rem 2rem 1.25rem',
               border: '1px solid var(--border-light)',
-              transform: `translateY(${othersSheetDragY}px)`,
+              transform: `translateY(${Math.max(0, othersSheetDragY)}px)`,
               transition: isOthersSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               overscrollBehavior: 'contain'
             }}

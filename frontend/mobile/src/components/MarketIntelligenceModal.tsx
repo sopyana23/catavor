@@ -121,7 +121,7 @@ export const MarketIntelligenceModal: React.FC<MarketIntelligenceModalProps> = (
     if (delta > 0) {
       setDragY(delta);
     } else {
-      setDragY(delta * 0.15);
+      setDragY(0);
     }
   };
 
@@ -253,7 +253,7 @@ export const MarketIntelligenceModal: React.FC<MarketIntelligenceModalProps> = (
           flexDirection: 'column',
           overflow: 'hidden',
           boxSizing: 'border-box',
-          transform: isClosing ? 'translateY(100%)' : `translateY(${dragY}px)`,
+          transform: isClosing ? 'translateY(100%)' : `translateY(${Math.max(0, dragY)}px)`,
           transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
         }}
         onClick={e => e.stopPropagation()}

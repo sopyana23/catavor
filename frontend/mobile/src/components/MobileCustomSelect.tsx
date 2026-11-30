@@ -503,7 +503,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
     } else {
       // Upward: the sheet is already at its natural height. Damp heavily so the
       // header resists instead of tearing away from the top of the modal.
-      setDragY(delta * 0.18);
+      setDragY(0);
     }
   };
 
@@ -670,7 +670,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
               boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.5)',
               display: 'flex',
               flexDirection: 'column',
-              transform: `translateY(${dragY}px)`,
+              transform: `translateY(${Math.max(0, dragY)}px)`,
               transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               boxSizing: 'border-box'
             }}

@@ -497,7 +497,7 @@ function useMobileBottomSheetDrag(isOpen: boolean, onClose: () => void) {
   const handleDragMove = useCallback((clientY: number) => {
     if (touchStartY.current === null) return;
     const delta = clientY - touchStartY.current;
-    setDragY(delta > 0 ? delta : delta * 0.16);
+    setDragY(delta > 0 ? delta : 0);
   }, []);
 
   const handleDragEnd = useCallback(() => {
@@ -648,7 +648,7 @@ export const LinkInsertModal: React.FC<{
           flexDirection: 'column',
           overflow: 'hidden',
           boxSizing: 'border-box',
-          transform: isClosing ? 'translateY(100%)' : `translateY(${dragY}px)`,
+          transform: isClosing ? 'translateY(100%)' : `translateY(${Math.max(0, dragY)}px)`,
           transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
         }}
       >
@@ -1148,7 +1148,7 @@ export const ButtonInsertModal: React.FC<{
           flexDirection: 'column',
           overflow: 'hidden',
           boxSizing: 'border-box',
-          transform: isClosing ? 'translateY(100%)' : `translateY(${dragY}px)`,
+          transform: isClosing ? 'translateY(100%)' : `translateY(${Math.max(0, dragY)}px)`,
           transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
         }}
       >
@@ -1760,7 +1760,7 @@ export const HeadingDropdown: React.FC<{
               flexDirection: 'column',
               overflow: 'hidden',
               boxSizing: 'border-box',
-              transform: isClosing ? 'translateY(100%)' : `translateY(${dragY}px)`,
+              transform: isClosing ? 'translateY(100%)' : `translateY(${Math.max(0, dragY)}px)`,
               transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -1980,7 +1980,7 @@ export const ListDropdown: React.FC<{
               flexDirection: 'column',
               overflow: 'hidden',
               boxSizing: 'border-box',
-              transform: isClosing ? 'translateY(100%)' : `translateY(${dragY}px)`,
+              transform: isClosing ? 'translateY(100%)' : `translateY(${Math.max(0, dragY)}px)`,
               transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >

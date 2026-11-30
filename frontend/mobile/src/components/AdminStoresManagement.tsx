@@ -189,7 +189,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     if (delta > 0) {
       setFilterSheetDragY(delta);
     } else {
-      setFilterSheetDragY(delta * 0.15);
+      setFilterSheetDragY(0);
     }
   };
 
@@ -218,7 +218,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     if (delta > 0) {
       setDetailSheetDragY(delta);
     } else {
-      setDetailSheetDragY(delta * 0.15);
+      setDetailSheetDragY(0);
     }
   };
 
@@ -1157,7 +1157,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
-              transform: `translateY(${filterSheetDragY}px)`,
+              transform: `translateY(${Math.max(0, filterSheetDragY)}px)`,
               transition: isFilterSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
             onClick={(e) => e.stopPropagation()}
@@ -1946,7 +1946,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
-              transform: `translateY(${detailSheetDragY}px)`,
+              transform: `translateY(${Math.max(0, detailSheetDragY)}px)`,
               transition: isDetailSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
             onClick={(e) => e.stopPropagation()}

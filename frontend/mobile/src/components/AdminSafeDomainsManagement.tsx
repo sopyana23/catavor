@@ -168,7 +168,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
     if (delta > 0) {
       setFormSheetDragY(delta);
     } else {
-      setFormSheetDragY(delta * 0.15);
+      setFormSheetDragY(0);
     }
   };
 
@@ -189,7 +189,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
   const handleConfirmDragMove = (clientY: number) => {
     if (!isConfirmSheetDragging) return;
     const delta = clientY - confirmTouchStartY.current;
-    setConfirmSheetDragY(delta > 0 ? delta : delta * 0.15);
+    setConfirmSheetDragY(delta > 0 ? delta : 0);
   };
 
   const handleConfirmDragEnd = () => {
@@ -1049,7 +1049,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
               display: 'flex',
               flexDirection: 'column',
               gap: '0.85rem',
-              transform: `translateY(${formSheetDragY}px)`,
+              transform: `translateY(${Math.max(0, formSheetDragY)}px)`,
               transition: isFormSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -1288,7 +1288,7 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
               display: 'flex',
               flexDirection: 'column',
               gap: '0.9rem',
-              transform: `translateY(${confirmSheetDragY}px)`,
+              transform: `translateY(${Math.max(0, confirmSheetDragY)}px)`,
               transition: isConfirmSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >

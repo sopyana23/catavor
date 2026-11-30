@@ -59,7 +59,7 @@ export const OfficialContactSheet: React.FC<OfficialContactSheetProps> = ({
     if (delta > 0) {
       setDragY(delta);
     } else {
-      setDragY(delta * 0.15); // Rubber banding
+      setDragY(0);
     }
   };
 
@@ -187,7 +187,7 @@ export const OfficialContactSheet: React.FC<OfficialContactSheetProps> = ({
           flexDirection: 'column',
           position: 'relative',
           color: 'var(--text-primary, #ffffff)',
-          transform: isClosing ? 'translateY(100%)' : `translateY(${dragY}px)`,
+          transform: isClosing ? 'translateY(100%)' : `translateY(${Math.max(0, dragY)}px)`,
           transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
           boxSizing: 'border-box',
           overflow: 'hidden'

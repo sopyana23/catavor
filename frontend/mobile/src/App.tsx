@@ -6598,11 +6598,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const handleSheetDragMove = (clientY: number) => {
     if (!isSheetDragging) return;
     const delta = clientY - touchStartY.current;
-    if (delta > 0) {
-      setSheetDragY(delta);
-    } else {
-      setSheetDragY(delta * 0.15);
-    }
+    // Anchor bottom sheets flush at resting top (0) when dragged upward so the bottom edge never detaches from viewport
+    setSheetDragY(delta > 0 ? delta : 0);
   };
 
   type BottomSheetType = 'category' | 'sort' | 'filter' | 'action_menu' | 'report' | 'rekber_explainer' | 'purchase_options' | 'crud_dropdown' | 'stores' | 'create_store' | 'discard_confirm' | 'archive_confirm' | 'export_catalog';
@@ -9618,14 +9615,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
   const handleCancelDragMove = useCallback((clientY: number) => {
     const delta = clientY - cancelTouchStartY.current;
-    if (delta > 0) {
-      // Dragging DOWN: direct 1:1 finger tracking
-      setCancelDragY(delta);
-    } else {
-      // Dragging UP: generous responsive travel with smooth elastic resistance
-      const upTravel = delta >= -90 ? delta * 0.9 : -81 + (delta + 90) * 0.45;
-      setCancelDragY(Math.max(-180, upTravel));
-    }
+    // Clamp upward drag at 0 so the sheet never detaches from the bottom of the screen
+    setCancelDragY(delta > 0 ? delta : 0);
   }, []);
 
   const handleCancelDragEnd = useCallback(() => {
@@ -19144,7 +19135,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
               className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
               onClick={(e) => e.stopPropagation()}
               style={{
-                transform: `translateY(${sheetDragY}px)`,
+                transform: `translateY(${Math.max(0, sheetDragY)}px)`,
                 transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
                 maxHeight: '88vh',
                 padding: '0.65rem 1.15rem 1rem'
@@ -19365,7 +19356,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 handleCancelDragStart(e.clientY);
               }}
               style={{
-                transform: isClosingCancelModal ? 'translateY(100%)' : `translateY(${cancelDragY}px)`,
+                transform: isClosingCancelModal ? 'translateY(100%)' : `translateY(${Math.max(0, cancelDragY)}px)`,
                 transition: isCancelDragging ? 'none' : 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
                 maxHeight: '88vh',
                 padding: '0.65rem 0 calc(1.75rem + env(safe-area-inset-bottom, 16px)) 0',
@@ -21353,7 +21344,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     className={`bottom-sheet-content ${closingSheet === 'purchase_options' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
                     onClick={(e) => e.stopPropagation()}
                     style={{
-                      transform: `translateY(${sheetDragY}px)`,
+                      transform: `translateY(${Math.max(0, sheetDragY)}px)`,
                       transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
                       maxHeight: '86vh',
                       display: 'flex',
@@ -35112,7 +35103,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
               boxShadow: '0 -18px 48px rgba(0, 0, 0, 0.7)',
               transform: isClosingQuickPolicy
                 ? 'translateY(100%)'
-                : `translateY(${quickPolicyDragY}px)`,
+                : `translateY(${Math.max(0, quickPolicyDragY)}px)`,
               transition: isQuickPolicyDragging
                 ? 'none'
                 : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
@@ -35128,7 +35119,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
               }}
               onTouchMove={(e) => {
                 const delta = e.touches[0].clientY - quickPolicyTouchStartY.current;
-                setQuickPolicyDragY(delta < 0 ? delta * 0.18 : delta);
+                setQuickPolicyDragY(delta > 0 ? delta : 0);
               }}
               onTouchEnd={() => {
                 setIsQuickPolicyDragging(false);
@@ -35326,7 +35317,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             className={`bottom-sheet-content filter-modal-content ${closingSheet === 'filter' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY}px)`,
+              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '86vh',
               display: 'flex',
@@ -35538,7 +35529,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             className={`bottom-sheet-content filter-modal-content ${closingSheet === 'filter' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY}px)`,
+              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '86vh',
               display: 'flex',
@@ -35868,7 +35859,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             className={`bottom-sheet-content action-menu-modal-content ${closingSheet === 'action_menu' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY}px)`,
+              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               padding: '0.65rem 0 0 0'
             }}
@@ -36127,7 +36118,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY}px)`,
+              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '92vh',
               display: 'flex',
@@ -36395,7 +36386,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY}px)`,
+              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -36488,7 +36479,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY}px)`,
+              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -36568,7 +36559,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             className={`bottom-sheet-content ${closingSheet === 'crud_dropdown' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY}px)`,
+              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -36694,7 +36685,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY}px)`,
+              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '86vh',
               display: 'flex',
@@ -36902,7 +36893,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY}px)`,
+              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '88vh',
               padding: '0.65rem 1.15rem 1rem'
@@ -37139,7 +37130,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
               className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
               onClick={(e) => e.stopPropagation()}
               style={{
-                transform: `translateY(${sheetDragY}px)`,
+                transform: `translateY(${Math.max(0, sheetDragY)}px)`,
                 transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
                 maxHeight: '88vh',
                 padding: '0.65rem 0 calc(1.75rem + env(safe-area-inset-bottom, 16px)) 0',
@@ -37317,7 +37308,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY}px)`,
+              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '88vh',
               padding: '0.65rem 0 calc(1.75rem + env(safe-area-inset-bottom, 16px)) 0',
@@ -37726,7 +37717,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             className={`bottom-sheet-content ${closingSheet === 'export_catalog' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${sheetDragY}px)`,
+              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               padding: '0.65rem 0 0 0',
               background: 'var(--bg-card)'

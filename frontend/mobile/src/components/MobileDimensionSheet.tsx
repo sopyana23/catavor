@@ -91,7 +91,7 @@ export const MobileDimensionSheet: React.FC<MobileDimensionSheetProps> = ({
       setDragOffset(delta);
     } else {
       // Rubber banding when dragged upwards
-      setDragOffset(delta * 0.18);
+      setDragOffset(0);
     }
   };
 
@@ -163,7 +163,7 @@ export const MobileDimensionSheet: React.FC<MobileDimensionSheetProps> = ({
           transform: isClosing
             ? 'translateY(100%)'
             : isDragging
-            ? `translateY(${dragOffset}px)`
+            ? `translateY(${Math.max(0, dragOffset)}px)`
             : 'translateY(0)',
           transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
           overflow: 'hidden'

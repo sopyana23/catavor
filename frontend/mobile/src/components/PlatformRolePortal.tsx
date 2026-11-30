@@ -697,7 +697,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     if (delta > 0) {
       setTemplateSheetDragY(delta);
     } else {
-      setTemplateSheetDragY(delta * 0.18);
+      setTemplateSheetDragY(0);
     }
   };
 
@@ -733,7 +733,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     if (delta > 0) {
       setStatusSheetDragY(delta);
     } else {
-      setStatusSheetDragY(delta * 0.18);
+      setStatusSheetDragY(0);
     }
   };
 
@@ -769,7 +769,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     if (delta > 0) {
       setTemplateFormDragY(delta);
     } else {
-      setTemplateFormDragY(delta * 0.18);
+      setTemplateFormDragY(0);
     }
   };
 
@@ -1205,7 +1205,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     if (delta > 0) {
       setBannedConfirmDragY(delta);
     } else {
-      setBannedConfirmDragY(delta * 0.18);
+      setBannedConfirmDragY(0);
     }
   };
 
@@ -1349,7 +1349,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     if (delta > 0) {
       setFilterSheetDragY(delta);
     } else {
-      setFilterSheetDragY(delta * 0.15);
+      setFilterSheetDragY(0);
     }
   };
 
@@ -1738,7 +1738,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     if (delta > 0) {
       setProofSheetDragY(delta);
     } else {
-      setProofSheetDragY(delta * 0.18);
+      setProofSheetDragY(0);
     }
   };
 
@@ -1905,7 +1905,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     if (delta > 0) {
       setDropdownDragY(delta);
     } else {
-      setDropdownDragY(delta * 0.18);
+      setDropdownDragY(0);
     }
   };
 
@@ -13461,7 +13461,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               backgroundColor: theme.surface,
               borderColor: theme.border,
               color: theme.textPrimary,
-              transform: `translateY(${dropdownDragY}px)`,
+              transform: `translateY(${Math.max(0, dropdownDragY)}px)`,
               transition: isDropdownDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -13671,7 +13671,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 display: 'flex',
                 flexDirection: 'column',
                 overflow: 'hidden',
-                transform: `translateY(${proofSheetDragY}px)`,
+                transform: `translateY(${Math.max(0, proofSheetDragY)}px)`,
                 transition: isProofSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
               }}
             >
@@ -14618,7 +14618,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${filterSheetDragY}px)`,
+              transform: `translateY(${Math.max(0, filterSheetDragY)}px)`,
               transition: isFilterSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '78vh',
               display: 'flex',
@@ -15110,7 +15110,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${statusSheetDragY}px)`,
+              transform: `translateY(${Math.max(0, statusSheetDragY)}px)`,
               transition: isStatusSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '82vh',
               display: 'flex',
@@ -15298,7 +15298,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${templateSheetDragY}px)`,
+              transform: `translateY(${Math.max(0, templateSheetDragY)}px)`,
               transition: isTemplateSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '82vh',
               display: 'flex',
@@ -15597,7 +15597,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${templateFormDragY}px)`,
+              transform: `translateY(${Math.max(0, templateFormDragY)}px)`,
               transition: isTemplateFormDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '90vh',
               display: 'flex',
@@ -15925,7 +15925,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             style={{
               width: '100%',
               maxHeight: '90vh',
-              transform: `translateY(${bannedConfirmDragY}px)`,
+              transform: `translateY(${Math.max(0, bannedConfirmDragY)}px)`,
               transition: isBannedConfirmDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               borderTopLeftRadius: '1.6rem',
               borderTopRightRadius: '1.6rem',
@@ -16360,7 +16360,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               borderTopLeftRadius: '1.25rem',
               borderTopRightRadius: '1.25rem',
               paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
-              transform: `translateY(${resetRekberSheetDragY}px)`,
+              transform: `translateY(${Math.max(0, resetRekberSheetDragY)}px)`,
               transition: isResetRekberDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               boxShadow: '0 -12px 36px rgba(0,0,0,0.35)'
             }}
@@ -16374,7 +16374,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               onTouchMove={(e) => {
                 if (!isResetRekberDragging) return;
                 const delta = e.touches[0].clientY - resetRekberStartYRef.current;
-                setResetRekberSheetDragY(delta > 0 ? delta : delta * 0.15);
+                setResetRekberSheetDragY(delta > 0 ? delta : 0);
               }}
               onTouchEnd={() => {
                 if (!isResetRekberDragging) return;
