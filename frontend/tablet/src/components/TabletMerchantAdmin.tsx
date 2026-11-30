@@ -118,6 +118,7 @@ import { RichTextarea, FormattedText } from './RichTextarea';
 import {
   normalizeQuickWANumber,
   validateQuickWANumber,
+  getActiveWAChannelLabels,
   isAnyWAChannelActive,
   saveQuickStoreWhatsApp
 } from '../../../shared/whatsapp/quickStoreWhatsApp';
@@ -8156,7 +8157,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           <input
                             type="checkbox"
                             checked={productForm.enable_wa_rekber !== false}
-                            onChange={(e) => setProductForm(p => ({ ...p, enable_wa_rekber: e.target.checked }))}
+                            onChange={(e) => {
+                              setProductForm(p => ({ ...p, enable_wa_rekber: e.target.checked }));
+                              if (inlineStoreWaError) setInlineStoreWaError(null);
+                            }}
                             style={{ marginTop: '0.2rem', width: '16px', height: '16px', accentColor: 'var(--primary)', cursor: 'pointer', flexShrink: 0 }}
                           />
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -8175,16 +8179,16 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             </span>
                             <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.15rem', lineHeight: 1.35 }}>
                               {productForm.product_type === 'service'
-                                ? 'Dana ditahan aman di escrow Rekber Syariah hingga pengerjaan tuntas & diverifikasi klien.'
+                                ? 'Dana ditahan aman di escrow Rekber Syariah hingga pengerjaan tuntas & diverifikasi klien (konfirmasi via WA toko).'
                                 : productForm.product_type === 'food'
-                                  ? 'Cocok untuk makanan beku, hampers, atau pesanan katering partai besar.'
+                                  ? 'Cocok untuk makanan beku, hampers, atau pesanan katering partai besar (konfirmasi via WA toko).'
                                   : productForm.product_type === 'digital'
-                                    ? 'Proteksi pembayaran aman hingga tautan unduh atau lisensi resmi diterima pembeli.'
+                                    ? 'Proteksi pembayaran aman hingga tautan unduh atau lisensi resmi diterima pembeli (konfirmasi via WA toko).'
                                     : productForm.product_type === 'plant'
-                                      ? 'Proteksi dana pembeli hingga tanaman hias / bibit tiba dalam kondisi segar & sehat.'
+                                      ? 'Proteksi dana pembeli hingga tanaman hias / bibit tiba dalam kondisi segar & sehat (konfirmasi via WA toko).'
                                       : productForm.product_type === 'fauna'
-                                        ? 'Proteksi dana pembeli dengan jaminan garansi hidup & kesehatan saat satwa tiba.'
-                                        : 'Dana ditahan aman di rekening bersama hingga barang diterima & dicek pembeli.'}
+                                        ? 'Proteksi dana pembeli dengan jaminan garansi hidup & kesehatan saat satwa tiba (konfirmasi via WA toko).'
+                                        : 'Dana ditahan aman di rekening bersama hingga barang diterima & dicek pembeli (konfirmasi via WA toko).'}
                             </span>
                           </div>
                         </label>
@@ -8205,7 +8209,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                         <input
                           type="checkbox"
                           checked={productForm.enable_wa_direct !== false}
-                          onChange={(e) => setProductForm(p => ({ ...p, enable_wa_direct: e.target.checked }))}
+                          onChange={(e) => {
+                            setProductForm(p => ({ ...p, enable_wa_direct: e.target.checked }));
+                            if (inlineStoreWaError) setInlineStoreWaError(null);
+                          }}
                           style={{ marginTop: '0.2rem', width: '16px', height: '16px', accentColor: 'var(--primary)', cursor: 'pointer', flexShrink: 0 }}
                         />
                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -8230,7 +8237,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     {/* WhatsApp CS Channel Selector / Inline Quick Setup */}
                     {(() => {
                       const hasConfiguredStoreWA = Boolean(storefrontWA?.number?.replace(/\D/g, ''));
-                      const waActive = isAnyWAChannelActive(productForm.product_type, productForm.enable_wa_direct, productForm.enable_wa_rekber);
+                      const activeWALabels = getActiveWAChannelLabels({
+                        productType: productForm.product_type,
+                        enableWaDirect: productForm.enable_wa_direct,
+                        enableWaRekber: productForm.enable_wa_rekber
+                      });
+                      const waActive = activeWALabels.length > 0;
 
                       if (!hasConfiguredStoreWA && waActive) {
                         const previewNormalized = normalizeQuickWANumber(inlineStoreWaNumber);
@@ -8242,7 +8254,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             border: inlineStoreWaError ? '1.5px solid #ef4444' : '1px solid rgba(245, 158, 11, 0.35)',
                             display: 'flex',
                             flexDirection: 'column',
-                            gap: '0.55rem'
+                            gap: '0.6rem'
                           }}>
                             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem' }}>
                               <AlertTriangle size={17} style={{ color: inlineStoreWaError ? '#ef4444' : '#f59e0b', flexShrink: 0, marginTop: '0.1rem' }} />
@@ -8251,7 +8263,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   Nomor WhatsApp Toko Belum Diatur
                                 </div>
                                 <p style={{ fontSize: '0.73rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0', lineHeight: 1.45 }}>
-                                  Opsi transaksi WhatsApp aktif pada item ini. Masukkan nomor WhatsApp aktif toko sekarang (otomatis tersimpan ke Pengaturan Profil Toko saat item disimpan), atau matikan centang opsi WhatsApp jika item hanya memakai tautan marketplace.
+                                  Opsi berikut mengarahkan pembeli ke WhatsApp toko: <strong>{activeWALabels.join(' & ')}</strong>. Isi nomor WhatsApp toko di bawah (otomatis tersimpan ke Profil Toko), atau nonaktifkan seluruh opsi WA jika item hanya memakai tautan marketplace.
                                 </p>
                               </div>
                             </div>
@@ -8294,6 +8306,33 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   {inlineStoreWaError}
                                 </p>
                               )}
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', paddingTop: '0.15rem' }}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setProductForm(p => ({ ...p, enable_wa_rekber: false, enable_wa_direct: false }));
+                                  setInlineStoreWaError(null);
+                                }}
+                                style={{
+                                  minHeight: '40px',
+                                  padding: '0.45rem 0.85rem',
+                                  borderRadius: '0.5rem',
+                                  border: '1px solid var(--border-light)',
+                                  backgroundColor: 'var(--bg-card)',
+                                  color: 'var(--text-primary)',
+                                  fontSize: '0.74rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.4rem'
+                                }}
+                              >
+                                <XCircle size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                                <span>Nonaktifkan Semua Opsi WA (Pakai Marketplace Saja)</span>
+                              </button>
                             </div>
                           </div>
                         );

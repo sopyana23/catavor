@@ -144,6 +144,7 @@ import { getItemModerationMeta } from '../../shared/moderation/itemModerationBad
 import {
   normalizeQuickWANumber,
   validateQuickWANumber,
+  getActiveWAChannelLabels,
   isAnyWAChannelActive,
   saveQuickStoreWhatsApp
 } from '../../shared/whatsapp/quickStoreWhatsApp'
@@ -15041,7 +15042,14 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
     const currentSlug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUser) ? (storeSlug || adminUser?.store_slug) : storeSlug) || '';
     const hasConfiguredStoreWA = Boolean(storefrontWA?.cleanNumber);
-    const itemNeedsWA = isAnyWAChannelActive(crudForm.product_type, crudForm.enable_wa_direct, crudForm.enable_wa_rekber);
+    const itemNeedsWA = isAnyWAChannelActive(
+      crudForm.product_type,
+      crudForm.enable_wa_direct,
+      crudForm.enable_wa_rekber,
+      settings.enable_wa_direct !== false,
+      settings.enable_wa_rekber !== false,
+      platformSettings.rekber_enabled !== '0'
+    );
 
     if (!hasConfiguredStoreWA && itemNeedsWA) {
       const waCheck = validateQuickWANumber(inlineStoreWaNumber);
@@ -15197,8 +15205,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         min_order: minOrderNum,
         max_order: maxOrderNum,
         file_format: crudForm.attributes.file_format || 'PDF',
-        enable_wa_rekber: crudForm.enable_wa_rekber !== false,
-        enable_wa_direct: crudForm.enable_wa_direct !== false,
+        enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
+        enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
         whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
       },
       detailed_info: {
@@ -15211,8 +15219,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         shipping_coverage: termsVal || 'Bisa Kirim se-Indonesia',
         images: finalImageUrls,
         purchase_links: crudForm.purchase_links.filter(link => link.platform.trim() !== '' && link.url.trim() !== ''),
-        enable_wa_rekber: crudForm.enable_wa_rekber !== false,
-        enable_wa_direct: crudForm.enable_wa_direct !== false,
+        enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
+        enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
         whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
       }
     }
@@ -23642,7 +23650,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         <input
                           type="checkbox"
                           checked={crudForm.enable_wa_rekber !== false}
-                          onChange={(e) => setCrudForm({ ...crudForm, enable_wa_rekber: e.target.checked })}
+                          onChange={(e) => {
+                            setCrudForm({ ...crudForm, enable_wa_rekber: e.target.checked });
+                            if (inlineStoreWaError) setInlineStoreWaError(null);
+                          }}
                           style={{ marginTop: '0.15rem', width: '16px', height: '16px', accentColor: 'var(--primary)', cursor: 'pointer' }}
                         />
                         <div style={{ flex: 1 }}>
@@ -23722,7 +23733,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       <input
                         type="checkbox"
                         checked={crudForm.enable_wa_direct !== false}
-                        onChange={(e) => setCrudForm({ ...crudForm, enable_wa_direct: e.target.checked })}
+                        onChange={(e) => {
+                          setCrudForm({ ...crudForm, enable_wa_direct: e.target.checked });
+                          if (inlineStoreWaError) setInlineStoreWaError(null);
+                        }}
                         style={{ marginTop: '0.15rem', width: '16px', height: '16px', accentColor: 'var(--primary)', cursor: 'pointer' }}
                       />
                       <div>
@@ -23750,7 +23764,15 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     {/* Destination WhatsApp Contact Selector / Inline Quick Setup */}
                     {(() => {
                       const hasConfiguredStoreWA = Boolean(storefrontWA?.cleanNumber);
-                      const waActive = isAnyWAChannelActive(crudForm.product_type, crudForm.enable_wa_direct, crudForm.enable_wa_rekber);
+                      const activeWALabels = getActiveWAChannelLabels({
+                        productType: crudForm.product_type,
+                        enableWaDirect: crudForm.enable_wa_direct,
+                        enableWaRekber: crudForm.enable_wa_rekber,
+                        storeEnableWaDirect: settings.enable_wa_direct !== false,
+                        storeEnableWaRekber: settings.enable_wa_rekber !== false,
+                        platformRekberEnabled: platformSettings.rekber_enabled !== '0'
+                      });
+                      const waActive = activeWALabels.length > 0;
 
                       if (!hasConfiguredStoreWA && waActive) {
                         const previewNormalized = normalizeQuickWANumber(inlineStoreWaNumber);
@@ -23772,7 +23794,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                   Nomor WhatsApp Toko Belum Diatur
                                 </div>
                                 <p style={{ fontSize: '0.69rem', color: 'var(--text-secondary)', margin: '0.18rem 0 0 0', lineHeight: 1.4 }}>
-                                  Opsi transaksi WhatsApp aktif pada item ini. Masukkan nomor WhatsApp aktif toko sekarang (otomatis tersimpan ke Pengaturan Profil Toko saat item disimpan), atau matikan centang opsi WhatsApp jika item hanya memakai tautan marketplace.
+                                  Opsi berikut mengarahkan pembeli ke WhatsApp toko: <strong>{activeWALabels.join(' & ')}</strong>. Isi nomor WhatsApp toko di bawah (otomatis tersimpan ke Profil Toko), atau nonaktifkan seluruh opsi WA jika item hanya memakai tautan marketplace.
                                 </p>
                               </div>
                             </div>
@@ -23816,6 +23838,34 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                 </p>
                               )}
                             </div>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCrudForm(prev => ({ ...prev, enable_wa_rekber: false, enable_wa_direct: false }));
+                                setInlineStoreWaError(null);
+                                setCrudError(null);
+                              }}
+                              style={{
+                                width: '100%',
+                                minHeight: '40px',
+                                padding: '0.45rem 0.75rem',
+                                borderRadius: '0.5rem',
+                                border: '1px solid var(--border-light)',
+                                backgroundColor: 'var(--bg-deep)',
+                                color: 'var(--text-primary)',
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '0.35rem'
+                              }}
+                            >
+                              <X size={13} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                              <span>Nonaktifkan Semua Opsi WA (Pakai Marketplace Saja)</span>
+                            </button>
                           </div>
                         );
                       }

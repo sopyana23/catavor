@@ -34,15 +34,51 @@ export function validateQuickWANumber(raw: string): { valid: boolean; normalized
   return { valid: true, normalized };
 }
 
+export interface ActiveWAChannelParams {
+  productType: string;
+  enableWaDirect?: boolean;
+  enableWaRekber?: boolean;
+  storeEnableWaDirect?: boolean;
+  storeEnableWaRekber?: boolean;
+  platformRekberEnabled?: boolean;
+}
+
+/** List human-readable names of item checkout options that require a store WhatsApp number. */
+export function getActiveWAChannelLabels(params: ActiveWAChannelParams): string[] {
+  const active: string[] = [];
+  const rekberActive =
+    params.productType !== 'property' &&
+    params.enableWaRekber !== false &&
+    params.storeEnableWaRekber !== false &&
+    params.platformRekberEnabled !== false;
+  const directActive =
+    params.enableWaDirect !== false &&
+    params.storeEnableWaDirect !== false;
+
+  if (rekberActive) active.push('Rekber Syariah (konfirmasi via WA toko)');
+  if (directActive) active.push('Chat WA Langsung');
+  return active;
+}
+
 /** Report whether any WhatsApp-based checkout channel is enabled on the item. */
 export function isAnyWAChannelActive(
   productType: string,
   enableWaDirect?: boolean,
-  enableWaRekber?: boolean
+  enableWaRekber?: boolean,
+  storeEnableWaDirect?: boolean,
+  storeEnableWaRekber?: boolean,
+  platformRekberEnabled?: boolean
 ): boolean {
-  const directActive = enableWaDirect !== false;
-  const rekberActive = productType !== 'property' && enableWaRekber !== false;
-  return directActive || rekberActive;
+  return (
+    getActiveWAChannelLabels({
+      productType,
+      enableWaDirect,
+      enableWaRekber,
+      storeEnableWaDirect,
+      storeEnableWaRekber,
+      platformRekberEnabled
+    }).length > 0
+  );
 }
 
 export function buildSingleStorefrontWAContactsJSON(normalizedNumber: string): string {

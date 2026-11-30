@@ -145,6 +145,7 @@ import { getItemModerationMeta } from '../../shared/moderation/itemModerationBad
 import {
   normalizeQuickWANumber,
   validateQuickWANumber,
+  getActiveWAChannelLabels,
   isAnyWAChannelActive,
   saveQuickStoreWhatsApp
 } from '../../shared/whatsapp/quickStoreWhatsApp'
@@ -14430,7 +14431,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
     const currentSlug = getStoreSlug() || storeSlug || '';
     const hasConfiguredStoreWA = Boolean(storefrontWA?.cleanNumber);
-    const itemNeedsWA = isAnyWAChannelActive(crudForm.product_type, crudForm.enable_wa_direct, crudForm.enable_wa_rekber);
+    const itemNeedsWA = isAnyWAChannelActive(
+      crudForm.product_type,
+      crudForm.enable_wa_direct,
+      crudForm.enable_wa_rekber,
+      settings.enable_wa_direct !== false,
+      settings.enable_wa_rekber !== false,
+      platformSettings.rekber_enabled !== '0'
+    );
 
     if (!hasConfiguredStoreWA && itemNeedsWA) {
       const waCheck = validateQuickWANumber(inlineStoreWaNumber);
@@ -14547,8 +14555,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
           min_order: minOrderNum,
           max_order: maxOrderNum,
           file_format: crudForm.attributes.file_format || 'PDF',
-          enable_wa_rekber: crudForm.enable_wa_rekber !== false,
-          enable_wa_direct: crudForm.enable_wa_direct !== false,
+          enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
+          enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
           whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
         },
         detailed_info: {
@@ -14561,8 +14569,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
           shipping_coverage: termsVal || 'Bisa Kirim se-Indonesia',
           images: uploadedImages,
           purchase_links: crudForm.purchase_links.filter(link => link.platform.trim() !== '' && link.url.trim() !== ''),
-          enable_wa_rekber: crudForm.enable_wa_rekber !== false,
-          enable_wa_direct: crudForm.enable_wa_direct !== false,
+          enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
+          enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
           whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
         }
       }
@@ -32258,7 +32266,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         <input 
                           type="checkbox" 
                           checked={crudForm.enable_wa_rekber !== false} 
-                          onChange={(e) => setCrudForm({ ...crudForm, enable_wa_rekber: e.target.checked })} 
+                          onChange={(e) => {
+                            setCrudForm({ ...crudForm, enable_wa_rekber: e.target.checked });
+                            if (inlineStoreWaError) setInlineStoreWaError(null);
+                          }} 
                           style={{ marginTop: '0.2rem', width: '16px', height: '16px', accentColor: 'var(--primary)', cursor: 'pointer', flexShrink: 0 }} 
                         />
                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -32341,7 +32352,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       <input 
                         type="checkbox" 
                         checked={crudForm.enable_wa_direct !== false} 
-                        onChange={(e) => setCrudForm({ ...crudForm, enable_wa_direct: e.target.checked })} 
+                        onChange={(e) => {
+                          setCrudForm({ ...crudForm, enable_wa_direct: e.target.checked });
+                          if (inlineStoreWaError) setInlineStoreWaError(null);
+                        }} 
                         style={{ marginTop: '0.2rem', width: '16px', height: '16px', accentColor: 'var(--primary)', cursor: 'pointer', flexShrink: 0 }} 
                       />
                       <div style={{ flex: 1, minWidth: 0 }}>
@@ -32366,7 +32380,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   {/* Pemilihan Saluran WhatsApp Khusus Item / Inline Quick Setup */}
                   {(() => {
                     const hasConfiguredStoreWA = Boolean(storefrontWA?.cleanNumber);
-                    const waActive = isAnyWAChannelActive(crudForm.product_type, crudForm.enable_wa_direct, crudForm.enable_wa_rekber);
+                    const activeWALabels = getActiveWAChannelLabels({
+                      productType: crudForm.product_type,
+                      enableWaDirect: crudForm.enable_wa_direct,
+                      enableWaRekber: crudForm.enable_wa_rekber,
+                      storeEnableWaDirect: settings.enable_wa_direct !== false,
+                      storeEnableWaRekber: settings.enable_wa_rekber !== false,
+                      platformRekberEnabled: platformSettings.rekber_enabled !== '0'
+                    });
+                    const waActive = activeWALabels.length > 0;
 
                     if (!hasConfiguredStoreWA && waActive) {
                       const previewNormalized = normalizeQuickWANumber(inlineStoreWaNumber);
@@ -32388,7 +32410,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                 Nomor WhatsApp Toko Belum Diatur
                               </div>
                               <p style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0', lineHeight: 1.45 }}>
-                                Opsi transaksi WhatsApp aktif pada item ini. Masukkan nomor WhatsApp aktif toko sekarang (otomatis tersimpan ke Pengaturan Profil Toko saat item disimpan), atau matikan centang opsi WhatsApp jika item hanya memakai tautan marketplace.
+                                Opsi berikut mengarahkan pembeli ke WhatsApp toko: <strong>{activeWALabels.join(' & ')}</strong>. Isi nomor WhatsApp toko di bawah (otomatis tersimpan ke Profil Toko), atau nonaktifkan seluruh opsi WA jika item hanya memakai tautan marketplace.
                               </p>
                             </div>
                           </div>
@@ -32447,6 +32469,33 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               {inlineStoreWaError}
                             </p>
                           )}
+
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', paddingTop: '0.1rem' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCrudForm(prev => ({ ...prev, enable_wa_rekber: false, enable_wa_direct: false }));
+                                setInlineStoreWaError(null);
+                                setCrudError(null);
+                              }}
+                              style={{
+                                padding: '0.42rem 0.85rem',
+                                borderRadius: '0.5rem',
+                                border: '1px solid var(--border-light)',
+                                backgroundColor: 'var(--bg-deep)',
+                                color: 'var(--text-primary)',
+                                fontSize: '0.74rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.4rem'
+                              }}
+                            >
+                              <X size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                              <span>Nonaktifkan Semua Opsi WA (Pakai Marketplace Saja)</span>
+                            </button>
+                          </div>
                         </div>
                       );
                     }
