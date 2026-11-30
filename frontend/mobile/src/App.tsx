@@ -23777,11 +23777,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             gap: '0.75rem',
             boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)'
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
               <button
                 type="button"
                 onClick={() => smartBack(handleExitProductTypeSelector)}
                 className="btn-back-circle"
+                aria-label="Kembali"
                 title="Kembali"
                 style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0 }}
               >
@@ -23796,28 +23797,6 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 </span>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={() => smartBack(handleExitProductTypeSelector)}
-              style={{
-                background: 'var(--btn-secondary-bg)',
-                border: '1px solid var(--btn-secondary-border)',
-                color: 'var(--text-secondary)',
-                fontSize: '0.78rem',
-                cursor: 'pointer',
-                fontWeight: 700,
-                padding: '0.45rem 0.9rem',
-                minHeight: '44px',
-                borderRadius: '9999px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0
-              }}
-            >
-              Batal
-            </button>
           </div>
 
           {/* Dedicated Scrollable Body Container (isolated from body lock) */}
@@ -23828,7 +23807,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             overflowX: 'hidden',
             WebkitOverflowScrolling: 'touch',
             overscrollBehaviorY: 'contain',
-            padding: '1.15rem 1rem calc(3rem + env(safe-area-inset-bottom, 0px)) 1rem',
+            padding: '1.15rem 1rem calc(2rem + env(safe-area-inset-bottom, 0px)) 1rem',
             boxSizing: 'border-box',
             width: '100%'
           }}>
@@ -24231,32 +24210,6 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 </div>
               </div>
 
-            </div>
-
-            {/* Bottom Cancel Action */}
-            <div style={{ marginTop: '1.75rem', textAlign: 'center' }}>
-              <button
-                type="button"
-                onClick={() => smartBack(handleExitProductTypeSelector)}
-                style={{
-                  width: '100%',
-                  padding: '0.85rem',
-                  borderRadius: '0.85rem',
-                  backgroundColor: 'var(--btn-secondary-bg)',
-                  color: 'var(--btn-secondary-text)',
-                  border: '1px solid var(--btn-secondary-border)',
-                  fontSize: '0.88rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.4rem',
-                  transition: 'all 0.2s'
-                }}
-              >
-                <ArrowLeft size={16} /> Batal
-              </button>
             </div>
 
           </div>
