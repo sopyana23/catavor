@@ -6,6 +6,8 @@ import { FinanceNav, CouponFilters, OrderFilters, PaymentModePicker, financeColo
 import { AutomationConsole } from '../../../shared/automation/AutomationConsole';
 import { AdminMonetizationConsole } from '../../../shared/monetization/AdminMonetizationConsole';
 import { AdminBroadcastConsole } from '../../../shared/broadcast/AdminBroadcastConsole';
+import { PlatformBrandingConsole } from '../../../shared/branding/PlatformBrandingConsole';
+import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 import {
   PLATFORM_AUDIT_CATEGORIES,
   PLATFORM_AUDIT_ROLES,
@@ -212,6 +214,7 @@ type ActiveView =
   | 'safe_domains'
   | 'master_data'
   | 'policies'
+  | 'branding'
   | 'market_intel'
   | 'security';
 
@@ -306,6 +309,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   onOpenRBAC,
   onLogout
 }) => {
+  const platformBranding = usePlatformBranding({ syncHead: true });
   // Centralized authenticated fetch with automatic 401 session eviction (never logout on 403 RBAC deny)
   const fetch = useCallback(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const res = await window.fetch(input, init);
@@ -1896,16 +1900,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   };
 
   const sendSupportNotification = (title: string, body: string) => {
+    const notifIcon = resolveBrandingAssetSrc(platformBranding, 'favicon') || '/favicon.ico';
     if (typeof window !== 'undefined' && 'Notification' in window) {
       if (Notification.permission === 'granted') {
         try {
-          new Notification(title, { body, icon: '/favicon.ico' });
+          new Notification(title, { body, icon: notifIcon });
         } catch {}
       } else if (Notification.permission !== 'denied') {
         Notification.requestPermission().then(permission => {
           if (permission === 'granted') {
             try {
-              new Notification(title, { body, icon: '/favicon.ico' });
+              new Notification(title, { body, icon: notifIcon });
             } catch {}
           }
         }).catch(() => {});
@@ -2396,6 +2401,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             setActiveView('automation');
           } else if (['policies', 'policy', 'kebijakan', 'legal', 'settings', 'setting', 'terms', 'aturan'].includes(tabParam)) {
             setActiveView('policies');
+          } else if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(tabParam)) {
+            setActiveView('branding');
           } else if (['master_data', 'master-data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned'].includes(tabParam)) {
             setActiveView('master_data');
           } else if (['audit', 'logs', 'activity', 'jejak'].includes(tabParam)) {
@@ -3691,6 +3698,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     },
     safe_domains: { title: 'Master Domain Aman', subtitle: 'Whitelist URL & Navigasi Bebas Hambatan' },
     policies: { title: 'Kebijakan & Legalitas Platform', subtitle: '6 Pilar Regulasi & Kontrol Versi' },
+    branding: { title: 'Branding & Logo Platform', subtitle: 'Logo Header, Favicon & Header Email' },
     market_intel: { title: 'Riset Pasar B2B', subtitle: 'Tren Hype, Demand Gap & Benchmark Harga' },
   };
 
@@ -14750,6 +14758,22 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 });
               }}
               onNotify={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
+            />
+          </ErrorBoundary>
+        </div>
+      )}
+
+      {/* DIRECT TOP-LEVEL VIEW: BRANDING & LOGO PLATFORM */}
+      {activeView === 'branding' && (canManageSystemSettings || canAccessMasterData) && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <ErrorBoundary sectionName="Branding & Logo Platform">
+            <PlatformBrandingConsole
+              token={token || localStorage.getItem('catavor_token') || ''}
+              apiBaseUrl="/api"
+              isDark={isDark}
+              device="desktop"
+              canEdit={canManageSystemSettings}
+              showToast={(_type, msg) => setToastMsg({ text: msg, type: _type === 'error' ? 'error' : 'success' })}
             />
           </ErrorBoundary>
         </div>

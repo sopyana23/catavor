@@ -21,11 +21,13 @@ import {
   CheckCircle2,
   Scale,
   KeyRound,
+  Image as ImageIcon,
   Menu,
   X
 } from 'lucide-react';
 import appLogoImg from '../assets/logo.png';
 import { APP_LOGO_BASE64 } from '../assets/logoBase64';
+import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 
 export interface PlatformAdminShellProps {
   currentUser: any;
@@ -86,6 +88,8 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
   headerAction,
   children
 }) => {
+  const platformBranding = usePlatformBranding({ syncHead: true });
+  const sidebarBrandLogo = resolveBrandingAssetSrc(platformBranding, isDark ? 'dark' : 'light');
   const [windowWidth, setWindowWidth] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1280));
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -223,6 +227,14 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
           visible: canAccessPolicies !== undefined ? canAccessPolicies : canAccessMasterData
         },
         {
+          id: 'branding',
+          label: 'Branding & Logo Platform',
+          sublabel: 'Logo Header, Favicon & Email',
+          icon: <ImageIcon size={18} strokeWidth={1.75} />,
+          badge: 0,
+          visible: canAccessMasterData || canAccessPolicies === true
+        },
+        {
           id: 'master_data',
           label: 'Master Data',
           sublabel: 'Domain, Template & Rekber',
@@ -274,6 +286,8 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
         return { title: 'Monetisasi & Integrasi Google', subtitle: 'Pengaturan Google AdSense, file ads.txt, dan integrasi Google Analytics (GA4)' };
       case 'policies':
         return { title: 'Kebijakan & Legalitas Platform', subtitle: 'Manajemen 6 pilar regulasi, editor pasal dinamis, banner kepatuhan, dan log audit hukum' };
+      case 'branding':
+        return { title: 'Branding & Logo Platform', subtitle: 'Pengaturan logo header terang/gelap, favicon tab browser, dan header email platform' };
       case 'master_data':
         return { title: 'Master Data', subtitle: 'Whitelist domain transaksi aman, template balasan CS, dan escrow Rekber Syariah' };
       case 'audit':
@@ -378,8 +392,8 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
               }}
             >
               <img
-                src={appLogoImg || APP_LOGO_BASE64}
-                alt="Catavor Logo"
+                src={sidebarBrandLogo || appLogoImg || APP_LOGO_BASE64}
+                alt={platformBranding.siteTitle || 'Catavor Logo'}
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
               />
             </div>

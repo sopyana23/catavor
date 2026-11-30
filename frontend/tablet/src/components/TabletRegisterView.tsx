@@ -19,6 +19,7 @@ import {
   Home
 } from 'lucide-react';
 import { setupModalBackInterceptor } from '../utils/navigation';
+import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 import { clearRegistrationDrafts } from '../utils/authSync';
 import {
   clearStoredRegistrationToken,
@@ -67,6 +68,8 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
     return initialPlan;
   });
 
+  const platformBranding = usePlatformBranding({ syncHead: true });
+  const dynamicLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
   const [registerForm, setRegisterForm] = useState<{
     name: string;
     email: string;
@@ -410,21 +413,29 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
       }}>
         {/* Header Branding */}
         <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
-          <div style={{
-            width: '52px',
-            height: '52px',
-            borderRadius: '14px',
-            backgroundColor: '#eff6ff',
-            color: '#2563eb',
-            border: '1px solid #dbeafe',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: '0.85rem',
-            boxShadow: '0 4px 12px rgba(37, 99, 235, 0.12)'
-          }}>
-            <Store size={26} />
-          </div>
+          {dynamicLightLogo ? (
+            <img
+              src={dynamicLightLogo}
+              alt={platformBranding.siteTitle || 'Catavor'}
+              style={{ height: '48px', maxWidth: '210px', objectFit: 'contain', display: 'block', margin: '0 auto 0.85rem auto' }}
+            />
+          ) : (
+            <div style={{
+              width: '52px',
+              height: '52px',
+              borderRadius: '14px',
+              backgroundColor: '#eff6ff',
+              color: '#2563eb',
+              border: '1px solid #dbeafe',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: '0.85rem',
+              boxShadow: '0 4px 12px rgba(37, 99, 235, 0.12)'
+            }}>
+              <Store size={26} />
+            </div>
+          )}
           <h1 style={{
             fontSize: '1.5rem',
             fontWeight: 800,

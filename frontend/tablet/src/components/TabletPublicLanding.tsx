@@ -35,6 +35,7 @@ import {
 import { ErrorBoundary } from './ErrorBoundary';
 import { PublicFeaturedShowcase } from '../../../shared/monetization/PublicFeaturedShowcase';
 import { checkUrlSecurity } from '../utils/urlSecurity';
+import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 
 export const CATALOG_TYPES_INFO = [
   {
@@ -181,6 +182,8 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
   rekberWebsiteUrl,
   rekberWaNumber
 }) => {
+  const platformBranding = usePlatformBranding({ syncHead: true });
+  const dynamicLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
   const effectivePartnerName = (rekberPartnerName || 'Rekber Syariah').trim();
   const rawRekberUrl = (rekberWebsiteUrl || 'https://rekbersyariah.com').trim();
   const candidateRekberUrl = /^https?:\/\//i.test(rawRekberUrl) ? rawRekberUrl : `https://${rawRekberUrl}`;
@@ -437,29 +440,39 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
         }}>
         {/* Brand */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer' }} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-          <div style={{
-            width: isMiniTablet ? '36px' : '40px',
-            height: isMiniTablet ? '36px' : '40px',
-            borderRadius: '10px',
-            background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#ffffff',
-            boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)'
-          }}>
-            <StoreIcon size={isMiniTablet ? 18 : 20} />
-          </div>
-          <div>
-            <div style={{ fontSize: isMiniTablet ? '1.15rem' : '1.25rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>
-              Catavor
-            </div>
-            {!isMiniTablet && (
-              <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
-                Platform Katalog Digital &amp; Biolink Usaha
+          {dynamicLightLogo ? (
+            <img
+              src={dynamicLightLogo}
+              alt={platformBranding.siteTitle || 'Catavor'}
+              style={{ height: isMiniTablet ? '34px' : '38px', maxWidth: '170px', objectFit: 'contain', display: 'block' }}
+            />
+          ) : (
+            <>
+              <div style={{
+                width: isMiniTablet ? '36px' : '40px',
+                height: isMiniTablet ? '36px' : '40px',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#ffffff',
+                boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)'
+              }}>
+                <StoreIcon size={isMiniTablet ? 18 : 20} />
               </div>
-            )}
-          </div>
+              <div>
+                <div style={{ fontSize: isMiniTablet ? '1.15rem' : '1.25rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>
+                  Catavor
+                </div>
+                {!isMiniTablet && (
+                  <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+                    Platform Katalog Digital &amp; Biolink Usaha
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Action Controls */}
@@ -2393,19 +2406,29 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
           gap: '1rem'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-            <div style={{
-              width: '30px',
-              height: '30px',
-              borderRadius: '6px',
-              backgroundColor: '#2563eb',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff'
-            }}>
-              <StoreIcon size={16} />
-            </div>
-            <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>Catavor</span>
+            {dynamicLightLogo ? (
+              <img
+                src={dynamicLightLogo}
+                alt={platformBranding.siteTitle || 'Catavor'}
+                style={{ height: '28px', maxWidth: '135px', objectFit: 'contain', display: 'block' }}
+              />
+            ) : (
+              <>
+                <div style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '6px',
+                  backgroundColor: '#2563eb',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#ffffff'
+                }}>
+                  <StoreIcon size={16} />
+                </div>
+                <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>Catavor</span>
+              </>
+            )}
             <span style={{ color: '#64748b', fontSize: '0.8rem', marginLeft: '0.35rem' }}>
               &copy; 2026 Catavor. Hak Cipta Dilindungi.
             </span>

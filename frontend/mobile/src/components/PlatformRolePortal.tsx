@@ -6,6 +6,8 @@ import { FinanceNav, CouponFilters, OrderFilters, PaymentModePicker, financeColo
 import { AutomationConsole } from '../../../shared/automation/AutomationConsole';
 import { AdminMonetizationConsole } from '../../../shared/monetization/AdminMonetizationConsole';
 import { AdminBroadcastConsole } from '../../../shared/broadcast/AdminBroadcastConsole';
+import { PlatformBrandingConsole } from '../../../shared/branding/PlatformBrandingConsole';
+import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 import {
   PLATFORM_AUDIT_CATEGORIES,
   PLATFORM_AUDIT_ROLES,
@@ -211,6 +213,7 @@ type ActiveView =
   | 'safe_domains'
   | 'master_data'
   | 'policies'
+  | 'branding'
   | 'market_intel'
   | 'security';
 
@@ -305,6 +308,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   onOpenRBAC,
   onLogout
 }) => {
+  const platformBranding = usePlatformBranding({ syncHead: true });
   // Centralized authenticated fetch with automatic 401 session eviction (never logout on 403 RBAC deny)
   const fetch = useCallback(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const res = await window.fetch(input, init);
@@ -465,6 +469,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       if (['broadcast', 'siaran', 'notifikasi'].includes(tabParam)) return 'broadcast';
       if (['automation', 'bot', 'bots', 'otomatisasi', 'cron', 'engine', 'workers'].includes(tabParam)) return 'automation';
       if (['policies', 'policy', 'kebijakan', 'legal', 'settings', 'setting', 'terms', 'aturan'].includes(tabParam)) return 'policies';
+      if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(tabParam)) return 'branding';
       if (['master_data', 'master-data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned'].includes(tabParam)) return 'master_data';
       if (['audit', 'logs', 'activity', 'jejak'].includes(tabParam)) return 'audit';
       if (['market_intel', 'market-intel', 'intel', 'intelligence', 'riset', 'riset-pasar', 'b2b'].includes(tabParam)) return 'market_intel';
@@ -1981,16 +1986,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   };
 
   const sendSupportNotification = (title: string, body: string) => {
+    const notifIcon = resolveBrandingAssetSrc(platformBranding, 'favicon') || '/favicon.ico';
     if (typeof window !== 'undefined' && 'Notification' in window) {
       if (Notification.permission === 'granted') {
         try {
-          new Notification(title, { body, icon: '/favicon.ico' });
+          new Notification(title, { body, icon: notifIcon });
         } catch { }
       } else if (Notification.permission !== 'denied') {
         Notification.requestPermission().then(permission => {
           if (permission === 'granted') {
             try {
-              new Notification(title, { body, icon: '/favicon.ico' });
+              new Notification(title, { body, icon: notifIcon });
             } catch { }
           }
         }).catch(() => { });
@@ -2499,6 +2505,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             setActiveView('automation');
           } else if (['policies', 'policy', 'kebijakan', 'legal', 'settings', 'setting', 'terms', 'aturan'].includes(tabParam)) {
             setActiveView('policies');
+          } else if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(tabParam)) {
+            setActiveView('branding');
           } else if (['master_data', 'master-data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned'].includes(tabParam)) {
             setActiveView('master_data');
           } else if (['audit', 'logs', 'activity', 'jejak'].includes(tabParam)) {
@@ -3739,6 +3747,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     },
     safe_domains: { title: 'Master Domain Aman', subtitle: 'Whitelist URL & Navigasi Bebas Hambatan' },
     policies: { title: 'Kebijakan & Legalitas Platform', subtitle: '6 Pilar Regulasi & Kontrol Versi' },
+    branding: { title: 'Branding & Logo Platform', subtitle: 'Logo Header, Favicon & Header Email' },
     market_intel: { title: 'Riset Pasar B2B', subtitle: 'Tren Hype, Demand Gap & Benchmark Harga' },
     security: { title: 'Keamanan & Sesi', subtitle: 'MFA & Perangkat Terhubung' },
   };
@@ -3821,6 +3830,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       border: isDark ? 'rgba(16, 185, 129, 0.3)' : 'rgba(16, 185, 129, 0.25)',
       badge: 0,
       visible: canManageSystemSettings
+    },
+    {
+      id: 'branding' as ActiveView,
+      title: 'Branding & Logo Platform',
+      subtitle: 'Logo Header, Favicon & Email',
+      icon: <ImageIcon size={20} />,
+      color: '#0284c7',
+      bg: isDark ? 'rgba(2, 132, 199, 0.15)' : 'rgba(2, 132, 199, 0.1)',
+      border: isDark ? 'rgba(2, 132, 199, 0.3)' : 'rgba(2, 132, 199, 0.25)',
+      badge: 0,
+      visible: canManageSystemSettings || canAccessMasterData
     },
     {
       id: 'master_data' as ActiveView,
@@ -4622,8 +4642,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   boxShadow: isDark ? '0 2px 10px rgba(0,0,0,0.5)' : '0 2px 8px rgba(0,0,0,0.06)'
                 }}>
                   <img
-                    src={appLogoImg || APP_LOGO_BASE64}
-                    alt="Catavor Logo"
+                    src={resolveBrandingAssetSrc(platformBranding, isDark ? 'dark' : 'light') || appLogoImg || APP_LOGO_BASE64}
+                    alt={platformBranding.siteTitle || 'Catavor Logo'}
                     style={{
                       width: '100%',
                       height: '100%',
@@ -4803,8 +4823,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.4)' : '0 2px 6px rgba(0,0,0,0.05)'
                 }}>
                   <img
-                    src={appLogoImg || APP_LOGO_BASE64}
-                    alt="Catavor Logo"
+                    src={resolveBrandingAssetSrc(platformBranding, isDark ? 'dark' : 'light') || appLogoImg || APP_LOGO_BASE64}
+                    alt={platformBranding.siteTitle || 'Catavor Logo'}
                     style={{
                       width: '100%',
                       height: '100%',
@@ -13366,6 +13386,22 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 });
               }}
               showToast={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
+            />
+          </ErrorBoundary>
+        </div>
+      )}
+
+      {/* DIRECT TOP-LEVEL VIEW: BRANDING & LOGO PLATFORM */}
+      {activeView === 'branding' && (canManageSystemSettings || canAccessMasterData) && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <ErrorBoundary sectionName="Branding & Logo Platform">
+            <PlatformBrandingConsole
+              token={token || localStorage.getItem('catavor_token') || ''}
+              apiBaseUrl="/api"
+              isDark={isDark}
+              device="mobile"
+              canEdit={canManageSystemSettings}
+              showToast={(_type, msg) => setToastMsg({ text: msg, type: _type === 'error' ? 'error' : 'success' })}
             />
           </ErrorBoundary>
         </div>

@@ -6,6 +6,8 @@ import { FinanceNav, CouponFilters, OrderFilters, PaymentModePicker, financeColo
 import { AutomationConsole } from '../../../shared/automation/AutomationConsole';
 import { AdminMonetizationConsole } from '../../../shared/monetization/AdminMonetizationConsole';
 import { AdminBroadcastConsole } from '../../../shared/broadcast/AdminBroadcastConsole';
+import { PlatformBrandingConsole } from '../../../shared/branding/PlatformBrandingConsole';
+import { usePlatformBranding } from '../../../shared/branding/platformBranding';
 import {
   PLATFORM_AUDIT_CATEGORIES,
   PLATFORM_AUDIT_ROLES,
@@ -215,6 +217,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   };
 
   const isDark = themeMode === 'dark';
+  usePlatformBranding({ syncHead: true });
 
   const theme = useMemo(() => ({
     surface: isDark ? '#111827' : '#ffffff',
@@ -262,6 +265,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     if (['market_intel', 'market-intel', 'intel', 'intelligence', 'riset', 'b2b'].includes(t)) return 'market_intel';
     if (['monetization', 'iklan', 'ads', 'google'].includes(t)) return 'monetization';
     if (['policies', 'policy', 'kebijakan', 'legal', 'settings', 'setting', 'terms', 'aturan'].includes(t)) return 'policies';
+    if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(t)) return 'branding';
     if (['master-data', 'master_data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned'].includes(t)) return 'master-data';
     if (['audit', 'logs', 'activity', 'jejak'].includes(t)) return 'audit';
     if (['security', 'sessions', 'devices', 'account', 'keamanan', 'perangkat'].includes(t)) return 'security';
@@ -401,6 +405,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         return { title: 'Monetisasi & Integrasi Google', subtitle: 'Pengaturan Google AdSense, ads.txt dan GA4' };
       case 'policies':
         return { title: 'Kebijakan & Legalitas Platform', subtitle: '6 pilar regulasi, editor pasal terstruktur, dan banner legal' };
+      case 'branding':
+        return { title: 'Branding & Logo Platform', subtitle: 'Logo header terang/gelap, favicon tab browser, dan header email platform' };
       case 'master-data':
         return { title: 'Master Data', subtitle: 'Whitelist domain aman, template CS, dan proteksi rekber syariah' };
       case 'audit':
@@ -4162,6 +4168,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                       { key: 'market_intel', label: 'Riset Pasar B2B', desc: 'Tren Hype & Demand Gap', icon: TrendingUp, color: '#10b981', visible: canAccessMarketIntel },
                       { key: 'monetization', label: 'Monetisasi & Iklan', desc: 'Google AdSense & GA4', icon: DollarSign, color: '#eab308', visible: canAccessMonetization },
                       { key: 'policies', label: 'Kebijakan & Legalitas', desc: '6 pilar regulasi & banner legal', icon: Scale, color: '#10b981', visible: canManageSystemSettings },
+                      { key: 'branding', label: 'Branding & Logo Platform', desc: 'Logo header, favicon & email', icon: ImageIcon, color: '#0284c7', visible: canAccessMasterData || canManageSystemSettings },
                       { key: 'master-data', label: 'Master Data', desc: 'Whitelist domain aman, template CS, dan proteksi rekber', icon: Layers, color: '#10b981', visible: canAccessMasterData },
                       { key: 'audit', label: 'Audit Trail', desc: 'Log aktivitas forensik sistem', icon: History, color: '#64748b', visible: canAccessAudit },
                       { key: 'security', label: 'Keamanan & Sesi', desc: 'MFA & perangkat terhubung akun ini', icon: Lock, color: '#0ea5e9', visible: true }
@@ -10617,6 +10624,31 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   onBack={() => {
                     smartBack(() => handleSwitchView('dashboard'));
                   }}
+                />
+              </ErrorBoundary>
+            </div>
+          )}
+
+          {/* TAB: BRANDING & LOGO PLATFORM */}
+          {activeView === 'branding' && (canManageSystemSettings || canAccessMasterData) && (
+            <div style={{
+              height: '100%',
+              overflowY: 'auto',
+              padding: '1.25rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1.15rem',
+              boxSizing: 'border-box',
+              WebkitOverflowScrolling: 'touch'
+            }}>
+              <ErrorBoundary sectionName="Branding & Logo Platform">
+                <PlatformBrandingConsole
+                  token={token || localStorage.getItem('catavor_token') || ''}
+                  apiBaseUrl="/api"
+                  isDark={isDark}
+                  device="tablet"
+                  canEdit={canManageSystemSettings}
+                  showToast={(_type, msg) => showToast(msg, _type === 'error' ? 'error' : 'success')}
                 />
               </ErrorBoundary>
             </div>

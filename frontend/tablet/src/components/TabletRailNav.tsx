@@ -19,10 +19,12 @@ import {
   LogOut,
   ChevronRight,
   ChevronLeft,
-  KeyRound
+  KeyRound,
+  Image as ImageIcon
 } from 'lucide-react';
 
 import { derivePortalCapabilities } from '../utils/rbac';
+import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 
 export interface TabletRailNavProps {
   activeView: string;
@@ -50,6 +52,9 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
   actionRequiredTicketsCount = 0
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const platformBranding = usePlatformBranding({ syncHead: true });
+  const railBrandLogo = resolveBrandingAssetSrc(platformBranding, isDark ? 'dark' : 'light');
+  const collapsedFaviconLogo = resolveBrandingAssetSrc(platformBranding, 'favicon') || railBrandLogo;
 
   const caps = derivePortalCapabilities(currentUser);
   const {
@@ -92,6 +97,7 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
     { key: 'market_intel', label: 'Riset Pasar B2B', icon: TrendingUp, visible: canAccessMarketIntel },
     { key: 'monetization', label: 'Monetisasi & Iklan', icon: DollarSign, visible: canAccessMonetization },
     { key: 'policies', label: 'Kebijakan & Legalitas', icon: Scale, visible: canManageSystemSettings },
+    { key: 'branding', label: 'Branding & Logo Platform', icon: ImageIcon, visible: canAccessMasterData || canManageSystemSettings },
     { key: 'master-data', label: 'Master Data', icon: Layers, visible: canAccessMasterData },
     { key: 'audit', label: 'Audit Trail', icon: History, visible: canAccessAudit },
     { key: 'security', label: 'Keamanan & Sesi', icon: KeyRound, visible: true },
@@ -132,17 +138,25 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
                   width: '38px',
                   height: '38px',
                   borderRadius: '0.65rem',
-                  backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
+                  backgroundColor: railBrandLogo ? (isDark ? 'rgba(255, 255, 255, 0.06)' : '#ffffff') : 'rgba(16, 185, 129, 0.15)',
+                  border: railBrandLogo ? '1px solid var(--border-light)' : '1px solid rgba(16, 185, 129, 0.3)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: '#10b981',
                   fontWeight: 800,
                   fontSize: '1.05rem',
+                  overflow: 'hidden',
+                  padding: railBrandLogo ? '3px' : 0,
                   flexShrink: 0
                 }}>
-                  C
+                  {railBrandLogo ? (
+                    <img
+                      src={railBrandLogo}
+                      alt={platformBranding.siteTitle || 'Catavor'}
+                      style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                    />
+                  ) : 'C'}
                 </div>
                 <div style={{ overflow: 'hidden', whiteSpace: 'nowrap' }}>
                   <div style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
@@ -188,19 +202,27 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
                 minWidth: '44px',
                 minHeight: '44px',
                 borderRadius: '0.65rem',
-                backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                border: '1px solid rgba(16, 185, 129, 0.3)',
+                backgroundColor: collapsedFaviconLogo ? (isDark ? 'rgba(255, 255, 255, 0.06)' : '#ffffff') : 'rgba(16, 185, 129, 0.15)',
+                border: collapsedFaviconLogo ? '1px solid var(--border-light)' : '1px solid rgba(16, 185, 129, 0.3)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#10b981',
                 fontWeight: 800,
                 fontSize: '1.05rem',
+                overflow: 'hidden',
+                padding: collapsedFaviconLogo ? '4px' : 0,
                 cursor: 'pointer',
                 position: 'relative'
               }}
             >
-              C
+              {collapsedFaviconLogo ? (
+                <img
+                  src={collapsedFaviconLogo}
+                  alt={platformBranding.siteTitle || 'Catavor'}
+                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                />
+              ) : 'C'}
               <span style={{
                 position: 'absolute',
                 bottom: '-2px',

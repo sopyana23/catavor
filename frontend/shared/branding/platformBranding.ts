@@ -1,0 +1,240 @@
+import { useEffect, useState } from 'react';
+
+export const PLATFORM_BRANDING_KEYS = [
+  'platform_logo_primary_url',
+  'platform_logo_dark_url',
+  'platform_favicon_url',
+  'platform_logo_email_url',
+] as const;
+
+export type PlatformBrandingKey = (typeof PLATFORM_BRANDING_KEYS)[number];
+
+export type PlatformBrandingVariant = 'primary' | 'dark' | 'favicon' | 'email';
+
+export interface PlatformBrandingConfig {
+  primaryLogoUrl: string;
+  darkLogoUrl: string;
+  faviconUrl: string;
+  emailLogoUrl: string;
+  siteTitle: string;
+}
+
+export const PLATFORM_BRANDING_UPDATED_EVENT = 'catavor_platform_branding_updated';
+
+const DEFAULT_BRANDING_CONFIG: PlatformBrandingConfig = {
+  primaryLogoUrl: '',
+  darkLogoUrl: '',
+  faviconUrl: '',
+  emailLogoUrl: '',
+  siteTitle: 'Catavor',
+};
+
+let cachedBrandingConfig: PlatformBrandingConfig | null = null;
+let inflightBrandingFetch: Promise<PlatformBrandingConfig> | null = null;
+
+export function sanitizeClientBrandUrl(raw?: string | null): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  if (/[\r\n\0]/.test(trimmed)) return '';
+  if (trimmed.startsWith('/storage/') || trimmed.startsWith('/assets/') || trimmed === '/favicon.ico' || trimmed === '/logo.png') {
+    return trimmed;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
+}
+
+export function resolvePlatformBranding(settings?: Record<string, any> | null): PlatformBrandingConfig {
+  if (!settings || typeof settings !== 'object') {
+    return cachedBrandingConfig ? { ...cachedBrandingConfig } : { ...DEFAULT_BRANDING_CONFIG };
+  }
+  const primaryLogoUrl = sanitizeClientBrandUrl(settings.platform_logo_primary_url);
+  const darkLogoUrl = sanitizeClientBrandUrl(settings.platform_logo_dark_url);
+  const faviconUrl = sanitizeClientBrandUrl(settings.platform_favicon_url);
+  const emailLogoUrl = sanitizeClientBrandUrl(settings.platform_logo_email_url);
+  const rawTitle = String(settings.store_title || '').trim();
+  const siteTitle = rawTitle || cachedBrandingConfig?.siteTitle || 'Catavor';
+  return {
+    primaryLogoUrl,
+    darkLogoUrl,
+    faviconUrl,
+    emailLogoUrl,
+    siteTitle,
+  };
+}
+
+export function resolveBrandingAssetSrc(
+  branding: PlatformBrandingConfig | null | undefined,
+  usage: 'light' | 'dark' | 'favicon' | 'email',
+): string {
+  const cfg = branding || DEFAULT_BRANDING_CONFIG;
+  switch (usage) {
+    case 'dark':
+      return cfg.darkLogoUrl || cfg.primaryLogoUrl || '';
+    case 'favicon':
+      return cfg.faviconUrl || cfg.primaryLogoUrl || '';
+    case 'email':
+      return cfg.emailLogoUrl || cfg.darkLogoUrl || cfg.primaryLogoUrl || '';
+    case 'light':
+    default:
+      return cfg.primaryLogoUrl || cfg.darkLogoUrl || '';
+  }
+}
+
+export function seedPlatformBrandingCache(settings?: Record<string, any> | null): PlatformBrandingConfig {
+  const resolved = resolvePlatformBranding(settings);
+  cachedBrandingConfig = resolved;
+  return resolved;
+}
+
+export function syncDocumentBranding(
+  settingsOrConfig?: Record<string, any> | PlatformBrandingConfig | null,
+  options?: { isStorefront?: boolean },
+): void {
+  if (typeof document === 'undefined' || options?.isStorefront) return;
+  const cfg =
+    settingsOrConfig && 'primaryLogoUrl' in settingsOrConfig
+      ? (settingsOrConfig as PlatformBrandingConfig)
+      : resolvePlatformBranding(settingsOrConfig as Record<string, any> | null);
+
+  const iconHref = resolveBrandingAssetSrc(cfg, 'favicon') || '/favicon.ico';
+  const rels = ['icon', 'shortcut icon', 'apple-touch-icon'];
+
+  rels.forEach((rel) => {
+    let link = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = rel;
+      document.head.appendChild(link);
+    }
+    if (rel === 'icon' || rel === 'shortcut icon') {
+      link.type = 'image/png';
+    }
+    if (link.getAttribute('href') !== iconHref) {
+      link.href = iconHref;
+    }
+  });
+}
+
+export function dispatchPlatformBrandingUpdated(settings: Record<string, any>): void {
+  const resolved = seedPlatformBrandingCache(settings);
+  syncDocumentBranding(resolved);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(PLATFORM_BRANDING_UPDATED_EVENT, { detail: resolved }));
+    window.dispatchEvent(new CustomEvent('catavor_platform_settings_updated', { detail: settings }));
+  }
+}
+
+function getApiBaseUrl(): string {
+  if (typeof window === 'undefined') return '/api';
+  const viteEnv = (import.meta as any)?.env;
+  return viteEnv?.VITE_API_URL || '/api';
+}
+
+export async function fetchPublicPlatformBranding(force = false): Promise<PlatformBrandingConfig> {
+  if (!force && cachedBrandingConfig) {
+    return cachedBrandingConfig;
+  }
+  if (!force && inflightBrandingFetch) {
+    return inflightBrandingFetch;
+  }
+  const run = (async () => {
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/settings`);
+      if (!res.ok) {
+        return cachedBrandingConfig || { ...DEFAULT_BRANDING_CONFIG };
+      }
+      const json = await res.json();
+      const data = json?.data || {};
+      const resolved = seedPlatformBrandingCache(data);
+      return resolved;
+    } catch {
+      return cachedBrandingConfig || { ...DEFAULT_BRANDING_CONFIG };
+    } finally {
+      inflightBrandingFetch = null;
+    }
+  })();
+  inflightBrandingFetch = run;
+  return run;
+}
+
+export function usePlatformBranding(options?: {
+  syncHead?: boolean;
+  isStorefront?: boolean;
+  initialSettings?: Record<string, any> | null;
+}): PlatformBrandingConfig {
+  const [branding, setBranding] = useState<PlatformBrandingConfig>(() => {
+    if (options?.initialSettings) {
+      return seedPlatformBrandingCache(options.initialSettings);
+    }
+    return cachedBrandingConfig || { ...DEFAULT_BRANDING_CONFIG };
+  });
+
+  useEffect(() => {
+    if (options?.initialSettings) {
+      const hasAnyBrandingKey = PLATFORM_BRANDING_KEYS.some(
+        (key) => typeof options.initialSettings?.[key] === 'string',
+      );
+      if (hasAnyBrandingKey) {
+        const next = seedPlatformBrandingCache(options.initialSettings);
+        setBranding(next);
+        if (options?.syncHead) {
+          syncDocumentBranding(next, { isStorefront: options.isStorefront });
+        }
+      }
+    }
+  }, [
+    options?.initialSettings?.platform_logo_primary_url,
+    options?.initialSettings?.platform_logo_dark_url,
+    options?.initialSettings?.platform_favicon_url,
+    options?.initialSettings?.platform_logo_email_url,
+    options?.initialSettings?.store_title,
+    options?.syncHead,
+    options?.isStorefront,
+  ]);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublicPlatformBranding().then((cfg) => {
+      if (!active) return;
+      setBranding(cfg);
+      if (options?.syncHead) {
+        syncDocumentBranding(cfg, { isStorefront: options.isStorefront });
+      }
+    });
+
+    const handleUpdated = (event: Event) => {
+      const customEvent = event as CustomEvent<PlatformBrandingConfig | Record<string, any>>;
+      if (customEvent.detail) {
+        const next =
+          'primaryLogoUrl' in customEvent.detail
+            ? (customEvent.detail as PlatformBrandingConfig)
+            : resolvePlatformBranding(customEvent.detail as Record<string, any>);
+        cachedBrandingConfig = next;
+        setBranding(next);
+        if (options?.syncHead) {
+          syncDocumentBranding(next, { isStorefront: options.isStorefront });
+        }
+        return;
+      }
+      fetchPublicPlatformBranding(true).then((cfg) => {
+        if (!active) return;
+        setBranding(cfg);
+        if (options?.syncHead) {
+          syncDocumentBranding(cfg, { isStorefront: options.isStorefront });
+        }
+      });
+    };
+
+    window.addEventListener(PLATFORM_BRANDING_UPDATED_EVENT, handleUpdated);
+    window.addEventListener('catavor_platform_settings_updated', handleUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener(PLATFORM_BRANDING_UPDATED_EVENT, handleUpdated);
+      window.removeEventListener('catavor_platform_settings_updated', handleUpdated);
+    };
+  }, [options?.syncHead, options?.isStorefront]);
+
+  return branding;
+}

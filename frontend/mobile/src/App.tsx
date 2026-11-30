@@ -147,6 +147,12 @@ export { getCatalogReportReasons }
 import { CustomDomainSettingsPanel } from '../../shared/custom-domain/CustomDomainSettingsPanel'
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext'
 import {
+  usePlatformBranding,
+  resolveBrandingAssetSrc,
+  seedPlatformBrandingCache,
+  syncDocumentBranding
+} from '../../shared/branding/platformBranding'
+import {
   resolveCatalogShareUrl,
   getInternalStoreQRUrl,
   copyCatalogShareUrl,
@@ -5206,6 +5212,13 @@ function App() {
     rekber_template_plant: '',
     rekber_template_fauna: '',
   });
+  const platformBranding = usePlatformBranding({
+    syncHead: !storeSlug,
+    isStorefront: Boolean(storeSlug),
+    initialSettings: platformSettings,
+  });
+  const dynamicPlatformLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
+  const dynamicPlatformFavicon = resolveBrandingAssetSrc(platformBranding, 'favicon') || '/favicon.ico';
 
   const getCleanDomain = (rawUrl?: string) => {
     if (!rawUrl) return 'rekbersyariah.com';
@@ -5359,6 +5372,10 @@ Terima kasih.`;
             ...prev,
             ...settingsData,
           }));
+          seedPlatformBrandingCache(settingsData);
+          if (!storeSlug) {
+            syncDocumentBranding(settingsData, { isStorefront: false });
+          }
           if (settingsData.ga_measurement_id) {
             const isGaEnabled = settingsData.ga_enabled === '1' || settingsData.ga_enabled === 'true';
             initGoogleAnalytics(settingsData.ga_measurement_id, isGaEnabled);
@@ -5374,6 +5391,14 @@ Terima kasih.`;
   useEffect(() => {
     fetchPolicies();
     fetchPlatformSettings();
+
+    const handleSyncPlatformSettings = () => {
+      fetchPlatformSettings();
+    };
+    window.addEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
+    return () => {
+      window.removeEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
+    };
   }, []);
 
   // Guarantee auto-scroll to top on page/tab navigation (Mobile & Tablet)
@@ -8178,7 +8203,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
               try {
                 new Notification('Balasan Baru dari CS Catavor', {
                   body: `Tiket #${(targetTicket as any).ticket_number || targetTicket.id}: ${latestSnippet}`,
-                  icon: '/favicon.ico'
+                  icon: dynamicPlatformFavicon
                 });
               } catch { }
             }
@@ -15657,20 +15682,42 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
         {/* Clean Logo Box */}
         {isPortalLanding ? (
-          <div style={{
-            width: '68px',
-            height: '68px',
-            borderRadius: '1.15rem',
-            background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#ffffff',
-            boxShadow: '0 10px 25px rgba(37, 99, 235, 0.28)',
-            marginBottom: '1.15rem'
-          }}>
-            <Store size={32} />
-          </div>
+          dynamicPlatformLightLogo ? (
+            <div style={{
+              width: '80px',
+              height: '80px',
+              borderRadius: '1.25rem',
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '0.65rem',
+              boxShadow: '0 10px 25px rgba(15, 23, 42, 0.08)',
+              marginBottom: '1.15rem'
+            }}>
+              <img
+                src={dynamicPlatformLightLogo}
+                alt={platformBranding.siteTitle || 'Catavor'}
+                style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+              />
+            </div>
+          ) : (
+            <div style={{
+              width: '68px',
+              height: '68px',
+              borderRadius: '1.15rem',
+              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#ffffff',
+              boxShadow: '0 10px 25px rgba(37, 99, 235, 0.28)',
+              marginBottom: '1.15rem'
+            }}>
+              <Store size={32} />
+            </div>
+          )
         ) : (
           <div style={{
             width: '80px',
@@ -15955,20 +16002,28 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           boxSizing: 'border-box'
         }}>
           <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-            <div style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '0.85rem',
-              background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              boxShadow: '0 8px 20px rgba(37, 99, 235, 0.3)',
-              marginBottom: '0.85rem'
-            }}>
-              <ShieldCheck size={26} />
-            </div>
+            {resolveBrandingAssetSrc(platformBranding, 'dark') ? (
+              <img
+                src={resolveBrandingAssetSrc(platformBranding, 'dark')}
+                alt={platformBranding.siteTitle || 'Catavor'}
+                style={{ height: '46px', maxWidth: '190px', objectFit: 'contain', display: 'block', margin: '0 auto 0.85rem auto' }}
+              />
+            ) : (
+              <div style={{
+                width: '48px',
+                height: '48px',
+                borderRadius: '0.85rem',
+                background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#ffffff',
+                boxShadow: '0 8px 20px rgba(37, 99, 235, 0.3)',
+                marginBottom: '0.85rem'
+              }}>
+                <ShieldCheck size={26} />
+              </div>
+            )}
             <div>
               <span style={{
                 display: 'inline-block',
@@ -16243,12 +16298,22 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 ) : (
                   <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', cursor: 'pointer' }} onClick={() => setPortalTab('home')}>
-                      <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff' }}>
-                        <Store size={16} />
-                      </div>
-                      <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                        Catavor
-                      </span>
+                      {dynamicPlatformLightLogo ? (
+                        <img
+                          src={dynamicPlatformLightLogo}
+                          alt={platformBranding.siteTitle || 'Catavor'}
+                          style={{ height: '30px', maxWidth: '145px', objectFit: 'contain', display: 'block' }}
+                        />
+                      ) : (
+                        <>
+                          <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff' }}>
+                            <Store size={16} />
+                          </div>
+                          <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                            Catavor
+                          </span>
+                        </>
+                      )}
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
@@ -16890,9 +16955,17 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
               <div style={{ padding: '2.5rem 1.25rem', maxWidth: '420px', margin: '0 auto' }}>
                 <div style={{ width: '100%', padding: '2.25rem 1.6rem', borderRadius: '1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', boxShadow: '0 12px 35px -8px rgba(15, 23, 42, 0.08)' }} className="animate-fade-in">
                   <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-                    <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem auto', border: '1px solid #dbeafe', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.1)' }}>
-                      <Lock size={22} />
-                    </div>
+                    {dynamicPlatformLightLogo ? (
+                      <img
+                        src={dynamicPlatformLightLogo}
+                        alt={platformBranding.siteTitle || 'Catavor'}
+                        style={{ height: '42px', maxWidth: '190px', objectFit: 'contain', display: 'block', margin: '0 auto 0.75rem auto' }}
+                      />
+                    ) : (
+                      <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem auto', border: '1px solid #dbeafe', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.1)' }}>
+                        <Lock size={22} />
+                      </div>
+                    )}
                     <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.25rem 0', letterSpacing: '-0.02em' }}>
                       Masuk Administrator
                     </h2>
@@ -17096,9 +17169,17 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             <div style={{ width: '100%', padding: '1.5rem clamp(0.75rem, 3.5vw, 1.25rem)', maxWidth: '460px', margin: '0 auto', boxSizing: 'border-box' }}>
               <div style={{ width: '100%', maxWidth: '100%', padding: '1.5rem clamp(1rem, 4.5vw, 1.5rem)', borderRadius: '1.25rem', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', boxShadow: '0 12px 35px -8px rgba(15, 23, 42, 0.08)', boxSizing: 'border-box' }} className="animate-fade-in">
                 <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-                  <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem auto', border: '1px solid #dbeafe', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.1)' }}>
-                    <Store size={22} />
-                  </div>
+                  {dynamicPlatformLightLogo ? (
+                    <img
+                      src={dynamicPlatformLightLogo}
+                      alt={platformBranding.siteTitle || 'Catavor'}
+                      style={{ height: '42px', maxWidth: '190px', objectFit: 'contain', display: 'block', margin: '0 auto 0.75rem auto' }}
+                    />
+                  ) : (
+                    <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem auto', border: '1px solid #dbeafe', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.1)' }}>
+                      <Store size={22} />
+                    </div>
+                  )}
                   <h2 style={{ fontSize: 'clamp(1.2rem, 5vw, 1.35rem)', fontWeight: 800, color: '#0f172a', margin: '0 0 0.25rem 0', letterSpacing: '-0.02em' }}>
                     Buat Katalog Bisnis
                   </h2>

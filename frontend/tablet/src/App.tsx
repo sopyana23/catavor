@@ -39,6 +39,12 @@ import { smartBack } from './utils/navigation';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExternalLinkWarningModal } from './components/ExternalLinkWarningModal';
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext';
+import {
+  usePlatformBranding,
+  resolveBrandingAssetSrc,
+  seedPlatformBrandingCache,
+  syncDocumentBranding
+} from '../../shared/branding/platformBranding';
 import { MFAChallengeView } from './components/MFAChallengeView';
 import { MFAOnboardingModal } from './components/MFAOnboardingModal';
 
@@ -239,6 +245,13 @@ export const App: React.FC = () => {
 
   // Store Profile & Settings (Cached / Live)
   const [platformSettings, setPlatformSettings] = useState<Record<string, any>>({});
+  const platformBranding = usePlatformBranding({
+    syncHead: !activeSlug,
+    isStorefront: Boolean(activeSlug),
+    initialSettings: platformSettings,
+  });
+  const dynamicPlatformLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
+  const dynamicPlatformDarkLogo = resolveBrandingAssetSrc(platformBranding, 'dark');
   const [tabletCatalogAdCtx, setTabletCatalogAdCtx] = useState<TabletCatalogAdContext>({
     itemCount: 0,
     isSuspended: false,
@@ -375,6 +388,10 @@ export const App: React.FC = () => {
           const s = data.data || data;
           if (s) {
             setPlatformSettings(s);
+            seedPlatformBrandingCache(s);
+            if (!activeSlug) {
+              syncDocumentBranding(s, { isStorefront: false });
+            }
             // Identitas mitra escrow dipakai landing publik (kartu Rekber).
             // Desktop & mobile sudah memakainya; tablet belum, sehingga
             // landing tablet menampilkan ikon generik alih-alih logo mitra.
@@ -410,6 +427,13 @@ export const App: React.FC = () => {
       }
     };
     fetchPlans();
+    const handleSyncSettings = () => {
+      fetchPlatformSettings();
+    };
+    window.addEventListener('catavor_platform_settings_updated', handleSyncSettings);
+    return () => {
+      window.removeEventListener('catavor_platform_settings_updated', handleSyncSettings);
+    };
   }, []);
 
   // Reaktif sinkronkan Google AdSense di head hanya pada katalog publik paket Free yang aktif & berkonten
@@ -1483,20 +1507,28 @@ export const App: React.FC = () => {
         }}>
           {/* Header */}
           <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-            <div style={{
-              width: '60px',
-              height: '60px',
-              borderRadius: '1.15rem',
-              background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              boxShadow: '0 10px 25px rgba(37, 99, 235, 0.35)',
-              marginBottom: '1.25rem'
-            }}>
-              <ShieldCheck size={32} />
-            </div>
+            {dynamicPlatformDarkLogo ? (
+              <img
+                src={dynamicPlatformDarkLogo}
+                alt={platformBranding.siteTitle || 'Catavor'}
+                style={{ height: '52px', maxWidth: '220px', objectFit: 'contain', display: 'block', margin: '0 auto 1.25rem auto' }}
+              />
+            ) : (
+              <div style={{
+                width: '60px',
+                height: '60px',
+                borderRadius: '1.15rem',
+                background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#ffffff',
+                boxShadow: '0 10px 25px rgba(37, 99, 235, 0.35)',
+                marginBottom: '1.25rem'
+              }}>
+                <ShieldCheck size={32} />
+              </div>
+            )}
             <div>
               <span style={{
                 display: 'inline-block',
@@ -2252,21 +2284,29 @@ export const App: React.FC = () => {
           boxShadow: 'var(--shadow-premium)'
         }}>
           <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-            <div style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: '1rem',
-              backgroundColor: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              color: '#2563eb',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: '1rem',
-              boxShadow: '0 4px 12px rgba(37, 99, 235, 0.1)'
-            }}>
-              <Store size={28} />
-            </div>
+            {dynamicPlatformLightLogo ? (
+              <img
+                src={dynamicPlatformLightLogo}
+                alt={platformBranding.siteTitle || 'Catavor'}
+                style={{ height: '48px', maxWidth: '210px', objectFit: 'contain', display: 'block', margin: '0 auto 1rem auto' }}
+              />
+            ) : (
+              <div style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '1rem',
+                backgroundColor: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                color: '#2563eb',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: '1rem',
+                boxShadow: '0 4px 12px rgba(37, 99, 235, 0.1)'
+              }}>
+                <Store size={28} />
+              </div>
+            )}
             <h1 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 0.5rem 0' }}>
               Masuk Dashboard Toko
             </h1>
@@ -2594,20 +2634,42 @@ export const App: React.FC = () => {
         `}</style>
 
         {isPortalLanding ? (
-          <div style={{
-            width: '74px',
-            height: '74px',
-            borderRadius: '1.25rem',
-            background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#ffffff',
-            boxShadow: '0 12px 30px rgba(37, 99, 235, 0.28)',
-            marginBottom: '1.25rem'
-          }}>
-            <Store size={36} />
-          </div>
+          dynamicPlatformLightLogo ? (
+            <div style={{
+              width: '84px',
+              height: '84px',
+              borderRadius: '1.25rem',
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '0.7rem',
+              boxShadow: '0 12px 30px rgba(15, 23, 42, 0.08)',
+              marginBottom: '1.25rem'
+            }}>
+              <img
+                src={dynamicPlatformLightLogo}
+                alt={platformBranding.siteTitle || 'Catavor'}
+                style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+              />
+            </div>
+          ) : (
+            <div style={{
+              width: '74px',
+              height: '74px',
+              borderRadius: '1.25rem',
+              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#ffffff',
+              boxShadow: '0 12px 30px rgba(37, 99, 235, 0.28)',
+              marginBottom: '1.25rem'
+            }}>
+              <Store size={36} />
+            </div>
+          )
         ) : (
           <div style={{
             width: '84px',
