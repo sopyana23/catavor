@@ -239,6 +239,8 @@ export function isViewPermitted(view: string, caps: PortalCapabilities): boolean
       return caps.canAccessMarketIntel;
     case 'audit':
       return caps.canAccessAudit;
+    case 'branding':
+      return caps.isSuperAdmin || caps.canManageSystemSettings || caps.canAccessMasterData;
     case 'master_data':
     case 'master-data':
     case 'safe_domains':

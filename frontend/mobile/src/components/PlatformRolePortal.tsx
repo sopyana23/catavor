@@ -4498,6 +4498,32 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       };
     }
 
+    // 13. BRANDING & LOGO PLATFORM VIEW
+    if (activeView === 'branding') {
+      return {
+        showMenu: true,
+        title: 'Branding & Logo Platform',
+        subtitle: 'Logo Header, Favicon & Header Email',
+        items: [
+          {
+            id: 'refresh_branding',
+            label: 'Segarkan Pengaturan Branding',
+            description: 'Muat ulang slot logo platform dari server',
+            icon: <RefreshCw size={18} />,
+            iconBg: 'rgba(2, 132, 199, 0.15)',
+            iconColor: '#0284c7',
+            onClick: () => {
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('catavor:refresh-branding'));
+              }
+              showToast('Pengaturan branding diperbarui', 'success');
+            }
+          }
+        ],
+        includeGlobalUtilities: true
+      };
+    }
+
     // Fallback for any other subpage
     return {
       showMenu: true,
