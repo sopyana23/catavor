@@ -142,6 +142,12 @@ import {
 } from 'lucide-react'
 import './App.css'
 import { getItemModerationMeta } from '../../shared/moderation/itemModerationBadge'
+import {
+  normalizeQuickWANumber,
+  validateQuickWANumber,
+  isAnyWAChannelActive,
+  saveQuickStoreWhatsApp
+} from '../../shared/whatsapp/quickStoreWhatsApp'
 import { submitPublicReport, MAX_REPORT_NOTES_LENGTH, MAX_REPORT_EMAIL_LENGTH } from '../../shared/reporting/submitReport'
 import { getCatalogReportReasons, getReportingSectorMeta } from '../../shared/reporting/reportReasons'
 export { getCatalogReportReasons }
@@ -9719,6 +9725,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
   const [crudLoading, setCrudLoading] = useState<boolean>(false)
   const [crudError, setCrudError] = useState<string | null>(null)
+  const [inlineStoreWaNumber, setInlineStoreWaNumber] = useState<string>('')
+  const [inlineStoreWaError, setInlineStoreWaError] = useState<string | null>(null)
+  const inlineStoreWaInputRef = useRef<HTMLInputElement | null>(null)
+  useEffect(() => {
+    setInlineStoreWaError(null)
+    if (!showCrudModal) {
+      setInlineStoreWaNumber('')
+    }
+  }, [showCrudModal, editId, crudMode])
 
   // Multi-Tenant Store Theme Syncing Engine (Strictly scoped to Unique Store Routes)
   useEffect(() => {
@@ -14413,14 +14428,63 @@ Terima kasih atas perhatian dan kerja samanya.`;
       return
     }
 
+    const currentSlug = getStoreSlug() || storeSlug || '';
+    const hasConfiguredStoreWA = Boolean(storefrontWA?.cleanNumber);
+    const itemNeedsWA = isAnyWAChannelActive(crudForm.product_type, crudForm.enable_wa_direct, crudForm.enable_wa_rekber);
+
+    if (!hasConfiguredStoreWA && itemNeedsWA) {
+      const waCheck = validateQuickWANumber(inlineStoreWaNumber);
+      if (!waCheck.valid) {
+        const msg = waCheck.message || 'Nomor WhatsApp toko wajib diisi terlebih dahulu.';
+        setInlineStoreWaError(msg);
+        setCrudError(msg);
+        showToast(msg, 'error');
+        setCrudLoading(false);
+        try {
+          inlineStoreWaInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          inlineStoreWaInputRef.current?.focus();
+        } catch {}
+        return;
+      }
+    }
+
     const isNoMinMax = crudForm.product_type === 'service' || crudForm.product_type === 'property';
     const minOrderNum = isNoMinMax ? 1 : Math.max(1, parseInt(String(crudForm.min_order)) || 1);
     const maxOrderParsed = isNoMinMax ? null : (crudForm.max_order !== '' && crudForm.max_order !== null && crudForm.max_order !== undefined ? parseInt(String(crudForm.max_order)) : null);
     const maxOrderNum = isNoMinMax ? null : ((maxOrderParsed && maxOrderParsed > 0) ? Math.max(minOrderNum, maxOrderParsed) : null);
 
     try {
+      if (!hasConfiguredStoreWA && itemNeedsWA) {
+        setUploadProgressText('Menyimpan nomor WhatsApp toko ke profil...');
+        const waSaveRes = await saveQuickStoreWhatsApp({
+          apiBase: API_BASE,
+          token,
+          storeSlug: currentSlug,
+          rawNumber: inlineStoreWaNumber
+        });
+        if (!waSaveRes.ok || !waSaveRes.whatsappNumber) {
+          const msg = waSaveRes.message || 'Gagal menyimpan nomor WhatsApp toko.';
+          setInlineStoreWaError(msg);
+          setCrudError(msg);
+          showToast(msg, 'error');
+          setCrudLoading(false);
+          setUploadProgressText(null);
+          return;
+        }
+        setSettings(prev => {
+          const next = { ...prev, whatsapp_number: waSaveRes.whatsappNumber! };
+          try {
+            if (currentSlug) localStorage.setItem(`catavor_store_${currentSlug.toLowerCase()}`, JSON.stringify(next));
+            localStorage.setItem('catavor_settings', JSON.stringify(next));
+          } catch {}
+          return next;
+        });
+        setSettingsForm(prev => ({ ...prev, whatsapp_number: waSaveRes.whatsappNumber! }));
+        setInlineStoreWaNumber('');
+        setInlineStoreWaError(null);
+      }
+
       // Step A: Deferred Upload Execution - upload any staged File objects right now
-      const currentSlug = getStoreSlug() || storeSlug || '';
       const uploadedImages: string[] = [];
 
       for (let i = 0; i < crudImages.length; i++) {
@@ -32299,49 +32363,156 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     </label>
                   </div>
 
-                  {/* Pemilihan Saluran WhatsApp Khusus Item (Full Width) */}
-                  <div style={{
-                    marginTop: '0.85rem',
-                    padding: '0.85rem 1rem',
-                    borderRadius: '0.65rem',
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.45rem'
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <label style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem', margin: 0 }}>
-                        <MessageCircle size={15} style={{ color: 'var(--primary)' }} />
-                        <span>Tujuan Kontak WhatsApp Item Ini</span>
-                      </label>
-                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                        Bawaan: Kontak Utama Toko
-                      </span>
-                    </div>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', lineHeight: 1.3 }}>
-                      Pilih nomor WhatsApp yang akan menerima pesanan / konsultasi khusus produk ini.
-                    </span>
-                    <div style={{ marginTop: '0.25rem' }}>
-                      <DesktopCustomSelect
-                        value={crudForm.whatsapp_contact_id || 'default'}
-                        onChange={(val) => setCrudForm({ ...crudForm, whatsapp_contact_id: val })}
-                        options={[
-                          {
-                            value: 'default',
-                            label: `[Default] Gunakan Kontak Utama Toko (${storefrontWA?.label || 'Utama'} - ${formatPhoneNumber(storefrontWA?.number || settings.whatsapp_number || '-')})`
-                          },
-                          ...storeWAContacts
-                            .filter(c => c.id !== storefrontWA?.id)
-                            .map(c => ({
-                              value: c.id,
-                              label: `${c.label || 'CS Khusus'} (${formatPhoneNumber(c.number)})`
-                            }))
-                        ]}
-                        placeholder="Pilih saluran WhatsApp..."
-                      />
-                    </div>
-                  </div>
+                  {/* Pemilihan Saluran WhatsApp Khusus Item / Inline Quick Setup */}
+                  {(() => {
+                    const hasConfiguredStoreWA = Boolean(storefrontWA?.cleanNumber);
+                    const waActive = isAnyWAChannelActive(crudForm.product_type, crudForm.enable_wa_direct, crudForm.enable_wa_rekber);
+
+                    if (!hasConfiguredStoreWA && waActive) {
+                      const previewNormalized = normalizeQuickWANumber(inlineStoreWaNumber);
+                      return (
+                        <div style={{
+                          marginTop: '0.85rem',
+                          padding: '0.95rem 1.1rem',
+                          borderRadius: '0.65rem',
+                          backgroundColor: 'rgba(245, 158, 11, 0.09)',
+                          border: inlineStoreWaError ? '1.5px solid #ef4444' : '1px solid rgba(245, 158, 11, 0.35)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.6rem'
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem' }}>
+                            <AlertTriangle size={17} style={{ color: inlineStoreWaError ? '#ef4444' : '#f59e0b', flexShrink: 0, marginTop: '0.1rem' }} />
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                Nomor WhatsApp Toko Belum Diatur
+                              </div>
+                              <p style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0', lineHeight: 1.45 }}>
+                                Opsi transaksi WhatsApp aktif pada item ini. Masukkan nomor WhatsApp aktif toko sekarang (otomatis tersimpan ke Pengaturan Profil Toko saat item disimpan), atau matikan centang opsi WhatsApp jika item hanya memakai tautan marketplace.
+                              </p>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.3fr) auto', gap: '0.75rem', alignItems: 'center' }}>
+                            <div>
+                              <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.3rem' }}>
+                                Nomor WhatsApp Utama Toko *
+                              </label>
+                              <input
+                                ref={inlineStoreWaInputRef}
+                                type="tel"
+                                inputMode="numeric"
+                                className="form-input"
+                                placeholder="Contoh: 081234567890 atau 628123456789"
+                                value={inlineStoreWaNumber}
+                                onChange={(e) => {
+                                  setInlineStoreWaNumber(e.target.value);
+                                  if (inlineStoreWaError) setInlineStoreWaError(null);
+                                }}
+                                style={{
+                                  width: '100%',
+                                  padding: '0.55rem 0.85rem',
+                                  borderRadius: '0.55rem',
+                                  border: inlineStoreWaError ? '1.5px solid #ef4444' : '1px solid var(--border-light)',
+                                  backgroundColor: 'var(--bg-deep)',
+                                  color: 'var(--text-primary)',
+                                  fontSize: '0.85rem',
+                                  boxSizing: 'border-box'
+                                }}
+                              />
+                            </div>
+                            {previewNormalized ? (
+                              <div style={{
+                                alignSelf: 'end',
+                                padding: '0.55rem 0.85rem',
+                                borderRadius: '0.55rem',
+                                backgroundColor: 'var(--bg-deep)',
+                                border: '1px solid var(--border-light)',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.4rem',
+                                fontSize: '0.74rem',
+                                fontWeight: 700,
+                                color: 'var(--primary)',
+                                whiteSpace: 'nowrap'
+                              }}>
+                                <Smartphone size={14} style={{ flexShrink: 0 }} />
+                                <span>{formatPhoneNumber(previewNormalized)}</span>
+                              </div>
+                            ) : <div />}
+                          </div>
+
+                          {inlineStoreWaError && (
+                            <p style={{ margin: 0, fontSize: '0.74rem', fontWeight: 700, color: '#ef4444', lineHeight: 1.35 }}>
+                              {inlineStoreWaError}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    }
+
+                    if (!hasConfiguredStoreWA && !waActive) {
+                      return (
+                        <div style={{
+                          marginTop: '0.85rem',
+                          padding: '0.75rem 1rem',
+                          borderRadius: '0.65rem',
+                          border: '1px dashed var(--border-light)',
+                          backgroundColor: 'var(--bg-deep)',
+                          fontSize: '0.74rem',
+                          color: 'var(--text-secondary)',
+                          lineHeight: 1.45
+                        }}>
+                          Opsi WhatsApp dimatikan untuk item ini. Pembeli akan diarahkan ke tautan marketplace/platform eksternal yang Anda cantumkan di bawah.
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div style={{
+                        marginTop: '0.85rem',
+                        padding: '0.85rem 1rem',
+                        borderRadius: '0.65rem',
+                        backgroundColor: 'var(--bg-deep)',
+                        border: '1px solid var(--border-light)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.45rem'
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <label style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem', margin: 0 }}>
+                            <MessageCircle size={15} style={{ color: 'var(--primary)' }} />
+                            <span>Tujuan Kontak WhatsApp Item Ini</span>
+                          </label>
+                          <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                            Bawaan: Kontak Utama Toko
+                          </span>
+                        </div>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', lineHeight: 1.3 }}>
+                          Pilih nomor WhatsApp yang akan menerima pesanan / konsultasi khusus produk ini.
+                        </span>
+                        <div style={{ marginTop: '0.25rem' }}>
+                          <DesktopCustomSelect
+                            value={crudForm.whatsapp_contact_id || 'default'}
+                            onChange={(val) => setCrudForm({ ...crudForm, whatsapp_contact_id: val })}
+                            options={[
+                              {
+                                value: 'default',
+                                label: `[Default] Gunakan Kontak Utama Toko (${storefrontWA?.label || 'Utama'} - ${formatPhoneNumber(storefrontWA?.number || settings.whatsapp_number || '-')})`
+                              },
+                              ...storeWAContacts
+                                .filter(c => c.id !== storefrontWA?.id)
+                                .map(c => ({
+                                  value: c.id,
+                                  label: `${c.label || 'CS Khusus'} (${formatPhoneNumber(c.number)})`
+                                }))
+                            ]}
+                            placeholder="Pilih saluran WhatsApp..."
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Delivery Terms, Warranty / Legal, and Description Textareas */}

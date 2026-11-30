@@ -169,6 +169,58 @@ func TestProductStore_SQLite(t *testing.T) {
 		}
 	})
 
+	t.Run("opsi_wa_aktif_tanpa_nomor_toko_ditolak_422", func(t *testing.T) {
+		db := newTestDB(t)
+		u, st := merchantFixtures(t, db)
+		r := call(t, merchantApp(db, st, u), "POST", "/products", map[string]any{
+			"name":         "Produk WA Aktif",
+			"product_type": "physical",
+			"price":        50000,
+			"detailed_info": map[string]any{
+				"enable_wa_direct": true,
+				"enable_wa_rekber": false,
+			},
+		})
+		if r.Status != 422 {
+			t.Fatalf("status = %d, want 422 saat toko belum punya WA; body=%s", r.Status, r.Raw)
+		}
+	})
+
+	t.Run("opsi_wa_nonaktif_tanpa_nomor_toko_sukses_201", func(t *testing.T) {
+		db := newTestDB(t)
+		u, st := merchantFixtures(t, db)
+		r := call(t, merchantApp(db, st, u), "POST", "/products", map[string]any{
+			"name":         "Produk Marketplace Saja",
+			"product_type": "physical",
+			"price":        50000,
+			"detailed_info": map[string]any{
+				"enable_wa_direct": false,
+				"enable_wa_rekber": false,
+			},
+		})
+		if r.Status != 201 {
+			t.Fatalf("status = %d, want 201 saat WA dinonaktifkan; body=%s", r.Status, r.Raw)
+		}
+	})
+
+	t.Run("opsi_wa_aktif_setelah_nomor_toko_diisi_sukses_201", func(t *testing.T) {
+		db := newTestDB(t)
+		u, st := merchantFixtures(t, db)
+		st.WhatsappNumber = `[{"id":"wa_main","label":"WhatsApp Utama","number":"6281234567890","is_default":true,"use_for_storefront":true}]`
+		r := call(t, merchantApp(db, st, u), "POST", "/products", map[string]any{
+			"name":         "Produk WA Lengkap",
+			"product_type": "physical",
+			"price":        50000,
+			"detailed_info": map[string]any{
+				"enable_wa_direct": true,
+				"enable_wa_rekber": true,
+			},
+		})
+		if r.Status != 201 {
+			t.Fatalf("status = %d, want 201 saat toko sudah punya WA; body=%s", r.Status, r.Raw)
+		}
+	})
+
 	t.Run("tanpa_store_403", func(t *testing.T) {
 		db := newTestDB(t)
 		app := fiber.New(fiber.Config{DisableStartupMessage: true})

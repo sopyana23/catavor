@@ -1,0 +1,114 @@
+export interface QuickSaveWAResult {
+  ok: boolean;
+  whatsappNumber?: string;
+  store?: Record<string, unknown>;
+  message?: string;
+}
+
+/** Normalize raw phone digits into Indonesian international format (62...). */
+export function normalizeQuickWANumber(raw: string): string {
+  const digits = (raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  if (digits.startsWith('8')) return `62${digits}`;
+  return digits;
+}
+
+/** Validate inline WhatsApp number before saving store profile or product. */
+export function validateQuickWANumber(raw: string): { valid: boolean; normalized: string; message?: string } {
+  const normalized = normalizeQuickWANumber(raw);
+  if (!normalized) {
+    return {
+      valid: false,
+      normalized: '',
+      message: 'Nomor WhatsApp toko wajib diisi terlebih dahulu sebelum mengaktifkan opsi WhatsApp.'
+    };
+  }
+  if (normalized.length < 9 || normalized.length > 16) {
+    return {
+      valid: false,
+      normalized,
+      message: 'Nomor WhatsApp belum valid. Masukkan 9–15 digit angka aktif (contoh: 081234567890).'
+    };
+  }
+  return { valid: true, normalized };
+}
+
+/** Report whether any WhatsApp-based checkout channel is enabled on the item. */
+export function isAnyWAChannelActive(
+  productType: string,
+  enableWaDirect?: boolean,
+  enableWaRekber?: boolean
+): boolean {
+  const directActive = enableWaDirect !== false;
+  const rekberActive = productType !== 'property' && enableWaRekber !== false;
+  return directActive || rekberActive;
+}
+
+export function buildSingleStorefrontWAContactsJSON(normalizedNumber: string): string {
+  return JSON.stringify([
+    {
+      id: 'wa_main',
+      label: 'WhatsApp Utama',
+      number: normalizedNumber,
+      is_default: true,
+      use_for_storefront: true
+    }
+  ]);
+}
+
+/** Persist store storefront WhatsApp contact atomically via /api/stores/update. */
+export async function saveQuickStoreWhatsApp(params: {
+  apiBase: string;
+  token?: string | null;
+  storeSlug?: string | null;
+  rawNumber: string;
+}): Promise<QuickSaveWAResult> {
+  const check = validateQuickWANumber(params.rawNumber);
+  if (!check.valid) {
+    return { ok: false, message: check.message };
+  }
+
+  const contactsJson = buildSingleStorefrontWAContactsJSON(check.normalized);
+  const headers: Record<string, string> = {
+    'Accept': 'application/json',
+    'Content-Type': 'application/json'
+  };
+  if (params.token) {
+    headers['Authorization'] = `Bearer ${params.token}`;
+  }
+  if (params.storeSlug) {
+    headers['X-Store-Slug'] = params.storeSlug;
+  }
+
+  const res = await fetch(`${params.apiBase}/stores/update`, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify({
+      whatsapp_contacts: contactsJson,
+      whatsapp_number: check.normalized
+    })
+  });
+
+  const data = await res.json().catch(() => ({} as Record<string, unknown>));
+  if (!res.ok || data?.success === false) {
+    return {
+      ok: false,
+      message: typeof data?.message === 'string' && data.message
+        ? data.message
+        : 'Gagal menyimpan nomor WhatsApp toko ke pengaturan profil.'
+    };
+  }
+
+  const storeData = (data?.data && typeof data.data === 'object') ? (data.data as Record<string, unknown>) : undefined;
+  const persistedNumber = (typeof storeData?.whatsapp_number === 'string' && storeData.whatsapp_number.trim())
+    ? storeData.whatsapp_number
+    : contactsJson;
+
+  return {
+    ok: true,
+    whatsappNumber: persistedNumber,
+    store: storeData
+  };
+}

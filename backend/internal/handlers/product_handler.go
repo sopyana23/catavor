@@ -91,6 +91,54 @@ func resolveOrderLimitsFromRequest(minReq int, maxReq *int) (int, *int, error) {
 	return minOrder, maxOrder, nil
 }
 
+func countPhoneDigits(s string) int {
+	count := 0
+	for _, r := range s {
+		if r >= '0' && r <= '9' {
+			count++
+		}
+	}
+	return count
+}
+
+func hasStoreWhatsAppContact(raw string) bool {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return false
+	}
+	if strings.HasPrefix(trimmed, "[") {
+		var list []map[string]interface{}
+		if err := json.Unmarshal([]byte(trimmed), &list); err == nil {
+			for _, item := range list {
+				for _, key := range []string{"number", "phone", "whatsapp"} {
+					if val, ok := item[key].(string); ok && countPhoneDigits(security.SanitizePhone(val)) >= 6 {
+						return true
+					}
+				}
+			}
+			return false
+		}
+	}
+	return countPhoneDigits(security.SanitizePhone(trimmed)) >= 6
+}
+
+func hasExplicitWAEnabled(pType string, attrs, detailed map[string]interface{}) bool {
+	checkBool := func(m map[string]interface{}, key string) bool {
+		if m == nil {
+			return false
+		}
+		v, ok := m[key].(bool)
+		return ok && v
+	}
+	if checkBool(attrs, "enable_wa_direct") || checkBool(detailed, "enable_wa_direct") {
+		return true
+	}
+	if pType != "property" && (checkBool(attrs, "enable_wa_rekber") || checkBool(detailed, "enable_wa_rekber")) {
+		return true
+	}
+	return false
+}
+
 func sanitizeDetailedInfoMap(raw map[string]interface{}) map[string]interface{} {
 	if raw == nil {
 		return nil
@@ -745,6 +793,13 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 		}
 	}
 
+	if hasExplicitWAEnabled(pType, req.Attributes, req.DetailedInfo) && !hasStoreWhatsAppContact(store.WhatsappNumber) {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+			"success": false,
+			"message": "Nomor WhatsApp toko belum diisi. Lengkapi nomor WhatsApp toko terlebih dahulu atau matikan opsi Chat/Rekber WhatsApp pada item ini.",
+		})
+	}
+
 	className := security.SanitizePlainText(req.Class, 100)
 	req.DetailedInfo = sanitizeDetailedInfoMap(req.DetailedInfo)
 	detailedInfoBytes, _ := json.Marshal(req.DetailedInfo)
@@ -1114,6 +1169,13 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 	if _, hasImgURL := rawFields["image_url"]; hasImgURL {
 		product.ImageURL = security.SanitizeURL(req.ImageURL)
 	}
+	if hasExplicitWAEnabled(effectiveType, req.Attributes, req.DetailedInfo) && !hasStoreWhatsAppContact(store.WhatsappNumber) {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+			"success": false,
+			"message": "Nomor WhatsApp toko belum diisi. Lengkapi nomor WhatsApp toko terlebih dahulu atau matikan opsi Chat/Rekber WhatsApp pada item ini.",
+		})
+	}
+
 	if req.DetailedInfo != nil {
 		req.DetailedInfo = sanitizeDetailedInfoMap(req.DetailedInfo)
 		b, _ := json.Marshal(req.DetailedInfo)
