@@ -19141,10 +19141,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             }}
           >
             <div
-              className="bottom-sheet-content"
+              className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
               onClick={(e) => e.stopPropagation()}
               style={{
-                transform: `translateY(${sheetDragY < 0 ? sheetDragY * 0.16 : sheetDragY}px)`,
+                transform: `translateY(${sheetDragY}px)`,
                 transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
                 maxHeight: '88vh',
                 padding: '0.65rem 1.15rem 1rem'
@@ -21350,10 +21350,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   onClick={() => closeSheetWithAnimation('purchase_options')}
                 >
                   <div
-                    className={`bottom-sheet-content ${closingSheet === 'purchase_options' ? 'is-closing' : ''}`}
+                    className={`bottom-sheet-content ${closingSheet === 'purchase_options' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
                     onClick={(e) => e.stopPropagation()}
                     style={{
-                      transform: `translateY(${sheetDragY < 0 ? sheetDragY * 0.16 : sheetDragY}px)`,
+                      transform: `translateY(${sheetDragY}px)`,
                       transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
                       maxHeight: '86vh',
                       display: 'flex',
@@ -21375,17 +21375,25 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       onMouseDown={(e) => handleSheetDragStart(e.clientY)}
                       onMouseMove={(e) => handleSheetDragMove(e.clientY)}
                       onMouseUp={() => handleSheetDragEnd('purchase_options')}
-                      style={{ cursor: 'grab', padding: '0.4rem 0 0.65rem' }}
+                      style={{ cursor: isSheetDragging ? 'grabbing' : 'grab', padding: '0.45rem 0 0.65rem', touchAction: 'none', userSelect: 'none' }}
                     >
-                      <div className="bottom-sheet-handle" style={{ backgroundColor: 'var(--primary)', opacity: 0.75, boxShadow: '0 0 10px var(--primary-glow)' }} />
+                      <div className="bottom-sheet-handle" style={{ backgroundColor: 'var(--primary)', opacity: 0.75, boxShadow: '0 0 10px var(--primary-glow)', transform: isSheetDragging ? 'scaleX(1.12)' : 'scaleX(1)', transition: 'transform 0.15s ease' }} />
                     </div>
-                    {/* Standard Bottom Sheet Header */}
+                    {/* Standard Bottom Sheet Header (Also draggable for fluid iOS/Android swipe feel) */}
                     {(() => {
                       const actionConfig = getItemActionConfig(selectedFauna);
                       const HeaderIcon = actionConfig.Icon;
                       return (
                         <>
-                          <div style={{ display: 'flex', alignItems: 'center', marginBottom: '0.75rem', padding: '0 1.25rem 0.65rem', borderBottom: '1px solid var(--border-light)' }}>
+                          <div
+                            onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
+                            onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
+                            onTouchEnd={() => handleSheetDragEnd('purchase_options')}
+                            onMouseDown={(e) => handleSheetDragStart(e.clientY)}
+                            onMouseMove={(e) => handleSheetDragMove(e.clientY)}
+                            onMouseUp={() => handleSheetDragEnd('purchase_options')}
+                            style={{ display: 'flex', alignItems: 'center', marginBottom: '0.75rem', padding: '0 1.25rem 0.65rem', borderBottom: '1px solid var(--border-light)', touchAction: 'none', userSelect: 'none', cursor: isSheetDragging ? 'grabbing' : 'grab', flexShrink: 0 }}
+                          >
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                               <div style={{ width: '36px', height: '36px', borderRadius: '0.55rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                 {showMarketplacesSubMenu
@@ -21408,7 +21416,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           </div>
 
                           {/* Scrollable Content Body */}
-                          <div style={{ overflowY: 'auto', padding: '0 1.25rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', flex: 1, minHeight: 0, maxHeight: '60vh' }}>
+                          <div style={{ overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '0 1.25rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', flex: 1, minHeight: 0, maxHeight: '60dvh' }}>
                             {showMarketplacesSubMenu ? (
                               <>
                                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', margin: '0 0 0.25rem 0', lineHeight: 1.4 }}>
@@ -21631,7 +21639,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     })()}
 
                     {/* Standard Footer */}
-                    <div style={{ marginTop: '0.75rem', padding: '0.75rem 1.25rem 1.25rem', borderTop: '1px solid var(--border-light)' }}>
+                    <div style={{ marginTop: '0.5rem', padding: '0.75rem 1.25rem max(1.15rem, env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-light)', flexShrink: 0 }}>
                       {showMarketplacesSubMenu ? (
                         <button
                           type="button"
@@ -35315,10 +35323,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           style={{ touchAction: 'none' }}
         >
           <div
-            className={`bottom-sheet-content filter-modal-content ${closingSheet === 'filter' ? 'is-closing' : ''}`}
+            className={`bottom-sheet-content filter-modal-content ${closingSheet === 'filter' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '86vh',
               display: 'flex',
@@ -35341,10 +35349,16 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
               <div className="bottom-sheet-handle" />
             </div>
 
-            {/* Header (Clean without X icon, dismissible via drag handle, backdrop, or footer actions) */}
+            {/* Header (Clean without X icon, dismissible via drag handle/header, backdrop, or footer actions) */}
             <div
               className="bottom-sheet-header"
-              style={{ padding: '0 1.25rem 0.65rem', touchAction: 'none' }}
+              onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
+              onTouchEnd={() => handleSheetDragEnd('filter')}
+              onMouseDown={(e) => handleSheetDragStart(e.clientY)}
+              onMouseMove={(e) => handleSheetDragMove(e.clientY)}
+              onMouseUp={() => handleSheetDragEnd('filter')}
+              style={{ padding: '0 1.25rem 0.65rem', touchAction: 'none', userSelect: 'none', cursor: isSheetDragging ? 'grabbing' : 'grab' }}
             >
               <div className="bottom-sheet-title-box">
                 <SlidersHorizontal size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
@@ -35521,10 +35535,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           style={{ touchAction: 'none' }}
         >
           <div
-            className={`bottom-sheet-content filter-modal-content ${closingSheet === 'filter' ? 'is-closing' : ''}`}
+            className={`bottom-sheet-content filter-modal-content ${closingSheet === 'filter' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '86vh',
               display: 'flex',
@@ -35550,7 +35564,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             {/* Header */}
             <div
               className="bottom-sheet-header"
-              style={{ padding: '0 1.25rem 0.65rem', touchAction: 'none' }}
+              onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
+              onTouchEnd={() => handleSheetDragEnd('filter')}
+              onMouseDown={(e) => handleSheetDragStart(e.clientY)}
+              onMouseMove={(e) => handleSheetDragMove(e.clientY)}
+              onMouseUp={() => handleSheetDragEnd('filter')}
+              style={{ padding: '0 1.25rem 0.65rem', touchAction: 'none', userSelect: 'none', cursor: isSheetDragging ? 'grabbing' : 'grab' }}
             >
               <div className="bottom-sheet-title-box">
                 <SlidersHorizontal size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
@@ -35845,10 +35865,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           onClick={() => setActionMenuData(null)}
         >
           <div
-            className="bottom-sheet-content action-menu-modal-content"
+            className={`bottom-sheet-content action-menu-modal-content ${closingSheet === 'action_menu' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               padding: '0.65rem 0 0 0'
             }}
@@ -35867,7 +35887,16 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             </div>
 
             {/* Header / Context Preview */}
-            <div className="bottom-sheet-header" style={{ padding: '0 1.25rem 0.65rem' }}>
+            <div
+              className="bottom-sheet-header"
+              onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
+              onTouchEnd={() => handleSheetDragEnd('action_menu')}
+              onMouseDown={(e) => handleSheetDragStart(e.clientY)}
+              onMouseMove={(e) => handleSheetDragMove(e.clientY)}
+              onMouseUp={() => handleSheetDragEnd('action_menu')}
+              style={{ padding: '0 1.25rem 0.65rem', touchAction: 'none', userSelect: 'none', cursor: isSheetDragging ? 'grabbing' : 'grab' }}
+            >
               <div className="bottom-sheet-title-box">
                 <div style={{
                   width: '34px',
@@ -36095,10 +36124,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           onClick={() => setReportModalData(null)}
         >
           <div
-            className="bottom-sheet-content"
+            className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '92vh',
               display: 'flex',
@@ -36131,7 +36160,16 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             </div>
 
             {/* Header */}
-            <div className="bottom-sheet-header" style={{ padding: '0 1.25rem 0.65rem' }}>
+            <div
+              className="bottom-sheet-header"
+              onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
+              onTouchEnd={() => handleSheetDragEnd('report')}
+              onMouseDown={(e) => handleSheetDragStart(e.clientY)}
+              onMouseMove={(e) => handleSheetDragMove(e.clientY)}
+              onMouseUp={() => handleSheetDragEnd('report')}
+              style={{ padding: '0 1.25rem 0.65rem', touchAction: 'none', userSelect: 'none', cursor: isSheetDragging ? 'grabbing' : 'grab' }}
+            >
               <div className="bottom-sheet-title-box">
                 <div style={{
                   width: '34px',
@@ -36354,10 +36392,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           onClick={() => setShowCategorySheet(false)}
         >
           <div
-            className="bottom-sheet-content"
+            className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -36447,10 +36485,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           onClick={() => setShowSortSheet(false)}
         >
           <div
-            className="bottom-sheet-content"
+            className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -36527,10 +36565,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           onClick={() => closeSheetWithAnimation('crud_dropdown')}
         >
           <div
-            className={`bottom-sheet-content ${closingSheet === 'crud_dropdown' ? 'is-closing' : ''}`}
+            className={`bottom-sheet-content ${closingSheet === 'crud_dropdown' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -36653,10 +36691,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           onClick={() => setShowRekberExplainerModal(false)}
         >
           <div
-            className="bottom-sheet-content"
+            className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '86vh',
               display: 'flex',
@@ -36684,7 +36722,15 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             </div>
 
             {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '0.75rem', padding: '0 1.25rem 0.65rem', borderBottom: '1px solid var(--border-light)' }}>
+            <div
+              onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
+              onTouchEnd={() => handleSheetDragEnd('rekber_explainer')}
+              onMouseDown={(e) => handleSheetDragStart(e.clientY)}
+              onMouseMove={(e) => handleSheetDragMove(e.clientY)}
+              onMouseUp={() => handleSheetDragEnd('rekber_explainer')}
+              style={{ display: 'flex', alignItems: 'center', marginBottom: '0.75rem', padding: '0 1.25rem 0.65rem', borderBottom: '1px solid var(--border-light)', touchAction: 'none', userSelect: 'none', cursor: isSheetDragging ? 'grabbing' : 'grab', flexShrink: 0 }}
+            >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                 <div style={{ width: '36px', height: '36px', borderRadius: '0.55rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <ShieldCheck size={20} />
@@ -36853,10 +36899,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           }}
         >
           <div
-            className="bottom-sheet-content"
+            className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '88vh',
               padding: '0.65rem 1.15rem 1rem'
@@ -37090,10 +37136,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             onClick={() => setArchiveConfirmModal(null)}
           >
             <div
-              className="bottom-sheet-content"
+              className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
               onClick={(e) => e.stopPropagation()}
               style={{
-                transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+                transform: `translateY(${sheetDragY}px)`,
                 transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
                 maxHeight: '88vh',
                 padding: '0.65rem 0 calc(1.75rem + env(safe-area-inset-bottom, 16px)) 0',
@@ -37268,10 +37314,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           onClick={() => setShowDiscardConfirmSheet(false)}
         >
           <div
-            className="bottom-sheet-content"
+            className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '88vh',
               padding: '0.65rem 0 calc(1.75rem + env(safe-area-inset-bottom, 16px)) 0',
@@ -37677,10 +37723,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           }}
         >
           <div
-            className={`bottom-sheet-content ${closingSheet === 'export_catalog' ? 'is-closing' : ''}`}
+            className={`bottom-sheet-content ${closingSheet === 'export_catalog' ? 'is-closing' : ''} ${isSheetDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               padding: '0.65rem 0 0 0',
               background: 'var(--bg-card)'

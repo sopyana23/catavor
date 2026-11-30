@@ -3264,12 +3264,12 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           }}
         >
           <div 
-            className="bottom-sheet-content" 
+            className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`} 
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: 'var(--bg-card, #ffffff)',
               background: 'var(--bg-card, #ffffff)',
-              transform: `translateY(${Math.max(0, sheetDragY)}px)`,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -3364,7 +3364,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           }}
         >
           <div
-            className="bottom-sheet-content"
+            className={`bottom-sheet-content ${isSheetDragging ? 'is-dragging' : ''}`}
             style={{
               backgroundColor: 'var(--bg-card, #ffffff)',
               background: 'var(--bg-card, #ffffff)',
@@ -3379,7 +3379,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               width: '100%',
               boxSizing: 'border-box',
               overflow: 'hidden',
-              transform: isSheetDragging ? `translateY(${Math.max(0, sheetDragY)}px)` : undefined,
+              transform: `translateY(${sheetDragY}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
             onClick={(e) => e.stopPropagation()}

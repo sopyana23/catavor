@@ -3198,7 +3198,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                 onClick={(e) => e.stopPropagation()}
                 style={{
                   width: '100%',
-                  maxHeight: '90vh',
+                  maxHeight: 'min(90dvh, 90vh)',
                   backgroundColor: 'var(--bg-card, #0f172a)',
                   borderTopLeftRadius: '1.25rem',
                   borderTopRightRadius: '1.25rem',
@@ -3207,7 +3207,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                   display: 'flex',
                   flexDirection: 'column',
                   overflow: 'hidden',
-                  transform: `translateY(${Math.max(0, detailSheetDragY)}px)`,
+                  transform: `translateY(${detailSheetDragY}px)`,
                   transition: isDetailSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
                 }}
               >

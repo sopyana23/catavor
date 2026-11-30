@@ -1157,7 +1157,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
-              transform: `translateY(${Math.max(0, filterSheetDragY)}px)`,
+              transform: `translateY(${filterSheetDragY}px)`,
               transition: isFilterSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
             onClick={(e) => e.stopPropagation()}
@@ -1946,7 +1946,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
-              transform: `translateY(${Math.max(0, detailSheetDragY)}px)`,
+              transform: `translateY(${detailSheetDragY}px)`,
               transition: isDetailSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
             onClick={(e) => e.stopPropagation()}

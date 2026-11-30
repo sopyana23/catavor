@@ -660,7 +660,8 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
               width: '100%',
               maxWidth: '640px',
               margin: '0 auto',
-              maxHeight: '82vh',
+              maxHeight: 'min(82dvh, 82vh)',
+              overflow: 'hidden',
               backgroundColor: 'var(--bg-card, #0f172a)',
               borderTopLeftRadius: '1.5rem',
               borderTopRightRadius: '1.5rem',
@@ -669,7 +670,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
               boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.5)',
               display: 'flex',
               flexDirection: 'column',
-              transform: `translateY(${Math.max(0, dragY)}px)`,
+              transform: `translateY(${dragY}px)`,
               transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               boxSizing: 'border-box'
             }}

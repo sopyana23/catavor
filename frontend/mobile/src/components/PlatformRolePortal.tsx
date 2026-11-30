@@ -13455,13 +13455,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           onClick={() => setCrudDropdownPicker(null)}
         >
           <div
-            className="bottom-sheet-content"
+            className={`bottom-sheet-content ${isDropdownDragging ? 'is-dragging' : ''}`}
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: theme.surface,
               borderColor: theme.border,
               color: theme.textPrimary,
-              transform: `translateY(${Math.max(0, dropdownDragY)}px)`,
+              transform: `translateY(${dropdownDragY}px)`,
               transition: isDropdownDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -13671,7 +13671,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 display: 'flex',
                 flexDirection: 'column',
                 overflow: 'hidden',
-                transform: `translateY(${Math.max(0, proofSheetDragY)}px)`,
+                transform: `translateY(${proofSheetDragY}px)`,
                 transition: isProofSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
               }}
             >
@@ -14618,7 +14618,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, filterSheetDragY)}px)`,
+              transform: `translateY(${filterSheetDragY}px)`,
               transition: isFilterSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '78vh',
               display: 'flex',
@@ -15110,7 +15110,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, statusSheetDragY)}px)`,
+              transform: `translateY(${statusSheetDragY}px)`,
               transition: isStatusSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '82vh',
               display: 'flex',
@@ -15298,7 +15298,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, templateSheetDragY)}px)`,
+              transform: `translateY(${templateSheetDragY}px)`,
               transition: isTemplateSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '82vh',
               display: 'flex',
@@ -15597,7 +15597,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              transform: `translateY(${Math.max(0, templateFormDragY)}px)`,
+              transform: `translateY(${templateFormDragY}px)`,
               transition: isTemplateFormDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '90vh',
               display: 'flex',
@@ -15925,7 +15925,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             style={{
               width: '100%',
               maxHeight: '90vh',
-              transform: `translateY(${Math.max(0, bannedConfirmDragY)}px)`,
+              transform: `translateY(${bannedConfirmDragY}px)`,
               transition: isBannedConfirmDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               borderTopLeftRadius: '1.6rem',
               borderTopRightRadius: '1.6rem',

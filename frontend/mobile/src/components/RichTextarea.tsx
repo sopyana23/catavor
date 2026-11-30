@@ -648,7 +648,7 @@ export const LinkInsertModal: React.FC<{
           flexDirection: 'column',
           overflow: 'hidden',
           boxSizing: 'border-box',
-          transform: isClosing ? 'translateY(100%)' : `translateY(${Math.max(0, dragY)}px)`,
+          transform: isClosing ? 'translateY(100%)' : `translateY(${dragY}px)`,
           transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
         }}
       >
@@ -1148,7 +1148,7 @@ export const ButtonInsertModal: React.FC<{
           flexDirection: 'column',
           overflow: 'hidden',
           boxSizing: 'border-box',
-          transform: isClosing ? 'translateY(100%)' : `translateY(${Math.max(0, dragY)}px)`,
+          transform: isClosing ? 'translateY(100%)' : `translateY(${dragY}px)`,
           transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
         }}
       >
@@ -1760,7 +1760,7 @@ export const HeadingDropdown: React.FC<{
               flexDirection: 'column',
               overflow: 'hidden',
               boxSizing: 'border-box',
-              transform: isClosing ? 'translateY(100%)' : `translateY(${Math.max(0, dragY)}px)`,
+              transform: isClosing ? 'translateY(100%)' : `translateY(${dragY}px)`,
               transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >
@@ -1980,7 +1980,7 @@ export const ListDropdown: React.FC<{
               flexDirection: 'column',
               overflow: 'hidden',
               boxSizing: 'border-box',
-              transform: isClosing ? 'translateY(100%)' : `translateY(${Math.max(0, dragY)}px)`,
+              transform: isClosing ? 'translateY(100%)' : `translateY(${dragY}px)`,
               transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
           >

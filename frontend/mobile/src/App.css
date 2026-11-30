@@ -526,16 +526,23 @@
   border-top-left-radius: 1.5rem;
   border-top-right-radius: 1.5rem;
   padding: 0.65rem 1.15rem max(1.5rem, env(safe-area-inset-bottom));
+  max-height: 86dvh;
   max-height: 86vh;
   display: flex;
   flex-direction: column;
   box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.6);
-  animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  /* Do NOT use animation fill-mode 'forwards' here, or CSS animation lock overrides inline style.transform during touch drag */
+  animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   box-sizing: border-box;
   width: 100%;
   overflow: hidden;
   will-change: transform;
   overscroll-behavior: contain;
+}
+
+.bottom-sheet-content.is-dragging,
+.mobile-bottom-sheet-content.is-dragging {
+  animation: none !important;
 }
 
 .bottom-sheet-content.is-closing,

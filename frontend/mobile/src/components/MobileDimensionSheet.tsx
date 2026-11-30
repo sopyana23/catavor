@@ -153,7 +153,7 @@ export const MobileDimensionSheet: React.FC<MobileDimensionSheetProps> = ({
         aria-modal="true"
         style={{
           width: '100%',
-          maxHeight: '85vh',
+          maxHeight: 'min(85dvh, 85vh)',
           backgroundColor: theme.surface,
           borderRadius: '1.25rem 1.25rem 0 0',
           borderTop: `1px solid ${theme.border}`,
@@ -163,7 +163,7 @@ export const MobileDimensionSheet: React.FC<MobileDimensionSheetProps> = ({
           transform: isClosing
             ? 'translateY(100%)'
             : isDragging
-            ? `translateY(${Math.max(0, dragOffset)}px)`
+            ? `translateY(${dragOffset}px)`
             : 'translateY(0)',
           transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
           overflow: 'hidden'

@@ -661,7 +661,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
               border: '1px solid var(--border-light)',
               maxHeight: '90vh',
               overflowY: 'auto',
-              transform: `translateY(${Math.max(0, storeDeleteDragY)}px)`,
+              transform: `translateY(${storeDeleteDragY}px)`,
               transition: isStoreDeleteDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
             onClick={e => e.stopPropagation()}
@@ -884,7 +884,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
               border: '1px solid var(--border-light)',
               maxHeight: '90vh',
               overflowY: 'auto',
-              transform: `translateY(${Math.max(0, accountDeleteDragY)}px)`,
+              transform: `translateY(${accountDeleteDragY}px)`,
               transition: isAccountDeleteDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
             }}
             onClick={e => e.stopPropagation()}

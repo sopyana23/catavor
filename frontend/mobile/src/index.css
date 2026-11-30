@@ -721,7 +721,12 @@ input::placeholder, textarea::placeholder, select::placeholder, .form-input::pla
 
 .discard-sheet-content,
 .mobile-bottom-sheet-content {
-  animation: slideUpSheet 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideUpSheet 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.discard-sheet-content.is-dragging,
+.mobile-bottom-sheet-content.is-dragging {
+  animation: none !important;
 }
 
 .bottom-sheet-handle-bar {
