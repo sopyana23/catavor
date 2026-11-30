@@ -1177,7 +1177,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.2rem' }}>
             <span style={{ fontSize: '0.65rem', color: 'var(--text-secondary)' }}>
-              WA, Rekber & Marketplace
+              WA, Platform, Rekber &amp; Video
             </span>
             {analyticsData?.growth && (
               <span
@@ -1199,6 +1199,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         {/* Rasio Konversi Keseluruhan */}
         <div
           className="glass-panel"
+          title="Rasio total aksi peminat (Chat WA, Tautan Platform, Rekber, & Video) dibanding total kunjungan katalog"
           style={{
             padding: '0.9rem',
             borderRadius: '0.75rem',
@@ -1216,7 +1217,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             {conversionRate.toFixed(1)}%
           </div>
           <span style={{ fontSize: '0.65rem', color: 'var(--text-secondary)' }}>
-            {conversionRate >= 5 ? 'Sangat Optimal' : conversionRate >= 2 ? 'Standar Retail' : 'Peluang Optimasi'}
+            {conversionRate >= 5 ? 'Sangat Optimal' : conversionRate >= 2 ? 'Standar Retail' : 'Peluang Optimasi'} • Semua aksi/kunjungan
           </span>
         </div>
 
@@ -1317,7 +1318,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
             <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
               {marketplaceClicks} <span style={{ fontSize: '0.68rem', fontWeight: 500, color: 'var(--text-secondary)' }}>klik</span>
             </div>
-            <span style={{ fontSize: '0.62rem', color: 'var(--text-secondary)' }}>Global marketplace</span>
+            <span style={{ fontSize: '0.62rem', color: 'var(--text-secondary)' }}>Tautan platform &amp; marketplace luar</span>
           </div>
 
           {/* Rekber Syariah */}
@@ -2055,7 +2056,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               <span>Corong Konversi (Funnel)</span>
             </h3>
             <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
-              Alur dari pengunjung menjadi pembeli
+              Alur pengunjung melihat katalog hingga klik tindakan
             </span>
           </div>
 
@@ -2066,7 +2067,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800 }}>1</span>
                 <div>
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Kunjungan Katalog</span>
-                  <span style={{ fontSize: '0.64rem', color: 'var(--text-secondary)' }}>Pengunjung Unik</span>
+                  <span style={{ fontSize: '0.64rem', color: 'var(--text-secondary)' }}>Total Kunjungan Toko</span>
                 </div>
               </div>
               <strong title={`Total: ${storeViews.toLocaleString('id-ID')}`} style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{formatMetricMobile(storeViews)}</strong>
@@ -2097,19 +2098,22 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               <span style={{ color: '#10b981', fontWeight: 700 }}>
                 {analyticsData?.funnel?.product_to_action_rate ? `${analyticsData.funnel.product_to_action_rate.toFixed(0)}%` : productViews > 0 ? `${((totalActions / productViews) * 100).toFixed(0)}%` : '0%'}
               </span>
-              <span>lanjut klik tombol hubungi toko</span>
+              <span>lanjut klik aksi (WA, platform, rekber, video)</span>
             </div>
 
-            {/* Step 3: Aksi Transaksi (CTA) */}
-            <div style={{ padding: '0.5rem 0.75rem', borderRadius: '0.55rem', backgroundColor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: '#10b981', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800 }}>3</span>
-                <div>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Aksi Beli / WhatsApp</span>
-                  <span style={{ fontSize: '0.64rem', color: '#10b981', fontWeight: 600 }}>Konversi Final</span>
+            {/* Step 3: Total Aksi Direct & Kontak (CTA Gabungan) */}
+            <div
+              title={`Gabungan klik Chat WA (${directWa}), Tautan Platform (${marketplaceClicks}), Rekber (${rekberClicks}), dan Video (${videoViews})`}
+              style={{ padding: '0.5rem 0.75rem', borderRadius: '0.55rem', backgroundColor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
+                <span style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: '#10b981', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.68rem', fontWeight: 800, flexShrink: 0 }}>3</span>
+                <div style={{ minWidth: 0 }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block' }}>Total Klik Direct &amp; Kontak</span>
+                  <span style={{ fontSize: '0.62rem', color: '#10b981', fontWeight: 600, display: 'block' }}>Gabungan WA, Platform, Rekber &amp; Video</span>
                 </div>
               </div>
-              <div style={{ textAlign: 'right' }}>
+              <div style={{ textAlign: 'right', flexShrink: 0 }}>
                 <strong title={`Total: ${totalActions.toLocaleString('id-ID')}`} style={{ fontSize: '0.88rem', fontWeight: 800, color: '#10b981', fontVariantNumeric: 'tabular-nums' }}>{formatMetricMobile(totalActions)}</strong>
                 <span style={{ fontSize: '0.64rem', color: 'var(--text-secondary)', display: 'block' }}>CR: {conversionRate.toFixed(1)}%</span>
               </div>

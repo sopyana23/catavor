@@ -27257,7 +27257,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
                                       {/* 2. Lihat Item */}
                                       {(() => {
-                                        const totalViews = analyticsData?.top_products?.reduce((acc, p) => acc + (p.view_count || 0), 0) ?? 0;
+                                        const totalViews = analyticsData?.total_product_views ?? analyticsData?.top_products?.reduce((acc, p) => acc + (p.view_count || 0), 0) ?? 0;
                                         return (
                                           <div
                                             title={`Total Lihat Item: ${totalViews.toLocaleString('id-ID')}`}
@@ -27307,61 +27307,83 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                         );
                                       })()}
 
-                                      {/* 3. Klik Chat WA */}
-                                      <div
-                                        title={`Total Klik Chat WA: ${(analyticsData?.total_wa_clicks ?? 0).toLocaleString('id-ID')}`}
-                                        style={{
-                                          backgroundColor: 'var(--bg-deep)',
-                                          padding: '0.6rem 0.35rem',
-                                          borderRadius: '0.65rem',
-                                          border: '1px solid var(--border-light)',
-                                          textAlign: 'center',
-                                          display: 'flex',
-                                          flexDirection: 'column',
-                                          alignItems: 'center',
-                                          justifyContent: 'center',
-                                          minWidth: 0
-                                        }}
-                                      >
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginBottom: '0.2rem' }}>
-                                          <MessageCircle size={12} style={{ color: '#10b981', flexShrink: 0 }} />
-                                          <span style={{
-                                            fontSize: '0.64rem',
-                                            color: '#10b981',
-                                            fontWeight: 600,
-                                            whiteSpace: 'nowrap',
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis'
-                                          }}>
-                                            Klik Chat WA
-                                          </span>
-                                        </div>
-                                        <strong
-                                          style={{
-                                            fontSize: '1.05rem',
-                                            color: '#10b981',
-                                            fontWeight: 800,
-                                            fontVariantNumeric: 'tabular-nums',
-                                            letterSpacing: '-0.02em',
-                                            lineHeight: 1.1,
-                                            whiteSpace: 'nowrap',
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                            maxWidth: '100%'
-                                          }}
-                                        >
-                                          {formatCompactNumber(analyticsData?.total_wa_clicks ?? 0)}
-                                        </strong>
-                                      </div>
+                                      {/* 3. Total Aksi Peminat (WA + Tautan Platform + Rekber + Video) */}
+                                      {(() => {
+                                        const waClicks = analyticsData?.total_direct_wa ?? analyticsData?.total_wa_clicks ?? 0;
+                                        const platformClicks = analyticsData?.total_marketplace_clicks ?? 0;
+                                        const rekberClicks = analyticsData?.total_rekber_clicks ?? 0;
+                                        const videoViews = analyticsData?.total_video_views ?? 0;
+                                        const totalActionsCount = analyticsData?.total_actions ?? (waClicks + platformClicks + rekberClicks + videoViews);
+                                        return (
+                                          <div
+                                            title={`Total Aksi Peminat: ${totalActionsCount.toLocaleString('id-ID')} (Chat WA: ${waClicks}, Tautan Platform: ${platformClicks}, Rekber: ${rekberClicks}, Video: ${videoViews})`}
+                                            style={{
+                                              backgroundColor: 'var(--bg-deep)',
+                                              padding: '0.6rem 0.35rem',
+                                              borderRadius: '0.65rem',
+                                              border: '1px solid var(--border-light)',
+                                              textAlign: 'center',
+                                              display: 'flex',
+                                              flexDirection: 'column',
+                                              alignItems: 'center',
+                                              justifyContent: 'center',
+                                              minWidth: 0
+                                            }}
+                                          >
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginBottom: '0.2rem' }}>
+                                              <Zap size={12} style={{ color: '#10b981', flexShrink: 0 }} />
+                                              <span style={{
+                                                fontSize: '0.64rem',
+                                                color: '#10b981',
+                                                fontWeight: 600,
+                                                whiteSpace: 'nowrap',
+                                                overflow: 'hidden',
+                                                textOverflow: 'ellipsis'
+                                              }}>
+                                                Total Aksi
+                                              </span>
+                                            </div>
+                                            <strong
+                                              style={{
+                                                fontSize: '1.05rem',
+                                                color: '#10b981',
+                                                fontWeight: 800,
+                                                fontVariantNumeric: 'tabular-nums',
+                                                letterSpacing: '-0.02em',
+                                                lineHeight: 1.1,
+                                                whiteSpace: 'nowrap',
+                                                overflow: 'hidden',
+                                                textOverflow: 'ellipsis',
+                                                maxWidth: '100%'
+                                              }}
+                                            >
+                                              {formatCompactNumber(totalActionsCount)}
+                                            </strong>
+                                          </div>
+                                        );
+                                      })()}
                                     </div>
 
-                                    {/* Lead Conversion Pill */}
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'var(--primary-glow)', padding: '0.4rem 0.65rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', fontSize: '0.7rem' }}>
-                                      <span style={{ color: 'var(--text-secondary)' }}>Tingkat Konversi Lead:</span>
-                                      <span style={{ fontWeight: 800, color: 'var(--primary)' }}>
-                                        {(analyticsData?.conversion_rate_percent ?? 0).toFixed(1)}% Pengunjung Chat WA
-                                      </span>
-                                    </div>
+                                    {/* Conversion Rate Summary Pill */}
+                                    {(() => {
+                                      const waClicks = analyticsData?.total_direct_wa ?? analyticsData?.total_wa_clicks ?? 0;
+                                      const platformClicks = analyticsData?.total_marketplace_clicks ?? 0;
+                                      const rekberClicks = analyticsData?.total_rekber_clicks ?? 0;
+                                      const videoViews = analyticsData?.total_video_views ?? 0;
+                                      return (
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', backgroundColor: 'var(--primary-glow)', padding: '0.45rem 0.65rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)' }}>
+                                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.7rem' }}>
+                                            <span style={{ color: 'var(--text-secondary)' }}>Rasio Konversi Aksi:</span>
+                                            <span style={{ fontWeight: 800, color: 'var(--primary)' }}>
+                                              {(analyticsData?.conversion_rate_percent ?? 0).toFixed(1)}% Pengunjung Bertindak
+                                            </span>
+                                          </div>
+                                          <span style={{ fontSize: '0.61rem', color: 'var(--text-secondary)', lineHeight: 1.3 }}>
+                                            Sumber: WA {waClicks.toLocaleString('id-ID')} · Platform {platformClicks.toLocaleString('id-ID')} · Rekber {rekberClicks.toLocaleString('id-ID')} · Video {videoViews.toLocaleString('id-ID')}
+                                          </span>
+                                        </div>
+                                      );
+                                    })()}
                                   </div>
 
                                   {/* 3. MENU & FITUR KATALOG (Clean, Native Mobile Standard) */}
