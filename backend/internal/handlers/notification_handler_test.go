@@ -248,6 +248,50 @@ func TestNotificationGetNotifications_FilterKategori(t *testing.T) {
 	}
 }
 
+func TestNotificationGetNotifications_FilterStatusBaca(t *testing.T) {
+	db := newTestDB(t)
+	app := notifApp(t, db)
+	u1, s1, _, _ := notifUsers(t, db)
+
+	mkNotif(t, db, models.Notification{
+		ID: "n-unread-only", TargetType: "single_store", TargetID: s1.ID,
+		Title: "Notif Belum Dibaca", Message: "isi belum dibaca", Category: "SISTEM",
+	})
+	mkNotif(t, db, models.Notification{
+		ID: "n-read-only", TargetType: "single_store", TargetID: s1.ID,
+		Title: "Notif Sudah Terbaca", Message: "isi sudah terbaca", Category: "SISTEM",
+	})
+
+	codeMark, _, rawMark := notifCall(t, app, "PATCH", "/api/notifications/n-read-only/read?slug="+s1.Slug, u1.ID)
+	if codeMark != 200 {
+		t.Fatalf("mark read status = %d: %s", codeMark, rawMark)
+	}
+
+	_, bodyRead, rawRead := notifCall(t, app, "GET", "/api/notifications?slug="+s1.Slug+"&filter=read&category=read", u1.ID)
+	if !strings.Contains(rawRead, "Notif Sudah Terbaca") {
+		t.Fatalf("filter=read tidak memuat notifikasi terbaca: %s", rawRead)
+	}
+	if strings.Contains(rawRead, "Notif Belum Dibaca") {
+		t.Errorf("filter=read masih memuat notifikasi belum dibaca: %s", rawRead)
+	}
+	if rc, ok := bodyRead["read_count"].(float64); !ok || rc != 1 {
+		t.Errorf("read_count = %v, want 1", bodyRead["read_count"])
+	}
+	if uc, ok := bodyRead["unread_count"].(float64); !ok || uc != 1 {
+		t.Errorf("unread_count = %v, want 1", bodyRead["unread_count"])
+	}
+
+	_, _, rawCatRead := notifCall(t, app, "GET", "/api/notifications?slug="+s1.Slug+"&category=read", u1.ID)
+	if !strings.Contains(rawCatRead, "Notif Sudah Terbaca") || strings.Contains(rawCatRead, "Notif Belum Dibaca") {
+		t.Errorf("category=read tidak memfilter status terbaca dengan benar: %s", rawCatRead)
+	}
+
+	_, _, rawUnread := notifCall(t, app, "GET", "/api/notifications?slug="+s1.Slug+"&filter=unread&category=unread", u1.ID)
+	if !strings.Contains(rawUnread, "Notif Belum Dibaca") || strings.Contains(rawUnread, "Notif Sudah Terbaca") {
+		t.Errorf("filter=unread tidak memfilter status belum dibaca dengan benar: %s", rawUnread)
+	}
+}
+
 func TestNotificationGetNotifications_Paginasi(t *testing.T) {
 	db := newTestDB(t)
 	app := notifApp(t, db)

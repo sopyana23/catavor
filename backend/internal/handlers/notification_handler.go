@@ -511,6 +511,9 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 		if (filter == "unread" || categoryParam == "unread") && notif.IsRead {
 			continue
 		}
+		if (filter == "read" || categoryParam == "read") && !notif.IsRead {
+			continue
+		}
 		if categoryParam == "security" && !isSecurity {
 			continue
 		} else if categoryParam == "system" && isSecurity {

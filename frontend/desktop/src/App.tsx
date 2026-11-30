@@ -4317,8 +4317,8 @@ function App() {
   });
 
   // Notifications Pagination & Infinite Scroll State (Desktop)
-  const [notifFilter, setNotifFilter] = useState<'all' | 'unread'>('all');
-  const [notifCategoryFilter, setNotifCategoryFilter] = useState<'all' | 'unread' | 'security' | 'system'>('all');
+  const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all');
+  const [notifCategoryFilter, setNotifCategoryFilter] = useState<'all' | 'unread' | 'read' | 'security' | 'system'>('all');
   const [notifSearchQuery, setNotifSearchQuery] = useState<string>('');
   const [notifDebouncedSearch, setNotifDebouncedSearch] = useState<string>('');
   const [notifPage, setNotifPage] = useState<number>(1);
@@ -4346,7 +4346,7 @@ function App() {
   const fetchNotificationsFromBackend = useCallback(async (
     pageToFetch: number = 1,
     append: boolean = false,
-    categoryToUse: 'all' | 'unread' | 'security' | 'system' = notifCategoryFilter,
+    categoryToUse: 'all' | 'unread' | 'read' | 'security' | 'system' = notifCategoryFilter,
     searchToUse: string = notifDebouncedSearch
   ) => {
     try {
@@ -4363,7 +4363,7 @@ function App() {
         setNotifLoadingMore(true);
       }
       const slug = storeSlug || getStoreSlug() || '';
-      const filterParam = categoryToUse === 'unread' ? 'unread' : 'all';
+      const filterParam = (categoryToUse === 'unread' || categoryToUse === 'read') ? categoryToUse : 'all';
       const categoryParam = categoryToUse;
       const searchParam = encodeURIComponent(searchToUse.trim());
 
@@ -4424,9 +4424,9 @@ function App() {
     fetchNotificationsFromBackend(notifPage + 1, true, notifCategoryFilter, notifDebouncedSearch);
   }, [notifLoadingMore, notifInitialLoading, notifHasMore, notifPage, notifCategoryFilter, notifDebouncedSearch, fetchNotificationsFromBackend]);
 
-  const handleNotifFilterChange = useCallback((newCategory: 'all' | 'unread' | 'security' | 'system') => {
+  const handleNotifFilterChange = useCallback((newCategory: 'all' | 'unread' | 'read' | 'security' | 'system') => {
     setNotifCategoryFilter(newCategory);
-    setNotifFilter(newCategory === 'unread' ? 'unread' : 'all');
+    setNotifFilter((newCategory === 'unread' || newCategory === 'read') ? newCategory : 'all');
     setNotifPage(1);
     fetchNotificationsFromBackend(1, false, newCategory, notifDebouncedSearch);
   }, [fetchNotificationsFromBackend, notifDebouncedSearch]);
@@ -6310,6 +6310,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     let list = suspendedFilteredList;
     if (notifFilter === 'unread' || notifCategoryFilter === 'unread') {
       list = list.filter(n => !n.read);
+    } else if (notifFilter === 'read' || notifCategoryFilter === 'read') {
+      list = list.filter(n => n.read);
     } else if (notifCategoryFilter === 'security') {
       list = list.filter(n => isSecurityNotificationItem(n));
     } else if (notifCategoryFilter === 'system') {
@@ -27621,44 +27623,32 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             </button>
                           </div>
 
-                          {/* 3 Metrics Clean Grid: Total Masuk, Belum Dibaca, Terbaca */}
+                          {/* 3 Metrics Clean Grid: Total Masuk, Belum Dibaca, Terbaca (Informative KPI Readout Only) */}
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.65rem' }}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                handleNotifFilterChange('all');
-                              }}
+                            <div
                               style={{
-                                backgroundColor: (notifFilter === 'all' && notifCategoryFilter === 'all') ? 'var(--primary-glow)' : 'rgba(255, 255, 255, 0.03)',
+                                backgroundColor: 'rgba(255, 255, 255, 0.03)',
                                 padding: '0.65rem 0.85rem',
                                 borderRadius: '0.65rem',
-                                border: (notifFilter === 'all' && notifCategoryFilter === 'all') ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                textAlign: 'left',
-                                cursor: 'pointer',
-                                transition: 'all 0.15s ease'
+                                border: '1px solid var(--border-light)',
+                                textAlign: 'left'
                               }}
                             >
-                              <span style={{ fontSize: '0.7rem', color: (notifFilter === 'all' && notifCategoryFilter === 'all') ? 'var(--primary)' : 'var(--text-secondary)', display: 'block', fontWeight: 700 }}>
+                              <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', display: 'block', fontWeight: 700 }}>
                                 Total Notifikasi Masuk
                               </span>
-                              <strong style={{ fontSize: '1.2rem', color: (notifFilter === 'all' && notifCategoryFilter === 'all') ? 'var(--primary)' : 'var(--text-primary)', fontWeight: 800 }}>
+                              <strong style={{ fontSize: '1.2rem', color: 'var(--text-primary)', fontWeight: 800 }}>
                                 {totalNotificationsCount}
                               </strong>
-                            </button>
+                            </div>
 
-                            <button
-                              type="button"
-                              onClick={() => {
-                                handleNotifFilterChange('unread');
-                              }}
+                            <div
                               style={{
-                                backgroundColor: (notifFilter === 'unread' || notifCategoryFilter === 'unread') ? 'rgba(239, 68, 68, 0.1)' : 'rgba(255, 255, 255, 0.03)',
+                                backgroundColor: 'rgba(255, 255, 255, 0.03)',
                                 padding: '0.65rem 0.85rem',
                                 borderRadius: '0.65rem',
-                                border: (notifFilter === 'unread' || notifCategoryFilter === 'unread') ? '1px solid #ef4444' : '1px solid var(--border-light)',
-                                textAlign: 'left',
-                                cursor: 'pointer',
-                                transition: 'all 0.15s ease'
+                                border: '1px solid var(--border-light)',
+                                textAlign: 'left'
                               }}
                             >
                               <span style={{ fontSize: '0.7rem', color: unreadCount > 0 ? '#ef4444' : 'var(--text-secondary)', display: 'block', fontWeight: 700 }}>
@@ -27667,7 +27657,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               <strong style={{ fontSize: '1.2rem', color: unreadCount > 0 ? '#ef4444' : 'var(--text-primary)', fontWeight: 800 }}>
                                 {unreadCount}
                               </strong>
-                            </button>
+                            </div>
 
                             <div style={{
                               backgroundColor: 'rgba(255, 255, 255, 0.03)',
@@ -27707,11 +27697,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                 ? `Menampilkan ${filteredNotifications.length} dari ${
                                     (notifFilter === 'unread' || notifCategoryFilter === 'unread') 
                                       ? unreadCount 
-                                      : notifCategoryFilter === 'security' 
-                                        ? notifSecurityCount 
-                                        : notifCategoryFilter === 'system' 
-                                          ? notifSystemCount 
-                                          : totalNotificationsCount
+                                      : (notifFilter === 'read' || notifCategoryFilter === 'read')
+                                        ? readCount
+                                        : notifCategoryFilter === 'security' 
+                                          ? notifSecurityCount 
+                                          : notifCategoryFilter === 'system' 
+                                            ? notifSystemCount 
+                                            : totalNotificationsCount
                                   } notifikasi (Gulir atau klik untuk memuat lainnya)`
                                 : `Menampilkan seluruh ${filteredNotifications.length} notifikasi aktif (30 hari terakhir)`
                               }
@@ -27754,7 +27746,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                             {[
                               { id: 'all', label: 'Semua', count: totalNotificationsCount },
-                              { id: 'unread', label: 'Belum Dibaca', count: unreadCount, badgeColor: '#f59e0b' },
+                              { id: 'unread', label: 'Belum Dibaca', count: unreadCount, badgeColor: '#ef4444' },
+                              { id: 'read', label: 'Terbaca', count: readCount, badgeColor: '#10b981' },
                               { id: 'security', label: 'Keamanan & Moderasi', count: notifSecurityCount, badgeColor: '#f43f5e' },
                               { id: 'system', label: 'Sistem Toko', count: notifSystemCount }
                             ].map((tab) => {
@@ -27833,8 +27826,20 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         ) : (
                           <div style={{ padding: '3.5rem 1.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
                             <Bell size={42} style={{ marginBottom: '0.85rem', opacity: 0.5 }} />
-                            <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.35rem 0' }}>Tidak Ada Notifikasi</h4>
-                            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0 }}>Semua pembaruan aktivitas akan ditampilkan di sini.</p>
+                            <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.35rem 0' }}>
+                              {(notifFilter === 'unread' || notifCategoryFilter === 'unread')
+                                ? 'Tidak Ada Notifikasi Belum Dibaca'
+                                : (notifFilter === 'read' || notifCategoryFilter === 'read')
+                                  ? 'Belum Ada Notifikasi Terbaca'
+                                  : 'Tidak Ada Notifikasi'}
+                            </h4>
+                            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0 }}>
+                              {(notifFilter === 'unread' || notifCategoryFilter === 'unread')
+                                ? 'Semua pemberitahuan Anda sudah dibaca.'
+                                : (notifFilter === 'read' || notifCategoryFilter === 'read')
+                                  ? 'Notifikasi yang sudah Anda buka atau tandai dibaca akan tampil di sini.'
+                                  : 'Semua pembaruan aktivitas akan ditampilkan di sini.'}
+                            </p>
                           </div>
                         )
                       ) : (
@@ -28237,11 +28242,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                 <span>Muat Notifikasi Lainnya ({filteredNotifications.length} dari {
                                   (notifFilter === 'unread' || notifCategoryFilter === 'unread') 
                                     ? unreadCount 
-                                    : notifCategoryFilter === 'security' 
-                                      ? notifSecurityCount 
-                                      : notifCategoryFilter === 'system' 
-                                        ? notifSystemCount 
-                                        : totalNotificationsCount
+                                    : (notifFilter === 'read' || notifCategoryFilter === 'read')
+                                      ? readCount
+                                      : notifCategoryFilter === 'security' 
+                                        ? notifSecurityCount 
+                                        : notifCategoryFilter === 'system' 
+                                          ? notifSystemCount 
+                                          : totalNotificationsCount
                                 } termuat)</span>
                               </button>
                             </div>

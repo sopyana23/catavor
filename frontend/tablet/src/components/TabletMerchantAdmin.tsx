@@ -2849,7 +2849,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const [notifPage, setNotifPage] = useState<number>(1);
   const [notifLimit] = useState<number>(15);
   const [notifLoading, setNotifLoading] = useState<boolean>(false);
-  const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'security' | 'system'>('all');
+  const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read' | 'security' | 'system'>('all');
   const [notifSearchQuery, setNotifSearchQuery] = useState<string>('');
   const [notifDebouncedSearch, setNotifDebouncedSearch] = useState<string>('');
   const [selectedNotif, setSelectedNotif] = useState<any | null>(null);
@@ -2864,7 +2864,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const fetchNotifications = useCallback(async (
     pageToFetch: number = 1,
-    categoryToUse: 'all' | 'unread' | 'security' | 'system' = notifFilter,
+    categoryToUse: 'all' | 'unread' | 'read' | 'security' | 'system' = notifFilter,
     searchToUse: string = notifDebouncedSearch
   ) => {
     try {
@@ -2872,7 +2872,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const query = new URLSearchParams({
         page: String(pageToFetch),
         limit: '15',
-        filter: categoryToUse === 'unread' ? 'unread' : 'all',
+        filter: (categoryToUse === 'unread' || categoryToUse === 'read') ? categoryToUse : 'all',
         category: categoryToUse,
         slug: storeSlug
       });
@@ -2944,7 +2944,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     fetchNotifications(1, notifFilter, notifDebouncedSearch);
   }, [notifDebouncedSearch]);
 
-  const handleNotifFilterChange = (f: 'all' | 'unread' | 'security' | 'system') => {
+  const handleNotifFilterChange = (f: 'all' | 'unread' | 'read' | 'security' | 'system') => {
     setNotifFilter(f);
     setNotifPage(1);
     fetchNotifications(1, f, notifDebouncedSearch);
@@ -13037,36 +13037,30 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   </div>
                 </div>
 
-                {/* 3 Metric Cards Grid */}
+                {/* 3 Metric Cards Grid (Informative KPI Readout Only) */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
                   <div
-                    onClick={() => handleNotifFilterChange('all')}
                     style={{
                       padding: '0.75rem 1rem',
                       borderRadius: '0.75rem',
-                      backgroundColor: notifFilter === 'all' ? 'var(--primary-glow)' : 'var(--bg-deep)',
-                      border: notifFilter === 'all' ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease'
+                      backgroundColor: 'var(--bg-deep)',
+                      border: '1px solid var(--border-light)'
                     }}
                   >
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: notifFilter === 'all' ? 'var(--primary)' : 'var(--text-muted)', display: 'block' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block' }}>
                       Total Notifikasi Masuk
                     </span>
-                    <strong style={{ fontSize: '1.25rem', fontWeight: 800, color: notifFilter === 'all' ? 'var(--primary)' : 'var(--text-primary)' }}>
+                    <strong style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                       {notifTotal || notifications.length}
                     </strong>
                   </div>
 
                   <div
-                    onClick={() => handleNotifFilterChange('unread')}
                     style={{
                       padding: '0.75rem 1rem',
                       borderRadius: '0.75rem',
-                      backgroundColor: notifFilter === 'unread' ? 'rgba(239, 68, 68, 0.12)' : 'var(--bg-deep)',
-                      border: notifFilter === 'unread' ? '1.5px solid #ef4444' : '1px solid var(--border-light)',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease'
+                      backgroundColor: 'var(--bg-deep)',
+                      border: '1px solid var(--border-light)'
                     }}
                   >
                     <span style={{ fontSize: '0.72rem', fontWeight: 700, color: notifUnreadCount > 0 ? '#ef4444' : 'var(--text-muted)', display: 'block' }}>
@@ -13144,6 +13138,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     {[
                       { key: 'all', label: 'Semua', count: notifTotal || notifications.length },
                       { key: 'unread', label: 'Belum Dibaca', count: notifUnreadCount, badgeColor: '#ef4444' },
+                      { key: 'read', label: 'Terbaca', count: notifReadCount, badgeColor: '#10b981' },
                       { key: 'security', label: 'Keamanan & Moderasi', count: notifSecurityCount, badgeColor: '#f43f5e' },
                       { key: 'system', label: 'Sistem Toko', count: notifSystemCount }
                     ].map(f => {
@@ -13223,8 +13218,20 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     ) : (
                       <div style={{ padding: '3rem 1.5rem', textAlign: 'center', borderRadius: '0.85rem', border: '1px dashed var(--border-light)', backgroundColor: 'var(--bg-deep)', color: 'var(--text-muted)' }}>
                         <Bell size={32} style={{ marginBottom: '0.65rem', opacity: 0.6 }} />
-                        <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.3rem 0' }}>Tidak Ada Notifikasi</h4>
-                        <p style={{ fontSize: '0.8rem', margin: 0 }}>Semua pembaruan sistem dan aktivitas toko Anda akan tampil di sini.</p>
+                        <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.3rem 0' }}>
+                          {notifFilter === 'unread'
+                            ? 'Tidak Ada Notifikasi Belum Dibaca'
+                            : notifFilter === 'read'
+                              ? 'Belum Ada Notifikasi Terbaca'
+                              : 'Tidak Ada Notifikasi'}
+                        </h4>
+                        <p style={{ fontSize: '0.8rem', margin: 0 }}>
+                          {notifFilter === 'unread'
+                            ? 'Semua pemberitahuan Anda sudah dibaca.'
+                            : notifFilter === 'read'
+                              ? 'Notifikasi yang sudah Anda buka atau tandai dibaca akan tampil di sini.'
+                              : 'Semua pembaruan sistem dan aktivitas toko Anda akan tampil di sini.'}
+                        </p>
                       </div>
                     )
                   ) : (
