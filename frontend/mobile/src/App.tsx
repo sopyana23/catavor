@@ -6881,6 +6881,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const catalogScrollYRef = useRef<number>(0)
   const [isFilterHidden, setIsFilterHidden] = useState<boolean>(false)
   const lastFilterScrollYRef = useRef<number>(0)
+  const [isDetailHeaderHidden, setIsDetailHeaderHidden] = useState<boolean>(false)
+  const lastDetailScrollYRef = useRef<number>(0)
 
   // Admin Inventory State & Server/Client-Side Filtering
   const [adminSearch, setAdminSearch] = useState<string>('')
@@ -12795,18 +12797,58 @@ Terima kasih atas perhatian dan kerja samanya.`;
     return () => window.removeEventListener('scroll', handleScroll);
   }, [view, activeTab, isDetailActive, isFetchingMore, isCatalogLoading, serverPagination, fetchServerCatalog, loadingMore, displayLimit, filteredFaunas.length]);
 
-  // Smart Sticky Filter & Header Auto-Hide on Scroll Down & Reveal on Scroll Up (Zero Layout Shift)
+  // Smart Sticky Header Auto-Hide on Scroll Down & Reveal on Scroll Up (Zero Layout Shift)
+  // Covers both main storefront/admin view AND Detail Item view (public & merchant admin).
   useEffect(() => {
     let accumulatedUp = 0;
     let accumulatedDown = 0;
     let rafId: number | null = null;
 
+    if (isDetailActive) {
+      const initialY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0);
+      lastDetailScrollYRef.current = initialY;
+      if (initialY <= 36) {
+        setIsDetailHeaderHidden(false);
+      }
+    }
+
     const handleSmartFilterScroll = () => {
       if (rafId !== null) return;
       rafId = requestAnimationFrame(() => {
         rafId = null;
-        if (isDetailActive) return;
-        const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+        const currentScrollY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0);
+
+        if (isDetailActive) {
+          const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+          if (currentScrollY <= 36) {
+            setIsDetailHeaderHidden(false);
+            accumulatedUp = 0;
+            accumulatedDown = 0;
+            lastDetailScrollYRef.current = currentScrollY;
+            return;
+          }
+
+          const delta = currentScrollY - lastDetailScrollYRef.current;
+          if (delta > 0) {
+            accumulatedUp = 0;
+            accumulatedDown += delta;
+            if (currentScrollY > 44 && accumulatedDown > 12) {
+              setIsDetailHeaderHidden(true);
+            }
+          } else if (delta < 0) {
+            accumulatedDown = 0;
+            accumulatedUp += Math.abs(delta);
+            const isNearBottomBounce = maxScroll > 48 && currentScrollY >= maxScroll - 24;
+            const revealThreshold = isNearBottomBounce ? 24 : 6;
+            if (accumulatedUp > revealThreshold) {
+              setIsDetailHeaderHidden(false);
+            }
+          }
+
+          lastDetailScrollYRef.current = currentScrollY;
+          return;
+        }
 
         // Always visible when near top of page
         if (currentScrollY <= 30) {
@@ -12844,7 +12886,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       window.removeEventListener('scroll', handleSmartFilterScroll);
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, [isDetailActive]);
+  }, [isDetailActive, selectedFauna?.id]);
 
   // Sync profile when adminUser loads
   useEffect(() => {
@@ -14236,6 +14278,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setShowLightbox(false);
     setSelectedFauna(null);
     setIsDetailActive(false);
+    setIsDetailHeaderHidden(false);
+    lastDetailScrollYRef.current = 0;
     activeDetailItemIdRef.current = null;
     isDetailActiveRef.current = false;
     setActionMenuData(null);
@@ -15440,6 +15484,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         catalogScrollYRef.current = window.scrollY;
         setSelectedFauna(localItem);
         setActiveImageIndex(0);
+        setIsDetailHeaderHidden(false);
+        lastDetailScrollYRef.current = 0;
         setIsDetailActive(true);
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
@@ -15451,6 +15497,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         if (!localItem) {
           catalogScrollYRef.current = window.scrollY;
           setActiveImageIndex(0);
+          setIsDetailHeaderHidden(false);
+          lastDetailScrollYRef.current = 0;
           setIsDetailActive(true);
           window.scrollTo({ top: 0, behavior: 'instant' });
         }
@@ -20214,23 +20262,26 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           <div className="animate-fade-in" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-card)' }}>
           {/* Persistent Mode Pratinjau Banner for Mobile Detail View */}
           {renderMobilePreviewBar({ isDetail: true })}
-          {/* Header */}
-          <div style={{
-            position: 'sticky',
-            top: (isStoreOwner && activeTab !== 'admin' && !window.location.pathname.toLowerCase().includes('/admin')) ? '34px' : 0,
-            backgroundColor: 'var(--header-bg)',
-            backdropFilter: 'blur(16px)',
-            WebkitBackdropFilter: 'blur(16px)',
-            borderBottom: '1px solid var(--border-light)',
-            padding: '0.85rem 1rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            zIndex: 100,
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <button 
+          {/* Auto-Hide Header on Scroll Down & Reveal on Scroll Up */}
+          <header
+            className={`mobile-sticky-top-stack ${(isStoreOwner && activeTab !== 'admin' && !window.location.pathname.toLowerCase().includes('/admin')) ? 'has-preview-bar' : ''} ${isDetailHeaderHidden ? 'scroll-hidden' : 'scroll-visible'}`}
+            style={{
+              backgroundColor: 'var(--header-bg)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+              borderBottom: '1px solid var(--border-light)',
+              padding: '0.7rem 1rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem',
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)',
+              boxSizing: 'border-box'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
+              <button
+                type="button"
                 onClick={() => smartBack(() => {
                   handleCloseDetailSheet();
                   const slug = storeSlug || getStoreSlug() || '';
@@ -20239,16 +20290,22 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   }
                 })}
                 className="btn-back-circle"
+                aria-label="Kembali"
                 title="Kembali"
+                style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0 }}
               >
                 <ChevronLeft size={20} />
               </button>
-              <span style={{ fontWeight: 800, fontSize: '0.98rem', color: 'var(--text-primary)' }}>Detail Item</span>
+              <span style={{ fontWeight: 800, fontSize: '0.98rem', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                Detail Item
+              </span>
             </div>
-            
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
               <button
+                type="button"
                 onClick={() => setActionMenuData({ type: 'item', item: selectedFauna })}
+                aria-label="Opsi Item"
                 style={{
                   background: 'none',
                   border: 'none',
@@ -20257,17 +20314,19 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  padding: '0.25rem'
+                  minWidth: '44px',
+                  minHeight: '44px',
+                  borderRadius: '9999px'
                 }}
                 title="Opsi Item"
               >
                 <MoreVertical size={20} />
               </button>
             </div>
-          </div>
+          </header>
 
-          {/* Scrollable Content */}
-          <div style={{ flex: 1, paddingBottom: '90px', overflowY: 'auto' }}>
+          {/* Scrollable Content (Window scroll drives auto-hide header cleanly) */}
+          <div style={{ flex: 1, paddingBottom: '90px' }}>
             {/* Moderation Status Banner */}
             {(() => {
               const modMeta = getItemModerationMeta((selectedFauna as any).moderation_status);
