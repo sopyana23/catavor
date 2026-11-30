@@ -440,19 +440,6 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
         }}>
         {/* Brand */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer' }} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-          <div style={{
-            width: isMiniTablet ? '36px' : '40px',
-            height: isMiniTablet ? '36px' : '40px',
-            borderRadius: '10px',
-            background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#ffffff',
-            boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)'
-          }}>
-            <StoreIcon size={isMiniTablet ? 18 : 20} />
-          </div>
           <div>
             <div style={{ fontSize: isMiniTablet ? '1.15rem' : '1.25rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>
               Catavor

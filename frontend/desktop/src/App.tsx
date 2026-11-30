@@ -15555,16 +15555,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 </div>
               ) : (
                 <>
-                  {/* Brand Logo */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer' }} onClick={() => setPortalTab('home')}>
-                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff', boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)' }}>
-                      <Store size={20} />
-                    </div>
-                    <div>
-                      <span style={{ fontSize: '1.35rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>
-                        Catavor
-                      </span>
-                    </div>
+                  {/* Brand Wordmark */}
+                  <div style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }} onClick={() => setPortalTab('home')}>
+                    <span style={{ fontSize: '1.35rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>
+                      Catavor
+                    </span>
                   </div>
 
                   {/* Desktop Nav Links */}
