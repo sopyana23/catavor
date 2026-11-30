@@ -307,11 +307,17 @@ type AulaaPaymentStatusResponse struct {
 	ID              string  `json:"id"`
 	OrderID         string  `json:"order_id"`
 	Amount          float64 `json:"amount"`
+	FeeAmount       float64 `json:"fee_amount,omitempty"`
+	ChargedAmount   float64 `json:"charged_amount,omitempty"`
 	Currency        string  `json:"currency"`
-	Status          string  `json:"status"`
+	CountryCode     string  `json:"country_code,omitempty"`
+	Status          string  `json:"status"` // pending | paid | expired | cancelled | failed | refunded
 	PaymentMethod   string  `json:"payment_method,omitempty"`
 	FormattedAmount string  `json:"formatted_amount,omitempty"`
 	PaymentLink     string  `json:"payment_link,omitempty"`
+	PaidAt          string  `json:"paid_at,omitempty"`
+	ExpiredAt       string  `json:"expired_at,omitempty"`
+	CreatedAt       string  `json:"created_at,omitempty"`
 }
 
 // AulaaWebhookPayload represents the incoming server-to-server webhook JSON from Aulaa
@@ -320,9 +326,24 @@ type AulaaWebhookPayload struct {
 	Amount          float64 `json:"amount"`
 	Currency        string  `json:"currency"`
 	CountryCode     string  `json:"country_code"`
-	Status          string  `json:"status"` // paid | expired | cancelled
+	Status          string  `json:"status"` // pending | paid | expired | cancelled | failed | refunded
 	PaymentMethod   string  `json:"payment_method"`
 	FormattedAmount string  `json:"formatted_amount"`
+	PaidAt          string  `json:"paid_at,omitempty"`
+}
+
+// ParseAulaaPaidAt parses Aulaa's ISO-8601/RFC3339 paid_at timestamp and falls back when empty or invalid.
+func ParseAulaaPaidAt(raw string, fallback time.Time) time.Time {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return fallback.UTC()
+	}
+	for _, layout := range []string{time.RFC3339Nano, time.RFC3339} {
+		if parsed, err := time.Parse(layout, trimmed); err == nil {
+			return parsed.UTC()
+		}
+	}
+	return fallback.UTC()
 }
 
 // VerifyAulaaSignature validates the raw body HMAC-SHA256 against X-Webhook-Signature

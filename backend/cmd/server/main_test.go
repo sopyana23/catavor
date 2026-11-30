@@ -243,6 +243,20 @@ func TestBuildServerApp_RouteWiringStorageAndRBAC_Wave14(t *testing.T) {
 		t.Fatalf("merchant on /api/admin/audit-logs status=%d, want 403", adminResp.StatusCode)
 	}
 
+	// 3. Server-to-server Aulaa webhook routes must bypass CSRF/JWT and reach HandleAulaaWebhook (503 when secret unconfigured)
+	for _, whPath := range []string{"/api/webhook/aulaa", "/api/webhooks/payment/aulaa", "/api/payments/webhook/aulaa", "/api/webhook/payment/aulaa"} {
+		whReq := httptest.NewRequest(http.MethodPost, whPath, nil)
+		whReq.Host = "localhost:8000"
+		whResp, err := app.Test(whReq, -1)
+		if err != nil {
+			t.Fatalf("webhook %s err=%v", whPath, err)
+		}
+		_ = whResp.Body.Close()
+		if whResp.StatusCode != http.StatusServiceUnavailable {
+			t.Fatalf("webhook %s status=%d, want 503 (unconfigured secret)", whPath, whResp.StatusCode)
+		}
+	}
+
 	// Also exercise local static storage branch (StorageDriver="local")
 	cfgLocal := *cfg
 	cfgLocal.StorageDriver = "local"

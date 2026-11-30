@@ -28,7 +28,28 @@ func NewPaymentHandler(db *gorm.DB) *PaymentHandler {
 	return &PaymentHandler{db: db}
 }
 
-// HandleAulaaWebhook processes incoming server-to-server webhook notifications from Aulaa.co
+func webhookAck(c *fiber.Ctx, message string) error {
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"received": true,
+		"success":  true,
+		"message":  message,
+	})
+}
+
+func isAulaaFailureStatus(status string) bool {
+	switch status {
+	case "expired", "cancelled", "failed":
+		return true
+	default:
+		return false
+	}
+}
+
+// HandleAulaaWebhook processes incoming server-to-server webhook notifications from Aulaa.co.
+// Sesuai spesifikasi resmi https://aulaa.co/dokumentasi/api-v1/webhook:
+//   - Header X-Webhook-Signature: HMAC-SHA256 hex (tanpa prefix) atas raw body menggunakan Webhook Secret.
+//   - Payload JSON flat dengan field: order_id, amount, currency, country_code, status, payment_method, formatted_amount, paid_at.
+//   - Mengembalikan HTTP 2xx ({received: true, success: true}) agar tidak memicu retry 4x (+1m, +5m, +30m).
 func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 	if h.db == nil {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
@@ -77,107 +98,26 @@ func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 	}
 
 	tx := h.db.Begin()
+	if tx.Error != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal memulai transaksi database.",
+		})
+	}
 	defer func() {
 		if r := recover(); r != nil {
 			tx.Rollback()
 		}
 	}()
 
+	cleanStatus := strings.ToLower(strings.TrimSpace(payload.Status))
+
+	// 1. Cari di SubscriptionOrder dengan row-level lock
 	var order models.SubscriptionOrder
 	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("order_number = ?", orderNumber).
 		First(&order).Error; err == nil {
-		// Idempotency: Jika order sudah dibayar sebelumnya, acknowledge dengan 200 OK
-		if order.PaymentStatus == "paid" {
-			tx.Rollback()
-			return c.Status(fiber.StatusOK).JSON(fiber.Map{
-				"success": true,
-				"message": "Pesanan sudah berstatus lunas sebelumnya.",
-			})
-		}
-
-		cleanStatus := strings.ToLower(strings.TrimSpace(payload.Status))
-		if cleanStatus == "paid" {
-			// Validasi nominal pembayaran untuk mencegah manipulasi underpayment
-			paidMoney := security.MoneyFromFloat(payload.Amount)
-			if paidMoney.IsPositive() && paidMoney.Lt(order.FinalAmount) {
-				tx.Rollback()
-				log.Warn().
-					Float64("payload_amount", payload.Amount).
-					Str("order_amount", order.FinalAmount.FormatDecimal()).
-					Str("order_number", order.OrderNumber).
-					Msg("payment_webhook: nominal pembayaran lebih kecil dari tagihan (underpayment)")
-				return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-					"success": false,
-					"message": "Nominal pembayaran tidak mencukupi nilai tagihan.",
-				})
-			}
-
-			now := time.Now().UTC()
-			order.PaymentStatus = "paid"
-			order.PaidAt = &now
-			if payload.PaymentMethod != "" {
-				order.PaymentMethod = strings.ToLower(payload.PaymentMethod)
-			}
-			order.GatewayRawResponse = datatypes.JSON(rawBody)
-
-			if err := tx.Save(&order).Error; err != nil {
-				tx.Rollback()
-				log.Error().Err(err).Msg("payment_webhook: gagal memperbarui status order ke paid")
-				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-					"success": false,
-					"message": "Gagal menyimpan status transaksi.",
-				})
-			}
-
-			quota, err := services.UpgradeStorePlan(tx, order.StoreID, order.PlanCode, order.DurationMonths)
-			if err != nil {
-				tx.Rollback()
-				log.Error().Err(err).Msg("payment_webhook: gagal aktivasi kuota toko")
-				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-					"success": false,
-					"message": "Gagal mengaktifkan paket toko.",
-				})
-			}
-
-			if err := tx.Commit().Error; err != nil {
-				log.Error().Err(err).Msg("payment_webhook: commit transaksi gagal")
-				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-					"success": false,
-					"message": "Gagal commit status pesanan.",
-				})
-			}
-
-			services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
-
-			log.Info().
-				Uint("order_id", order.ID).
-				Str("order_number", order.OrderNumber).
-				Uint("store_id", order.StoreID).
-				Str("plan", order.PlanCode).
-				Msg("payment_webhook: transaksi Aulaa sukses diverifikasi & paket toko aktif")
-
-			_ = quota
-			return c.Status(fiber.StatusOK).JSON(fiber.Map{
-				"success": true,
-				"message": "Webhook pembayaran berhasil diproses dan paket telah aktif.",
-			})
-		} else if cleanStatus == "expired" || cleanStatus == "cancelled" {
-			order.PaymentStatus = cleanStatus
-			order.GatewayRawResponse = datatypes.JSON(rawBody)
-			_ = tx.Save(&order).Error
-			tx.Commit()
-			return c.Status(fiber.StatusOK).JSON(fiber.Map{
-				"success": true,
-				"message": fmt.Sprintf("Status pesanan diperbarui menjadi %s.", cleanStatus),
-			})
-		}
-
-		tx.Rollback()
-		return c.Status(fiber.StatusOK).JSON(fiber.Map{
-			"success": true,
-			"message": "Status diterima tanpa perubahan.",
-		})
+		return h.processSubscriptionWebhook(c, tx, &order, payload, rawBody, cleanStatus)
 	}
 
 	// 2. Jika tidak ditemukan di SubscriptionOrder, cari di AdOrder
@@ -192,18 +132,154 @@ func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 			"message": fmt.Sprintf("Pesanan '%s' tidak ditemukan.", orderNumber),
 		})
 	}
+	return h.processAdOrderWebhook(c, tx, &adOrder, payload, rawBody, cleanStatus)
+}
 
-	if adOrder.PaymentStatus == "paid" {
+func (h *PaymentHandler) processSubscriptionWebhook(
+	c *fiber.Ctx,
+	tx *gorm.DB,
+	order *models.SubscriptionOrder,
+	payload services.AulaaWebhookPayload,
+	rawBody []byte,
+	cleanStatus string,
+) error {
+	if order.PaymentStatus == "refunded" {
 		tx.Rollback()
-		return c.Status(fiber.StatusOK).JSON(fiber.Map{
-			"success": true,
-			"message": "Pesanan sewa iklan sudah berstatus lunas sebelumnya.",
-		})
+		return webhookAck(c, "Pesanan sudah berstatus refunded sebelumnya.")
+	}
+	if order.PaymentStatus == "paid" && cleanStatus != "refunded" {
+		tx.Rollback()
+		return webhookAck(c, "Pesanan sudah berstatus lunas sebelumnya.")
 	}
 
-	cleanStatus := strings.ToLower(strings.TrimSpace(payload.Status))
-	if cleanStatus == "paid" {
-		// Validasi nominal pembayaran iklan
+	switch {
+	case cleanStatus == "paid":
+		paidMoney := security.MoneyFromFloat(payload.Amount)
+		if paidMoney.IsPositive() && paidMoney.Lt(order.FinalAmount) {
+			tx.Rollback()
+			log.Warn().
+				Float64("payload_amount", payload.Amount).
+				Str("order_amount", order.FinalAmount.FormatDecimal()).
+				Str("order_number", order.OrderNumber).
+				Msg("payment_webhook: nominal pembayaran lebih kecil dari tagihan (underpayment)")
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"success": false,
+				"message": "Nominal pembayaran tidak mencukupi nilai tagihan.",
+			})
+		}
+
+		paidAt := services.ParseAulaaPaidAt(payload.PaidAt, time.Now().UTC())
+		order.PaymentStatus = "paid"
+		order.PaidAt = &paidAt
+		if payload.PaymentMethod != "" {
+			order.PaymentMethod = strings.ToLower(strings.TrimSpace(payload.PaymentMethod))
+		}
+		order.GatewayRawResponse = datatypes.JSON(rawBody)
+
+		if err := tx.Save(order).Error; err != nil {
+			tx.Rollback()
+			log.Error().Err(err).Msg("payment_webhook: gagal memperbarui status order ke paid")
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal menyimpan status transaksi.",
+			})
+		}
+
+		quota, err := services.UpgradeStorePlan(tx, order.StoreID, order.PlanCode, order.DurationMonths)
+		if err != nil {
+			tx.Rollback()
+			log.Error().Err(err).Msg("payment_webhook: gagal aktivasi kuota toko")
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal mengaktifkan paket toko.",
+			})
+		}
+		_ = quota
+
+		if err := tx.Commit().Error; err != nil {
+			log.Error().Err(err).Msg("payment_webhook: commit transaksi gagal")
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal commit status pesanan.",
+			})
+		}
+
+		services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
+		log.Info().
+			Uint("order_id", order.ID).
+			Str("order_number", order.OrderNumber).
+			Uint("store_id", order.StoreID).
+			Str("plan", order.PlanCode).
+			Msg("payment_webhook: transaksi Aulaa sukses diverifikasi & paket toko aktif")
+
+		return webhookAck(c, "Webhook pembayaran berhasil diproses dan paket telah aktif.")
+
+	case cleanStatus == "refunded":
+		order.PaymentStatus = "refunded"
+		order.GatewayRawResponse = datatypes.JSON(rawBody)
+		if err := tx.Save(order).Error; err != nil {
+			tx.Rollback()
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal menyimpan status refund transaksi.",
+			})
+		}
+		if err := tx.Commit().Error; err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal commit status refund pesanan.",
+			})
+		}
+		log.Warn().
+			Uint("order_id", order.ID).
+			Str("order_number", order.OrderNumber).
+			Uint("store_id", order.StoreID).
+			Msg("payment_webhook: pesanan langganan ditandai refunded dari webhook Aulaa")
+		return webhookAck(c, "Status pesanan diperbarui menjadi refunded.")
+
+	case isAulaaFailureStatus(cleanStatus):
+		order.PaymentStatus = cleanStatus
+		order.GatewayRawResponse = datatypes.JSON(rawBody)
+		if err := tx.Save(order).Error; err != nil {
+			tx.Rollback()
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal menyimpan status pesanan.",
+			})
+		}
+		if err := tx.Commit().Error; err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal commit status pesanan.",
+			})
+		}
+		return webhookAck(c, fmt.Sprintf("Status pesanan diperbarui menjadi %s.", cleanStatus))
+
+	default:
+		tx.Rollback()
+		return webhookAck(c, "Status diterima tanpa perubahan.")
+	}
+}
+
+func (h *PaymentHandler) processAdOrderWebhook(
+	c *fiber.Ctx,
+	tx *gorm.DB,
+	adOrder *models.AdOrder,
+	payload services.AulaaWebhookPayload,
+	rawBody []byte,
+	cleanStatus string,
+) error {
+	if adOrder.PaymentStatus == "refunded" {
+		tx.Rollback()
+		return webhookAck(c, "Pesanan sewa iklan sudah berstatus refunded sebelumnya.")
+	}
+	if adOrder.PaymentStatus == "paid" && cleanStatus != "refunded" {
+		tx.Rollback()
+		return webhookAck(c, "Pesanan sewa iklan sudah berstatus lunas sebelumnya.")
+	}
+
+	switch {
+	case cleanStatus == "paid":
 		paidAdMoney := security.MoneyFromFloat(payload.Amount)
 		if paidAdMoney.IsPositive() && paidAdMoney.Lt(adOrder.FinalAmount) {
 			tx.Rollback()
@@ -218,15 +294,16 @@ func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 			})
 		}
 
+		paidAt := services.ParseAulaaPaidAt(payload.PaidAt, time.Now().UTC())
 		now := time.Now().UTC()
 		adOrder.PaymentStatus = "paid"
-		adOrder.PaidAt = &now
+		adOrder.PaidAt = &paidAt
 		if payload.PaymentMethod != "" {
-			adOrder.PaymentMethod = strings.ToLower(payload.PaymentMethod)
+			adOrder.PaymentMethod = strings.ToLower(strings.TrimSpace(payload.PaymentMethod))
 		}
 		adOrder.GatewayRawResponse = datatypes.JSON(rawBody)
 
-		if err := tx.Save(&adOrder).Error; err != nil {
+		if err := tx.Save(adOrder).Error; err != nil {
 			tx.Rollback()
 			log.Error().Err(err).Msg("payment_webhook: gagal memperbarui status ad_order ke paid")
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -235,7 +312,6 @@ func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 			})
 		}
 
-		// Aktifkan status kampanye iklan
 		if err := tx.Model(&models.AdCampaign{}).
 			Where("id = ?", adOrder.CampaignID).
 			Updates(map[string]interface{}{
@@ -264,27 +340,43 @@ func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 			Uint64("campaign_id", adOrder.CampaignID).
 			Msg("payment_webhook: transaksi sewa iklan Aulaa sukses diverifikasi & kampanye aktif")
 
-		return c.Status(fiber.StatusOK).JSON(fiber.Map{
-			"success": true,
-			"message": "Webhook pembayaran sewa iklan berhasil diproses dan kampanye telah aktif.",
-		})
-	} else if cleanStatus == "expired" || cleanStatus == "cancelled" {
+		return webhookAck(c, "Webhook pembayaran sewa iklan berhasil diproses dan kampanye telah aktif.")
+
+	case cleanStatus == "refunded" || isAulaaFailureStatus(cleanStatus):
+		now := time.Now().UTC()
 		adOrder.PaymentStatus = cleanStatus
 		adOrder.GatewayRawResponse = datatypes.JSON(rawBody)
-		_ = tx.Save(&adOrder).Error
-		_ = tx.Model(&models.AdCampaign{}).Where("id = ?", adOrder.CampaignID).Update("status", "cancelled").Error
-		tx.Commit()
-		return c.Status(fiber.StatusOK).JSON(fiber.Map{
-			"success": true,
-			"message": fmt.Sprintf("Status pesanan iklan diperbarui menjadi %s.", cleanStatus),
-		})
-	}
+		if err := tx.Save(adOrder).Error; err != nil {
+			tx.Rollback()
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal menyimpan status pesanan iklan.",
+			})
+		}
+		if err := tx.Model(&models.AdCampaign{}).
+			Where("id = ?", adOrder.CampaignID).
+			Updates(map[string]interface{}{
+				"status":     "cancelled",
+				"updated_at": now,
+			}).Error; err != nil {
+			tx.Rollback()
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal membatalkan kampanye iklan.",
+			})
+		}
+		if err := tx.Commit().Error; err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal commit status pesanan iklan.",
+			})
+		}
+		return webhookAck(c, fmt.Sprintf("Status pesanan iklan diperbarui menjadi %s.", cleanStatus))
 
-	tx.Rollback()
-	return c.Status(fiber.StatusOK).JSON(fiber.Map{
-		"success": true,
-		"message": "Status iklan diterima tanpa perubahan.",
-	})
+	default:
+		tx.Rollback()
+		return webhookAck(c, "Status iklan diterima tanpa perubahan.")
+	}
 }
 
 // SyncOrderStatus syncs payment state directly with Aulaa.co when requested by the store owner or admin.
@@ -439,7 +531,7 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 			})
 		}
 
-		now := time.Now().UTC()
+		now := services.ParseAulaaPaidAt(statusResp.PaidAt, time.Now().UTC())
 		lockedOrder.PaymentStatus = "paid"
 		lockedOrder.PaidAt = &now
 		if statusResp.PaymentMethod != "" {

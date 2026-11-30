@@ -518,6 +518,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	api.Get("/subscription/plans", subscriptionHandler.GetPlans)
 	api.Post("/subscription/verify-coupon", middleware.AuthRateLimiter(), subscriptionHandler.VerifyCoupon)
 	api.Post("/auth/verify-coupon", middleware.AuthRateLimiter(), subscriptionHandler.VerifyCoupon)
+	api.Post("/webhook/aulaa", paymentHandler.HandleAulaaWebhook)
 	api.Post("/webhooks/payment/aulaa", paymentHandler.HandleAulaaWebhook)
 	api.Post("/payments/webhook/aulaa", paymentHandler.HandleAulaaWebhook)
 	api.Post("/webhook/payment/aulaa", paymentHandler.HandleAulaaWebhook)
