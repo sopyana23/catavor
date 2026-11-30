@@ -6740,9 +6740,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       </div>
 
                     {/* Basic Information Grid */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', alignItems: 'start' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', alignItems: 'start' }}>
                       <div data-field-key="name">
-                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+                        <label style={{ display: 'flex', alignItems: 'center', minHeight: '30px', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem' }}>
                           {typeConfig.nameLabel}
                         </label>
                         <input
@@ -6770,7 +6770,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       </div>
 
                       <div data-field-key="price">
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', minHeight: '30px', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
                           <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, margin: 0 }}>
                             {typeConfig.priceLabel}
                           </label>

@@ -31209,7 +31209,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 }}>
                   {/* Harga Satuan Rupiah Input + Explicit Free Switch */}
                   <div className="form-group" data-field-key="price" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', minHeight: '32px', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
                       <label className="form-label" style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)', margin: 0, lineHeight: '1.25' }}>
                         {typeConfig.priceLabel}
                       </label>
@@ -31269,7 +31269,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   {Boolean(typeConfig.minOrderLabel) && (
                     <>
                       <div className="form-group" data-field-key="min_order" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column' }}>
-                        <label className="form-label" style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)', marginBottom: '0.4rem', lineHeight: '1.25' }}>
+                        <label className="form-label" style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)', minHeight: '32px', display: 'flex', alignItems: 'center', marginBottom: '0.4rem', lineHeight: '1.25' }}>
                           {typeConfig.minOrderLabel || 'Minimal Pesanan *'}
                         </label>
                         <div>
@@ -31290,10 +31290,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         <CatalogFieldError message={crudFieldErrors.min_order} />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column' }}>
-                        <label className="form-label" style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)', marginBottom: '0.4rem', lineHeight: '1.25' }}>
+                        <label className="form-label" style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)', minHeight: '32px', display: 'flex', alignItems: 'center', marginBottom: '0.4rem', lineHeight: '1.25' }}>
                           {typeConfig.maxOrderLabel || 'Maksimal Pesanan'}
                         </label>
-                        <div style={{ marginTop: 'auto' }}>
+                        <div>
                           <input 
                             type="number" 
                             className="form-input" 
