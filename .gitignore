@@ -20,6 +20,7 @@
 *.p12
 *.id_rsa
 *id_ed25519
+/VPS Sopyana group/
 
 # Databases & Dynamic Local uploads
 **/database/*.sqlite
