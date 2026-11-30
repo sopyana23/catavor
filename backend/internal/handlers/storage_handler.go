@@ -120,60 +120,34 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 		isStaffUser = middleware.IsPlatformStaffRole(userVal.PlatformRole)
 	}
 
-	// Determine category
-	category := strings.ToLower(strings.TrimSpace(c.Query("category", "")))
-	if category == "" {
-		category = strings.ToLower(strings.TrimSpace(c.FormValue("category", "")))
+	// Determine category cleanly via single source of truth shared with auth middleware
+	rawCategory := c.Query("category", "")
+	if strings.TrimSpace(rawCategory) == "" {
+		rawCategory = c.FormValue("category", "")
 	}
-	if category == "" {
-		if strings.Contains(strings.ToLower(c.Path()), "/support/upload") {
-			category = "support"
-		} else {
-			category = "products"
-		}
-	}
-	switch category {
-	case "rekber", "partner", "partners", "escrow", "platform_partner", "platform_partners":
-		category = "platform_partners"
-	case "platform", "platform_branding":
-		category = "platform_branding"
-	case "qris", "payment_qris", "platform_qris", "platform_payments", "platform_payment":
-		category = "platform_payments"
-	case "payment":
-		if isStaffUser {
-			category = "platform_payments"
-		} else {
-			category = "billing"
-		}
-	case "branding", "logo", "banner":
-		category = "branding"
-	case "articles", "article", "blog":
-		category = "articles"
-	case "support", "tickets", "ticket", "screenshots", "screenshot":
-		category = "support"
-	case "billing", "subscription", "proof":
-		category = "billing"
-	default:
-		category = "products"
-	}
+	category, isPlatformScope := middleware.NormalizeUploadCategory(
+		rawCategory,
+		strings.Contains(strings.ToLower(c.Path()), "/support/upload"),
+		isStaffUser,
+	)
 
-	isPlatformScope := category == "platform_partners" || category == "platform_branding" || category == "platform_payments" || category == "articles"
-
-	// Check if store is suspended/banned: allow support appeals, block catalog/branding changes
-	if store, ok := c.Locals("store").(*models.Store); ok && store != nil {
-		if (store.DormancyStatus == "banned" || store.IsBlacklisted) && category != "support" {
-			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-				"success": false,
-				"code":    "STORE_BANNED",
-				"message": "Operasional toko telah ditangguhkan secara permanen.",
-			})
-		}
-		if (store.DormancyStatus == "suspended" || store.IsSuspended) && category != "support" && category != "billing" {
-			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-				"success": false,
-				"code":    "STORE_SUSPENDED",
-				"message": "Operasional toko sedang dibekukan sementara. Unggah file produk atau branding ditangguhkan. Silakan ajukan banding melalui Pusat Bantuan.",
-			})
+	// Check if store is suspended/banned: allow support appeals & platform-scoped uploads, block catalog/merchant branding changes
+	if !isPlatformScope {
+		if store, ok := c.Locals("store").(*models.Store); ok && store != nil {
+			if (store.DormancyStatus == "banned" || store.IsBlacklisted) && category != "support" {
+				return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+					"success": false,
+					"code":    "STORE_BANNED",
+					"message": "Operasional toko telah ditangguhkan secara permanen.",
+				})
+			}
+			if (store.DormancyStatus == "suspended" || store.IsSuspended) && category != "support" && category != "billing" {
+				return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+					"success": false,
+					"code":    "STORE_SUSPENDED",
+					"message": "Operasional toko sedang dibekukan sementara. Unggah file produk atau branding ditangguhkan. Silakan ajukan banding melalui Pusat Bantuan.",
+				})
+			}
 		}
 	}
 

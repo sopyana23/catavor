@@ -204,7 +204,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
       const formData = new FormData();
       formData.append('image', file);
       const res = await fetch(
-        `${apiBaseUrl}/storage/upload?category=platform_branding&variant=${encodeURIComponent(spec.variant)}`,
+        `${apiBaseUrl}/admin/storage/upload?category=platform_branding&variant=${encodeURIComponent(spec.variant)}`,
         {
           method: 'POST',
           headers: {

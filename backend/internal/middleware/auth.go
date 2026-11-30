@@ -780,6 +780,7 @@ func isUnverifiedSetupToken(tokenString string) bool {
 // (/api/auth/mfa/status, /enroll, /confirm). Middleware ini menerima:
 //  1. setup_token berumur pendek milik staf wajib-MFA yang belum terdaftar, ATAU
 //  2. sesi penuh yang valid melalui AuthRequired.
+//
 // setup_token tidak pernah diterima oleh AuthRequired pada rute bisnis/admin lainnya.
 func AuthOrMFASetupRequired(cfg *config.Config) fiber.Handler {
 	fullAuth := AuthRequired(cfg)
@@ -895,6 +896,55 @@ func isSupportAppealPath(c *fiber.Ctx) bool {
 	return false
 }
 
+// NormalizeUploadCategory maps user-supplied upload category aliases to canonical categories
+// and reports whether the upload targets platform-level storage rather than a tenant store.
+func NormalizeUploadCategory(raw string, isSupportPath bool, isStaff bool) (string, bool) {
+	cat := strings.ToLower(strings.TrimSpace(raw))
+	if cat == "" {
+		if isSupportPath {
+			cat = "support"
+		} else {
+			cat = "products"
+		}
+	}
+	switch cat {
+	case "rekber", "partner", "partners", "escrow", "platform_partner", "platform_partners":
+		return "platform_partners", true
+	case "platform", "platform_branding":
+		return "platform_branding", true
+	case "qris", "payment_qris", "platform_qris", "platform_payments", "platform_payment":
+		return "platform_payments", true
+	case "payment":
+		if isStaff {
+			return "platform_payments", true
+		}
+		return "billing", false
+	case "branding", "logo", "banner":
+		return "branding", false
+	case "articles", "article", "blog":
+		return "articles", true
+	case "support", "tickets", "ticket", "screenshots", "screenshot":
+		return "support", false
+	case "billing", "subscription", "proof":
+		return "billing", false
+	default:
+		return "products", false
+	}
+}
+
+func isPlatformStorageUploadRequest(c *fiber.Ctx, user *models.User) bool {
+	if c.Method() != fiber.MethodPost || user == nil || !IsPlatformStaffRole(user.PlatformRole) {
+		return false
+	}
+	path := strings.ToLower(c.Path())
+	if !strings.Contains(path, "/storage/upload") {
+		return false
+	}
+	rawCat := c.Query("category", c.FormValue("category", ""))
+	_, isPlatformScope := NormalizeUploadCategory(rawCat, false, true)
+	return isPlatformScope
+}
+
 // StoreOwnerRequired enforces strict multi-tenant boundary checks (Zero-Trust Anti-IDOR)
 func StoreOwnerRequired() fiber.Handler {
 	return func(c *fiber.Ctx) error {
@@ -995,7 +1045,7 @@ func StoreOwnerRequired() fiber.Handler {
 		// Staf tanpa toko cukup diloloskan tanpa konteks store untuk metode inspeksi read-only (GET/HEAD);
 		// operasi mutasi (POST/PUT/DELETE/PATCH) wajib ditolak agar staf tanpa toko tidak membobol state tenant.
 		if matchedStore == nil {
-			if isSupportAppealPath(c) {
+			if isSupportAppealPath(c) || isPlatformStorageUploadRequest(c, user) {
 				return c.Next()
 			}
 			if IsPlatformStaffRole(user.PlatformRole) {
@@ -1040,6 +1090,10 @@ func OperationalStoreRequired() fiber.Handler {
 
 		user, _ := c.Locals("user").(*models.User)
 		isStaff := user != nil && user.IsPlatformStaff()
+
+		if isPlatformStorageUploadRequest(c, user) {
+			return c.Next()
+		}
 
 		if isStaff && (user.IsSuperadmin() || c.Method() == fiber.MethodGet || c.Method() == fiber.MethodHead) {
 			return c.Next()
