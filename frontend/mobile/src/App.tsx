@@ -158,9 +158,6 @@ import {
   copyCatalogShareUrl,
   downloadInternalQrAsPng
 } from '../../shared/custom-domain/catalogShare'
-import logoHeaderImg from './assets/logo-header.png'
-import appLogoImg from './assets/logo.png'
-import { APP_LOGO_BASE64 } from './assets/logoBase64'
 import { VideoPlayerEmbed, VideoPreviewInput } from './components/VideoEmbed'
 import { SubscriptionPage, SubscriptionModal, MobileQuotaWidget, resolveProofImageUrl, type StoreQuotaData, type SubscriptionPlanData } from './components/SubscriptionModal'
 import { AnalyticsPage, type DetailedAnalyticsData } from './components/AnalyticsPage'
@@ -5792,9 +5789,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         } catch { }
       }
     }
-    if (!initialGateLogoRef.current) {
-      initialGateLogoRef.current = APP_LOGO_BASE64;
-    }
+
   }
 
   const [settings, setSettings] = useState<ShopSettings>(() => {
@@ -15650,7 +15645,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
       ? 'portal'
       : ((settings as any)?.store_theme || (settingsForm as any)?.store_theme || themeFromCache || 'navy');
     const themeStyles = getThemeGateStyles(activeTheme, isPortalLanding);
-    const displayLogo = isPortalLanding ? (logoHeaderImg || APP_LOGO_BASE64) : (initialGateLogoRef.current || APP_LOGO_BASE64);
+    const displayLogo = isPortalLanding ? dynamicPlatformLightLogo : (initialGateLogoRef.current || settings.store_logo_url || dynamicPlatformLightLogo || '');
     const displayTitle = (currentSlug && settings.store_title && settings.store_title !== 'Catavor')
       ? settings.store_title
       : (currentSlug ? currentSlug.charAt(0).toUpperCase() + currentSlug.slice(1) : 'Catavor');
@@ -15703,7 +15698,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
               />
             </div>
           ) : null
-        ) : (
+        ) : displayLogo ? (
           <div style={{
             width: '80px',
             height: '80px',
@@ -15723,7 +15718,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
               style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', borderRadius: '0.25rem' }}
             />
           </div>
-        )}
+        ) : null}
 
         {/* Store / Platform Title */}
         <h3 style={{

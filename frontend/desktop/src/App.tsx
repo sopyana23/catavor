@@ -159,9 +159,6 @@ import {
   copyCatalogShareUrl,
   downloadInternalQrAsPng
 } from '../../shared/custom-domain/catalogShare'
-import logoHeaderImg from './assets/logo-header.png'
-import appLogoImg from './assets/logo.png'
-import { APP_LOGO_BASE64 } from './assets/logoBase64'
 import { VideoPlayerEmbed, VideoPreviewInput, parseVideoUrl } from './components/VideoEmbed'
 import { SubscriptionModal, SubscriptionPage, QuotaDashboardWidget, resolveProofImageUrl, type StoreQuotaData, type SubscriptionPlanData } from './components/SubscriptionModal'
 export interface CatalogMetricsData {
@@ -5760,9 +5757,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
         } catch {}
       }
     }
-    if (!initialGateLogoRef.current) {
-      initialGateLogoRef.current = APP_LOGO_BASE64;
-    }
+
   }
 
   const [settings, setSettings] = useState<ShopSettings>(() => {
@@ -15027,7 +15022,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       ? 'portal' 
       : ((settings as any)?.store_theme || (settingsForm as any)?.store_theme || themeFromCache || 'navy');
     const themeStyles = getThemeGateStyles(activeTheme, isPortalLanding);
-    const displayLogo = isPortalLanding ? (logoHeaderImg || APP_LOGO_BASE64) : (initialGateLogoRef.current || APP_LOGO_BASE64);
+    const displayLogo = isPortalLanding ? dynamicPlatformLightLogo : (initialGateLogoRef.current || settings.store_logo_url || dynamicPlatformLightLogo || '');
     const displayTitle = (currentSlug && settings.store_title && settings.store_title !== 'Catavor')
       ? settings.store_title
       : (currentSlug ? currentSlug.charAt(0).toUpperCase() + currentSlug.slice(1) : 'Catavor');
@@ -15080,7 +15075,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
               />
             </div>
           ) : null
-        ) : (
+        ) : displayLogo ? (
           <div style={{
             width: '88px',
             height: '88px',
@@ -15100,7 +15095,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
               style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', borderRadius: '0.25rem' }} 
             />
           </div>
-        )}
+        ) : null}
 
         {/* Store / Platform Title */}
         <h3 style={{

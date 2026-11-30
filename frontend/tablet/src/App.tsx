@@ -2655,31 +2655,31 @@ export const App: React.FC = () => {
               />
             </div>
           ) : null
-        ) : (
-          <div style={{
-            width: '84px',
-            height: '84px',
-            borderRadius: '1.25rem',
-            backgroundColor: themeStyles.logoBoxBg,
-            border: themeStyles.logoBoxBorder,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '0.75rem',
-            boxShadow: themeStyles.logoBoxShadow,
-            marginBottom: '1.35rem'
-          }}>
-            {storeInfo?.logo_url ? (
+        ) : (() => {
+          const merchantGateLogo = storeInfo?.logo_url || dynamicPlatformLightLogo || '';
+          if (!merchantGateLogo) return null;
+          return (
+            <div style={{
+              width: '84px',
+              height: '84px',
+              borderRadius: '1.25rem',
+              backgroundColor: themeStyles.logoBoxBg,
+              border: themeStyles.logoBoxBorder,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '0.75rem',
+              boxShadow: themeStyles.logoBoxShadow,
+              marginBottom: '1.35rem'
+            }}>
               <img
-                src={storeInfo.logo_url}
+                src={merchantGateLogo}
                 alt={displayTitle}
                 style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', borderRadius: '0.25rem' }}
               />
-            ) : (
-              <Store size={38} color={themeStyles.accent} />
-            )}
-          </div>
-        )}
+            </div>
+          );
+        })()}
 
         <h3 style={{
           margin: '0 0 0.35rem 0',

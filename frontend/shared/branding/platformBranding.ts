@@ -158,6 +158,20 @@ export function syncDocumentBranding(
       link.href = iconHref;
     }
   });
+
+  if (cfg.primaryLogoUrl) {
+    let preloadLink = document.querySelector<HTMLLinkElement>('link[data-catavor-brand-preload="primary"]');
+    if (!preloadLink) {
+      preloadLink = document.createElement('link');
+      preloadLink.rel = 'preload';
+      preloadLink.as = 'image';
+      preloadLink.setAttribute('data-catavor-brand-preload', 'primary');
+      document.head.appendChild(preloadLink);
+    }
+    if (preloadLink.getAttribute('href') !== cfg.primaryLogoUrl) {
+      preloadLink.href = cfg.primaryLogoUrl;
+    }
+  }
 }
 
 export function dispatchPlatformBrandingUpdated(settings: Record<string, any>): void {
