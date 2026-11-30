@@ -13382,13 +13382,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 token={token || localStorage.getItem('catavor_token') || ''}
                 isDark={isDark}
                 theme={theme}
-                backLabel="Master Data"
-                onBack={() => {
-                  smartBack(() => {
-                    setMasterSubView('menu');
-                    updatePlatformUrl('master_data', null, null);
-                  });
-                }}
                 showToast={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
               />
             </ErrorBoundary>
@@ -13404,13 +13397,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               token={token || localStorage.getItem('catavor_token') || ''}
               isDark={isDark}
               theme={theme}
-              backLabel="Kembali"
-              onBack={() => {
-                smartBack(() => {
-                  handleSwitchView('dashboard');
-                  updatePlatformUrl('dashboard', null, null);
-                });
-              }}
               showToast={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
             />
           </ErrorBoundary>

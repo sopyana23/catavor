@@ -3300,7 +3300,7 @@ export function ShareCatalogCard({
 }
 
 export function QRCodeMobileSubPage({
-  onBack,
+  onBack: _onBack,
   storeSlug,
   storeTitle,
   storeLogoUrl,
@@ -3385,30 +3385,6 @@ export function QRCodeMobileSubPage({
 
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', padding: '0.25rem 0 1.25rem 0' }}>
-      <div style={{ display: 'flex', alignItems: 'center' }}>
-        <button
-          type="button"
-          onClick={onBack}
-          style={{
-            minHeight: '44px',
-            padding: '0.45rem 0.85rem',
-            borderRadius: '0.65rem',
-            border: '1px solid var(--border-light)',
-            backgroundColor: 'var(--bg-card)',
-            color: 'var(--text-primary)',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.35rem',
-            fontSize: '0.78rem',
-            fontWeight: 700,
-            cursor: 'pointer'
-          }}
-        >
-          <ChevronLeft size={16} />
-          <span>Kembali</span>
-        </button>
-      </div>
-
       {/* Premium Pass Card */}
       <div
         className="glass-panel"
@@ -30028,35 +30004,6 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
                               {adminSubTab === 'policies' && (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingTop: '0.25rem' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        smartBack(() => {
-                                          setAdminSubTab('menu');
-                                          const slug = getStoreSlug();
-                                          if (slug) window.history.replaceState({}, '', `/${slug}/admin`);
-                                        });
-                                      }}
-                                      style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '0.4rem',
-                                        minHeight: '44px',
-                                        padding: '0.5rem 0.85rem',
-                                        borderRadius: '0.5rem',
-                                        backgroundColor: 'var(--bg-deep)',
-                                        border: '1px solid var(--border-light)',
-                                        color: 'var(--text-secondary)',
-                                        fontSize: '0.78rem',
-                                        fontWeight: 600,
-                                        cursor: 'pointer'
-                                      }}
-                                    >
-                                      <ArrowLeft size={14} />
-                                      <span>Kembali</span>
-                                    </button>
-                                  </div>
                                   <ErrorBoundary sectionName="Kebijakan Platform">
                                     <MobilePoliciesView
                                       onOpenHelpdesk={() => {
