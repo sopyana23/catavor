@@ -27426,25 +27426,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                     </div>
 
                                     {/* Conversion Rate Summary Pill */}
-                                    {(() => {
-                                      const waClicks = analyticsData?.total_direct_wa ?? analyticsData?.total_wa_clicks ?? 0;
-                                      const platformClicks = analyticsData?.total_marketplace_clicks ?? 0;
-                                      const rekberClicks = analyticsData?.total_rekber_clicks ?? 0;
-                                      const videoViews = analyticsData?.total_video_views ?? 0;
-                                      return (
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', backgroundColor: 'var(--primary-glow)', padding: '0.45rem 0.65rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)' }}>
-                                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.7rem' }}>
-                                            <span style={{ color: 'var(--text-secondary)' }}>Rasio Konversi Aksi:</span>
-                                            <span style={{ fontWeight: 800, color: 'var(--primary)' }}>
-                                              {(analyticsData?.conversion_rate_percent ?? 0).toFixed(1)}% Pengunjung Bertindak
-                                            </span>
-                                          </div>
-                                          <span style={{ fontSize: '0.61rem', color: 'var(--text-secondary)', lineHeight: 1.3 }}>
-                                            Sumber: WA {waClicks.toLocaleString('id-ID')} · Platform {platformClicks.toLocaleString('id-ID')} · Rekber {rekberClicks.toLocaleString('id-ID')} · Video {videoViews.toLocaleString('id-ID')}
-                                          </span>
-                                        </div>
-                                      );
-                                    })()}
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'var(--primary-glow)', padding: '0.4rem 0.65rem', borderRadius: '0.5rem', border: '1px solid var(--border-light)', fontSize: '0.7rem' }}>
+                                      <span style={{ color: 'var(--text-secondary)' }}>Rasio Konversi Aksi:</span>
+                                      <span style={{ fontWeight: 800, color: 'var(--primary)' }}>
+                                        {(analyticsData?.conversion_rate_percent ?? 0).toFixed(1)}% Pengunjung Bertindak
+                                      </span>
+                                    </div>
                                   </div>
 
                                   {/* 3. MENU & FITUR KATALOG (Clean, Native Mobile Standard) */}
