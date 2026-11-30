@@ -85,24 +85,35 @@ func TestBuildServerApp_RouteWiringStorageAndRBAC_Wave14(t *testing.T) {
 	t.Cleanup(func() { database.DB = prevDB })
 
 	tmp := t.TempDir()
-	desktopDir := filepath.Join(tmp, "public", "desktop")
-	tabletDir := filepath.Join(tmp, "public", "tablet")
-	mobileDir := filepath.Join(tmp, "public", "mobile")
 	localStorageDir := filepath.Join(tmp, "public", "storage")
 	privateStorageDir := filepath.Join(tmp, "private")
-	for _, d := range []string{desktopDir, tabletDir, mobileDir, localStorageDir, privateStorageDir} {
+	for _, d := range []string{localStorageDir, privateStorageDir} {
 		if err := os.MkdirAll(d, 0755); err != nil {
 			t.Fatalf("mkdir %s: %v", d, err)
 		}
 	}
 	html := []byte("<!doctype html><html><head><title>Catavor</title></head><body><script>window.__TEST=1;</script></body></html>")
-	for _, f := range []string{
-		filepath.Join(desktopDir, "index.html"),
-		filepath.Join(tabletDir, "index.html"),
-		filepath.Join(mobileDir, "index.html"),
-	} {
-		if err := os.WriteFile(f, html, 0644); err != nil {
-			t.Fatalf("write %s: %v", f, err)
+	// Separate temp dir for static asset mounts because fasthttp.FS holds open file descriptors briefly
+	// in its internal cache on Windows, which otherwise causes t.TempDir() cleanup RemoveAll to fail.
+	staticTmp, err := os.MkdirTemp("", "catavor-static-test-*")
+	if err != nil {
+		t.Fatalf("MkdirTemp staticTmp: %v", err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(staticTmp) })
+
+	staticDesktopDir := filepath.Join(staticTmp, "desktop")
+	staticTabletDir := filepath.Join(staticTmp, "tablet")
+	staticMobileDir := filepath.Join(staticTmp, "mobile")
+	jsBody := []byte("console.log('catavor-bundle-ok');")
+	for _, d := range []string{staticDesktopDir, staticTabletDir, staticMobileDir} {
+		if err := os.MkdirAll(filepath.Join(d, "assets"), 0755); err != nil {
+			t.Fatalf("mkdir %s: %v", d, err)
+		}
+		if err := os.WriteFile(filepath.Join(d, "index.html"), html, 0644); err != nil {
+			t.Fatalf("write index.html in %s: %v", d, err)
+		}
+		if err := os.WriteFile(filepath.Join(d, "assets", "index-test.js"), jsBody, 0644); err != nil {
+			t.Fatalf("write asset in %s: %v", d, err)
 		}
 	}
 
@@ -117,9 +128,9 @@ func TestBuildServerApp_RouteWiringStorageAndRBAC_Wave14(t *testing.T) {
 		StorageLocalRoot:   localStorageDir,
 		StoragePrivateRoot: privateStorageDir,
 		StoragePublicURL:   "http://localhost:8000/storage",
-		DesktopDistDir:     desktopDir,
-		TabletDistDir:      tabletDir,
-		MobileDistDir:      mobileDir,
+		DesktopDistDir:     staticDesktopDir,
+		TabletDistDir:      staticTabletDir,
+		MobileDistDir:      staticMobileDir,
 	}
 
 	localStore := storage.NewLocalStorageService(cfg)
@@ -127,6 +138,7 @@ func TestBuildServerApp_RouteWiringStorageAndRBAC_Wave14(t *testing.T) {
 	if app == nil || supportH == nil {
 		t.Fatal("buildServerApp returned nil app or supportHandler")
 	}
+	t.Cleanup(func() { _ = app.Shutdown() })
 
 	// Seed a merchant user for JWT boundary verification
 	merchant := models.User{Name: "Merch", Email: "merch-srv-w14@catavor.test", Password: "x", PlatformRole: "merchant"}
@@ -181,6 +193,43 @@ func TestBuildServerApp_RouteWiringStorageAndRBAC_Wave14(t *testing.T) {
 		})
 	}
 
+	// 1b. Static frontend assets with Accept-Encoding: gzip must return 200 without writing .fiber.gz sidecars,
+	// and missing static assets must return 404 with Cache-Control: no-store so CDNs do not cache stale 404s.
+	for _, tc := range []struct {
+		name      string
+		path      string
+		diskPath  string
+		want      int
+		wantCache string
+	}{
+		{"desktop_js_gzip", "/desktop/assets/index-test.js", filepath.Join(staticDesktopDir, "assets", "index-test.js"), http.StatusOK, ""},
+		{"tablet_js_gzip", "/tablet/assets/index-test.js", filepath.Join(staticTabletDir, "assets", "index-test.js"), http.StatusOK, ""},
+		{"mobile_js_gzip", "/mobile/assets/index-test.js", filepath.Join(staticMobileDir, "assets", "index-test.js"), http.StatusOK, ""},
+		{"missing_js_nostore", "/desktop/assets/missing.js", "", http.StatusNotFound, "no-store"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+			req.Host = "localhost:8000"
+			req.Header.Set("Accept-Encoding", "gzip, deflate, br")
+			resp, err := app.Test(req, -1)
+			if err != nil {
+				t.Fatalf("request %s err=%v", tc.path, err)
+			}
+			_ = resp.Body.Close()
+			if resp.StatusCode != tc.want {
+				t.Fatalf("%s status=%d, want %d", tc.path, resp.StatusCode, tc.want)
+			}
+			if tc.wantCache != "" && resp.Header.Get("Cache-Control") != tc.wantCache {
+				t.Fatalf("%s Cache-Control=%q, want %q", tc.path, resp.Header.Get("Cache-Control"), tc.wantCache)
+			}
+			if tc.diskPath != "" {
+				if _, err := os.Stat(tc.diskPath + ".fiber.gz"); !os.IsNotExist(err) {
+					t.Fatalf("unexpected .fiber.gz sidecar written for %s", tc.diskPath)
+				}
+			}
+		})
+	}
+
 	// 2. Merchant JWT must be rejected on staff/admin routes (403)
 	adminReq := httptest.NewRequest(http.MethodGet, "/api/admin/audit-logs", nil)
 	adminReq.Host = "localhost:8000"
@@ -201,4 +250,5 @@ func TestBuildServerApp_RouteWiringStorageAndRBAC_Wave14(t *testing.T) {
 	if appLocal == nil {
 		t.Fatal("buildServerApp local driver returned nil")
 	}
+	t.Cleanup(func() { _ = appLocal.Shutdown() })
 }

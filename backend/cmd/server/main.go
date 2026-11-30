@@ -396,21 +396,23 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 			Browse:    false,      // Disable directory browsing
 		})
 	}
-	app.Static("/desktop", cfg.DesktopDistDir, fiber.Static{
-		Compress:  true,
+	// Compression ditangani oleh Caddy (`encode zstd gzip`) & Cloudflare; `Compress: false` wajib
+	// agar Fiber tidak menulis file `.fiber.gz` ke direktori public yang read-only (systemd ProtectSystem=strict).
+	frontendStaticCfg := fiber.Static{
+		Compress:  false,
 		ByteRange: true,
 		MaxAge:    0,
-	})
-	app.Static("/tablet", cfg.TabletDistDir, fiber.Static{
-		Compress:  true,
-		ByteRange: true,
-		MaxAge:    0,
-	})
-	app.Static("/mobile", cfg.MobileDistDir, fiber.Static{
-		Compress:  true,
-		ByteRange: true,
-		MaxAge:    0,
-	})
+	}
+	for _, mount := range []struct {
+		prefix string
+		dir    string
+	}{
+		{"/desktop", cfg.DesktopDistDir},
+		{"/tablet", cfg.TabletDistDir},
+		{"/mobile", cfg.MobileDistDir},
+	} {
+		app.Static(mount.prefix, mount.dir, frontendStaticCfg)
+	}
 
 	// Static System Brand & Fallback Assets (/img, /assets, favicon)
 	publicRoot := filepath.Dir(cfg.StorageLocalRoot)
@@ -422,7 +424,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	for _, p := range publicImgCandidates {
 		if fi, err := os.Stat(p); err == nil && fi.IsDir() {
 			app.Static("/img", p, fiber.Static{
-				Compress:  true,
+				Compress:  false,
 				ByteRange: true,
 				MaxAge:    86400 * 30, // 30 days caching for system fallback images
 				Browse:    false,
@@ -439,7 +441,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	for _, p := range publicAssetsCandidates {
 		if fi, err := os.Stat(p); err == nil && fi.IsDir() {
 			app.Static("/assets", p, fiber.Static{
-				Compress:  true,
+				Compress:  false,
 				ByteRange: true,
 				MaxAge:    86400 * 30,
 				Browse:    false,

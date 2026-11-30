@@ -114,8 +114,10 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		})
 	}
 
-	// N-28: Jangan sajikan index.html untuk berkas statis yang tidak ada.
+	// N-28: Jangan sajikan index.html untuk berkas statis yang tidak ada,
+	// dan larang CDN menyimpan 404 berkas statis agar tidak mengunci hash bundle valid.
 	if isStaticAssetPath(path) {
+		c.Set("Cache-Control", "no-store")
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Berkas tidak ditemukan.",
