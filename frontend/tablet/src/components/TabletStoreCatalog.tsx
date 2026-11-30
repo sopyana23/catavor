@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import {
   Store as StoreIcon,
   Search,
@@ -637,11 +638,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   };
 
   const formatRupiah = (num: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0
-    }).format(num);
+    return formatCatalogPrice(num);
   };
 
   const handleSafeExternalRedirect = useCallback((rawUrl?: string, e?: React.MouseEvent) => {

@@ -161,6 +161,17 @@ import {
 } from '../utils/catalogDraftBuffer';
 import { VideoPreviewInput } from './VideoEmbed';
 import { getItemModerationMeta } from '../../../shared/moderation/itemModerationBadge';
+import {
+  formatCatalogPrice,
+  formatCatalogPriceInput,
+  validateCatalogItemForm,
+  focusCatalogFieldError
+} from '../../../shared/catalog/itemFormValidation';
+import {
+  CatalogFieldError,
+  CatalogFreePriceSwitch,
+  catalogInvalidInputStyle
+} from '../../../shared/catalog/CatalogFieldValidationUI';
 
 export type ItemCategoryType = 'physical' | 'food' | 'service' | 'digital' | 'fauna' | 'property' | 'plant';
 
@@ -959,6 +970,18 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   // Product Form inline custom category input state
   const [showCustomClassInput, setShowCustomClassInput] = useState<boolean>(false);
   const [customClass, setCustomClass] = useState<string>('');
+  const [isFreePrice, setIsFreePrice] = useState<boolean>(false);
+  const lastPaidPriceRef = useRef<number>(0);
+  const [productFieldErrors, setProductFieldErrors] = useState<Record<string, string>>({});
+
+  const clearProductFieldError = useCallback((key: string) => {
+    setProductFieldErrors(prev => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }, []);
 
   const availableThemes = [
     { id: 'navy', name: 'Royal Navy', color: '#1e3a8a', desc: 'Klasik, elegan & profesional (Light Mode)' },
@@ -1588,6 +1611,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     setProductPhotos(prev => {
       const next = [...prev];
       next[index] = val;
+      if (next.some(p => p && p.trim() !== '')) {
+        clearProductFieldError('photos');
+      }
       return next;
     });
   };
@@ -1640,6 +1666,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           const combined = [...currentValid, ...uploadedUrls].slice(0, 10);
           return combined.length > 0 ? combined : [''];
         });
+        clearProductFieldError('photos');
         showToast(`${uploadedUrls.length} foto berhasil diunggah!`);
       }
     } catch {
@@ -1669,6 +1696,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       ...prev,
       purchase_links: prev.purchase_links.filter((_, i) => i !== index)
     }));
+    setProductFieldErrors(prev => {
+      const next = { ...prev };
+      Object.keys(next).forEach(k => {
+        if (k.startsWith('purchase_link_')) delete next[k];
+      });
+      return next;
+    });
   };
 
   const mainImageInputRef = useRef<HTMLInputElement | null>(null);
@@ -1680,6 +1714,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     setSelectedProductId('new');
     setShowCustomClassInput(false);
     setCustomClass('');
+    setIsFreePrice(false);
+    lastPaidPriceRef.current = 0;
+    setProductFieldErrors({});
     const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const targetType = presetType || params?.get('type') || params?.get('catalog_type') || '';
     const isValidType = CATALOG_TYPE_OPTIONS.some(t => t.id === targetType);
@@ -1807,6 +1844,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     setEditingModerationMeta(null);
     setShowCustomClassInput(false);
     setCustomClass('');
+    setIsFreePrice(false);
+    lastPaidPriceRef.current = 0;
+    setProductFieldErrors({});
     setProductPhotos(['']);
     setProductForm({
       id: 0,
@@ -2010,6 +2050,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     const resolvedClass = prod.class || prod.category_name || (categories.find(c => String(c.id) === String(prod.category_id))?.name) || getDefaultCategoryForType(editProdType);
     setShowCustomClassInput(false);
     setCustomClass('');
+    const prodPrice = Number(prod.price || 0);
+    setIsFreePrice(prodPrice === 0);
+    lastPaidPriceRef.current = prodPrice > 0 ? prodPrice : 0;
+    setProductFieldErrors({});
 
     setProductForm({
       id: prod.id,
@@ -2101,6 +2145,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }
 
     setIsSelectingProductType(false);
+    setProductFieldErrors({});
     showToast(`Format katalog beralih ke ${typeDef?.name || typeId}. Data umum & foto dipertahankan.`, 'success');
   };
 
@@ -2295,20 +2340,41 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!productForm.name.trim()) {
-      showToast('Nama item wajib diisi', 'error');
-      return;
-    }
     if (!productForm.product_type) {
       showToast('Silakan pilih tipe item katalog terlebih dahulu', 'error');
       setIsSelectingProductType(true);
       return;
     }
+
     const validPhotos = productPhotos.map(p => p.trim()).filter(Boolean);
-    if (validPhotos.length === 0) {
-      showToast('Unggah minimal 1 foto item (Foto Sampul Utama)', 'error');
+    const effectiveCategoryInput = showCustomClassInput ? customClass.trim() : productForm.class.trim();
+    const effectiveConservationStatus = productForm.conservation_status || productForm.attributes?.conservation_status || getAvailabilityStatusOptions((productForm.product_type || 'physical') as ItemCategoryType)[0].value;
+
+    const validation = validateCatalogItemForm({
+      productType: productForm.product_type,
+      name: productForm.name,
+      category: effectiveCategoryInput,
+      price: isFreePrice ? 0 : productForm.price,
+      isFreePrice,
+      minOrder: productForm.min_order,
+      conservationStatus: effectiveConservationStatus,
+      photoCount: validPhotos.length,
+      maxPhotos: 10,
+      description: productForm.description,
+      habitat: productForm.attributes?.habitat,
+      diet: productForm.attributes?.diet,
+      purchaseLinks: productForm.purchase_links,
+      attributes: productForm.attributes
+    });
+
+    if (!validation.valid) {
+      setProductFieldErrors(validation.errors);
+      showToast(validation.firstMessage || 'Mohon lengkapi kolom wajib yang ditandai merah.', 'error');
+      focusCatalogFieldError(validation.firstField, document);
       return;
     }
+
+    setProductFieldErrors({});
 
     const hasConfiguredStoreWA = Boolean(storefrontWA?.number?.replace(/\D/g, ''));
     const itemNeedsWA = isAnyWAChannelActive(productForm.product_type, productForm.enable_wa_direct, productForm.enable_wa_rekber);
@@ -2413,7 +2479,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
       const payload = {
         name: productForm.name.trim(),
-        price: Number(productForm.price),
+        price: isFreePrice ? 0 : Number(productForm.price),
         stock: normalizedStock,
         class: effectiveClass,
         category_id: productForm.category_id ? Number(productForm.category_id) : (matchedCat ? matchedCat.id : undefined),
@@ -5829,7 +5895,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           {/* Harga */}
                           <td style={{ padding: '0.75rem 0.75rem', verticalAlign: 'middle', borderBottom: '1px solid var(--border-light)' }}>
                             <div style={{ fontWeight: 800, color: '#ef4444', fontSize: '0.88rem', whiteSpace: 'nowrap' }}>
-                              Rp {Number(item.price || 0).toLocaleString('id-ID')}
+                              {formatCatalogPrice(item.price)}
                             </div>
                           </td>
 
@@ -6461,6 +6527,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                      STEP 2: FORMULIR INPUT DATA PRODUK LENGKAP
                      ========================================================================= */
                   <form
+                    noValidate
                     onSubmit={handleSaveProduct}
                     style={{
                       display: 'flex',
@@ -6673,16 +6740,18 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       </div>
 
                     {/* Basic Information Grid */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-                      <div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', alignItems: 'start' }}>
+                      <div data-field-key="name">
                         <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem' }}>
                           {typeConfig.nameLabel}
                         </label>
                         <input
                           type="text"
-                          required
                           value={productForm.name}
-                          onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
+                          onChange={(e) => {
+                            setProductForm({ ...productForm, name: e.target.value });
+                            if (e.target.value.trim()) clearProductFieldError('name');
+                          }}
                           placeholder={typeConfig.namePlaceholder}
                           style={{
                             width: '100%',
@@ -6693,50 +6762,82 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             border: '1px solid var(--border-light)',
                             color: 'var(--text-primary)',
                             fontSize: '0.88rem',
-                            outline: 'none'
+                            outline: 'none',
+                            ...catalogInvalidInputStyle(productFieldErrors.name)
                           }}
                         />
+                        <CatalogFieldError message={productFieldErrors.name} />
                       </div>
 
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-                          {typeConfig.priceLabel}
-                        </label>
-                        <div style={{ position: 'relative' }}>
-                          <span style={{
-                            position: 'absolute',
-                            left: '0.85rem',
-                            top: '50%',
-                            transform: 'translateY(-50%)',
-                            fontSize: '0.84rem',
-                            fontWeight: 700,
-                            color: 'var(--text-secondary)'
-                          }}>
-                            Rp
-                          </span>
-                          <input
-                            type="text"
-                            required
-                            value={formatRupiahInput(productForm.price)}
-                            onChange={(e) => setProductForm({ ...productForm, price: parseRupiahInput(e.target.value) })}
-                            placeholder={typeConfig.pricePlaceholder}
-                            style={{
-                              width: '100%',
-                              minHeight: '42px',
-                              padding: '0.55rem 0.85rem 0.55rem 2.4rem',
-                              borderRadius: '0.5rem',
-                              backgroundColor: 'var(--bg-deep)',
-                              border: '1px solid var(--border-light)',
-                              color: 'var(--text-primary)',
-                              fontSize: '0.88rem',
-                              outline: 'none',
-                              boxSizing: 'border-box'
+                      <div data-field-key="price">
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+                          <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, margin: 0 }}>
+                            {typeConfig.priceLabel}
+                          </label>
+                          <CatalogFreePriceSwitch
+                            isFree={isFreePrice}
+                            compact={true}
+                            onToggle={(nextIsFree) => {
+                              if (nextIsFree) {
+                                if (Number(productForm.price) > 0) lastPaidPriceRef.current = Number(productForm.price);
+                                setIsFreePrice(true);
+                                setProductForm(p => ({ ...p, price: 0 }));
+                                clearProductFieldError('price');
+                              } else {
+                                setIsFreePrice(false);
+                                setProductForm(p => ({ ...p, price: lastPaidPriceRef.current > 0 ? lastPaidPriceRef.current : 0 }));
+                                clearProductFieldError('price');
+                              }
                             }}
                           />
                         </div>
+                        <div style={{ position: 'relative' }}>
+                          {!isFreePrice && (
+                            <span style={{
+                              position: 'absolute',
+                              left: '0.85rem',
+                              top: '50%',
+                              transform: 'translateY(-50%)',
+                              fontSize: '0.84rem',
+                              fontWeight: 700,
+                              color: 'var(--text-secondary)'
+                            }}>
+                              Rp
+                            </span>
+                          )}
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            readOnly={isFreePrice}
+                            value={isFreePrice ? 'Gratis (Rp 0)' : formatCatalogPriceInput(productForm.price, false)}
+                            onChange={(e) => {
+                              if (isFreePrice) return;
+                              const parsed = parseRupiahInput(e.target.value);
+                              if (parsed > 0) lastPaidPriceRef.current = parsed;
+                              setProductForm({ ...productForm, price: parsed });
+                              clearProductFieldError('price');
+                            }}
+                            placeholder={isFreePrice ? 'Gratis (Rp 0)' : typeConfig.pricePlaceholder}
+                            style={{
+                              width: '100%',
+                              minHeight: '42px',
+                              padding: isFreePrice ? '0.55rem 0.85rem' : '0.55rem 0.85rem 0.55rem 2.4rem',
+                              borderRadius: '0.5rem',
+                              backgroundColor: isFreePrice ? 'rgba(16, 185, 129, 0.08)' : 'var(--bg-deep)',
+                              border: isFreePrice ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                              color: isFreePrice ? 'var(--primary)' : 'var(--text-primary)',
+                              fontSize: '0.88rem',
+                              fontWeight: isFreePrice ? 700 : 600,
+                              outline: 'none',
+                              boxSizing: 'border-box',
+                              ...(!isFreePrice ? catalogInvalidInputStyle(productFieldErrors.price) : undefined)
+                            }}
+                          />
+                        </div>
+                        <CatalogFieldError message={!isFreePrice ? productFieldErrors.price : undefined} />
                       </div>
 
-                      <div style={{ gridColumn: showCustomClassInput ? '1 / -1' : 'auto' }}>
+                      <div data-field-key="category" style={{ gridColumn: showCustomClassInput ? '1 / -1' : 'auto' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', gap: '0.5rem', flexWrap: 'wrap' }}>
                           <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, margin: 0, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                             {typeConfig.categoryLabel}
@@ -6825,6 +6926,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 onChange={(e) => {
                                   setCustomClass(e.target.value);
                                   setProductForm(p => ({ ...p, class: e.target.value }));
+                                  if (e.target.value.trim()) clearProductFieldError('category');
                                 }}
                                 autoFocus
                                 style={{
@@ -6838,7 +6940,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   color: 'var(--text-primary)',
                                   fontSize: '0.88rem',
                                   outline: 'none',
-                                  boxSizing: 'border-box'
+                                  boxSizing: 'border-box',
+                                  ...catalogInvalidInputStyle(productFieldErrors.category)
                                 }}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter') {
@@ -6904,6 +7007,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 setCustomClass('');
                               } else {
                                 setProductForm(p => ({ ...p, class: val }));
+                                clearProductFieldError('category');
                               }
                             }}
                             options={[
@@ -6928,24 +7032,29 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             placeholder={`Pilih ${typeConfig.categoryLabel.replace('*', '').trim()}...`}
                             searchable={true}
                             searchPlaceholder="Cari kategori..."
-                            triggerStyle={{ minHeight: '42px', fontSize: '0.88rem' }}
+                            triggerStyle={{ minHeight: '42px', fontSize: '0.88rem', ...catalogInvalidInputStyle(productFieldErrors.category) }}
                           />
                         )}
+                        <CatalogFieldError message={productFieldErrors.category} />
                       </div>
 
 
 
 
                       {typeConfig.minOrderLabel && (
-                        <div>
+                        <div data-field-key="min_order">
                           <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem' }}>
                             {typeConfig.minOrderLabel}
                           </label>
                           <input
                             type="number"
                             min="1"
-                            value={productForm.min_order}
-                            onChange={(e) => setProductForm({ ...productForm, min_order: Number(e.target.value) || 1 })}
+                            value={productForm.min_order === 0 ? '' : productForm.min_order}
+                            onChange={(e) => {
+                              const parsed = e.target.value === '' ? 0 : Math.max(0, parseInt(e.target.value, 10) || 0);
+                              setProductForm({ ...productForm, min_order: parsed });
+                              if (parsed >= 1) clearProductFieldError('min_order');
+                            }}
                             placeholder={typeConfig.minOrderPlaceholder || '1'}
                             style={{
                               width: '100%',
@@ -6956,9 +7065,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                               border: '1px solid var(--border-light)',
                               color: 'var(--text-primary)',
                               fontSize: '0.88rem',
-                              outline: 'none'
+                              outline: 'none',
+                              ...catalogInvalidInputStyle(productFieldErrors.min_order)
                             }}
                           />
+                          <CatalogFieldError message={productFieldErrors.min_order} />
                         </div>
                       )}
 
@@ -7042,7 +7153,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     </div>
 
                     {/* Status Ketersediaan Kontekstual (Universal untuk Seluruh 7 Tipe Katalog) */}
-                    <div>
+                    <div data-field-key="conservation_status">
                       <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem', color: 'var(--text-primary)' }}>
                         <span>Status Ketersediaan &amp; Pemesanan *</span>
                         <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
@@ -7054,13 +7165,16 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                         onChange={(val) => {
                           setProductForm(p => ({ ...p, conservation_status: val }));
                           updateProductAttribute('conservation_status', val);
+                          clearProductFieldError('conservation_status');
                         }}
                         options={getAvailabilityStatusOptions((productForm.product_type || 'physical') as ItemCategoryType).map(opt => ({
                           value: opt.value,
                           label: opt.label,
                           description: opt.desc
                         }))}
+                        triggerStyle={catalogInvalidInputStyle(productFieldErrors.conservation_status)}
                       />
+                      <CatalogFieldError message={productFieldErrors.conservation_status} />
                     </div>
 
                     {/* Dynamic Type-Specific Attributes */}
@@ -7077,34 +7191,43 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       {/* 1. BARANG FISIK */}
                       {productForm.product_type === 'physical' && (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
-                          <div>
+                          <div data-field-key="attr_condition">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Kondisi Barang *
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.condition || 'Baru'}
-                              onChange={(val) => updateProductAttribute('condition', val)}
+                              onChange={(val) => {
+                                updateProductAttribute('condition', val);
+                                clearProductFieldError('attr_condition');
+                              }}
                               options={[
                                 { value: 'Baru', label: 'Baru', description: 'Produk dalam kondisi gres 100% baru & tersegel' },
                                 { value: 'Bekas', label: 'Bekas / Second', description: 'Produk pernah digunakan / pre-owned' },
                                 { value: 'Refurbished', label: 'Refurbished', description: 'Produk rekondisi resmi & siap pakai' }
                               ]}
+                              triggerStyle={catalogInvalidInputStyle(productFieldErrors.attr_condition)}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_condition} />
                           </div>
 
-                          <div>
+                          <div data-field-key="attr_weight">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Berat (Gram) *
                             </label>
                             <input
                               type="number"
-                              min="0"
-                              value={productForm.attributes.weight ?? ''}
-                              onChange={(e) => updateProductAttribute('weight', parseInt(e.target.value) || 0)}
+                              min="1"
+                              value={productForm.attributes.weight === 0 ? '' : (productForm.attributes.weight ?? '')}
+                              onChange={(e) => {
+                                const parsed = e.target.value === '' ? 0 : (parseInt(e.target.value, 10) || 0);
+                                updateProductAttribute('weight', parsed);
+                                if (parsed > 0) clearProductFieldError('attr_weight');
+                              }}
                               placeholder="Contoh: 500"
-                              required
-                              style={tabletInputStyle}
+                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_weight) }}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_weight} />
                           </div>
 
                           <div>
@@ -7138,20 +7261,25 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       {/* 2. KULINER & F&B */}
                       {productForm.product_type === 'food' && (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
-                          <div style={{ gridColumn: '1 / -1' }}>
+                          <div data-field-key="attr_halal_status" style={{ gridColumn: '1 / -1' }}>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Sertifikasi / Status Halal *
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.halal_status || 'Bersertifikat Halal Resmi (BPJPH / MUI)'}
-                              onChange={(val) => updateProductAttribute('halal_status', val)}
+                              onChange={(val) => {
+                                updateProductAttribute('halal_status', val);
+                                clearProductFieldError('attr_halal_status');
+                              }}
                               options={[
                                 { value: 'Bersertifikat Halal Resmi (BPJPH / MUI)', label: 'Bersertifikat Halal Resmi (BPJPH / MUI)', description: 'Telah terverifikasi & terdaftar resmi di BPJPH/MUI' },
                                 { value: 'Halal (Bahan Baku Halal & Thayyib)', label: 'Halal (Bahan Baku Halal & Thayyib)', description: '100% menggunakan bahan baku halal, bebas babi/alkohol, bersih & higienis' },
                                 { value: 'Dalam Proses Sertifikasi Halal', label: 'Dalam Proses Sertifikasi Halal', description: 'Sedang dalam proses audit sertifikasi halal' },
                                 { value: 'Non-Halal', label: 'Non-Halal', description: 'Mengandung bahan non-halal / khusus non-muslim' }
                               ]}
+                              triggerStyle={catalogInvalidInputStyle(productFieldErrors.attr_halal_status)}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_halal_status} />
                           </div>
 
                           <div style={{ gridColumn: '1 / -1' }}>
@@ -7227,48 +7355,59 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       {/* 3. ITEM DIGITAL */}
                       {productForm.product_type === 'digital' && (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
-                          <div>
+                          <div data-field-key="attr_file_format">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Format File *
                             </label>
                             <input
                               type="text"
-                              required
                               value={productForm.attributes.file_format || ''}
-                              onChange={(e) => updateProductAttribute('file_format', e.target.value)}
+                              onChange={(e) => {
+                                updateProductAttribute('file_format', e.target.value);
+                                if (e.target.value.trim()) clearProductFieldError('attr_file_format');
+                              }}
                               placeholder="Contoh: PDF / EPUB / ZIP"
-                              style={tabletInputStyle}
+                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_file_format) }}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_file_format} />
                           </div>
 
-                          <div>
+                          <div data-field-key="attr_file_size">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Ukuran File *
                             </label>
                             <input
                               type="text"
-                              required
                               value={productForm.attributes.file_size || ''}
-                              onChange={(e) => updateProductAttribute('file_size', e.target.value)}
+                              onChange={(e) => {
+                                updateProductAttribute('file_size', e.target.value);
+                                if (e.target.value.trim()) clearProductFieldError('attr_file_size');
+                              }}
                               placeholder="Contoh: 15 MB"
-                              style={tabletInputStyle}
+                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_file_size) }}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_file_size} />
                           </div>
 
-                          <div style={{ gridColumn: '1 / -1' }}>
+                          <div data-field-key="attr_license_type" style={{ gridColumn: '1 / -1' }}>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Tipe Lisensi *
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.license_type || 'Lisensi Personal'}
-                              onChange={(val) => updateProductAttribute('license_type', val)}
+                              onChange={(val) => {
+                                updateProductAttribute('license_type', val);
+                                clearProductFieldError('attr_license_type');
+                              }}
                               options={[
                                 { value: 'Lisensi Personal', label: 'Lisensi Personal', description: 'Hanya untuk pemakaian individu non-komersial' },
                                 { value: 'Lisensi Komersial', label: 'Lisensi Komersial', description: 'Boleh digunakan untuk bisnis & proyek berbayar' },
                                 { value: 'Resale Rights', label: 'Extended License / Resale Rights', description: 'Hak cipta diperluas / dapat dijual kembali' },
                                 { value: 'Open Source', label: 'Open Source / Bebas', description: 'Bebas digunakan tanpa batasan royalti' }
                               ]}
+                              triggerStyle={catalogInvalidInputStyle(productFieldErrors.attr_license_type)}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_license_type} />
                           </div>
                         </div>
                       )}
@@ -7276,47 +7415,58 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       {/* 4. JASA & LAYANAN */}
                       {productForm.product_type === 'service' && (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
-                          <div>
+                          <div data-field-key="attr_duration">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Durasi Layanan *
                             </label>
                             <input
                               type="text"
-                              required
                               value={productForm.attributes.duration || ''}
-                              onChange={(e) => updateProductAttribute('duration', e.target.value)}
+                              onChange={(e) => {
+                                updateProductAttribute('duration', e.target.value);
+                                if (e.target.value.trim()) clearProductFieldError('attr_duration');
+                              }}
                               placeholder="Contoh: 1 Sesi / 1 Jam / 1 Hari"
-                              style={tabletInputStyle}
+                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_duration) }}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_duration} />
                           </div>
 
-                          <div>
+                          <div data-field-key="attr_service_location">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Metode Layanan *
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.service_location || 'Datang ke Toko'}
-                              onChange={(val) => updateProductAttribute('service_location', val)}
+                              onChange={(val) => {
+                                updateProductAttribute('service_location', val);
+                                clearProductFieldError('attr_service_location');
+                              }}
                               options={[
                                 { value: 'Datang ke Toko', label: 'Datang ke Toko', description: 'Klien datang langsung ke outlet / workshop' },
                                 { value: 'Home Visit (Ke Rumah)', label: 'Home Visit (Ke Rumah)', description: 'Penyedia jasa datang ke lokasi / rumah klien' },
                                 { value: 'Online', label: 'Online / Jarak Jauh', description: 'Layanan digital via internet / remote' }
                               ]}
+                              triggerStyle={catalogInvalidInputStyle(productFieldErrors.attr_service_location)}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_service_location} />
                           </div>
 
-                          <div style={{ gridColumn: '1 / -1' }}>
+                          <div data-field-key="attr_service_area" style={{ gridColumn: '1 / -1' }}>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Area Jangkauan *
                             </label>
                             <input
                               type="text"
-                              required
                               value={productForm.attributes.service_area || ''}
-                              onChange={(e) => updateProductAttribute('service_area', e.target.value)}
+                              onChange={(e) => {
+                                updateProductAttribute('service_area', e.target.value);
+                                if (e.target.value.trim()) clearProductFieldError('attr_service_area');
+                              }}
                               placeholder="Contoh: Jabodetabek / Bandung Kota / Seluruh Indonesia"
-                              style={tabletInputStyle}
+                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_service_area) }}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_service_area} />
                           </div>
                         </div>
                       )}
@@ -7340,52 +7490,65 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             />
                           </div>
 
-                          <div>
+                          <div data-field-key="attr_sunlight">
                             <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               <Sun size={14} style={{ color: '#f59e0b' }} />
                               <span>Cahaya *</span>
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.sunlight || 'Partial Sun (Teduh Terang)'}
-                              onChange={(val) => updateProductAttribute('sunlight', val)}
+                              onChange={(val) => {
+                                updateProductAttribute('sunlight', val);
+                                clearProductFieldError('attr_sunlight');
+                              }}
                               options={[
                                 { value: 'Full Sun (Matahari Langsung)', label: 'Full Sun (Matahari Langsung)', description: 'Butuh 6+ jam sinar matahari langsung per hari' },
                                 { value: 'Partial Sun (Teduh Terang)', label: 'Partial Sun (Teduh Terang)', description: 'Cahaya terang tidak langsung / naungan paranet' },
                                 { value: 'Low Light / Indoor (Cahaya Rendah)', label: 'Low Light / Indoor', description: 'Cocok dalam ruangan dengan pencahayaan minim' },
                                 { value: 'Fleksibel (Indoor / Outdoor)', label: 'Fleksibel (Indoor/Outdoor)', description: 'Bisa beradaptasi di dalam maupun luar ruangan' }
                               ]}
+                              triggerStyle={catalogInvalidInputStyle(productFieldErrors.attr_sunlight)}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_sunlight} />
                           </div>
 
-                          <div>
+                          <div data-field-key="attr_watering">
                             <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               <Droplets size={14} style={{ color: '#0ea5e9' }} />
                               <span>Penyiraman *</span>
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.watering || 'Sedang (2-3 Hari Sekali)'}
-                              onChange={(val) => updateProductAttribute('watering', val)}
+                              onChange={(val) => {
+                                updateProductAttribute('watering', val);
+                                clearProductFieldError('attr_watering');
+                              }}
                               options={[
                                 { value: 'Banyak (Setiap Hari)', label: 'Banyak (Setiap Hari)', description: 'Media harus selalu lembab & rutin disiram' },
                                 { value: 'Sedang (2-3 Hari Sekali)', label: 'Sedang (2-3 Hari Sekali)', description: 'Siram saat media tanam mulai agak kering' },
                                 { value: 'Sedikit (1-2 Minggu Sekali / Sukulen & Kaktus)', label: 'Sedikit (1-2 Minggu Sekali)', description: 'Tahan kering, sukulen, kaktus, sansiviera' },
                                 { value: 'Khusus / Tanaman Air', label: 'Khusus / Hidroponik & Air', description: 'Aquascape atau media terendam air' }
                               ]}
+                              triggerStyle={catalogInvalidInputStyle(productFieldErrors.attr_watering)}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_watering} />
                           </div>
 
-                          <div>
+                          <div data-field-key="attr_planting_medium">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Media Tanam *
                             </label>
                             <input
                               type="text"
-                              required
                               value={productForm.attributes.planting_medium || ''}
-                              onChange={(e) => updateProductAttribute('planting_medium', e.target.value)}
+                              onChange={(e) => {
+                                updateProductAttribute('planting_medium', e.target.value);
+                                if (e.target.value.trim()) clearProductFieldError('attr_planting_medium');
+                              }}
                               placeholder="Contoh: Sekam Bakar, Humus"
-                              style={tabletInputStyle}
+                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_planting_medium) }}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_planting_medium} />
                           </div>
 
                           <div>
@@ -7401,37 +7564,47 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             />
                           </div>
 
-                          <div>
+                          <div data-field-key="attr_protection_status">
                             <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               <ShieldCheck size={14} style={{ color: '#10b981' }} />
                               <span>Legalitas Bibit *</span>
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.protection_status || 'Non-Dilindungi (Aman Diperjualbelikan)'}
-                              onChange={(val) => updateProductAttribute('protection_status', val)}
+                              onChange={(val) => {
+                                updateProductAttribute('protection_status', val);
+                                clearProductFieldError('attr_protection_status');
+                              }}
                               options={[
                                 { value: 'Non-Dilindungi (Aman Diperjualbelikan)', label: 'Non-Dilindungi (Aman & Bebas)', description: 'Tanaman umum bebas izin diperjualbelikan' },
                                 { value: 'Hasil Budidaya Nursery', label: 'Hasil Budidaya Nursery Resmi', description: 'Perbanyakan legal dari kebun/nursery bersertifikat' },
                                 { value: 'Dilindungi (Sertifikasi/Izin Khusus)', label: 'Dilindungi (Izin Khusus/CITES)', description: 'Wajib sertifikasi BKSDA / CITES resmi' }
                               ]}
+                              triggerStyle={catalogInvalidInputStyle(productFieldErrors.attr_protection_status)}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_protection_status} />
                           </div>
 
-                          <div>
+                          <div data-field-key="attr_delivery_condition">
                             <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               <Package size={14} style={{ color: '#8b5cf6' }} />
                               <span>Kondisi Kirim *</span>
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.delivery_condition || 'Kirim Bersama Pot & Media Tanam'}
-                              onChange={(val) => updateProductAttribute('delivery_condition', val)}
+                              onChange={(val) => {
+                                updateProductAttribute('delivery_condition', val);
+                                clearProductFieldError('attr_delivery_condition');
+                              }}
                               options={[
                                 { value: 'Kirim Bersama Pot & Media Tanam', label: 'Dengan Pot & Media Tanam', description: 'Tanaman aman dan siap langsung dipajang' },
                                 { value: 'Kirim Bare Root (Tanpa Pot/Media Dikurangi)', label: 'Bare Root (Hemat Ongkir)', description: 'Akar dibungkus cocopeat lembab rapi' },
                                 { value: 'Kirim Polybag', label: 'Polybag (Bibit)', description: 'Kemasan polybag bibit kebun hemat tempat' },
                                 { value: 'Khusus Kurir Instan / Sameday', label: 'Khusus Kurir Instan / Sameday', description: 'Siap pajang, tanpa risiko rusak di perjalanan' }
                               ]}
+                              triggerStyle={catalogInvalidInputStyle(productFieldErrors.attr_delivery_condition)}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_delivery_condition} />
                           </div>
                         </div>
                       )}
@@ -7455,32 +7628,38 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             />
                           </div>
 
-                          <div>
+                          <div data-field-key="habitat">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Habitat Asli *
                             </label>
                             <input
                               type="text"
-                              required
                               value={productForm.attributes.habitat || ''}
-                              onChange={(e) => updateProductAttribute('habitat', e.target.value)}
+                              onChange={(e) => {
+                                updateProductAttribute('habitat', e.target.value);
+                                if (e.target.value.trim()) clearProductFieldError('habitat');
+                              }}
                               placeholder="Contoh: Air Tawar / Darat"
-                              style={tabletInputStyle}
+                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.habitat) }}
                             />
+                            <CatalogFieldError message={productFieldErrors.habitat} />
                           </div>
 
-                          <div>
+                          <div data-field-key="diet">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Makanan / Diet *
                             </label>
                             <input
                               type="text"
-                              required
                               value={productForm.attributes.diet || ''}
-                              onChange={(e) => updateProductAttribute('diet', e.target.value)}
+                              onChange={(e) => {
+                                updateProductAttribute('diet', e.target.value);
+                                if (e.target.value.trim()) clearProductFieldError('diet');
+                              }}
                               placeholder="Contoh: Pelet / Karnivora"
-                              style={tabletInputStyle}
+                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.diet) }}
                             />
+                            <CatalogFieldError message={productFieldErrors.diet} />
                           </div>
 
                           <div>
@@ -7527,28 +7706,36 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       {/* 7. PROPERTI & REAL ESTATE */}
                       {productForm.product_type === 'property' && (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
-                          <div>
+                          <div data-field-key="attr_transaction_type">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Tipe Transaksi *
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.transaction_type || 'Dijual'}
-                              onChange={(val) => updateProductAttribute('transaction_type', val)}
+                              onChange={(val) => {
+                                updateProductAttribute('transaction_type', val);
+                                clearProductFieldError('attr_transaction_type');
+                              }}
                               options={[
                                 { value: 'Dijual', label: 'Dijual (Jual Putus)', description: 'Pengalihan hak milik properti secara penuh' },
                                 { value: 'Disewakan (Tahunan)', label: 'Disewakan (Tahunan)', description: 'Sewa kontrak dengan termin per tahun' },
                                 { value: 'Disewakan (Bulanan)', label: 'Disewakan (Bulanan)', description: 'Sewa fleksibel dengan pembayaran per bulan' }
                               ]}
+                              triggerStyle={catalogInvalidInputStyle(productFieldErrors.attr_transaction_type)}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_transaction_type} />
                           </div>
 
-                          <div>
+                          <div data-field-key="attr_certificate">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Legalitas / Sertifikat *
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.certificate || 'SHM (Sertifikat Hak Milik)'}
-                              onChange={(val) => updateProductAttribute('certificate', val)}
+                              onChange={(val) => {
+                                updateProductAttribute('certificate', val);
+                                clearProductFieldError('attr_certificate');
+                              }}
                               options={[
                                 { value: 'SHM (Sertifikat Hak Milik)', label: 'SHM (Sertifikat Hak Milik)', description: 'Tingkat kepemilikan terkuat & tertinggi' },
                                 { value: 'HGB (Hak Guna Bangunan)', label: 'HGB (Hak Guna Bangunan)', description: 'Hak mendirikan bangunan di atas tanah' },
@@ -7557,21 +7744,26 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 { value: 'Girik / Letter C', label: 'Girik / Letter C', description: 'Surat keterangan tanah adat / warisan' },
                                 { value: 'Lainnya', label: 'Lainnya', description: 'Status legalitas atau dokumen khusus' }
                               ]}
+                              triggerStyle={catalogInvalidInputStyle(productFieldErrors.attr_certificate)}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_certificate} />
                           </div>
 
-                          <div>
+                          <div data-field-key="attr_land_area">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Luas Tanah (m²) *
                             </label>
                             <input
                               type="text"
-                              required
                               value={productForm.attributes.land_area || ''}
-                              onChange={(e) => updateProductAttribute('land_area', e.target.value)}
+                              onChange={(e) => {
+                                updateProductAttribute('land_area', e.target.value);
+                                if (e.target.value.trim()) clearProductFieldError('attr_land_area');
+                              }}
                               placeholder="Contoh: 120"
-                              style={tabletInputStyle}
+                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_land_area) }}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_land_area} />
                           </div>
 
                           <div>
@@ -7703,33 +7895,40 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             />
                           </div>
 
-                          <div style={{ gridColumn: '1 / -1' }}>
+                          <div data-field-key="attr_property_location" style={{ gridColumn: '1 / -1' }}>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Lokasi / Wilayah Properti *
                             </label>
                             <input
                               type="text"
-                              required
                               value={productForm.attributes.property_location || ''}
-                              onChange={(e) => updateProductAttribute('property_location', e.target.value)}
+                              onChange={(e) => {
+                                updateProductAttribute('property_location', e.target.value);
+                                if (e.target.value.trim()) clearProductFieldError('attr_property_location');
+                              }}
                               placeholder="Contoh: BSD City, Serpong, Tangerang Selatan"
-                              style={tabletInputStyle}
+                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_property_location) }}
                             />
+                            <CatalogFieldError message={productFieldErrors.attr_property_location} />
                           </div>
                         </div>
                       )}
                     </div>
 
                   {/* 1-10 Photos Manager */}
-                  <div style={{
-                    padding: '1.25rem',
-                    borderRadius: '0.75rem',
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '1rem'
-                  }}>
+                  <div
+                    data-field-key="photos"
+                    style={{
+                      padding: '1.25rem',
+                      borderRadius: '0.75rem',
+                      backgroundColor: 'var(--bg-deep)',
+                      border: productFieldErrors.photos ? '1px solid #ef4444' : '1px solid var(--border-light)',
+                      boxShadow: productFieldErrors.photos ? '0 0 0 3px rgba(239, 68, 68, 0.12)' : undefined,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '1rem'
+                    }}
+                  >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
@@ -7910,7 +8109,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 border: '1px solid var(--border-light)',
                                 color: 'var(--text-primary)',
                                 fontSize: '0.84rem',
-                                outline: 'none'
+                                outline: 'none',
+                                ...(index === 0 ? catalogInvalidInputStyle(productFieldErrors.photos) : undefined)
                               }}
                             />
                             <label
@@ -7973,6 +8173,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                         </div>
                       ))}
                     </div>
+                    <CatalogFieldError message={productFieldErrors.photos} />
                   </div>
 
 
@@ -8073,7 +8274,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 <Trash2 size={14} />
                               </button>
 
-                              <div style={{ marginBottom: '0.5rem', width: '85%' }}>
+                              <div data-field-key={`purchase_link_platform_${index}`} style={{ marginBottom: '0.5rem', width: '85%' }}>
                                 <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 600, marginBottom: '0.2rem' }}>
                                   Platform / Toko *
                                 </label>
@@ -8087,12 +8288,16 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                           : "Shopee / Tokopedia / TikTok Shop")
                                   }
                                   value={link.platform}
-                                  onChange={(e) => handleUpdatePurchaseLink(index, 'platform', e.target.value)}
-                                  style={tabletInputStyle}
+                                  onChange={(e) => {
+                                    handleUpdatePurchaseLink(index, 'platform', e.target.value);
+                                    if (e.target.value.trim()) clearProductFieldError(`purchase_link_platform_${index}`);
+                                  }}
+                                  style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors[`purchase_link_platform_${index}`]) }}
                                 />
+                                <CatalogFieldError message={productFieldErrors[`purchase_link_platform_${index}`]} />
                               </div>
 
-                              <div>
+                              <div data-field-key={`purchase_link_url_${index}`}>
                                 <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 600, marginBottom: '0.2rem' }}>
                                   URL Link Pembelian *
                                 </label>
@@ -8100,9 +8305,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   type="url"
                                   placeholder="https://..."
                                   value={link.url}
-                                  onChange={(e) => handleUpdatePurchaseLink(index, 'url', e.target.value)}
-                                  style={tabletInputStyle}
+                                  onChange={(e) => {
+                                    handleUpdatePurchaseLink(index, 'url', e.target.value);
+                                    if (e.target.value.trim()) clearProductFieldError(`purchase_link_url_${index}`);
+                                  }}
+                                  style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors[`purchase_link_url_${index}`]) }}
                                 />
+                                <CatalogFieldError message={productFieldErrors[`purchase_link_url_${index}`]} />
                               </div>
                             </div>
                           ))}
@@ -8429,12 +8638,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
                     <div>
                       <RichTextarea
+                        fieldKey="description"
                         label={typeConfig.descLabel}
                         rows={5}
                         placeholder={typeConfig.descPlaceholder}
-                        required={productForm.product_type !== 'food'}
+                        required={true}
+                        error={productFieldErrors.description}
                         value={productForm.description}
-                        onChange={(val) => setProductForm(p => ({ ...p, description: val }))}
+                        onChange={(val) => {
+                          setProductForm(p => ({ ...p, description: val }));
+                          clearProductFieldError('description');
+                        }}
                         showZenFullscreen={true}
                       />
                     </div>
@@ -9216,7 +9430,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       color: 'var(--primary)',
                       letterSpacing: '-0.02em'
                     }}>
-                      Rp {Number(prod.price || 0).toLocaleString('id-ID')}
+                      {formatCatalogPrice(prod.price)}
                     </div>
 
                     {/* Stock & Availability pill */}

@@ -4,6 +4,7 @@ import { FormattedText } from './RichTextarea';
 import { useModalBackHandler } from '../utils/navigation';
 import { TabletImageLightbox } from './TabletImageLightbox';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';
+import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 
 export interface TabletProductDetailSheetProps {
   product: any | null;
@@ -88,7 +89,7 @@ export const TabletProductDetailSheet: React.FC<TabletProductDetailSheetProps> =
     const message = encodeURIComponent(
       `Halo ${store.name || 'Toko'}, saya tertarik untuk memesan produk berikut dari katalog:\n\n` +
       `*${product.name}*\n` +
-      `Harga: Rp ${Number(product.price || 0).toLocaleString('id-ID')}\n` +
+      `Harga: ${formatCatalogPrice(product.price)}\n` +
       `Status: ${product.conservation_status || 'Tersedia'}\n` +
       `Tautan: ${window.location.origin}/${store.slug || ''}#product-${product.id}\n\n` +
       `Apakah produk ini masih tersedia? Terima kasih!`
@@ -780,7 +781,7 @@ export const TabletProductDetailSheet: React.FC<TabletProductDetailSheetProps> =
               color: '#10b981',
               letterSpacing: '-0.02em'
             }}>
-              Rp {Number(product.price || 0).toLocaleString('id-ID')}
+              {formatCatalogPrice(product.price)}
             </div>
           </div>
 

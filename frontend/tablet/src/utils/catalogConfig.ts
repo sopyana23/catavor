@@ -106,7 +106,7 @@ export function getItemTypeFormConfig(type: ItemCategoryType = 'physical'): Item
         defaultCategory: 'E-Book & Publikasi',
         categoryOptions: ['E-Book & Publikasi', 'Template & Dokumen', 'Desain Grafis & UI Kit', 'Source Code & Skrip', 'Audio, Musik & SFX', 'Preset, Filter & LUTs', 'Video & Aset 3D', 'Software & Tool', 'Kursus & Modul', 'Lainnya'],
         priceLabel: 'Harga Lisensi (IDR) *',
-        pricePlaceholder: 'Contoh: 75.000 (Ketik 0 jika Gratis)',
+        pricePlaceholder: 'Contoh: 75.000',
         photoLabel: 'Banner / Mockup File (1-10 Gambar) *',
         photoHelper: 'Unggah cover mockup, screenshot preview, atau banner item digital.',
         videoLabel: 'Video Preview / Demo Item Digital (Opsional)',

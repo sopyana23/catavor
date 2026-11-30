@@ -10,6 +10,7 @@ import {
   Link,
   ExternalLink,
   AlertTriangle,
+  AlertCircle,
   X,
   Sparkles,
   MousePointer,
@@ -2171,6 +2172,8 @@ export interface RichTextareaProps {
   rows?: number;
   minHeight?: string;
   required?: boolean;
+  error?: string;
+  fieldKey?: string;
   className?: string;
   style?: React.CSSProperties;
   showPreviewTab?: boolean;
@@ -2187,6 +2190,8 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   rows = 4,
   minHeight,
   required = false,
+  error,
+  fieldKey,
   className = "form-textarea",
   style,
   showPreviewTab = true,
@@ -3181,7 +3186,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
   const btnBorder = effectiveTheme.border;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', width: '100%', ...style }}>
+    <div data-field-key={fieldKey} style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', width: '100%', ...style }}>
       {/* Scoped CSS for Visual WYSIWYG editor & Badges */}
       <style>{`
         .rich-wysiwyg-editor {
@@ -3318,7 +3323,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         alignItems: 'center',
         padding: '0.35rem 0.5rem',
         backgroundColor: effectiveTheme.cardAlt,
-        border: `1px solid ${isFocused ? 'var(--primary, #1e3a8a)' : borderDefault}`,
+        border: `1px solid ${error ? '#ef4444' : (isFocused ? 'var(--primary, #1e3a8a)' : borderDefault)}`,
         borderBottom: `1px solid ${effectiveTheme.border}`,
         borderTopLeftRadius: '0.75rem',
         borderTopRightRadius: '0.75rem',
@@ -3581,8 +3586,8 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
             borderBottomLeftRadius: '0.75rem',
             borderBottomRightRadius: '0.75rem',
             backgroundColor: inputBg,
-            border: `1px solid ${isFocused ? 'var(--primary, #1e3a8a)' : inputBorder}`,
-            boxShadow: isFocused ? '0 0 0 3px var(--primary-glow, rgba(30, 58, 138, 0.15))' : 'none',
+            border: `1px solid ${error ? '#ef4444' : (isFocused ? 'var(--primary, #1e3a8a)' : inputBorder)}`,
+            boxShadow: error ? '0 0 0 3px rgba(239, 68, 68, 0.12)' : (isFocused ? '0 0 0 3px var(--primary-glow, rgba(30, 58, 138, 0.15))' : 'none'),
             color: textPrimary,
             fontSize: '0.84rem',
             lineHeight: 1.6,
@@ -3621,7 +3626,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
             updateActiveFormats();
           }}
           onBlur={() => setIsFocused(false)}
-          required={required}
+          aria-required={required}
           style={{
             width: '100%',
             minHeight: minHeight || '110px',
@@ -3630,8 +3635,8 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
             borderBottomLeftRadius: '0.75rem',
             borderBottomRightRadius: '0.75rem',
             backgroundColor: inputBg,
-            border: `1px solid ${isFocused ? 'var(--primary, #1e3a8a)' : inputBorder}`,
-            boxShadow: isFocused ? '0 0 0 3px var(--primary-glow, rgba(30, 58, 138, 0.15))' : 'none',
+            border: `1px solid ${error ? '#ef4444' : (isFocused ? 'var(--primary, #1e3a8a)' : inputBorder)}`,
+            boxShadow: error ? '0 0 0 3px rgba(239, 68, 68, 0.12)' : (isFocused ? '0 0 0 3px var(--primary-glow, rgba(30, 58, 138, 0.15))' : 'none'),
             color: textPrimary,
             fontSize: '0.82rem',
             lineHeight: 1.5,
@@ -3642,6 +3647,25 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
             transition: 'border-color 0.15s ease, box-shadow 0.15s ease'
           }}
         />
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            padding: '0.1rem 0.2rem 0 0.2rem',
+            fontSize: '0.74rem',
+            fontWeight: 600,
+            color: '#ef4444',
+            lineHeight: 1.35
+          }}
+        >
+          <AlertCircle size={13} style={{ flexShrink: 0 }} />
+          <span>{error}</span>
+        </div>
       )}
 
       {/* Helper Footer under standard editor */}

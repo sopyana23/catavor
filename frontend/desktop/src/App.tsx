@@ -151,6 +151,17 @@ import {
 } from '../../shared/whatsapp/quickStoreWhatsApp'
 import { submitPublicReport, MAX_REPORT_NOTES_LENGTH, MAX_REPORT_EMAIL_LENGTH } from '../../shared/reporting/submitReport'
 import { getCatalogReportReasons, getReportingSectorMeta } from '../../shared/reporting/reportReasons'
+import {
+  formatCatalogPrice,
+  formatCatalogPriceInput,
+  validateCatalogItemForm,
+  focusCatalogFieldError
+} from '../../shared/catalog/itemFormValidation'
+import {
+  CatalogFieldError,
+  CatalogFreePriceSwitch,
+  catalogInvalidInputStyle
+} from '../../shared/catalog/CatalogFieldValidationUI'
 export { getCatalogReportReasons }
 import { CustomDomainSettingsPanel } from '../../shared/custom-domain/CustomDomainSettingsPanel'
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext'
@@ -867,7 +878,7 @@ export function getItemTypeFormConfig(type: ItemCategoryType = 'physical'): Item
         defaultCategory: 'E-Book & Publikasi',
         categoryOptions: ['E-Book & Publikasi', 'Template & Dokumen', 'Desain Grafis & UI Kit', 'Source Code & Skrip', 'Audio, Musik & SFX', 'Preset, Filter & LUTs', 'Video & Aset 3D', 'Software & Tool', 'Kursus & Modul', 'Lainnya'],
         priceLabel: 'Harga Lisensi (IDR) *',
-        pricePlaceholder: 'Contoh: 75.000 (Ketik 0 jika Gratis)',
+        pricePlaceholder: 'Contoh: 75.000',
         photoLabel: 'Banner / Mockup File (1-10 Gambar) *',
         photoHelper: 'Unggah cover mockup, screenshot preview, atau banner item digital.',
         videoLabel: 'Video Preview / Demo Item Digital (Opsional)',
@@ -1496,16 +1507,7 @@ const INITIAL_TICKETS: SupportTicket[] = [
 ];
 
 export const formatDisplayPrice = (val: number | string): string => {
-  if (typeof val === 'number') {
-    return `Rp ${val.toLocaleString('id-ID')}`;
-  }
-  if (typeof val === 'string') {
-    if (val.startsWith('Rp')) return val;
-    const num = parseFloat(val);
-    if (!isNaN(num)) return `Rp ${num.toLocaleString('id-ID')}`;
-    return val;
-  }
-  return 'Rp 0';
+  return formatCatalogPrice(val);
 };
 
 export const renderLandingItemSubtitle = (item: any): string => {
@@ -9365,11 +9367,24 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null)
   const [isBatchUploading, setIsBatchUploading] = useState<boolean>(false)
   const [isModalShaking, setIsModalShaking] = useState<boolean>(false)
+  const [isFreePrice, setIsFreePrice] = useState<boolean>(false)
+  const lastPaidPriceRef = useRef<number>(0)
+  const [crudFieldErrors, setCrudFieldErrors] = useState<Record<string, string>>({})
+
+  const clearCrudFieldError = useCallback((key: string) => {
+    setCrudFieldErrors(prev => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }, []);
 
   // Form dirty check: protects user input from accidental dismissal or automatic route resets
   const isFormDirty = useCallback((): boolean => {
     if (!crudForm) return false;
     if (crudForm.name && crudForm.name.trim() !== '') return true;
+    if (isFreePrice) return true;
     if (crudForm.price && Number(crudForm.price) > 0) return true;
     if (crudForm.description && crudForm.description.trim() !== '') return true;
     if (crudImages && crudImages.some(img => img && img.trim() !== '')) return true;
@@ -9377,7 +9392,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     if (crudForm.video_url && crudForm.video_url.trim() !== '') return true;
     if (crudForm.scientific_name && crudForm.scientific_name.trim() !== '') return true;
     return false;
-  }, [crudForm, crudImages, crudImageFiles]);
+  }, [crudForm, crudImages, crudImageFiles, isFreePrice]);
 
   // Industry-Standard Static Backdrop Click Guard: Resists accidental outside clicks when form is dirty
   const handleOverlayClick = () => {
@@ -9487,6 +9502,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setCrudError(null);
     setEditId(null);
     setCrudMode('create');
+    setIsFreePrice(false);
+    lastPaidPriceRef.current = 0;
+    setCrudFieldErrors({});
     setEditingModerationMeta(null);
   };
 
@@ -13849,11 +13867,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
   // Format IDR
   const formatRupiah = (num: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0
-    }).format(num)
+    return formatCatalogPrice(num)
   }
 
   // Save Settings
@@ -14374,60 +14388,53 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setCrudImageFiles(initialImages.map(() => null))
     setUploadProgressText(null)
     setCrudError(null)
+    const itemPrice = Number(item.price || 0);
+    setIsFreePrice(itemPrice === 0);
+    lastPaidPriceRef.current = itemPrice > 0 ? itemPrice : 0;
+    setCrudFieldErrors({});
     setShowCrudModal(true)
   }
 
   // Handle Fauna Submit (Create / Update) with Deferred Upload Architecture (Zero Storage Leak on Cancel/DC)
   const handleFaunaSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setCrudLoading(true)
     setCrudError(null)
 
     const typeConfig = getItemTypeFormConfig(crudForm.product_type)
 
     const rawFilteredImages = crudImages.map(img => img.trim()).filter(Boolean)
-    if (rawFilteredImages.length === 0) {
-      const msg = 'Minimal harus menginput 1 foto.'
-      setCrudError(msg)
-      showToast(msg, 'error')
-      setCrudLoading(false)
-      return
-    }
-    if (rawFilteredImages.length > MAX_PRODUCT_PHOTOS) {
-      const msg = `Maksimal hanya dapat menginput ${MAX_PRODUCT_PHOTOS} foto.`
-      setCrudError(msg)
-      showToast(msg, 'error')
-      setCrudLoading(false)
-      return
-    }
-
     const selectedClass = showCustomClassInput ? customClass.trim() : crudForm.class
     const selectedHabitat = showCustomHabitatInput ? customHabitat.trim() : crudForm.habitat
     const selectedConservationStatus = showCustomConservationStatusInput ? customConservationStatus.trim() : crudForm.conservation_status
     const termsVal = (crudForm.shipping_terms || '').trim()
     const isNoShipping = termsVal.toLowerCase().includes('ambil sendiri') || termsVal.toLowerCase().includes('pickup only') || termsVal.toLowerCase().includes('dine-in') || termsVal.toLowerCase().includes('no shipping')
 
-    if (!selectedClass) {
-      const msg = `${typeConfig.categoryLabel.replace('*', '').trim()} wajib diisi.`
-      setCrudError(msg)
-      showToast(msg, 'error')
-      setCrudLoading(false)
-      return
+    const validation = validateCatalogItemForm({
+      productType: crudForm.product_type,
+      name: crudForm.name,
+      category: selectedClass,
+      price: isFreePrice ? 0 : crudForm.price,
+      isFreePrice,
+      minOrder: crudForm.min_order,
+      conservationStatus: selectedConservationStatus || crudForm.conservation_status,
+      photoCount: rawFilteredImages.length,
+      maxPhotos: MAX_PRODUCT_PHOTOS,
+      description: crudForm.description,
+      habitat: selectedHabitat,
+      diet: crudForm.diet,
+      purchaseLinks: crudForm.purchase_links,
+      attributes: crudForm.attributes
+    });
+
+    if (!validation.valid) {
+      setCrudFieldErrors(validation.errors);
+      showToast(validation.firstMessage || 'Mohon lengkapi kolom wajib yang ditandai merah.', 'error');
+      focusCatalogFieldError(validation.firstField, document);
+      return;
     }
-    if (crudForm.product_type === 'fauna' && !selectedHabitat) {
-      const msg = 'Habitat wajib diisi.'
-      setCrudError(msg)
-      showToast(msg, 'error')
-      setCrudLoading(false)
-      return
-    }
-    if (!selectedConservationStatus) {
-      const msg = 'Status ketersediaan / pemesanan wajib diisi.'
-      setCrudError(msg)
-      showToast(msg, 'error')
-      setCrudLoading(false)
-      return
-    }
+
+    setCrudFieldErrors({});
+    setCrudLoading(true)
 
     const currentSlug = getStoreSlug() || storeSlug || '';
     const hasConfiguredStoreWA = Boolean(storefrontWA?.cleanNumber);
@@ -14538,7 +14545,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         habitat: isFauna ? (selectedHabitat || '') : '',
         diet: isFauna ? (crudForm.diet || '') : '',
         conservation_status: effectiveAvailabilityStatus,
-        price: crudForm.price,
+        price: isFreePrice ? 0 : Number(crudForm.price),
         min_order: minOrderNum,
         max_order: maxOrderNum,
         video_url: crudForm.video_url || null,
@@ -30872,6 +30879,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               setCustomClass('');
                               setShowCustomClassInput(false);
                             }
+                            setCrudFieldErrors({});
 
                             // 5. Tactile micro-feedback toast
                             showToast(`Format beralih ke ${cat.name}. Data umum & foto dipertahankan.`, 'info');
@@ -30905,6 +30913,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
               {/* SCROLLABLE FORM BODY */}
               <form 
                 id="crud-form" 
+                noValidate
                 onSubmit={handleFaunaSubmit} 
                 style={{ 
                   flex: 1, 
@@ -30947,21 +30956,24 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 )}
 
                 {/* Name Input */}
-                <div className="form-group" style={{ marginBottom: 0 }}>
+                <div className="form-group" data-field-key="name" style={{ marginBottom: 0 }}>
                   <label className="form-label" style={{ fontWeight: 700, fontSize: '0.86rem', color: 'var(--text-primary)' }}>{typeConfig.nameLabel}</label>
                   <input 
                     type="text" 
                     className="form-input" 
                     placeholder={typeConfig.namePlaceholder}
-                    required
                     value={crudForm.name}
-                    onChange={(e) => setCrudForm({ ...crudForm, name: e.target.value })}
-                    style={{ height: '42px', fontSize: '0.92rem' }}
+                    onChange={(e) => {
+                      setCrudForm({ ...crudForm, name: e.target.value });
+                      if (e.target.value.trim()) clearCrudFieldError('name');
+                    }}
+                    style={{ height: '42px', fontSize: '0.92rem', ...catalogInvalidInputStyle(crudFieldErrors.name) }}
                   />
+                  <CatalogFieldError message={crudFieldErrors.name} />
                 </div>
 
                 {/* Category Dropdown with Single Prominent Custom Add Button */}
-                <div className="form-group" style={{ marginBottom: 0 }}>
+                <div className="form-group" data-field-key="category" style={{ marginBottom: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                     <label className="form-label" style={{ margin: 0, fontWeight: 700, fontSize: '0.86rem', color: 'var(--text-primary)' }}>
                       {typeConfig.categoryLabel}
@@ -31089,13 +31101,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             onChange={(e) => {
                               setCustomClass(e.target.value);
                               setCrudForm({ ...crudForm, class: e.target.value });
+                              if (e.target.value.trim()) clearCrudFieldError('category');
                             }}
                             autoFocus
                             style={{ 
                               height: '42px', 
                               fontSize: '0.88rem', 
                               paddingRight: customClass ? '2rem' : '0.85rem',
-                              borderColor: 'var(--primary)'
+                              borderColor: crudFieldErrors.category ? '#ef4444' : 'var(--primary)',
+                              ...(crudFieldErrors.category ? { boxShadow: '0 0 0 3px rgba(239, 68, 68, 0.12)' } : undefined)
                             }}
                           />
                           {customClass && (
@@ -31165,6 +31179,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           setCustomClass('');
                         } else {
                           setCrudForm({ ...crudForm, class: val });
+                          clearCrudFieldError('category');
                         }
                       }}
                       options={[
@@ -31174,13 +31189,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         })),
                         {
                           value: '__ADD_NEW_CATEGORY__',
-                          label: '➕ Buat Kategori Baru (Ketik Sendiri)...'
+                          label: '+ Buat Kategori Baru (Ketik Sendiri)...'
                         }
                       ]}
                       placeholder="Pilih Kategori..."
                       style={{ height: '42px' }}
+                      triggerStyle={catalogInvalidInputStyle(crudFieldErrors.category)}
                     />
                   )}
+                  <CatalogFieldError message={crudFieldErrors.category} />
                 </div>
 
                 {/* Price and Min/Max Orders - Desktop 3 Columns */}
@@ -31188,46 +31205,89 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   display: 'grid', 
                   gridTemplateColumns: Boolean(typeConfig.minOrderLabel) ? '1.5fr 1fr 1fr' : '1fr', 
                   gap: '1rem', 
-                  alignItems: 'stretch' 
+                  alignItems: 'start' 
                 }}>
-                  {/* Harga Satuan Rupiah Input (Matching Mobile Concept) */}
-                  <div className="form-group" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column' }}>
-                    <label className="form-label" style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)', marginBottom: '0.4rem', lineHeight: '1.25' }}>
-                      {typeConfig.priceLabel}
-                    </label>
-                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', marginTop: 'auto' }}>
-                      <span style={{ position: 'absolute', left: '0.85rem', fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-secondary)', pointerEvents: 'none' }}>Rp</span>
-                      <input 
-                        type="text" 
-                        className="form-input" 
-                        placeholder={typeConfig.pricePlaceholder || 'Contoh: 75.000'}
-                        required
-                        value={formatRupiahInput(crudForm.price)}
-                        onChange={(e) => setCrudForm({ ...crudForm, price: parseRupiahInput(e.target.value) })}
-                        style={{ height: '42px', paddingLeft: '2.5rem', fontWeight: 800, fontSize: '0.95rem', color: 'var(--primary)', width: '100%', boxSizing: 'border-box' }}
+                  {/* Harga Satuan Rupiah Input + Explicit Free Switch */}
+                  <div className="form-group" data-field-key="price" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+                      <label className="form-label" style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)', margin: 0, lineHeight: '1.25' }}>
+                        {typeConfig.priceLabel}
+                      </label>
+                      <CatalogFreePriceSwitch
+                        isFree={isFreePrice}
+                        compact={true}
+                        onToggle={(nextIsFree) => {
+                          if (nextIsFree) {
+                            if (Number(crudForm.price) > 0) lastPaidPriceRef.current = Number(crudForm.price);
+                            setIsFreePrice(true);
+                            setCrudForm(prev => ({ ...prev, price: 0 }));
+                            clearCrudFieldError('price');
+                          } else {
+                            setIsFreePrice(false);
+                            setCrudForm(prev => ({ ...prev, price: lastPaidPriceRef.current > 0 ? lastPaidPriceRef.current : 0 }));
+                            clearCrudFieldError('price');
+                          }
+                        }}
                       />
                     </div>
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      {!isFreePrice && (
+                        <span style={{ position: 'absolute', left: '0.85rem', fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-secondary)', pointerEvents: 'none' }}>Rp</span>
+                      )}
+                      <input 
+                        type="text" 
+                        inputMode="numeric"
+                        className="form-input" 
+                        readOnly={isFreePrice}
+                        placeholder={isFreePrice ? 'Gratis (Rp 0)' : (typeConfig.pricePlaceholder || 'Contoh: 75.000')}
+                        value={isFreePrice ? 'Gratis (Rp 0)' : formatCatalogPriceInput(crudForm.price, false)}
+                        onChange={(e) => {
+                          if (isFreePrice) return;
+                          const parsed = parseRupiahInput(e.target.value);
+                          if (parsed > 0) lastPaidPriceRef.current = parsed;
+                          setCrudForm({ ...crudForm, price: parsed });
+                          clearCrudFieldError('price');
+                        }}
+                        style={{
+                          height: '42px',
+                          paddingLeft: isFreePrice ? '0.85rem' : '2.5rem',
+                          fontWeight: 800,
+                          fontSize: '0.95rem',
+                          color: 'var(--primary)',
+                          backgroundColor: isFreePrice ? 'rgba(16, 185, 129, 0.08)' : undefined,
+                          borderColor: isFreePrice ? 'var(--primary)' : undefined,
+                          width: '100%',
+                          boxSizing: 'border-box',
+                          ...(!isFreePrice ? catalogInvalidInputStyle(crudFieldErrors.price) : undefined)
+                        }}
+                      />
+                    </div>
+                    <CatalogFieldError message={!isFreePrice ? crudFieldErrors.price : undefined} />
                   </div>
 
                   {/* Min & Max Order Inputs */}
                   {Boolean(typeConfig.minOrderLabel) && (
                     <>
-                      <div className="form-group" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column' }}>
+                      <div className="form-group" data-field-key="min_order" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column' }}>
                         <label className="form-label" style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)', marginBottom: '0.4rem', lineHeight: '1.25' }}>
                           {typeConfig.minOrderLabel || 'Minimal Pesanan *'}
                         </label>
-                        <div style={{ marginTop: 'auto' }}>
+                        <div>
                           <input 
                             type="number" 
                             className="form-input" 
                             placeholder={typeConfig.minOrderPlaceholder || '1'}
                             min={1}
-                            required
-                            value={crudForm.min_order ?? 1}
-                            onChange={(e) => setCrudForm({ ...crudForm, min_order: Math.max(1, parseInt(e.target.value) || 1) })}
-                            style={{ height: '42px', fontSize: '0.88rem', width: '100%', boxSizing: 'border-box' }}
+                            value={crudForm.min_order === 0 ? '' : (crudForm.min_order ?? '')}
+                            onChange={(e) => {
+                              const parsed = e.target.value === '' ? 0 : Math.max(0, parseInt(e.target.value, 10) || 0);
+                              setCrudForm({ ...crudForm, min_order: parsed });
+                              if (parsed >= 1) clearCrudFieldError('min_order');
+                            }}
+                            style={{ height: '42px', fontSize: '0.88rem', width: '100%', boxSizing: 'border-box', ...catalogInvalidInputStyle(crudFieldErrors.min_order) }}
                           />
                         </div>
+                        <CatalogFieldError message={crudFieldErrors.min_order} />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0, display: 'flex', flexDirection: 'column' }}>
                         <label className="form-label" style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)', marginBottom: '0.4rem', lineHeight: '1.25' }}>
@@ -31250,7 +31310,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 </div>
 
                 {/* Status Ketersediaan Kontekstual (Universal untuk Seluruh 7 Tipe Katalog) */}
-                <div className="form-group" style={{ marginBottom: 0 }}>
+                <div className="form-group" data-field-key="conservation_status" style={{ marginBottom: 0 }}>
                   <label className="form-label" style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-primary)', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span>Status Ketersediaan &amp; Pemesanan *</span>
                     <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)' }}>
@@ -31259,13 +31319,18 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   </label>
                   <DesktopCustomSelect
                     value={crudForm.conservation_status || getAvailabilityStatusOptions(crudForm.product_type)[0].value}
-                    onChange={(val) => setCrudForm({ ...crudForm, conservation_status: val })}
+                    onChange={(val) => {
+                      setCrudForm({ ...crudForm, conservation_status: val });
+                      clearCrudFieldError('conservation_status');
+                    }}
                     options={getAvailabilityStatusOptions(crudForm.product_type).map(opt => ({
                       value: opt.value,
                       label: opt.label
                     }))}
                     style={{ height: '42px' }}
+                    triggerStyle={catalogInvalidInputStyle(crudFieldErrors.conservation_status)}
                   />
+                  <CatalogFieldError message={crudFieldErrors.conservation_status} />
                 </div>
 
                 {/* ============================================================
@@ -31279,30 +31344,39 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       Spesifikasi Barang Fisik
                     </span>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '0.85rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                      <div className="form-group" data-field-key="attr_condition" style={{ marginBottom: 0 }}>
                         <label className="form-label">Kondisi Barang *</label>
                         <DesktopCustomSelect
                           value={crudForm.attributes.condition || 'Baru'}
-                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, condition: val as any } })}
+                          onChange={(val) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, condition: val as any } });
+                            clearCrudFieldError('attr_condition');
+                          }}
                           options={[
                             { value: 'Baru', label: 'Baru (Brand New)' },
                             { value: 'Bekas', label: 'Bekas (Second Mulus)' },
                             { value: 'Refurbished', label: 'Refurbished / Rekondisi' }
                           ]}
                           style={{ height: '42px' }}
+                          triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_condition)}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_condition} />
                       </div>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                      <div className="form-group" data-field-key="attr_weight" style={{ marginBottom: 0 }}>
                         <label className="form-label">Berat Barang (Gram) *</label>
                         <input 
                           type="number" 
                           className="form-input" 
                           placeholder="Contoh: 500"
-                          required
-                          value={crudForm.attributes.weight}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, weight: parseInt(e.target.value) || 0 } })}
-                          style={{ height: '42px' }}
+                          value={crudForm.attributes.weight === 0 ? '' : (crudForm.attributes.weight ?? '')}
+                          onChange={(e) => {
+                            const parsed = e.target.value === '' ? 0 : (parseInt(e.target.value, 10) || 0);
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, weight: parsed } });
+                            if (parsed > 0) clearCrudFieldError('attr_weight');
+                          }}
+                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.attr_weight) }}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_weight} />
                       </div>
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
@@ -31339,35 +31413,44 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       Atribut Spesifik Item Digital
                     </span>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                      <div className="form-group" data-field-key="attr_file_format" style={{ marginBottom: 0 }}>
                         <label className="form-label">Format File *</label>
                         <input 
                           type="text" 
                           className="form-input" 
                           placeholder="Contoh: PDF / EPUB / ZIP / MP4"
-                          required
                           value={crudForm.attributes.file_format || ''}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, file_format: e.target.value } })}
-                          style={{ height: '42px' }}
+                          onChange={(e) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, file_format: e.target.value } });
+                            if (e.target.value.trim()) clearCrudFieldError('attr_file_format');
+                          }}
+                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.attr_file_format) }}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_file_format} />
                       </div>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                      <div className="form-group" data-field-key="attr_file_size" style={{ marginBottom: 0 }}>
                         <label className="form-label">Ukuran File *</label>
                         <input 
                           type="text" 
                           className="form-input" 
                           placeholder="Contoh: 15 MB / 1.2 GB"
-                          required
                           value={crudForm.attributes.file_size}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, file_size: e.target.value } })}
-                          style={{ height: '42px' }}
+                          onChange={(e) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, file_size: e.target.value } });
+                            if (e.target.value.trim()) clearCrudFieldError('attr_file_size');
+                          }}
+                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.attr_file_size) }}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_file_size} />
                       </div>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                      <div className="form-group" data-field-key="attr_license_type" style={{ marginBottom: 0 }}>
                         <label className="form-label">Tipe Lisensi *</label>
                         <DesktopCustomSelect 
                           value={crudForm.attributes.license_type || 'Lisensi Personal'}
-                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, license_type: val } })}
+                          onChange={(val) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, license_type: val } });
+                            clearCrudFieldError('attr_license_type');
+                          }}
                           options={[
                             { value: 'Lisensi Personal', label: 'Lisensi Personal (Penggunaan Pribadi)' },
                             { value: 'Lisensi Komersial', label: 'Lisensi Komersial (Bisnis/Proyek)' },
@@ -31375,7 +31458,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             { value: 'Open Source', label: 'Open Source / Bebas' }
                           ]}
                           style={{ height: '42px' }}
+                          triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_license_type)}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_license_type} />
                       </div>
                     </div>
                   </div>
@@ -31399,31 +31484,37 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           style={{ height: '42px' }}
                         />
                       </div>
-                      <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                      <div className="form-group" data-field-key="habitat" style={{ marginBottom: 0, minWidth: 0 }}>
                         <label className="form-label">Habitat Asli *</label>
                         <input 
                           type="text" 
                           className="form-input" 
                           placeholder="Contoh: Air Tawar / Air Laut / Darat"
-                          required
                           value={crudForm.habitat}
-                          onChange={(e) => setCrudForm({ ...crudForm, habitat: e.target.value })}
-                          style={{ height: '42px' }}
+                          onChange={(e) => {
+                            setCrudForm({ ...crudForm, habitat: e.target.value });
+                            if (e.target.value.trim()) clearCrudFieldError('habitat');
+                          }}
+                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.habitat) }}
                         />
+                        <CatalogFieldError message={crudFieldErrors.habitat} />
                       </div>
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem', marginBottom: '0.85rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                      <div className="form-group" data-field-key="diet" style={{ marginBottom: 0, minWidth: 0 }}>
                         <label className="form-label">Makanan / Diet *</label>
                         <input 
                           type="text" 
                           className="form-input" 
                           placeholder="Contoh: Pelet / Jangkrik / Karnivora"
-                          required
                           value={crudForm.diet}
-                          onChange={(e) => setCrudForm({ ...crudForm, diet: e.target.value })}
-                          style={{ height: '42px' }}
+                          onChange={(e) => {
+                            setCrudForm({ ...crudForm, diet: e.target.value });
+                            if (e.target.value.trim()) clearCrudFieldError('diet');
+                          }}
+                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.diet) }}
                         />
+                        <CatalogFieldError message={crudFieldErrors.diet} />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
                         <label className="form-label">Asal Wilayah</label>
@@ -31484,28 +31575,36 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           style={{ height: '42px' }}
                         />
                       </div>
-                      <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                      <div className="form-group" data-field-key="attr_protection_status" style={{ marginBottom: 0, minWidth: 0 }}>
                         <label className="form-label">Status Perlindungan &amp; Legalitas *</label>
                         <DesktopCustomSelect
                           value={crudForm.attributes?.protection_status || 'Non-Dilindungi (Aman Diperjualbelikan)'}
-                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, protection_status: val } })}
+                          onChange={(val) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, protection_status: val } });
+                            clearCrudFieldError('attr_protection_status');
+                          }}
                           options={[
                             { value: 'Non-Dilindungi (Aman Diperjualbelikan)', label: 'Non-Dilindungi (Aman & Bebas Diperjualbelikan)' },
                             { value: 'Hasil Budidaya Nursery', label: 'Hasil Budidaya Nursery (Penangkar Bersertifikat)' },
                             { value: 'Dilindungi (Sertifikasi/Izin Khusus)', label: 'Dilindungi (Sertifikasi/Izin Khusus / CITES)' }
                           ]}
                           style={{ height: '42px' }}
+                          triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_protection_status)}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_protection_status} />
                       </div>
                     </div>
 
                     {/* Row 2: Perawatan & Kebutuhan Tumbuh */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem', marginBottom: '0.85rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                      <div className="form-group" data-field-key="attr_sunlight" style={{ marginBottom: 0, minWidth: 0 }}>
                         <label className="form-label">Kebutuhan Sinar Matahari *</label>
                         <DesktopCustomSelect
                           value={crudForm.attributes?.sunlight || 'Partial Sun (Teduh Terang)'}
-                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, sunlight: val } })}
+                          onChange={(val) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, sunlight: val } });
+                            clearCrudFieldError('attr_sunlight');
+                          }}
                           options={[
                             { value: 'Full Sun (Matahari Langsung)', label: 'Full Sun (Matahari Penuh > 6 Jam)' },
                             { value: 'Partial Sun (Teduh Terang)', label: 'Partial Sun (Teduh Terang / Cahaya Tersaring)' },
@@ -31513,13 +31612,18 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             { value: 'Fleksibel (Indoor / Outdoor)', label: 'Fleksibel (Bisa Indoor / Outdoor)' }
                           ]}
                           style={{ height: '42px' }}
+                          triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_sunlight)}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_sunlight} />
                       </div>
-                      <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                      <div className="form-group" data-field-key="attr_watering" style={{ marginBottom: 0, minWidth: 0 }}>
                         <label className="form-label">Kebutuhan Penyiraman *</label>
                         <DesktopCustomSelect
                           value={crudForm.attributes?.watering || 'Sedang (2-3 Hari Sekali)'}
-                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, watering: val } })}
+                          onChange={(val) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, watering: val } });
+                            clearCrudFieldError('attr_watering');
+                          }}
                           options={[
                             { value: 'Banyak (Setiap Hari)', label: 'Banyak (Setiap Hari / 1-2x Sehari)' },
                             { value: 'Sedang (2-3 Hari Sekali)', label: 'Sedang (2-3 Hari Sekali / Saat Media Kering)' },
@@ -31527,16 +31631,21 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             { value: 'Khusus / Tanaman Air', label: 'Khusus / Hidroponik / Terendam Air' }
                           ]}
                           style={{ height: '42px' }}
+                          triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_watering)}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_watering} />
                       </div>
                     </div>
 
                     {/* Row 3: Kondisi Pengiriman */}
-                    <div className="form-group" style={{ marginBottom: '0.85rem' }}>
+                    <div className="form-group" data-field-key="attr_delivery_condition" style={{ marginBottom: '0.85rem' }}>
                       <label className="form-label">Kondisi Pengiriman Tanaman *</label>
                       <DesktopCustomSelect
                         value={crudForm.attributes?.delivery_condition || 'Kirim Bersama Pot & Media Tanam'}
-                        onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, delivery_condition: val } })}
+                        onChange={(val) => {
+                          setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, delivery_condition: val } });
+                          clearCrudFieldError('attr_delivery_condition');
+                        }}
                         options={[
                           { value: 'Kirim Bersama Pot & Media Tanam', label: 'Kirim Bersama Pot & Media Tanam' },
                           { value: 'Kirim Bare Root (Tanpa Pot/Media Dikurangi)', label: 'Kirim Bare Root (Kurangi Media - Hemat Ongkir)' },
@@ -31544,22 +31653,27 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           { value: 'Khusus Kurir Instan / Sameday', label: 'Khusus Kurir Instan / Sameday (Siap Pajang)' }
                         ]}
                         style={{ height: '42px' }}
+                        triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_delivery_condition)}
                       />
+                      <CatalogFieldError message={crudFieldErrors.attr_delivery_condition} />
                     </div>
 
                     {/* Row 4: Fisik & Spesifikasi Tanaman */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                      <div className="form-group" data-field-key="attr_planting_medium" style={{ marginBottom: 0, minWidth: 0 }}>
                         <label className="form-label">Rekomendasi Media Tanam *</label>
                         <input 
                           type="text" 
                           className="form-input" 
                           placeholder="Contoh: Sekam Bakar, Pasir Malang, Humus"
-                          required
                           value={crudForm.attributes?.planting_medium || ''}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, planting_medium: e.target.value } })}
-                          style={{ height: '42px' }}
+                          onChange={(e) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, planting_medium: e.target.value } });
+                            if (e.target.value.trim()) clearCrudFieldError('attr_planting_medium');
+                          }}
+                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.attr_planting_medium) }}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_planting_medium} />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
                         <label className="form-label">Ukuran / Estimasi Tinggi</label>
@@ -31583,43 +31697,54 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       Atribut Spesifik Jasa &amp; Layanan
                     </span>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '0.85rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                      <div className="form-group" data-field-key="attr_duration" style={{ marginBottom: 0 }}>
                         <label className="form-label">Durasi / Estimasi Pengerjaan *</label>
                         <input 
                           type="text" 
                           className="form-input" 
                           placeholder="Contoh: 1-2 Jam / 3 Hari Kerja / 1 Sesi"
-                          required
                           value={crudForm.attributes.duration}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, duration: e.target.value } })}
-                          style={{ height: '42px' }}
+                          onChange={(e) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, duration: e.target.value } });
+                            if (e.target.value.trim()) clearCrudFieldError('attr_duration');
+                          }}
+                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.attr_duration) }}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_duration} />
                       </div>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                      <div className="form-group" data-field-key="attr_service_location" style={{ marginBottom: 0 }}>
                         <label className="form-label">Metode &amp; Lokasi Layanan *</label>
                         <DesktopCustomSelect
                           value={crudForm.attributes.service_location || 'Datang ke Toko'}
-                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, service_location: val } })}
+                          onChange={(val) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, service_location: val } });
+                            clearCrudFieldError('attr_service_location');
+                          }}
                           options={[
                             { value: 'Datang ke Toko', label: 'Datang ke Lokasi Toko / Studio' },
                             { value: 'Home Visit (Ke Rumah)', label: 'Panggilan ke Rumah (Home Service)' },
                             { value: 'Online', label: 'Online / Jarak Jauh (Remote)' }
                           ]}
                           style={{ height: '42px' }}
+                          triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_service_location)}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_service_location} />
                       </div>
                     </div>
-                    <div className="form-group" style={{ marginBottom: 0 }}>
+                    <div className="form-group" data-field-key="attr_service_area" style={{ marginBottom: 0 }}>
                       <label className="form-label">Area Jangkauan Layanan *</label>
                       <input 
                         type="text" 
                         className="form-input" 
                         placeholder="Contoh: Jabodetabek / Bandung Kota / Seluruh Indonesia"
-                        required
                         value={crudForm.attributes.service_area || ''}
-                        onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, service_area: e.target.value } })}
-                        style={{ height: '42px' }}
+                        onChange={(e) => {
+                          setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, service_area: e.target.value } });
+                          if (e.target.value.trim()) clearCrudFieldError('attr_service_area');
+                        }}
+                        style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.attr_service_area) }}
                       />
+                      <CatalogFieldError message={crudFieldErrors.attr_service_area} />
                     </div>
                   </div>
                 )}
@@ -31631,24 +31756,32 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       Spesifikasi Properti &amp; Real Estate
                     </span>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem', marginBottom: '0.85rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                      <div className="form-group" data-field-key="attr_transaction_type" style={{ marginBottom: 0 }}>
                         <label className="form-label">Tipe Transaksi *</label>
                         <DesktopCustomSelect
                           value={crudForm.attributes.transaction_type || 'Dijual'}
-                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, transaction_type: val as any } })}
+                          onChange={(val) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, transaction_type: val as any } });
+                            clearCrudFieldError('attr_transaction_type');
+                          }}
                           options={[
                             { value: 'Dijual', label: 'Dijual (Jual Beli)' },
                             { value: 'Disewakan (Tahunan)', label: 'Disewakan (Sewa per Tahun)' },
                             { value: 'Disewakan (Bulanan)', label: 'Disewakan (Sewa per Bulan)' }
                           ]}
                           style={{ height: '42px' }}
+                          triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_transaction_type)}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_transaction_type} />
                       </div>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                      <div className="form-group" data-field-key="attr_certificate" style={{ marginBottom: 0 }}>
                         <label className="form-label">Legalitas / Sertifikat *</label>
                         <DesktopCustomSelect
                           value={crudForm.attributes.certificate || 'SHM (Sertifikat Hak Milik)'}
-                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, certificate: val } })}
+                          onChange={(val) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, certificate: val } });
+                            clearCrudFieldError('attr_certificate');
+                          }}
                           options={[
                             { value: 'SHM (Sertifikat Hak Milik)', label: 'SHM (Sertifikat Hak Milik)' },
                             { value: 'HGB (Hak Guna Bangunan)', label: 'HGB (Hak Guna Bangunan)' },
@@ -31658,21 +31791,27 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             { value: 'Lainnya', label: 'Lainnya / PPJB' }
                           ]}
                           style={{ height: '42px' }}
+                          triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_certificate)}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_certificate} />
                       </div>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', marginBottom: '0.85rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                      <div className="form-group" data-field-key="attr_land_area" style={{ marginBottom: 0 }}>
                         <label className="form-label">Luas Tanah (m²) *</label>
                         <input 
                           type="text" 
                           className="form-input" 
                           placeholder="Contoh: 120"
                           value={crudForm.attributes.land_area || ''}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, land_area: e.target.value } })}
-                          style={{ height: '42px' }}
+                          onChange={(e) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, land_area: e.target.value } });
+                            if (e.target.value.trim()) clearCrudFieldError('attr_land_area');
+                          }}
+                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.attr_land_area) }}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_land_area} />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label">Luas Bangunan (m²)</label>
@@ -31789,17 +31928,20 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           style={{ height: '42px' }}
                         />
                       </div>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                      <div className="form-group" data-field-key="attr_property_location" style={{ marginBottom: 0 }}>
                         <label className="form-label">Lokasi / Wilayah Properti *</label>
                         <input 
                           type="text" 
                           className="form-input" 
                           placeholder="Contoh: BSD City, Serpong, Tangerang Selatan"
-                          required
                           value={crudForm.attributes.property_location || ''}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, property_location: e.target.value } })}
-                          style={{ height: '42px' }}
+                          onChange={(e) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, property_location: e.target.value } });
+                            if (e.target.value.trim()) clearCrudFieldError('attr_property_location');
+                          }}
+                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.attr_property_location) }}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_property_location} />
                       </div>
                     </div>
                   </div>
@@ -31812,11 +31954,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       Atribut Spesifik Kuliner &amp; Makanan
                     </span>
                     <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
+                      <div className="form-group" data-field-key="attr_halal_status" style={{ marginBottom: 0 }}>
                         <label className="form-label">Sertifikasi / Status Halal *</label>
                         <DesktopCustomSelect
                           value={crudForm.attributes.halal_status || 'Bersertifikat Halal Resmi (BPJPH / MUI)'}
-                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, halal_status: val } })}
+                          onChange={(val) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, halal_status: val } });
+                            clearCrudFieldError('attr_halal_status');
+                          }}
                           options={[
                             { value: 'Bersertifikat Halal Resmi (BPJPH / MUI)', label: 'Bersertifikat Halal Resmi (BPJPH / MUI)' },
                             { value: 'Halal (Bahan Baku Halal & Thayyib)', label: 'Halal (Bahan Baku Halal & Thayyib)' },
@@ -31824,7 +31969,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             { value: 'Non-Halal', label: 'Non-Halal' }
                           ]}
                           style={{ height: '42px' }}
+                          triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_halal_status)}
                         />
+                        <CatalogFieldError message={crudFieldErrors.attr_halal_status} />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label">Pilihan Varian / Level Rasa (Opsional)</label>
@@ -31899,11 +32046,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   const MAX_PRODUCT_PHOTOS = 10;
                   const validCount = crudImages.filter(Boolean).length;
                   return (
-                    <div style={{ marginTop: '0.5rem', borderTop: '1px solid var(--border-light)', paddingTop: '1.25rem' }}>
+                    <div data-field-key="photos" style={{ marginTop: '0.5rem', borderTop: '1px solid var(--border-light)', paddingTop: '1.25rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                            <h3 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                            <h3 style={{ fontSize: '0.98rem', fontWeight: 800, margin: 0, color: crudFieldErrors.photos ? '#ef4444' : 'var(--text-primary)' }}>
                               {typeConfig.photoLabel}
                             </h3>
                             <span style={{
@@ -31955,6 +32102,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                 onChange={(e) => {
                                   if (e.target.files && e.target.files.length > 0) {
                                     handleBatchImageUpload(e.target.files);
+                                    clearCrudFieldError('photos');
                                     e.target.value = '';
                                   }
                                 }}
@@ -32047,6 +32195,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                   const newImages = [...crudImages]
                                   newImages[index] = e.target.value
                                   setCrudImages(newImages)
+                                  if (newImages.some(img => img.trim() !== '')) {
+                                    clearCrudFieldError('photos')
+                                  }
                                   setCrudImageFiles(prev => {
                                     const next = [...prev]
                                     if (next[index] && crudImages[index]?.startsWith('blob:')) {
@@ -32056,8 +32207,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                     return next
                                   })
                                 }}
-                                required={index === 0}
-                                style={{ height: '38px', fontSize: '0.84rem' }}
+                                style={{ height: '38px', fontSize: '0.84rem', ...(index === 0 ? catalogInvalidInputStyle(crudFieldErrors.photos) : undefined) }}
                               />
                               
                               {/* Device File Upload Button */}
@@ -32070,7 +32220,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                   style={{ display: 'none' }}
                                   onChange={(e) => {
                                     if (e.target.files && e.target.files[0]) {
-                                      handleImageUpload(index, e.target.files[0])
+                                      handleImageUpload(index, e.target.files[0]);
+                                      clearCrudFieldError('photos');
                                     }
                                   }}
                                 />
@@ -32098,6 +32249,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           </div>
                         ))}
                       </div>
+                      <CatalogFieldError message={crudFieldErrors.photos} />
                     </div>
                   );
                 })()}
@@ -32168,6 +32320,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               onClick={() => {
                                 const newLinks = crudForm.purchase_links.filter((_, idx) => idx !== index)
                                 setCrudForm({ ...crudForm, purchase_links: newLinks })
+                                setCrudFieldErrors(prev => {
+                                  const next = { ...prev };
+                                  Object.keys(next).forEach(k => {
+                                    if (k.startsWith('purchase_link_')) delete next[k];
+                                  });
+                                  return next;
+                                });
                               }}
                               style={{
                                 position: 'absolute',
@@ -32184,7 +32343,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               <Trash2 size={14} />
                             </button>
                             
-                            <div className="form-group" style={{ marginBottom: '0.5rem', width: '85%' }}>
+                            <div className="form-group" data-field-key={`purchase_link_platform_${index}`} style={{ marginBottom: '0.5rem', width: '85%' }}>
                               <label className="form-label" style={{ fontSize: '0.72rem', marginBottom: '0.2rem' }}>Platform / Toko *</label>
                               <input
                                 type="text"
@@ -32196,32 +32355,34 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                         ? "GoFood / GrabFood / ShopeeFood / Tokopedia" 
                                         : "Shopee / Tokopedia / TikTok Shop")
                                 }
-                                required
                                 value={link.platform}
                                 onChange={(e) => {
                                   const newLinks = [...crudForm.purchase_links]
                                   newLinks[index].platform = e.target.value
                                   setCrudForm({ ...crudForm, purchase_links: newLinks })
+                                  if (e.target.value.trim()) clearCrudFieldError(`purchase_link_platform_${index}`)
                                 }}
-                                style={{ fontSize: '0.82rem', height: '36px' }}
+                                style={{ fontSize: '0.82rem', height: '36px', ...catalogInvalidInputStyle(crudFieldErrors[`purchase_link_platform_${index}`]) }}
                               />
+                              <CatalogFieldError message={crudFieldErrors[`purchase_link_platform_${index}`]} />
                             </div>
 
-                            <div className="form-group" style={{ marginBottom: 0 }}>
+                            <div className="form-group" data-field-key={`purchase_link_url_${index}`} style={{ marginBottom: 0 }}>
                               <label className="form-label" style={{ fontSize: '0.72rem', marginBottom: '0.2rem' }}>URL Link Pembelian *</label>
                               <input
                                 type="url"
                                 className="form-input"
                                 placeholder="https://..."
-                                required
                                 value={link.url}
                                 onChange={(e) => {
                                   const newLinks = [...crudForm.purchase_links]
                                   newLinks[index].url = e.target.value
                                   setCrudForm({ ...crudForm, purchase_links: newLinks })
+                                  if (e.target.value.trim()) clearCrudFieldError(`purchase_link_url_${index}`)
                                 }}
-                                style={{ fontSize: '0.82rem', height: '36px' }}
+                                style={{ fontSize: '0.82rem', height: '36px', ...catalogInvalidInputStyle(crudFieldErrors[`purchase_link_url_${index}`]) }}
                               />
+                              <CatalogFieldError message={crudFieldErrors[`purchase_link_url_${index}`]} />
                             </div>
                           </div>
                         ))}
@@ -32602,12 +32763,17 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   {/* Deskripsi Lengkap */}
                   <div className="form-group" style={{ marginBottom: 0 }}>
                     <RichTextarea 
+                      fieldKey="description"
                       label={typeConfig.descLabel}
                       rows={5} 
                       placeholder={typeConfig.descPlaceholder}
-                      required={crudForm.product_type !== 'food'}
+                      required={true}
+                      error={crudFieldErrors.description}
                       value={crudForm.description}
-                      onChange={(val) => setCrudForm({ ...crudForm, description: val })}
+                      onChange={(val) => {
+                        setCrudForm({ ...crudForm, description: val });
+                        clearCrudFieldError('description');
+                      }}
                     />
                   </div>
 
