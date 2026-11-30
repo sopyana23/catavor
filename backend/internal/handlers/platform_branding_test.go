@@ -193,7 +193,8 @@ func TestPlatformBrandingSettings_AllowlistAndMultiSlotOrphanProtection(t *testi
 		t.Fatalf("expected 200 on valid branding save, got %d", respSave.StatusCode)
 	}
 
-	// Verify GET /api/settings returns platform branding keys publicly
+	// Verify GET /api/settings returns platform branding keys & google_client_id fallback publicly
+	t.Setenv("GOOGLE_CLIENT_ID", "580067295416-test.apps.googleusercontent.com")
 	respPub, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil), 5000)
 	if err != nil {
 		t.Fatalf("GET /api/settings: %v", err)
@@ -208,6 +209,9 @@ func TestPlatformBrandingSettings_AllowlistAndMultiSlotOrphanProtection(t *testi
 	}
 	if pubJSON.Data["platform_logo_primary_url"] != "/storage/platform/branding/shared.png" {
 		t.Fatalf("public primary logo mismatch: %+v", pubJSON.Data)
+	}
+	if pubJSON.Data["google_client_id"] != "580067295416-test.apps.googleusercontent.com" {
+		t.Fatalf("public google_client_id mismatch: %q", pubJSON.Data["google_client_id"])
 	}
 
 	// Clear ONLY dark_url -> physical file MUST survive because primary_url & favicon_url still use it.

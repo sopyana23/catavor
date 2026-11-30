@@ -12428,7 +12428,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   };
 
   const handleGoogleSSO = () => {
-    const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || (window as any).GOOGLE_CLIENT_ID || '847403664953-ef7k9h5n99mtlnbdpr4a6300dt83efk5.apps.googleusercontent.com';
+    const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || String(platformSettings?.google_client_id || '').trim() || (window as any).GOOGLE_CLIENT_ID || '580067295416-0lh89i8pug3kju8smc3vasg3g34auenb.apps.googleusercontent.com';
 
     // 1. Try Google Identity Services GSI Token Client SDK
     if ((window as any).google?.accounts?.oauth2) {

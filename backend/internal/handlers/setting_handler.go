@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"os"
 	"regexp"
 	"sort"
 	"strconv"
@@ -167,6 +168,7 @@ func (h *SettingHandler) PublicIndex(c *fiber.Ctx) error {
 		"platform_logo_dark_url":        true,
 		"platform_favicon_url":          true,
 		"platform_logo_email_url":       true,
+		"google_client_id":              true,
 	}
 
 	keys := make([]string, 0, len(publicKeys))
@@ -420,6 +422,9 @@ func (h *SettingHandler) applyFallbacks(res map[string]string) {
 		if _, ok := res[brandKey]; !ok {
 			res[brandKey] = ""
 		}
+	}
+	if strings.TrimSpace(res["google_client_id"]) == "" {
+		res["google_client_id"] = firstNonEmptyTrimmed(os.Getenv("GOOGLE_CLIENT_ID"), os.Getenv("VITE_GOOGLE_CLIENT_ID"))
 	}
 	if _, ok := res["articles_enabled"]; !ok {
 		res["articles_enabled"] = "0"
