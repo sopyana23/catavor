@@ -27322,7 +27322,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                         MENU &amp; FITUR KATALOG
                                       </span>
                                       <span style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                                        {FEATURE_MERCHANT_SPONSORED_ADS_ENABLED ? '9 Fitur Pintar' : '8 Fitur Pintar'}
+                                        {FEATURE_MERCHANT_SPONSORED_ADS_ENABLED ? '8 Fitur Pintar' : '7 Fitur Pintar'}
                                       </span>
                                     </div>
 
@@ -27656,44 +27656,6 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                         </div>
                                         <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-primary)', textAlign: 'center', lineHeight: 1.2 }}>
                                           Bagikan
-                                        </span>
-                                      </button>
-
-                                      {/* 8. Riwayat Log */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setAdminSubTab('audit_logs');
-                                          fetchActivityLogs(1, false);
-                                          const slug = getStoreSlug();
-                                          if (slug) window.history.pushState({}, '', `/${slug}/admin/audit-logs`);
-                                        }}
-                                        style={{
-                                          display: 'flex',
-                                          flexDirection: 'column',
-                                          alignItems: 'center',
-                                          gap: '0.35rem',
-                                          background: 'none',
-                                          border: 'none',
-                                          padding: 0,
-                                          cursor: 'pointer'
-                                        }}
-                                      >
-                                        <div style={{
-                                          width: '44px',
-                                          height: '44px',
-                                          borderRadius: '0.75rem',
-                                          backgroundColor: 'var(--bg-deep)',
-                                          border: '1px solid var(--border-light)',
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          justifyContent: 'center',
-                                          color: 'var(--primary)'
-                                        }}>
-                                          <History size={20} />
-                                        </div>
-                                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-primary)', textAlign: 'center', lineHeight: 1.2 }}>
-                                          Riwayat Log
                                         </span>
                                       </button>
 
