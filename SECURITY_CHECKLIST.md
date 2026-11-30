@@ -1,285 +1,117 @@
-# 🛡️ Panduan & Checklist Standar Keamanan Sistem (Security Blueprint & Checklist)
+# Panduan & Checklist Standar Keamanan Sistem (Security Blueprint & Checklist)
 ### Proyek: Catavor (DFauna Multi-Channel SaaS Platform)
-*Dokumen ini memuat panduan komprehensif kepatuhan keamanan industri (OWASP Top 10, SOC 2, ISO 27001) yang terbagi menjadi dua fase: Keamanan Tingkat Aplikasi Lokal (Sekarang) dan Keamanan Tingkat Server & Infrastruktur (Masa Depan).*
+
+> **Terakhir direkonsiliasi:** `2026-11-30` (diselaraskan dengan implementasi MFA, Cookie/CSRF Auth, Tri-Frontend, CI/CD, dan artefak `deploy/`).
+> **Ledger Terkait:** [`security-audit/STATUS-AKHIR.md`](file:///c:/MyProject/DFauna/security-audit/STATUS-AKHIR.md), [`docs/audit/PLATFORM_AUDIT_REGISTRY.md`](file:///c:/MyProject/DFauna/docs/audit/PLATFORM_AUDIT_REGISTRY.md), dan [`deploy/GO_LIVE_RUNBOOK.md`](file:///c:/MyProject/DFauna/deploy/GO_LIVE_RUNBOOK.md).
 
 ---
 
-## 📋 DAFTAR ISI
-1. [Ringkasan Eksekutif (*Executive Summary*)](#1-ringkasan-eksekutif)
-2. [Fase 1: Checklist Keamanan Tingkat Aplikasi & Kode Lokal (Sekarang)](#2-fase-1-keamanan-tingkat-aplikasi--kode-lokal-sekarang)
-   - [2.1 Validasi & Sanitasi Seluruh Isian Form (Input Defense)](#21-validasi--sanitasi-seluruh-isian-form-input-defense)
-   - [2.2 Keamanan Render & Frontend React (Anti-XSS)](#22-keamanan-render--frontend-react-anti-xss)
-   - [2.3 Keamanan Database & Parameterized Query (Anti-SQLi)](#23-keamanan-database--parameterized-query-anti-sqli)
-   - [2.4 Keamanan Unggah Berkas & Gambar (File Upload Hardening)](#24-keamanan-unggah-berkas--gambar-file-upload-hardening)
-   - [2.5 Keamanan Autentikasi, Password & Sesi (Auth Hardening)](#25-keamanan-autentikasi-password--sesi-auth-hardening)
-   - [2.6 Middleware Keamanan HTTP & Rate Limiting](#26-middleware-keamanan-http--rate-limiting)
-3. [Fase 2: Checklist Keamanan Tingkat Server & Infrastruktur Produksi (Masa Depan)](#3-fase-2-keamanan-tingkat-server--infrastruktur-produksi-masa-depan)
-   - [3.1 Jaringan, Firewall & Reverse Proxy (Network & WAF)](#31-jaringan-firewall--reverse-proxy-network--waf)
-   - [3.2 Enkripsi Komunikasi & Sertifikat SSL/TLS](#32-enkripsi-komunikasi--sertifikat-ssltls)
-   - [3.3 Pengerasan Server & Akses SSH (Server Hardening)](#33-pengerasan-server--akses-ssh-server-hardening)
-   - [3.4 Database Hardening & Disaster Recovery (Backup)](#34-database-hardening--disaster-recovery-backup)
-   - [3.5 Manajemen Rahasia (*Secrets Management*) & Konfigurasi](#35-manajemen-rahasia-secrets-management--konfigurasi)
-   - [3.6 Monitoring, Log Audit & Deteksi Ancaman (SIEM)](#36-monitoring-log-audit--deteksi-ancaman-siem)
-   - [3.7 Pipeline CI/CD & Pemindaian Kerentanan (DevSecOps)](#37-pipeline-cicd--pemindaian-kerentanan-devsecops)
-4. [Tabel Matriks Kesiapan Keamanan (*Security Readiness Matrix*)](#4-tabel-matriks-kesiapan-keamanan)
+## DAFTAR ISI
+1. [Ringkasan Eksekutif](#1-ringkasan-eksekutif)
+2. [Fase 1: Checklist Keamanan Tingkat Aplikasi & Kode (Sudah Diterapkan)](#2-fase-1-checklist-keamanan-tingkat-aplikasi--kode-sudah-diterapkan)
+3. [Fase 2: Checklist Infrastruktur Produksi & DevSecOps (Artefak vs Eksekusi Live)](#3-fase-2-checklist-infrastruktur-produksi--devsecops-artefak-vs-eksekusi-live)
+4. [Tabel Matriks Kesiapan Keamanan](#4-tabel-matriks-kesiapan-keamanan)
+5. [Metodologi Pelengkap Audit Mendalam](#5-metodologi-pelengkap-audit-mendalam)
 
 ---
 
 ## 1. Ringkasan Eksekutif
 
-Keamanan sistem informasi modern menganut prinsip **Defense-in-Depth** (pertahanan berlapis). Keamanan tidak hanya bergantung pada firewall server, melainkan harus dibangun secara solid dari baris kode aplikasi (tingkat lokal) hingga ke konfigurasi pusat data dan jaringan cloud (tingkat server).
-
-```mermaid
-graph TD
-    subgraph "Fase 1: Tingkat Aplikasi & Kode (Diterapkan Sekarang)"
-        A1[Sanitasi Input & Whitelist Protokol]
-        A2[Safe React Rendering / Anti-XSS]
-        A3[Parameterized SQL / Anti-SQLi]
-        A4[Magic-Byte Upload & Image Re-encoding]
-        A5[Bcrypt Password Hashing & JWT Auth]
-        A6[Local Rate Limiter & HTTP Security Headers]
-    end
-
-    subgraph "Fase 2: Tingkat Server & Infrastruktur (Diterapkan Masa Depan)"
-        B1[Cloudflare WAF / Anti-DDoS]
-        B2[Nginx Reverse Proxy & TLS 1.3 / SSL]
-        B3[SSH Key-Only & Fail2ban]
-        B4[PostgreSQL Remote Hardening & Encrypted Backups]
-        B5[Secrets Vault & Automated Environment Isolation]
-        B6[Realtime Monitoring / Sentry / Audit Logs]
-    end
-
-    A1 --> A2 --> A3 --> A4 --> A5 --> A6
-    A6 -.-> B1 --> B2 --> B3 --> B4 --> B5 --> B6
-```
+Keamanan sistem Catavor menerapkan prinsip **Defense-in-Depth**: pengerasan di level kode aplikasi (`Fase 1`) digabungkan dengan isolasi infrastruktur target saat deploy (`Fase 2`).
 
 ---
 
-## 2. Fase 1: Keamanan Tingkat Aplikasi & Kode Lokal (Sekarang) - ✅ SELESAI DITERAPKAN
+## 2. Fase 1: Checklist Keamanan Tingkat Aplikasi & Kode (Sudah Diterapkan)
 
-*Status: **100% Selesai & Terverifikasi** pada 28 Agustus 2026.*
+*Seluruh kontrol aplikasi di bawah ini telah diimplementasikan dan terverifikasi pada audit internal (`PLATFORM_AUDIT_REGISTRY.md`: 25/25 modul `AUDITED & VERIFIED`; `findings.json`: 73/73 tertutup).*
 
 ### 2.1 Validasi & Sanitasi Seluruh Isian Form (Input Defense)
-Setiap data yang masuk dari pengguna (*untrusted user input*) disanitasi secara otomatis menggunakan modul terpusat [`backend/internal/security/sanitizer.go`](file:///c:/MyProject/DFauna/backend/internal/security/sanitizer.go):
+Terpusat di [`backend/internal/security/sanitizer.go`](file:///c:/MyProject/DFauna/backend/internal/security/sanitizer.go):
+- [x] **Sanitasi Teks Polos (`SanitizePlainText`)**: membersihkan tag HTML, null-bytes/karakter kontrol, dan membatasi panjang string.
+- [x] **Sanitasi Rich Text / Markdown (`SanitizeRichText`)**: memakai allowlist parser `bluemonday` / `x/net/html` alih-alih regex blacklist; memblokir `<script>`, `<iframe>`, event handler inline, dll.
+- [x] **Validasi Protokol URL (`SanitizeURL`, `SanitizeVideoURL`)**: hanya mengizinkan `https://`, `http://`, `mailto:`, `tel:`, dan memblokir `javascript:`, `data:`, `vbscript:`, `file:`.
+- [x] **Validasi Nomor Telepon & Numerik (`SanitizePhone`, `security.Money`)**: penyimpanan moneter memakai tipe presisi non-float (`security.Money`), batas harga/koordinat, dan integer terkecil/desimal presisi.
 
-- [x] **Sanitasi Teks Polos (*Plain Text Fields*)**:
-  - Hapus semua tag HTML (`<...>` dan tag tak tertutup).
-  - Hapus karakter kontrol biner dan null-bytes (`\x00`).
-  - Lakukan pembatasan panjang karakter (*string length clamp*) untuk mencegah *buffer overflow* atau *database payload bloating*.
-  - *Penerapan*: `SanitizePlainText(input, maxLen)` pada nama user, judul artikel, nama produk/fauna, profil toko, lokasi penampakan, dan catatan.
-- [x] **Sanitasi Rich Text / Markdown (*Rich Content Fields*)**:
-  - Hapus tag skrip dan elemen eksekusi berbahaya: `<script>`, `<iframe>`, `<object>`, `<embed>`, `<style>`, `<form>`, `<input>`.
-  - Hapus semua atribut inline JavaScript / Event Handlers (`onload`, `onerror`, `onclick`, `onmouseover`, `onfocus`, dsb.).
-  - Pertahankan struktur markdown murni (`#`, `##`, `*`, `**`, `-`, `1.`, `>`) yang aman.
-  - *Penerapan*: `SanitizeRichText(input, maxLen)` pada deskripsi artikel, konten artikel, deskripsi katalog, *About Us*, dan teks kebijakan (*privacy/terms*).
-- [x] **Validasi & Whitelist Protokol URL (*URL Protocol Whitelist*)**:
-  - Pastikan setiap input URL hanya menggunakan skema protokol resmi yang aman: `https://`, `http://`, `mailto:`, dan `tel:`.
-  - Blokir secara mutlak skema berbahaya: `javascript:`, `data:`, `vbscript:`, `file:`.
-  - Khusus URL Video: Batasi hanya pada domain video resmi terpercaya (`youtube.com`, `youtu.be`).
-  - *Penerapan*: `SanitizeURL(rawURL)` dan `SanitizeVideoURL(rawURL)` pada tautan sosial media toko, website resmi, dan URL video fauna.
-- [x] **Validasi Nomor Telepon & WhatsApp**:
-  - Hanya izinkan karakter numerik (`0-9`), tanda plus (`+`), tanda minus (`-`), dan spasi.
-  - Hapus karakter alfabetis dan simbol manipulasi URL.
-  - *Penerapan*: `SanitizePhone(phone)` pada nomor WhatsApp toko, nomor kontak aduan, dan kontak observer.
-- [x] **Validasi Numerik & Batasan Nilai (*Numeric Bounds*)**:
-  - Validasi harga produk (`price >= 0` dan tidak `NaN` / `+Inf`).
-  - Validasi koordinat peta (`-90 <= latitude <= 90`, `-180 <= longitude <= 180`).
-  - *Penerapan*: `ValidatePrice(price)` pada katalog fauna dan batasan latitude/longitude di `setting_handler.go`.
-
----
-
-### 2.2 Keamanan Render & Frontend React (Anti-XSS)
-- [x] **Eliminasi Penggunaan `dangerouslySetInnerHTML`**:
-  - 100% injeksi HTML mentah telah dihapus dari seluruh aplikasi Desktop dan Mobile.
-  - Menggunakan komponen AST parser yang aman ([`FormattedText`](file:///c:/MyProject/DFauna/frontend/mobile/src/App.tsx)) yang merender virtual DOM React JSX (`<strong>`, `<em>`, `<h3>`, `<ul>`) dengan proteksi *React DOM Auto-Escaping*.
-- [x] **Sanitasi Link Eksternal (*Safe Link Protocol Handler*)**:
-  - Utilitas [`safeHref(url)`](file:///c:/MyProject/DFauna/frontend/mobile/src/App.tsx) diterapkan pada seluruh tombol tautan dinamis `<a>`.
-  - Link `javascript:` atau `data:` dinetralisir menjadi `#` atau `about:blank`.
-  - Semua link keluar dilengkapi atribut `rel="noopener noreferrer"` dan `target="_blank"`.
-
----
+### 2.2 Keamanan Render & Tri-Frontend React (`Desktop`, `Tablet`, `Mobile`, `Shared`) (Anti-XSS)
+- [x] **Eliminasi `dangerouslySetInnerHTML`**: markdown/rich text dirender lewat komponen React JSX aman lintas ketiga SPA (`frontend/desktop`, `frontend/tablet`, `frontend/mobile`) serta `frontend/shared`.
+- [x] **Sanitasi Tautan Eksternal (`safeHref` / `checkUrlSecurity`)**: tautan berbahaya dinetralisir, dilengkapi `rel="noopener noreferrer"` dan modal peringatan tautan eksternal (`SafeDomains`).
 
 ### 2.3 Keamanan Database & Parameterized Query (Anti-SQLi)
-- [x] **100% Parameterized Query via GORM**:
-  - Seluruh query database menggunakan placeholder terparameter (`db.Where("LOWER(name) LIKE ?", "%"+input+"%")`).
-  - Zero SQL string concatenation.
-- [x] **Pemberian Indeks & Sanitasi Pengurutan (*Safe Order By Clause*)**:
-  - Parameter `sort` divalidasi dengan whitelist eksplisit (`oldest`, `name_asc`, `name_desc`, `price_asc`, `price_desc`).
+- [x] **Parameterized Query via GORM**: tidak ada konkatenasi input pengguna ke klausa SQL; sorting menggunakan whitelist eksplisit dan wildcard `LIKE` di-escape.
+- [x] **Checksum-Verified Embedded Migrations**: `20` migrasi SQL tertanam di [`backend/internal/database/migrations/`](file:///c:/MyProject/DFauna/backend/internal/database/migrations) dan diverifikasi via `schema_migrations`.
+
+### 2.4 Keamanan Unggah Berkas & Isolasi Storage
+- [x] **Magic-Byte Inspection (`http.DetectContentType`) & Re-encoding Gambar**: mencegah MIME spoofing serta menghapus metadata EXIF/GPS saat re-encode gambar.
+- [x] **Isolasi Namespace Privat (`storage.PrivateKeyPrefix`)**: berkas sensitif (bukti transfer, lampiran tiket bantuan, bukti bayar iklan) disimpan di prefix `private/` terpisah dari route publik `/storage` dan hanya disajikan setelah cek otorisasi handler.
+- [x] **Batas Ukuran & Penamaan Acak UUID**: mencegah path traversal serta pembengkakan payload (upload limit + Fiber `BodyLimit` 12 MB).
+
+### 2.5 Keamanan Autentikasi, MFA, Sesi & Otorisasi
+- [x] **Bcrypt Cost 12 & Constant-Time Compare**: hashing password (8–72 byte) serta `subtle.ConstantTimeCompare`.
+- [x] **HttpOnly Cookie JWT + CSRF + SSE Single-Use Ticket**: token autentikasi browser tidak disimpan di `localStorage` ataupun URL query SSE (M1), memakai HS256 algorithm pinning + claim validation (`iss`/`aud`) + expiry default **12 jam** (`JWT_EXPIRATION_HOURS=12`).
+- [x] **Revokasi & Sesi Terkontrol**: dukungan `TokenVersion`, blacklist JWT di Redis (`BlacklistToken`, *fail-closed* di production), manajemen Connected Devices, dan penghapusan sesi otomatis saat demote/revoke RBAC.
+- [x] **MFA TOTP & Durable Lockout**: enkripsi secret TOTP terpisah (`MFA_ENCRYPTION_KEY`), 10 backup codes, mandatory MFA untuk akun staf di staging/production, dan pencatatan kegagalan/lockout persisten di PostgreSQL (`internal/mfa`).
+- [x] **Tenant Isolation & RBAC Fail-Closed**: validasi kepemilikan `StoreOwnerRequired`, whitelist role (`models.PlatformStaffRoles` + DB `PlatformRole`), dan isolasi guard superadmin berlapis (`requireRBACSuperadmin`).
+
+### 2.6 Middleware Edge HTTP, Rate Limiting, & Integrasi
+- [x] **HTTP Security Headers & CSP Terkalibrasi**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, HSTS saat TLS/HTTPS (`c.Secure()`), dan CSP hash SHA-256 yang dihitung dari bundle SPA aktual ([`backend/internal/middleware/csp.go`](file:///c:/MyProject/DFauna/backend/internal/middleware/csp.go) & [`security.go`](file:///c:/MyProject/DFauna/backend/internal/middleware/security.go)). Catatan: `style-src 'unsafe-inline'` masih dipertahankan untuk inline style React.
+- [x] **CORS & CSRF Ketat**: wildcard origin dengan credentials ditolak di lingkungan non-local.
+- [x] **Webhook, SSRF, & Concurrency**: verifikasi HMAC-SHA256 fail-closed untuk webhook Aulaa & link klik iklan, proteksi SSRF URL eksternal (`ValidateAulaaBaseURL`), serta row locking `SELECT FOR UPDATE` pada verifikasi pembayaran.
+- [x] **Rate Limiting & Fail-Closed Production Config**: limiter terdistribusi berbasis Redis (`GetRateLimiterStorage`), dan `config.LoadConfig()` menolak start bila `APP_ENV=production|staging` memiliki `DB_SSLMODE=disable`, `JWT_SECRET` lemah, atau Redis mati.
 
 ---
 
-### 2.4 Keamanan Unggah Berkas & Gambar (File Upload Hardening)
-- [x] **Pemeriksaan Magic-Byte (*Anti-MIME Spoofing*)**:
-  - Header biner (512 byte) diperiksa menggunakan `http.DetectContentType`.
-- [x] **Rekonstruksi & Pembersihan Metadata EXIF (*EXIF Stripping*)**:
-  - Gambar di-decode dan di-re-encode ulang dengan library `imaging` dan `jpeg.Encode` untuk menghapus seluruh payload metadata GPS & EXIF.
-- [x] **Penamaan Acak UUID (*Anti-Path Traversal*)**:
-  - Nama berkas di-generate menggunakan UUID v4 (`uuid.New().String() + ".jpg"`).
-- [x] **Pembatasan Ukuran Maksimal (*Payload Size Limit*)**:
-  - File upload dibatasi 10MB; Fiber global BodyLimit 12MB.
+## 3. Fase 2: Checklist Infrastruktur Produksi & DevSecOps (Artefak vs Eksekusi Live)
 
----
+*Membedakan **skrip/manifest yang sudah tersedia di repositori** dari **eksekusi nyata pada server target produksi**.*
 
-### 2.5 Keamanan Autentikasi, Password & Sesi (Auth Hardening)
-- [x] **Algoritma Hashing Password Standar Industri**:
-  - Hashing **Bcrypt** dengan cost factor 12.
-  - Validasi panjang password: Min 8 karakter, Max 72 karakter (mencegah *Bcrypt Truncation & CPU DoS*).
-- [x] **Validasi Email Standar RFC 5322**:
-  - Validasi regex RFC dan normalisasi lowercase.
-- [x] **Keamanan Token JWT**:
-  - Secret JWT dari Environment Variable dengan expiry 7 hari.
-  - Middleware `StoreOwnerRequired` pada rute admin untuk mencegah *Horizontal Privilege Escalation (IDOR)*.
-- [x] **Pencegahan Timing Attack**:
-  - Constant-time string comparison `crypto/subtle.ConstantTimeCompare`.
+### 3.1 Jaringan, WAF, & Reverse Proxy
+- [x] **Artefak Repo Tersedia**: template proxy & firewall di [`deploy/Caddyfile`](file:///c:/MyProject/DFauna/deploy/Caddyfile), [`deploy/Caddyfile.docker`](file:///c:/MyProject/DFauna/deploy/Caddyfile.docker), [`deploy/nginx.conf`](file:///c:/MyProject/DFauna/deploy/nginx.conf), [`deploy/setup-ufw-cloudflare.sh`](file:///c:/MyProject/DFauna/deploy/setup-ufw-cloudflare.sh), [`deploy/cloudflare-waf-rules.md`](file:///c:/MyProject/DFauna/deploy/cloudflare-waf-rules.md), serta unit timer pembaru IP Cloudflare.
+- [ ] **Eksekusi VPS/Cloud Target**: mengaktifkan Cloudflare Proxy + WAF Managed Rules + SSL/TLS `Full (Strict)` + Origin CA pada domain produksi nyata serta mengunci UFW agar port `8000` dan `5432` tertutup dari publik.
 
----
+### 3.2 SSL/TLS & HSTS Nyata
+- [x] **Artefak Repo Tersedia**: dukungan `TLS_CERT_FILE`/`TLS_KEY_FILE` langsung atau terminasi TLS via Nginx/Caddy (`On-Demand TLS` untuk custom domain).
+- [ ] **Eksekusi VPS/Cloud Target**: verifikasi HTTPS end-to-end dan header `Strict-Transport-Security` aktif pada trafik produksi nyata.
 
-### 2.6 Middleware Keamanan HTTP & Rate Limiting
-- [x] **HTTP Security Headers Standar SaaS**:
-  - `X-Content-Type-Options: nosniff`
-  - `X-Frame-Options: SAMEORIGIN`
-  - `X-XSS-Protection: 1; mode=block`
-  - `Referrer-Policy: strict-origin-when-cross-origin`
-  - `Permissions-Policy: geolocation=(), camera=(), microphone=()`
-  - `Content-Security-Policy (CSP)` aktif di [`backend/internal/middleware/security.go`](file:///c:/MyProject/DFauna/backend/internal/middleware/security.go).
-- [x] **Rate Limiting Anti-Brute Force & Anti-Spam**:
-  - **Auth Rate Limiter**: Maksimal 20 req/menit pada login & register.
-  - **Public Form Rate Limiter**: Maksimal 15 req/menit pada komentar artikel (`/api/articles/:id/comments`), pelaporan penampakan (`/api/sightings`), dan persetujuan kebijakan (`/api/policies/agree`).
-- [x] **Panic Recovery Middleware**:
-  - `recover.New()` aktif di Fiber.
+### 3.3 Pengerasan Host / Container Produksi
+- [x] **Artefak Repo Tersedia**: [`Dockerfile`](file:///c:/MyProject/DFauna/Dockerfile) multi-stage berjalan di Distroless nonroot (`uid 65532`), serta unit systemd di [`deploy/catavor.service`](file:///c:/MyProject/DFauna/deploy/catavor.service).
+- [ ] **Eksekusi VPS/Cloud Target**: konfigurasi SSH key-only, `PermitRootLogin no`, `fail2ban`, unattended OS upgrades, dan izin `.env.production` (`chmod 0600`) di server produksi.
 
----
+### 3.4 Database Hardening & Backup / Restore
+- [x] **Artefak Repo Tersedia**: [`deploy/backup-and-cutover.sh`](file:///c:/MyProject/DFauna/deploy/backup-and-cutover.sh), [`scripts/backup-db.sh`](file:///c:/MyProject/DFauna/scripts/backup-db.sh), dan [`deploy/GO_LIVE_RUNBOOK.md`](file:///c:/MyProject/DFauna/deploy/GO_LIVE_RUNBOOK.md) (Gate #3: `pg_dump -Fc` + SHA-256 + `catavor-admin-cli -migrate`).
+- [ ] **Eksekusi VPS/Cloud Target**: menjadwalkan backup harian terenkripsi ke offsite storage dan membuktikan uji coba *restore drill* secara berkala.
 
-## 3. Fase 2: Checklist Keamanan Tingkat Server & Infrastruktur Produksi (Masa Depan)
+### 3.5 Manajemen Rahasia & Konfigurasi
+- [x] **Artefak Repo Tersedia**: [`deploy/generate-prod-secrets.sh`](file:///c:/MyProject/DFauna/deploy/generate-prod-secrets.sh), [`.ps1`](file:///c:/MyProject/DFauna/deploy/generate-prod-secrets.ps1), [`deploy/preflight-check.sh`](file:///c:/MyProject/DFauna/deploy/preflight-check.sh), serta guard `REQUIRE_SEPARATE_MFA_KEY`.
+- [ ] **Eksekusi VPS/Cloud Target**: membangkitkan secret produksi 256-bit terpisah, menyimpan salinan `MFA_ENCRYPTION_KEY` di brankas terenkripsi, dan menuntaskan kuorum >= 2 Superadmin MFA (Gate #5).
 
-*Bagian ini wajib diterapkan saat aplikasi dideploy ke server VPS, Dedicated Server, atau Cloud Provider (AWS / GCP / DigitalOcean / Linode).*
+### 3.6 Monitoring, Error Tracking & Alerting
+- [x] **Kontrol Aplikasi Tersedia**: structured logging `zerolog`, endpoint [`/readyz`](file:///c:/MyProject/DFauna/backend/internal/handlers/health_handler.go) (DB + Redis) & `/healthz`, serta audit log berantai HMAC di PostgreSQL.
+- [ ] **Eksekusi VPS/Cloud Target**: integrasi error tracking/APM eksternal (mis. Sentry / Prometheus) dan external uptime alerting bila layanan/worker terdegradasi.
 
-```mermaid
-graph LR
-    User([Pengguna Internet]) --> Cloudflare[Cloudflare WAF / DDoS Shield]
-    Cloudflare -->|HTTPS / Port 443| Nginx[Nginx Reverse Proxy & SSL TLS 1.3]
-    Nginx -->|Port 8000| GoServer[Catavor Go Backend]
-    GoServer -->|Internal Unix Socket / Encrypted| Postgres[(PostgreSQL Database)]
-```
-
-### 3.1 Jaringan, Firewall & Reverse Proxy (Network & WAF)
-- [ ] **Web Application Firewall (WAF) & Anti-DDoS (Contoh: Cloudflare)**:
-  - Lindungi domain di balik Cloudflare (Proxy Mode Aktif).
-  - Aktifkan Cloudflare Bot Management & Managed Ruleset untuk memfilter bot jahat dan serangan SQLi/XSS otomatis.
-  - Sembunyikan IP publik server asal (*Origin IP Masking*).
-- [ ] **Nginx Reverse Proxy Hardening**:
-  - Pasang Nginx di depan aplikasi Go (`reverse proxy` ke `http://127.0.0.1:8000`).
-  - Nonaktifkan token server di Nginx (`server_tokens off;`).
-  - Konfigurasikan batas ukuran body di Nginx (`client_max_body_size 12M;`).
-  - Atur buffer request untuk mencegah serangan *Slowloris* / *Slow HTTP Read*.
-- [ ] **Firewall Server (UFW / Iptables)**:
-  - Tutup semua port kecuali yang diperlukan:
-    - Izinkan Port `22` (SSH - ubah ke port non-standar misal `2222`).
-    - Izinkan Port `80` (HTTP - redirect ke HTTPS).
-    - Izinkan Port `443` (HTTPS).
-    - Blokir akses publik ke Port `8000` (aplikasi Go hanya boleh diakses via `localhost` oleh Nginx).
-    - Blokir akses publik ke Port `5432` (PostgreSQL hanya boleh diakses secara lokal).
-
----
-
-### 3.2 Enkripsi Komunikasi & Sertifikat SSL/TLS
-- [ ] **Sertifikat SSL/TLS Otomatis (Let's Encrypt / Certbot)**:
-  - Pasang sertifikat SSL dengan perpanjangan otomatis (*auto-renewal cron*).
-  - Redirect otomatis semua trafik HTTP (Port 80) ke HTTPS (Port 443).
-- [ ] **Pengerasan Konfigurasi TLS**:
-  - Hanya izinkan protokol modern: **TLSv1.2** dan **TLSv1.3** (nonaktifkan SSLv2, SSLv3, TLS 1.0, TLS 1.1).
-  - Konfigurasikan Cipher Suites yang aman (misal ECDHE-ECDSA-AES128-GCM-SHA256).
-  - Aktifkan header **HSTS** (*HTTP Strict Transport Security*): `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload`.
-
----
-
-### 3.3 Pengerasan Server & Akses SSH (Server Hardening)
-- [ ] **Akses SSH Berbasis Kunci Publik (*Key-Based Authentication*)**:
-  - Nonaktifkan login SSH menggunakan kata sandi (`PasswordAuthentication no`).
-  - Nonaktifkan login langsung akun root (`PermitRootLogin no`).
-  - Buat user khusus (*non-root*) dengan hak `sudo`.
-- [ ] **Proteksi Anti-Intrusi (*Fail2ban*)**:
-  - Pasang dan aktifkan `fail2ban` untuk memblokir IP yang melakukan percobaan login SSH ilegal secara berulang.
-  - Integrasikan fail2ban dengan log Nginx untuk memblokir IP penyerang web scanning (misal scan `/wp-admin` atau `/.env`).
-- [ ] **Pembaruan Sistem Operasi Otomatis (*Unattended Upgrades*)**:
-  - Aktifkan patch keamanan otomatis pada OS Linux (Ubuntu/Debian) untuk paket-paket keamanan kernel dan dependensi dasar.
-
----
-
-### 3.4 Database Hardening & Disaster Recovery (Backup)
-- [ ] **Pengerasan Akses PostgreSQL**:
-  - Pastikan `pg_hba.conf` hanya mengizinkan koneksi dari `127.0.0.1` atau *internal private network*.
-  - Gunakan kata sandi database yang kuat (>24 karakter alfanumerik acak).
-  - Buat user database dengan hak akses terbatas (*least privilege*), bukan menggunakan superuser `postgres`.
-- [ ] **Strategi Backup Data Otomatis & Terenkripsi (*Automated Backups*)**:
-  - Buat cron job backup harian menggunakan `pg_dump`.
-  - Enkripsi file backup (menggunakan GPG/OpenSSL) sebelum diunggah ke *Offsite Cloud Storage* (misal AWS S3, Cloudflare R2, Google Cloud Storage).
-  - Terapkan kebijakan retensi backup:
-    - Backup Harian (disimpan 7 hari).
-    - Backup Mingguan (disimpan 4 minggu).
-    - Backup Bulanan (disimpan 12 bulan).
-  - Lakukan uji coba pemulihan data (*Disaster Recovery Drill*) secara berkala setiap 3 bulan.
-
----
-
-### 3.5 Manajemen Rahasia (*Secrets Management*) & Konfigurasi
-- [ ] **Isolasi Environment Variable**:
-  - Jangan pernah menyimpan file `.env` di dalam repositori Git (`.gitignore` wajib mencantumkan `.env`).
-  - Gunakan permissions file ketat pada server (`chmod 600 .env` dimiliki oleh user aplikasi).
-  - Pada skala enterprise, gunakan secret manager (HashiCorp Vault, AWS Secrets Manager, atau Doppler).
-- [ ] **Rotasi Kunci Berkala (*Key Rotation*)**:
-  - Jadwalkan rotasi rutin untuk `JWT_SECRET`, database password, dan Google OAuth Client Secret (misal setiap 6 atau 12 bulan).
-
----
-
-### 3.6 Monitoring, Log Audit & Deteksi Ancaman (SIEM)
-- [ ] **Logging & Error Tracking Terpusat**:
-  - Integrasikan error monitoring realtime (misal **Sentry** atau **Datadog**) untuk menangkap exception runtime aplikasi secara instan.
-  - Pastikan log tidak merekam data sensitif (seperti password plain text, nomor kartu, atau token otentikasi).
-- [ ] **Pemantauan Ketersediaan (*Uptime Monitoring*)**:
-  - Pasang pemantau uptime eksternal (misal UptimeRobot / BetterStack) dengan notifikasi Telegram/Slack/Email jika server mengalami down.
-- [ ] **Log Audit SOC 2**:
-  - Rekam audit log setiap kali admin mengubah kebijakan privasi, mengubah role user, atau menghapus data katalog penting.
-
----
-
-### 3.7 Pipeline CI/CD & Pemindaian Kerentanan (DevSecOps)
-- [ ] **Automated Dependency Scanning**:
-  - Aktifkan **GitHub Dependabot** untuk mendeteksi kerentanan dependensi Go (`go.sum`) dan Node.js (`package-lock.json`).
-  - Pasang alat pemindai statis keamanan (*Static Application Security Testing / SAST*):
-    - `gosec` untuk memindai celah keamanan pada kode Go.
-    - `npm audit` / `eslint-plugin-security` untuk kode React.
-- [ ] **Zero-Downtime Deployment**:
-  - Gunakan systemd service atau Docker container dengan health check untuk memastikan deploy versi baru tidak mengganggu pengguna yang sedang aktif.
+### 3.7 Pipeline CI/CD, Dependensi & Pentest
+- [x] **Pipeline CI/CD Aktif di Repo**: [`ci.yml`](file:///c:/MyProject/DFauna/.github/workflows/ci.yml), [`release.yml`](file:///c:/MyProject/DFauna/.github/workflows/release.yml), [`security-audit.yml`](file:///c:/MyProject/DFauna/.github/workflows/security-audit.yml) (`gitleaks`, `govulncheck`, `npm audit --omit=dev --audit-level=high`, `go build`, `go vet`, `go test -race` + PG17, tri-build frontend, validasi skrip `deploy/*.sh`, dan Playwright E2E).
+- [ ] **Pengujian Eksternal & Beban**: belum ada *third-party penetration test* independen serta belum ada hasil benchmark *load testing* di kondisi mendekati produksi.
 
 ---
 
 ## 4. Tabel Matriks Kesiapan Keamanan
 
-| Lapisan Keamanan (*Layer*) | Item Keamanan | Target Eksekusi | Status / Rekomendasi |
-| :--- | :--- | :--- | :--- |
-| **Input & Sanitasi** | Sanitasi Seluruh Form (XSS, Injection) | **Sekarang (Lokal)** | 🟢 Diterapkan di Go Backend |
-| **Frontend UI** | Safe AST Rendering (Tanpa dangerous HTML) | **Sekarang (Lokal)** | 🟢 Diterapkan di React |
-| **Database** | Parameterized Queries (Anti-SQLi) | **Sekarang (Lokal)** | 🟢 Aktif via GORM |
-| **Media & File** | Magic-byte MIME & EXIF Stripping | **Sekarang (Lokal)** | 🟢 Aktif di `UploadImage` |
-| **Autentikasi** | Bcrypt Cost 12 & Bounds Validation | **Sekarang (Lokal)** | 🟢 Diterapkan di Auth Handler |
-| **Middleware** | HTTP Headers (CSP SHA-256 Hash, Frame, Sniff) | **Sekarang (Lokal)** | 🟢 Diterapkan di Fiber (`security.go`) |
-| **Anti-Abuse** | Rate Limiting Login, Register, Comments, Ads | **Sekarang (Lokal)** | 🟢 Diterapkan di Fiber Limiter + Token Bucket |
-| **Tenant Isolation & RBAC** | Multi-Tenant Guard (`store_id`) & Staff Permission | **Sekarang (Lokal)** | 🟢 Diterapkan (`N-01` s/d `N-45` Closed) |
-| **Payment & Webhook** | Fail-Closed HMAC-SHA256, SSRF Guard, Row Lock | **Sekarang (Lokal)** | 🟢 Diterapkan (`payment_handler.go` & `aulaa_service.go`) |
-| **Jaringan & WAF** | Cloudflare DDoS Shield & Proxy | **Masa Depan (Server)** | 🟡 Wajib saat rilis domain publik |
-| **Enkripsi Data** | SSL/TLS 1.3 & Auto Let's Encrypt | **Masa Depan (Server)** | 🟡 Wajib saat setup VPS / Nginx |
-| **Akses Server** | SSH Key-Only & Fail2ban | **Masa Depan (Server)** | 🟡 Konfigurasi OS Linux |
-| **Disaster Recovery** | Backup Database Harian Terenkripsi | **Masa Depan (Server)** | 🟡 Setup Cron + Cloud Storage |
-| **DevSecOps** | Dependabot & Gosec CI/CD Scanner | **Masa Depan (Server)** | 🟡 Integrasi GitHub Actions |
+| Lapisan Keamanan | Kontrol Utama | Status Repo / Kode | Status Produksi Live |
+|---|---|---|---|
+| **Input & XSS** | Sanitasi AST `bluemonday` + React JSX render (3 SPA) | **Selesai** | Siap |
+| **Database & SQLi** | Parameterized GORM + `20` migrasi SQL ber-checksum | **Selesai** | Siap |
+| **Upload & Privat Storage** | Magic-byte, EXIF strip, isolasi `private/` + auth check | **Selesai** | Siap |
+| **Auth, Session & MFA** | Cookie HttpOnly + CSRF + TOTP MFA + durable lockout | **Selesai** | Siap (wajib Gate #1, #2, #5) |
+| **Edge Headers & Rate Limit** | CSP SHA-256 hash, CORS ketat, Redis rate limiter | **Selesai** | HSTS & WAF menunggu HTTPS nyata |
+| **Tenant & RBAC** | Fail-closed RBAC matrix + `StoreOwnerRequired` + anti-IDOR | **Selesai** | Siap |
+| **Payment & SSRF** | HMAC webhook Aulaa, SSRF guard, `SELECT FOR UPDATE`, `security.Money` | **Selesai** | Perlu uji webhook live di staging |
+| **CI Security Gates** | `gitleaks`, `govulncheck`, `npm audit`, `go test -race` + PG17 | **Terkonfigurasi** | Bergantung eksekusi GitHub Actions |
+| **Infra VPS / WAF / Backup** | Manifest Nginx/Caddy, UFW, Distroless, & Runbook Go-Live | **Artefak Selesai** | **Belum dieksekusi di target VPS/Cloud** |
+| **Observability & Pentest** | `zerolog`, `/readyz`, HMAC audit trail | **Parsial (lokal/log)** | **Belum ada Sentry/APM, load test, & pentest eksternal** |
 
 ---
 
-## 5. Metodologi Pelengkap Audit Mendalam (`security-audit-cloudflare`)
+## 5. Metodologi Pelengkap Audit Mendalam
 
-Checklist pada Fase 1 & Fase 2 di atas berfungsi sebagai **Lapis 1 (Preventive Baseline)** saat implementasi fitur harian. Untuk menangkap celah logika bisnis kompleks, *parallel-path RBAC bypass*, *TOCTOU race conditions*, dan kebocoran lintas-komponen yang tidak terdeteksi oleh *checklist* statis, platform ini menetapkan skill **`security-audit-cloudflare`** sebagai **Lapis 2 (Invariant & Trust-Boundary Deep Audit)** resmi sesuai standar [.agents/rules/09_security_audit_methodology.md](file:///c:/MyProject/DFauna/.agents/rules/09_security_audit_methodology.md):
-- **Guidance Mode**: Digunakan saat meninjau *pull request*, penggabungan cabang antar-agent, atau perubahan pada modul Auth/MFA/RBAC/Billing/Storage.
-- **Full Audit Mode (`quick` / `standard` / `deep`)**: Digunakan untuk audit *end-to-end* terstruktur menggunakan *deterministic coverage ledger* (`coverage-ledger.json`), *domain companions* (`WEB-PROTOCOL-AND-AUTH`, `DATA-ISOLATION-AND-LIFECYCLE`, `CLIENT-SIDE`, `PROTOCOLS-RPC-AND-MESSAGING`, `RESOURCE-EXHAUSTION-AND-AVAILABILITY`, `CLOUD-AND-DEPLOYMENT`, `SUPPLY-CHAIN-AND-RELEASE`), serta pemisahan ketat *Hunter* vs *Fresh Independent Verifier* tanpa menyentuh server/DB aktif.
-
----
-*Dokumen ini dibuat sebagai standar operasional prosedur (SOP) keamanan pengembangan dan operasional sistem Catavor (DFauna). Riwayat audit mendalam tercatat pada [`security-audit/audit-putaran-7-2026-11-08.md`](security-audit/audit-putaran-7-2026-11-08.md) dan aturan permanen [`.agents/rules/09_security_audit_methodology.md`](.agents/rules/09_security_audit_methodology.md).*
+1. **Lapis 1 (Preventive Baseline)**: checklist pada dokumen ini serta aturan `.agents/rules/`.
+2. **Lapis 2 (Invariant & Trust-Boundary Audit)**: metodologi [`security-audit-cloudflare`](file:///c:/MyProject/DFauna/.agents/skills/security-audit-cloudflare/SKILL.md), catatan riwayat pada [`security-audit/audit-putaran-7-2026-11-08.md`](file:///c:/MyProject/DFauna/security-audit/audit-putaran-7-2026-11-08.md), serta registry modul terkini pada [`docs/audit/PLATFORM_AUDIT_REGISTRY.md`](file:///c:/MyProject/DFauna/docs/audit/PLATFORM_AUDIT_REGISTRY.md).

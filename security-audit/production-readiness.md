@@ -1,148 +1,58 @@
-# Kesiapan Produksi — Penilaian Putaran 6
+# Kesiapan Produksi Platform Catavor (Rekonsiliasi 2026-11-30)
 
-**Tanggal:** 2026-10-18
+> **Catatan Sejarah:** Dokumen ini merekonsiliasi penilaian awal **Putaran 6 (`2026-10-18`)**. Pada penilaian awal Putaran 6 tercatat tiga blocker utama (*cakupan test handlers 0.4%*, *CI tanpa build/test*, dan *belum adanya deployment pipeline/Node 20.13.1*). Seluruh blocker teknis Putaran 6 tersebut kini telah ditutup dan digantikan oleh status aktual berikut.
+
 **Pertanyaan:** Apakah aplikasi siap naik produksi dan memenuhi standar industri?
-**Jawaban singkat:** **Belum.** Keamanan aplikasi sudah baik, tetapi kesiapan
-operasional belum.
+**Jawaban singkat:** **Siap masuk staging / gladi resik cutover (~75–80% menyeluruh).** Dari sisi **kode aplikasi, keamanan fungsional, CI, dan skrip deployment** sistem sudah matang; namun **belum siap klaim 100% Go-Live publik** sampai **5 Gerbang Go-Live dijalankan di server target nyata**, observability eksternal terpasang, serta uji beban dan integrasi pihak ketiga live dibuktikan.
 
 ---
 
-## 1. Yang sudah memenuhi standar
+## 1. Kemajuan Terukur Setelah Putaran 6
 
-### Kontrol keamanan (terbukti runtime)
+### A. Tiga Blocker Awal Putaran 6 (`2026-10-18`) — TERTUTUP
 
-| Kontrol | Status | Bukti |
+| Blocker Awal (`2026-10-18`) | Kondisi Terverifikasi (`2026-11-30`) | Bukti |
 |---|---|---|
-| 39 temuan audit putaran 6 | tertutup | `findings.json` |
-| Read-IDOR sweep (42 handler) | 0 IDOR | `read-idor-sweep.md` |
-| Security header | lengkap | `runtime-headers-cors.md` |
-| CORS | menolak origin asing | `runtime-headers-cors.md` |
-| HSTS | aktif saat HTTPS | guard `c.Secure()` |
-| CSRF | aktif | N-30 |
-| JWT (iss/aud/alg) | divalidasi | N-36 |
-| Secret di git history | 0 commit | `git-history-rewrite.md` |
-| `govulncheck` | **0 reachable** | dijalankan 2026-10-18 |
-| `npm audit` desktop & mobile | **0 vulnerabilities** | dijalankan 2026-10-18 |
-| `go vet` | bersih | dijalankan 2026-10-18 |
-| Unit test | **31 test, semua lulus** | dijalankan 2026-10-18 |
+| Cakupan test backend sangat rendah (`0.4%` handlers, 31 test) | Total backend **`71.1%` statements** (`17848/25114` lewat `go test -p 1 -count=1 ./...`) | Wave 6–13; `models` `100.0%`, `security` `88.3%`, `storage` `85.9%`, `middleware` `78.9%`, `services` `76.9%`, `handlers` `72.8%`, `mfa` `72.3%`, `database` `62.1%`, `cmd/admin-cli` `54.7%` |
+| CI hanya menjalankan `gitleaks` tanpa build/test | Workflow lengkap aktif di GitHub Actions | [`.github/workflows/ci.yml`](file:///c:/MyProject/DFauna/.github/workflows/ci.yml) menjalankan `go build`, `go vet`, `go test -race` + PG17 disposable + ambang coverage, Tri-Build (`tsc -b` + `vite build`), `gitleaks`, `govulncheck`, `npm audit`, validasi `deploy/*.sh`, & Playwright E2E |
+| Node di bawah pin (`20.13.1`) & belum ada pipeline deploy | Node sesuai pin & artefak rilis tersedia | `.nvmrc` = `22.23.5` (lokal `v22.13.0`, memenuhi `>=22.13.0`); tersedia `Dockerfile` (multi-stage nonroot Distroless), `deploy/docker-compose.prod.yml`, `deploy/Caddyfile`, `deploy/nginx.conf`, `deploy/preflight-check.sh`, `deploy/backup-and-cutover.sh`, `deploy/setup-ufw-cloudflare.sh`, dan `deploy/GO_LIVE_RUNBOOK.md` |
 
-### Fail-closed guard (terbukti runtime)
-
-Server menolak start bila konfigurasi produksi tidak aman:
-
-| Skenario | Hasil |
-|---|---|
-| `APP_ENV=production` + `DB_SSLMODE=disable` | **exit 1** — "koneksi database harus terenkripsi" |
-| `APP_ENV=staging` + `DB_SSLMODE=disable` | **exit 1** |
-| `APP_ENV=production` + JWT_SECRET < 32 char | **exit 1** — "JWT_SECRET terlalu pendek" |
-| `APP_ENV=production` + `sslmode=require` + DB tanpa TLS | **exit 1** — "server refused TLS" (benar: DB-nya belum TLS) |
-
-Ini pola yang tepat: salah konfigurasi produksi berakibat server mati, bukan
-jalan dengan pengamanan longgar.
+### B. Status Audit Fungsional & Keamanan Kode
+- **`25/25` modul utama platform** berstatus **`AUDITED & VERIFIED`** di [`docs/audit/PLATFORM_AUDIT_REGISTRY.md`](file:///c:/MyProject/DFauna/docs/audit/PLATFORM_AUDIT_REGISTRY.md), termasuk penutupan backlog UI Mobile (`M9–M11`) dan konversi moneter ke `security.Money`.
+- **`73/73` temuan keamanan** di [`security-audit/findings.json`](file:///c:/MyProject/DFauna/security-audit/findings.json) berstatus tertutup (`72` `fixed`, `1` `verified-ok`).
+- **Guard Konfigurasi Fail-Closed** aktif pada `APP_ENV=production|staging`: menolak `DB_SSLMODE=disable`, `JWT_SECRET` lemah, `MFA_ENCRYPTION_KEY` tidak terpisah (saat diwajibkan), serta kegagalan koneksi Redis.
 
 ---
 
-## 2. Yang BELUM siap produksi
+## 2. Sisa Blocker & Gap Nyata Sebelum Go-Live Publik
 
-### A. Cakupan test sangat rendah — BLOCKER
+### A. Eksekusi Infrastruktur & 5 Gerbang Go-Live Belum Terbukti di Server Target — BLOCKER
+Manifest di folder `deploy/` sudah lengkap, namun belum dibuktikan berjalan end-to-end pada VPS/cloud produksi nyata:
+1. **Gate #1**: pembangkitan `.env.production` dengan secret 256-bit terpisah (`JWT_SECRET != MFA_ENCRYPTION_KEY`) dan izin berkas ketat (`0600`).
+2. **Gate #2**: Redis `requirepass` + persistensi AOF (`appendonly yes`) hidup secara berkelanjutan.
+3. **Gate #3**: backup `pg_dump -Fc` + verifikasi SHA-256 + uji *restore drill* skema (`20` migrasi SQL tertanam).
+4. **Gate #4**: Cloudflare SSL/TLS `Full (Strict)` + Origin CA + WAF + UFW menutup port `8000`/`5432` dari internet publik, serta verifikasi header HSTS pada trafik HTTPS nyata.
+5. **Gate #5**: kuorum minimal `2` akun Superadmin aktif yang sudah menuntaskan pendaftaran MFA TOTP (`catavor-admin-cli -check-go-live -require-mfa-enrolled`).
 
-| Paket | Coverage |
-|---|---|
-| `internal/handlers` | **0.4%** |
-| `internal/services` | **0.8%** |
-| `internal/config` | **0.0%** |
-| `internal/database` | **0.0%** |
-| `internal/models` | **0.0%** |
-| `internal/middleware` | 6.8% |
-| `internal/security` | 28.9% |
+### B. Observability Produksi & Alerting Minim — BLOCKER OPERASIONAL
+- Belum ada integrasi error tracking eksternal (mis. Sentry) maupun metrik/alerting terpusat (Prometheus/APM/UptimeRobot) di [`deploy/env.production.example`](file:///c:/MyProject/DFauna/deploy/env.production.example). Saat ini pengamatan hanya mengandalkan log konsol `zerolog` dan endpoint `/readyz` + `/healthz`.
 
-34.532 baris kode dilindungi **31 test**. Seluruh logika bisnis di
-`handlers` (13.000+ baris) praktis tidak teruji otomatis.
+### C. Pengujian Beban (*Load Testing*) & Integrasi Pihak Ketiga Live — GAP VERIFIKASI
+- **Belum ada benchmark/stress test** untuk menguji batas throughput, koneksi SSE simultan, batch telemetry flusher, dan pool PostgreSQL di bawah beban serentak tinggi.
+- **Alur pihak ketiga nyata** belum memiliki bukti uji otomatis end-to-end dengan kredensial produksi: verifikasi ID token asli Google OAuth (`N-13`/`N-14`), callback webhook live payment gateway Aulaa dari internet publik, serta deliverability SMTP produksi (SPF/DKIM/DMARC).
 
-Konsekuensi nyata: setiap perubahan bisa merusak fitur tanpa terdeteksi.
-Perbaikan keamanan yang sudah dikerjakan pun bisa mundur diam-diam.
+### D. Gap Cakupan Pengujian Otomatis Internal — GAP MENENGAH
+1. **Dominasi Fixture SQLite di Unit Backend**: sebagian besar test di `internal/handlers` dan `internal/services` berjalan di SQLite `:memory:`; jalur khusus PostgreSQL (`db.go`: `InitDB`, `BootstrapProductionSchema`, `runPostMigrationOptimizations`) baru tercakup parsial di suite default (`internal/database` `62.1%`), sedangkan `cmd/server` (`1.8%`) dan `cmd/admin-cli` (`54.7%`) masih minim.
+2. **Frontend Tanpa Unit Test Komponen & Gap E2E Tablet di CI**: `frontend/{desktop,tablet,mobile}` memiliki `0` file `*test*`/`*spec*` (verifikasi otomatis bertumpu pada `tsc -b` + Vite build), sementara deskripsi & cakupan utama E2E di `tests/` (`6` spec di `tests/e2e/`) difokuskan pada `desktop + mobile` dan belum menjadikan `tablet` sebagai target regresi wajib di setiap run CI.
 
-**Standar industri:** minimum 60–80% untuk logika bisnis, plus integration
-test untuk alur kritis.
-
-### B. CI tidak melakukan build maupun test — BLOCKER
-
-`.github/workflows/security-audit.yml` hanya menjalankan **gitleaks**.
-
-Tidak ada:
-- `go build` — kode yang tidak bisa dikompilasi tetap lolos
-- `go test` — regresi tidak tertangkap
-- `go vet`
-- typecheck frontend
-- build frontend
-
-Artinya: seluruh verifikasi yang saya lakukan di sesi ini **manual dan tidak
-akan terulang otomatis**. Ini risiko regresi paling besar saat ini.
-
-### C. Node.js di bawah pin
-
-`.nvmrc` dan `engines` menetapkan `>=22.13.0`, mesin build masih **20.13.1**
-(EBADENGINE). Build produksi belum diuji pada versi yang diwajibkan.
-
-### D. Belum ada deployment pipeline
-
-Tidak ditemukan Dockerfile, docker-compose, atau workflow deploy. Rilis masih
-manual: build biner, salin, restart. Tidak ada:
-- migrasi DB otomatis saat rilis
-- rollback teruji
-- healthcheck gate
-- strategi downtime/zero-downtime
-
-Catatan: `DB_AUTO_MIGRATE=false` + `SKIP_DB_MIGRATE=true` — migrasi manual via
-`backend/migrations/*.sql`. Ini bisa diterima, tetapi butuh prosedur rilis
-tertulis dan teruji.
-
-### E. Observability minim
-
-`SENTRY_DSN` kosong. Log terstruktur (zerolog) sudah ada, tetapi tidak ada
-error tracking terpusat, metrik, atau alerting. Bila produksi bermasalah,
-tidak ada yang memberi tahu.
-
-### F. Belum ada pentest pihak ketiga
-
-Audit ini adalah **self-assessment**. Titik buta penulis kode tidak bisa
-dilihat oleh penulis kode itu sendiri.
-
-### G. N-13/N-14 belum terbukti end-to-end
-
-Perbaikan `email_verified` pada Google OAuth sudah benar di source, tetapi
-belum pernah dijalankan dengan ID token Google asli.
-
-### H. HSTS belum terverifikasi di HTTPS nyata
-
-Terbukti benar pada HTTP (tidak dikirim). Pada HTTPS produksi belum diuji.
+### E. Belum Ada Pentest Pihak Ketiga Independen
+- Seluruh temuan audit hingga hari ini merupakan verifikasi internal/mandiri, bukan audit keamanan oleh pihak ketiga eksternal independen.
 
 ---
 
-## 3. Rekomendasi urutan kerja
+## 3. Rencana Penutupan Menuju Siap Rilis (Urutan Prioritas)
 
-Prioritas berdasarkan risiko, bukan kemudahan:
-
-1. **CI: build + test + vet** — mencegah regresi. Ini yang paling mendesak
-   karena melindungi semua perbaikan yang sudah ada.
-2. **Naikkan coverage `handlers`** — mulai dari alur kritis: auth, checkout,
-   multi-tenant isolation.
-3. **Node 22.13** di mesin build.
-4. **Deployment pipeline** + prosedur migrasi & rollback teruji.
-5. **Error tracking** (Sentry atau serupa) + alert.
-6. **Pentest pihak ketiga** sebelum klaim "aman" ke publik.
-
----
-
-## Kesimpulan
-
-**Keamanan aplikasi: baik.** 39 temuan tertutup dengan bukti runtime, sweep
-IDOR bersih, dependency bersih, guard konfigurasi fail-closed.
-
-**Kesiapan produksi: belum.** Tiga blocker: cakupan test 0.4% pada logika
-bisnis, CI tanpa build/test, dan tidak adanya pipeline rilis dengan rollback
-teruji.
-
-Menjalankan aplikasi ini di produksi hari ini berarti setiap rilis adalah
-taruhan — bukan karena kodenya tidak aman, tetapi karena tidak ada jaring yang
-menangkap bila ada yang rusak.
+1. **Gladi Resik Staging / VPS Target (`Gate #1–#5`)**: eksekusi `deploy/preflight-check.sh`, `backup-and-cutover.sh`, *restore drill* PostgreSQL, uji HTTPS/HSTS nyata di balik Cloudflare, serta uji webhook live Aulaa, Google OAuth, dan SMTP.
+2. **Aktifkan Error Tracking & Alerting**: hubungkan observability eksternal dan pemantau `/readyz` sebelum trafik publik dibuka.
+3. **Tambahkan Smoke Load Test & E2E Tablet di CI**: uji batas beban SSE/API dan masukkan skenario `frontend/tablet` ke [`ci.yml`](file:///c:/MyProject/DFauna/.github/workflows/ci.yml).
+4. **Hardening Uji `cmd/admin-cli` / Bootstrap & Pentest Eksternal**: lengkapi uji CLI pra-cutover dan jadwalkan pentest independen sebelum klaim kesiapan penuh ke publik.

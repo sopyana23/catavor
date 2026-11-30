@@ -1,151 +1,107 @@
-# 🚀 Catavor (DFauna) — Comprehensive AI & Developer Handoff Document
+# Catavor (DFauna) — Developer & AI Engineering Handoff
 
-> **Dokumen Transisi Proyek untuk AI Assistant & Pengembang**  
-> *Terakhir diperbarui: 13 September 2026*  
-> *Cabang Aktif:* `dev`
-
----
-
-## 📌 1. Ringkasan Eksekutif & Tujuan Proyek
-
-**Catavor** (nama internal repositori: `DFauna`) adalah platform direktori katalog bisnis, usaha, fauna/flora, dan produk merchant multi-tenant terpadu. Sistem ini menyediakan antarmuka terpisah untuk:
-1. **Publik & Pengunjung**: Menjelajah direktori toko, fauna, produk, serta mengirimkan tiket keluhan/bantuan.
-2. **Admin Katalog (Merchant / Owner Toko)**: Mengelola katalog produk, jam buka, galeri, order, serta ruang percakapan tiket bantuan (Helpdesk) dengan staf platform.
-3. **Admin Pengelola Platform / Super Admin**: Portal internal multi-divisi berbasis RBAC (Role-Based Access Control) yang mengelola:
-   - **Overview & Statistik**: Metrik transaksi, dormancy toko, laporan kepatuhan, tiket support.
-   - **RBAC Management**: Pengaturan izin staf (*Role & Permission Management*).
-   - **Kepatuhan & Laporan (*Compliance*)**: Moderasi laporan toko bermasalah dan metrik toko pasif.
-   - **Helpdesk & Tiket (*Support*)**: Ruang chat thread real-time dua arah antara staf CS dan merchant/user, lengkap dengan catatan internal (*Internal Note*) dan lampiran foto.
-   - **Keuangan & Order (*Finance*)**: Verifikasi bukti pembayaran (*proof of payment*) paket langganan toko (*PRO/Enterprise*).
-   - **Konten & Editorial (*Content*)**: Pengiriman siaran (*Broadcast Notification*) global ke seluruh pengguna.
+> **Terakhir direkonsiliasi:** `2026-11-30` (menggantikan catatan usang `2026-09-13`)
+> **Single Source of Truth Audit Modul:** [`docs/audit/PLATFORM_AUDIT_REGISTRY.md`](file:///c:/MyProject/DFauna/docs/audit/PLATFORM_AUDIT_REGISTRY.md)
+> **Panduan Go-Live Produksi:** [`deploy/GO_LIVE_RUNBOOK.md`](file:///c:/MyProject/DFauna/deploy/GO_LIVE_RUNBOOK.md)
 
 ---
 
-## 🛠️ 2. Tech Stack & Arsitektur Sistem
+## 1. Ringkasan Platform
 
-| Layer | Teknologi | Keterangan |
+**Catavor** (`DFauna`) adalah platform katalog digital dan commerce multi-tenant terpadu (7 tipe katalog: `physical`, `food`, `digital`, `service`, `plant`, `fauna`, `property`). Sistem memiliki tiga permukaan pengguna utama:
+1. **Pengunjung Publik**: beranda discovery, etalase terotasi, pencarian global, profil toko (`/u/:slug` atau custom domain), detail produk, pelaporan toko/produk, persetujuan kebijakan hukum, dan tautan WhatsApp (Direct / Rekber).
+2. **Merchant / Owner Toko**: manajemen multi-toko, CRUD produk 7 tipe katalog, galeri media & dokumen, analitik toko, paket langganan & kupon, iklan bersponsor (opsional via feature flag), connected devices/sesi aktif, keamanan akun & MFA, serta tiket bantuan (Helpdesk).
+3. **Staf Platform & Superadmin**: konsol admin berbasis **RBAC dinamis** + **wajib MFA TOTP** untuk manajemen pengguna/staf, moderasi kepatuhan & dormancy, verifikasi order keuangan & kupon, broadcast notifikasi SSE, bantuan tiket SLA, monetisasi AdSense/GA4, safe domains, audit log berantai HMAC, dan B2B market intelligence.
+
+---
+
+## 2. Tech Stack Aktual
+
+| Layer | Teknologi Aktual | Lokasi & Keterangan |
 |---|---|---|
-| **Backend** | Go (Golang) + Fiber Framework | REST API berperforma tinggi, GORM ORM, JWT Auth, static file serving. |
-| **Database** | SQLite (Dev) / PostgreSQL (Prod) | Auto-migrasi skema melalui GORM. |
-| **Frontend Mobile** | React 18 + TypeScript + Vite | Dibangun di `frontend/mobile`, output build ke `public/mobile`. |
-| **Frontend Desktop** | React 18 + TypeScript + Vite | Dibangun di `frontend/desktop`, output build ke `public/desktop`. |
-| **Styling** | Vanilla CSS + CSS Variables + Glassmorphism | Dark & Light mode adaptif, HSL dynamic palettes, no heavy UI framework. |
-| **Icons** | Lucide React | Ikon modern, seragam, dan elegan. |
+| **Backend** | **Go `1.26.11`** (`backend/go.mod`), Fiber `v2.52.15`, GORM `v1.25.12`, `zerolog` | REST API, auth/MFA, RBAC, SSE hub, background workers, static SPA serving. |
+| **Database** | **PostgreSQL 17** (`pgx`/`gorm.io/driver/postgres`) | Skema dikelola melalui **20 migrasi SQL tertanam** (`backend/internal/database/migrations/*.sql`) + checksum table `schema_migrations`. SQLite `:memory:` hanya dipakai pada test harness unit. |
+| **Cache & Security State** | **Redis 7** (`github.com/redis/go-redis/v9`) | Blacklist JWT, lockout login/MFA, single-use SSE ticket, pub/sub invalidasi cache RBAC/notifikasi. Wajib aktif dan persisten di staging/production (*fail-closed*). |
+| **Object Storage** | **Cloudflare R2 / S3** (`minio-go/v7`) + Local Storage (`public/storage`, privat di `storage/private`) | Aset privat (bukti bayar, lampiran tiket) diisolasi di prefix `private/` dan tidak dilayani lewat route statis publik. |
+| **Frontend Desktop** | React `19.2.7`, TypeScript `~6.0.2`, Vite `^8.1.1`, Node `>=22.13.0` (`.nvmrc`: `22.23.5`) | [`frontend/desktop`](file:///c:/MyProject/DFauna/frontend/desktop) -> build ke `public/desktop` ($\ge 1024\text{px}$). |
+| **Frontend Tablet** | React `19.2.7`, TypeScript `~6.0.2`, Vite `^8.1.1` | [`frontend/tablet`](file:///c:/MyProject/DFauna/frontend/tablet) -> build ke `public/tablet` ($768\text{px} - 1023\text{px}$). |
+| **Frontend Mobile** | React `19.2.7`, TypeScript `~6.0.2`, Vite `^8.1.1` | [`frontend/mobile`](file:///c:/MyProject/DFauna/frontend/mobile) -> build ke `public/mobile` ($< 768\text{px}$). **Catatan:** patuhi aturan *Mobile Codebase Freeze* di `AGENTS.md` kecuali diminta eksplisit. |
+| **Shared UI/Utils** | TypeScript shared modules | [`frontend/shared`](file:///c:/MyProject/DFauna/frontend/shared) — modul lintas form-factor (mis. showcase & utilitas bersama). |
 
 ---
 
-## 🔑 3. Kredensial Pengujian & Akun Standar
+## 3. Keamanan Kredensial & Provisioning Admin
 
-- **Super Admin Platform**:
-  - URL: `http://localhost:8000/catavor/admin`
-  - Email: `admin@catavor.com`
-  - Password: `password123`
-- **Merchant Demo**:
-  - URL: `http://localhost:8000/catavor/login` atau `http://localhost:8000/`
-  - Toko / Store Slug: `catavor-official` atau toko hasil registrasi baru.
+- **Jangan gunakan atau menyimpan kredensial demo statis.** Sejak perbaikan keamanan **N-25**, instalasi awal database kosong menghasilkan password acak CSPRNG (hanya dicetak ke log pada mode `local`/`development`; diredaksi di staging/production).
+- Untuk bootstrap skema, audit pra-cutover, dan pembuatan akun Superadmin di lingkungan staging/produksi, gunakan binary [`backend/cmd/admin-cli`](file:///c:/MyProject/DFauna/backend/cmd/admin-cli) melalui flag `-password-stdin` sesuai [`deploy/GO_LIVE_RUNBOOK.md`](file:///c:/MyProject/DFauna/deploy/GO_LIVE_RUNBOOK.md).
+- Autentikasi browser memakai **HttpOnly Cookie JWT** (default expiry **12 jam** via `JWT_EXPIRATION_HOURS`), proteksi **CSRF**, serta **single-use SSE ticket**.
 
 ---
 
-## 🌟 4. Fitur & Pembaruan Terkini yang Baru Selesai
-
-### A. Perbaikan Alur Data & Preloading Tiket Support Backend
-- **File Backend**: [`backend/internal/handlers/support_handler.go`](file:///c:/MyProject/DFauna/backend/internal/handlers/support_handler.go)
-- Endpoint `ListMyTickets`, `ListAllTickets`, dan `GetTicket` kini melakukan preloading relasi lengkap:
-  - `User`, `Store`, `Messages` (diurutkan `created_at ASC`), dan `Messages.Attachments`.
-- Menjamin tidak ada lagi pesan yang hilang atau pesan pembuka yang berstatus `"Tidak ada pesan tertulis"`.
-
-### B. Standardisasi Format Tanggal & Jam Lengkap Indonesia
-- Helper fungsi `formatSupportDateTime` diterapkan serentak di Desktop & Mobile ([`PlatformRolePortal.tsx`](file:///c:/MyProject/DFauna/frontend/mobile/src/components/PlatformRolePortal.tsx) & [`App.tsx`](file:///c:/MyProject/DFauna/frontend/desktop/src/App.tsx)).
-- Format output: `13 Sep 2026, 18:57` (Hari Bulan Tahun, Jam:Menit) menggunakan locale `id-ID` yang konsisten di semua kartu tiket dan header gelembung chat.
-
-### C. Refactoring UI/UX Chat Support & Deduplikasi Email (Best Practice)
-- **Sentralisasi Identitas**: Kontak email merchant hanya ditampilkan satu kali secara elegan di kartu metadata atas (*Ticket Reference Card*), bukan diulang-ulang di setiap gelembung pesan.
-- **Nama Pengirim Bersih**: Helper `getMerchantDisplayName` memprioritaskan nama toko atau nama user, dan mengekstrak display username bersih (misal `Josericardo 66`) jika profil belum diisi.
-- **Penghapusan Badge Berlebih**: Badge `Pertanyaan Awal` dihapus sesuai kaidah UI/UX profesional (karena posisi urutan teratas sudah jelas merupakan inkuiri awal).
-- **Hierarki Gelembung Chat**:
-  - **Sisi Kiri (Merchant)**: Ikon `Store`, nama merchant/toko, timestamp ringkas, dan teks kendala.
-  - **Sisi Kanan (Admin/CS)**: Ikon `ShieldCheck` cyan, label `Catavor Support (Staf)` / nama staf, timestamp ringkas, dan teks solusi.
-  - **Catatan Internal (CS Only)**: Kartu bergaris putus-putus kuning/amber dengan label `CATATAN INTERNAL CS (Hanya Terlihat Oleh Tim Admin)`.
-
-### D. Kesetaraan Tampilan Lightbox Galeri Foto (Identik dengan Admin Katalog)
-- Tampilan detail foto/lampiran saat diklik di Admin Platform kini **100% identik** dengan `App.tsx` (Admin Katalog):
-  - **Header Bar Atas**: Badge counter `{currentIdx + 1} / {total} Foto`, nama lampiran, tombol download (`Download`), tombol buka file asli tab baru (`ExternalLink`), dan tombol tutup (`X`).
-  - **Kanvas Tengah Interaktif**: Dukungan **Zoom & Pan**, geser mouse/touch, double-click untuk zoom in/out, tombol prev/next navigasi.
-  - **Toolbar Bawah**: Pill zoom controls (`ZoomOut`, persentase `%`, `ZoomIn`, `Reset`) dan filmstrip bar preview gambar berjejer di bagian bawah.
-  - **Aksesibilitas**: Keyboard navigation (`Enter`, `Space`, `Esc`, `tabIndex={0}`, `role="button"`).
-
-### E. Penekanan Footer Navigasi pada Sub-Halaman & Anti-Jitter Header
-- `<nav className="bottom-nav">` secara otomatis disembunyikan saat membuka chat tiket atau verifikasi transfer (`isSubPage = true`).
-- Kontainer sticky header dioptimalkan dengan `transform: translateZ(0); will-change: transform` untuk menghindari getar (*shaking/jitter*) saat scroll.
-
----
-
-## 📂 5. Peta File Kunci & Struktur Repositori
+## 4. Peta Direktori Kunci
 
 ```text
 DFauna/
+├── AGENTS.md                        # Aturan engineering wajib (Tri-Frontend parity, Mobile freeze, dll.)
+├── SECURITY_CHECKLIST.md            # Baseline keamanan aplikasi & status kontrol produksi
+├── Dockerfile                       # Build multi-stage Tri-Frontend + Distroless nonroot server & admin-cli
+├── build-all.ps1                    # Script build Desktop, Tablet, & Mobile secara berurutan
 ├── backend/
-│   ├── cmd/server/main.go                     # Entry point server Go & routing registrasi API
-│   ├── internal/
-│   │   ├── handlers/
-│   │   │   ├── support_handler.go             # Handler tiket support, chat thread, reply, status, attachment upload
-│   │   │   ├── rbac_handler.go                # Handler RBAC & manajemen hak akses pengguna
-│   │   │   ├── compliance_handler.go          # Handler pelaporan toko & dormancy
-│   │   │   └── finance_handler.go             # Handler pesanan paket & verifikasi bukti transfer
-│   │   └── models/
-│   │       ├── support.go                     # Model SupportTicket, SupportMessage, TicketAttachment
-│   │       ├── rbac.go                        # Model PlatformRole, Permission, RolePermission
-│   │       └── subscription.go                # Model SubscriptionOrder
+│   ├── cmd/
+│   │   ├── server/main.go           # Entry point server Go & registrasi seluruh route API/SPA
+│   │   └── admin-cli/               # CLI operasional (-bootstrap-schema, -migrate, -check-go-live, buat superadmin)
+│   └── internal/
+│       ├── config/                  # Validasi env & guard fail-closed production
+│       ├── database/                # InitDB, Redis state/pubsub, migrator + 20 SQL migrations tertanam
+│       ├── handlers/                # HTTP handlers (auth, mfa, store, product, subscription, ad, rbac, support, dll.)
+│       ├── mfa/                     # Enkripsi TOTP, backup codes, & stateful PG challenge/lockout
+│       ├── middleware/              # Auth/JWT/Cookie/CSRF, CSP SHA-256 hash, CORS, Rate Limiter, RBAC
+│       ├── models/                  # Model GORM, Money/schema helpers, DTO aman (PublicStoreView, dll.)
+│       ├── security/                # Sanitasi AST/URL/phone, Money, SSRF/Aulaa guards, cipher helpers
+│       ├── services/                # Layanan domain (dormancy, item_retention, email_queue, telemetry, rbac, dll.)
+│       └── storage/                 # StorageService (Local & S3/R2) beserta isolasi prefix private/
 ├── frontend/
-│   ├── mobile/
-│   │   └── src/
-│   │       ├── App.tsx                        # Aplikasi Utama Mobile & Admin Katalog Merchant
-│   │       └── components/
-│   │           ├── PlatformRolePortal.tsx     # Portal Super Admin & Staf Divisi Mobile (Helpdesk, Compliance, Finance, RBAC)
-│   │           └── AdminRBACManagement.tsx    # Manajemen RBAC Mobile
-│   └── desktop/
-│       └── src/
-│           ├── App.tsx                        # Aplikasi Utama Desktop & Admin Katalog Merchant
-│           └── components/
-│               ├── PlatformRolePortal.tsx     # Portal Super Admin & Staf Divisi Desktop
-│               └── AdminRBACManagement.tsx    # Manajemen RBAC Desktop
-├── public/                                    # Static bundle output yang disajikan oleh Go backend
-│   ├── mobile/
-│   └── desktop/
-└── HANDOFF.md                                 # Dokumen transisi & handoff ini
+│   ├── desktop/                     # SPA Desktop Native (>=1024px)
+│   ├── tablet/                      # SPA Tablet Native (768px-1023px)
+│   ├── mobile/                      # SPA Mobile Native (<768px) — tunduk pada Mobile Codebase Freeze
+│   └── shared/                      # Utilitas/komponen bersama
+├── deploy/                          # Runbook Go-Live, docker-compose.prod.yml, Caddyfile, nginx.conf, skrip cutover/UFW
+├── docs/audit/                      # PLATFORM_AUDIT_REGISTRY.md (25/25 modul AUDITED & VERIFIED)
+├── security-audit/                  # Catatan & ledger audit keamanan (findings.json, production-readiness.md)
+└── tests/                           # Suite E2E Playwright (tests/e2e/)
 ```
 
 ---
 
-## ⚙️ 6. Cara Menjalankan & Membangun Proyek
+## 5. Cara Menjalankan & Memverifikasi Lokal
 
-### 1. Menjalankan Backend (Go Server)
-```bash
-cd c:/MyProject/DFauna/backend
-go run cmd/server/main.go
-# Server berjalan di port 8000 (http://localhost:8000)
+### Menjalankan Backend (Port 8000)
+```powershell
+cd c:\MyProject\DFauna\backend
+go run ./cmd/server
+# Endpoint kesehatan: http://localhost:8000/readyz dan http://localhost:8000/healthz
 ```
 
-### 2. Membangun Frontend Mobile & Desktop
-```bash
-# Build Mobile Frontend
-cd c:/MyProject/DFauna/frontend/mobile
-npm run build
+### Build Tri-Frontend (`public/{desktop,tablet,mobile}`)
+```powershell
+cd c:\MyProject\DFauna
+.\build-all.ps1
+# Atau jalankan manual di masing-masing folder frontend/{desktop,tablet,mobile}:
+# npm run build  (menjalankan `tsc -b && vite build`)
+```
 
-# Build Desktop Frontend
-cd c:/MyProject/DFauna/frontend/desktop
-npm run build
+### Verifikasi Test & Hygiene Backend
+```powershell
+cd c:\MyProject\DFauna\backend
+go vet ./...
+go vet -tags automationqa ./...
+go test -p 1 -count=1 ./...
 ```
 
 ---
 
-## 🛡️ 7. Panduan & Aturan untuk AI / Pengembang Selanjutnya
+## 6. Status Ringkas Audit & Test Saat Ini (`2026-11-30`)
 
-1. **Jaga Konsistensi Desain**:
-   - Pertahankan estetika premium, elegan, clean, dan profesional.
-   - Hindari icon/komponen dekoratif yang berlebihan (*avoid AI-generated looking clutters*).
-   - Selalu pertahankan keselarasan antara versi Mobile (`frontend/mobile`) dan Desktop (`frontend/desktop`).
-2. **Kustomisasi & RBAC**:
-   - Cek permission user menggunakan helper `hasPermission(currentUser, 'permission_name')` dan `isSuperAdmin(currentUser)`.
-3. **Build Verifikasi**:
-   - Selalu pastikan `npm run build` berhasil (exit code 0) di kedua direktori frontend sebelum menyelesaikan task.
+- **Audit Fungsional & Keamanan Kode**: `25/25` modul utama platform berstatus **`AUDITED & VERIFIED`** pada [`PLATFORM_AUDIT_REGISTRY.md`](file:///c:/MyProject/DFauna/docs/audit/PLATFORM_AUDIT_REGISTRY.md), dan `73/73` temuan pada [`security-audit/findings.json`](file:///c:/MyProject/DFauna/security-audit/findings.json) berstatus tertutup (`72` `fixed`, `1` `verified-ok`).
+- **Cakupan Unit Test Go (Wave 13, `2026-11-30`)**: **`71.1%` total statements** (`17848/25114` lewat `go test -p 1 -count=1 ./...`), dengan `internal/models` `100.0%`, `internal/security` `88.3%`, `internal/storage` `85.9%`, `internal/middleware` `78.9%`, `internal/services` `76.9%`, `internal/handlers` `72.8%`, `internal/mfa` `72.3%`, `internal/database` `62.1%`, dan `cmd/admin-cli` `54.7%`.
+- **Detail Gap Operasional Pra-Produksi**: lihat [`security-audit/production-readiness.md`](file:///c:/MyProject/DFauna/security-audit/production-readiness.md).
