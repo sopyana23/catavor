@@ -10,7 +10,7 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "Catavor E2E suite (Playwright) — desktop + mobile",
+  "description": "Catavor E2E suite (Playwright) — desktop + tablet + mobile",
   "devDependencies": {
     "@playwright/test": "^1.64.1"
   }

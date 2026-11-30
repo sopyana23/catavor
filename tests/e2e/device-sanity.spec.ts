@@ -9,6 +9,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Device environment sanity', () => {
   test('viewport matches device size and key UI is on-screen', async ({ page }, testInfo) => {
     const isMobile = testInfo.project.name.includes('mobile');
+    const isTablet = testInfo.project.name.includes('tablet');
     await page.goto('/adidas');
     await expect(page.getByRole('heading', { level: 3 }).first()).toBeVisible({ timeout: 25_000 });
 
@@ -28,6 +29,11 @@ test.describe('Device environment sanity', () => {
       expect(vp.h, 'mobile height').toBe(727);
       expect(vp.dpr, 'mobile DPR').toBeCloseTo(2.75, 2);
       expect(vp.touch, 'mobile touch').toBeTruthy();
+    } else if (isTablet) {
+      // Tablet Chromium: 820x1180 CSS px, touch
+      expect(vp.w, 'tablet width').toBe(820);
+      expect(vp.h, 'tablet height').toBe(1180);
+      expect(vp.touch, 'tablet touch').toBeTruthy();
     } else {
       // Desktop Chrome: 1280x720, DPR 1, tanpa touch
       expect(vp.w, 'desktop width').toBe(1280);

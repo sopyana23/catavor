@@ -192,7 +192,7 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
   e2e:
-    name: E2E (Playwright, desktop + mobile)
+    name: E2E (Playwright, desktop + tablet + mobile)
     runs-on: ubuntu-latest
     services:
       postgres:
