@@ -6880,6 +6880,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const lastFilterScrollYRef = useRef<number>(0)
   const [isDetailHeaderHidden, setIsDetailHeaderHidden] = useState<boolean>(false)
   const lastDetailScrollYRef = useRef<number>(0)
+  const mobileTopStackRef = useRef<HTMLDivElement>(null)
+  const catalogStickySentinelRef = useRef<HTMLDivElement>(null)
+  const detailHeaderRef = useRef<HTMLElement>(null)
 
   // Admin Inventory State & Server/Client-Side Filtering
   const [adminSearch, setAdminSearch] = useState<string>('')
@@ -12788,8 +12791,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
     return () => window.removeEventListener('scroll', handleScroll);
   }, [view, activeTab, isDetailActive, isFetchingMore, isCatalogLoading, serverPagination, fetchServerCatalog, loadingMore, displayLimit, filteredFaunas.length]);
 
-  // Smart Sticky Header Auto-Hide on Scroll Down & Reveal on Scroll Up (Zero Layout Shift)
-  // Covers both main storefront/admin view AND Detail Item view (public & merchant admin).
+  // Smart Sticky Header Auto-Hide on Scroll Down & Reveal on Scroll Up (Zero Blank Gap & Zero Layout Shift)
+  // Never hides sticky/in-flow bars before scroll passes their natural layout slot so cards never show an empty hole above them.
   useEffect(() => {
     let accumulatedUp = 0;
     let accumulatedDown = 0;
@@ -12801,6 +12804,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
       if (initialY <= 36) {
         setIsDetailHeaderHidden(false);
       }
+    } else {
+      const initialY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0);
+      lastFilterScrollYRef.current = initialY;
+      if (initialY <= 30) {
+        setIsFilterHidden(false);
+      }
     }
 
     const handleSmartFilterScroll = () => {
@@ -12808,11 +12817,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
       rafId = requestAnimationFrame(() => {
         rafId = null;
         const currentScrollY = Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0);
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 
         if (isDetailActive) {
-          const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          const hasPreviewOffset = Boolean(isStoreOwner && activeTab !== 'admin' && !window.location.pathname.toLowerCase().includes('/admin'));
+          const detailHdrH = detailHeaderRef.current?.offsetHeight || 68;
+          const minDetailHideY = detailHdrH + (hasPreviewOffset ? 34 : 0) + 12;
 
-          if (currentScrollY <= 36) {
+          if (currentScrollY <= minDetailHideY || maxScroll <= minDetailHideY + 24) {
             setIsDetailHeaderHidden(false);
             accumulatedUp = 0;
             accumulatedDown = 0;
@@ -12824,7 +12836,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           if (delta > 0) {
             accumulatedUp = 0;
             accumulatedDown += delta;
-            if (currentScrollY > 44 && accumulatedDown > 12) {
+            if (accumulatedDown > 12) {
               setIsDetailHeaderHidden(true);
             }
           } else if (delta < 0) {
@@ -12841,8 +12853,19 @@ Terima kasih atas perhatian dan kerja samanya.`;
           return;
         }
 
-        // Always visible when near top of page
-        if (currentScrollY <= 30) {
+        // Prevent hiding sticky header/search while still sitting in-flow above the catalog items
+        // (avoids an empty gap between the CTA banner and the product grid on short scroll or 1-item catalogs).
+        const previewOffset = isStoreOwner ? ((document.querySelector('.mobile-preview-bar') as HTMLElement | null)?.offsetHeight || 0) : 0;
+        let hasScrolledPastStickySlot = false;
+        if (catalogStickySentinelRef.current) {
+          const sentinelTop = catalogStickySentinelRef.current.getBoundingClientRect().top;
+          hasScrolledPastStickySlot = sentinelTop <= (previewOffset + 12);
+        } else {
+          const topStackH = mobileTopStackRef.current?.offsetHeight || 64;
+          hasScrolledPastStickySlot = currentScrollY > (topStackH + previewOffset + 16);
+        }
+
+        if (currentScrollY <= 30 || !hasScrolledPastStickySlot) {
           setIsFilterHidden(false);
           accumulatedUp = 0;
           accumulatedDown = 0;
@@ -12853,17 +12876,19 @@ Terima kasih atas perhatian dan kerja samanya.`;
         const delta = currentScrollY - lastFilterScrollYRef.current;
 
         if (delta > 0) {
-          // User is scrolling DOWN
+          // User is scrolling DOWN past the sticky slot
           accumulatedUp = 0;
           accumulatedDown += delta;
           if (accumulatedDown > 10) {
             setIsFilterHidden(true);
           }
         } else if (delta < 0) {
-          // User is scrolling UP (instant reveal on slight scroll up)
+          // User is scrolling UP (instant reveal on slight scroll up, ignoring bottom overscroll bounce)
           accumulatedDown = 0;
           accumulatedUp += Math.abs(delta);
-          if (accumulatedUp > 5) {
+          const isNearBottomBounce = maxScroll > 48 && currentScrollY >= maxScroll - 24;
+          const revealThreshold = isNearBottomBounce ? 24 : 5;
+          if (accumulatedUp > revealThreshold) {
             setIsFilterHidden(false);
           }
         }
@@ -12877,7 +12902,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       window.removeEventListener('scroll', handleSmartFilterScroll);
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, [isDetailActive, selectedFauna?.id]);
+  }, [isDetailActive, selectedFauna?.id, activeTab, isStoreOwner]);
 
   // Sync profile when adminUser loads
   useEffect(() => {
@@ -20255,6 +20280,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           {renderMobilePreviewBar({ isDetail: true })}
           {/* Auto-Hide Header on Scroll Down & Reveal on Scroll Up */}
           <header
+            ref={detailHeaderRef}
             className={`mobile-sticky-top-stack ${(isStoreOwner && activeTab !== 'admin' && !window.location.pathname.toLowerCase().includes('/admin')) ? 'has-preview-bar' : ''} ${isDetailHeaderHidden ? 'scroll-hidden' : 'scroll-visible'}`}
             style={{
               backgroundColor: 'var(--header-bg)',
@@ -24280,7 +24306,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
           {/* Unified Mobile Sticky Top Stack with Smart Auto-Hide (Hidden on Merchant Login) */}
           {!(activeTab === 'admin' && !token) && (
-            <div className={`mobile-sticky-top-stack ${isPublicPreviewMode ? 'has-preview-bar' : ''} ${isFilterHidden ? 'scroll-hidden' : 'scroll-visible'}`}>
+            <div ref={mobileTopStackRef} className={`mobile-sticky-top-stack ${isPublicPreviewMode ? 'has-preview-bar' : ''} ${isFilterHidden ? 'scroll-hidden' : 'scroll-visible'}`}>
 
               {/* Mobile Top Header (Shows Catavor brand header on 404 error pages, and store header on valid pages) */}
               {error ? (
@@ -25532,6 +25558,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                     )}
                                   </div>
                                 </section>
+                                <div ref={catalogStickySentinelRef} aria-hidden="true" style={{ height: 0, width: '100%', pointerEvents: 'none' }} />
 
                                 {isCatalogLoading ? (
                                   <div className="mobile-list-grid" style={{ marginTop: '0.75rem' }}>
