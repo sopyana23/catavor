@@ -337,3 +337,153 @@ func TestBreakGlassMFAResetDualControlAndAuditTrail(t *testing.T) {
 		t.Fatalf("expected immutable SECURITY_BREAK_GLASS_MFA_RESET audit log, got %+v", logs)
 	}
 }
+
+func TestCLI_ListMigrateBootstrapPasswordValidationAndPromote_Wave14(t *testing.T) {
+	db := openCLITestDB(t)
+	_ = db.AutoMigrate(&models.SubscriptionPlan{})
+
+	var out, errBuf bytes.Buffer
+
+	// 1. executeListUsers via List flag and default noActionArgs
+	staffEnrolled := models.User{
+		Name:              "Staff MFA",
+		Email:             "mfa-cli@catavor.test",
+		Password:          "x",
+		PlatformRole:      "finance",
+		TwoFactorEnabled:  true,
+		TwoFactorEnforced: true,
+	}
+	blacklistedUser := models.User{
+		Name:          "Blocked Merch",
+		Email:         "blk-cli@catavor.test",
+		Password:      "x",
+		PlatformRole:  "merchant",
+		IsBlacklisted: true,
+	}
+	unenforcedStaff := models.User{
+		Name:              "Unenforced Support",
+		Email:             "unenforced-cli@catavor.test",
+		Password:          "x",
+		PlatformRole:      "support",
+		TwoFactorEnforced: false,
+	}
+	for _, u := range []*models.User{&staffEnrolled, &blacklistedUser, &unenforcedStaff} {
+		if err := db.Create(u).Error; err != nil {
+			t.Fatalf("seed user %s: %v", u.Email, err)
+		}
+	}
+
+	if code := runAdminCLI(db, cliOptions{List: true}, nil, &out, &errBuf); code != 0 {
+		t.Fatalf("List failed code=%d err=%s", code, errBuf.String())
+	}
+	if !strings.Contains(out.String(), "Aktif (TOTP)") || !strings.Contains(out.String(), "Blacklisted") || !strings.Contains(out.String(), "Wajib-Belum") {
+		t.Fatalf("unexpected list output:\n%s", out.String())
+	}
+
+	out.Reset()
+	errBuf.Reset()
+	if code := runAdminCLI(db, cliOptions{}, nil, &out, &errBuf); code != 0 {
+		t.Fatalf("noActionArgs default list failed code=%d err=%s", code, errBuf.String())
+	}
+
+	// 2. executeCheckGoLive detects unenforced staff & schema verify error
+	noSchemaIssues := func(*gorm.DB) ([]string, error) { return nil, nil }
+	errBuf.Reset()
+	if code := executeCheckGoLive(db, cliOptions{CheckGoLive: true, VerifySchemaFn: noSchemaIssues}, &out, &errBuf); code == 0 {
+		t.Fatal("expected check-go-live failure due to unenforced staff")
+	}
+	if !strings.Contains(errBuf.String(), "two_factor_enforced = false") {
+		t.Fatalf("expected unenforced staff warning in stderr, got: %s", errBuf.String())
+	}
+
+	// 3. resolveCLIPassword & normalizeValidEmail branches
+	if _, err := normalizeValidEmail("  "); err == nil {
+		t.Fatal("expected empty email error")
+	}
+	if _, err := normalizeValidEmail("bad-email"); err == nil {
+		t.Fatal("expected invalid email error")
+	}
+	if got, err := normalizeValidEmail(" OPS@Catavor.ID "); err != nil || got != "ops@catavor.id" {
+		t.Fatalf("normalizeValidEmail got=(%q, %v)", got, err)
+	}
+
+	if _, err := resolveCLIPassword(cliOptions{}, nil, &errBuf); err == nil {
+		t.Fatal("expected error with zero password sources")
+	}
+	if _, err := resolveCLIPassword(cliOptions{PasswordStdin: true, PasswordEnv: "EnvPass!2026"}, strings.NewReader("x\n"), &errBuf); err == nil {
+		t.Fatal("expected error with ambiguous multiple password sources")
+	}
+	if _, err := resolveCLIPassword(cliOptions{PasswordStdin: true}, nil, &errBuf); err == nil {
+		t.Fatal("expected error with nil stdin")
+	}
+	if _, err := resolveCLIPassword(cliOptions{PasswordStdin: true}, strings.NewReader("\n"), &errBuf); err == nil {
+		t.Fatal("expected error with empty stdin password")
+	}
+	if pw, err := resolveCLIPassword(cliOptions{PasswordEnv: "EnvStrong!2026"}, nil, &errBuf); err != nil || pw != "EnvStrong!2026" {
+		t.Fatalf("PasswordEnv got=(%q, %v)", pw, err)
+	}
+	errBuf.Reset()
+	if pw, err := resolveCLIPassword(cliOptions{PasswordFlag: "FlagStrong!2026"}, nil, &errBuf); err != nil || pw != "FlagStrong!2026" || !strings.Contains(errBuf.String(), "PERINGATAN KEAMANAN") {
+		t.Fatalf("PasswordFlag got=(%q,%v) stderr=%q", pw, err, errBuf.String())
+	}
+
+	// 4. executeProvisionSuperadmin: invalid email, weak password, merchant store block, and promote existing staff
+	for _, opts := range []cliOptions{
+		{Email: "bad", PasswordEnv: "StrongPass!2026"},
+		{Email: "ok@catavor.test", PasswordEnv: "short"},
+		{Email: "ok@catavor.test"},
+	} {
+		errBuf.Reset()
+		if code := executeProvisionSuperadmin(db, opts, nil, &out, &errBuf); code == 0 {
+			t.Fatalf("expected provision failure for opts %+v", opts)
+		}
+	}
+
+	if err := db.Create(&models.Store{UserID: blacklistedUser.ID, Slug: "blk-store-cli", StoreTitle: "Blk Store"}).Error; err != nil {
+		t.Fatalf("seed merchant store: %v", err)
+	}
+	errBuf.Reset()
+	if code := runAdminCLI(db, cliOptions{Email: blacklistedUser.Email, PasswordEnv: "StrongPass!2026"}, nil, &out, &errBuf); code == 0 {
+		t.Fatal("expected store-owning merchant promotion rejection")
+	}
+
+	out.Reset()
+	errBuf.Reset()
+	if code := runAdminCLI(db, cliOptions{Email: staffEnrolled.Email, Name: "Promoted Root", PasswordEnv: "PromotedRoot!2026"}, nil, &out, &errBuf); code != 0 {
+		t.Fatalf("promote existing user failed (code=%d): %s", code, errBuf.String())
+	}
+	var promoted models.User
+	_ = db.First(&promoted, staffEnrolled.ID).Error
+	if promoted.PlatformRole != "superadmin" || !promoted.CheckPassword("PromotedRoot!2026") {
+		t.Fatalf("unexpected promoted user: %+v", promoted)
+	}
+
+	// 5. executeBreakGlassMFAReset extra validation branches
+	for _, opts := range []cliOptions{
+		{ResetMFA: true, Email: "bad"},
+		{ResetMFA: true, Email: staffEnrolled.Email, TicketID: "12"},
+		{ResetMFA: true, Email: staffEnrolled.Email, TicketID: "INC-2026-999", ApprovedBy: "bad"},
+		{ResetMFA: true, Email: "missing@catavor.test", TicketID: "INC-2026-999", EmergencySingleAdminOverride: true},
+		{ResetMFA: true, Email: blacklistedUser.Email, TicketID: "INC-2026-999", EmergencySingleAdminOverride: true},
+	} {
+		errBuf.Reset()
+		if code := runAdminCLI(db, opts, nil, &out, &errBuf); code == 0 {
+			t.Fatalf("expected reset-mfa failure for opts %+v", opts)
+		}
+	}
+
+	// 6. executeBootstrapSchema & executeMigrate execution on SQLite
+	errBuf.Reset()
+	out.Reset()
+	if code := runAdminCLI(db, cliOptions{BootstrapSchema: true}, nil, &out, &errBuf); code != 0 {
+		t.Fatalf("expected BootstrapSchema to succeed idempotently, code=%d stderr=%s", code, errBuf.String())
+	}
+	var seededPlans int64
+	db.Model(&models.SubscriptionPlan{}).Count(&seededPlans)
+	if seededPlans < 3 {
+		t.Fatalf("expected >=3 subscription plans after bootstrap, got %d", seededPlans)
+	}
+	errBuf.Reset()
+	// Ensure executeMigrate fails cleanly on Postgres-only migration SQL under SQLite rather than panicking
+	_ = runAdminCLI(db, cliOptions{Migrate: true}, nil, &out, &errBuf)
+}
