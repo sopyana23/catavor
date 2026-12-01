@@ -167,8 +167,6 @@ import {
   safeParseArrayJson,
   validateCreateStoreFields,
   validateFirstPasswordFields,
-  validateForgotPasswordEmail,
-  validateForgotPasswordReset,
   validateLoginFields,
   validateProfileNameField,
   validateStoreSettingsFields,
@@ -177,6 +175,8 @@ import {
   type FieldErrors,
   type SocialLinkInput
 } from '../../shared/validation/commonFormValidation'
+import { SharedForgotPasswordModal } from '../../shared/auth/SharedForgotPasswordModal'
+import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword'
 import { CustomDomainSettingsPanel } from '../../shared/custom-domain/CustomDomainSettingsPanel'
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext'
 import {
@@ -317,7 +317,7 @@ export const isReservedStoreSlug = (slug?: string | null): boolean => {
   if (!slug) return false;
   const s = slug.toLowerCase();
   const reserved = [
-    'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'register', 'checkout', 'admin',
+    'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin',
     'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy',
     'acceptable-use', 'acceptable_use', 'syarat-ketentuan', 'kebijakan-privasi',
     'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang',
@@ -374,7 +374,7 @@ function getStoreSlug(): string | null {
   if (typeof window === 'undefined') return null;
   const path = window.location.pathname.toLowerCase();
   const parts = path.split('/').filter(Boolean);
-  const reservedPortal = ['api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'register', 'checkout', 'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy', 'acceptable-use', 'acceptable_use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi', 'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores'];
+  const reservedPortal = ['api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy', 'acceptable-use', 'acceptable_use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi', 'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores'];
 
   if (parts.length === 0) return null;
   if (parts[0] === 'login' && parts.length > 1 && !reservedPortal.includes(parts[1])) {
@@ -396,7 +396,7 @@ function resolveActiveStoreSlug(): string | null {
   const isInvalid = (s?: string | null) => {
     if (!s) return true;
     const clean = s.toLowerCase().trim();
-    const reserved = ['api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'register', 'checkout', 'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy', 'acceptable_use', 'acceptable-use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi', 'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores'];
+    const reserved = ['api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy', 'acceptable_use', 'acceptable-use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi', 'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores'];
     return reserved.includes(clean);
   };
   const fromUrl = getStoreSlug();
@@ -4151,7 +4151,7 @@ function App() {
     if (!slug) return true;
     const clean = slug.toLowerCase().trim();
     const reserved = [
-      'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'register', 'checkout', 'admin',
+      'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin',
       'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy',
       'acceptable_use', 'acceptable-use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan',
       'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang',
@@ -4198,6 +4198,7 @@ function App() {
         p === '/platform' || p.startsWith('/platform/') ||
         p === '/ops' || p.startsWith('/ops/') ||
         p === '/login' ||
+        p === '/forgot-password' || p === '/reset-password' ||
         p === '/register' || p.startsWith('/register/') ||
         p === '/checkout' || p.startsWith('/checkout') ||
         p === '/terms' || p === '/privacy' || p === '/acceptable-use' || p === '/acceptable_use' ||
@@ -4277,7 +4278,7 @@ function App() {
             sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({ path: window.location.pathname + window.location.search }));
           } catch { }
         }
-      } else if (path === '/login') {
+      } else if (path === '/login' || path === '/forgot-password' || path === '/reset-password') {
         pathTab = isAuthenticated ? 'home' : 'login';
       } else if (path === '/checkout') {
         if (isAuthenticated) {
@@ -5704,18 +5705,26 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const [pendingCheckoutPlanOverride, setPendingCheckoutPlanOverride] = useState<string | undefined>(undefined);
 
   // Forgot Password State (Mobile)
-  const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
-  const [forgotPasswordStep, setForgotPasswordStep] = useState<1 | 2>(1);
-  const [forgotEmail, setForgotEmail] = useState('');
-  const [forgotOTP, setForgotOTP] = useState('');
-  const [forgotNewPassword, setForgotNewPassword] = useState('');
-  const [forgotConfirmPassword, setForgotConfirmPassword] = useState('');
-  const [forgotLoading, setForgotLoading] = useState(false);
-  const [forgotError, setForgotError] = useState<string | null>(null);
-  const [forgotSuccess, setForgotSuccess] = useState<string | null>(null);
-  const [forgotCooldown, setForgotCooldown] = useState(0);
-  const [showForgotNewPasswordText, setShowForgotNewPasswordText] = useState(false);
-  const [showForgotConfirmPasswordText, setShowForgotConfirmPasswordText] = useState(false);
+  const initialRecoveryEntry = (() => {
+    if (typeof window === 'undefined') {
+      return { isRecoveryRoute: false, initialStep: 1 as const, prefillEmail: '', prefillOtp: '' };
+    }
+    const curToken = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+    if (curToken && !isTokenExpired(curToken)) {
+      return { isRecoveryRoute: false, initialStep: 1 as const, prefillEmail: '', prefillOtp: '' };
+    }
+    return resolveForgotPasswordEntryRoute(window.location.pathname, window.location.search);
+  })();
+  const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(initialRecoveryEntry.isRecoveryRoute);
+  const [forgotPasswordStep, setForgotPasswordStep] = useState<1 | 2>(initialRecoveryEntry.initialStep);
+  const [forgotEmail, setForgotEmail] = useState(initialRecoveryEntry.prefillEmail);
+  const [forgotOtpPrefill, setForgotOtpPrefill] = useState(initialRecoveryEntry.prefillOtp);
+  const openForgotPasswordModal = (prefillEmail = '') => {
+    setForgotPasswordStep(1);
+    setForgotEmail(prefillEmail);
+    setForgotOtpPrefill('');
+    setShowForgotPasswordModal(true);
+  };
 
   // Backup Password State (Mobile)
   const [showBackupPasswordSection, setShowBackupPasswordSection] = useState(false);
@@ -5751,14 +5760,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     }
     return () => clearInterval(timer);
   }, [profileOtpCooldown]);
-
-  useEffect(() => {
-    let timer: any;
-    if (forgotCooldown > 0) {
-      timer = setInterval(() => setForgotCooldown(c => Math.max(0, c - 1)), 1000);
-    }
-    return () => clearInterval(timer);
-  }, [forgotCooldown]);
 
   const validateStep1 = () => {
     const errors: Record<string, string> = {};
@@ -9449,7 +9450,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const [loginLoading, setLoginLoading] = useState(false)
   const [loginError, setLoginError] = useState<string | null>(null)
   const [loginFieldErrors, setLoginFieldErrors] = useState<FieldErrors<'email' | 'password'>>({})
-  const [forgotFieldErrors, setForgotFieldErrors] = useState<FieldErrors<'email' | 'otp' | 'new_password' | 'confirm_password'>>({})
   const [createStoreFieldErrors, setCreateStoreFieldErrors] = useState<FieldErrors<'store_name' | 'store_slug'>>({})
   const [settingsFieldErrors, setSettingsFieldErrors] = useState<FieldErrors<string>>({})
   const [ticketFieldErrors, setTicketFieldErrors] = useState<FieldErrors<'subject' | 'message'>>({})
@@ -9720,6 +9720,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const exitProductTypeSelectorRef = useRef<() => void>(() => {});
   useModalBackHandler({ isOpen: showProductTypeSelector, onClose: () => exitProductTypeSelectorRef.current(), modalId: 'product-type-selector', disabled: view !== 'fauna-editor' });
   useModalBackHandler({ isOpen: showRegOTPModal, onClose: () => setShowRegOTPModal(false), modalId: 'mobile-reg-otp-modal' });
+  useModalBackHandler({ isOpen: showForgotPasswordModal, onClose: () => setShowForgotPasswordModal(false), modalId: 'mobile-forgot-password-modal' });
   useModalBackHandler({ isOpen: Boolean(reportModalData), onClose: () => setReportModalData(null), modalId: 'report-modal' });
   useModalBackHandler({ isOpen: showRekberExplainerModal, onClose: () => setShowRekberExplainerModal(false), modalId: 'rekber-explainer' });
   useModalBackHandler({ isOpen: Boolean(crudDropdownPicker), onClose: () => setCrudDropdownPicker(null), modalId: 'crud-dropdown-picker' });
@@ -11228,7 +11229,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         setIsFirstTimeLogin(true);
         fetchMyStores();
         setShowStoreSwitcherModal(true);
-      } else if (path === '/login') {
+      } else if (path === '/login' || path === '/forgot-password' || path === '/reset-password') {
         const curToken = token || localStorage.getItem('catavor_token');
         if (curToken && !isTokenExpired(curToken)) {
           const rawUser = localStorage.getItem('catavor_user');
@@ -11302,6 +11303,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
           return;
         }
         setPortalTab('login');
+        const recovery = resolveForgotPasswordEntryRoute(path, window.location.search);
+        if (recovery.isRecoveryRoute) {
+          setForgotEmail(recovery.prefillEmail);
+          setForgotOtpPrefill(recovery.prefillOtp);
+          setForgotPasswordStep(recovery.initialStep);
+          setShowForgotPasswordModal(true);
+        } else {
+          setShowForgotPasswordModal(false);
+        }
       } else if (path === '/admin' || path.startsWith('/admin/') || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/')) {
         setStoreSlug(null);
         setPortalTab('home');
@@ -11871,7 +11881,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     if (parts.length <= 1) return true;
 
     const reservedPortal = [
-      'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'register', 'checkout', 'admin',
+      'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin',
       'catavor', 'catafor', 'katavor', 'katafor', 'catabor', 'katabor',
       'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy',
       'acceptable_use', 'acceptable-use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan',
@@ -12298,7 +12308,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       return false;
     }
     const parts = path.split('/').filter(Boolean);
-    const reservedPortal = ['api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'register', 'checkout', 'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy', 'acceptable-use', 'acceptable_use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi', 'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores'];
+    const reservedPortal = ['api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy', 'acceptable-use', 'acceptable_use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi', 'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores'];
 
     if (parts.length === 0) return false;
     if (parts.length === 1) return false;
@@ -13884,91 +13894,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
       showToast(msg, 'error');
     } finally {
       setRegisterLoading(false);
-    }
-  };
-
-  // Mobile Forgot Password Handlers
-  const handleSendForgotPasswordOTP = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const validation = validateForgotPasswordEmail(forgotEmail);
-    if (!validation.valid) {
-      setForgotFieldErrors(validation.errors);
-      setForgotError(validation.errors.email || null);
-      focusFieldByKey('forgot_email', document);
-      return;
-    }
-    setForgotFieldErrors({});
-    setForgotLoading(true);
-    setForgotError(null);
-    setForgotSuccess(null);
-    try {
-      const res = await fetch(`${API_BASE}/forgot-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: forgotEmail.trim() })
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setForgotPasswordStep(2);
-        setForgotCooldown(60);
-        setForgotSuccess('Kode pemulihan telah dikirim ke email Anda.');
-        showToast('Kode pemulihan telah dikirim!');
-      } else {
-        setForgotError(data.message || 'Gagal mengirim kode pemulihan.');
-      }
-    } catch {
-      setForgotError('Gagal menghubungi server.');
-    } finally {
-      setForgotLoading(false);
-    }
-  };
-
-  const handleResetForgotPassword = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const validation = validateForgotPasswordReset({
-      otp: forgotOTP,
-      newPassword: forgotNewPassword,
-      confirmPassword: forgotConfirmPassword,
-    });
-    if (!validation.valid) {
-      setForgotFieldErrors(validation.errors);
-      if (validation.firstErrorKey) {
-        setForgotError(validation.errors[validation.firstErrorKey] || null);
-        focusFieldByKey(`forgot_${validation.firstErrorKey}`, document);
-      }
-      return;
-    }
-    setForgotFieldErrors({});
-    setForgotLoading(true);
-    setForgotError(null);
-    try {
-      const res = await fetch(`${API_BASE}/reset-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: forgotEmail.trim(),
-          otp: forgotOTP.trim(),
-          password: forgotNewPassword,
-          confirm_password: forgotConfirmPassword
-        })
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        showToast('Kata sandi berhasil diperbarui! Silakan login.');
-        setShowForgotPasswordModal(false);
-        setLoginForm({ email: forgotEmail.trim(), password: forgotNewPassword });
-        setForgotEmail('');
-        setForgotOTP('');
-        setForgotNewPassword('');
-        setForgotConfirmPassword('');
-        setForgotPasswordStep(1);
-      } else {
-        setForgotError(data.message || 'Gagal mengatur ulang kata sandi.');
-      }
-    } catch {
-      setForgotError('Gagal menghubungi server.');
-    } finally {
-      setForgotLoading(false);
     }
   };
 
@@ -16639,6 +16564,26 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
     />
   );
 
+  const renderMobileForgotPasswordModal = () => (
+    <SharedForgotPasswordModal
+      isOpen={showForgotPasswordModal}
+      onClose={() => setShowForgotPasswordModal(false)}
+      apiBase={API_BASE}
+      device="mobile"
+      initialEmail={forgotEmail}
+      initialOtp={forgotOtpPrefill}
+      initialStep={forgotPasswordStep}
+      onResetSuccess={(res) => {
+        if (res.token && !res.mfaRequired && !res.mfaSetupRequired) {
+          localStorage.setItem('catavor_token', res.token);
+          setToken(res.token);
+        }
+        setLoginForm({ email: res.email, password: res.newPassword });
+        showToast('Kata sandi berhasil diperbarui! Silakan login.');
+      }}
+    />
+  );
+
   // Render Landing Portal Page (Mobile Responsive Layout - strictly guarded so admin routes NEVER render landing page)
   const isAnyAdminPath = currentPath.includes('/admin') || currentPath.includes('/platform') || currentPath.includes('/ops');
   if (!storeSlug && !error && !isAnyAdminPath) {
@@ -17536,14 +17481,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', margin: 0, display: 'block' }}>Kata Sandi</label>
                         <button
                           type="button"
-                          onClick={() => {
-                            setShowForgotPasswordModal(true);
-                            setForgotPasswordStep(1);
-                            setForgotEmail(loginForm.email || '');
-                            setForgotError(null);
-                            setForgotSuccess(null);
-                            setForgotFieldErrors({});
-                          }}
+                          onClick={() => openForgotPasswordModal(loginForm.email || '')}
                           style={{ background: 'none', border: 'none', padding: 0, fontSize: '0.74rem', color: '#2563eb', fontWeight: 700, cursor: 'pointer' }}
                         >
                           Lupa Kata Sandi?
@@ -20012,6 +19950,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           </div>
         )}
         {renderMobileRegOtpModal()}
+        {renderMobileForgotPasswordModal()}
       </>
     );
   }
@@ -27170,14 +27109,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                   </label>
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      setShowForgotPasswordModal(true);
-                                      setForgotPasswordStep(1);
-                                      setForgotEmail(loginForm.email || '');
-                                      setForgotError(null);
-                                      setForgotSuccess(null);
-                                      setForgotFieldErrors({});
-                                    }}
+                                    onClick={() => openForgotPasswordModal(loginForm.email || '')}
                                     style={{ background: 'none', border: 'none', padding: 0, fontSize: '0.74rem', color: 'var(--primary)', fontWeight: 700, cursor: 'pointer' }}
                                   >
                                     Lupa Kata Sandi?
@@ -38448,255 +38380,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
       {renderMobileRegOtpModal()}
 
       {/* MOBILE FORGOT PASSWORD MODAL */}
-      {showForgotPasswordModal && (
-        <div className="modal-backdrop-clean" style={{ zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div className="modal-card-clean" style={{ maxWidth: '400px', width: '100%', borderRadius: '1.25rem', padding: '1.5rem', background: '#ffffff', boxShadow: '0 20px 40px -15px rgba(0,0,0,0.2)' }}>
-            <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
-              <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#fef3c7', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem auto' }}>
-                <Key size={24} />
-              </div>
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.35rem 0' }}>
-                {forgotPasswordStep === 1 ? 'Lupa Kata Sandi' : 'Atur Kata Sandi Baru'}
-              </h3>
-              <p style={{ fontSize: '0.8rem', color: '#64748b', margin: 0, lineHeight: 1.45 }}>
-                {forgotPasswordStep === 1
-                  ? 'Masukkan email akun toko Anda untuk menerima kode OTP pemulihan kata sandi.'
-                  : `Kode pemulihan telah dikirim ke ${forgotEmail}. Masukkan kode dan sandi baru Anda.`}
-              </p>
-            </div>
-
-            {forgotError && (
-              <div style={{ padding: '0.75rem', borderRadius: '0.65rem', backgroundColor: '#fef2f2', color: '#dc2626', fontSize: '0.78rem', marginBottom: '1rem', border: '1px solid #fee2e2' }}>
-                {forgotError}
-              </div>
-            )}
-            {forgotSuccess && (
-              <div style={{ padding: '0.75rem', borderRadius: '0.65rem', backgroundColor: '#f0fdf4', color: '#16a34a', fontSize: '0.78rem', marginBottom: '1rem', border: '1px solid #dcfce7' }}>
-                {forgotSuccess}
-              </div>
-            )}
-
-            {forgotPasswordStep === 1 ? (
-              <form noValidate onSubmit={handleSendForgotPasswordOTP}>
-                <div style={{ marginBottom: '1.25rem' }} data-field-key="forgot_email">
-                  <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.35rem' }}>Alamat Email</label>
-                  <input
-                    type="email"
-                    placeholder="nama@email.com"
-                    value={forgotEmail}
-                    onChange={(e) => {
-                      setForgotEmail(e.target.value);
-                      if (forgotFieldErrors.email) setForgotFieldErrors(prev => ({ ...prev, email: undefined }));
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem',
-                      borderRadius: '0.75rem',
-                      border: '1.5px solid #cbd5e1',
-                      fontSize: '0.88rem',
-                      outline: 'none',
-                      boxSizing: 'border-box',
-                      ...catalogInvalidInputStyle(forgotFieldErrors.email)
-                    }}
-                  />
-                  <CatalogFieldError message={forgotFieldErrors.email} />
-                </div>
-                <button
-                  type="submit"
-                  disabled={forgotLoading}
-                  style={{
-                    width: '100%',
-                    padding: '0.85rem',
-                    borderRadius: '0.85rem',
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
-                    fontWeight: 800,
-                    fontSize: '0.88rem',
-                    border: 'none',
-                    cursor: forgotLoading ? 'not-allowed' : 'pointer',
-                    opacity: forgotLoading ? 0.6 : 1,
-                    marginBottom: '0.75rem'
-                  }}
-                >
-                  {forgotLoading ? 'Mengirim Kode...' : 'Kirim Kode Pemulihan'}
-                </button>
-              </form>
-            ) : (
-              <form noValidate onSubmit={handleResetForgotPassword}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginBottom: '1.25rem' }}>
-                  <div data-field-key="forgot_otp">
-                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.3rem' }}>Kode OTP (6 Digit)</label>
-                    <input
-                      type="text"
-                      maxLength={6}
-                      placeholder="• • • • • •"
-                      value={forgotOTP}
-                      onChange={(e) => {
-                        setForgotOTP(e.target.value.replace(/\D/g, ''));
-                        if (forgotFieldErrors.otp) setForgotFieldErrors(prev => ({ ...prev, otp: undefined }));
-                      }}
-                      style={{
-                        width: '100%',
-                        textAlign: 'center',
-                        fontSize: '1.4rem',
-                        fontWeight: 800,
-                        letterSpacing: '0.4rem',
-                        padding: '0.65rem',
-                        borderRadius: '0.75rem',
-                        border: '1.5px solid #cbd5e1',
-                        outline: 'none',
-                        boxSizing: 'border-box',
-                        ...catalogInvalidInputStyle(forgotFieldErrors.otp)
-                      }}
-                    />
-                    <CatalogFieldError message={forgotFieldErrors.otp} />
-                  </div>
-                  <div data-field-key="forgot_new_password">
-                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.3rem' }}>Kata Sandi Baru</label>
-                    <div style={{ position: 'relative' }}>
-                      <input
-                        type={showForgotNewPasswordText ? 'text' : 'password'}
-                        placeholder="Minimal 10 karakter"
-                        value={forgotNewPassword}
-                        onChange={(e) => {
-                          setForgotNewPassword(e.target.value);
-                          if (forgotFieldErrors.new_password) setForgotFieldErrors(prev => ({ ...prev, new_password: undefined }));
-                        }}
-                        style={{
-                          width: '100%',
-                          padding: '0.65rem',
-                          paddingRight: '2.4rem',
-                          borderRadius: '0.75rem',
-                          border: '1.5px solid #cbd5e1',
-                          fontSize: '0.85rem',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                          ...catalogInvalidInputStyle(forgotFieldErrors.new_password)
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowForgotNewPasswordText(!showForgotNewPasswordText)}
-                        style={{
-                          position: 'absolute',
-                          right: '0.5rem',
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          background: 'none',
-                          border: 'none',
-                          padding: '0.25rem',
-                          cursor: 'pointer',
-                          color: '#64748b',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                        title={showForgotNewPasswordText ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                      >
-                        {showForgotNewPasswordText ? <EyeOff size={15} /> : <Eye size={15} />}
-                      </button>
-                    </div>
-                    <CatalogFieldError message={forgotFieldErrors.new_password} />
-                  </div>
-                  <div data-field-key="forgot_confirm_password">
-                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '0.3rem' }}>Konfirmasi Kata Sandi</label>
-                    <div style={{ position: 'relative' }}>
-                      <input
-                        type={showForgotConfirmPasswordText ? 'text' : 'password'}
-                        placeholder="Ulangi kata sandi baru"
-                        value={forgotConfirmPassword}
-                        onChange={(e) => {
-                          setForgotConfirmPassword(e.target.value);
-                          if (forgotFieldErrors.confirm_password) setForgotFieldErrors(prev => ({ ...prev, confirm_password: undefined }));
-                        }}
-                        style={{
-                          width: '100%',
-                          padding: '0.65rem',
-                          paddingRight: '2.4rem',
-                          borderRadius: '0.75rem',
-                          border: '1.5px solid #cbd5e1',
-                          fontSize: '0.85rem',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                          ...catalogInvalidInputStyle(forgotFieldErrors.confirm_password)
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowForgotConfirmPasswordText(!showForgotConfirmPasswordText)}
-                        style={{
-                          position: 'absolute',
-                          right: '0.5rem',
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          background: 'none',
-                          border: 'none',
-                          padding: '0.25rem',
-                          cursor: 'pointer',
-                          color: '#64748b',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                        title={showForgotConfirmPasswordText ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
-                      >
-                        {showForgotConfirmPasswordText ? <EyeOff size={15} /> : <Eye size={15} />}
-                      </button>
-                    </div>
-                    <CatalogFieldError message={forgotFieldErrors.confirm_password} />
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  disabled={forgotLoading}
-                  style={{
-                    width: '100%',
-                    padding: '0.85rem',
-                    borderRadius: '0.85rem',
-                    backgroundColor: '#16a34a',
-                    color: '#ffffff',
-                    fontWeight: 800,
-                    fontSize: '0.88rem',
-                    border: 'none',
-                    cursor: forgotLoading ? 'not-allowed' : 'pointer',
-                    opacity: forgotLoading ? 0.6 : 1,
-                    marginBottom: '0.75rem'
-                  }}
-                >
-                  {forgotLoading ? 'Menyimpan...' : 'Perbarui Kata Sandi & Masuk'}
-                </button>
-              </form>
-            )}
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', marginTop: '0.5rem' }}>
-              {forgotPasswordStep === 2 && (
-                <button
-                  type="button"
-                  onClick={handleSendForgotPasswordOTP}
-                  disabled={forgotCooldown > 0 || forgotLoading}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    padding: 0,
-                    color: forgotCooldown > 0 ? '#94a3b8' : '#2563eb',
-                    fontWeight: 700,
-                    cursor: forgotCooldown > 0 ? 'default' : 'pointer'
-                  }}
-                >
-                  {forgotCooldown > 0 ? `Kirim ulang (${forgotCooldown}d)` : 'Kirim Ulang OTP'}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => { setShowForgotPasswordModal(false); setForgotError(null); setForgotSuccess(null); }}
-                style={{ background: 'none', border: 'none', padding: 0, color: '#64748b', fontWeight: 600, cursor: 'pointer', marginLeft: 'auto' }}
-              >
-                Tutup
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {renderMobileForgotPasswordModal()}
 
       {/* ==========================================================
           MOBILE CATALOG DATA EXPORT BOTTOM SHEET (NATIVE ERGONOMIC)

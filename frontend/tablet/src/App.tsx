@@ -35,7 +35,9 @@ import {
 import { initGoogleAdSense, syncGoogleAdSenseHead } from './utils/googleAdSense';
 import { initGoogleAnalytics, trackPageView } from './utils/googleAnalytics';
 import { CookieConsentBanner } from '../../shared/monetization/CookieConsentBanner';
-import { smartBack } from './utils/navigation';
+import { smartBack, useModalBackHandler } from './utils/navigation';
+import { SharedForgotPasswordModal } from '../../shared/auth/SharedForgotPasswordModal';
+import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExternalLinkWarningModal } from './components/ExternalLinkWarningModal';
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext';
@@ -55,7 +57,7 @@ import {
 } from '../../shared/validation/commonFormValidation';
 
 const RESERVED_SLUGS = [
-  'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'register', 'checkout', 'admin', 'platform', 'ops',
+  'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin', 'platform', 'ops',
   'system', 'dashboard', 'settings', 'pengaturan', 'help', 'bantuan', 'support',
   'catalogs', 'select-catalog', 'stores', 'u',
   'terms', 'privacy', 'syarat-ketentuan', 'kebijakan-privasi', 'acceptable-use', 'acceptable_use', 'ketentuan-penggunaan',
@@ -297,6 +299,34 @@ export const App: React.FC = () => {
   const [mfaChallenge, setMfaChallenge] = useState<{ challenge: string; email: string; slug: string } | null>(null);
   const [mfaSetupPending, setMfaSetupPending] = useState<{ setupToken: string; email: string; slug: string } | null>(null);
   const [loginRedirectPortal, setLoginRedirectPortal] = useState<string | null>(null);
+
+  // Forgot Password Modal State (Tablet)
+  const initialRecoveryEntry = (() => {
+    if (typeof window === 'undefined') {
+      return { isRecoveryRoute: false, initialStep: 1 as const, prefillEmail: '', prefillOtp: '' };
+    }
+    const curToken = localStorage.getItem('catavor_token');
+    if (curToken && !isTokenExpired(curToken)) {
+      return { isRecoveryRoute: false, initialStep: 1 as const, prefillEmail: '', prefillOtp: '' };
+    }
+    return resolveForgotPasswordEntryRoute(window.location.pathname, window.location.search);
+  })();
+  const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(initialRecoveryEntry.isRecoveryRoute);
+  const [forgotPasswordStep, setForgotPasswordStep] = useState<1 | 2>(initialRecoveryEntry.initialStep);
+  const [forgotEmail, setForgotEmail] = useState(initialRecoveryEntry.prefillEmail);
+  const [forgotOtpPrefill, setForgotOtpPrefill] = useState(initialRecoveryEntry.prefillOtp);
+  const openForgotPasswordModal = (prefillEmail = '') => {
+    setForgotPasswordStep(1);
+    setForgotEmail(prefillEmail);
+    setForgotOtpPrefill('');
+    setShowForgotPasswordModal(true);
+  };
+
+  useModalBackHandler({
+    isOpen: showForgotPasswordModal,
+    onClose: () => setShowForgotPasswordModal(false),
+    modalId: 'tablet-forgot-password-modal',
+  });
 
   // Persistent device classification cookie for resilient form-factor retention across refreshes
   useEffect(() => {
@@ -651,6 +681,8 @@ export const App: React.FC = () => {
         const isStaff = isPlatformAdmin(u);
         const shouldRedirect =
           pathname === '/login' ||
+          pathname === '/forgot-password' ||
+          pathname === '/reset-password' ||
           pathname.endsWith('/login') ||
           pathname === '/checkout' ||
           pathname.startsWith('/checkout') ||
@@ -672,6 +704,16 @@ export const App: React.FC = () => {
             }
           }
         }
+      } else {
+        const recovery = resolveForgotPasswordEntryRoute(pathname, window.location.search);
+        if (recovery.isRecoveryRoute) {
+          setForgotEmail(recovery.prefillEmail);
+          setForgotOtpPrefill(recovery.prefillOtp);
+          setForgotPasswordStep(recovery.initialStep);
+          setShowForgotPasswordModal(true);
+        } else {
+          setShowForgotPasswordModal(false);
+        }
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -691,6 +733,8 @@ export const App: React.FC = () => {
       const isStaff = isPlatformAdmin(u);
       const shouldRedirect =
         pathname === '/login' ||
+        pathname === '/forgot-password' ||
+        pathname === '/reset-password' ||
         pathname.endsWith('/login') ||
         pathname === '/checkout' ||
         pathname.startsWith('/checkout') ||
@@ -717,10 +761,18 @@ export const App: React.FC = () => {
 
   const navigateTo = (path: string) => {
     window.history.pushState({}, '', path);
-    const pathname = path.split('?')[0].toLowerCase();
-    setCurrentPath(pathname);
-    const slug = extractSlugFromPath(pathname);
+    const [pathname, searchPart = ''] = path.split('?');
+    const normalizedPath = pathname.toLowerCase();
+    setCurrentPath(normalizedPath);
+    const slug = extractSlugFromPath(normalizedPath);
     setActiveSlug(slug);
+    const recovery = resolveForgotPasswordEntryRoute(normalizedPath, searchPart);
+    if (recovery.isRecoveryRoute && !hasValidSessionToken()) {
+      setForgotEmail(recovery.prefillEmail);
+      setForgotOtpPrefill(recovery.prefillOtp);
+      setForgotPasswordStep(recovery.initialStep);
+      setShowForgotPasswordModal(true);
+    }
   };
 
   const isPlatformAdminPath = currentPath === '/admin' || currentPath.startsWith('/admin/') || currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/');
@@ -1324,7 +1376,7 @@ export const App: React.FC = () => {
     };
   }, [token, currentUser, activeSlug, currentPath]);
 
-  const isLoginRoute = currentPath === '/login';
+  const isLoginRoute = currentPath === '/login' || currentPath === '/forgot-password' || currentPath === '/reset-password';
   const isCheckoutRoute = currentPath === '/checkout' || currentPath.startsWith('/checkout/');
   const isRegisterRoute = currentPath === '/register' || currentPath.startsWith('/register/');
   const isPolicyRoute =
@@ -1982,6 +2034,22 @@ export const App: React.FC = () => {
                   <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                     Kata Sandi
                   </label>
+                  <button
+                    type="button"
+                    onClick={() => openForgotPasswordModal(loginEmail || '')}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#2563eb',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      padding: '0.25rem 0',
+                      minHeight: '32px'
+                    }}
+                  >
+                    Lupa Kata Sandi?
+                  </button>
                 </div>
                 <div style={{
                   display: 'flex',
@@ -2505,9 +2573,27 @@ export const App: React.FC = () => {
             </div>
 
             <div data-field-key="login_password">
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-                Kata Sandi
-              </label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                <label style={{ fontSize: '0.82rem', fontWeight: 600, margin: 0 }}>
+                  Kata Sandi
+                </label>
+                <button
+                  type="button"
+                  onClick={() => openForgotPasswordModal(loginEmail || '')}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#2563eb',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    padding: '0.25rem 0',
+                    minHeight: '32px'
+                  }}
+                >
+                  Lupa Kata Sandi?
+                </button>
+              </div>
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -2806,6 +2892,24 @@ export const App: React.FC = () => {
   return (
     <>
       {renderContent()}
+      <SharedForgotPasswordModal
+        isOpen={showForgotPasswordModal}
+        onClose={() => setShowForgotPasswordModal(false)}
+        apiBase="/api"
+        device="tablet"
+        initialEmail={forgotEmail}
+        initialOtp={forgotOtpPrefill}
+        initialStep={forgotPasswordStep}
+        onResetSuccess={(res) => {
+          setLoginEmail(res.email);
+          setLoginPassword(res.newPassword);
+          setLoginError(null);
+          if (res.token && !res.mfaRequired && !res.mfaSetupRequired) {
+            localStorage.setItem('catavor_token', res.token);
+            setToken(res.token);
+          }
+        }}
+      />
       {mfaChallenge && (
         <MFAChallengeView
           challenge={mfaChallenge.challenge}

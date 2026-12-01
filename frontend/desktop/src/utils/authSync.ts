@@ -92,7 +92,7 @@ export const isReservedStoreSlug = (slug?: string | null): boolean => {
   if (!slug) return true;
   const clean = slug.toLowerCase().trim();
   const reserved = [
-    'api', 'sanctum', 'desktop', 'mobile', 'tablet', 'assets', 'login', 'register', 'checkout',
+    'api', 'sanctum', 'desktop', 'mobile', 'tablet', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout',
     'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy',
     'acceptable-use', 'acceptable_use', 'syarat-ketentuan', 'kebijakan-privasi',
     'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang',
