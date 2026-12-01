@@ -122,6 +122,14 @@ import {
   isAnyWAChannelActive,
   saveQuickStoreWhatsApp
 } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import {
+  isPendingBlobUrl,
+  revokePendingBlobUrl,
+  rollbackUploadedStorageObject,
+  stageDeferredImageFile,
+  uploadDeferredImageFile,
+  visibleImageUrlValue
+} from '../../../shared/upload/deferredImageUpload';
 
 export const resolveProofImageUrl = (order: any, _token?: string | null): string => {
   if (!order) return '';
@@ -1528,8 +1536,23 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   }, [categories, products]);
 
   const [productPhotos, setProductPhotos] = useState<string[]>(['']);
+  const [pendingProductPhotoFiles, setPendingProductPhotoFiles] = useState<Record<string, File>>({});
+  const pendingProductPhotoFilesRef = useRef<Record<string, File>>({});
+  pendingProductPhotoFilesRef.current = pendingProductPhotoFiles;
   const [isBatchUploading, setIsBatchUploading] = useState<boolean>(false);
   const [uploadingPhotoIndex, setUploadingPhotoIndex] = useState<number | null>(null);
+
+  const clearAllPendingProductPhotos = useCallback(() => {
+    const map = pendingProductPhotoFilesRef.current;
+    Object.keys(map).forEach((blobUrl) => revokePendingBlobUrl(blobUrl));
+    setPendingProductPhotoFiles({});
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      Object.keys(pendingProductPhotoFilesRef.current).forEach((blobUrl) => revokePendingBlobUrl(blobUrl));
+    };
+  }, []);
   const [editingModerationMeta, setEditingModerationMeta] = useState<{ status: string; reason: string } | null>(null);
 
   const [productForm, setProductForm] = useState(() => {
@@ -1621,7 +1644,23 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     setInlineStoreWaNumber('');
   }, [selectedProductId]);
 
+  const releasePendingBlobAt = (candidateUrl?: string) => {
+    if (candidateUrl && isPendingBlobUrl(candidateUrl)) {
+      revokePendingBlobUrl(candidateUrl);
+      setPendingProductPhotoFiles(prev => {
+        if (!prev[candidateUrl]) return prev;
+        const next = { ...prev };
+        delete next[candidateUrl];
+        return next;
+      });
+    }
+  };
+
   const handleUpdateProductPhoto = (index: number, val: string) => {
+    const prevAtIdx = productPhotos[index];
+    if (prevAtIdx && prevAtIdx !== val) {
+      releasePendingBlobAt(prevAtIdx);
+    }
     setProductPhotos(prev => {
       const next = [...prev];
       next[index] = val;
@@ -1639,6 +1678,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   };
 
   const handleRemovePhotoRow = (index: number) => {
+    releasePendingBlobAt(productPhotos[index]);
     setProductPhotos(prev => {
       const next = prev.filter((_, i) => i !== index);
       return next.length > 0 ? next : [''];
@@ -1648,10 +1688,26 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const handleUploadPhotoAtIndex = async (index: number, file: File) => {
     setUploadingPhotoIndex(index);
     try {
-      const url = await handleUploadImage(file, 'products');
-      if (url) {
-        handleUpdateProductPhoto(index, url);
+      const staged = await stageDeferredImageFile(file, {
+        maxSizeBytes: 10 * 1024 * 1024,
+        maxSizeLabel: 'Ukuran file maksimal 10MB',
+      });
+      if (!staged.ok) {
+        showToast(staged.error, 'error');
+        return;
       }
+      releasePendingBlobAt(productPhotos[index]);
+      setPendingProductPhotoFiles(prev => ({
+        ...prev,
+        [staged.selection.previewUrl]: staged.selection.file,
+      }));
+      setProductPhotos(prev => {
+        const next = [...prev];
+        next[index] = staged.selection.previewUrl;
+        return next;
+      });
+      clearProductFieldError('photos');
+      showToast('Pratinjau foto siap! Klik "Simpan Item" untuk mengunggah & menyimpan.');
     } finally {
       setUploadingPhotoIndex(null);
     }
@@ -1667,24 +1723,32 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         showToast('Maksimal 10 foto produk telah tercapai', 'error');
         return;
       }
-      const filesToUpload = Array.from(files).slice(0, remainingSlots);
-      const uploadedUrls: string[] = [];
+      const filesToStage = Array.from(files).slice(0, remainingSlots);
+      const previewUrls: string[] = [];
+      const stagedAdditions: Record<string, File> = {};
 
-      for (const file of filesToUpload) {
-        const url = await handleUploadImage(file, 'products');
-        if (url) uploadedUrls.push(url);
+      for (const file of filesToStage) {
+        const staged = await stageDeferredImageFile(file, {
+          maxSizeBytes: 10 * 1024 * 1024,
+          maxSizeLabel: 'Ukuran file maksimal 10MB',
+        });
+        if (staged.ok) {
+          previewUrls.push(staged.selection.previewUrl);
+          stagedAdditions[staged.selection.previewUrl] = staged.selection.file;
+        } else {
+          showToast(staged.error, 'error');
+        }
       }
 
-      if (uploadedUrls.length > 0) {
+      if (previewUrls.length > 0) {
+        setPendingProductPhotoFiles(prev => ({ ...prev, ...stagedAdditions }));
         setProductPhotos(() => {
-          const combined = [...currentValid, ...uploadedUrls].slice(0, 10);
+          const combined = [...currentValid, ...previewUrls].slice(0, 10);
           return combined.length > 0 ? combined : [''];
         });
         clearProductFieldError('photos');
-        showToast(`${uploadedUrls.length} foto berhasil diunggah!`);
+        showToast(`${previewUrls.length} foto siap! Klik "Simpan Item" untuk mengunggah & menyimpan.`);
       }
-    } catch {
-      showToast('Sebagian foto gagal diunggah', 'error');
     } finally {
       setIsBatchUploading(false);
     }
@@ -1810,6 +1874,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       window.history.replaceState(window.history.state || {}, '', url.toString());
     } catch {}
 
+    clearAllPendingProductPhotos();
     const typeConfig = getItemTypeFormConfig((chosenType || 'physical') as ItemCategoryType);
     setProductPhotos(['']);
     setProductForm({
@@ -1861,6 +1926,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     setIsFreePrice(false);
     lastPaidPriceRef.current = 0;
     setProductFieldErrors({});
+    clearAllPendingProductPhotos();
     setProductPhotos(['']);
     setProductForm({
       id: 0,
@@ -2036,6 +2102,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const gImages = (prod.images || []).map((img: any) => img.image_url || img).filter(Boolean);
       loadedPhotos = Array.from(new Set([prod.image_url, ...gImages].filter(Boolean)));
     }
+    clearAllPendingProductPhotos();
     if (loadedPhotos.length === 0) loadedPhotos = [''];
     setProductPhotos(loadedPhotos);
 
@@ -2407,6 +2474,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }
 
     setSaving(true);
+    const uploadedKeysToRollback: string[] = [];
+    const uploadHeaders: Record<string, string> = {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {}),
+    };
+    const slugQuery = storeSlug ? `&slug=${encodeURIComponent(storeSlug)}` : '';
     try {
       if (!hasConfiguredStoreWA && itemNeedsWA) {
         const waSaveRes = await saveQuickStoreWhatsApp({
@@ -2491,6 +2564,26 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const normalizedStock = Number.isFinite(Number(productForm.stock)) ? Math.max(0, Number(productForm.stock)) : 1;
       const effectiveAvailabilityStatus = productForm.conservation_status || productForm.attributes?.conservation_status || getAvailabilityStatusOptions((productForm.product_type || 'physical') as ItemCategoryType)[0].value;
 
+      const resolvedPhotos: string[] = [];
+      for (const rawPhoto of validPhotos) {
+        if (isPendingBlobUrl(rawPhoto)) {
+          const pendingFile = pendingProductPhotoFilesRef.current[rawPhoto];
+          if (!pendingFile) {
+            throw new Error('Berkas pratinjau foto tidak ditemukan, silakan pilih ulang foto tersebut.');
+          }
+          const uploaded = await uploadDeferredImageFile({
+            endpoint: `/api/storage/upload?category=products${slugQuery}`,
+            file: pendingFile,
+            headers: uploadHeaders,
+            extraFields: { category: 'products' },
+          });
+          if (uploaded.key) uploadedKeysToRollback.push(uploaded.key);
+          resolvedPhotos.push(uploaded.url);
+        } else {
+          resolvedPhotos.push(rawPhoto);
+        }
+      }
+
       const payload = {
         name: productForm.name.trim(),
         price: isFreePrice ? 0 : Number(productForm.price),
@@ -2504,13 +2597,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         conservation_status: effectiveAvailabilityStatus,
         unit: productForm.unit || 'Pcs',
         description: productForm.description,
-        image_url: validPhotos[0] || '',
+        image_url: resolvedPhotos[0] || '',
         video_url: productForm.video_url || null,
         is_active: productForm.is_active !== false,
         is_shipping_available: !isNoShipping,
         min_order: minOrderNum,
         max_order: maxOrderNum,
-        gallery_images: validPhotos,
+        gallery_images: resolvedPhotos,
         attributes: {
           ...(productForm.attributes || {}),
           stock: normalizedStock,
@@ -2533,7 +2626,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           shipping_terms: productForm.shipping_terms || '',
           warranty_info: productForm.product_type === 'service' ? '' : (productForm.warranty_info || ''),
           shipping_coverage: productForm.shipping_coverage || productForm.shipping_terms || 'Bisa Kirim se-Indonesia',
-          images: validPhotos,
+          images: resolvedPhotos,
           purchase_links: cleanLinks,
           enable_wa_rekber: productForm.product_type === 'property' ? false : (productForm.enable_wa_rekber !== false),
           enable_wa_direct: productForm.enable_wa_direct !== false,
@@ -2552,7 +2645,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       });
 
       if (res.ok) {
-        const json = await res.json();
+        await res.json().catch(() => null);
+        clearAllPendingProductPhotos();
+        fetchQuota();
         showToast(isNew ? 'Item berhasil ditambahkan!' : 'Perubahan item berhasil disimpan!');
         await fetchProducts(
           productPage,
@@ -2574,11 +2669,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           window.history.pushState({}, '', url.toString());
         } catch {}
       } else {
-        const err = await res.json();
-        showToast(err.message || 'Gagal menyimpan item', 'error');
+        for (const k of uploadedKeysToRollback) {
+          await rollbackUploadedStorageObject({ key: k, headers: uploadHeaders, apiBase: '/api' });
+        }
+        const err = await res.json().catch(() => null);
+        showToast(err?.message || 'Gagal menyimpan item', 'error');
       }
-    } catch {
-      showToast('Terjadi kesalahan sistem saat menyimpan item', 'error');
+    } catch (err: any) {
+      for (const k of uploadedKeysToRollback) {
+        await rollbackUploadedStorageObject({ key: k, headers: uploadHeaders, apiBase: '/api' });
+      }
+      showToast(err?.message || 'Terjadi kesalahan sistem saat menyimpan item', 'error');
     } finally {
       setSaving(false);
     }
@@ -7979,7 +8080,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             title="Unggah banyak foto sekaligus dari perangkat tablet"
                           >
                             {isBatchUploading ? <RefreshCw size={14} className="animate-spin" /> : <Upload size={14} />}
-                            <span>{isBatchUploading ? 'Mengunggah...' : 'Upload Sekaligus'}</span>
+                            <span>{isBatchUploading ? 'Memproses...' : 'Upload Sekaligus'}</span>
                             <input
                               type="file"
                               multiple
@@ -8103,8 +8204,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           <div style={{ flex: 1, display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                             <input
                               type="text"
-                              placeholder={`Tautan Foto ${index === 0 ? 'Sampul Utama (Wajib) *' : `${index + 1} (Opsional)`}`}
-                              value={imgUrl}
+                              placeholder={isPendingBlobUrl(imgUrl) ? 'Foto siap diunggah saat Simpan (atau ganti URL)...' : `Tautan Foto ${index === 0 ? 'Sampul Utama (Wajib) *' : `${index + 1} (Opsional)`}`}
+                              value={visibleImageUrlValue(imgUrl)}
                               onChange={(e) => handleUpdateProductPhoto(index, e.target.value)}
                               style={{
                                 flex: 1,
