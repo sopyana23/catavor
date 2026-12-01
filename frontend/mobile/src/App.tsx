@@ -3361,11 +3361,16 @@ export function QRCodeMobileSubPage({
     }
     setDownloading(true);
     try {
-      const format = await downloadInternalQrAsPng(qrImageUrl, storeSlug);
+      const format = await downloadInternalQrAsPng(qrImageUrl, storeSlug, {
+        storeTitle,
+        storeSlogan,
+        storeLogoUrl,
+        shareUrl: fullUrl,
+      });
       if (onToast) {
         onToast(
           format === 'png'
-            ? 'Gambar QR Code berhasil diunduh (PNG HD)!'
+            ? 'Kartu QR Code profesional berhasil diunduh (PNG HD)!'
             : 'Gambar QR Code berhasil diunduh (SVG)!',
           'success'
         );
@@ -3416,11 +3421,11 @@ export function QRCodeMobileSubPage({
           backgroundColor: 'var(--bg-card)',
           border: '1px solid var(--border-light)',
           borderRadius: '1.25rem',
-          padding: '1.5rem 1.25rem',
+          padding: '1.35rem 1rem',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: '1.1rem',
+          gap: '1rem',
           boxShadow: '0 10px 30px rgba(0, 0, 0, 0.15)'
         }}
       >
@@ -3430,10 +3435,10 @@ export function QRCodeMobileSubPage({
             <img
               src={storeLogoUrl}
               alt={storeTitle}
-              style={{ width: '46px', height: '46px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--primary)' }}
+              style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--primary)' }}
             />
           ) : (
-            <div style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', borderRadius: '50%', width: '46px', height: '46px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '1.2rem', border: '1px solid var(--border-light)' }}>
+            <div style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', borderRadius: '50%', width: '48px', height: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '1.2rem', border: '1px solid var(--border-light)' }}>
               {(storeTitle || 'C').charAt(0).toUpperCase()}
             </div>
           )}
@@ -3441,25 +3446,28 @@ export function QRCodeMobileSubPage({
             {storeTitle || 'Katalog Digital'}
           </h3>
           {storeSlogan && (
-            <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.35, maxWidth: '280px' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.4, maxWidth: '280px' }}>
               {storeSlogan}
             </span>
           )}
         </div>
 
         {/* QR Code Canvas Frame */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0.85rem', backgroundColor: '#ffffff', borderRadius: '0.9rem', boxShadow: '0 8px 24px rgba(0,0,0,0.1)', border: '1px solid var(--border-light)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0.9rem', backgroundColor: '#ffffff', borderRadius: '1rem', boxShadow: '0 8px 24px rgba(0,0,0,0.1)', border: '1px solid var(--border-light)' }}>
           {qrImageUrl ? (
             <img
               src={qrImageUrl}
               alt={`QR Code Katalog ${storeTitle || ''}`}
-              style={{ width: '165px', height: '165px', borderRadius: '0.35rem', display: 'block' }}
+              style={{ width: '176px', height: '176px', borderRadius: '0.4rem', display: 'block' }}
             />
           ) : (
-            <div style={{ width: '165px', height: '165px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.78rem', textAlign: 'center' }}>
+            <div style={{ width: '176px', height: '176px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.78rem', textAlign: 'center' }}>
               Slug katalog belum tersedia
             </div>
           )}
+          <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600, marginTop: '0.5rem', textAlign: 'center' }}>
+            Pindai kamera untuk membuka etalase
+          </span>
         </div>
 
         {/* URL Pill Badge */}
@@ -3475,7 +3483,7 @@ export function QRCodeMobileSubPage({
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.35rem',
-            padding: '0.35rem 0.85rem',
+            padding: '0.4rem 0.9rem',
             backgroundColor: 'var(--primary-glow)',
             border: '1px solid var(--border-light)',
             borderRadius: '2rem',
@@ -3484,41 +3492,79 @@ export function QRCodeMobileSubPage({
           }}
         >
           <span>{fullUrl.replace(/^https?:\/\//, '')}</span>
-          <ExternalLink size={12} />
+          <ExternalLink size={12} style={{ flexShrink: 0 }} />
         </a>
 
-        {/* Action Buttons */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', width: '100%', marginTop: '0.2rem' }}>
+        {/* Action Buttons: Full-width Primary CTA + Balanced 2-Column Secondary Row */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', width: '100%', marginTop: '0.15rem' }}>
           <button
             type="button"
             onClick={handleDownload}
             disabled={downloading}
             className="btn-primary"
-            style={{ minHeight: '44px', padding: '0.6rem 0.35rem', fontSize: '0.74rem', fontWeight: 800, borderRadius: '0.6rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', cursor: 'pointer' }}
+            style={{
+              width: '100%',
+              minHeight: '46px',
+              padding: '0.7rem 1rem',
+              fontSize: '0.84rem',
+              fontWeight: 800,
+              borderRadius: '0.7rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.45rem',
+              cursor: downloading ? 'wait' : 'pointer'
+            }}
           >
-            <Download size={14} />
-            <span>{downloading ? 'Unduh...' : 'Unduh QR'}</span>
+            <Download size={16} />
+            <span>{downloading ? 'Menyiapkan Kartu QR...' : 'Unduh Kartu QR (PNG)'}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="btn-secondary"
-            style={{ minHeight: '44px', padding: '0.6rem 0.35rem', fontSize: '0.74rem', fontWeight: 800, borderRadius: '0.6rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', cursor: 'pointer' }}
-          >
-            {copied ? <Check size={14} style={{ color: '#10b981' }} /> : <Copy size={14} />}
-            <span>{copied ? 'Tersalin!' : 'Salin Link'}</span>
-          </button>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem', width: '100%' }}>
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="btn-secondary"
+              style={{
+                minHeight: '44px',
+                padding: '0.65rem 0.75rem',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                borderRadius: '0.65rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.4rem',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              {copied ? <Check size={15} style={{ color: '#10b981', flexShrink: 0 }} /> : <Copy size={15} style={{ flexShrink: 0 }} />}
+              <span>{copied ? 'Tersalin!' : 'Salin Link'}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={handleShare}
-            className="btn-secondary"
-            style={{ minHeight: '44px', padding: '0.6rem 0.35rem', fontSize: '0.74rem', fontWeight: 800, borderRadius: '0.6rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', cursor: 'pointer' }}
-          >
-            <Share2 size={14} />
-            <span>Bagikan</span>
-          </button>
+            <button
+              type="button"
+              onClick={handleShare}
+              className="btn-secondary"
+              style={{
+                minHeight: '44px',
+                padding: '0.65rem 0.75rem',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                borderRadius: '0.65rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.4rem',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              <Share2 size={15} style={{ flexShrink: 0 }} />
+              <span>Bagikan</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

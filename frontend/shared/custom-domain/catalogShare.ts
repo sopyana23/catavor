@@ -1,4 +1,13 @@
 import { buildCanonicalStoreURL, getCustomDomainMeta } from './hostContext';
+import {
+  buildQrPosterLayoutSpec,
+  drawQrPosterOnCanvas,
+  normalizeQrDownloadFilename,
+  type BrandedQrPosterOptions,
+  type QrPosterCanvas2DContext,
+} from './qrPosterTemplate';
+
+export type { BrandedQrPosterOptions };
 
 /**
  * Resolves the canonical public URL for a merchant catalog, prioritizing verified
@@ -66,66 +75,152 @@ export async function copyCatalogShareUrl(url: string): Promise<boolean> {
   }
 }
 
+function resolveActivePrimaryHex(): string {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return '';
+  try {
+    return getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+  } catch {
+    return '';
+  }
+}
+
+async function waitForFontsBriefly(timeoutMs = 250): Promise<void> {
+  if (typeof document === 'undefined' || !('fonts' in document) || !document.fonts?.ready) {
+    return;
+  }
+  await Promise.race([
+    document.fonts.ready.then(() => undefined).catch(() => undefined),
+    new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+  ]);
+}
+
+async function loadPosterLogoSafe(logoUrl?: string): Promise<HTMLImageElement | null> {
+  const trimmed = String(logoUrl || '').trim();
+  if (!trimmed || typeof Image === 'undefined') return null;
+
+  return new Promise<HTMLImageElement | null>((resolve) => {
+    let settled = false;
+    const finish = (result: HTMLImageElement | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish(null), 2200);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => finish(img);
+    img.onerror = () => finish(null);
+    img.src = trimmed;
+  });
+}
+
+async function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  return new Promise<Blob | null>((resolve, reject) => {
+    try {
+      canvas.toBlob((blob) => resolve(blob), 'image/png');
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+function triggerBlobDownload(blobUrl: string, filename: string): void {
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function withExplicitSvgDimensions(svgText: string, px = 640): string {
+  const tagMatch = svgText.match(/<svg\b[^>]*>/i);
+  if (!tagMatch) return svgText;
+  const openTag = tagMatch[0];
+  if (/\bwidth\s*=/i.test(openTag) && /\bheight\s*=/i.test(openTag)) {
+    return svgText;
+  }
+  const patched = openTag.replace(/<svg\b/i, `<svg width="${px}" height="${px}"`);
+  return svgText.replace(openTag, patched);
+}
+
 /**
- * Fetches internal SVG QR from `/api/u/:slug/qr`, renders it onto a high-DPI 1024x1024 canvas
- * with clean white quiet zone, and downloads as a print-ready HD PNG file.
+ * Fetches internal SVG QR from `/api/u/:slug/qr`, composes an executive 1200x1600
+ * branded store QR poster card onto an offscreen canvas, and downloads it as HD PNG.
  */
 export async function downloadInternalQrAsPng(
   qrSvgUrl: string,
-  storeSlug: string
+  storeSlug: string,
+  options?: BrandedQrPosterOptions
 ): Promise<'png' | 'svg'> {
-  const filenameBase = `qrcode-${(storeSlug || 'katalog').trim().toLowerCase() || 'katalog'}`;
+  const filenameBase = normalizeQrDownloadFilename(storeSlug);
   const res = await fetch(qrSvgUrl, { headers: { Accept: 'image/svg+xml' } });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }
-  const svgText = await res.text();
+  const rawSvgText = await res.text();
+  const svgText = withExplicitSvgDimensions(rawSvgText, 640);
   const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
   const svgObjUrl = URL.createObjectURL(svgBlob);
 
   try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error('Gagal memuat SVG QR'));
-      image.src = svgObjUrl;
+    const [qrImg, logoImg] = await Promise.all([
+      new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('Gagal memuat SVG QR'));
+        image.src = svgObjUrl;
+      }),
+      loadPosterLogoSafe(options?.storeLogoUrl),
+      waitForFontsBriefly(),
+    ]);
+
+    const spec = buildQrPosterLayoutSpec({
+      storeSlug,
+      storeTitle: options?.storeTitle,
+      storeSlogan: options?.storeSlogan,
+      storeLogoUrl: options?.storeLogoUrl,
+      shareUrl: options?.shareUrl,
+      accentColor: options?.accentColor || resolveActivePrimaryHex(),
+      platformLabel: options?.platformLabel,
     });
 
-    const size = 1024;
     const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
+    canvas.width = spec.width;
+    canvas.height = spec.height;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, size, size);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(img, 0, 0, size, size);
+      const posterCtx = ctx as unknown as QrPosterCanvas2DContext;
+      drawQrPosterOnCanvas(posterCtx, spec, qrImg, logoImg);
 
-      const pngBlob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob((blob) => resolve(blob), 'image/png')
-      );
+      let pngBlob: Blob | null = null;
+      try {
+        pngBlob = await canvasToPngBlob(canvas);
+      } catch {
+        pngBlob = null;
+      }
+
+      // If an external logo lacked CORS headers and tainted canvas, re-render with monogram fallback.
+      if (!pngBlob && logoImg) {
+        drawQrPosterOnCanvas(posterCtx, spec, qrImg, null);
+        pngBlob = await canvasToPngBlob(canvas).catch(() => null);
+      }
+
       if (pngBlob) {
         const pngUrl = URL.createObjectURL(pngBlob);
-        const a = document.createElement('a');
-        a.href = pngUrl;
-        a.download = `${filenameBase}.png`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(pngUrl);
-        return 'png';
+        try {
+          triggerBlobDownload(pngUrl, `${filenameBase}.png`);
+          return 'png';
+        } finally {
+          setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
+        }
       }
     }
 
-    const a = document.createElement('a');
-    a.href = svgObjUrl;
-    a.download = `${filenameBase}.svg`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    triggerBlobDownload(svgObjUrl, `${filenameBase}.svg`);
     return 'svg';
   } finally {
-    URL.revokeObjectURL(svgObjUrl);
+    setTimeout(() => URL.revokeObjectURL(svgObjUrl), 1000);
   }
 }

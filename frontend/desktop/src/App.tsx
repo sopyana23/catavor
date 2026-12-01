@@ -3290,11 +3290,16 @@ export function QRCodeModal({
     }
     setDownloading(true);
     try {
-      const format = await downloadInternalQrAsPng(qrImageUrl, storeSlug);
+      const format = await downloadInternalQrAsPng(qrImageUrl, storeSlug, {
+        storeTitle,
+        storeSlogan,
+        storeLogoUrl,
+        shareUrl: fullUrl,
+      });
       if (onToast) {
         onToast(
           format === 'png'
-            ? 'Gambar QR Code berhasil diunduh (PNG HD)!'
+            ? 'Kartu QR Code profesional berhasil diunduh (PNG HD)!'
             : 'Gambar QR Code berhasil diunduh (SVG)!',
           'success'
         );
