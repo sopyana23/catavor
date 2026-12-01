@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   ShieldCheck,
   Laptop,
@@ -44,21 +44,32 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
   onLogout,
   onUnauthorized
 }) => {
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
+  const onLogoutCurrentRef = useRef(onLogoutCurrent);
+  onLogoutCurrentRef.current = onLogoutCurrent;
+  const onLogoutRef = useRef(onLogout);
+  onLogoutRef.current = onLogout;
+  const onUnauthorizedRef = useRef(onUnauthorized);
+  onUnauthorizedRef.current = onUnauthorized;
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+  const loadedSessionKeyRef = useRef('');
   // Centralized authenticated fetch with automatic 401/403 session eviction
   const fetch = useMemo(() => {
     return createAuthFetch({
-      getToken: () => token,
+      getToken: () => tokenRef.current,
       onUnauthorized: (msg) => {
-        if (onUnauthorized) {
-          onUnauthorized(msg);
-        } else if (onLogoutCurrent) {
-          onLogoutCurrent();
-        } else if (onLogout) {
-          onLogout();
+        if (onUnauthorizedRef.current) {
+          onUnauthorizedRef.current(msg);
+        } else if (onLogoutCurrentRef.current) {
+          onLogoutCurrentRef.current();
+        } else if (onLogoutRef.current) {
+          onLogoutRef.current();
         }
       }
     });
-  }, [token, onUnauthorized, onLogoutCurrent, onLogout]);
+  }, []);
   const [sessions, setSessions] = useState<UserSessionItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -81,14 +92,15 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
   });
 
   const fetchSessions = useCallback(async (isSilent = false) => {
-    if (!token) return;
+    const activeToken = tokenRef.current;
+    if (!activeToken) return;
     if (!isSilent) setLoading(true);
     else setRefreshing(true);
 
     try {
       const res = await fetch('/api/user/sessions', {
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${activeToken}`,
           'Accept': 'application/json'
         }
       });
@@ -96,19 +108,25 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
       if (res.ok && data.success && Array.isArray(data.data)) {
         setSessions(data.data);
       } else {
-        if (!isSilent) showToast(data.message || 'Gagal memuat daftar sesi perangkat', 'error');
+        if (!isSilent) showToastRef.current(data.message || 'Gagal memuat daftar sesi perangkat', 'error');
       }
     } catch {
-      if (!isSilent) showToast('Terjadi kesalahan jaringan saat memuat sesi', 'error');
+      if (!isSilent) showToastRef.current('Terjadi kesalahan jaringan saat memuat sesi', 'error');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [token, fetch, showToast]);
+  }, [fetch]);
 
   useEffect(() => {
-    fetchSessions();
-  }, [fetchSessions]);
+    const sessionKey = token ? 'auth' : 'anon';
+    if (!token || loadedSessionKeyRef.current === sessionKey) {
+      if (!token) loadedSessionKeyRef.current = 'anon';
+      return;
+    }
+    loadedSessionKeyRef.current = sessionKey;
+    void fetchSessions();
+  }, [token, fetchSessions]);
 
   const handleRevokeSingle = async () => {
     const targetSession = confirmRevokeTarget;

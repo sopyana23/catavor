@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -238,19 +238,28 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
   const [analyticsData, setAnalyticsData] = useState<DailyMetric[]>([]);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [proofPreviewUrl, setProofPreviewUrl] = useState<string>('');
+  const onToastRef = useRef(onToast);
+  onToastRef.current = onToast;
+  const selectedSlotCodeRef = useRef(selectedSlotCode);
+  selectedSlotCodeRef.current = selectedSlotCode;
+  const productsRef = useRef(products);
+  productsRef.current = products;
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+  const loadedAdsKeyRef = useRef('');
 
   const notify = useCallback(
     (text: string, type: 'success' | 'error' = 'success') => {
       setBanner({ type, text });
-      if (onToast) onToast(text, type);
+      onToastRef.current?.(text, type);
     },
-    [onToast]
+    []
   );
 
   const loadAdsData = useCallback(async () => {
     setLoading(true);
     try {
-      const headers = getAuthHeaders(token, effectiveSlug);
+      const headers = getAuthHeaders(tokenRef.current, effectiveSlug);
       const [slotsRes, campsRes] = await Promise.all([
         fetch('/api/ads/slots', { credentials: 'include', headers }),
         fetch('/api/ads/campaigns', { credentials: 'include', headers }),
@@ -259,7 +268,7 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
         const sJson = await slotsRes.json();
         const list: AdSlotOption[] = Array.isArray(sJson?.data) ? sJson.data : [];
         setSlots(list);
-        if (list.length > 0 && !selectedSlotCode) {
+        if (list.length > 0 && !selectedSlotCodeRef.current) {
           setSelectedSlotCode(list[0].slot_code);
           setDurationDays(Math.max(1, list[0].min_duration_days || 1));
           setTargetType(list[0].target_entity === 'product' ? 'product' : 'store');
@@ -269,7 +278,7 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
         const cJson = await campsRes.json();
         setCampaigns(Array.isArray(cJson?.data) ? cJson.data : []);
       }
-      if (!products || products.length === 0) {
+      if (!productsRef.current || productsRef.current.length === 0) {
         const prodRes = await fetch('/api/products?limit=100', { credentials: 'include', headers });
         if (prodRes.ok) {
           const pJson = await prodRes.json();
@@ -282,11 +291,15 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [token, effectiveSlug, selectedSlotCode, products]);
+  }, [effectiveSlug]);
 
   useEffect(() => {
-    loadAdsData();
-  }, [loadAdsData]);
+    const authState = token ? 'auth' : 'anon';
+    const key = `${effectiveSlug}::${authState}`;
+    if (loadedAdsKeyRef.current === key) return;
+    loadedAdsKeyRef.current = key;
+    void loadAdsData();
+  }, [token, effectiveSlug, loadAdsData]);
 
   useEffect(() => {
     return () => {

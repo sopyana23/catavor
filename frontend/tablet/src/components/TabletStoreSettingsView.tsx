@@ -927,11 +927,15 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     modalId: 'slug-confirm-tablet'
   });
 
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+  const loadedStoreKeyRef = useRef('');
+
   const getAuthHeaders = useCallback(() => ({
-    'Authorization': token ? `Bearer ${token}` : '',
+    'Authorization': tokenRef.current ? `Bearer ${tokenRef.current}` : '',
     'Content-Type': 'application/json',
     'X-Store-Slug': storeSlug
-  }), [token, storeSlug]);
+  }), [storeSlug]);
 
   // Load store details
   const fetchSettings = useCallback(async () => {
@@ -990,8 +994,12 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   }, [storeSlug, getAuthHeaders]);
 
   useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
+    if (!storeSlug) return;
+    const key = `${storeSlug}::${token ? 'auth' : 'anon'}`;
+    if (loadedStoreKeyRef.current === key) return;
+    loadedStoreKeyRef.current = key;
+    void fetchSettings();
+  }, [storeSlug, token, fetchSettings]);
 
   // Debounced live check for slug availability
   useEffect(() => {

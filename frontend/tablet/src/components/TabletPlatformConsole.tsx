@@ -425,6 +425,12 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     }
   }, [activeView, broadcastSubView]);
 
+  const onLogoutRef = useRef(onLogout);
+  onLogoutRef.current = onLogout;
+  const activeViewRef = useRef(activeView);
+  activeViewRef.current = activeView;
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
   // Centralized authenticated fetch with automatic 401 session eviction
   const authFetch = useCallback(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const res = await fetch(input, init);
@@ -436,11 +442,11 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       } catch { }
     }
     if (res.status === 401) {
-      onLogout();
+      onLogoutRef.current();
       throw new Error('UNAUTHORIZED');
     }
     return res;
-  }, [onLogout]);
+  }, []);
 
   // Dynamic Badge Counters & Summary Metrics
   const [metrics, setMetrics] = useState({
@@ -1701,13 +1707,15 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   };
 
   const fetchSettings = useCallback(async () => {
-    if (!token || !canAccessSettingsRead) return;
-    if (!canAccessMonetization && activeView === 'monetization') return;
-    if (!canAccessMasterData && activeView === 'master-data') return;
-    if (!canAccessFinance && activeView === 'finance') return;
+    const currentView = activeViewRef.current;
+    const activeToken = tokenRef.current;
+    if (!activeToken || !canAccessSettingsRead) return;
+    if (!canAccessMonetization && currentView === 'monetization') return;
+    if (!canAccessMasterData && currentView === 'master-data') return;
+    if (!canAccessFinance && currentView === 'finance') return;
     try {
       const res = await authFetch('/api/admin/settings?exclude=master_coupons', {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${activeToken}` },
         credentials: 'include',
       });
       if (res.ok) {
@@ -1732,7 +1740,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     } catch {
       // Fail silently
     }
-  }, [token, authFetch, canAccessSettingsRead, canAccessMonetization, canAccessMasterData, canAccessFinance, activeView]);
+  }, [authFetch, canAccessSettingsRead, canAccessMonetization, canAccessMasterData, canAccessFinance]);
 
   // =========================================================================
   // SUB-VIEW: FINANCE (Keuangan & Billing)

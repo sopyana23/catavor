@@ -227,19 +227,28 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
   onUnauthorized,
   onViewProduct
 }) => {
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
+  const onLogoutRef = useRef(onLogout);
+  onLogoutRef.current = onLogout;
+  const onUnauthorizedRef = useRef(onUnauthorized);
+  onUnauthorizedRef.current = onUnauthorized;
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+  const loadedAnalyticsKeyRef = useRef('');
   // Centralized authenticated fetch with automatic 401/403 session eviction
   const fetch = useMemo(() => {
     return createAuthFetch({
-      getToken: () => token,
+      getToken: () => tokenRef.current,
       onUnauthorized: (msg) => {
-        if (onUnauthorized) {
-          onUnauthorized(msg);
-        } else if (onLogout) {
-          onLogout();
+        if (onUnauthorizedRef.current) {
+          onUnauthorizedRef.current(msg);
+        } else if (onLogoutRef.current) {
+          onLogoutRef.current();
         }
       }
     });
-  }, [token, onUnauthorized, onLogout]);
+  }, []);
 
   const [period, setPeriod] = useState<'7d' | '30d' | '90d'>('7d');
   const [loading, setLoading] = useState<boolean>(false);
@@ -344,7 +353,8 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
 
   // Main Analytics Data Fetcher
   const fetchAnalytics = useCallback(async (selectedPeriod: '7d' | '30d' | '90d' = period, force = false) => {
-    if (!token || !storeSlug) return;
+    const activeToken = tokenRef.current;
+    if (!activeToken || !storeSlug) return;
     const cacheKey = `${storeSlug}:${selectedPeriod}`;
     const cached = cacheRef.current.get(cacheKey);
     const now = Date.now();
@@ -358,7 +368,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
     try {
       const res = await fetch(`/api/admin/analytics?period=${selectedPeriod}`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${activeToken}`,
           'X-Store-Slug': storeSlug,
           'Accept': 'application/json'
         }
@@ -370,18 +380,22 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
           setAnalyticsData(json.data);
         }
       } else {
-        showToast?.('Gagal memuat data analitik toko', 'error');
+        showToastRef.current?.('Gagal memuat data analitik toko', 'error');
       }
     } catch {
-      showToast?.('Terjadi kesalahan jaringan saat memuat analitik', 'error');
+      showToastRef.current?.('Terjadi kesalahan jaringan saat memuat analitik', 'error');
     } finally {
       setLoading(false);
     }
-  }, [fetch, token, storeSlug, period, showToast]);
+  }, [fetch, storeSlug, period]);
 
   useEffect(() => {
-    fetchAnalytics(period);
-  }, [fetchAnalytics, period]);
+    if (!token || !storeSlug) return;
+    const key = `${storeSlug}::${period}::auth`;
+    if (loadedAnalyticsKeyRef.current === key) return;
+    loadedAnalyticsKeyRef.current = key;
+    void fetchAnalytics(period);
+  }, [token, storeSlug, fetchAnalytics, period]);
 
   // Server-side paginated products fetch with AbortController
   useEffect(() => {

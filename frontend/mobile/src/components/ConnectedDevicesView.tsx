@@ -98,6 +98,15 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   const isOthersDraggingRef = useRef(false);
   const othersDragYRef = useRef(0);
   const othersDidDragRef = useRef(false);
+  const onLogoutCurrentRef = useRef(onLogoutCurrent);
+  onLogoutCurrentRef.current = onLogoutCurrent;
+  const onTokenUpdateRef = useRef(onTokenUpdate);
+  onTokenUpdateRef.current = onTokenUpdate;
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+  const loadedSessionKeyRef = useRef('');
 
   const handleOthersDragStart = (clientY: number) => {
     othersTouchStartY.current = clientY;
@@ -144,7 +153,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   }, [confirmRevokeOthers]);
 
   const authedSessionFetch = useCallback(async (path: string, init: RequestInit = {}): Promise<{ res: Response; data: any }> => {
-    let activeToken = token;
+    let activeToken = tokenRef.current;
     try {
       const stored = localStorage.getItem('catavor_token');
       if (stored) activeToken = stored;
@@ -165,7 +174,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
         localStorage.setItem('catavor_token', refreshed);
         broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: refreshed });
       } catch {}
-      onTokenUpdate?.(refreshed);
+      onTokenUpdateRef.current?.(refreshed);
     }
 
     let data: any = {};
@@ -174,17 +183,18 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
     } catch {}
 
     if (res.status === 401) {
-      if (showToast) {
-        showToast('info', data?.message || 'Sesi Anda telah berakhir. Silakan masuk kembali.');
+      if (showToastRef.current) {
+        showToastRef.current('info', data?.message || 'Sesi Anda telah berakhir. Silakan masuk kembali.');
       }
-      onLogoutCurrent?.();
+      onLogoutCurrentRef.current?.();
     }
 
     return { res, data };
-  }, [apiBase, token, onLogoutCurrent, onTokenUpdate, showToast]);
+  }, [apiBase]);
 
   const fetchSessions = useCallback(async (isRefresh = false) => {
-    if (!token) return;
+    const activeToken = tokenRef.current;
+    if (!activeToken) return;
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
 
@@ -195,19 +205,25 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
         const sessionList = Array.isArray(data.data) ? data.data : (Array.isArray(data.sessions) ? data.sessions : []);
         setSessions(sessionList);
       } else {
-        if (showToast) showToast('error', data.message || 'Gagal memuat sesi terhubung');
+        if (showToastRef.current) showToastRef.current('error', data.message || 'Gagal memuat sesi terhubung');
       }
     } catch {
-      if (showToast) showToast('error', 'Koneksi gagal saat memuat sesi');
+      if (showToastRef.current) showToastRef.current('error', 'Koneksi gagal saat memuat sesi');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [token, authedSessionFetch, showToast]);
+  }, [authedSessionFetch]);
 
   useEffect(() => {
-    fetchSessions();
-  }, [fetchSessions]);
+    const sessionKey = token ? 'auth' : 'anon';
+    if (!token || loadedSessionKeyRef.current === sessionKey) {
+      if (!token) loadedSessionKeyRef.current = 'anon';
+      return;
+    }
+    loadedSessionKeyRef.current = sessionKey;
+    void fetchSessions();
+  }, [token, fetchSessions]);
 
   const handleRevokeSingle = async (session: UserSessionItem) => {
     setRevokingId(session.id);

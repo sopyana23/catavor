@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Building2,
   MapPin,
@@ -60,6 +60,16 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
   const [form, setForm] = useState<CompanyFormState>(EMPTY_FORM);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const onNotifyRef = useRef(onNotify);
+  onNotifyRef.current = onNotify;
+  // Mencegah background re-fetch menimpa teks yang sedang diketik user di form
+  const hasEditedRef = useRef(false);
+  const loadedSessionKeyRef = useRef('');
+
+  const updateField = useCallback(<K extends keyof CompanyFormState>(key: K, value: CompanyFormState[K]) => {
+    hasEditedRef.current = true;
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }, []);
 
   const surface = isDark ? '#0f172a' : '#ffffff';
   const cardAlt = isDark ? '#1e293b' : '#f8fafc';
@@ -71,7 +81,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
   const accentBg = isDark ? 'rgba(37, 99, 235, 0.14)' : '#eff6ff';
   const accentText = isDark ? '#60a5fa' : '#1d4ed8';
 
-  const loadSettings = useCallback(async () => {
+  const loadSettings = useCallback(async (force = false) => {
     setLoading(true);
     try {
       const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
@@ -79,8 +89,9 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
         headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
       });
       const json = await res.json();
-      if (res.ok && json?.success && json?.data) {
+      if (res.ok && json?.success && json?.data && (force || !hasEditedRef.current)) {
         const d = json.data as Record<string, string>;
+        hasEditedRef.current = false;
         setForm({
           store_title: d.store_title || 'Catavor',
           company_name: d.company_name || d.legal_entity_name || 'PT Catavor Media Digital',
@@ -96,20 +107,24 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
         });
       }
     } catch {
-      onNotify?.('Gagal memuat profil perusahaan dari server.', 'error');
+      onNotifyRef.current?.('Gagal memuat profil perusahaan dari server.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [apiBaseUrl, onNotify, token]);
+  }, [apiBaseUrl, token]);
 
   useEffect(() => {
-    loadSettings();
-  }, [loadSettings]);
+    const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
+    const sessionKey = `${apiBaseUrl}::${authToken ? 'auth' : 'anon'}`;
+    if (loadedSessionKeyRef.current === sessionKey) return;
+    loadedSessionKeyRef.current = sessionKey;
+    void loadSettings(false);
+  }, [apiBaseUrl, token, loadSettings]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.store_title.trim() || !form.company_name.trim()) {
-      onNotify?.('Nama Brand dan Nama Badan Hukum / Perusahaan wajib diisi.', 'error');
+      onNotifyRef.current?.('Nama Brand dan Nama Badan Hukum / Perusahaan wajib diisi.', 'error');
       return;
     }
     setSaving(true);
@@ -141,16 +156,17 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
       });
       const json = await res.json();
       if (res.ok && json?.success) {
-        onNotify?.('Profil perusahaan, kontak resmi, dan identitas legal berhasil diperbarui.', 'success');
+        hasEditedRef.current = false;
+        onNotifyRef.current?.('Profil perusahaan, kontak resmi, dan identitas legal berhasil diperbarui.', 'success');
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('catavor:refresh-branding'));
           window.dispatchEvent(new CustomEvent('catavor_settings_updated', { detail: payload }));
         }
       } else {
-        onNotify?.(json?.message || 'Gagal menyimpan profil perusahaan.', 'error');
+        onNotifyRef.current?.(json?.message || 'Gagal menyimpan profil perusahaan.', 'error');
       }
     } catch {
-      onNotify?.('Kesalahan jaringan saat menyimpan profil perusahaan.', 'error');
+      onNotifyRef.current?.('Kesalahan jaringan saat menyimpan profil perusahaan.', 'error');
     } finally {
       setSaving(false);
     }
@@ -224,7 +240,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
 
         <button
           type="button"
-          onClick={loadSettings}
+          onClick={() => void loadSettings(true)}
           disabled={loading}
           style={{
             minHeight: '44px',
@@ -267,7 +283,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
             <input
               type="text"
               value={form.store_title}
-              onChange={(e) => setForm((p) => ({ ...p, store_title: e.target.value }))}
+              onChange={(e) => updateField('store_title', e.target.value)}
               placeholder="Contoh: Catavor"
               style={inputStyle}
             />
@@ -281,7 +297,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
             <input
               type="text"
               value={form.company_name}
-              onChange={(e) => setForm((p) => ({ ...p, company_name: e.target.value }))}
+              onChange={(e) => updateField('company_name', e.target.value)}
               placeholder="Contoh: PT Nama Perusahaan Anda"
               style={inputStyle}
             />
@@ -295,7 +311,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
             <input
               type="text"
               value={form.legal_jurisdiction}
-              onChange={(e) => setForm((p) => ({ ...p, legal_jurisdiction: e.target.value }))}
+              onChange={(e) => updateField('legal_jurisdiction', e.target.value)}
               placeholder="Hukum Republik Indonesia"
               style={inputStyle}
             />
@@ -309,7 +325,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
             <input
               type="text"
               value={form.platform_official_whatsapp}
-              onChange={(e) => setForm((p) => ({ ...p, platform_official_whatsapp: e.target.value }))}
+              onChange={(e) => updateField('platform_official_whatsapp', e.target.value)}
               placeholder="62811220227"
               style={inputStyle}
             />
@@ -323,7 +339,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
             <input
               type="email"
               value={form.platform_official_email}
-              onChange={(e) => setForm((p) => ({ ...p, platform_official_email: e.target.value }))}
+              onChange={(e) => updateField('platform_official_email', e.target.value)}
               placeholder="support@domainanda.com"
               style={inputStyle}
             />
@@ -337,7 +353,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
             <input
               type="text"
               value={form.company_phone}
-              onChange={(e) => setForm((p) => ({ ...p, company_phone: e.target.value }))}
+              onChange={(e) => updateField('company_phone', e.target.value)}
               placeholder="Contoh: (021) 555-0123"
               style={inputStyle}
             />
@@ -351,7 +367,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
             <input
               type="text"
               value={form.company_operational_hours}
-              onChange={(e) => setForm((p) => ({ ...p, company_operational_hours: e.target.value }))}
+              onChange={(e) => updateField('company_operational_hours', e.target.value)}
               placeholder="Senin - Jumat, 09:00 - 17:00 WIB"
               style={inputStyle}
             />
@@ -365,7 +381,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
             <input
               type="text"
               value={form.company_website_url}
-              onChange={(e) => setForm((p) => ({ ...p, company_website_url: e.target.value }))}
+              onChange={(e) => updateField('company_website_url', e.target.value)}
               placeholder="https://domainanda.com"
               style={inputStyle}
             />
@@ -379,7 +395,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
             <textarea
               rows={2}
               value={form.company_address}
-              onChange={(e) => setForm((p) => ({ ...p, company_address: e.target.value }))}
+              onChange={(e) => updateField('company_address', e.target.value)}
               placeholder="Alamat lengkap kantor operasional / korespondensi legal..."
               style={{ ...inputStyle, minHeight: '64px', resize: 'vertical' }}
             />
@@ -393,7 +409,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
             <input
               type="text"
               value={form.company_copyright_text}
-              onChange={(e) => setForm((p) => ({ ...p, company_copyright_text: e.target.value }))}
+              onChange={(e) => updateField('company_copyright_text', e.target.value)}
               placeholder={previewIdentity.copyrightText}
               style={inputStyle}
             />
@@ -407,7 +423,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
             <textarea
               rows={2}
               value={form.legal_warning_banner}
-              onChange={(e) => setForm((p) => ({ ...p, legal_warning_banner: e.target.value }))}
+              onChange={(e) => updateField('legal_warning_banner', e.target.value)}
               placeholder="Teks peringatan kepatuhan resmi yang tampil di halaman legal..."
               style={{ ...inputStyle, minHeight: '64px', resize: 'vertical' }}
             />

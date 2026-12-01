@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Lock,
   Mail,
@@ -769,6 +769,12 @@ export const App: React.FC = () => {
     navigateTo(targetLoginUrl);
   };
 
+  const handleLogoutRef = useRef(handleLogout);
+  handleLogoutRef.current = handleLogout;
+  const handleAdminLogout = useCallback(() => {
+    void handleLogoutRef.current('/admin');
+  }, []);
+
   // Industry Best Practice: Cross-Tab Session & Store Synchronization
   useEffect(() => {
     const unsubscribe = subscribeAuthSync((event) => {
@@ -1393,7 +1399,7 @@ export const App: React.FC = () => {
         <TabletPlatformConsole
           token={token}
           currentUser={currentUser}
-          onLogout={() => handleLogout('/admin')}
+          onLogout={handleAdminLogout}
         />
       );
     }

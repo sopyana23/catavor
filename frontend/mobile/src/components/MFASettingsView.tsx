@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ShieldCheck, ShieldOff, Copy, Check, AlertCircle, Lock } from 'lucide-react';
 import { broadcastAuthEvent } from '../utils/authSync';
 
@@ -35,28 +35,36 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
   const [copiedSecret, setCopiedSecret] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const activeTokenRef = useRef(activeToken);
+  activeTokenRef.current = activeToken;
+  const onTokenUpdateRef = useRef(onTokenUpdate);
+  onTokenUpdateRef.current = onTokenUpdate;
 
   useEffect(() => {
-    if (token) setActiveToken(token);
+    if (token) {
+      activeTokenRef.current = token;
+      setActiveToken(token);
+    }
   }, [token]);
 
   const syncRotatedToken = useCallback(
     (nextToken?: string | null) => {
       const cleaned = (nextToken || '').trim();
       if (!cleaned) return;
+      activeTokenRef.current = cleaned;
       setActiveToken(cleaned);
       try {
         localStorage.setItem('catavor_token', cleaned);
         broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: cleaned });
       } catch {}
-      onTokenUpdate?.(cleaned);
+      onTokenUpdateRef.current?.(cleaned);
     },
-    [onTokenUpdate]
+    []
   );
 
   const request = useCallback(
     async (path: string, method = 'GET', body?: object, overrideToken?: string) => {
-      const bearer = overrideToken || activeToken || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
+      const bearer = overrideToken || activeTokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
       const res = await fetch(`${apiBase}/auth/mfa/${path}`, {
         method,
         credentials: 'include',
@@ -82,7 +90,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
       }
       return json;
     },
-    [apiBase, activeToken, syncRotatedToken]
+    [apiBase, syncRotatedToken]
   );
 
   const refresh = useCallback(

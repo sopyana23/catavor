@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   ShieldCheck, 
   Laptop, 
@@ -52,6 +52,15 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   const [revokingAll, setRevokingAll] = useState<boolean>(false);
   const [confirmRevokeTarget, setConfirmRevokeTarget] = useState<UserSessionItem | null>(null);
   const [confirmRevokeOthers, setConfirmRevokeOthers] = useState<boolean>(false);
+  const onLogoutCurrentRef = useRef(onLogoutCurrent);
+  onLogoutCurrentRef.current = onLogoutCurrent;
+  const onTokenUpdateRef = useRef(onTokenUpdate);
+  onTokenUpdateRef.current = onTokenUpdate;
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+  const loadedSessionKeyRef = useRef('');
 
   // Setup Back interceptor for confirmation modals
   useEffect(() => {
@@ -67,7 +76,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   }, [confirmRevokeOthers]);
 
   const authedSessionFetch = useCallback(async (path: string, init: RequestInit = {}): Promise<{ res: Response; data: any }> => {
-    let activeToken = token;
+    let activeToken = tokenRef.current;
     try {
       const stored = localStorage.getItem('catavor_token');
       if (stored) activeToken = stored;
@@ -88,7 +97,7 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
         localStorage.setItem('catavor_token', refreshed);
         broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: refreshed });
       } catch {}
-      onTokenUpdate?.(refreshed);
+      onTokenUpdateRef.current?.(refreshed);
     }
 
     let data: any = {};
@@ -97,17 +106,18 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
     } catch {}
 
     if (res.status === 401) {
-      if (showToast) {
-        showToast('info', data?.message || 'Sesi Anda telah berakhir. Silakan login kembali.');
+      if (showToastRef.current) {
+        showToastRef.current('info', data?.message || 'Sesi Anda telah berakhir. Silakan login kembali.');
       }
-      onLogoutCurrent?.();
+      onLogoutCurrentRef.current?.();
     }
 
     return { res, data };
-  }, [apiBase, token, onLogoutCurrent, onTokenUpdate, showToast]);
+  }, [apiBase]);
 
   const fetchSessions = useCallback(async (isSilent = false) => {
-    if (!token) return;
+    const activeToken = tokenRef.current;
+    if (!activeToken) return;
     if (!isSilent) setLoading(true);
     else setRefreshing(true);
 
@@ -117,23 +127,29 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
       if (res.ok && data.success && Array.isArray(data.data)) {
         setSessions(data.data);
       } else {
-        if (!isSilent && showToast) {
-          showToast('error', data.message || 'Gagal mengambil data sesi perangkat.');
+        if (!isSilent && showToastRef.current) {
+          showToastRef.current('error', data.message || 'Gagal mengambil data sesi perangkat.');
         }
       }
     } catch {
-      if (!isSilent && showToast) {
-        showToast('error', 'Koneksi ke server gagal saat memuat sesi perangkat.');
+      if (!isSilent && showToastRef.current) {
+        showToastRef.current('error', 'Koneksi ke server gagal saat memuat sesi perangkat.');
       }
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [token, authedSessionFetch, showToast]);
+  }, [authedSessionFetch]);
 
   useEffect(() => {
-    fetchSessions();
-  }, [fetchSessions]);
+    const sessionKey = token ? 'auth' : 'anon';
+    if (!token || loadedSessionKeyRef.current === sessionKey) {
+      if (!token) loadedSessionKeyRef.current = 'anon';
+      return;
+    }
+    loadedSessionKeyRef.current = sessionKey;
+    void fetchSessions();
+  }, [token, fetchSessions]);
 
   const handleRevokeSingle = async (session: UserSessionItem) => {
     setRevokingId(session.id);

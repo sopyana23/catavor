@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   Check,
@@ -135,6 +135,18 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
   const [savingSettings, setSavingSettings] = useState(false);
   const [copiedTxt, setCopiedTxt] = useState(false);
   const [statusBanner, setStatusBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const onToastRef = useRef(onToast);
+  onToastRef.current = onToast;
+  const hasEditedSettingsRef = useRef(false);
+  const loadedSessionKeyRef = useRef('');
+
+  const updateSettings = useCallback(
+    (updater: (prev: GoogleMonetizationSettings) => GoogleMonetizationSettings) => {
+      hasEditedSettingsRef.current = true;
+      setSettings(updater);
+    },
+    []
+  );
 
   // Sponsored Ops state
   const [loadingOps, setLoadingOps] = useState(false);
@@ -180,12 +192,12 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
   const notify = useCallback(
     (text: string, type: 'success' | 'error' = 'success') => {
       setStatusBanner({ type, text });
-      if (onToast) onToast(text, type);
+      onToastRef.current?.(text, type);
     },
-    [onToast]
+    []
   );
 
-  const loadSettings = useCallback(async () => {
+  const loadSettings = useCallback(async (force = false) => {
     setLoadingSettings(true);
     try {
       const res = await fetch('/api/admin/monetization/settings', {
@@ -193,7 +205,8 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
         headers: getAuthHeaders(token),
       });
       const json = await res.json();
-      if (res.ok && json?.success && json.data) {
+      if (res.ok && json?.success && json.data && (force || !hasEditedSettingsRef.current)) {
+        hasEditedSettingsRef.current = false;
         setSettings({
           ...DEFAULT_GOOGLE_SETTINGS,
           ...json.data,
@@ -268,11 +281,15 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
   );
 
   useEffect(() => {
-    loadSettings();
+    const hasAuth = Boolean(token || (typeof localStorage !== 'undefined' && localStorage.getItem('catavor_token')));
+    const sessionKey = hasAuth ? 'auth' : 'anon';
+    if (loadedSessionKeyRef.current === sessionKey) return;
+    loadedSessionKeyRef.current = sessionKey;
+    void loadSettings(false);
     if (FEATURE_MERCHANT_SPONSORED_ADS_ENABLED) {
       loadSponsoredOps(1, 'all', '');
     }
-  }, [loadSettings]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [token, loadSettings]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     return () => {
@@ -340,7 +357,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
         return;
       }
       notify(json?.message || 'Pengaturan monetisasi dan analitik berhasil disimpan.', 'success');
-      await loadSettings();
+      await loadSettings(true);
     } catch {
       notify('Terjadi kesalahan koneksi saat menyimpan pengaturan monetisasi.', 'error');
     } finally {
@@ -355,7 +372,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
       return;
     }
     const pubOnly = norm.replace(/^ca-/, '');
-    setSettings((prev) => ({
+    updateSettings((prev) => ({
       ...prev,
       ads_client_id: norm,
       ads_txt_content: `google.com, ${pubOnly}, DIRECT, f08c47fec0942fa0`,
@@ -606,7 +623,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
               <button
                 type="button"
                 aria-label="Toggle Google AdSense"
-                onClick={() => setSettings((p) => ({ ...p, ads_enabled: p.ads_enabled === '1' ? '0' : '1' }))}
+                onClick={() => updateSettings((p) => ({ ...p, ads_enabled: p.ads_enabled === '1' ? '0' : '1' }))}
                 style={{
                   width: '48px',
                   height: '26px',
@@ -648,7 +665,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                 type="text"
                 placeholder="ca-pub-1234567890123456"
                 value={settings.ads_client_id}
-                onChange={(e) => setSettings((p) => ({ ...p, ads_client_id: e.target.value.trim() }))}
+                onChange={(e) => updateSettings((p) => ({ ...p, ads_client_id: e.target.value.trim() }))}
                 disabled={loadingSettings}
                 style={{
                   width: '100%',
@@ -686,7 +703,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                 <input
                   type="checkbox"
                   checked={settings.ads_auto_enabled === '1'}
-                  onChange={(e) => setSettings((p) => ({ ...p, ads_auto_enabled: e.target.checked ? '1' : '0' }))}
+                  onChange={(e) => updateSettings((p) => ({ ...p, ads_auto_enabled: e.target.checked ? '1' : '0' }))}
                 />
               </label>
 
@@ -711,7 +728,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                 <input
                   type="checkbox"
                   checked={settings.ads_test_mode === '1'}
-                  onChange={(e) => setSettings((p) => ({ ...p, ads_test_mode: e.target.checked ? '1' : '0' }))}
+                  onChange={(e) => updateSettings((p) => ({ ...p, ads_test_mode: e.target.checked ? '1' : '0' }))}
                 />
               </label>
             </div>
@@ -742,7 +759,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                   type="text"
                   placeholder={slot.placeholder}
                   value={settings[slot.key as keyof GoogleMonetizationSettings]}
-                  onChange={(e) => setSettings((p) => ({ ...p, [slot.key]: e.target.value.trim() }))}
+                  onChange={(e) => updateSettings((p) => ({ ...p, [slot.key]: e.target.value.trim() }))}
                   style={{
                     width: '100%',
                     minHeight: touchBtnH,
@@ -827,7 +844,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
               rows={2}
               placeholder="google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0"
               value={settings.ads_txt_content}
-              onChange={(e) => setSettings((p) => ({ ...p, ads_txt_content: e.target.value }))}
+              onChange={(e) => updateSettings((p) => ({ ...p, ads_txt_content: e.target.value }))}
               style={{
                 width: '100%',
                 padding: '0.65rem 0.8rem',
@@ -894,7 +911,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
               <button
                 type="button"
                 aria-label="Toggle GA4"
-                onClick={() => setSettings((p) => ({ ...p, ga_enabled: p.ga_enabled === '1' ? '0' : '1' }))}
+                onClick={() => updateSettings((p) => ({ ...p, ga_enabled: p.ga_enabled === '1' ? '0' : '1' }))}
                 style={{
                   width: '48px',
                   height: '26px',
@@ -936,7 +953,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                 type="text"
                 placeholder="G-4K89Z1X234"
                 value={settings.ga_measurement_id}
-                onChange={(e) => setSettings((p) => ({ ...p, ga_measurement_id: e.target.value.trim().toUpperCase() }))}
+                onChange={(e) => updateSettings((p) => ({ ...p, ga_measurement_id: e.target.value.trim().toUpperCase() }))}
                 style={{
                   width: '100%',
                   minHeight: touchBtnH,

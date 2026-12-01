@@ -313,17 +313,19 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   onLogout
 }) => {
   const platformBranding = usePlatformBranding({ syncHead: true });
+  const onLogoutRef = useRef(onLogout);
+  onLogoutRef.current = onLogout;
   // Centralized authenticated fetch with automatic 401 session eviction (never logout on 403 RBAC deny)
   const fetch = useCallback(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const res = await window.fetch(input, init);
     if (res.status === 401) {
-      if (onLogout) {
-        onLogout();
+      if (onLogoutRef.current) {
+        onLogoutRef.current();
       }
       throw new Error('UNAUTHORIZED');
     }
     return res;
-  }, [onLogout]);
+  }, []);
   // Theme Mode: Strictly Light and Dark Mode only for Platform Admin
   const [themeMode, setThemeMode] = useState<'dark' | 'light'>(() => {
     return (localStorage.getItem('catavor_admin_theme_mode') as 'dark' | 'light') || 'dark';
@@ -2473,7 +2475,11 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     modalId: 'mobile_reset_rekber_confirm'
   });
 
+  const lastLoadDataKeyRef = useRef('');
   useEffect(() => {
+    const key = `${activeView}::${token ? 'auth' : 'anon'}`;
+    if (lastLoadDataKeyRef.current === key) return;
+    lastLoadDataKeyRef.current = key;
     loadData(false);
   }, [token, activeView]);
 

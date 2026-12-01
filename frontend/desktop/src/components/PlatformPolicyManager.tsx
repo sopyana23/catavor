@@ -260,9 +260,13 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
     }
   }, [selectedKey, token]);
 
+  const loadedPolicyKeyRef = useRef('');
   useEffect(() => {
+    const key = `${selectedKey}::${token ? 'auth' : 'anon'}`;
+    if (loadedPolicyKeyRef.current === key) return;
+    loadedPolicyKeyRef.current = key;
     fetchData();
-  }, [fetchData]);
+  }, [selectedKey, token, fetchData]);
 
   // Load Paginated Audit Trail Logs
   const fetchAuditLogs = useCallback(async () => {

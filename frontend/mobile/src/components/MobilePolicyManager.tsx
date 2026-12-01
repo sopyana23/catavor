@@ -317,9 +317,13 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
     }
   }, [selectedKey, token]);
 
+  const loadedPolicyKeyRef = useRef('');
   useEffect(() => {
+    const key = `${selectedKey}::${token ? 'auth' : 'anon'}`;
+    if (loadedPolicyKeyRef.current === key) return;
+    loadedPolicyKeyRef.current = key;
     fetchData();
-  }, [fetchData]);
+  }, [selectedKey, token, fetchData]);
 
   // Load Paginated Audit Logs
   const fetchAuditLogs = useCallback(async () => {

@@ -306,9 +306,13 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
     }
   }, [selectedKey, token]);
 
+  const loadedPolicyKeyRef = useRef('');
   useEffect(() => {
+    const key = `${selectedKey}::${token ? 'auth' : 'anon'}`;
+    if (loadedPolicyKeyRef.current === key) return;
+    loadedPolicyKeyRef.current = key;
     fetchData();
-  }, [fetchData]);
+  }, [selectedKey, token, fetchData]);
 
   const fetchAuditLogs = useCallback(async () => {
     if (!token) return;

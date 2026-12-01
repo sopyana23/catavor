@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   HelpCircle,
   Plus,
@@ -40,6 +40,9 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
   const [faqs, setFaqs] = useState<PlatformFaqItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const onNotifyRef = useRef(onNotify);
+  onNotifyRef.current = onNotify;
+  const loadedSessionKeyRef = useRef('');
 
   // Add/Edit form state
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -79,18 +82,22 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
       if (res.ok && json?.success && Array.isArray(json.data)) {
         setFaqs(json.data);
       } else {
-        onNotify?.(json?.message || 'Gagal memuat Master FAQ.', 'error');
+        onNotifyRef.current?.(json?.message || 'Gagal memuat Master FAQ.', 'error');
       }
     } catch {
-      onNotify?.('Kesalahan jaringan saat memuat Master FAQ.', 'error');
+      onNotifyRef.current?.('Kesalahan jaringan saat memuat Master FAQ.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [apiBaseUrl, authHeaders, onNotify]);
+  }, [apiBaseUrl, authHeaders]);
 
   useEffect(() => {
-    fetchFaqs();
-  }, [fetchFaqs]);
+    const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
+    const sessionKey = `${apiBaseUrl}::${authToken ? 'auth' : 'anon'}`;
+    if (loadedSessionKeyRef.current === sessionKey) return;
+    loadedSessionKeyRef.current = sessionKey;
+    void fetchFaqs();
+  }, [apiBaseUrl, token, fetchFaqs]);
 
   const resetForm = () => {
     setEditingId(null);
