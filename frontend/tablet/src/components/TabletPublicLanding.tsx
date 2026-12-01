@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { resolvePlatformIdentity, interpolatePlatformText, type PlatformFaqItem } from '../../../shared/platform/companyProfile';
 import {
   Store as StoreIcon,
   ArrowRight,
@@ -168,6 +169,8 @@ export interface TabletPublicLandingProps {
   rekberPartnerName?: string;
   rekberWebsiteUrl?: string;
   rekberWaNumber?: string;
+  platformSettings?: Record<string, any>;
+  faqs?: PlatformFaqItem[];
 }
 
 export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
@@ -182,9 +185,12 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
   rekberLogoUrl,
   rekberPartnerName,
   rekberWebsiteUrl,
-  rekberWaNumber
+  rekberWaNumber,
+  platformSettings,
+  faqs
 }) => {
   const platformBranding = usePlatformBranding({ syncHead: true });
+  const identity = resolvePlatformIdentity(platformSettings || {});
   const dynamicLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
   const effectivePartnerName = (rekberPartnerName || 'Rekber Syariah').trim();
   const rawRekberUrl = (rekberWebsiteUrl || 'https://rekbersyariah.com').trim();
@@ -1553,7 +1559,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             Belanja Tenang &amp; Bebas Ragu Bersama <span style={{ color: '#2563eb' }}>{effectivePartnerName}</span>
           </h2>
           <p style={{ fontSize: isMiniTablet ? '0.86rem' : '0.94rem', color: '#64748b', lineHeight: 1.6, maxWidth: '750px', margin: '0 auto' }}>
-            Platform Catavor bekerja sama resmi dengan <strong>{effectivePartnerName}</strong> (<a href={effectiveRekberUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 700 }}>{effectiveRekberDomain}</a>) guna menghadirkan fasilitas rekening bersama pihak ketiga yang amanah, adil, transparan, dan 100% bebas riba.
+            Platform {identity.brandName} bekerja sama resmi dengan <strong>{effectivePartnerName}</strong> (<a href={effectiveRekberUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 700 }}>{effectiveRekberDomain}</a>) guna menghadirkan fasilitas rekening bersama pihak ketiga yang amanah, adil, transparan, dan 100% bebas riba.
           </p>
         </div>
 
@@ -1686,7 +1692,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                   </span>
                 </div>
                 <span style={{ fontSize: '0.76rem', color: '#2563eb', fontWeight: 700 }}>
-                  Mitra Escrow Resmi Platform Catavor
+                  Mitra Escrow Resmi Platform {identity.brandName}
                 </span>
               </div>
             </div>
@@ -2343,11 +2349,16 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
         </div>
 
         <div style={{ maxWidth: '840px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-          {LANDING_FAQS.map((faq, idx) => {
+          {(faqs && faqs.length > 0
+            ? faqs
+            : LANDING_FAQS.map((f, i) => ({ id: i, question: f.q, answer: f.a, category: 'Umum', sort_order: i + 1, is_active: true }))
+          ).map((faq, idx) => {
             const isOpen = openFaqIndex === idx;
+            const questionText = interpolatePlatformText(faq.question, platformSettings || {});
+            const answerText = interpolatePlatformText(faq.answer, platformSettings || {});
             return (
               <div
-                key={idx}
+                key={faq.id || idx}
                 style={{
                   backgroundColor: '#ffffff',
                   borderRadius: '0.85rem',
@@ -2369,7 +2380,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                   }}
                 >
                   <h3 style={{ fontSize: isMiniTablet ? '0.88rem' : '0.98rem', fontWeight: 700, color: '#0f172a', margin: 0, paddingRight: '0.75rem', lineHeight: 1.45 }}>
-                    {faq.q}
+                    {questionText}
                   </h3>
                   <ChevronDown
                     size={18}
@@ -2390,7 +2401,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                     borderTop: '1px solid #f1f5f9',
                     paddingTop: '0.75rem'
                   }}>
-                    {faq.a}
+                    {answerText}
                   </div>
                 )}
               </div>
@@ -2474,7 +2485,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             {dynamicLightLogo ? (
               <img
                 src={dynamicLightLogo}
-                alt={platformBranding.siteTitle || 'Catavor'}
+                alt={identity.brandName}
                 style={{ height: '28px', maxWidth: '135px', objectFit: 'contain', display: 'block' }}
               />
             ) : (
@@ -2491,12 +2502,19 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                 }}>
                   <StoreIcon size={16} />
                 </div>
-                <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>Catavor</span>
+                <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>{identity.brandName}</span>
               </>
             )}
-            <span style={{ color: '#64748b', fontSize: '0.8rem', marginLeft: '0.35rem' }}>
-              &copy; 2026 Catavor. Hak Cipta Dilindungi.
-            </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', marginLeft: '0.35rem' }}>
+              <span style={{ color: '#475569', fontSize: '0.8rem', fontWeight: 600 }}>
+                {identity.copyrightText}
+              </span>
+              {(identity.companyName || identity.companyAddress) && (
+                <span style={{ color: '#94a3b8', fontSize: '0.73rem' }}>
+                  {[identity.companyName, identity.companyAddress].filter(Boolean).join(' • ')}
+                </span>
+              )}
+            </div>
           </div>
 
           <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', fontSize: '0.8rem', color: '#64748b' }}>

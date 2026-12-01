@@ -236,6 +236,7 @@ import {
   generateSupportIdempotencyKey,
 } from '../../shared/support/SharedHelpKnowledgeBase'
 import { OfficialContactSheet } from './components/OfficialContactSheet'
+import { resolvePlatformIdentity, interpolatePlatformText, type PlatformFaqItem } from '../../shared/platform/companyProfile'
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../shared/subscription/planHelpers'
 import { PlanPriceDisplay } from '../../shared/subscription/PlanPricingBadge'
 import {
@@ -5453,8 +5454,10 @@ Terima kasih.`;
       fetchPlatformSettings();
     };
     window.addEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
+    window.addEventListener('catavor_settings_updated', handleSyncPlatformSettings);
     return () => {
       window.removeEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
+      window.removeEventListener('catavor_settings_updated', handleSyncPlatformSettings);
     };
   }, []);
 
@@ -5493,7 +5496,7 @@ Terima kasih.`;
             letterSpacing: '-0.02em',
             fontFamily: "'Plus Jakarta Sans', sans-serif"
           }}>
-            Catavor
+            {mobileIdentity.brandName}
           </span>
           <span style={{
             fontSize: '0.62rem',
@@ -5577,9 +5580,16 @@ Terima kasih.`;
           </button>
         </div>
 
-        {/* Copyright notice */}
-        <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '0.4rem', fontWeight: 500 }}>
-          © 2026 Catavor. Hak Cipta Dilindungi.
+        {/* Copyright & Company Identity notice */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', marginTop: '0.4rem' }}>
+          <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+            {mobileIdentity.copyrightText}
+          </div>
+          {(mobileIdentity.companyName || mobileIdentity.companyAddress) && (
+            <div style={{ fontSize: '0.68rem', color: '#94a3b8', lineHeight: 1.4 }}>
+              {[mobileIdentity.companyName, mobileIdentity.companyAddress].filter(Boolean).join(' • ')}
+            </div>
+          )}
         </div>
 
       </div>
@@ -6959,6 +6969,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   // Subscription & Dynamic Quota State (Mobile)
   const [storeQuota, setStoreQuota] = useState<StoreQuotaData | null>(null)
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanData[]>([])
+  const [dynamicFaqs, setDynamicFaqs] = useState<PlatformFaqItem[]>([])
+  const mobileIdentity = resolvePlatformIdentity(platformSettings);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false)
   const [initialSubscriptionOrders, setInitialSubscriptionOrders] = useState<any[] | null>(null);
   const [initialProofOrder, setInitialProofOrder] = useState<any | null>(null);
@@ -11659,17 +11671,39 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
   };
 
+  const fetchPlatformFaqs = async () => {
+    try {
+      const res = await fetch('/api/faqs', { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.success && Array.isArray(json.data)) {
+          setDynamicFaqs(json.data);
+        }
+      }
+    } catch {
+      // Graceful fallback to LANDING_FAQS
+    }
+  };
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPlansUpdated = () => {
       fetchSubscriptionPlans(true);
     };
+    const onFaqsUpdated = () => {
+      fetchPlatformFaqs();
+    };
     window.addEventListener('catavor_plans_updated', onPlansUpdated);
-    return () => window.removeEventListener('catavor_plans_updated', onPlansUpdated);
+    window.addEventListener('catavor_faqs_updated', onFaqsUpdated);
+    return () => {
+      window.removeEventListener('catavor_plans_updated', onPlansUpdated);
+      window.removeEventListener('catavor_faqs_updated', onFaqsUpdated);
+    };
   }, []);
 
   useEffect(() => {
     fetchSubscriptionPlans();
+    fetchPlatformFaqs();
     const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
     const isPlatformAdminPath = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
     if (token && !isPlatformAdmin(adminUser) && !isPlatformAdminPath && !isSuspendedAccountState) {
@@ -16953,7 +16987,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         Belanja Tenang Bersama <span style={{ color: '#2563eb' }}>{platformSettings.rekber_partner_name || 'Rekber Syariah'}</span>
                       </h2>
                       <p style={{ fontSize: '0.78rem', color: '#64748b', margin: 0, lineHeight: 1.5 }}>
-                        Platform Catavor bekerja sama resmi dengan <strong>{platformSettings.rekber_partner_name || 'Rekber Syariah'}</strong> ({getCleanDomain(platformSettings.rekber_website_url)}) untuk proteksi transaksi anti-penipuan 100% bebas riba.
+                        Platform {mobileIdentity.brandName} bekerja sama resmi dengan <strong>{platformSettings.rekber_partner_name || 'Rekber Syariah'}</strong> ({getCleanDomain(platformSettings.rekber_website_url)}) untuk proteksi transaksi anti-penipuan 100% bebas riba.
                       </p>
                     </div>
 
@@ -17291,22 +17325,27 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                    {LANDING_FAQS.map((faq, idx) => {
+                    {(dynamicFaqs.length > 0
+                      ? dynamicFaqs
+                      : LANDING_FAQS.map((f, i) => ({ id: i, question: f.q, answer: f.a, category: 'Umum', sort_order: i + 1, is_active: true }))
+                    ).map((faq, idx) => {
                       const isOpen = expandedFaq === idx;
+                      const questionText = interpolatePlatformText(faq.question, platformSettings);
+                      const answerText = interpolatePlatformText(faq.answer, platformSettings);
                       return (
-                        <div key={idx} className={`faq-accordion-clean-mobile ${isOpen ? 'active' : ''}`}>
+                        <div key={faq.id || idx} className={`faq-accordion-clean-mobile ${isOpen ? 'active' : ''}`}>
                           <div
                             onClick={() => setExpandedFaq(isOpen ? null : idx)}
                             style={{ padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
                           >
                             <h4 style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a', margin: 0, flex: 1, paddingRight: '0.5rem' }}>
-                              {faq.q}
+                              {questionText}
                             </h4>
                             <ChevronDown size={16} style={{ color: isOpen ? '#2563eb' : '#94a3b8', transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease', flexShrink: 0 }} />
                           </div>
                           {isOpen && (
                             <div style={{ padding: '0 1rem 1rem 1rem', fontSize: '0.76rem', color: '#475569', lineHeight: 1.55, borderTop: '1px solid #f1f5f9', paddingTop: '0.75rem' }}>
-                              {faq.a}
+                              {answerText}
                             </div>
                           )}
                         </div>

@@ -8,6 +8,8 @@ import { AdminMonetizationConsole } from '../../../shared/monetization/AdminMone
 import { AdminSubscriptionPlansConsole } from '../../../shared/subscription/AdminSubscriptionPlansConsole';
 import { AdminBroadcastConsole } from '../../../shared/broadcast/AdminBroadcastConsole';
 import { PlatformBrandingConsole } from '../../../shared/branding/PlatformBrandingConsole';
+import { AdminCompanyProfileConsole } from '../../../shared/company/AdminCompanyProfileConsole';
+import { AdminFaqMasterConsole } from '../../../shared/faq/AdminFaqMasterConsole';
 import { usePlatformBranding } from '../../../shared/branding/platformBranding';
 import {
   PLATFORM_AUDIT_CATEGORIES,
@@ -111,7 +113,8 @@ import {
   Power,
   Edit2,
   Percent,
-  Scale
+  Scale,
+  Building2
 } from 'lucide-react';
 import { TabletPolicyManager } from './TabletPolicyManager';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -267,7 +270,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     if (['monetization', 'iklan', 'ads', 'google'].includes(t)) return 'monetization';
     if (['policies', 'policy', 'kebijakan', 'legal', 'settings', 'setting', 'terms', 'aturan'].includes(t)) return 'policies';
     if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(t)) return 'branding';
-    if (['master-data', 'master_data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned'].includes(t)) return 'master-data';
+    if (['master-data', 'master_data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned', 'faq', 'faqs', 'company', 'perusahaan', 'contact', 'kontak'].includes(t)) return 'master-data';
     if (['audit', 'logs', 'activity', 'jejak'].includes(t)) return 'audit';
     if (['security', 'sessions', 'devices', 'account', 'keamanan', 'perangkat'].includes(t)) return 'security';
     return 'dashboard';
@@ -412,7 +415,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       case 'branding':
         return { title: 'Branding & Logo Platform', subtitle: 'Logo header terang/gelap, favicon tab browser, dan header email platform' };
       case 'master-data':
-        return { title: 'Master Data', subtitle: 'Whitelist domain aman, template CS, dan proteksi rekber syariah' };
+        return { title: 'Master Data & Konten', subtitle: 'Profil PT, kontak resmi, branding, FAQ, kebijakan, rekber, domain & CS' };
       case 'audit':
         return { title: 'System-Wide Audit Trail', subtitle: 'Jejak rekaman forensik seluruh tindakan administratif' };
       case 'security':
@@ -2376,19 +2379,22 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   // =========================================================================
   // SUB-VIEW: MASTER DATA (Rekber, Domains, CS Templates)
   // =========================================================================
-  const [masterSubTab, setMasterSubTab] = useState<'rekber' | 'domains' | 'templates' | 'contact' | 'policies'>(() => {
+  const [masterSubTab, setMasterSubTab] = useState<'company' | 'branding' | 'faq' | 'rekber' | 'domains' | 'templates' | 'policies'>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      const sub = (params.get('sub') || '').toLowerCase();
+      const sub = (params.get('sub') || params.get('subtab') || '').toLowerCase();
       const tab = (params.get('tab') || params.get('view') || '').toLowerCase();
+      if (canManageSystemSettings && (['company', 'perusahaan', 'contact', 'kontak', 'support_contact', 'identitas_pt', 'profil'].includes(sub) || ['company', 'perusahaan', 'contact', 'kontak'].includes(tab))) return 'company';
+      if ((canManageSystemSettings || canAccessMasterData) && (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(sub) || ['branding', 'logo', 'logos'].includes(tab))) return 'branding';
+      if (canManageSystemSettings && (['faq', 'faqs', 'pertanyaan', 'tanya_jawab'].includes(sub) || ['faq', 'faqs'].includes(tab))) return 'faq';
       if (canManageSystemSettings && (['policies', 'policy', 'kebijakan', 'legal'].includes(sub) || ['policies', 'policy', 'kebijakan', 'legal'].includes(tab))) return 'policies';
       if (sub === 'templates' && canManageSupportTemplates) return 'templates';
-      if (canManageSystemSettings && (sub === 'domains' || sub === 'rekber' || sub === 'contact')) return sub;
+      if (canManageSystemSettings && (sub === 'domains' || sub === 'rekber')) return sub;
     }
-    return canManageSystemSettings ? 'rekber' : 'templates';
+    return canManageSystemSettings ? 'company' : 'templates';
   });
 
-  const handleSwitchMasterSubTab = (sub: 'rekber' | 'domains' | 'templates' | 'contact' | 'policies') => {
+  const handleSwitchMasterSubTab = (sub: 'company' | 'branding' | 'faq' | 'rekber' | 'domains' | 'templates' | 'policies') => {
     setMasterSubTab(sub);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
@@ -2398,51 +2404,22 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     }
   };
 
-  const handleSaveContactSettings = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!token || !canAccessMasterData) return;
-    setIsSavingSettings(true);
-    try {
-      let res = await authFetch('/api/admin/settings', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          platform_official_whatsapp: (googleSettings.platform_official_whatsapp || googleSettings.contact_whatsapp || '').trim(),
-          platform_official_email: (googleSettings.platform_official_email || googleSettings.contact_email || '').trim().toLowerCase(),
-          contact_whatsapp: (googleSettings.platform_official_whatsapp || googleSettings.contact_whatsapp || '').trim(),
-          contact_email: (googleSettings.platform_official_email || googleSettings.contact_email || '').trim().toLowerCase(),
-        })
-      });
-      if (res.ok) {
-        showToast('Kontak resmi platform berhasil disimpan!', 'success');
-        fetchSettings();
-      } else {
-        const errData = await res.json().catch(() => null);
-        showToast(errData?.message || 'Gagal menyimpan kontak resmi platform', 'error');
-      }
-    } catch {
-      showToast('Terjadi kesalahan jaringan saat menyimpan', 'error');
-    } finally {
-      setIsSavingSettings(false);
-    }
-  };
-
   useEffect(() => {
     const handleMasterPopState = () => {
       if (typeof window === 'undefined' || window.__catavor_is_modal_popping) return;
       const params = new URLSearchParams(window.location.search);
-      const sub = (params.get('sub') || '').toLowerCase();
+      const sub = (params.get('sub') || params.get('subtab') || '').toLowerCase();
       const tab = (params.get('tab') || params.get('view') || '').toLowerCase();
-      if (['policies', 'policy', 'kebijakan', 'legal'].includes(sub) || ['policies', 'policy', 'kebijakan', 'legal'].includes(tab)) {
+      if (['company', 'perusahaan', 'contact', 'kontak', 'support_contact', 'identitas_pt', 'profil'].includes(sub) || ['company', 'perusahaan', 'contact', 'kontak'].includes(tab)) {
+        setMasterSubTab('company');
+      } else if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(sub) || ['branding', 'logo', 'logos'].includes(tab)) {
+        setMasterSubTab('branding');
+      } else if (['faq', 'faqs', 'pertanyaan', 'tanya_jawab'].includes(sub) || ['faq', 'faqs'].includes(tab)) {
+        setMasterSubTab('faq');
+      } else if (['policies', 'policy', 'kebijakan', 'legal'].includes(sub) || ['policies', 'policy', 'kebijakan', 'legal'].includes(tab)) {
         setMasterSubTab('policies');
-      } else if (sub === 'domains' || sub === 'templates' || sub === 'rekber' || sub === 'contact') {
+      } else if (sub === 'domains' || sub === 'templates' || sub === 'rekber') {
         setMasterSubTab(sub as any);
-      } else if (['contact', 'kontak'].includes(tab)) {
-        setMasterSubTab('contact');
       } else if (['domains', 'safe_domains', 'whitelist', 'domain'].includes(tab)) {
         setMasterSubTab('domains');
       } else if (['templates', 'canned'].includes(tab)) {
@@ -9213,6 +9190,81 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                 {canManageSystemSettings && (
                   <button
                     type="button"
+                    onClick={() => handleSwitchMasterSubTab('company')}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      padding: '0.55rem 1.05rem',
+                      borderRadius: '0.75rem',
+                      border: `1.5px solid ${masterSubTab === 'company' ? '#2563eb' : 'var(--border-light)'}`,
+                      backgroundColor: masterSubTab === 'company' ? 'rgba(37, 99, 235, 0.15)' : 'var(--bg-card)',
+                      color: masterSubTab === 'company' ? '#2563eb' : 'var(--text-muted)',
+                      fontSize: '0.82rem',
+                      fontWeight: masterSubTab === 'company' ? 800 : 600,
+                      cursor: 'pointer',
+                      minHeight: '44px',
+                      transition: 'all 0.18s ease'
+                    }}
+                  >
+                    <Building2 size={17} />
+                    <span>Profil Perusahaan &amp; Kontak</span>
+                  </button>
+                )}
+
+                {(canManageSystemSettings || canAccessMasterData) && (
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchMasterSubTab('branding')}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      padding: '0.55rem 1.05rem',
+                      borderRadius: '0.75rem',
+                      border: `1.5px solid ${masterSubTab === 'branding' ? '#0284c7' : 'var(--border-light)'}`,
+                      backgroundColor: masterSubTab === 'branding' ? 'rgba(2, 132, 199, 0.15)' : 'var(--bg-card)',
+                      color: masterSubTab === 'branding' ? '#0284c7' : 'var(--text-muted)',
+                      fontSize: '0.82rem',
+                      fontWeight: masterSubTab === 'branding' ? 800 : 600,
+                      cursor: 'pointer',
+                      minHeight: '44px',
+                      transition: 'all 0.18s ease'
+                    }}
+                  >
+                    <ImageIcon size={17} />
+                    <span>Branding &amp; Logo</span>
+                  </button>
+                )}
+
+                {canManageSystemSettings && (
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchMasterSubTab('faq')}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      padding: '0.55rem 1.05rem',
+                      borderRadius: '0.75rem',
+                      border: `1.5px solid ${masterSubTab === 'faq' ? '#d97706' : 'var(--border-light)'}`,
+                      backgroundColor: masterSubTab === 'faq' ? 'rgba(217, 119, 6, 0.15)' : 'var(--bg-card)',
+                      color: masterSubTab === 'faq' ? '#d97706' : 'var(--text-muted)',
+                      fontSize: '0.82rem',
+                      fontWeight: masterSubTab === 'faq' ? 800 : 600,
+                      cursor: 'pointer',
+                      minHeight: '44px',
+                      transition: 'all 0.18s ease'
+                    }}
+                  >
+                    <HelpCircle size={17} />
+                    <span>Master FAQ</span>
+                  </button>
+                )}
+
+                {canManageSystemSettings && (
+                  <button
+                    type="button"
                     onClick={() => handleSwitchMasterSubTab('rekber')}
                     style={{
                       display: 'inline-flex',
@@ -9302,31 +9354,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                     }}>
                       {templatePagination.total || cannedTemplates.length}
                     </span>
-                  </button>
-                )}
-
-                {canManageSystemSettings && (
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchMasterSubTab('contact')}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      padding: '0.55rem 1.15rem',
-                      borderRadius: '0.75rem',
-                      border: `1.5px solid ${masterSubTab === 'contact' ? '#2563eb' : 'var(--border-light)'}`,
-                      backgroundColor: masterSubTab === 'contact' ? 'rgba(37, 99, 235, 0.15)' : 'var(--bg-card)',
-                      color: masterSubTab === 'contact' ? '#2563eb' : 'var(--text-muted)',
-                      fontSize: '0.82rem',
-                      fontWeight: masterSubTab === 'contact' ? 800 : 600,
-                      cursor: 'pointer',
-                      minHeight: '44px',
-                      transition: 'all 0.18s ease'
-                    }}
-                  >
-                    <Phone size={17} />
-                    <span>Kontak Resmi Platform</span>
                   </button>
                 )}
 
@@ -10451,159 +10478,50 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   </div>
                 )}
 
-                {/* SUBTAB 4: KONTAK RESMI PLATFORM */}
-                {canManageSystemSettings && masterSubTab === 'contact' && (
+                {/* SUBTAB 4: PROFIL PERUSAHAAN & KONTAK RESMI PLATFORM */}
+                {canManageSystemSettings && masterSubTab === 'company' && (
                   <div style={{ padding: '1.5rem', boxSizing: 'border-box' }}>
-                    <div style={{ maxWidth: '960px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                      {/* Top Header Card */}
-                      <div style={{
-                        padding: '1.25rem 1.5rem',
-                        borderRadius: '1rem',
-                        backgroundColor: 'var(--bg-card)',
-                        border: '1px solid var(--border-light)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        flexWrap: 'wrap',
-                        gap: '1rem'
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                          <div style={{
-                            width: '44px',
-                            height: '44px',
-                            borderRadius: '0.75rem',
-                            backgroundColor: 'rgba(37, 99, 235, 0.15)',
-                            color: '#2563eb',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                          }}>
-                            <Phone size={22} />
-                          </div>
-                          <div>
-                            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                              Kontak Bantuan & Support Resmi Platform
-                            </h3>
-                            <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                              Pengaturan nomor WhatsApp resmi dan email support untuk bantuan calon merchant saat checkout.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
+                    <div style={{ maxWidth: '960px', margin: '0 auto' }}>
+                      <ErrorBoundary sectionName="Profil Perusahaan & Kontak Resmi">
+                        <AdminCompanyProfileConsole
+                          token={token || localStorage.getItem('catavor_token') || ''}
+                          isDark={isDark}
+                          onNotify={(msg, type) => showToast(msg, type || 'success')}
+                        />
+                      </ErrorBoundary>
+                    </div>
+                  </div>
+                )}
 
-                      {/* Inputs Card */}
-                      <form onSubmit={handleSaveContactSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                        <div style={{
-                          padding: '1.5rem',
-                          borderRadius: '1rem',
-                          backgroundColor: 'var(--bg-card)',
-                          border: '1px solid var(--border-light)',
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-                          gap: '1.25rem'
-                        }}>
-                          <div>
-                            <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.45rem' }}>
-                              Nomor WhatsApp Bantuan Resmi *
-                            </label>
-                            <input
-                              type="text"
-                              value={googleSettings.platform_official_whatsapp || googleSettings.contact_whatsapp || ''}
-                              onChange={(e) => setGoogleSettings(prev => ({
-                                ...prev,
-                                platform_official_whatsapp: e.target.value,
-                                contact_whatsapp: e.target.value
-                              }))}
-                              placeholder="Contoh: 62811220227"
-                              style={{
-                                width: '100%',
-                                minHeight: '46px',
-                                padding: '0.75rem 1rem',
-                                borderRadius: '0.75rem',
-                                border: '1px solid var(--border-light)',
-                                backgroundColor: 'var(--bg-main)',
-                                color: 'var(--text-primary)',
-                                fontSize: '0.9rem',
-                                outline: 'none',
-                                boxSizing: 'border-box'
-                              }}
-                            />
-                            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.35rem', display: 'block' }}>
-                              Format angka internasional tanpa tanda plus atau spasi. Tautan WhatsApp otomatis dibuat pada halaman checkout.
-                            </span>
-                          </div>
+                {/* SUBTAB 6: MASTER FAQ PLATFORM */}
+                {canManageSystemSettings && masterSubTab === 'faq' && (
+                  <div style={{ padding: '1.5rem', boxSizing: 'border-box' }}>
+                    <div style={{ maxWidth: '960px', margin: '0 auto' }}>
+                      <ErrorBoundary sectionName="Master FAQ Platform">
+                        <AdminFaqMasterConsole
+                          token={token || localStorage.getItem('catavor_token') || ''}
+                          isDark={isDark}
+                          onNotify={(msg, type) => showToast(msg, type || 'success')}
+                        />
+                      </ErrorBoundary>
+                    </div>
+                  </div>
+                )}
 
-                          <div>
-                            <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.45rem' }}>
-                              Alamat Email Support Resmi *
-                            </label>
-                            <input
-                              type="email"
-                              value={googleSettings.platform_official_email || googleSettings.contact_email || ''}
-                              onChange={(e) => setGoogleSettings(prev => ({
-                                ...prev,
-                                platform_official_email: e.target.value,
-                                contact_email: e.target.value
-                              }))}
-                              placeholder="Contoh: support@catavor.com"
-                              style={{
-                                width: '100%',
-                                minHeight: '46px',
-                                padding: '0.75rem 1rem',
-                                borderRadius: '0.75rem',
-                                border: '1px solid var(--border-light)',
-                                backgroundColor: 'var(--bg-main)',
-                                color: 'var(--text-primary)',
-                                fontSize: '0.9rem',
-                                outline: 'none',
-                                boxSizing: 'border-box'
-                              }}
-                            />
-                            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.35rem', display: 'block' }}>
-                              Email resmi saluran pengaduan kendala pembayaran dan verifikasi draf akun toko.
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Informational Callout */}
-                        <div style={{
-                          padding: '1rem 1.25rem',
-                          borderRadius: '0.85rem',
-                          backgroundColor: 'rgba(37, 99, 235, 0.08)',
-                          border: '1px solid rgba(37, 99, 235, 0.25)',
-                          color: 'var(--text-primary)',
-                          fontSize: '0.82rem',
-                          lineHeight: 1.5
-                        }}>
-                          <strong>Integrasi Dinamis Checkout: </strong>
-                          Data kontak ini akan secara otomatis ditampilkan di seluruh form-factor (Desktop, Tablet, Mobile) pada kartu bantuan teknis checkout, sehingga calon mitra tidak perlu repot mencari kontak resmi di landing page.
-                        </div>
-
-                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                          <button
-                            type="submit"
-                            disabled={isSavingSettings}
-                            style={{
-                              minHeight: '46px',
-                              padding: '0.75rem 1.75rem',
-                              borderRadius: '0.75rem',
-                              backgroundColor: '#2563eb',
-                              color: '#ffffff',
-                              border: 'none',
-                              fontSize: '0.88rem',
-                              fontWeight: 800,
-                              cursor: isSavingSettings ? 'not-allowed' : 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.5rem',
-                              boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)'
-                            }}
-                          >
-                            {isSavingSettings ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-                            <span>{isSavingSettings ? 'Menyimpan...' : 'Simpan Perubahan Kontak'}</span>
-                          </button>
-                        </div>
-                      </form>
+                {/* SUBTAB 7: BRANDING & LOGO PLATFORM */}
+                {(canManageSystemSettings || canAccessMasterData) && masterSubTab === 'branding' && (
+                  <div style={{ padding: '1.5rem', boxSizing: 'border-box' }}>
+                    <div style={{ maxWidth: '960px', margin: '0 auto' }}>
+                      <ErrorBoundary sectionName="Branding & Logo Platform">
+                        <PlatformBrandingConsole
+                          token={token || localStorage.getItem('catavor_token') || ''}
+                          apiBaseUrl="/api"
+                          isDark={isDark}
+                          device="tablet"
+                          canEdit={canManageSystemSettings}
+                          showToast={(_type, msg) => showToast(msg, _type === 'error' ? 'error' : 'success')}
+                        />
+                      </ErrorBoundary>
                     </div>
                   </div>
                 )}

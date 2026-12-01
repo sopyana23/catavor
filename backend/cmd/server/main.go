@@ -269,6 +269,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	rbacHandler := handlers.NewRBACHandler(db)
 	dormancyHandler := handlers.NewDormancyHandler(db)
 	safeDomainHandler := handlers.NewSafeDomainHandler(db)
+	faqHandler := handlers.NewFAQHandler(db)
 	catalogExportHandler := handlers.NewCatalogExportHandler(cfg, db)
 	spaHandler := handlers.NewSPAHandler(cfg, db)
 	adHandler := handlers.NewAdHandler(cfg, db, storageService)
@@ -520,9 +521,11 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	api.Post("/telemetry/search", middleware.TelemetryRateLimiter(), analyticsHandler.TrackSearchEvent)
 	api.Post("/client-logs", middleware.PublicSubmissionRateLimiter(), handlers.LogClientError)
 
-	// Public Master Safe Domains (Ecosystem Whitelist)
+	// Public Master Safe Domains (Ecosystem Whitelist) & Master FAQs
 	api.Get("/safe-domains", safeDomainHandler.GetPublicSafeDomains)
 	api.Get("/public/safe-domains", safeDomainHandler.GetPublicSafeDomains)
+	api.Get("/faqs", faqHandler.GetPublicFAQs)
+	api.Get("/public/faqs", faqHandler.GetPublicFAQs)
 
 	// Public Showcase & Sponsored Ads Endpoints (Weighted Time-Sliced & 7-Day Trending Velocity)
 	api.Get("/showcase/featured", adHandler.GetFeaturedShowcase)
@@ -857,6 +860,14 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		adminApi.Put("/safe-domains/:id", middleware.RequirePermission(cfg, "system:settings:manage"), safeDomainHandler.UpdateSafeDomain)
 		adminApi.Delete("/safe-domains/:id", middleware.RequirePermission(cfg, "system:settings:manage"), safeDomainHandler.DeleteSafeDomain)
 		adminApi.Post("/safe-domains/reset-defaults", middleware.RequirePermission(cfg, "system:settings:manage"), safeDomainHandler.ResetDefaultSafeDomains)
+
+		// Master FAQ Management
+		adminApi.Get("/faqs", middleware.RequirePermission(cfg, "system:settings:manage"), faqHandler.GetAdminFAQs)
+		adminApi.Post("/faqs", middleware.RequirePermission(cfg, "system:settings:manage"), faqHandler.CreateFAQ)
+		adminApi.Put("/faqs/reorder", middleware.RequirePermission(cfg, "system:settings:manage"), faqHandler.ReorderFAQs)
+		adminApi.Put("/faqs/:id", middleware.RequirePermission(cfg, "system:settings:manage"), faqHandler.UpdateFAQ)
+		adminApi.Delete("/faqs/:id", middleware.RequirePermission(cfg, "system:settings:manage"), faqHandler.DeleteFAQ)
+		adminApi.Post("/faqs/reset-defaults", middleware.RequirePermission(cfg, "system:settings:manage"), faqHandler.ResetDefaultFAQs)
 
 		// Finance & Billing
 		adminApi.Get("/subscription/plans", middleware.RequireAnyPermission(cfg, "finance:orders:read", "finance:orders:manage", "finance:settings:manage", "system:settings:manage"), subscriptionHandler.AdminListPlans)

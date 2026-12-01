@@ -161,6 +161,12 @@ func (h *SettingHandler) PublicIndex(c *fiber.Ctx) error {
 		"contact_email":                 true,
 		"terms_conditions":              true,
 		"privacy_policy":                true,
+		"company_name":                  true,
+		"company_address":               true,
+		"company_phone":                 true,
+		"company_operational_hours":     true,
+		"company_website_url":           true,
+		"company_copyright_text":        true,
 		"legal_entity_name":             true,
 		"legal_jurisdiction":            true,
 		"legal_warning_banner":          true,
@@ -257,6 +263,12 @@ var allowedAdminSettingKeys = map[string]bool{
 	"maintenance_message":           true,
 	"terms_conditions":              true,
 	"privacy_policy":                true,
+	"company_name":                  true,
+	"company_address":               true,
+	"company_phone":                 true,
+	"company_operational_hours":     true,
+	"company_website_url":           true,
+	"company_copyright_text":        true,
 	"legal_entity_name":             true,
 	"legal_jurisdiction":            true,
 	"legal_warning_banner":          true,
@@ -555,9 +567,31 @@ func (h *SettingHandler) applyFallbacks(res map[string]string) {
 		res["contact_email"] = res["platform_official_email"]
 	}
 
-	// Master Settings: Platform Legal Identity & Warning Banner
+	// Master Settings: Platform Legal Identity & Company Profile
 	if _, ok := res["legal_entity_name"]; !ok || strings.TrimSpace(res["legal_entity_name"]) == "" {
-		res["legal_entity_name"] = "PT Catavor Media Digital"
+		if cn, hasCN := res["company_name"]; hasCN && strings.TrimSpace(cn) != "" {
+			res["legal_entity_name"] = cn
+		} else {
+			res["legal_entity_name"] = "PT Catavor Media Digital"
+		}
+	}
+	if _, ok := res["company_name"]; !ok || strings.TrimSpace(res["company_name"]) == "" {
+		res["company_name"] = res["legal_entity_name"]
+	}
+	if _, ok := res["company_address"]; !ok {
+		res["company_address"] = ""
+	}
+	if _, ok := res["company_phone"]; !ok {
+		res["company_phone"] = ""
+	}
+	if _, ok := res["company_operational_hours"]; !ok {
+		res["company_operational_hours"] = "Senin - Jumat, 09:00 - 17:00 WIB"
+	}
+	if _, ok := res["company_website_url"]; !ok {
+		res["company_website_url"] = ""
+	}
+	if _, ok := res["company_copyright_text"]; !ok {
+		res["company_copyright_text"] = ""
 	}
 	if _, ok := res["legal_jurisdiction"]; !ok || strings.TrimSpace(res["legal_jurisdiction"]) == "" {
 		res["legal_jurisdiction"] = "Hukum Republik Indonesia"
@@ -809,6 +843,15 @@ func (h *SettingHandler) Store(c *fiber.Ctx) error {
 			"success": false,
 			"message": err.Error(),
 		})
+	}
+
+	// Keep company_name and legal_entity_name aligned when one is saved
+	if cn, hasCN := payload["company_name"]; hasCN {
+		if _, hasLE := payload["legal_entity_name"]; !hasLE {
+			payload["legal_entity_name"] = cn
+		}
+	} else if le, hasLE := payload["legal_entity_name"]; hasLE {
+		payload["company_name"] = le
 	}
 
 	return h.persistPlatformSettings(c, payload, "Pengaturan platform berhasil disimpan.")

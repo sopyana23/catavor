@@ -286,6 +286,7 @@ export const App: React.FC = () => {
     waNumber: '62811220227'
   });
   const [subscriptionPlans, setSubscriptionPlans] = useState<any[]>([]);
+  const [platformFaqs, setPlatformFaqs] = useState<any[]>([]);
 
   // Login Form State
   const [loginEmail, setLoginEmail] = useState('');
@@ -436,18 +437,39 @@ export const App: React.FC = () => {
         console.warn('Failed to fetch tablet subscription plans:', err);
       }
     };
+    const fetchFaqs = async () => {
+      try {
+        const res = await fetch('/api/faqs', { cache: 'no-store' });
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.success && Array.isArray(json.data)) {
+            setPlatformFaqs(json.data);
+          }
+        }
+      } catch {
+        // Graceful fallback
+      }
+    };
     fetchPlans();
+    fetchFaqs();
     const handleSyncSettings = () => {
       fetchPlatformSettings();
     };
     const handleSyncPlans = () => {
       fetchPlans();
     };
+    const handleSyncFaqs = () => {
+      fetchFaqs();
+    };
     window.addEventListener('catavor_platform_settings_updated', handleSyncSettings);
+    window.addEventListener('catavor_settings_updated', handleSyncSettings);
     window.addEventListener('catavor_plans_updated', handleSyncPlans);
+    window.addEventListener('catavor_faqs_updated', handleSyncFaqs);
     return () => {
       window.removeEventListener('catavor_platform_settings_updated', handleSyncSettings);
+      window.removeEventListener('catavor_settings_updated', handleSyncSettings);
       window.removeEventListener('catavor_plans_updated', handleSyncPlans);
+      window.removeEventListener('catavor_faqs_updated', handleSyncFaqs);
     };
   }, []);
 
@@ -2603,6 +2625,8 @@ export const App: React.FC = () => {
       rekberWebsiteUrl={rekberSettings.websiteUrl}
       rekberWaNumber={rekberSettings.waNumber}
       subscriptionPlans={subscriptionPlans}
+      platformSettings={platformSettings}
+      faqs={platformFaqs}
       dashboardLabel={tabletDashboardLabel}
       onOpenDashboard={() => navigateTo(resolveAuthenticatedRedirect(currentUser))}
       onSelectStore={(slug) => navigateTo(`/${slug}`)}

@@ -248,6 +248,7 @@ import {
   generateSupportIdempotencyKey,
 } from '../../shared/support/SharedHelpKnowledgeBase'
 import { OfficialContactModal } from './components/OfficialContactModal'
+import { resolvePlatformIdentity, interpolatePlatformText, type PlatformFaqItem } from '../../shared/platform/companyProfile'
 import { PlatformPoliciesView, type PolicyKey } from './components/PlatformPoliciesView'
 import { DesktopCheckoutView } from './components/DesktopCheckoutView'
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../shared/subscription/planHelpers'
@@ -5483,10 +5484,12 @@ Terima kasih.`;
     };
     window.addEventListener('focus', handleSyncPlatformSettings);
     window.addEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
+    window.addEventListener('catavor_settings_updated', handleSyncPlatformSettings);
     window.addEventListener('storage', handleStorage);
     return () => {
       window.removeEventListener('focus', handleSyncPlatformSettings);
       window.removeEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
+      window.removeEventListener('catavor_settings_updated', handleSyncPlatformSettings);
       window.removeEventListener('storage', handleStorage);
     };
   }, []);
@@ -6781,6 +6784,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   // Subscription & Dynamic Quota State (Desktop)
   const [storeQuota, setStoreQuota] = useState<StoreQuotaData | null>(null)
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanData[]>([])
+  const [dynamicFaqs, setDynamicFaqs] = useState<PlatformFaqItem[]>([])
+  const desktopIdentity = resolvePlatformIdentity(platformSettings);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false)
   const [initialSubscriptionOrders, setInitialSubscriptionOrders] = useState<any[] | null>(null);
   const [initialProofOrder, setInitialProofOrder] = useState<any | null>(null);
@@ -11111,17 +11116,39 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
   };
 
+  const fetchPlatformFaqs = async () => {
+    try {
+      const res = await fetch('/api/faqs', { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.success && Array.isArray(json.data)) {
+          setDynamicFaqs(json.data);
+        }
+      }
+    } catch {
+      // Graceful fallback to LANDING_FAQS
+    }
+  };
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPlansUpdated = () => {
       fetchSubscriptionPlans(true);
     };
+    const onFaqsUpdated = () => {
+      fetchPlatformFaqs();
+    };
     window.addEventListener('catavor_plans_updated', onPlansUpdated);
-    return () => window.removeEventListener('catavor_plans_updated', onPlansUpdated);
+    window.addEventListener('catavor_faqs_updated', onFaqsUpdated);
+    return () => {
+      window.removeEventListener('catavor_plans_updated', onPlansUpdated);
+      window.removeEventListener('catavor_faqs_updated', onFaqsUpdated);
+    };
   }, []);
 
   useEffect(() => {
     fetchSubscriptionPlans();
+    fetchPlatformFaqs();
     const currentPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
     const isPlatformAdminPath = currentPath === '/admin' || (currentPath.startsWith('/admin/') && !isCatalogChooserRoute(currentPath)) || currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/');
     if (token && isStoreOwner && view === 'admin' && !isSuspendedAccount && !isPlatformAdminPath && storeSlug && !isReservedStoreSlug(storeSlug)) {
@@ -16156,7 +16183,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     Belanja Tenang &amp; Bebas Ragu Bersama <span style={{ color: '#2563eb' }}>{platformSettings.rekber_partner_name || 'Rekber Syariah'}</span>
                   </h2>
                   <p style={{ fontSize: '0.98rem', color: '#64748b', lineHeight: 1.65, margin: 0 }}>
-                    Platform Catavor bekerja sama resmi dengan <strong>{platformSettings.rekber_partner_name || 'Rekber Syariah'}</strong> (<a href={safeRekberHref} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 700 }}>{getCleanDomain(platformSettings.rekber_website_url)}</a>) guna menghadirkan fasilitas rekening bersama pihak ketiga yang amanah, adil, transparan, dan 100% bebas riba.
+                    Platform {desktopIdentity.brandName} bekerja sama resmi dengan <strong>{platformSettings.rekber_partner_name || 'Rekber Syariah'}</strong> (<a href={safeRekberHref} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 700 }}>{getCleanDomain(platformSettings.rekber_website_url)}</a>) guna menghadirkan fasilitas rekening bersama pihak ketiga yang amanah, adil, transparan, dan 100% bebas riba.
                   </p>
                 </div>
 
@@ -16247,7 +16274,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             </span>
                           </div>
                           <span style={{ fontSize: '0.78rem', color: '#2563eb', fontWeight: 700 }}>
-                            Mitra Escrow Resmi Platform Catavor
+                            Mitra Escrow Resmi Platform {desktopIdentity.brandName}
                           </span>
                         </div>
                       </div>
@@ -16607,22 +16634,27 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 </div>
 
                 <div style={{ maxWidth: '820px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  {LANDING_FAQS.map((faq, idx) => {
+                  {(dynamicFaqs.length > 0
+                    ? dynamicFaqs
+                    : LANDING_FAQS.map((f, i) => ({ id: i, question: f.q, answer: f.a, category: 'Umum', sort_order: i + 1, is_active: true }))
+                  ).map((faq, idx) => {
                     const isOpen = expandedFaq === idx;
+                    const questionText = interpolatePlatformText(faq.question, platformSettings);
+                    const answerText = interpolatePlatformText(faq.answer, platformSettings);
                     return (
-                      <div key={idx} className={`faq-accordion-clean ${isOpen ? 'active' : ''}`}>
+                      <div key={faq.id || idx} className={`faq-accordion-clean ${isOpen ? 'active' : ''}`}>
                         <div 
                           onClick={() => setExpandedFaq(isOpen ? null : idx)}
                           style={{ padding: '1.25rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
                         >
                           <h4 style={{ fontSize: '0.98rem', fontWeight: 700, color: '#0f172a', margin: 0, flex: 1, paddingRight: '1rem' }}>
-                            {faq.q}
+                            {questionText}
                           </h4>
                           <ChevronDown size={18} style={{ color: isOpen ? '#2563eb' : '#94a3b8', transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease', flexShrink: 0 }} />
                         </div>
                         {isOpen && (
                           <div style={{ padding: '0 1.5rem 1.35rem 1.5rem', fontSize: '0.88rem', color: '#475569', lineHeight: 1.65, borderTop: '1px solid #f1f5f9', paddingTop: '1rem' }}>
-                            {faq.a}
+                            {answerText}
                           </div>
                         )}
                       </div>
@@ -16657,7 +16689,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   {dynamicPlatformLightLogo ? (
                     <img
                       src={dynamicPlatformLightLogo}
-                      alt={platformBranding.siteTitle || 'Catavor'}
+                      alt={desktopIdentity.brandName}
                       style={{ height: '28px', maxWidth: '140px', objectFit: 'contain', display: 'block' }}
                     />
                   ) : (
@@ -16665,12 +16697,19 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff' }}>
                         <Store size={16} />
                       </div>
-                      <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>Catavor</span>
+                      <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>{desktopIdentity.brandName}</span>
                     </>
                   )}
-                  <span style={{ color: '#94a3b8', fontSize: '0.82rem', marginLeft: '0.5rem' }}>
-                    © 2026 Catavor. Hak Cipta Dilindungi.
-                  </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', marginLeft: '0.5rem' }}>
+                    <span style={{ color: '#64748b', fontSize: '0.82rem', fontWeight: 600 }}>
+                      {desktopIdentity.copyrightText}
+                    </span>
+                    {(desktopIdentity.companyName || desktopIdentity.companyAddress || desktopIdentity.officialEmail) && (
+                      <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>
+                        {[desktopIdentity.companyName, desktopIdentity.companyAddress, desktopIdentity.officialEmail].filter(Boolean).join(' • ')}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', fontSize: '0.82rem' }}>

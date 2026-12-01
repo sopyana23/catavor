@@ -14,9 +14,11 @@ import (
 )
 
 type emailPlatformBranding struct {
-	StoreTitle string
-	LogoURL    string
-	LoadedAt   time.Time
+	StoreTitle    string
+	LogoURL       string
+	LegalEntity   string
+	CopyrightText string
+	LoadedAt      time.Time
 }
 
 var (
@@ -31,13 +33,12 @@ func InvalidateEmailBrandingCache() {
 	emailBrandMu.Unlock()
 }
 
-// ResolveEmailPlatformBranding returns the platform display name and absolute raster HTTPS logo URL for emails.
-func ResolveEmailPlatformBranding() (storeTitle string, logoURL string) {
+func resolveEmailBrandingSnapshot() emailPlatformBranding {
 	emailBrandMu.RLock()
 	cached := emailBrandCache
 	emailBrandMu.RUnlock()
 	if !cached.LoadedAt.IsZero() && time.Since(cached.LoadedAt) < 15*time.Second {
-		return cached.StoreTitle, cached.LogoURL
+		return cached
 	}
 
 	res := emailPlatformBranding{StoreTitle: "Catavor", LoadedAt: time.Now()}
@@ -48,6 +49,9 @@ func ResolveEmailPlatformBranding() (storeTitle string, logoURL string) {
 			"platform_logo_email_url",
 			"platform_logo_dark_url",
 			"platform_logo_primary_url",
+			"legal_entity_name",
+			"company_name",
+			"company_copyright_text",
 		}).Find(&rows).Error; err == nil {
 			m := make(map[string]string, len(rows))
 			for _, r := range rows {
@@ -55,6 +59,14 @@ func ResolveEmailPlatformBranding() (storeTitle string, logoURL string) {
 			}
 			if t := m["store_title"]; t != "" {
 				res.StoreTitle = t
+			}
+			if le := m["legal_entity_name"]; le != "" {
+				res.LegalEntity = le
+			} else if cn := m["company_name"]; cn != "" {
+				res.LegalEntity = cn
+			}
+			if cr := m["company_copyright_text"]; cr != "" {
+				res.CopyrightText = cr
 			}
 			for _, key := range []string{"platform_logo_email_url", "platform_logo_dark_url", "platform_logo_primary_url"} {
 				cand := m[key]
@@ -79,7 +91,34 @@ func ResolveEmailPlatformBranding() (storeTitle string, logoURL string) {
 	emailBrandMu.Lock()
 	emailBrandCache = res
 	emailBrandMu.Unlock()
-	return res.StoreTitle, res.LogoURL
+	return res
+}
+
+// ResolveEmailPlatformBranding returns the platform display name and absolute raster HTTPS logo URL for emails.
+func ResolveEmailPlatformBranding() (storeTitle string, logoURL string) {
+	snap := resolveEmailBrandingSnapshot()
+	return snap.StoreTitle, snap.LogoURL
+}
+
+// ResolveEmailPlatformFooter returns dynamic footer notice & copyright line for outgoing platform emails.
+func ResolveEmailPlatformFooter(year int) (noticeHeading string, copyrightLine string) {
+	snap := resolveEmailBrandingSnapshot()
+	brand := strings.TrimSpace(snap.StoreTitle)
+	if brand == "" {
+		brand = "Catavor"
+	}
+	noticeHeading = fmt.Sprintf("Pemberitahuan Otomatis Sistem %s", brand)
+	if cr := strings.TrimSpace(snap.CopyrightText); cr != "" {
+		copyrightLine = html.EscapeString(cr)
+		return noticeHeading, copyrightLine
+	}
+	entity := strings.TrimSpace(snap.LegalEntity)
+	if entity != "" {
+		copyrightLine = fmt.Sprintf("&copy; %d %s &bull; %s. Hak cipta dilindungi.", year, html.EscapeString(brand), html.EscapeString(entity))
+	} else {
+		copyrightLine = fmt.Sprintf("&copy; %d %s. Hak cipta dilindungi.", year, html.EscapeString(brand))
+	}
+	return noticeHeading, copyrightLine
 }
 
 // BuildEmailHeaderBrandCell renders either an absolute <img> platform logo or clean brand wordmark for email headers.
@@ -106,6 +145,7 @@ func getBaseURL() string {
 func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaButtonLabel, ctaButtonURL string) string {
 	baseURL := getBaseURL()
 	currentYear := time.Now().Year()
+	noticeHeading, copyrightLine := ResolveEmailPlatformFooter(currentYear)
 
 	ctaHTML := ""
 	if ctaButtonLabel != "" && ctaButtonURL != "" {
@@ -239,9 +279,9 @@ func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaB
               <table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
                 <tr>
                   <td>
-                    <p style="margin: 0 0 4px 0; font-weight: 700; color: #475569;">Pemberitahuan Otomatis Sistem Catavor</p>
+                    <p style="margin: 0 0 4px 0; font-weight: 700; color: #475569;">%s</p>
                     <p style="margin: 0 0 8px 0;">Email ini dikirimkan secara resmi terkait status akun atau tiket dukungan Anda. Harap tidak membalas email ini secara langsung.</p>
-                    <p style="margin: 0; font-size: 11px; color: #94a3b8;">&copy; %d Catavor Multi-Channel Digital Engine. Hak cipta dilindungi.</p>
+                    <p style="margin: 0; font-size: 11px; color: #94a3b8;">%s</p>
                   </td>
                 </tr>
               </table>
@@ -253,7 +293,7 @@ func wrapEmailLayout(badgeText, badgeBgColor, title, subtitle, mainContent, ctaB
     </tr>
   </table>
 </body>
-</html>`, html.EscapeString(title), badgeBgColor, html.EscapeString(badgeText), html.EscapeString(title), html.EscapeString(subtitle), mainContent, ctaHTML, currentYear)
+</html>`, html.EscapeString(title), badgeBgColor, html.EscapeString(badgeText), html.EscapeString(title), html.EscapeString(subtitle), mainContent, ctaHTML, html.EscapeString(noticeHeading), copyrightLine)
 }
 
 // BuildBannedEmail creates a high-end corporate compliance notice when a single store catalog is permanently banned.

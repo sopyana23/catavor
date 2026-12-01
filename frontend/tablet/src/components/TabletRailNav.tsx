@@ -19,6 +19,7 @@ import {
   LogOut,
   ChevronRight,
   ChevronLeft,
+  ChevronDown,
   KeyRound,
   Image as ImageIcon
 } from 'lucide-react';
@@ -71,39 +72,66 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
     canAccessMarketIntel,
   } = caps;
 
-  const navItems = [
-    { key: 'dashboard', label: 'Ringkasan', icon: LayoutDashboard, visible: true },
-    { key: 'staff', label: 'Staf & RBAC', icon: ShieldCheck, visible: canAccessRBAC },
-    { key: 'stores', label: 'Direktori Merchant', icon: Store, visible: canAccessCompliance },
-    {
-      key: 'reports',
-      label: 'Kepatuhan & Laporan',
-      icon: AlertOctagon,
-      badge: pendingReportsCount > 0 ? pendingReportsCount : null,
-      badgeColor: '#ef4444',
-      visible: canAccessCompliance
-    },
-    {
-      key: 'support',
-      label: 'Bantuan CS',
-      icon: LifeBuoy,
-      badge: (urgentTicketsCount + actionRequiredTicketsCount) > 0 ? (urgentTicketsCount + actionRequiredTicketsCount) : null,
-      badgeColor: '#f59e0b',
-      visible: canAccessSupport
-    },
-    { key: 'finance', label: 'Keuangan & Billing', icon: CreditCard, visible: canAccessFinance },
-    { key: 'broadcast', label: 'Siaran Broadcast', icon: Radio, visible: canAccessBroadcast },
-    { key: 'automation', label: 'Mesin Otomatisasi', icon: Cpu, visible: canAccessAutomation },
-    { key: 'market_intel', label: 'Riset Pasar B2B', icon: TrendingUp, visible: canAccessMarketIntel },
-    { key: 'monetization', label: 'Monetisasi & Iklan', icon: DollarSign, visible: canAccessMonetization },
-    { key: 'policies', label: 'Kebijakan & Legalitas', icon: Scale, visible: canManageSystemSettings },
-    { key: 'branding', label: 'Branding & Logo Platform', icon: ImageIcon, visible: canAccessMasterData || canManageSystemSettings },
-    { key: 'master-data', label: 'Master Data', icon: Layers, visible: canAccessMasterData },
-    { key: 'audit', label: 'Audit Trail', icon: History, visible: canAccessAudit },
-    { key: 'security', label: 'Keamanan & Sesi', icon: KeyRound, visible: true },
-  ];
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    utama: true,
+    operasional: true,
+    pertumbuhan: true,
+    sistem: true
+  });
 
-  const visibleNavItems = navItems.filter(item => item.visible !== false);
+  const navGroups = [
+    {
+      id: 'utama',
+      label: 'Utama & Akses',
+      items: [
+        { key: 'dashboard', label: 'Ringkasan', icon: LayoutDashboard, visible: true },
+        { key: 'staff', label: 'Staf & RBAC', icon: ShieldCheck, visible: canAccessRBAC },
+        { key: 'stores', label: 'Direktori Merchant', icon: Store, visible: canAccessCompliance },
+      ]
+    },
+    {
+      id: 'operasional',
+      label: 'Operasional',
+      items: [
+        {
+          key: 'reports',
+          label: 'Kepatuhan & Laporan',
+          icon: AlertOctagon,
+          badge: pendingReportsCount > 0 ? pendingReportsCount : null,
+          badgeColor: '#ef4444',
+          visible: canAccessCompliance
+        },
+        {
+          key: 'support',
+          label: 'Bantuan CS',
+          icon: LifeBuoy,
+          badge: (urgentTicketsCount + actionRequiredTicketsCount) > 0 ? (urgentTicketsCount + actionRequiredTicketsCount) : null,
+          badgeColor: '#f59e0b',
+          visible: canAccessSupport
+        },
+        { key: 'finance', label: 'Keuangan & Billing', icon: CreditCard, visible: canAccessFinance },
+        { key: 'broadcast', label: 'Siaran Broadcast', icon: Radio, visible: canAccessBroadcast },
+      ]
+    },
+    {
+      id: 'pertumbuhan',
+      label: 'Pertumbuhan & Mesin',
+      items: [
+        { key: 'market_intel', label: 'Riset Pasar B2B', icon: TrendingUp, visible: canAccessMarketIntel },
+        { key: 'monetization', label: 'Monetisasi & Iklan', icon: DollarSign, visible: canAccessMonetization },
+        { key: 'automation', label: 'Mesin Otomatisasi', icon: Cpu, visible: canAccessAutomation },
+      ]
+    },
+    {
+      id: 'sistem',
+      label: 'Master & Keamanan',
+      items: [
+        { key: 'master-data', label: 'Master & Konten', icon: Layers, visible: canAccessMasterData || canManageSystemSettings },
+        { key: 'audit', label: 'Audit Trail', icon: History, visible: canAccessAudit },
+        { key: 'security', label: 'Keamanan & Sesi', icon: KeyRound, visible: true },
+      ]
+    }
+  ];
 
   return (
     <aside
@@ -160,7 +188,7 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
                 </div>
                 <div style={{ overflow: 'hidden', whiteSpace: 'nowrap' }}>
                   <div style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-                    Catavor Tablet
+                    {platformBranding.siteTitle || 'Catavor'}
                   </div>
                   <div style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 600 }}>
                     Console Pengelola
@@ -244,63 +272,109 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
         </div>
 
         {/* Navigation List */}
-        <nav style={{ padding: '0.75rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          {visibleNavItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeView === item.key || (item.key === 'staff' && activeView === 'rbac') || (item.key === 'master-data' && activeView === 'master_data');
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => onSwitchView(item.key)}
-                title={item.label}
-                style={{
-                  position: 'relative',
-                  width: '100%',
-                  height: '46px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  padding: isExpanded ? '0 0.85rem' : '0',
-                  justifyContent: isExpanded ? 'flex-start' : 'center',
-                  borderRadius: '0.65rem',
-                  border: isActive ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid transparent',
-                  backgroundColor: isActive ? 'rgba(16, 185, 129, 0.12)' : 'transparent',
-                  color: isActive ? '#10b981' : 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  fontWeight: isActive ? 600 : 500,
-                  fontSize: '0.85rem',
-                  transition: 'all 0.15s ease',
-                  overflow: 'hidden',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                <Icon size={20} strokeWidth={isActive ? 2.2 : 1.75} style={{ flexShrink: 0 }} />
-                {isExpanded && <span>{item.label}</span>}
+        <nav style={{ padding: '0.75rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', overflowY: 'auto', maxHeight: 'calc(100vh - 180px)' }}>
+          {navGroups.map((group, gIdx) => {
+            const visibleItems = group.items.filter(item => item.visible !== false);
+            if (visibleItems.length === 0) return null;
+            const isMasterActive = ['master-data', 'master_data', 'branding', 'policies'].includes(activeView);
+            const hasActiveChild = visibleItems.some(
+              (item) => activeView === item.key || (item.key === 'staff' && activeView === 'rbac') || (item.key === 'master-data' && isMasterActive)
+            );
+            const isGroupOpen = !isExpanded || hasActiveChild || openGroups[group.id] !== false;
 
-                {/* Badge Indicator */}
-                {Boolean(item.badge && item.badge > 0) && (
-                  <span style={{
-                    position: isExpanded ? 'static' : 'absolute',
-                    top: isExpanded ? 'auto' : '6px',
-                    right: isExpanded ? 'auto' : '10px',
-                    marginLeft: isExpanded ? 'auto' : '0',
-                    minWidth: '18px',
-                    height: '18px',
-                    borderRadius: '999px',
-                    backgroundColor: item.badgeColor || '#ef4444',
-                    color: '#ffffff',
-                    fontSize: '0.68rem',
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '0 4px'
-                  }}>
-                    {item.badge}
-                  </span>
+            return (
+              <div key={group.id} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                {gIdx > 0 && !isExpanded && (
+                  <div style={{ height: '1px', backgroundColor: 'var(--border-light)', margin: '0.25rem 0.5rem' }} />
                 )}
-              </button>
+                {isExpanded && (
+                  <button
+                    type="button"
+                    aria-expanded={isGroupOpen}
+                    onClick={() => setOpenGroups(prev => ({ ...prev, [group.id]: prev[group.id] === false }))}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      width: '100%',
+                      padding: '0.35rem 0.65rem 0.2rem',
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: 'pointer',
+                      fontSize: '0.65rem',
+                      fontWeight: 800,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.07em',
+                      color: hasActiveChild ? '#10b981' : 'var(--text-muted)'
+                    }}
+                  >
+                    <span>{group.label}</span>
+                    {isGroupOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                  </button>
+                )}
+                {isGroupOpen && visibleItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive =
+                    activeView === item.key ||
+                    (item.key === 'staff' && activeView === 'rbac') ||
+                    (item.key === 'master-data' && isMasterActive);
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => onSwitchView(item.key)}
+                      title={item.label}
+                      style={{
+                        position: 'relative',
+                        width: '100%',
+                        height: '46px',
+                        minHeight: '44px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.75rem',
+                        padding: isExpanded ? '0 0.85rem' : '0',
+                        justifyContent: isExpanded ? 'flex-start' : 'center',
+                        borderRadius: '0.65rem',
+                        border: isActive ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid transparent',
+                        backgroundColor: isActive ? 'rgba(16, 185, 129, 0.12)' : 'transparent',
+                        color: isActive ? '#10b981' : 'var(--text-secondary)',
+                        cursor: 'pointer',
+                        fontWeight: isActive ? 600 : 500,
+                        fontSize: '0.85rem',
+                        transition: 'all 0.15s ease',
+                        overflow: 'hidden',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      <Icon size={20} strokeWidth={isActive ? 2.2 : 1.75} style={{ flexShrink: 0 }} />
+                      {isExpanded && <span>{item.label}</span>}
+
+                      {/* Badge Indicator */}
+                      {Boolean(item.badge && item.badge > 0) && (
+                        <span style={{
+                          position: isExpanded ? 'static' : 'absolute',
+                          top: isExpanded ? 'auto' : '6px',
+                          right: isExpanded ? 'auto' : '10px',
+                          marginLeft: isExpanded ? 'auto' : '0',
+                          minWidth: '18px',
+                          height: '18px',
+                          borderRadius: '999px',
+                          backgroundColor: item.badgeColor || '#ef4444',
+                          color: '#ffffff',
+                          fontSize: '0.68rem',
+                          fontWeight: 700,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '0 4px'
+                        }}>
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
         </nav>

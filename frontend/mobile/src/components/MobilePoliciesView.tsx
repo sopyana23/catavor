@@ -22,6 +22,7 @@ import {
 } from '../utils/policyShared';
 import { MobileCustomSelect, type MobileSelectOption } from './MobileCustomSelect';
 import { ExternalLinkWarningModal } from './ExternalLinkWarningModal';
+import { resolvePlatformIdentity, interpolatePlatformText } from '../../../shared/platform/companyProfile';
 
 export type { PolicyKey, PolicyArticle, PolicyDoc, DraftPolicyOverride };
 
@@ -94,7 +95,13 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
     };
 
     window.addEventListener('catavor_policies_updated', handleUpdate);
-    return () => window.removeEventListener('catavor_policies_updated', handleUpdate);
+    window.addEventListener('catavor_settings_updated', handleUpdate);
+    window.addEventListener('catavor:refresh-branding', handleUpdate);
+    return () => {
+      window.removeEventListener('catavor_policies_updated', handleUpdate);
+      window.removeEventListener('catavor_settings_updated', handleUpdate);
+      window.removeEventListener('catavor:refresh-branding', handleUpdate);
+    };
   }, []);
 
   const policyDocs: PolicyDoc[] = useMemo(
@@ -133,13 +140,17 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
   const currentDoc = availableDocs.find(doc => doc.key === activeKey) || policyDocs[0];
   const ActiveIcon = currentDoc.icon;
 
-  const legalEntity = legalSettings.legal_entity_name || 'PT Catavor Media Digital';
-  const legalJurisdiction = legalSettings.legal_jurisdiction || 'Hukum Republik Indonesia';
+  const identity = resolvePlatformIdentity(legalSettings);
+  const legalEntity = identity.companyName;
+  const legalJurisdiction = identity.legalJurisdiction;
   const legalWarning =
-    legalSettings.legal_warning_banner ||
-    'Pengelola wajib memastikan keabsahan hukum seluruh item. Dilarang keras memajang satwa dilindungi tanpa izin BKSDA, tanaman langka tanpa karantina, maupun komoditas terlarang. Pelanggaran memicu penonaktifan item (Item Locked) hingga pembekuan katalog.';
-  const officialEmail = legalSettings.platform_official_email || 'support@catavor.com';
-  const officialWa = legalSettings.platform_official_whatsapp || '62811220227';
+    interpolatePlatformText(
+      legalSettings.legal_warning_banner ||
+        'Pengelola wajib memastikan keabsahan hukum seluruh item. Dilarang keras memajang satwa dilindungi tanpa izin BKSDA, tanaman langka tanpa karantina, maupun komoditas terlarang. Pelanggaran memicu penonaktifan item (Item Locked) hingga pembekuan katalog.',
+      legalSettings
+    );
+  const officialEmail = identity.officialEmail;
+  const officialWa = identity.officialWhatsappDigits;
 
   const filteredArticles = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -395,7 +406,7 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <h3 style={{ margin: 0, fontSize: isCompactMobile ? '0.98rem' : '1.05rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.3 }}>
-                {currentDoc.title}
+                {interpolatePlatformText(currentDoc.title, legalSettings)}
               </h3>
               <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.1rem', display: 'block' }}>
                 Klasifikasi: {currentDoc.category}
@@ -405,11 +416,14 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
 
           <p style={{ margin: '0.65rem 0 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5, fontStyle: 'italic' }}>
             &ldquo;{renderPolicyInlineMarkdown(
-              (currentDoc.summary || '')
-                .replace(/^>+\s*/gm, '')
-                .replace(/^\*\*Ringkasan Eksekutif:\*\*\s*/i, '')
-                .replace(/^[ \t]*---+[ \t]*$/gm, '')
-                .replace(/^[ \t]*--+[ \t]*$/gm, ''),
+              interpolatePlatformText(
+                (currentDoc.summary || '')
+                  .replace(/^>+\s*/gm, '')
+                  .replace(/^\*\*Ringkasan Eksekutif:\*\*\s*/i, '')
+                  .replace(/^[ \t]*---+[ \t]*$/gm, '')
+                  .replace(/^[ \t]*--+[ \t]*$/gm, ''),
+                legalSettings
+              ),
               setPendingExternalUrl
             )}&rdquo;
           </p>
@@ -464,11 +478,11 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
                     {art.number || `Pasal ${aIdx + 1}`}
                   </span>
                   <h3 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.4 }}>
-                    {renderPolicyInlineMarkdown((art.heading || '').replace(/^#+\s*/, ''), setPendingExternalUrl)}
+                    {renderPolicyInlineMarkdown(interpolatePlatformText((art.heading || '').replace(/^#+\s*/, ''), legalSettings), setPendingExternalUrl)}
                   </h3>
                 </div>
 
-                {renderPolicyArticleContent(art.content, setPendingExternalUrl)}
+                {renderPolicyArticleContent(interpolatePlatformText(art.content || '', legalSettings), setPendingExternalUrl)}
 
                 {art.highlights && art.highlights.length > 0 && (
                   <div
@@ -487,7 +501,7 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
                       <div key={hIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem' }}>
                         <Check size={13} style={{ color: 'var(--primary)', flexShrink: 0, marginTop: '2px' }} strokeWidth={1.75} />
                         <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-                          {renderPolicyInlineMarkdown(h, setPendingExternalUrl)}
+                          {renderPolicyInlineMarkdown(interpolatePlatformText(h, legalSettings), setPendingExternalUrl)}
                         </span>
                       </div>
                     ))}
@@ -518,7 +532,7 @@ export const MobilePoliciesView: React.FC<MobilePoliciesViewProps> = ({
                 Diterbitkan secara sah oleh Divisi Hukum &amp; Kepatuhan {legalEntity}
               </span>
               <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
-                Yurisdiksi: {legalJurisdiction} • Kontak: {officialEmail} / +{officialWa}
+                Yurisdiksi: {legalJurisdiction} • Kontak: {officialEmail} / +{officialWa}{identity.companyAddress ? ` • ${identity.companyAddress}` : ''}
               </span>
             </div>
           </div>

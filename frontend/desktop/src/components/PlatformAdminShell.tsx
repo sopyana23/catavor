@@ -16,12 +16,15 @@ import {
   Moon,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   RefreshCw,
   Activity,
   CheckCircle2,
   Scale,
   KeyRound,
   Image as ImageIcon,
+  Building2,
+  HelpCircle,
   Menu,
   X
 } from 'lucide-react';
@@ -99,6 +102,41 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
   });
   const [isTabletDrawerOpen, setIsTabletDrawerOpen] = useState(false);
 
+  const SIDEBAR_GROUPS_STORAGE_KEY = 'catavor_admin_sidebar_groups_v1';
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
+    const defaults: Record<string, boolean> = {
+      'Utama & Akses': true,
+      'Operasional Harian': true,
+      'Pertumbuhan & Mesin': true,
+      'Master, Konten & Keamanan': true
+    };
+    if (typeof window === 'undefined') return defaults;
+    try {
+      const raw = window.localStorage.getItem(SIDEBAR_GROUPS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return { ...defaults, ...parsed };
+        }
+      }
+    } catch {
+      // Ignore storage error
+    }
+    return defaults;
+  });
+
+  const toggleGroupOpen = (groupName: string) => {
+    setOpenGroups((prev) => {
+      const next = { ...prev, [groupName]: prev[groupName] === false };
+      try {
+        window.localStorage.setItem(SIDEBAR_GROUPS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  };
+
   useEffect(() => {
     const handleResize = () => {
       const w = window.innerWidth;
@@ -120,10 +158,10 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
     ? (isTabletDrawerOpen ? 260 : 74)
     : (isSidebarCollapsed ? 74 : 264);
 
-  // Grouped Navigation Items (Strict parity with mobile features)
+  // Grouped Navigation Items (Clean collapsible sections; Master Data unifies Profil PT, Branding, FAQ, Policies, Rekber, Domains, Templates)
   const navGroups = [
     {
-      group: 'Utama',
+      group: 'Utama & Akses',
       items: [
         {
           id: 'dashboard',
@@ -152,7 +190,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
       ]
     },
     {
-      group: 'Operasional',
+      group: 'Operasional Harian',
       items: [
         {
           id: 'reports',
@@ -192,7 +230,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
       ]
     },
     {
-      group: 'Sistem & Konfigurasi',
+      group: 'Pertumbuhan & Mesin',
       items: [
         {
           id: 'market_intel',
@@ -203,14 +241,6 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
           visible: Boolean(canAccessMarketIntel)
         },
         {
-          id: 'automation',
-          label: 'Mesin Otomatisasi',
-          sublabel: 'Bot Worker & Daemon',
-          icon: <Cpu size={18} strokeWidth={1.75} />,
-          badge: 0,
-          visible: canAccessAutomation
-        },
-        {
           id: 'monetization',
           label: 'Monetisasi & Ads',
           sublabel: 'AdSense & Google Analytics',
@@ -219,28 +249,25 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
           visible: canAccessMonetization
         },
         {
-          id: 'policies',
-          label: 'Kebijakan & Legalitas',
-          sublabel: '6 Pilar Regulasi & Banner',
-          icon: <Scale size={18} strokeWidth={1.75} />,
+          id: 'automation',
+          label: 'Mesin Otomatisasi',
+          sublabel: 'Bot Worker & Daemon',
+          icon: <Cpu size={18} strokeWidth={1.75} />,
           badge: 0,
-          visible: canAccessPolicies !== undefined ? canAccessPolicies : canAccessMasterData
-        },
-        {
-          id: 'branding',
-          label: 'Branding & Logo Platform',
-          sublabel: 'Logo Header, Favicon & Email',
-          icon: <ImageIcon size={18} strokeWidth={1.75} />,
-          badge: 0,
-          visible: canAccessMasterData || canAccessPolicies === true
-        },
+          visible: canAccessAutomation
+        }
+      ]
+    },
+    {
+      group: 'Master, Konten & Keamanan',
+      items: [
         {
           id: 'master_data',
-          label: 'Master Data',
-          sublabel: 'Domain, Template & Rekber',
+          label: 'Master Data & Konten',
+          sublabel: 'Profil PT, FAQ, Branding & Kebijakan',
           icon: <Database size={18} strokeWidth={1.75} />,
           badge: 0,
-          visible: canAccessMasterData
+          visible: canAccessMasterData || canAccessPolicies === true
         },
         {
           id: 'audit',
@@ -289,7 +316,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
       case 'branding':
         return { title: 'Branding & Logo Platform', subtitle: 'Pengaturan logo header terang/gelap, favicon tab browser, dan header email platform' };
       case 'master_data':
-        return { title: 'Master Data', subtitle: 'Whitelist domain transaksi aman, template balasan CS, dan escrow Rekber Syariah' };
+        return { title: 'Master Data & Konten Platform', subtitle: 'Identitas perusahaan, kontak resmi, branding, FAQ, kebijakan, Rekber, domain aman & template CS' };
       case 'audit':
         return { title: 'System-Wide Audit Trail', subtitle: 'Jejak rekaman forensik seluruh tindakan administratif lintas platform' };
       case 'security':
@@ -408,7 +435,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
                     lineHeight: 1.15
                   }}
                 >
-                  CATAVOR
+                  {(platformBranding.siteTitle || 'Catavor').toUpperCase()}
                 </span>
                 <span
                   style={{
@@ -598,25 +625,44 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
           {navGroups.map((group, gIdx) => {
             const visibleItems = group.items.filter((item) => item.visible);
             if (visibleItems.length === 0) return null;
+            const isMasterActive = ['master_data', 'branding', 'policies', 'safe_domains'].includes(activeView);
+            const hasActiveChild = visibleItems.some(
+              (item) => activeView === item.id || (item.id === 'master_data' && isMasterActive)
+            );
+            const isGroupExpanded = isCollapsed || hasActiveChild || openGroups[group.group] !== false;
 
             return (
               <div key={gIdx} style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                 {!isCollapsed && (
-                  <div
+                  <button
+                    type="button"
+                    aria-expanded={isGroupExpanded}
+                    onClick={() => toggleGroupOpen(group.group)}
                     style={{
-                      padding: '0 0.65rem 0.35rem 0.65rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      width: '100%',
+                      padding: '0.25rem 0.65rem 0.35rem 0.65rem',
                       fontSize: '0.64rem',
                       fontWeight: 800,
-                      color: textMut,
+                      color: hasActiveChild ? activeNavText : textMut,
                       letterSpacing: '0.08em',
-                      textTransform: 'uppercase'
+                      textTransform: 'uppercase',
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: 'pointer',
+                      textAlign: 'left'
                     }}
                   >
-                    {group.group}
-                  </div>
+                    <span>{group.group}</span>
+                    {isGroupExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                  </button>
                 )}
-                {visibleItems.map((item) => {
-                  const isActive = activeView === item.id;
+                {isGroupExpanded && visibleItems.map((item) => {
+                  const isActive =
+                    activeView === item.id ||
+                    (item.id === 'master_data' && ['master_data', 'branding', 'policies', 'safe_domains'].includes(activeView));
 
                   return (
                     <button

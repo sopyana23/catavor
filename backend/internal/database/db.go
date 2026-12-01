@@ -97,6 +97,7 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 		if err := EnsureN60MFASchema(db); err != nil {
 			return nil, fmt.Errorf("verifikasi skema N-60 MFA gagal: %w", err)
 		}
+		seedDefaultPlatformFAQs(db)
 		DB = db
 		log.Info().Msg("PostgreSQL connected successfully (DB auto-migration and seeders SKIPPED, SQL migrations applied)")
 		return db, nil
@@ -221,6 +222,7 @@ func BootstrapProductionSchema(db *gorm.DB) error {
 			&models.NotificationRecipient{},
 			&models.MasterCategory{},
 			&models.MasterPreset{},
+			&models.PlatformFAQ{},
 			&models.ActivityLog{},
 			&models.SafeDomain{},
 			&models.BlacklistedSlug{},
@@ -251,6 +253,7 @@ func BootstrapProductionSchema(db *gorm.DB) error {
 
 	seedDefaultSafeDomains(db)
 	seedDefaultPolicies(db)
+	seedDefaultPlatformFAQs(db)
 	ensureStoreCategoriesPopulated(db)
 
 	return nil

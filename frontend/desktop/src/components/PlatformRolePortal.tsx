@@ -8,6 +8,8 @@ import { AdminMonetizationConsole } from '../../../shared/monetization/AdminMone
 import { AdminSubscriptionPlansConsole } from '../../../shared/subscription/AdminSubscriptionPlansConsole';
 import { AdminBroadcastConsole } from '../../../shared/broadcast/AdminBroadcastConsole';
 import { PlatformBrandingConsole } from '../../../shared/branding/PlatformBrandingConsole';
+import { AdminCompanyProfileConsole } from '../../../shared/company/AdminCompanyProfileConsole';
+import { AdminFaqMasterConsole } from '../../../shared/faq/AdminFaqMasterConsole';
 import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 import {
   PLATFORM_AUDIT_CATEGORIES,
@@ -117,7 +119,8 @@ import {
   Upload,
   Image as ImageIcon,
   Server,
-  Scale
+  Scale,
+  Building2
 } from 'lucide-react';
 import {
   type UserRBACInfo,
@@ -475,7 +478,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       if (['market_intel', 'market-intel', 'intel', 'intelligence', 'riset', 'riset-pasar', 'b2b'].includes(tabParam)) return 'market_intel';
       if (['policies', 'policy', 'kebijakan', 'legal', 'settings', 'setting', 'terms', 'aturan'].includes(tabParam)) return 'policies';
       if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(tabParam)) return 'branding';
-      if (['master_data', 'master-data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned'].includes(tabParam)) return 'master_data';
+      if (['master_data', 'master-data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned', 'faq', 'faqs', 'company', 'perusahaan', 'contact', 'kontak'].includes(tabParam)) return 'master_data';
       if (['audit', 'logs', 'activity', 'jejak'].includes(tabParam)) return 'audit';
       if (['security', 'sessions', 'devices', 'account', 'keamanan', 'perangkat'].includes(tabParam)) return 'security';
     } catch {
@@ -545,13 +548,15 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   // Support Division & Master Data Sub-Navigation State
   const [supportSubView, setSupportSubView] = useState<'tickets'>('tickets');
-  const [masterSubView, setMasterSubView] = useState<'menu' | 'domains' | 'templates' | 'rekber' | 'contact' | 'policies'>(() => {
+  const [masterSubView, setMasterSubView] = useState<'menu' | 'company' | 'branding' | 'faq' | 'domains' | 'templates' | 'rekber' | 'policies'>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
       const sub = (params.get('subtab') || params.get('subview') || params.get('sub') || '').toLowerCase();
       const tab = (params.get('tab') || params.get('view') || '').toLowerCase();
+      if (['company', 'perusahaan', 'contact', 'kontak', 'support_contact', 'identitas_pt', 'profil'].includes(sub) || ['company', 'perusahaan', 'contact', 'kontak'].includes(tab)) return 'company';
+      if (['faq', 'faqs', 'pertanyaan', 'tanya_jawab'].includes(sub) || ['faq', 'faqs'].includes(tab)) return 'faq';
+      if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(sub) || ['branding', 'logo', 'logos'].includes(tab)) return 'branding';
       if (['policies', 'policy', 'kebijakan', 'legal'].includes(sub) || ['policies', 'policy', 'kebijakan', 'legal'].includes(tab)) return 'policies';
-      if (['contact', 'kontak', 'support_contact'].includes(sub) || ['contact', 'kontak'].includes(tab)) return 'contact';
       if (['rekber', 'rekbersyariah', 'escrow'].includes(sub) || ['rekber', 'rekbersyariah'].includes(tab)) return 'rekber';
       if (['templates', 'template', 'canned', 'canned_responses'].includes(sub) || ['templates', 'canned'].includes(tab)) return 'templates';
       if (['domains', 'safe_domains', 'whitelist', 'domain'].includes(sub) || ['domains', 'safe_domains', 'whitelist'].includes(tab)) return 'domains';
@@ -2380,7 +2385,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         const searchParams = new URLSearchParams(window.location.search);
         const tabParam = (searchParams.get('tab') || searchParams.get('view') || searchParams.get('division') || '').toLowerCase();
         const ticketParam = searchParams.get('ticket') || searchParams.get('ticket_id');
-        const subtabParam = (searchParams.get('subtab') || searchParams.get('subview') || searchParams.get('action') || '').toLowerCase();
+        const subtabParam = (searchParams.get('subtab') || searchParams.get('subview') || searchParams.get('sub') || searchParams.get('action') || '').toLowerCase();
         const broadcastId = searchParams.get('broadcast_id') || searchParams.get('broadcast') || searchParams.get('notif_id');
 
         if (ticketParam) {
@@ -2410,7 +2415,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             setActiveView('policies');
           } else if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(tabParam)) {
             setActiveView('branding');
-          } else if (['master_data', 'master-data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned'].includes(tabParam)) {
+          } else if (['master_data', 'master-data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned', 'faq', 'faqs', 'company', 'perusahaan', 'contact', 'kontak'].includes(tabParam)) {
             setActiveView('master_data');
           } else if (['audit', 'logs', 'activity', 'jejak'].includes(tabParam)) {
             setActiveView('audit');
@@ -2419,6 +2424,24 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           } else if (['security', 'sessions', 'devices', 'account', 'keamanan', 'perangkat'].includes(tabParam)) {
             setActiveView('security');
           }
+        }
+
+        if (['company', 'perusahaan', 'contact', 'kontak', 'support_contact', 'identitas_pt', 'profil'].includes(subtabParam)) {
+          setMasterSubView('company');
+        } else if (['faq', 'faqs', 'pertanyaan', 'tanya_jawab'].includes(subtabParam)) {
+          setMasterSubView('faq');
+        } else if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(subtabParam)) {
+          setMasterSubView('branding');
+        } else if (['policies', 'policy', 'kebijakan', 'legal'].includes(subtabParam)) {
+          setMasterSubView('policies');
+        } else if (['templates', 'template', 'canned'].includes(subtabParam)) {
+          setMasterSubView('templates');
+        } else if (['domains', 'safe_domains', 'whitelist'].includes(subtabParam) || tabParam === 'safe_domains') {
+          setMasterSubView('domains');
+        } else if (['rekber', 'rekbersyariah', 'escrow'].includes(subtabParam)) {
+          setMasterSubView('rekber');
+        } else if (tabParam === 'master_data') {
+          setMasterSubView('menu');
         }
 
         if (['create', 'new', 'tambah', 'buat'].includes(subtabParam)) {
@@ -3251,38 +3274,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   };
 
-  // Save Platform Official Contact Settings
-  const handleSaveContactSettings = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    setSavingSettings(true);
-    try {
-      const res = await fetch('/api/admin/settings', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          platform_official_whatsapp: (googleSettings.platform_official_whatsapp || googleSettings.contact_whatsapp || '').trim(),
-          platform_official_email: (googleSettings.platform_official_email || googleSettings.contact_email || '').trim().toLowerCase(),
-          contact_whatsapp: (googleSettings.platform_official_whatsapp || googleSettings.contact_whatsapp || '').trim(),
-          contact_email: (googleSettings.platform_official_email || googleSettings.contact_email || '').trim().toLowerCase(),
-        }),
-      });
-      if (res.ok) {
-        showToast('Kontak resmi platform berhasil disimpan!', 'success');
-        loadData();
-      } else {
-        const errData = await res.json().catch(() => null);
-        showToast(errData?.message || 'Gagal menyimpan kontak resmi', 'error');
-      }
-    } catch {
-      showToast('Kesalahan jaringan saat menyimpan', 'error');
-    } finally {
-      setSavingSettings(false);
-    }
-  };
-
   const handleResetRekberDefaults = () => {
     setShowResetRekberConfirmModal(true);
   };
@@ -3692,16 +3683,22 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     audit: { title: 'Audit Trail', subtitle: `${auditLogs.length} Log Aktivitas` },
     security: { title: 'Keamanan & Sesi', subtitle: 'MFA & Perangkat Terhubung' },
     master_data: { 
-      title: 'Master Data', 
-      subtitle: masterSubView === 'domains' 
-        ? 'Whitelist URL & Navigasi Ekosistem' 
-        : (masterSubView === 'templates' 
-          ? `${cannedTemplates.length} Template Pesan Cepat CS` 
-          : (masterSubView === 'rekber' 
-            ? 'Integrasi Rekber Syariah (rekbersyariah.com)' 
-            : (masterSubView === 'policies' 
-              ? 'Kebijakan, Regulasi & Ketentuan Legal Platform' 
-              : 'Pusat Konfigurasi Master Data')))
+      title: 'Master Data & Konten', 
+      subtitle: masterSubView === 'company'
+        ? 'Profil Perusahaan (PT), Alamat & Kontak Resmi'
+        : masterSubView === 'faq'
+          ? 'Master FAQ (Pertanyaan & Jawaban Umum)'
+          : masterSubView === 'branding'
+            ? 'Logo Header, Favicon & Identitas Email'
+            : masterSubView === 'domains' 
+              ? 'Whitelist URL & Navigasi Ekosistem' 
+              : (masterSubView === 'templates' 
+                ? `${cannedTemplates.length} Template Pesan Cepat CS` 
+                : (masterSubView === 'rekber' 
+                  ? 'Integrasi Rekber Syariah (rekbersyariah.com)' 
+                  : (masterSubView === 'policies' 
+                    ? 'Kebijakan, Regulasi & Ketentuan Legal Platform' 
+                    : 'Perusahaan, Branding, FAQ, Kebijakan & Data Master')))
     },
     safe_domains: { title: 'Master Domain Aman', subtitle: 'Whitelist URL & Navigasi Bebas Hambatan' },
     policies: { title: 'Kebijakan & Legalitas Platform', subtitle: '6 Pilar Regulasi & Kontrol Versi' },
@@ -3778,20 +3775,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       visible: canAccessAutomation
     },
     {
-      id: 'policies' as ActiveView,
-      title: 'Kebijakan & Legalitas',
-      subtitle: '6 Pilar Regulasi & Banner Legal',
-      icon: <Scale size={20} />,
-      color: '#10b981',
-      bg: isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.1)',
-      border: isDark ? 'rgba(16, 185, 129, 0.3)' : 'rgba(16, 185, 129, 0.25)',
-      badge: 0,
-      visible: canManageSystemSettings
-    },
-    {
       id: 'master_data' as ActiveView,
-      title: 'Master Data',
-      subtitle: 'Domain Whitelist & Template CS',
+      title: 'Master Data & Konten',
+      subtitle: 'Perusahaan, FAQ, Branding & Kebijakan',
       icon: <Database size={20} />,
       color: '#38bdf8',
       bg: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(56, 189, 248, 0.1)',
@@ -4858,15 +4844,21 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       ? 'Buat Siaran Baru'
                       : (activeView === 'broadcast' && broadcastSubViewState === 'detail')
                         ? 'Rincian Siaran'
-                        : (activeView === 'master_data' && masterSubView === 'domains')
-                          ? 'Master Domain Aman'
-                          : (activeView === 'master_data' && masterSubView === 'templates')
-                            ? 'Template Pesan Cepat CS'
-                            : (activeView === 'master_data' && masterSubView === 'rekber')
-                              ? 'Mitra Rekber Syariah'
-                              : (activeView === 'master_data' && masterSubView === 'policies')
-                                ? 'Kebijakan & Legalitas Platform'
-                                : (currentItem?.title || 'Panel Modul')}
+                        : (activeView === 'master_data' && masterSubView === 'company')
+                          ? 'Profil Perusahaan & Kontak Resmi'
+                          : (activeView === 'master_data' && masterSubView === 'faq')
+                            ? 'Master FAQ Platform'
+                            : (activeView === 'master_data' && masterSubView === 'branding')
+                              ? 'Branding & Logo Platform'
+                              : (activeView === 'master_data' && masterSubView === 'domains')
+                                ? 'Master Domain Aman'
+                                : (activeView === 'master_data' && masterSubView === 'templates')
+                                  ? 'Template Pesan Cepat CS'
+                                  : (activeView === 'master_data' && masterSubView === 'rekber')
+                                    ? 'Mitra Rekber Syariah'
+                                    : (activeView === 'master_data' && masterSubView === 'policies')
+                                      ? 'Kebijakan & Legalitas Platform'
+                                      : (currentItem?.title || 'Panel Modul')}
               </h3>
               <span style={{
                 fontSize: '0.67rem',
@@ -12856,14 +12848,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   role="button"
                   tabIndex={0}
                   onClick={() => {
-                    setMasterSubView('contact');
-                    updatePlatformUrl('master_data', null, 'contact');
+                    setMasterSubView('company');
+                    updatePlatformUrl('master_data', null, 'company');
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      setMasterSubView('contact');
-                      updatePlatformUrl('master_data', null, 'contact');
+                      setMasterSubView('company');
+                      updatePlatformUrl('master_data', null, 'company');
                     }
                   }}
                   style={{
@@ -12903,16 +12895,16 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                         justifyContent: 'center',
                         flexShrink: 0
                       }}>
-                        <Headphones size={22} />
+                        <Building2 size={22} />
                       </div>
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                           <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 800, color: theme.textPrimary }}>
-                            Kontak Resmi Platform
+                            Profil Perusahaan &amp; Kontak
                           </h4>
                         </div>
                         <span style={{ fontSize: '0.72rem', color: '#2563eb', fontWeight: 700 }}>
-                          WhatsApp & Email Support
+                          Identitas PT, Alamat, Telp &amp; Hak Cipta
                         </span>
                       </div>
                     </div>
@@ -12927,7 +12919,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       border: '1px solid rgba(59, 130, 246, 0.3)',
                       whiteSpace: 'nowrap'
                     }}>
-                      Dukungan Resmi
+                      Identitas Pusat
                     </span>
                   </div>
 
@@ -12937,7 +12929,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     color: theme.textSecondary,
                     lineHeight: 1.45
                   }}>
-                    Kelola nomor WhatsApp resmi dan alamat email support bantuan yang muncul pada formulir checkout pendaftaran dan saluran bantuan publik.
+                    Ubah nama brand, badan hukum perusahaan (PT), alamat kantor, nomor telepon, WhatsApp, email, jam layanan, dan teks hak cipta secara dinamis.
                   </p>
 
                   <div style={{
@@ -12950,7 +12942,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     fontWeight: 700,
                     color: '#2563eb'
                   }}>
-                    <span>Buka Pengaturan Kontak</span>
+                    <span>Kelola Profil &amp; Kontak</span>
                     <div style={{
                       width: '24px',
                       height: '24px',
@@ -13082,6 +13074,178 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 </div>
                 )}
               </div>
+
+                {/* Master Option 6: Master FAQ & Pertanyaan Umum */}
+                {canManageSystemSettings && (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    setMasterSubView('faq');
+                    updatePlatformUrl('master_data', null, 'faq');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setMasterSubView('faq');
+                      updatePlatformUrl('master_data', null, 'faq');
+                    }
+                  }}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    padding: '1.1rem',
+                    borderRadius: '1rem',
+                    backgroundColor: theme.card,
+                    border: `1.5px solid ${isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.25)'}`,
+                    cursor: 'pointer',
+                    transition: 'all 0.18s ease',
+                    boxShadow: isDark ? '0 4px 14px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.03)',
+                    position: 'relative',
+                    overflow: 'hidden'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <div style={{
+                        width: '44px',
+                        height: '44px',
+                        borderRadius: '0.85rem',
+                        backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : 'rgba(245, 158, 11, 0.12)',
+                        border: `1px solid ${isDark ? 'rgba(245, 158, 11, 0.4)' : 'rgba(245, 158, 11, 0.25)'}`,
+                        color: '#d97706',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}>
+                        <HelpCircle size={22} />
+                      </div>
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 800, color: theme.textPrimary }}>
+                          Master FAQ &amp; Tanya Jawab
+                        </h4>
+                        <span style={{ fontSize: '0.72rem', color: '#d97706', fontWeight: 700 }}>
+                          Konten FAQ Landing Page Dinamis
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <p style={{ margin: '0 0 0.95rem 0', fontSize: '0.76rem', color: theme.textSecondary, lineHeight: 1.45 }}>
+                    Tambah, edit, urutkan, dan aktif/nonaktifkan daftar pertanyaan yang sering diajukan di Landing Page dengan dukungan placeholder dinamis.
+                  </p>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingTop: '0.7rem',
+                    borderTop: `1px solid ${theme.border}`,
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    color: '#d97706'
+                  }}>
+                    <span>Kelola Master FAQ</span>
+                    <div style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '0.5rem',
+                      backgroundColor: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.1)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <ChevronRight size={15} />
+                    </div>
+                  </div>
+                </div>
+                )}
+
+                {/* Master Option 7: Branding & Logo Platform */}
+                {(canManageSystemSettings || canAccessMasterData) && (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    setMasterSubView('branding');
+                    updatePlatformUrl('master_data', null, 'branding');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setMasterSubView('branding');
+                      updatePlatformUrl('master_data', null, 'branding');
+                    }
+                  }}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    padding: '1.1rem',
+                    borderRadius: '1rem',
+                    backgroundColor: theme.card,
+                    border: `1.5px solid ${isDark ? 'rgba(14, 165, 233, 0.35)' : 'rgba(14, 165, 233, 0.25)'}`,
+                    cursor: 'pointer',
+                    transition: 'all 0.18s ease',
+                    boxShadow: isDark ? '0 4px 14px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.03)',
+                    position: 'relative',
+                    overflow: 'hidden'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <div style={{
+                        width: '44px',
+                        height: '44px',
+                        borderRadius: '0.85rem',
+                        backgroundColor: isDark ? 'rgba(14, 165, 233, 0.18)' : 'rgba(14, 165, 233, 0.12)',
+                        border: `1px solid ${isDark ? 'rgba(14, 165, 233, 0.4)' : 'rgba(14, 165, 233, 0.25)'}`,
+                        color: '#0284c7',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}>
+                        <ImageIcon size={22} />
+                      </div>
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 800, color: theme.textPrimary }}>
+                          Branding &amp; Logo Platform
+                        </h4>
+                        <span style={{ fontSize: '0.72rem', color: '#0284c7', fontWeight: 700 }}>
+                          Logo Header, Favicon &amp; Email
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <p style={{ margin: '0 0 0.95rem 0', fontSize: '0.76rem', color: theme.textSecondary, lineHeight: 1.45 }}>
+                    Kelola logo mode terang dan gelap, favicon tab browser, serta aset identitas visual untuk header halaman dan email sistem.
+                  </p>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingTop: '0.7rem',
+                    borderTop: `1px solid ${theme.border}`,
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    color: '#0284c7'
+                  }}>
+                    <span>Kelola Branding &amp; Logo</span>
+                    <div style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '0.5rem',
+                      backgroundColor: isDark ? 'rgba(14, 165, 233, 0.15)' : 'rgba(14, 165, 233, 0.1)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <ChevronRight size={15} />
+                    </div>
+                  </div>
+                </div>
+                )}
 
               {/* Extensibility & Scalability Information Card */}
               <div style={{
@@ -14570,32 +14734,33 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             </div>
           )}
 
-          {/* SUB-VIEW 4: KONTAK RESMI PLATFORM (WHATSAPP & EMAIL) */}
-          {canManageSystemSettings && masterSubView === 'contact' && (
+          {/* SUB-VIEW 4: PROFIL PERUSAHAAN, PT & KONTAK RESMI */}
+          {canManageSystemSettings && masterSubView === 'company' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              {/* Top Sub-Header & Navigation */}
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '0.85rem 1.25rem',
-                borderRadius: '0.95rem',
+                gap: '0.75rem',
+                flexWrap: 'wrap',
+                padding: '0.75rem 1rem',
+                borderRadius: '0.85rem',
                 backgroundColor: theme.card,
-                border: `1px solid ${theme.border}`,
-                boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
+                border: `1px solid ${theme.border}`
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <button
                     type="button"
                     onClick={() => {
                       setMasterSubView('menu');
-                      updatePlatformUrl('master_data', null, 'menu');
+                      updatePlatformUrl('master_data', null, null);
                     }}
                     style={{
-                      display: 'flex',
+                      display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.35rem',
                       padding: '0.45rem 0.85rem',
+                      minHeight: '44px',
                       borderRadius: '0.65rem',
                       backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
                       border: `1px solid ${theme.border}`,
@@ -14608,164 +14773,144 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     <ArrowLeft size={15} />
                     <span>Kembali ke Menu Master</span>
                   </button>
-
-                  <div style={{ height: '20px', width: '1px', backgroundColor: theme.border }} />
-
-                  <div>
-                    <h3 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: theme.textPrimary }}>
-                      Kontak Bantuan & Support Resmi Platform
-                    </h3>
-                    <span style={{ fontSize: '0.72rem', color: '#2563eb', fontWeight: 700 }}>
-                      Konfigurasi WhatsApp & Email Dukungan
-                    </span>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary }}>
+                      Profil Perusahaan & Kontak Resmi Platform
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: theme.textMuted }}>
+                      Kelola Nama Brand, Badan Hukum (PT), Alamat Kantor, Telp, WhatsApp, Email, Website & Hak Cipta
+                    </div>
                   </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <button
-                    type="button"
-                    onClick={handleSaveContactSettings}
-                    disabled={savingSettings}
-                    style={{
-                      padding: '0.55rem 1.15rem',
-                      borderRadius: '0.65rem',
-                      backgroundColor: '#2563eb',
-                      color: '#ffffff',
-                      border: 'none',
-                      fontSize: '0.8rem',
-                      fontWeight: 800,
-                      cursor: savingSettings ? 'not-allowed' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.45rem',
-                      boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)'
-                    }}
-                  >
-                    {savingSettings ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
-                    <span>{savingSettings ? 'Menyimpan...' : 'Simpan Kontak'}</span>
-                  </button>
                 </div>
               </div>
+              <ErrorBoundary sectionName="Profil Perusahaan & Kontak Resmi">
+                <AdminCompanyProfileConsole
+                  token={token || localStorage.getItem('catavor_token') || ''}
+                  isDark={isDark}
+                  onNotify={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
+                />
+              </ErrorBoundary>
+            </div>
+          )}
 
-              {/* Form Section */}
-              <form onSubmit={handleSaveContactSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{
-                  padding: '1.25rem 1.35rem',
-                  borderRadius: '1rem',
-                  backgroundColor: theme.card,
-                  border: `1px solid ${theme.border}`,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '1.25rem'
-                }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.15rem' }}>
-                    <div>
-                      <label style={{ fontSize: '0.8rem', fontWeight: 700, color: theme.textPrimary, display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.4rem' }}>
-                        <Phone size={15} style={{ color: '#10b981' }} />
-                        <span>Nomor WhatsApp Bantuan Resmi *</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={googleSettings.platform_official_whatsapp || googleSettings.contact_whatsapp || ''}
-                        onChange={(e) => setGoogleSettings(prev => ({
-                          ...prev,
-                          platform_official_whatsapp: e.target.value,
-                          contact_whatsapp: e.target.value
-                        }))}
-                        placeholder="Contoh: 62811220227"
-                        style={{
-                          width: '100%',
-                          padding: '0.75rem 0.95rem',
-                          borderRadius: '0.75rem',
-                          border: `1px solid ${theme.border}`,
-                          backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : '#ffffff',
-                          color: theme.textPrimary,
-                          fontSize: '0.86rem',
-                          outline: 'none',
-                          boxSizing: 'border-box'
-                        }}
-                      />
-                      <span style={{ fontSize: '0.72rem', color: theme.textMuted, marginTop: '0.35rem', display: 'block' }}>
-                        Gunakan kode negara tanpa tanda plus atau spasi (contoh: <code>62811220227</code>). Tautan <code>https://wa.me/</code> dibuat otomatis.
-                      </span>
-                    </div>
-
-                    <div>
-                      <label style={{ fontSize: '0.8rem', fontWeight: 700, color: theme.textPrimary, display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.4rem' }}>
-                        <Mail size={15} style={{ color: '#2563eb' }} />
-                        <span>Alamat Email Support Resmi *</span>
-                      </label>
-                      <input
-                        type="email"
-                        value={googleSettings.platform_official_email || googleSettings.contact_email || ''}
-                        onChange={(e) => setGoogleSettings(prev => ({
-                          ...prev,
-                          platform_official_email: e.target.value,
-                          contact_email: e.target.value
-                        }))}
-                        placeholder="Contoh: support@catavor.com"
-                        style={{
-                          width: '100%',
-                          padding: '0.75rem 0.95rem',
-                          borderRadius: '0.75rem',
-                          border: `1px solid ${theme.border}`,
-                          backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : '#ffffff',
-                          color: theme.textPrimary,
-                          fontSize: '0.86rem',
-                          outline: 'none',
-                          boxSizing: 'border-box'
-                        }}
-                      />
-                      <span style={{ fontSize: '0.72rem', color: theme.textMuted, marginTop: '0.35rem', display: 'block' }}>
-                        Alamat email resmi untuk pengaduan, bantuan pembayaran, konsultasi teknis, dan surat elektronik platform.
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Visual Simulation Preview */}
-                  <div style={{
-                    marginTop: '0.5rem',
-                    padding: '1.15rem 1.35rem',
-                    borderRadius: '0.85rem',
-                    backgroundColor: isDark ? '#0b1322' : '#f8fafc',
-                    border: `1px solid ${isDark ? 'rgba(59, 130, 246, 0.3)' : 'rgba(37, 99, 235, 0.2)'}`,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.65rem'
-                  }}>
-                    <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#2563eb', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <Headphones size={14} /> Pratinjau Komponen Bantuan di Halaman Checkout:
-                    </span>
-                    <p style={{ margin: 0, fontSize: '0.78rem', color: theme.textSecondary }}>
-                      Calon merchant pada saat checkout dapat langsung menghubungi WhatsApp resmi di <strong>+{googleSettings.platform_official_whatsapp || googleSettings.contact_whatsapp || '62811220227'}</strong> atau mengirim email ke <strong>{googleSettings.platform_official_email || googleSettings.contact_email || 'support@catavor.com'}</strong> tanpa harus mencari kontak di landing page.
-                    </p>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '0.5rem' }}>
+          {/* SUB-VIEW 6: MASTER FAQ & PERTANYAAN UMUM */}
+          {canManageSystemSettings && masterSubView === 'faq' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                flexWrap: 'wrap',
+                padding: '0.75rem 1rem',
+                borderRadius: '0.85rem',
+                backgroundColor: theme.card,
+                border: `1px solid ${theme.border}`
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <button
-                    type="submit"
-                    disabled={savingSettings}
+                    type="button"
+                    onClick={() => {
+                      setMasterSubView('menu');
+                      updatePlatformUrl('master_data', null, null);
+                    }}
                     style={{
-                      padding: '0.75rem 1.75rem',
-                      borderRadius: '0.75rem',
-                      backgroundColor: '#2563eb',
-                      color: '#ffffff',
-                      fontSize: '0.84rem',
-                      fontWeight: 800,
-                      border: 'none',
-                      cursor: savingSettings ? 'not-allowed' : 'pointer',
-                      display: 'flex',
+                      display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '0.45rem',
-                      boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)'
+                      gap: '0.35rem',
+                      padding: '0.45rem 0.85rem',
+                      minHeight: '44px',
+                      borderRadius: '0.65rem',
+                      backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
+                      border: `1px solid ${theme.border}`,
+                      color: theme.textPrimary,
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer'
                     }}
                   >
-                    {savingSettings ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-                    <span>{savingSettings ? 'Menyimpan...' : 'Simpan Perubahan Kontak'}</span>
+                    <ArrowLeft size={15} />
+                    <span>Kembali ke Menu Master</span>
                   </button>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary }}>
+                      Master FAQ (Pertanyaan Umum)
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: theme.textMuted }}>
+                      Atur daftar pertanyaan & jawaban dinamis pada seluruh landing page Desktop, Tablet & Mobile
+                    </div>
+                  </div>
                 </div>
-              </form>
+              </div>
+              <ErrorBoundary sectionName="Master FAQ Platform">
+                <AdminFaqMasterConsole
+                  token={token || localStorage.getItem('catavor_token') || ''}
+                  isDark={isDark}
+                  onNotify={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
+                />
+              </ErrorBoundary>
+            </div>
+          )}
+
+          {/* SUB-VIEW 7: BRANDING & LOGO PLATFORM */}
+          {(canManageSystemSettings || canAccessMasterData) && masterSubView === 'branding' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                flexWrap: 'wrap',
+                padding: '0.75rem 1rem',
+                borderRadius: '0.85rem',
+                backgroundColor: theme.card,
+                border: `1px solid ${theme.border}`
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMasterSubView('menu');
+                      updatePlatformUrl('master_data', null, null);
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      padding: '0.45rem 0.85rem',
+                      minHeight: '44px',
+                      borderRadius: '0.65rem',
+                      backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
+                      border: `1px solid ${theme.border}`,
+                      color: theme.textPrimary,
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <ArrowLeft size={15} />
+                    <span>Kembali ke Menu Master</span>
+                  </button>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary }}>
+                      Branding & Logo Platform
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: theme.textMuted }}>
+                      Logo Header Terang/Gelap, Favicon Browser & Identitas Visual Email
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <ErrorBoundary sectionName="Branding & Logo Platform">
+                <PlatformBrandingConsole
+                  token={token || localStorage.getItem('catavor_token') || ''}
+                  apiBaseUrl="/api"
+                  isDark={isDark}
+                  device="desktop"
+                  canEdit={canManageSystemSettings}
+                  showToast={(_type, msg) => setToastMsg({ text: msg, type: _type === 'error' ? 'error' : 'success' })}
+                />
+              </ErrorBoundary>
             </div>
           )}
 

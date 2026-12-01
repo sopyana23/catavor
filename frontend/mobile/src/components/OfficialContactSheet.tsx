@@ -7,9 +7,14 @@ import {
   Copy,
   Check,
   ExternalLink,
-  ShieldCheck
+  ShieldCheck,
+  Building2,
+  MapPin,
+  Phone,
+  Clock
 } from 'lucide-react';
 import { useModalBackHandler } from '../utils/navigation';
+import { resolvePlatformIdentity } from '../../../shared/platform/companyProfile';
 
 export interface OfficialContactSheetProps {
   isOpen: boolean;
@@ -84,10 +89,14 @@ export const OfficialContactSheet: React.FC<OfficialContactSheetProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  // Dynamically fetch platform contact settings if not provided by parent
+  // Dynamically fetch platform contact & company profile settings if incomplete
   useEffect(() => {
     if (!isOpen) return;
-    if (platformSettings && (platformSettings.platform_official_whatsapp || platformSettings.contact_whatsapp || platformSettings.platform_official_email || platformSettings.contact_email)) {
+    if (
+      platformSettings &&
+      (platformSettings.platform_official_whatsapp || platformSettings.contact_whatsapp || platformSettings.platform_official_email) &&
+      platformSettings.company_address !== undefined
+    ) {
       return;
     }
 
@@ -108,28 +117,12 @@ export const OfficialContactSheet: React.FC<OfficialContactSheetProps> = ({
 
   if (!isOpen && !isClosing) return null;
 
-  const activeSettings = platformSettings && (platformSettings.platform_official_whatsapp || platformSettings.contact_whatsapp || platformSettings.platform_official_email)
-    ? platformSettings
-    : { ...internalSettings, ...platformSettings };
+  const activeSettings = { ...internalSettings, ...(platformSettings || {}) };
+  const identity = resolvePlatformIdentity(activeSettings);
 
-  const rawWa = (activeSettings.platform_official_whatsapp || activeSettings.contact_whatsapp || activeSettings.rekber_wa_number || '62811220227').trim();
-  const digitsOnly = rawWa.replace(/\D/g, '');
-  const cleanDigits = digitsOnly.startsWith('0') ? '62' + digitsOnly.slice(1) : digitsOnly.startsWith('8') ? '62' + digitsOnly : digitsOnly || '62811220227';
-  const WA_CLEAN = cleanDigits;
-
-  const formatWaNumber = (digits: string): string => {
-    if (!digits) return '+62 811-2202-27';
-    if (digits.startsWith('62')) {
-      const national = digits.slice(2);
-      if (national.length <= 4) return `+62 ${national}`;
-      if (national.length <= 8) return `+62 ${national.slice(0, 3)}-${national.slice(3)}`;
-      return `+62 ${national.slice(0, 3)}-${national.slice(3, 7)}-${national.slice(7)}`;
-    }
-    return `+${digits}`;
-  };
-
-  const WA_NUMBER = formatWaNumber(cleanDigits);
-  const EMAIL_ADDRESS = (activeSettings.platform_official_email || activeSettings.contact_email || 'support@catavor.com').trim().toLowerCase();
+  const WA_CLEAN = identity.officialWhatsappDigits;
+  const WA_NUMBER = identity.officialWhatsappFormatted;
+  const EMAIL_ADDRESS = identity.officialEmail;
 
   const handleCopy = (text: string, type: 'wa' | 'email') => {
     try {
@@ -145,11 +138,11 @@ export const OfficialContactSheet: React.FC<OfficialContactSheetProps> = ({
   };
 
   const handleOpenWA = () => {
-    window.open(`https://wa.me/${WA_CLEAN}?text=${encodeURIComponent('Halo Tim Bantuan Catavor, saya memerlukan informasi layanan katalog.')}`, '_blank', 'noopener,noreferrer');
+    window.open(`https://wa.me/${WA_CLEAN}?text=${encodeURIComponent(`Halo Tim Bantuan ${identity.brandName}, saya memerlukan informasi layanan katalog.`)}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleOpenEmail = () => {
-    window.open(`mailto:${EMAIL_ADDRESS}?subject=${encodeURIComponent('Permintaan Bantuan Pengelolaan Katalog Catavor')}`, '_blank', 'noopener,noreferrer');
+    window.open(`mailto:${EMAIL_ADDRESS}?subject=${encodeURIComponent(`Permintaan Bantuan Pengelolaan Katalog ${identity.brandName}`)}`, '_blank', 'noopener,noreferrer');
   };
 
   return createPortal(
@@ -268,7 +261,7 @@ export const OfficialContactSheet: React.FC<OfficialContactSheetProps> = ({
                   letterSpacing: '-0.01em'
                 }}
               >
-                Kontak Resmi Catavor
+                Kontak Resmi {identity.brandName}
               </h3>
               <span
                 style={{
@@ -507,6 +500,46 @@ export const OfficialContactSheet: React.FC<OfficialContactSheetProps> = ({
           </div>
         </div>
 
+        {/* Company Identity & Operational Card */}
+        {(identity.companyName || identity.companyAddress || identity.companyPhone || identity.companyOperationalHours) && (
+          <div
+            style={{
+              padding: '0.8rem 0.9rem',
+              borderRadius: '0.85rem',
+              backgroundColor: 'var(--bg-deep, rgba(0, 0, 0, 0.16))',
+              border: '1px solid var(--border-light, rgba(255, 255, 255, 0.1))',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.45rem'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary, #ffffff)' }}>
+              <Building2 size={14} style={{ color: 'var(--primary, #0284c7)', flexShrink: 0 }} />
+              <span>{identity.companyName}</span>
+            </div>
+            {identity.companyAddress && (
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', fontSize: '0.72rem', color: 'var(--text-secondary, #94a3b8)', lineHeight: 1.4 }}>
+                <MapPin size={13} style={{ flexShrink: 0, marginTop: '2px', color: 'var(--text-muted)' }} />
+                <span>{identity.companyAddress}</span>
+              </div>
+            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', fontSize: '0.71rem', color: 'var(--text-secondary, #94a3b8)' }}>
+              {identity.companyPhone && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <Phone size={12} style={{ color: 'var(--text-muted)' }} />
+                  <span>{identity.companyPhone}</span>
+                </span>
+              )}
+              {identity.companyOperationalHours && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <Clock size={12} style={{ color: 'var(--text-muted)' }} />
+                  <span>{identity.companyOperationalHours}</span>
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Security Assurance Notice */}
         <div
           style={{
@@ -521,7 +554,7 @@ export const OfficialContactSheet: React.FC<OfficialContactSheetProps> = ({
         >
           <ShieldCheck size={17} style={{ color: 'var(--primary, #0284c7)', flexShrink: 0, marginTop: '2px' }} />
           <p style={{ margin: 0, fontSize: '0.71rem', color: 'var(--text-secondary, #94a3b8)', lineHeight: 1.45 }}>
-            <strong style={{ color: 'var(--text-primary, #ffffff)' }}>Perlindungan Keamanan:</strong> Tim Catavor tidak pernah meminta kata sandi akun Anda. Pastikan selalu berkomunikasi hanya melalui kontak terverifikasi di atas.
+            <strong style={{ color: 'var(--text-primary, #ffffff)' }}>Perlindungan Keamanan:</strong> Tim {identity.brandName} tidak pernah meminta kata sandi akun Anda. Pastikan selalu berkomunikasi hanya melalui kontak terverifikasi di atas.
           </p>
         </div>
         </div>

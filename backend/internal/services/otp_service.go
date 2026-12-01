@@ -144,6 +144,7 @@ func (s *OTPService) generateAndSendOTP(email string, recipientName string, purp
 	}
 	safeRecipientName := html.EscapeString(displayRecipientName)
 	brandTitle, brandLogoURL := ResolveEmailPlatformBranding()
+	_, otpCopyrightLine := ResolveEmailPlatformFooter(now.Year())
 	safeBrandTitle := html.EscapeString(brandTitle)
 	otpHeaderBrand := fmt.Sprintf(`<h1 style="margin: 0; font-size: 24px; font-weight: 800; color: #ffffff; letter-spacing: 0.5px;">%s</h1>`, strings.ToUpper(safeBrandTitle))
 	if brandLogoURL != "" {
@@ -192,7 +193,7 @@ func (s *OTPService) generateAndSendOTP(email string, recipientName string, purp
               <!-- Notice & Validity -->
               <p style="margin: 20px 0 0 0; font-size: 13px; color: #cbd5e1; line-height: 1.5; text-align: center;">
                 Kode ini hanya berlaku selama <strong>5 menit</strong>.<br>
-                <span style="color: #ef4444; font-size: 12px;">Jangan berikan kode ini kepada siapa pun, termasuk pihak yang mengatasnamakan Catavor.</span>
+                <span style="color: #ef4444; font-size: 12px;">Jangan berikan kode ini kepada siapa pun, termasuk pihak yang mengatasnamakan %s.</span>
               </p>
             </td>
           </tr>
@@ -202,7 +203,7 @@ func (s *OTPService) generateAndSendOTP(email string, recipientName string, purp
             <td style="padding: 20px 32px; background-color: #0f172a; border-top: 1px solid #334155; text-align: center;">
               <p style="margin: 0; font-size: 12px; color: #64748b; line-height: 1.5;">
                 Jika Anda tidak merasa melakukan permintaan ini, silakan abaikan email ini dengan aman.<br>
-                &copy; %d Catavor Platform. Seluruh hak cipta dilindungi.
+                %s
               </p>
             </td>
           </tr>
@@ -212,11 +213,11 @@ func (s *OTPService) generateAndSendOTP(email string, recipientName string, purp
     </tr>
   </table>
 </body>
-</html>`, subject, safeRecipientName, introText, otpCode, now.Year())
+</html>`, subject, safeRecipientName, introText, otpCode, safeBrandTitle, otpCopyrightLine)
 
 	// 5. Enqueue OTP email via durable EmailQueueService (with direct SMTP fallback if queue is uninitialized).
 	refID := fmt.Sprintf("otp_%s_%d_%d", purpose, newRecord.ID, now.UnixNano())
-	if _, qErr := EnqueueEmail(cleanedEmail, displayRecipientName, "Catavor Security", subject, htmlBody, "otp_"+purpose, refID); qErr != nil {
+	if _, qErr := EnqueueEmail(cleanedEmail, displayRecipientName, brandTitle+" Security", subject, htmlBody, "otp_"+purpose, refID); qErr != nil {
 		log.Warn().Err(qErr).Str("email", logutil.MaskEmail(cleanedEmail)).Str("purpose", purpose).Msg("OTP email enqueue failed after direct fallback")
 	}
 

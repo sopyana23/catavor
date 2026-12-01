@@ -22,6 +22,7 @@ import {
   renderPolicyArticleContent
 } from '../utils/policyShared';
 import { ExternalLinkWarningModal } from './ExternalLinkWarningModal';
+import { resolvePlatformIdentity, interpolatePlatformText } from '../../../shared/platform/companyProfile';
 import './PolicyReader.css';
 
 export type { PolicyKey, PolicyArticle, PolicyDoc, DraftPolicyOverride };
@@ -82,7 +83,13 @@ export const PlatformPoliciesView: React.FC<PlatformPoliciesViewProps> = ({
     };
 
     window.addEventListener('catavor_policies_updated', handleUpdate);
-    return () => window.removeEventListener('catavor_policies_updated', handleUpdate);
+    window.addEventListener('catavor_settings_updated', handleUpdate);
+    window.addEventListener('catavor:refresh-branding', handleUpdate);
+    return () => {
+      window.removeEventListener('catavor_policies_updated', handleUpdate);
+      window.removeEventListener('catavor_settings_updated', handleUpdate);
+      window.removeEventListener('catavor:refresh-branding', handleUpdate);
+    };
   }, []);
 
   const policyDocs: PolicyDoc[] = useMemo(
@@ -93,13 +100,17 @@ export const PlatformPoliciesView: React.FC<PlatformPoliciesViewProps> = ({
   const currentDoc = policyDocs.find(doc => doc.key === activeKey) || policyDocs[0];
   const ActiveIcon = currentDoc.icon;
 
-  const legalEntity = legalSettings.legal_entity_name || 'PT Catavor Media Digital';
-  const legalJurisdiction = legalSettings.legal_jurisdiction || 'Hukum Republik Indonesia';
+  const identity = resolvePlatformIdentity(legalSettings);
+  const legalEntity = identity.companyName;
+  const legalJurisdiction = identity.legalJurisdiction;
   const legalWarning =
-    legalSettings.legal_warning_banner ||
-    'Sebagai pengelola katalog, Anda bertanggung jawab penuh atas keabsahan hukum dari setiap item yang dipajang. Segala bentuk peredaran satwa liar dilindungi tanpa izin BKSDA, tanaman langka tanpa karantina, komoditas ilegal, penipuan harga, atau pelanggaran hak cipta berakibat pada penindakan tegas berupa penonaktifan seketika (Item Locked) hingga pembekuan profil katalog permanen.';
-  const officialEmail = legalSettings.platform_official_email || 'support@catavor.com';
-  const officialWa = legalSettings.platform_official_whatsapp || '62811220227';
+    interpolatePlatformText(
+      legalSettings.legal_warning_banner ||
+        'Sebagai pengelola katalog, Anda bertanggung jawab penuh atas keabsahan hukum dari setiap item yang dipajang. Segala bentuk peredaran satwa liar dilindungi tanpa izin BKSDA, tanaman langka tanpa karantina, komoditas ilegal, penipuan harga, atau pelanggaran hak cipta berakibat pada penindakan tegas berupa penonaktifan seketika (Item Locked) hingga pembekuan profil katalog permanen.',
+      legalSettings
+    );
+  const officialEmail = identity.officialEmail;
+  const officialWa = identity.officialWhatsappDigits;
 
   const filteredArticles = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -221,7 +232,7 @@ export const PlatformPoliciesView: React.FC<PlatformPoliciesViewProps> = ({
                 maxWidth: '900px'
               }}
             >
-              Ketentuan resmi ini diterbitkan oleh pengelola Platform Catavor untuk dipelajari, dipahami, dan dipatuhi oleh seluruh pemilik serta pengelola profil katalog. Harap cermat dan bertanggung jawab dalam mempublikasikan setiap item komoditas demi menjaga integritas ekosistem bisnis serta melindungi akun Anda dari sanksi penonaktifan katalog.
+              Ketentuan resmi ini diterbitkan oleh pengelola Platform {identity.brandName} untuk dipelajari, dipahami, dan dipatuhi oleh seluruh pemilik serta pengelola profil katalog. Harap cermat dan bertanggung jawab dalam mempublikasikan setiap item komoditas demi menjaga integritas ekosistem bisnis serta melindungi akun Anda dari sanksi penonaktifan katalog.
             </p>
           </div>
 
@@ -482,7 +493,7 @@ export const PlatformPoliciesView: React.FC<PlatformPoliciesViewProps> = ({
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <h2 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.3 }}>
-                  {currentDoc.title}
+                  {interpolatePlatformText(currentDoc.title, legalSettings)}
                 </h2>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                   Kategori Regulasi: <strong>{currentDoc.category}</strong>
@@ -507,11 +518,14 @@ export const PlatformPoliciesView: React.FC<PlatformPoliciesViewProps> = ({
                 Ringkasan Eksekutif:
               </strong>
               {renderPolicyInlineMarkdown(
-                (currentDoc.summary || '')
-                  .replace(/^>+\s*/gm, '')
-                  .replace(/^\*\*Ringkasan Eksekutif:\*\*\s*/i, '')
-                  .replace(/^[ \t]*---+[ \t]*$/gm, '')
-                  .replace(/^[ \t]*--+[ \t]*$/gm, ''),
+                interpolatePlatformText(
+                  (currentDoc.summary || '')
+                    .replace(/^>+\s*/gm, '')
+                    .replace(/^\*\*Ringkasan Eksekutif:\*\*\s*/i, '')
+                    .replace(/^[ \t]*---+[ \t]*$/gm, '')
+                    .replace(/^[ \t]*--+[ \t]*$/gm, ''),
+                  legalSettings
+                ),
                 setPendingExternalUrl
               )}
             </div>
@@ -622,13 +636,13 @@ export const PlatformPoliciesView: React.FC<PlatformPoliciesViewProps> = ({
                       {art.number || `Pasal ${aIdx + 1}`}
                     </span>
                     <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                      {renderPolicyInlineMarkdown((art.heading || '').replace(/^#+\s*/, ''), setPendingExternalUrl)}
+                      {renderPolicyInlineMarkdown(interpolatePlatformText((art.heading || '').replace(/^#+\s*/, ''), legalSettings), setPendingExternalUrl)}
                     </h3>
                   </div>
 
                   {/* Measured 162 chars/line at 1440px before .policy-prose existed. */}
                   <div className="policy-prose">
-                    {renderPolicyArticleContent(art.content, setPendingExternalUrl)}
+                    {renderPolicyArticleContent(interpolatePlatformText(art.content || '', legalSettings), setPendingExternalUrl)}
                   </div>
 
                   {art.highlights && art.highlights.length > 0 && (
@@ -648,7 +662,7 @@ export const PlatformPoliciesView: React.FC<PlatformPoliciesViewProps> = ({
                         <div key={hIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem' }}>
                           <Check size={13} style={{ color: 'var(--primary)', flexShrink: 0, marginTop: '2px' }} strokeWidth={1.75} />
                           <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                            {renderPolicyInlineMarkdown(h, setPendingExternalUrl)}
+                            {renderPolicyInlineMarkdown(interpolatePlatformText(h, legalSettings), setPendingExternalUrl)}
                           </span>
                         </div>
                       ))}
@@ -678,10 +692,10 @@ export const PlatformPoliciesView: React.FC<PlatformPoliciesViewProps> = ({
               <ShieldCheck size={22} strokeWidth={1.75} style={{ color: 'var(--primary)', flexShrink: 0 }} />
               <div>
                 <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)', display: 'block' }}>
-                  Dokumen Resmi Kepatuhan Platform Catavor
+                  Dokumen Resmi Kepatuhan Platform {identity.brandName}
                 </span>
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                  Dikelola dan diawasi oleh Divisi Hukum &amp; Kepatuhan {legalEntity} • Yurisdiksi: {legalJurisdiction} • Kontak: {officialEmail} / +{officialWa}
+                  Dikelola dan diawasi oleh Divisi Hukum &amp; Kepatuhan {legalEntity} • Yurisdiksi: {legalJurisdiction} • Kontak: {officialEmail} / +{officialWa}{identity.companyAddress ? ` • ${identity.companyAddress}` : ''}
                 </span>
               </div>
             </div>

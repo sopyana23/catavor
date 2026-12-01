@@ -22,6 +22,7 @@ import {
   renderPolicyArticleContent
 } from '../utils/policyShared';
 import { ExternalLinkWarningModal } from './ExternalLinkWarningModal';
+import { resolvePlatformIdentity, interpolatePlatformText } from '../../../shared/platform/companyProfile';
 
 export type { PolicyKey, PolicyArticle, PolicyDoc, DraftPolicyOverride };
 
@@ -90,7 +91,13 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
     };
 
     window.addEventListener('catavor_policies_updated', handleUpdate);
-    return () => window.removeEventListener('catavor_policies_updated', handleUpdate);
+    window.addEventListener('catavor_settings_updated', handleUpdate);
+    window.addEventListener('catavor:refresh-branding', handleUpdate);
+    return () => {
+      window.removeEventListener('catavor_policies_updated', handleUpdate);
+      window.removeEventListener('catavor_settings_updated', handleUpdate);
+      window.removeEventListener('catavor:refresh-branding', handleUpdate);
+    };
   }, []);
 
   const policyDocs: PolicyDoc[] = useMemo(
@@ -190,13 +197,17 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
   );
 
 
-  const legalEntity = legalSettings.legal_entity_name || 'PT Catavor Media Digital';
-  const legalJurisdiction = legalSettings.legal_jurisdiction || 'Hukum Republik Indonesia';
+  const identity = resolvePlatformIdentity(legalSettings);
+  const legalEntity = identity.companyName;
+  const legalJurisdiction = identity.legalJurisdiction;
   const legalWarning =
-    legalSettings.legal_warning_banner ||
-    'Pengelola wajib memastikan keabsahan hukum seluruh item. Dilarang keras memajang satwa dilindungi tanpa izin BKSDA, tanaman langka tanpa karantina, maupun komoditas terlarang. Pelanggaran memicu penonaktifan item (Item Locked) hingga pembekuan katalog.';
-  const officialEmail = legalSettings.platform_official_email || 'support@catavor.com';
-  const officialWa = legalSettings.platform_official_whatsapp || '62811220227';
+    interpolatePlatformText(
+      legalSettings.legal_warning_banner ||
+        'Pengelola wajib memastikan keabsahan hukum seluruh item. Dilarang keras memajang satwa dilindungi tanpa izin BKSDA, tanaman langka tanpa karantina, maupun komoditas terlarang. Pelanggaran memicu penonaktifan item (Item Locked) hingga pembekuan katalog.',
+      legalSettings
+    );
+  const officialEmail = identity.officialEmail;
+  const officialWa = identity.officialWhatsappDigits;
 
   const filteredArticles = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -263,7 +274,7 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2 style={{ margin: 0, fontSize: '1.4375rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.28, letterSpacing: '-0.01em' }}>
-              {currentDoc.title}
+              {interpolatePlatformText(currentDoc.title, legalSettings)}
             </h2>
             <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
               Kategori Regulasi: <strong>{currentDoc.category}</strong>
@@ -289,11 +300,14 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
             Ringkasan Eksekutif:
           </strong>
           {renderPolicyInlineMarkdown(
-            (currentDoc.summary || '')
-              .replace(/^>+\s*/gm, '')
-              .replace(/^\*\*Ringkasan Eksekutif:\*\*\s*/i, '')
-              .replace(/^[ \t]*---+[ \t]*$/gm, '')
-              .replace(/^[ \t]*--+[ \t]*$/gm, ''),
+            interpolatePlatformText(
+              (currentDoc.summary || '')
+                .replace(/^>+\s*/gm, '')
+                .replace(/^\*\*Ringkasan Eksekutif:\*\*\s*/i, '')
+                .replace(/^[ \t]*---+[ \t]*$/gm, '')
+                .replace(/^[ \t]*--+[ \t]*$/gm, ''),
+              legalSettings
+            ),
             setPendingExternalUrl
           )}
         </div>
@@ -382,11 +396,11 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
                   {art.number || `Pasal ${aIdx + 1}`}
                 </span>
                 <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  {renderPolicyInlineMarkdown((art.heading || '').replace(/^#+\s*/, ''), setPendingExternalUrl)}
+                  {renderPolicyInlineMarkdown(interpolatePlatformText((art.heading || '').replace(/^#+\s*/, ''), legalSettings), setPendingExternalUrl)}
                 </h3>
               </div>
 
-              {renderPolicyArticleContent(art.content, setPendingExternalUrl)}
+              {renderPolicyArticleContent(interpolatePlatformText(art.content || '', legalSettings), setPendingExternalUrl)}
 
               {art.highlights && art.highlights.length > 0 && (
                 <div
@@ -409,7 +423,7 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
                     <div key={hIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
                       <Check size={13} style={{ color: 'var(--primary)', flexShrink: 0, marginTop: '2px' }} strokeWidth={1.75} />
                       <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                        {renderPolicyInlineMarkdown(h, setPendingExternalUrl)}
+                        {renderPolicyInlineMarkdown(interpolatePlatformText(h, legalSettings), setPendingExternalUrl)}
                       </span>
                     </div>
                   ))}
@@ -439,10 +453,10 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
           <ShieldCheck size={20} strokeWidth={1.75} style={{ color: 'var(--primary)', flexShrink: 0 }} />
           <div>
             <span style={{ fontSize: '0.8125rem', fontWeight: 800, color: 'var(--text-primary)', display: 'block' }}>
-              Dokumen Resmi Kepatuhan Platform Catavor
+              Dokumen Resmi Kepatuhan Platform {identity.brandName}
             </span>
             <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-              Dikelola oleh Divisi Kepatuhan {legalEntity} • Yurisdiksi: {legalJurisdiction} • Kontak: {officialEmail} / +{officialWa}
+              Dikelola oleh Divisi Kepatuhan {legalEntity} • Yurisdiksi: {legalJurisdiction} • Kontak: {officialEmail} / +{officialWa}{identity.companyAddress ? ` • ${identity.companyAddress}` : ''}
             </span>
           </div>
         </div>
@@ -527,7 +541,7 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
               Pedoman Legal, Ketentuan &amp; Kepatuhan Platform
             </h1>
             <p style={{ margin: '0.4rem 0 0 0', fontSize: '0.875rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-              Pedoman resmi pengelola Platform Catavor untuk seluruh pengelola profil katalog guna memastikan setiap item yang diunggah mematuhi hukum dan standar komunitas.
+              Pedoman resmi pengelola Platform {identity.brandName} untuk seluruh pengelola profil katalog guna memastikan setiap item yang diunggah mematuhi hukum dan standar komunitas.
             </p>
           </div>
 
