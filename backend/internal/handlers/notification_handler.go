@@ -958,7 +958,7 @@ func (h *NotificationHandler) Stream(c *fiber.Ctx) error {
 
 	c.Set("Content-Type", "text/event-stream")
 	c.Set("Cache-Control", "no-cache, no-transform")
-	c.Set("Connection", "keep-alive")
+	// Hindari header hop-by-hop HTTP/1.1 ("Connection: keep-alive") yang dilarang RFC 9113 HTTP/2.
 	c.Set("X-Accel-Buffering", "no")
 
 	// Strict Origin-Checked CORS (no wildcard '*') on authenticated SSE stream

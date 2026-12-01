@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
+	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
@@ -48,6 +50,7 @@ func notifApp(t *testing.T, db *gorm.DB) *fiber.App {
 	app.Get("/admin/stores/search", h.SearchStores)
 	app.Get("/admin/users/search", h.SearchUsers)
 	app.Post("/api/notifications/stream-ticket", h.IssueStreamTicket)
+	app.Get("/api/notifications/stream", h.Stream)
 	app.Post("/admin/notifications/broadcast", h.SuperadminBroadcast)
 	return app
 }
@@ -829,5 +832,60 @@ func TestNotificationHandler_AutomationRoutesAndHandlers(t *testing.T) {
 		if res.StatusCode != tc.want {
 			t.Errorf("TriggerAutomationBot(%s) = %d, want %d", tc.body, res.StatusCode, tc.want)
 		}
+	}
+}
+
+func TestNotificationStreamHTTP2Headers(t *testing.T) {
+	db := newTestDB(t)
+	app := notifApp(t, db)
+	u1, _, _, _ := notifUsers(t, db)
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	defer func() {
+		_ = app.Shutdown()
+	}()
+	go func() {
+		_ = app.Listener(ln)
+	}()
+
+	req, err := http.NewRequest(http.MethodGet, "http://"+ln.Addr().String()+"/api/notifications/stream", nil)
+	if err != nil {
+		t.Fatalf("new request: %v", err)
+	}
+	req.Header.Set("X-Test-User", strconv.Itoa(int(u1.ID)))
+
+	client := &http.Client{Timeout: 5 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatalf("SSE request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	}
+	if ct := resp.Header.Get("Content-Type"); !strings.Contains(ct, "text/event-stream") {
+		t.Errorf("Content-Type = %q, want text/event-stream", ct)
+	}
+	if cc := resp.Header.Get("Cache-Control"); !strings.Contains(cc, "no-transform") {
+		t.Errorf("Cache-Control = %q, want no-transform", cc)
+	}
+	if xb := resp.Header.Get("X-Accel-Buffering"); xb != "no" {
+		t.Errorf("X-Accel-Buffering = %q, want no", xb)
+	}
+	if conn := resp.Header.Get("Connection"); conn != "" {
+		t.Errorf("Connection header must be omitted for RFC 9113 HTTP/2 compatibility, got %q", conn)
+	}
+
+	buf := make([]byte, 512)
+	n, err := resp.Body.Read(buf)
+	if err != nil && err != io.EOF {
+		t.Fatalf("read initial SSE frame: %v", err)
+	}
+	if !strings.Contains(string(buf[:n]), "event: connected") {
+		t.Errorf("initial frame = %q, want event: connected", string(buf[:n]))
 	}
 }
