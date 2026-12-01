@@ -5474,7 +5474,14 @@ Terima kasih.`;
     fetchPolicies();
     fetchPlatformSettings();
 
+    let lastFocusSettingsSync = 0;
     const handleSyncPlatformSettings = () => {
+      fetchPlatformSettings();
+    };
+    const handleFocusSyncPlatformSettings = () => {
+      const now = Date.now();
+      if (now - lastFocusSettingsSync < 60000) return;
+      lastFocusSettingsSync = now;
       fetchPlatformSettings();
     };
     const handleStorage = (e: StorageEvent) => {
@@ -5482,12 +5489,12 @@ Terima kasih.`;
         fetchPlatformSettings();
       }
     };
-    window.addEventListener('focus', handleSyncPlatformSettings);
+    window.addEventListener('focus', handleFocusSyncPlatformSettings);
     window.addEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
     window.addEventListener('catavor_settings_updated', handleSyncPlatformSettings);
     window.addEventListener('storage', handleStorage);
     return () => {
-      window.removeEventListener('focus', handleSyncPlatformSettings);
+      window.removeEventListener('focus', handleFocusSyncPlatformSettings);
       window.removeEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
       window.removeEventListener('catavor_settings_updated', handleSyncPlatformSettings);
       window.removeEventListener('storage', handleStorage);
@@ -13615,6 +13622,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
   }
 
+  const handleLogoutRef = useRef(handleLogout);
+  handleLogoutRef.current = handleLogout;
+  const handleStableLogout = useCallback(() => {
+    void handleLogoutRef.current();
+  }, []);
+
   // Handle Upgrade Plan to Pro
   const handleUpgradeToPro = async () => {
     try {
@@ -15432,7 +15445,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         <PlatformRolePortal
           token={token || ''}
           currentUser={adminUser}
-          onLogout={handleLogout}
+          onLogout={handleStableLogout}
         />
         {externalUrlWarning && (
           <ExternalLinkWarningModal
@@ -21948,7 +21961,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             <PlatformRolePortal
               token={token || ''}
               currentUser={adminUser}
-              onLogout={handleLogout}
+              onLogout={handleStableLogout}
             />
           ) : token && !isPlatformAdmin(adminUser) && (typeof window !== 'undefined' && (window.location.pathname.toLowerCase() === '/admin' || window.location.pathname.toLowerCase().startsWith('/admin/'))) ? (
             /* MERCHANT USER ON GENERIC /admin ROUTE -> AUTO-REDIRECT TO STORE DASHBOARD */

@@ -151,6 +151,14 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
   });
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+  const onLogoutRef = useRef(onLogout);
+  onLogoutRef.current = onLogout;
+  const debouncedSearchRef = useRef(debouncedSearch);
+  debouncedSearchRef.current = debouncedSearch;
+  const storesAbortRef = useRef<AbortController | null>(null);
+  const lastStoresKeyRef = useRef('');
 
   // Detail Modal inspection
   const [selectedStoreID, setSelectedStoreID] = useState<number | null>(null);
@@ -184,17 +192,26 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     }
   });
 
-  // Debounce search input
+  // Debounce search input (hanya update jika query benar-benar berubah)
   useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed === debouncedSearchRef.current) return;
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchQuery.trim());
+      setDebouncedSearch(trimmed);
       setPage(1); // Reset to page 1 on search change
     }, 350);
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Fetch store list from server-side endpoint
+  // Fetch store list on-demand from server-side endpoint (abortable & resilient against token rotation / parent re-renders)
   const fetchStores = useCallback(async () => {
+    const activeToken = tokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
+    if (!activeToken) return;
+
+    storesAbortRef.current?.abort();
+    const controller = new AbortController();
+    storesAbortRef.current = controller;
+
     setLoading(true);
     setErrorMsg('');
     try {
@@ -215,21 +232,26 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
       }
 
       const res = await fetch(`/api/admin/stores?${queryParams.toString()}`, {
+        signal: controller.signal,
         headers: {
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${activeToken}`,
           'Content-Type': 'application/json'
         }
       });
 
       if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-          onLogout?.();
-          throw new Error('Sesi berakhir atau tidak memiliki izin akses.');
+        if (res.status === 401) {
+          onLogoutRef.current?.();
+          throw new Error('Sesi berakhir. Silakan masuk kembali.');
+        }
+        if (res.status === 403) {
+          throw new Error('Anda tidak memiliki izin akses ke direktori merchant.');
         }
         throw new Error(`Server status ${res.status}`);
       }
 
       const json = await res.json();
+      if (controller.signal.aborted) return;
       if (json.success) {
         setStores(json.data || []);
         if (json.pagination) {
@@ -242,13 +264,14 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
         setErrorMsg(json.message || 'Gagal memuat daftar profil katalog.');
       }
     } catch (err: any) {
+      if (err?.name === 'AbortError' || controller.signal.aborted) return;
       setErrorMsg(err.message || 'Gagal tersambung ke server.');
     } finally {
-      setLoading(false);
+      if (storesAbortRef.current === controller) {
+        setLoading(false);
+      }
     }
   }, [
-    token,
-    onLogout,
     subTab,
     page,
     limit,
@@ -263,7 +286,56 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
   ]);
 
   useEffect(() => {
-    fetchStores();
+    const hasAuth = Boolean(token || (typeof localStorage !== 'undefined' && localStorage.getItem('catavor_token')));
+    if (!hasAuth) {
+      lastStoresKeyRef.current = '';
+      return;
+    }
+    const queryKey = [
+      'auth',
+      subTab,
+      page,
+      limit,
+      sortFilter,
+      planFilter,
+      planStatusFilter,
+      dormancyLevelFilter,
+      productFilter,
+      customDomainFilter,
+      violationTypeFilter,
+      debouncedSearch,
+    ].join('|');
+    if (lastStoresKeyRef.current === queryKey) return;
+    lastStoresKeyRef.current = queryKey;
+    void fetchStores();
+    return () => {
+      storesAbortRef.current?.abort();
+    };
+  }, [
+    token,
+    subTab,
+    page,
+    limit,
+    sortFilter,
+    planFilter,
+    planStatusFilter,
+    dormancyLevelFilter,
+    productFilter,
+    customDomainFilter,
+    violationTypeFilter,
+    debouncedSearch,
+    fetchStores
+  ]);
+
+  // Listen to explicit refresh event from parent header menu
+  useEffect(() => {
+    const handleRefresh = () => {
+      void fetchStores();
+    };
+    window.addEventListener('catavor:refresh-stores', handleRefresh);
+    return () => {
+      window.removeEventListener('catavor:refresh-stores', handleRefresh);
+    };
   }, [fetchStores]);
 
   // Fetch store detail for inspection modal

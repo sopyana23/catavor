@@ -1449,14 +1449,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   }, [reportTargetOptions, reportsTargetFilter]);
 
-  // Trigger Compliance Reports fetch on filter / debounced search changes
+  // Trigger Compliance Reports fetch only when Compliance tab is active
   useEffect(() => {
-    if (!token || !canAccessCompliance) return;
+    if (!token || !canAccessCompliance || activeView !== 'reports') return;
     const timer = setTimeout(() => {
       fetchReportsList(1, reportsFilter, reportsTargetFilter, reportsSearchQuery);
     }, 300);
     return () => clearTimeout(timer);
-  }, [reportsFilter, reportsTargetFilter, reportsSearchQuery, token, canAccessCompliance]);
+  }, [activeView, reportsFilter, reportsTargetFilter, reportsSearchQuery, token, canAccessCompliance]);
 
   const canManagePlans = canManagePaymentSettings || canManageSystemSettings;
   const [financeSubTab, setFinanceSubTab] = useFinanceSection(activeView === 'finance', canManagePaymentSettings, canManageCoupons, canReadOrders, canManagePlans);
@@ -1692,9 +1692,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const isTypingDebounceTimerRef = useRef<any>(null);
   const prevTypingSentRef = useRef<boolean>(false);
 
-  // Send periodic presence heartbeat (12s interval < 35s Redis TTL, respects document.visibilityState)
+  // Send periodic presence heartbeat (12s interval < 35s Redis TTL, only when Support view is active)
   useEffect(() => {
-    if (!selectedTicket || !token || !canAccessSupport) {
+    if (!selectedTicket || activeView !== 'support' || !token || !canAccessSupport) {
       setActivePresences([]);
       prevTypingSentRef.current = false;
       return;
@@ -1752,7 +1752,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [selectedTicket?.id, token, canAccessSupport]);
+  }, [selectedTicket?.id, activeView, token, canAccessSupport]);
 
   // Debounced Typing Indicator: sends both true when typing and false when input cleared
   useEffect(() => {
@@ -2117,16 +2117,35 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     activeViewRef.current = activeView;
   }, [activeView]);
 
-  // Real-Time Global SSE Stream Subscription (stable connection across view/ticket switches)
+  const sseTokenRef = useRef(token);
+  sseTokenRef.current = token;
+  const hasSseToken = Boolean(token);
+
+  // Real-Time Global SSE Stream Subscription (stable connection across view/ticket switches & token rotation)
   useEffect(() => {
-    if (!token || (!isSuperAdmin && !canAccessSupport)) return;
+    if (!hasSseToken || (!isSuperAdmin && !canAccessSupport)) return;
 
     let eventSource: EventSource | null = null;
     let reconnectTimeout: any = null;
     let isUnmounted = false;
+    let retryDelayMs = 6000;
+
+    const scheduleReconnect = () => {
+      if (isUnmounted || reconnectTimeout) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const delay = retryDelayMs;
+      retryDelayMs = Math.min(60000, Math.round(retryDelayMs * 1.8));
+      reconnectTimeout = setTimeout(() => {
+        reconnectTimeout = null;
+        void connectSSE();
+      }, delay);
+    };
 
     const connectSSE = async () => {
-      if (isUnmounted) return;
+      if (isUnmounted || eventSource) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const currentToken = sseTokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
+      if (!currentToken) return;
       try {
         // SECURITY (M1/SSE): jangan taruh JWT di URL — tukar sesi cookie
         // dengan tiket sekali pakai (30 detik) sebelum membuka stream.
@@ -2135,7 +2154,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            Authorization: `Bearer ${currentToken}`,
           },
         });
         if (tkRes.status === 401) {
@@ -2150,6 +2169,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
         const streamUrl = `/api/notifications/stream?ticket=${encodeURIComponent(streamTicket)}`;
         eventSource = new EventSource(streamUrl);
+        eventSource.onopen = () => {
+          retryDelayMs = 6000;
+        };
 
         eventSource.onmessage = (e) => {
           if (!e.data || e.data.trim() === '' || e.data.startsWith(':')) return;
@@ -2226,25 +2248,38 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             eventSource.close();
             eventSource = null;
           }
-          if (!isUnmounted) {
-            reconnectTimeout = setTimeout(connectSSE, 6000);
-          }
+          scheduleReconnect();
         };
       } catch (err) {
-        if (!isUnmounted) {
-          reconnectTimeout = setTimeout(connectSSE, 8000);
-        }
+        scheduleReconnect();
       }
     };
 
-    connectSSE();
+    const handleSseVis = () => {
+      if (document.visibilityState === 'visible' && !eventSource && !isUnmounted) {
+        retryDelayMs = 6000;
+        if (reconnectTimeout) {
+          clearTimeout(reconnectTimeout);
+          reconnectTimeout = null;
+        }
+        void connectSSE();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleSseVis);
+    }
+
+    void connectSSE();
 
     return () => {
       isUnmounted = true;
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleSseVis);
+      }
       if (eventSource) eventSource.close();
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
     };
-  }, [token, isSuperAdmin, canAccessSupport]);
+  }, [hasSseToken, isSuperAdmin, canAccessSupport]);
 
   const loadData = async (refreshLists = true) => {
     if (!token) return;
@@ -4229,6 +4264,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             iconBg: 'rgba(56, 189, 248, 0.15)',
             iconColor: '#38bdf8',
             onClick: () => {
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('catavor:refresh-stores'));
+              }
               loadData();
               showToast('Data direktori merchant diperbarui', 'success');
             }

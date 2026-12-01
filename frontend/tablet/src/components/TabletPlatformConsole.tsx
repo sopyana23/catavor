@@ -462,15 +462,17 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
   const orderPageProvidesTotals = useRef(false);
 
-  // Load metrics from backend (guarded by user permissions)
+  // Load metrics from backend (guarded by user permissions & auth-transition ref to prevent token-rotation loops)
+  const hasStatsToken = Boolean(token);
   const loadPlatformStats = useCallback(async () => {
-    if (!token) return;
+    const activeToken = tokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
+    if (!activeToken) return;
     try {
       // 1. Dormancy metrics (only if user has compliance permission)
       if (canAccessCompliance) {
         try {
           const dormRes = await fetch('/api/admin/dormancy/metrics', {
-            headers: { Authorization: `Bearer ${token}` }
+            headers: { Authorization: `Bearer ${activeToken}` }
           });
           if (dormRes.ok) {
             const j = await dormRes.json();
@@ -492,7 +494,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       if (canAccessCompliance) {
         try {
           const repRes = await fetch('/api/admin/reports?status=pending&limit=1', {
-            headers: { Authorization: `Bearer ${token}` }
+            headers: { Authorization: `Bearer ${activeToken}` }
           });
           if (repRes.ok) {
             const rj = await repRes.json();
@@ -507,7 +509,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       if (canAccessSupport) {
         try {
           const tckRes = await authFetch('/api/admin/support/tickets?limit=1', {
-            headers: { Authorization: `Bearer ${token}` }
+            headers: { Authorization: `Bearer ${activeToken}` }
           });
           if (tckRes.ok) {
             const tj = await tckRes.json();
@@ -530,7 +532,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       if (canReadOrders && !orderPageProvidesTotals.current) {
         try {
           const ordRes = await fetch('/api/admin/subscription/orders?summary=1', {
-            headers: { Authorization: `Bearer ${token}` }
+            headers: { Authorization: `Bearer ${activeToken}` }
           });
           if (ordRes.ok) {
             const oj = await ordRes.json();
@@ -549,7 +551,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     } catch {
       // Fail gracefully
     }
-  }, [token, canAccessCompliance, canAccessSupport, canReadOrders]);
+  }, [hasStatsToken, canAccessCompliance, canAccessSupport, canReadOrders, authFetch]);
 
   useEffect(() => {
     loadPlatformStats();
@@ -1266,9 +1268,9 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     }
   }, [activeView, supportFilter, ticketCategoryFilter, ticketPriorityFilter, ticketSlaFilter, ticketAssignedFilter, debouncedTicketSearch, resolvedTimeRangeFilter, fetchTickets]);
 
-  // Periodic Presence Heartbeat (12s < 35s TTL) & Real-time SSE listener for Tablet Admin
+  // Periodic Presence Heartbeat (12s < 35s TTL, only when Support view is active)
   useEffect(() => {
-    if (!selectedTicketId || !token || !canAccessSupport) {
+    if (!selectedTicketId || activeView !== 'support' || !token || !canAccessSupport) {
       setActivePresences([]);
       prevTypingSentRef.current = false;
       return;
@@ -1321,7 +1323,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisChange);
     };
-  }, [selectedTicketId, token, canAccessSupport, authFetch]);
+  }, [selectedTicketId, activeView, token, canAccessSupport, authFetch]);
 
   useEffect(() => {
     if (!selectedTicketId || !token || !canAccessSupport) return;
@@ -1395,22 +1397,39 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     fetchTicketDetailRef.current = fetchTicketDetail;
   }, [fetchTicketDetail]);
 
-  // Global Real-Time SSE listener for Tablet Admin Console (without reconnect on ticket switch)
+  const hasSseToken = Boolean(token);
+
+  // Global Real-Time SSE listener for Tablet Admin Console (without reconnect on ticket switch or token rotation)
   useEffect(() => {
-    if (!token || !canAccessSupport) return;
+    if (!hasSseToken || !canAccessSupport) return;
     let eventSource: EventSource | null = null;
     let reconnectTimer: any = null;
     let isUnmounted = false;
+    let retryDelayMs = 6000;
+
+    const scheduleReconnect = () => {
+      if (isUnmounted || reconnectTimer) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const delay = retryDelayMs;
+      retryDelayMs = Math.min(60000, Math.round(retryDelayMs * 1.8));
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        void connectSSE();
+      }, delay);
+    };
 
     const connectSSE = async () => {
-      if (isUnmounted) return;
+      if (isUnmounted || eventSource) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const currentToken = tokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
+      if (!currentToken) return;
       try {
         const tkRes = await fetch('/api/notifications/ticket', {
           method: 'POST',
           credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            Authorization: `Bearer ${currentToken}`,
           },
         });
         if (!tkRes.ok) throw new Error(`ticket ${tkRes.status}`);
@@ -1419,6 +1438,9 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         if (!streamTicket || isUnmounted) return;
 
         eventSource = new EventSource(`/api/notifications/stream?ticket=${encodeURIComponent(streamTicket)}`);
+        eventSource.onopen = () => {
+          retryDelayMs = 6000;
+        };
         eventSource.onmessage = (e) => {
           if (!e.data || e.data.trim() === '' || e.data.startsWith(':')) return;
           try {
@@ -1452,20 +1474,37 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
             eventSource.close();
             eventSource = null;
           }
-          if (!isUnmounted) reconnectTimer = setTimeout(connectSSE, 6000);
+          scheduleReconnect();
         };
       } catch {
-        if (!isUnmounted) reconnectTimer = setTimeout(connectSSE, 8000);
+        scheduleReconnect();
       }
     };
 
-    connectSSE();
+    const handleSseVis = () => {
+      if (document.visibilityState === 'visible' && !eventSource && !isUnmounted) {
+        retryDelayMs = 6000;
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+        void connectSSE();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleSseVis);
+    }
+
+    void connectSSE();
     return () => {
       isUnmounted = true;
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleSseVis);
+      }
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (eventSource) eventSource.close();
     };
-  }, [token, canAccessSupport]);
+  }, [hasSseToken, canAccessSupport]);
 
   const handleSendTicketReply = async (isNote = false) => {
     if (!selectedTicketId || isSendingTicketReply || (!ticketReply.trim() && ticketReplyAttachments.length === 0)) return;

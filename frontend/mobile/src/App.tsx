@@ -14583,6 +14583,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
   }
 
+  const handleLogoutRef = useRef(handleLogout);
+  handleLogoutRef.current = handleLogout;
+  const handleStableLogout = useCallback(() => {
+    void handleLogoutRef.current();
+  }, []);
+
   // Handle Upgrade Plan to Pro
   const handleUpgradeToPro = async () => {
     try {
@@ -16177,7 +16183,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         <PlatformRolePortal
           token={token || ''}
           currentUser={adminUser}
-          onLogout={handleLogout}
+          onLogout={handleStableLogout}
         />
         {externalUrlWarning && (
           <ExternalLinkWarningModal
@@ -26878,7 +26884,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           <PlatformRolePortal
                             token={token || ''}
                             currentUser={adminUser}
-                            onLogout={handleLogout}
+                            onLogout={handleStableLogout}
                           />
                         </div>
                       ) : token && !isStoreOwner ? (
