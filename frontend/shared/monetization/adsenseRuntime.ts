@@ -133,8 +133,9 @@ function getGtagFn(): ((...args: any[]) => void) | null {
   const w = window as unknown as { dataLayer?: any[]; gtag?: (...args: any[]) => void };
   w.dataLayer = w.dataLayer || [];
   if (typeof w.gtag !== 'function') {
-    w.gtag = (...args: any[]) => {
-      w.dataLayer!.push(args);
+    w.gtag = function gtag() {
+      // gtag.js ignores plain JS arrays pushed to dataLayer and requires Arguments objects.
+      w.dataLayer!.push(arguments);
     };
   }
   return w.gtag;
@@ -354,6 +355,8 @@ export function initGoogleAnalytics(
       send_page_view: true,
     });
     w.__catavorGaConfiguredId = measurementId;
+    lastGaPath = `${window.location.pathname || '/'}${window.location.search || ''}`;
+    lastGaTimestamp = Date.now();
   }
 }
 
