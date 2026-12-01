@@ -1339,7 +1339,7 @@ export const App: React.FC = () => {
   })();
 
   useEffect(() => {
-    if (token && !isPlatformAdmin(currentUser) && (currentPath === '/admin' || currentPath.startsWith('/admin/'))) {
+    if (token && currentUser && !isPlatformAdmin(currentUser) && (currentPath === '/admin' || currentPath.startsWith('/admin/'))) {
       const destination = resolveAuthenticatedRedirect(currentUser, merchantSlug);
       const destPath = destination.split('?')[0].toLowerCase();
       if (destPath !== '/admin') {
@@ -1377,7 +1377,7 @@ export const App: React.FC = () => {
     }
 
     // 2B. Authenticated but NON-PLATFORM STAFF (Merchant logged in attempting /admin access)
-    if (token && !isPlatformAdmin(currentUser)) {
+    if (token && currentUser && !isPlatformAdmin(currentUser)) {
       const merchantSlug = currentUser?.store_slug || localStorage.getItem('catavor_active_slug') || '';
       // Pure ops & internal platform admin paths require platform staff privileges
       if (currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/')) {

@@ -36,7 +36,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { PublicFeaturedShowcase } from '../../../shared/monetization/PublicFeaturedShowcase';
 import { checkUrlSecurity } from '../utils/urlSecurity';
 import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
-import { getPlanFeaturesList, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
+import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 
 export const CATALOG_TYPES_INFO = [
@@ -2025,6 +2025,9 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             const freePricing = resolvePlanPricing(freePlan);
             const starterPricing = resolvePlanPricing(starterPlan);
             const bizPricing = resolvePlanPricing(bizPlan);
+            const freeHL = resolvePlanHighlight(freePlan);
+            const starterHL = resolvePlanHighlight(starterPlan);
+            const bizHL = resolvePlanHighlight(bizPlan);
             const freeFeatures = getPlanFeaturesList(freePlan);
             const starterFeatures = getPlanFeaturesList(starterPlan);
             const bizFeatures = getPlanFeaturesList(bizPlan);
@@ -2033,18 +2036,35 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
           {/* Plan 1: Free */}
           {(!useTabbedPricing || selectedPlanTab === 'free') && (
             <div style={{
-              backgroundColor: '#ffffff',
+              backgroundColor: freeHL.surfaceBg,
               borderRadius: '1.15rem',
-              border: '1px solid #e2e8f0',
+              border: freeHL.borderStyle,
               padding: isMiniTablet ? '1.35rem 1.25rem' : '1.45rem 1.35rem',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
-              boxShadow: '0 4px 20px -2px rgba(0, 0, 0, 0.05)'
+              boxShadow: freeHL.glowShadow,
+              position: 'relative'
             }}>
+              {freeHL.isHighlighted && freeHL.badgeText && (
+                <div style={{
+                  position: 'absolute',
+                  top: '-0.7rem',
+                  right: '1.25rem',
+                  background: freeHL.badgeBg,
+                  color: freeHL.badgeTextColor,
+                  fontSize: '0.68rem',
+                  fontWeight: 800,
+                  padding: '0.15rem 0.65rem',
+                  borderRadius: '999px',
+                  textTransform: 'uppercase'
+                }}>
+                  {freeHL.badgeText}
+                </div>
+              )}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: freeHL.isHighlighted ? freeHL.accentColor : '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     {freePlan.name || 'Gratis'}
                   </span>
                   <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#16a34a', backgroundColor: 'rgba(22, 163, 74, 0.12)', padding: '0.15rem 0.55rem', borderRadius: '999px' }}>
@@ -2088,9 +2108,9 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                   minHeight: '44px',
                   padding: '0 1.15rem',
                   borderRadius: '0.65rem',
-                  backgroundColor: '#f8fafc',
-                  border: '1px solid #cbd5e1',
-                  color: '#0f172a',
+                  backgroundColor: freeHL.isHighlighted ? '#16a34a' : '#f8fafc',
+                  border: freeHL.isHighlighted ? 'none' : '1px solid #cbd5e1',
+                  color: freeHL.isHighlighted ? '#ffffff' : '#0f172a',
                   fontSize: '0.86rem',
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -2109,30 +2129,32 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
           {/* Plan 2: Pro Starter */}
           {(!useTabbedPricing || selectedPlanTab === 'pro_starter') && (
             <div style={{
-              backgroundColor: '#ffffff',
+              backgroundColor: starterHL.surfaceBg,
               borderRadius: '1.15rem',
-              border: '2px solid #0284c7',
+              border: starterHL.borderStyle,
               padding: isMiniTablet ? '1.35rem 1.25rem' : '1.45rem 1.35rem',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
-              boxShadow: '0 12px 30px -10px rgba(2, 132, 199, 0.2)',
+              boxShadow: starterHL.glowShadow,
               position: 'relative'
             }}>
-              <div style={{
-                position: 'absolute',
-                top: '-0.7rem',
-                right: '1.25rem',
-                backgroundColor: '#0284c7',
-                color: '#ffffff',
-                fontSize: '0.68rem',
-                fontWeight: 800,
-                padding: '0.15rem 0.65rem',
-                borderRadius: '999px',
-                textTransform: 'uppercase'
-              }}>
-                {starterPlan.badge_label || 'POPULER'}
-              </div>
+              {(starterHL.isHighlighted || Boolean(starterPlan.badge_label)) && (
+                <div style={{
+                  position: 'absolute',
+                  top: '-0.7rem',
+                  right: '1.25rem',
+                  background: starterHL.isHighlighted ? starterHL.badgeBg : '#64748b',
+                  color: starterHL.isHighlighted ? starterHL.badgeTextColor : '#ffffff',
+                  fontSize: '0.68rem',
+                  fontWeight: 800,
+                  padding: '0.15rem 0.65rem',
+                  borderRadius: '999px',
+                  textTransform: 'uppercase'
+                }}>
+                  {starterHL.badgeText || starterPlan.badge_label}
+                </div>
+              )}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
                   <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
@@ -2198,31 +2220,33 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
           {/* Plan 3: Pro Bisnis */}
           {(!useTabbedPricing || selectedPlanTab === 'pro_business') && (
             <div style={{
-              backgroundColor: '#ffffff',
+              backgroundColor: bizHL.surfaceBg,
               borderRadius: '1.15rem',
-              border: '2px solid #f59e0b',
+              border: bizHL.borderStyle,
               padding: isMiniTablet ? '1.35rem 1.25rem' : '1.45rem 1.35rem',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
-              boxShadow: '0 12px 30px -10px rgba(245, 158, 11, 0.2)',
+              boxShadow: bizHL.glowShadow,
               position: 'relative',
               gridColumn: isExpandedPlus || useTabbedPricing ? undefined : '1 / -1'
             }}>
-              <div style={{
-                position: 'absolute',
-                top: '-0.7rem',
-                right: '1.25rem',
-                background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-                color: '#000000',
-                fontSize: '0.68rem',
-                fontWeight: 900,
-                padding: '0.15rem 0.65rem',
-                borderRadius: '999px',
-                textTransform: 'uppercase'
-              }}>
-                {bizPlan.badge_label || 'UNLIMITED + DOMAIN'}
-              </div>
+              {(bizHL.isHighlighted || Boolean(bizPlan.badge_label)) && (
+                <div style={{
+                  position: 'absolute',
+                  top: '-0.7rem',
+                  right: '1.25rem',
+                  background: bizHL.isHighlighted ? bizHL.badgeBg : '#64748b',
+                  color: bizHL.isHighlighted ? bizHL.badgeTextColor : '#ffffff',
+                  fontSize: '0.68rem',
+                  fontWeight: 900,
+                  padding: '0.15rem 0.65rem',
+                  borderRadius: '999px',
+                  textTransform: 'uppercase'
+                }}>
+                  {bizHL.badgeText || bizPlan.badge_label}
+                </div>
+              )}
               <div style={{
                 display: isRegular ? 'grid' : 'block',
                 gridTemplateColumns: isRegular ? 'minmax(0, 1fr) minmax(0, 1.05fr)' : undefined,

@@ -34,7 +34,7 @@ import { useModalBackHandler } from '../utils/navigation';
 import { SafeImage } from './SafeImage';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
-import { getPlanFeaturesList, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
+import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 
 export interface SubscriptionPlanData extends DynamicSubscriptionPlan {
@@ -1092,6 +1092,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                     const isPendingTarget = hasActivePendingOrder && p.code.toLowerCase() === pendingTargetPlanCode;
                     const isSoftLocked = hasActivePendingOrder && !isPendingTarget && !(p.code === 'free' && isCurrent);
                     const pricing = resolvePlanPricing(p);
+                    const hl = resolvePlanHighlight(p, { isDark: true });
                     const price = pricing.effectivePrice;
                     const dynamicFeatures = getPlanFeaturesList(p);
 
@@ -1115,12 +1116,17 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                             ? `2px solid ${isPendingVerifying ? '#d97706' : '#3b82f6'}`
                             : isSelected && !hasActivePendingOrder
                             ? '2px solid var(--primary)'
+                            : hl.isHighlighted
+                            ? hl.borderStyle
                             : '1px solid var(--border-light)',
                           backgroundColor: isPendingTarget
                             ? (isPendingVerifying ? 'rgba(217, 119, 6, 0.06)' : 'rgba(59, 130, 246, 0.06)')
                             : isSelected && !hasActivePendingOrder
                             ? 'rgba(30, 58, 138, 0.08)'
+                            : hl.isHighlighted
+                            ? hl.surfaceBg
                             : 'var(--bg-deep)',
+                          boxShadow: hl.isHighlighted && !isPendingTarget ? hl.glowShadow : 'none',
                           padding: '1.25rem',
                           display: 'flex',
                           flexDirection: 'column',
@@ -1131,24 +1137,27 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                           transition: 'all 0.15s ease'
                         }}
                       >
-                        {(isPendingTarget || p.badge_label) && (
+                        {(isPendingTarget || hl.isHighlighted || Boolean(p.badge_label)) && (
                           <div style={{
                             position: 'absolute',
                             top: '-10px',
                             right: '12px',
-                            backgroundColor: isPendingTarget
+                            background: isPendingTarget
                               ? (isPendingVerifying ? '#d97706' : '#2563eb')
-                              : (p.code === 'pro_business' ? '#a855f7' : 'var(--primary)'),
-                            color: '#ffffff',
+                              : hl.isHighlighted
+                                ? hl.badgeBg
+                                : 'rgba(100, 116, 139, 0.88)',
+                            color: isPendingTarget ? '#ffffff' : (hl.isHighlighted ? hl.badgeTextColor : '#ffffff'),
                             fontSize: '0.68rem',
                             fontWeight: 800,
                             padding: '0.15rem 0.55rem',
                             borderRadius: '999px',
-                            textTransform: 'uppercase'
+                            textTransform: 'uppercase',
+                            boxShadow: hl.isHighlighted && !isPendingTarget ? hl.glowShadow : 'none'
                           }}>
                             {isPendingTarget
                               ? (isPendingVerifying ? 'Sedang Diverifikasi' : 'Menunggu Pembayaran')
-                              : p.badge_label}
+                              : (hl.badgeText || p.badge_label)}
                           </div>
                         )}
 

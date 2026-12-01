@@ -419,6 +419,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         url.searchParams.delete('subtab');
       }
 
+      if (view !== 'finance') {
+        url.searchParams.delete('sub');
+      }
+
       if (broadcastIdRef) {
         const sanitizedBcast = String(broadcastIdRef).replace(/[^a-zA-Z0-9_#-]/g, '').trim();
         url.searchParams.set('broadcast_id', sanitizedBcast);
@@ -470,6 +474,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       if (['automation', 'bot', 'bots', 'otomatisasi', 'cron', 'engine', 'workers'].includes(tabParam)) return 'automation';
       if (['market_intel', 'market-intel', 'intel', 'intelligence', 'riset', 'riset-pasar', 'b2b'].includes(tabParam)) return 'market_intel';
       if (['policies', 'policy', 'kebijakan', 'legal', 'settings', 'setting', 'terms', 'aturan'].includes(tabParam)) return 'policies';
+      if (['branding', 'logo', 'logos', 'favicon', 'identitas'].includes(tabParam)) return 'branding';
       if (['master_data', 'master-data', 'domains', 'safe_domains', 'whitelist', 'domain', 'master', 'masters', 'templates', 'canned'].includes(tabParam)) return 'master_data';
       if (['audit', 'logs', 'activity', 'jejak'].includes(tabParam)) return 'audit';
       if (['security', 'sessions', 'devices', 'account', 'keamanan', 'perangkat'].includes(tabParam)) return 'security';
@@ -5608,7 +5613,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           token={token}
           themeMode={themeMode}
           hideHeader={true}
-          onNavigateToTab={(tab: string) => setActiveView(tab as any)}
+          onNavigateToTab={(tab: string) => handleSwitchView(tab as any)}
           onLogout={onLogout}
         />
       )}

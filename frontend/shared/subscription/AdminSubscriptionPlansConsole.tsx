@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Save,
   Sparkles,
+  Star,
   Tag,
   Trash2,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ import {
   formatRupiahPlain,
   formatStorageQuota,
   getPlanFeaturesList,
+  resolvePlanHighlight,
   resolvePlanPricing,
   validatePlanEditorDraft,
   type DynamicSubscriptionPlan,
@@ -454,9 +456,26 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
                   <Icon size={16} style={{ color: accent }} />
                   <span style={{ fontSize: '0.88rem', fontWeight: 800, color: theme.textPrimary }}>{p.name}</span>
                 </div>
-                <span style={{ fontSize: '0.68rem', fontWeight: 700, color: theme.textMuted }}>
-                  v{p.version || 1}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  {p.is_highlighted && (
+                    <span style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.2rem',
+                      fontSize: '0.62rem',
+                      fontWeight: 800,
+                      padding: '0.1rem 0.45rem',
+                      borderRadius: '999px',
+                      backgroundColor: 'rgba(245, 158, 11, 0.16)',
+                      color: '#d97706',
+                    }}>
+                      <Star size={10} /> Unggulan
+                    </span>
+                  )}
+                  <span style={{ fontSize: '0.68rem', fontWeight: 700, color: theme.textMuted }}>
+                    v{p.version || 1}
+                  </span>
+                </div>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', flexWrap: 'wrap' }}>
@@ -573,31 +592,60 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
             </div>
 
             {/* Live Pricing Card Preview */}
+            {(() => {
+              const hl = resolvePlanHighlight(
+                { code: draft.code, badge_label: draft.badgeLabel, is_highlighted: draft.isHighlighted },
+                { isDark }
+              );
+              return (
             <div
               style={{
                 padding: '1rem',
                 borderRadius: '0.85rem',
-                backgroundColor: theme.cardAlt,
-                border: `1px solid ${theme.border}`,
+                backgroundColor: hl.isHighlighted ? (isDark ? 'rgba(255,255,255,0.03)' : hl.surfaceBg) : theme.cardAlt,
+                border: hl.isHighlighted ? hl.borderStyle : `1px solid ${theme.border}`,
+                boxShadow: hl.isHighlighted ? hl.glowShadow : 'none',
+                position: 'relative',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '0.5rem',
+                transition: 'all 0.2s ease',
               }}
             >
+              {hl.isHighlighted && hl.badgeText && (
+                <div style={{
+                  position: 'absolute',
+                  top: '-10px',
+                  right: '14px',
+                  background: hl.badgeBg,
+                  color: hl.badgeTextColor,
+                  fontSize: '0.62rem',
+                  fontWeight: 900,
+                  padding: '0.15rem 0.6rem',
+                  borderRadius: '999px',
+                  textTransform: 'uppercase',
+                  boxShadow: hl.glowShadow,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem',
+                }}>
+                  <Star size={10} /> {hl.badgeText}
+                </div>
+              )}
               <div style={{ fontSize: '0.72rem', fontWeight: 800, color: theme.textMuted, textTransform: 'uppercase' }}>
-                Pratinjau Harga Publik
+                Pratinjau Harga Publik {hl.isHighlighted ? '(Unggulan Aktif)' : ''}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                 <span style={{ fontSize: '0.96rem', fontWeight: 800, color: theme.textPrimary }}>{draft.name || draft.code}</span>
-                {draft.badgeLabel && (
+                {!hl.isHighlighted && draft.badgeLabel && (
                   <span
                     style={{
                       fontSize: '0.64rem',
                       fontWeight: 800,
                       padding: '0.15rem 0.5rem',
                       borderRadius: '999px',
-                      backgroundColor: getTierAccent(draft.code),
-                      color: '#ffffff',
+                      backgroundColor: 'rgba(100, 116, 139, 0.14)',
+                      color: theme.textSecondary,
                     }}
                   >
                     {draft.badgeLabel}
@@ -644,6 +692,8 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
                 <span>Tandai sebagai paket unggulan (highlight card)</span>
               </label>
             </div>
+              );
+            })()}
           </div>
 
           {/* Section 2: Pricing & Promotional Strikethrough */}

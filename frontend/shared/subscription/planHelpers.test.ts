@@ -4,6 +4,7 @@ import {
   buildDefaultFeaturesFromQuotas,
   formatStorageQuota,
   getPlanFeaturesList,
+  resolvePlanHighlight,
   resolvePlanPricing,
   validatePlanEditorDraft,
 } from './planHelpers.ts';
@@ -136,4 +137,22 @@ test('validatePlanEditorDraft blocks anti-zero-price and invalid promo ranges', 
     }),
     null
   );
+});
+
+test('resolvePlanHighlight drives distinct highlighted card styling and badge text', () => {
+  const highlightedStarter = resolvePlanHighlight({ code: 'pro_starter', is_highlighted: true, badge_label: '' });
+  assert.equal(highlightedStarter.isHighlighted, true);
+  assert.equal(highlightedStarter.badgeText, 'PAKET UNGGULAN');
+  assert.ok(highlightedStarter.borderStyle.includes('2px solid'));
+  assert.ok(highlightedStarter.glowShadow.includes('rgba'));
+
+  const highlightedFree = resolvePlanHighlight({ code: 'free', is_highlighted: true, badge_label: 'FAVORIT' });
+  assert.equal(highlightedFree.isHighlighted, true);
+  assert.equal(highlightedFree.badgeText, 'FAVORIT');
+  assert.equal(highlightedFree.accentColor, '#16a34a');
+
+  const calmBiz = resolvePlanHighlight({ code: 'pro_business', is_highlighted: false, badge_label: 'VIP' });
+  assert.equal(calmBiz.isHighlighted, false);
+  assert.equal(calmBiz.badgeText, 'VIP');
+  assert.ok(calmBiz.borderStyle.startsWith('1px solid'));
 });

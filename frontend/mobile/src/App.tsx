@@ -236,7 +236,7 @@ import {
   generateSupportIdempotencyKey,
 } from '../../shared/support/SharedHelpKnowledgeBase'
 import { OfficialContactSheet } from './components/OfficialContactSheet'
-import { getPlanFeaturesList, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../shared/subscription/planHelpers'
+import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../shared/subscription/planHelpers'
 import { PlanPriceDisplay } from '../../shared/subscription/PlanPricingBadge'
 import {
   clearStoredRegistrationToken,
@@ -10336,9 +10336,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
     if (isPlatformAdminPath) {
       setStoreSlug(null);
       if (token && isPlatformAdmin(adminUser)) {
+        setView('tabs');
         setActiveTab('admin');
+        setPortalTab('home');
+        return;
       }
-      if (token && !isPlatformAdmin(adminUser)) {
+      if (token && adminUser && !isPlatformAdmin(adminUser)) {
         if (path === '/admin' || path.startsWith('/admin/')) {
           const dest = resolveAuthenticatedRedirect(adminUser, storeSlug);
           const pathOnly = dest.split('?')[0];
@@ -11994,13 +11997,19 @@ Terima kasih atas perhatian dan kerja samanya.`;
           }
           const currentP = window.location.pathname.toLowerCase();
           const isCustomHost = Boolean(getCustomDomainMeta().slug);
-          const isGenericAuthOrRoot = currentP === '/login' || currentP.endsWith('/login') || portalTabRef.current === 'login' || ((currentP === '/' || currentP === '') && !isCustomHost) || currentP === '/admin' || currentP === '/catalogs' || currentP === '/register' || currentP.startsWith('/register/') || currentP === '/checkout' || currentP.startsWith('/checkout/') || portalTabRef.current === 'register' || portalTabRef.current === 'checkout';
+          const isOnPlatformRoute = currentP === '/admin' || currentP.startsWith('/admin/') || currentP === '/platform' || currentP.startsWith('/platform/') || currentP === '/ops' || currentP.startsWith('/ops/');
+          const isGenericAuthOrRoot = currentP === '/login' || currentP.endsWith('/login') || portalTabRef.current === 'login' || ((currentP === '/' || currentP === '') && !isCustomHost) || isOnPlatformRoute || currentP === '/catalogs' || currentP === '/register' || currentP.startsWith('/register/') || currentP === '/checkout' || currentP.startsWith('/checkout/') || portalTabRef.current === 'register' || portalTabRef.current === 'checkout';
           if (isGenericAuthOrRoot) {
-            clearRegistrationDrafts();
             const rawUser = localStorage.getItem('catavor_user');
             let parsedUser: any = adminUserRef.current;
             if (!parsedUser && rawUser) {
               try { parsedUser = JSON.parse(rawUser); } catch { }
+            }
+            if (isOnPlatformRoute && !parsedUser) {
+              return;
+            }
+            if (!(isOnPlatformRoute && isPlatformAdmin(parsedUser))) {
+              clearRegistrationDrafts();
             }
             const redirectUrl = resolveAuthenticatedRedirect(parsedUser);
             const pathOnly = redirectUrl.split('?')[0];
@@ -12010,7 +12019,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 setActiveTab('admin');
                 setStoreSlug(null);
                 setPortalTab('home');
-                window.history.replaceState({}, '', redirectUrl);
+                if (!isOnPlatformRoute) {
+                  window.history.replaceState({}, '', redirectUrl);
+                }
               } else {
                 let userStoresList: any[] = [];
                 try {
@@ -12115,13 +12126,19 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
           const currentP = window.location.pathname.toLowerCase();
           const isCustomHost = Boolean(getCustomDomainMeta().slug);
-          const isGenericAuthOrRoot = currentP === '/login' || currentP.endsWith('/login') || portalTab === 'login' || ((currentP === '/' || currentP === '') && !isCustomHost) || currentP === '/admin' || currentP === '/catalogs' || currentP === '/register' || currentP.startsWith('/register/') || currentP === '/checkout' || currentP.startsWith('/checkout/') || portalTab === 'register' || portalTab === 'checkout';
+          const isOnPlatformRoute = currentP === '/admin' || currentP.startsWith('/admin/') || currentP === '/platform' || currentP.startsWith('/platform/') || currentP === '/ops' || currentP.startsWith('/ops/');
+          const isGenericAuthOrRoot = currentP === '/login' || currentP.endsWith('/login') || portalTab === 'login' || ((currentP === '/' || currentP === '') && !isCustomHost) || isOnPlatformRoute || currentP === '/catalogs' || currentP === '/register' || currentP.startsWith('/register/') || currentP === '/checkout' || currentP.startsWith('/checkout/') || portalTab === 'register' || portalTab === 'checkout';
           if (isGenericAuthOrRoot) {
-            clearRegistrationDrafts();
             const rawUser = localStorage.getItem('catavor_user');
             let parsedUser: any = adminUser;
             if (!parsedUser && rawUser) {
               try { parsedUser = JSON.parse(rawUser); } catch { }
+            }
+            if (isOnPlatformRoute && !parsedUser) {
+              return;
+            }
+            if (!(isOnPlatformRoute && isPlatformAdmin(parsedUser))) {
+              clearRegistrationDrafts();
             }
             const redirectUrl = resolveAuthenticatedRedirect(parsedUser);
             const pathOnly = redirectUrl.split('?')[0];
@@ -12131,7 +12148,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 setActiveTab('admin');
                 setStoreSlug(null);
                 setPortalTab('home');
-                window.history.replaceState({}, '', redirectUrl);
+                if (!isOnPlatformRoute) {
+                  window.history.replaceState({}, '', redirectUrl);
+                }
               } else {
                 let userStoresList: any[] = [];
                 try {
@@ -16153,7 +16172,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
   // Dedicated Platform Staff Login Screen for Unauthenticated Platform Routes (Mobile)
   if (isPlatformAdminPath && (!token || !isPlatformAdmin(adminUser))) {
-    if (token && !isPlatformAdmin(adminUser)) {
+    if (token && adminUser && !isPlatformAdmin(adminUser)) {
       const merchantSlug = storeSlug || adminUser?.store_slug || resolveActiveStoreSlug() || (userStores?.[0]?.slug) || '';
       if (currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/')) {
         return (
@@ -17124,18 +17143,26 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     const freePricing = resolvePlanPricing(freePlan);
                     const starterPricing = resolvePlanPricing(starterPlan);
                     const bizPricing = resolvePlanPricing(bizPlan);
+                    const freeHL = resolvePlanHighlight(freePlan);
+                    const starterHL = resolvePlanHighlight(starterPlan);
+                    const bizHL = resolvePlanHighlight(bizPlan);
                     const freeFeatures = getPlanFeaturesList(freePlan);
                     const starterFeatures = getPlanFeaturesList(starterPlan);
                     const bizFeatures = getPlanFeaturesList(bizPlan);
                     return (
                       <>
-                    <div className="portal-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                    <div className="portal-card" data-plan-code="free" data-highlighted={freeHL.isHighlighted ? 'true' : 'false'} style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', border: freeHL.borderStyle, background: freeHL.surfaceBg, boxShadow: freeHL.glowShadow, position: 'relative' }}>
+                      {freeHL.isHighlighted && (
+                        <div data-highlight-badge="free" style={{ position: 'absolute', top: '-8px', right: '12px', background: freeHL.badgeBg, color: freeHL.badgeTextColor, fontSize: '0.55rem', fontWeight: 900, padding: '0.12rem 0.5rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', textTransform: 'uppercase' }}>
+                          <Star size={10} /> <span>{freeHL.badgeText}</span>
+                        </div>
+                      )}
                       <div>
-                        <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>{freePlan.name || 'Gratis (Free)'}</div>
+                        <div style={{ fontSize: '0.75rem', fontWeight: 800, color: freeHL.isHighlighted ? freeHL.accentColor : '#64748b', textTransform: 'uppercase' }}>{freePlan.name || 'Gratis (Free)'}</div>
                         <div style={{ margin: '0.25rem 0' }}>
                           <PlanPriceDisplay
                             plan={freePlan}
-                            accentColor="#0f172a"
+                            accentColor={freeHL.isHighlighted ? freeHL.accentColor : '#0f172a'}
                             priceColor="#0f172a"
                             mutedColor="#64748b"
                             size="md"
@@ -17157,16 +17184,24 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           </li>
                         ))}
                       </ul>
-                    <button className="btn-portal-secondary" style={{ minHeight: '44px', padding: '0.7rem', fontSize: '0.8rem', justifyContent: 'center', fontWeight: 700 }} onClick={() => handleLandingPlanSelect('free')}>
-                        Daftar {freePlan.name || 'Gratis'} Sekarang
+                    <button
+                        className={freeHL.isHighlighted ? 'btn-portal-primary' : 'btn-portal-secondary'}
+                        style={{ minHeight: '44px', padding: '0.7rem', fontSize: '0.8rem', justifyContent: 'center', fontWeight: 700, ...(freeHL.isHighlighted ? { background: freeHL.badgeBg, color: freeHL.badgeTextColor } : {}) }}
+                        onClick={() => handleLandingPlanSelect('free')}
+                      >
+                        <span>Daftar {freePlan.name || 'Gratis'} Sekarang</span>
+                        {freeHL.isHighlighted && <ArrowRight size={14} />}
                       </button>
                     </div>
 
                     {/* Pro Starter Card Mobile */}
-                    <div className="portal-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', border: '2px solid #0284c7', position: 'relative' }}>
-                      <div style={{ position: 'absolute', top: '-8px', right: '12px', background: '#0284c7', color: '#ffffff', fontSize: '0.55rem', fontWeight: 900, padding: '0.12rem 0.5rem', borderRadius: '999px', textTransform: 'uppercase' }}>
-                        {starterPlan.badge_label || 'POPULER'}
-                      </div>
+                    <div className="portal-card" data-plan-code="pro_starter" data-highlighted={starterHL.isHighlighted ? 'true' : 'false'} style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', border: starterHL.borderStyle, background: starterHL.surfaceBg, boxShadow: starterHL.glowShadow, position: 'relative' }}>
+                      {(starterHL.isHighlighted || Boolean(starterPlan.badge_label)) && (
+                        <div data-highlight-badge="pro_starter" style={{ position: 'absolute', top: '-8px', right: '12px', background: starterHL.isHighlighted ? starterHL.badgeBg : '#f1f5f9', color: starterHL.isHighlighted ? starterHL.badgeTextColor : '#475569', border: starterHL.isHighlighted ? 'none' : '1px solid #cbd5e1', fontSize: '0.55rem', fontWeight: 900, padding: '0.12rem 0.5rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', textTransform: 'uppercase' }}>
+                          {starterHL.isHighlighted && <Star size={10} />}
+                          <span>{starterHL.isHighlighted ? starterHL.badgeText : starterPlan.badge_label}</span>
+                        </div>
+                      )}
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase' }}>{starterPlan.name || 'Pro Starter'}</span>
@@ -17202,10 +17237,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     </div>
 
                     {/* Pro Business Card Mobile */}
-                    <div className="portal-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', border: '2px solid #f59e0b', position: 'relative' }}>
-                      <div style={{ position: 'absolute', top: '-8px', right: '12px', background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', color: '#000000', fontSize: '0.55rem', fontWeight: 900, padding: '0.12rem 0.5rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', textTransform: 'uppercase' }}>
-                        <Crown size={10} /> <span>{bizPlan.badge_label || 'UNLIMITED + DOMAIN'}</span>
-                      </div>
+                    <div className="portal-card" data-plan-code="pro_business" data-highlighted={bizHL.isHighlighted ? 'true' : 'false'} style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', border: bizHL.borderStyle, background: bizHL.surfaceBg, boxShadow: bizHL.glowShadow, position: 'relative' }}>
+                      {(bizHL.isHighlighted || Boolean(bizPlan.badge_label)) && (
+                        <div data-highlight-badge="pro_business" style={{ position: 'absolute', top: '-8px', right: '12px', background: bizHL.isHighlighted ? bizHL.badgeBg : '#f1f5f9', color: bizHL.isHighlighted ? bizHL.badgeTextColor : '#475569', border: bizHL.isHighlighted ? 'none' : '1px solid #cbd5e1', fontSize: '0.55rem', fontWeight: 900, padding: '0.12rem 0.5rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', textTransform: 'uppercase' }}>
+                          <Crown size={10} /> <span>{bizHL.isHighlighted ? bizHL.badgeText : bizPlan.badge_label}</span>
+                        </div>
+                      )}
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#d97706', textTransform: 'uppercase' }}>{bizPlan.name || 'Pro Bisnis'}</span>
@@ -18120,6 +18157,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         const freePricing = resolvePlanPricing(freeMeta);
                         const starterPricing = resolvePlanPricing(starterMeta);
                         const bizPricing = resolvePlanPricing(bizMeta);
+                        const freeHL = resolvePlanHighlight(freeMeta);
+                        const starterHL = resolvePlanHighlight(starterMeta);
+                        const bizHL = resolvePlanHighlight(bizMeta);
                         const freeSummary = getPlanFeaturesList(freeMeta).filter(f => f.included).slice(0, 4);
                         const starterSummary = getPlanFeaturesList(starterMeta).filter(f => f.included).slice(0, 4);
                         const bizSummary = getPlanFeaturesList(bizMeta).filter(f => f.included).slice(0, 4);
@@ -18128,21 +18168,31 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       {/* Free Plan Card Mobile */}
                       <div
                         onClick={() => setRegisterPlan('free')}
+                        data-plan-code="free"
+                        data-highlighted={freeHL.isHighlighted ? 'true' : 'false'}
                         style={{
                           padding: '0.95rem 1.05rem',
                           borderRadius: '0.85rem',
-                          border: registerPlan === 'free' ? '2px solid #16a34a' : '1.5px solid #e2e8f0',
-                          backgroundColor: registerPlan === 'free' ? '#f0fdf4' : '#ffffff',
+                          border: registerPlan === 'free' ? '2px solid #16a34a' : freeHL.borderStyle,
+                          backgroundColor: registerPlan === 'free' ? '#f0fdf4' : freeHL.surfaceBg,
                           cursor: 'pointer',
+                          position: 'relative',
                           transition: 'all 0.15s ease',
-                          boxShadow: registerPlan === 'free' ? '0 4px 15px rgba(22, 163, 74, 0.08)' : 'none',
+                          boxShadow: registerPlan === 'free' ? '0 4px 15px rgba(22, 163, 74, 0.08)' : freeHL.glowShadow,
                           boxSizing: 'border-box'
                         }}
                       >
+                        {freeHL.isHighlighted && (
+                          <div style={{ position: 'absolute', top: '-9px', right: '12px' }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', background: freeHL.badgeBg, color: freeHL.badgeTextColor, fontSize: '0.6rem', fontWeight: 800, padding: '0.12rem 0.5rem', borderRadius: '999px', textTransform: 'uppercase' }}>
+                              <Star size={10} /> {freeHL.badgeText}
+                            </span>
+                          </div>
+                        )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                             <div style={{ width: '16px', height: '16px', flexShrink: 0, borderRadius: '50%', border: registerPlan === 'free' ? '5px solid #16a34a' : '2px solid #94a3b8', backgroundColor: '#ffffff' }} />
-                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'free' ? '#16a34a' : '#0f172a' }}>{freeMeta.name || 'Gratis (Free)'}</span>
+                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'free' ? '#16a34a' : (freeHL.isHighlighted ? freeHL.accentColor : '#0f172a') }}>{freeMeta.name || 'Gratis (Free)'}</span>
                           </div>
                           <PlanPriceDisplay
                             plan={freeMeta}
@@ -18166,23 +18216,27 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       {/* Pro Starter Plan Card Mobile */}
                       <div
                         onClick={() => setRegisterPlan('pro_starter')}
+                        data-plan-code="pro_starter"
+                        data-highlighted={starterHL.isHighlighted ? 'true' : 'false'}
                         style={{
                           padding: '0.95rem 1.05rem',
                           borderRadius: '0.85rem',
-                          border: registerPlan === 'pro_starter' ? '2px solid #0284c7' : '1.5px solid #e2e8f0',
-                          backgroundColor: registerPlan === 'pro_starter' ? '#f0f9ff' : '#ffffff',
+                          border: registerPlan === 'pro_starter' ? '2px solid #0284c7' : starterHL.borderStyle,
+                          backgroundColor: registerPlan === 'pro_starter' ? '#f0f9ff' : starterHL.surfaceBg,
                           cursor: 'pointer',
                           position: 'relative',
                           transition: 'all 0.15s ease',
-                          boxShadow: registerPlan === 'pro_starter' ? '0 4px 15px rgba(2, 132, 199, 0.08)' : 'none',
+                          boxShadow: registerPlan === 'pro_starter' ? '0 4px 15px rgba(2, 132, 199, 0.08)' : starterHL.glowShadow,
                           boxSizing: 'border-box'
                         }}
                       >
-                        <div style={{ position: 'absolute', top: '-9px', right: '12px' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', backgroundColor: '#0284c7', color: '#ffffff', fontSize: '0.6rem', fontWeight: 800, padding: '0.12rem 0.5rem', borderRadius: '999px', textTransform: 'uppercase' }}>
-                            <Zap size={10} /> {starterMeta.badge_label || 'POPULER'}
-                          </span>
-                        </div>
+                        {(starterHL.isHighlighted || Boolean(starterMeta.badge_label)) && (
+                          <div style={{ position: 'absolute', top: '-9px', right: '12px' }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', background: starterHL.isHighlighted ? starterHL.badgeBg : '#f1f5f9', color: starterHL.isHighlighted ? starterHL.badgeTextColor : '#475569', border: starterHL.isHighlighted ? 'none' : '1px solid #cbd5e1', fontSize: '0.6rem', fontWeight: 800, padding: '0.12rem 0.5rem', borderRadius: '999px', textTransform: 'uppercase' }}>
+                              <Zap size={10} /> {starterHL.isHighlighted ? starterHL.badgeText : starterMeta.badge_label}
+                            </span>
+                          </div>
+                        )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                             <div style={{ width: '16px', height: '16px', flexShrink: 0, borderRadius: '50%', border: registerPlan === 'pro_starter' ? '5px solid #0284c7' : '2px solid #94a3b8', backgroundColor: '#ffffff' }} />
@@ -18209,23 +18263,27 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       {/* Pro Business Plan Card Mobile */}
                       <div
                         onClick={() => setRegisterPlan('pro_business')}
+                        data-plan-code="pro_business"
+                        data-highlighted={bizHL.isHighlighted ? 'true' : 'false'}
                         style={{
                           padding: '0.95rem 1.05rem',
                           borderRadius: '0.85rem',
-                          border: registerPlan === 'pro_business' ? '2px solid #d97706' : '1.5px solid #e2e8f0',
-                          backgroundColor: registerPlan === 'pro_business' ? '#fffbeb' : '#ffffff',
+                          border: registerPlan === 'pro_business' ? '2px solid #d97706' : bizHL.borderStyle,
+                          backgroundColor: registerPlan === 'pro_business' ? '#fffbeb' : bizHL.surfaceBg,
                           cursor: 'pointer',
                           position: 'relative',
                           transition: 'all 0.15s ease',
-                          boxShadow: registerPlan === 'pro_business' ? '0 4px 15px rgba(217, 119, 6, 0.08)' : 'none',
+                          boxShadow: registerPlan === 'pro_business' ? '0 4px 15px rgba(217, 119, 6, 0.08)' : bizHL.glowShadow,
                           boxSizing: 'border-box'
                         }}
                       >
-                        <div style={{ position: 'absolute', top: '-9px', right: '12px' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', backgroundColor: '#d97706', color: '#ffffff', fontSize: '0.6rem', fontWeight: 800, padding: '0.12rem 0.5rem', borderRadius: '999px', textTransform: 'uppercase' }}>
-                            <Crown size={10} /> {bizMeta.badge_label || 'PRO BISNIS'}
-                          </span>
-                        </div>
+                        {(bizHL.isHighlighted || Boolean(bizMeta.badge_label)) && (
+                          <div style={{ position: 'absolute', top: '-9px', right: '12px' }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', background: bizHL.isHighlighted ? bizHL.badgeBg : '#f1f5f9', color: bizHL.isHighlighted ? bizHL.badgeTextColor : '#475569', border: bizHL.isHighlighted ? 'none' : '1px solid #cbd5e1', fontSize: '0.6rem', fontWeight: 800, padding: '0.12rem 0.5rem', borderRadius: '999px', textTransform: 'uppercase' }}>
+                              <Crown size={10} /> {bizHL.isHighlighted ? bizHL.badgeText : bizMeta.badge_label}
+                            </span>
+                          </div>
+                        )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                             <div style={{ width: '16px', height: '16px', flexShrink: 0, borderRadius: '50%', border: registerPlan === 'pro_business' ? '5px solid #d97706' : '2px solid #94a3b8', backgroundColor: '#ffffff' }} />

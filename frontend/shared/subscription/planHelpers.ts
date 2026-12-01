@@ -44,6 +44,60 @@ export interface ResolvedPlanPricing {
   promoEndsAt: string | null;
 }
 
+export interface ResolvedPlanHighlight {
+  isHighlighted: boolean;
+  accentColor: string;
+  badgeText: string;
+  badgeBg: string;
+  badgeTextColor: string;
+  borderStyle: string;
+  surfaceBg: string;
+  glowShadow: string;
+}
+
+export function resolvePlanHighlight(
+  plan?: Partial<DynamicSubscriptionPlan> | null,
+  options?: { isDark?: boolean }
+): ResolvedPlanHighlight {
+  const code = String(plan?.code || '').trim().toLowerCase();
+  const isHighlighted = Boolean(plan?.is_highlighted);
+  const rawBadge = String(plan?.badge_label || '').trim();
+  const isDark = Boolean(options?.isDark);
+
+  let accentColor = '#0284c7';
+  let badgeBg = '#0284c7';
+  let badgeTextColor = '#ffffff';
+  let tintBg = isDark ? 'rgba(2, 132, 199, 0.08)' : '#f8fbff';
+  let glowShadow = '0 20px 40px -10px rgba(2, 132, 199, 0.22)';
+
+  if (code === 'pro_business') {
+    accentColor = '#d97706';
+    badgeBg = 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
+    badgeTextColor = '#000000';
+    tintBg = isDark ? 'rgba(245, 158, 11, 0.08)' : '#fffdf7';
+    glowShadow = '0 20px 40px -10px rgba(245, 158, 11, 0.24)';
+  } else if (code === 'free') {
+    accentColor = '#16a34a';
+    badgeBg = '#16a34a';
+    badgeTextColor = '#ffffff';
+    tintBg = isDark ? 'rgba(22, 163, 74, 0.08)' : '#f7fdf9';
+    glowShadow = '0 18px 36px -10px rgba(22, 163, 74, 0.2)';
+  }
+
+  return {
+    isHighlighted,
+    accentColor,
+    badgeText: rawBadge || (isHighlighted ? 'PAKET UNGGULAN' : ''),
+    badgeBg,
+    badgeTextColor,
+    borderStyle: isHighlighted
+      ? `2px solid ${accentColor}`
+      : (isDark ? '1px solid var(--border-light)' : '1px solid #e2e8f0'),
+    surfaceBg: isHighlighted ? tintBg : (isDark ? 'var(--bg-card)' : '#ffffff'),
+    glowShadow: isHighlighted ? glowShadow : '0 4px 16px -4px rgba(15, 23, 42, 0.05)',
+  };
+}
+
 export const MIN_PAID_PLAN_PRICE_RP = 10000;
 
 export function resolvePlanPricing(

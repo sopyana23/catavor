@@ -44,7 +44,7 @@ import { SafeImage } from './SafeImage';
 import { ProofLightbox } from './ProofLightbox';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
-import { getPlanFeaturesList, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
+import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 
 export const resolveProofImageUrl = (order: any, _token?: string | null): string => {
@@ -1555,6 +1555,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                   const isPendingTarget = hasActivePendingOrder && plan.code.toLowerCase() === pendingTargetPlanCode;
                   const isSoftLocked = hasActivePendingOrder && !isPendingTarget && !(plan.code === 'free' && isCurrent);
                   const pricing = resolvePlanPricing(plan);
+                  const hl = resolvePlanHighlight(plan, { isDark: true });
                   const price = pricing.effectivePrice;
                   const monthlyEquivalent = pricing.effectivePrice;
                   const dynamicFeatures = getPlanFeaturesList(plan);
@@ -1565,27 +1566,49 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                       className="glass-panel"
                       style={{
                         padding: '1.1rem',
+                        marginTop: hl.isHighlighted ? '0.45rem' : 0,
                         borderRadius: '0.95rem',
                         border: isPendingTarget
                           ? `2px solid ${isPendingVerifying ? '#d97706' : '#3b82f6'}`
                           : isCurrent
                           ? '2px solid var(--primary)'
-                          : isProBusiness
-                          ? '1.5px solid rgba(245, 158, 11, 0.4)'
+                          : hl.isHighlighted
+                          ? hl.borderStyle
                           : '1px solid var(--border-light)',
                         background: isPendingTarget
                           ? (isPendingVerifying ? 'rgba(217, 119, 6, 0.06)' : 'rgba(59, 130, 246, 0.06)')
-                          : isProBusiness
-                          ? 'linear-gradient(180deg, rgba(245, 158, 11, 0.05) 0%, var(--card-bg-gradient, var(--bg-card)) 100%)'
+                          : hl.isHighlighted
+                          ? hl.surfaceBg
                           : 'var(--card-bg-gradient, var(--bg-card))',
                         position: 'relative',
                         opacity: isSoftLocked && !isCurrent ? 0.72 : 1,
-                        boxShadow: isCurrent ? '0 4px 16px var(--primary-glow)' : '0 2px 8px rgba(0,0,0,0.04)',
+                        boxShadow: isCurrent
+                          ? '0 4px 16px var(--primary-glow)'
+                          : hl.isHighlighted
+                            ? hl.glowShadow
+                            : '0 2px 8px rgba(0,0,0,0.04)',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '0.75rem'
                       }}
                     >
+                      {hl.isHighlighted && hl.badgeText && (
+                        <div style={{
+                          position: 'absolute',
+                          top: '-10px',
+                          right: '14px',
+                          background: hl.badgeBg,
+                          color: hl.badgeTextColor,
+                          fontSize: '0.62rem',
+                          fontWeight: 900,
+                          padding: '2px 10px',
+                          borderRadius: '999px',
+                          textTransform: 'uppercase',
+                          boxShadow: hl.glowShadow
+                        }}>
+                          {hl.badgeText}
+                        </div>
+                      )}
                       {/* Top Badges */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>

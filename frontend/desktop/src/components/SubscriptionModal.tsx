@@ -47,7 +47,7 @@ import { ProofLightbox } from './ProofLightbox';
 import { useModalBackHandler } from '../utils/navigation';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
-import { getPlanFeaturesList, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
+import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 
 export const resolveProofImageUrl = (order: any, _token?: string | null): string => {
@@ -1411,8 +1411,11 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                 const isPendingTarget = hasActivePendingOrder && plan.code.toLowerCase() === pendingTargetPlanCode;
                 const isProBusiness = plan.code === 'pro_business';
                 const pricing = resolvePlanPricing(plan);
+                const hl = resolvePlanHighlight(plan, { isDark: true });
                 const dynamicFeatures = getPlanFeaturesList(plan);
-                const highlightLabel = plan.badge_label || (isProBusiness ? 'REKOMENDASI UTAMA' : '');
+                const highlightLabel = hl.isHighlighted
+                  ? (plan.badge_label || 'PAKET UNGGULAN')
+                  : (plan.badge_label || '');
                 const pendingAccent = isPendingVerifying ? '#d97706' : '#2563eb';
                 const pendingBg = isPendingVerifying ? 'rgba(245, 158, 11, 0.06)' : 'rgba(37, 99, 235, 0.06)';
 
@@ -1426,17 +1429,23 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                         ? pendingBg
                         : isCurrent
                           ? 'var(--primary-glow, rgba(16, 185, 129, 0.08))'
-                          : 'var(--card-bg, rgba(255, 255, 255, 0.02))',
+                          : hl.isHighlighted
+                            ? hl.surfaceBg
+                            : 'var(--card-bg, rgba(255, 255, 255, 0.02))',
                       border: isPendingTarget
                         ? `2px solid ${pendingAccent}`
                         : isCurrent
                           ? '2px solid var(--primary)'
-                          : '1px solid var(--border-light)',
+                          : hl.isHighlighted
+                            ? hl.borderStyle
+                            : '1px solid var(--border-light)',
                       boxShadow: isPendingTarget
                         ? `0 10px 26px ${isPendingVerifying ? 'rgba(245, 158, 11, 0.16)' : 'rgba(37, 99, 235, 0.16)'}`
                         : isCurrent
                           ? '0 10px 30px var(--primary-glow)'
-                          : 'none',
+                          : hl.isHighlighted
+                            ? hl.glowShadow
+                            : 'none',
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
@@ -1445,18 +1454,20 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                     }}
                   >
                     {/* Top Badge */}
-                    {(isProBusiness || plan.is_highlighted || highlightLabel) && highlightLabel && (
+                    {(hl.isHighlighted || Boolean(highlightLabel)) && highlightLabel && (
                       <div style={{
                         position: 'absolute',
                         top: '-12px',
                         right: '1.25rem',
-                        background: isProBusiness ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 'var(--primary)',
-                        color: isProBusiness ? '#000000' : '#ffffff',
+                        background: hl.isHighlighted
+                          ? hl.badgeBg
+                          : 'rgba(100, 116, 139, 0.85)',
+                        color: hl.isHighlighted ? hl.badgeTextColor : '#ffffff',
                         fontSize: '0.68rem',
                         fontWeight: 900,
                         padding: '2px 10px',
                         borderRadius: '20px',
-                        boxShadow: isProBusiness ? '0 4px 12px rgba(245, 158, 11, 0.4)' : '0 4px 12px var(--primary-glow)'
+                        boxShadow: hl.isHighlighted ? hl.glowShadow : 'none'
                       }}>
                         {highlightLabel}
                       </div>

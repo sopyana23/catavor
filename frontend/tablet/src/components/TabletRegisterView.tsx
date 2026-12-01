@@ -30,7 +30,7 @@ import {
 } from '../../../shared/auth/registrationOtp';
 import { SharedRegistrationOtpModal } from '../../../shared/auth/SharedRegistrationOtpModal';
 import { isValidEmailAddress } from '../../../shared/validation/commonFormValidation';
-import { getPlanFeaturesList, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
+import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 
 export interface TabletRegisterViewProps {
@@ -1058,6 +1058,9 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                 const freePricing = resolvePlanPricing(freeMeta);
                 const starterPricing = resolvePlanPricing(starterMeta);
                 const bizPricing = resolvePlanPricing(bizMeta);
+                const freeHL = resolvePlanHighlight(freeMeta);
+                const starterHL = resolvePlanHighlight(starterMeta);
+                const bizHL = resolvePlanHighlight(bizMeta);
                 return (
                   <>
               {/* Option 1: Gratis Terbatas */}
@@ -1066,12 +1069,32 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                 style={{
                   padding: '1rem 1.15rem',
                   borderRadius: '0.85rem',
-                  border: registerPlan === 'free' ? '2px solid #2563eb' : '1.5px solid #e2e8f0',
-                  backgroundColor: registerPlan === 'free' ? '#f0fdf4' : '#ffffff',
+                  border: registerPlan === 'free' ? '2px solid #2563eb' : freeHL.borderStyle,
+                  backgroundColor: registerPlan === 'free' ? '#f0fdf4' : freeHL.surfaceBg,
+                  boxShadow: registerPlan === 'free' ? '0 4px 15px rgba(22, 163, 74, 0.1)' : (freeHL.isHighlighted ? freeHL.glowShadow : 'none'),
+                  position: 'relative',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease'
                 }}
               >
+                {freeHL.isHighlighted && freeHL.badgeText && (
+                  <div style={{ position: 'absolute', top: '-10px', right: '14px' }}>
+                    <span style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.25rem',
+                      background: freeHL.badgeBg,
+                      color: freeHL.badgeTextColor,
+                      fontSize: '0.62rem',
+                      fontWeight: 800,
+                      padding: '0.15rem 0.55rem',
+                      borderRadius: '999px',
+                      textTransform: 'uppercase'
+                    }}>
+                      {freeHL.badgeText}
+                    </span>
+                  </div>
+                )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <div style={{
@@ -1108,28 +1131,32 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                 style={{
                   padding: '1rem 1.15rem',
                   borderRadius: '0.85rem',
-                  border: registerPlan === 'pro_starter' ? '2px solid #0284c7' : '1.5px solid #e2e8f0',
-                  backgroundColor: registerPlan === 'pro_starter' ? '#f0f9ff' : '#ffffff',
+                  border: registerPlan === 'pro_starter' ? '2px solid #0284c7' : starterHL.borderStyle,
+                  backgroundColor: registerPlan === 'pro_starter' ? '#f0f9ff' : starterHL.surfaceBg,
+                  boxShadow: registerPlan === 'pro_starter' ? '0 4px 15px rgba(2, 132, 199, 0.1)' : (starterHL.isHighlighted ? starterHL.glowShadow : 'none'),
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
                   position: 'relative'
                 }}
               >
-                <div style={{ position: 'absolute', top: '-10px', right: '14px' }}>
-                  <span style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.25rem',
-                    backgroundColor: '#0284c7',
-                    color: '#ffffff',
-                    fontSize: '0.62rem',
-                    fontWeight: 800,
-                    padding: '0.15rem 0.55rem',
-                    borderRadius: '999px'
-                  }}>
-                    <Sparkles size={10} /> {starterMeta.badge_label || 'PRO STARTER'}
-                  </span>
-                </div>
+                {(starterHL.isHighlighted || Boolean(starterMeta.badge_label)) && (
+                  <div style={{ position: 'absolute', top: '-10px', right: '14px' }}>
+                    <span style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.25rem',
+                      background: starterHL.isHighlighted ? starterHL.badgeBg : '#64748b',
+                      color: starterHL.isHighlighted ? starterHL.badgeTextColor : '#ffffff',
+                      fontSize: '0.62rem',
+                      fontWeight: 800,
+                      padding: '0.15rem 0.55rem',
+                      borderRadius: '999px',
+                      textTransform: 'uppercase'
+                    }}>
+                      <Sparkles size={10} /> {starterHL.badgeText || starterMeta.badge_label}
+                    </span>
+                  </div>
+                )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <div style={{
@@ -1165,28 +1192,32 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                 style={{
                   padding: '1rem 1.15rem',
                   borderRadius: '0.85rem',
-                  border: registerPlan === 'pro_business' ? '2px solid #d97706' : '1.5px solid #e2e8f0',
-                  backgroundColor: registerPlan === 'pro_business' ? '#fffbeb' : '#ffffff',
+                  border: registerPlan === 'pro_business' ? '2px solid #d97706' : bizHL.borderStyle,
+                  backgroundColor: registerPlan === 'pro_business' ? '#fffbeb' : bizHL.surfaceBg,
+                  boxShadow: registerPlan === 'pro_business' ? '0 4px 15px rgba(217, 119, 6, 0.1)' : (bizHL.isHighlighted ? bizHL.glowShadow : 'none'),
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
                   position: 'relative'
                 }}
               >
-                <div style={{ position: 'absolute', top: '-10px', right: '14px' }}>
-                  <span style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.25rem',
-                    backgroundColor: '#d97706',
-                    color: '#ffffff',
-                    fontSize: '0.62rem',
-                    fontWeight: 800,
-                    padding: '0.15rem 0.55rem',
-                    borderRadius: '999px'
-                  }}>
-                    <Crown size={10} /> {bizMeta.badge_label || 'PRO BISNIS'}
-                  </span>
-                </div>
+                {(bizHL.isHighlighted || Boolean(bizMeta.badge_label)) && (
+                  <div style={{ position: 'absolute', top: '-10px', right: '14px' }}>
+                    <span style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.25rem',
+                      background: bizHL.isHighlighted ? bizHL.badgeBg : '#64748b',
+                      color: bizHL.isHighlighted ? bizHL.badgeTextColor : '#ffffff',
+                      fontSize: '0.62rem',
+                      fontWeight: 800,
+                      padding: '0.15rem 0.55rem',
+                      borderRadius: '999px',
+                      textTransform: 'uppercase'
+                    }}>
+                      <Crown size={10} /> {bizHL.badgeText || bizMeta.badge_label}
+                    </span>
+                  </div>
+                )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <div style={{

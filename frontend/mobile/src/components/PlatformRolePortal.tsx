@@ -418,6 +418,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         url.searchParams.delete('subtab');
       }
 
+      if (view !== 'finance') {
+        url.searchParams.delete('sub');
+      }
+
       if (broadcastIdRef) {
         const sanitizedBcast = String(broadcastIdRef).replace(/[^a-zA-Z0-9_#-]/g, '').trim();
         url.searchParams.set('broadcast_id', sanitizedBcast);
@@ -5708,7 +5712,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         <AdminStoresManagement
           token={token}
           themeMode={themeMode}
-          onNavigateToTab={(tab: string) => setActiveView(tab as any)}
+          onNavigateToTab={(tab: string) => handleSwitchView(tab as any)}
           onLogout={onLogout}
         />
       )}

@@ -352,6 +352,9 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       url.searchParams.set('tab', canonicalTab);
       url.searchParams.delete('subview');
       url.searchParams.delete('subtab');
+      if (target !== 'finance') {
+        url.searchParams.delete('sub');
+      }
       url.searchParams.delete('broadcast_id');
       window.history.pushState({ tab: canonicalTab }, '', url.toString());
     }
