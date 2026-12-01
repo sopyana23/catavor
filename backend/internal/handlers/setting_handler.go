@@ -108,12 +108,12 @@ func validatePlatformBrandingURLs(payload map[string]string) error {
 }
 
 func extractPlatformStorageKey(raw string) string {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
+	clean := services.ExtractStorageKey(raw)
+	if clean == "" {
 		return ""
 	}
-	if idx := strings.Index(raw, "platform/"); idx != -1 {
-		return strings.TrimLeft(raw[idx:], "/")
+	if idx := strings.Index(clean, "platform/"); idx != -1 {
+		return strings.TrimLeft(clean[idx:], "/")
 	}
 	return ""
 }

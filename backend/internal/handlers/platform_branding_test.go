@@ -328,3 +328,21 @@ func TestServeSPA_InjectsDynamicPlatformFaviconAndOG(t *testing.T) {
 		t.Fatalf("expected dynamic non-store og:image injection in SPA html, got:\n%s", body)
 	}
 }
+
+func TestExtractPlatformStorageKey_StripsQueryFragmentAndTraversal(t *testing.T) {
+	cases := []struct {
+		raw  string
+		want string
+	}{
+		{"https://catavor.com/storage/platform/branding/2026/12/a.png?v=123#top", "platform/branding/2026/12/a.png"},
+		{"/storage/platform/payments/qris/2026/12/q.png?t=99", "platform/payments/qris/2026/12/q.png"},
+		{"https://catavor.com/storage/stores/5/products/a.png", ""},
+		{"/storage/platform/branding/../../etc/passwd", ""},
+		{"", ""},
+	}
+	for _, tc := range cases {
+		if got := extractPlatformStorageKey(tc.raw); got != tc.want {
+			t.Fatalf("extractPlatformStorageKey(%q) = %q, want %q", tc.raw, got, tc.want)
+		}
+	}
+}

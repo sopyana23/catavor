@@ -28,6 +28,7 @@ import {
   resolveBrandingAssetSrc,
   resolvePlatformBranding,
 } from './platformBranding';
+import { rollbackUploadedStorageObject } from '../upload/deferredImageUpload';
 
 export interface PlatformBrandingConsoleProps {
   token: string;
@@ -278,6 +279,8 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
 
     setUploadingVariant(spec.variant);
     setFeedback(null);
+    let uploadedKey = '';
+    const authHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
     try {
       const formData = new FormData();
       formData.append('image', file);
@@ -285,9 +288,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
         `${apiBaseUrl}/admin/storage/upload?category=platform_branding&variant=${encodeURIComponent(spec.variant)}`,
         {
           method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: authHeaders,
           body: formData,
         },
       );
@@ -296,12 +297,20 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
         throw new Error(json?.error || json?.message || 'Gagal mengunggah aset branding ke R2/Storage');
       }
 
+      uploadedKey = String(json.key || json.storage_key || '').trim();
       const uploadedUrl = String(json.url).trim();
       await persistBrandingPatch(
         { [spec.key]: uploadedUrl },
         `${spec.title} berhasil diunggah ke ${json.storage_driver === 's3' ? 'Cloudflare R2' : 'Storage'} dan langsung aktif.`,
       );
     } catch (err: any) {
+      if (uploadedKey) {
+        await rollbackUploadedStorageObject({
+          key: uploadedKey,
+          headers: authHeaders,
+          apiBase: `${apiBaseUrl}/admin`,
+        });
+      }
       notify('error', err?.message || 'Gagal mengunggah gambar');
     } finally {
       setUploadingVariant(null);
