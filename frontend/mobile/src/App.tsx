@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import {
   Search,
+  Menu,
   Plus,
   MapPin,
   Info,
@@ -5222,6 +5223,7 @@ function App() {
   const [landingCategory, setLandingCategory] = useState<ItemCategoryType>('physical');
   const [pricingBillingCycle, setPricingBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
+  const [showMobilePortalMenu, setShowMobilePortalMenu] = useState<boolean>(false);
   const [previewProductModal, setPreviewProductModal] = useState<any | null>(null);
   const [simulatedOrderToast, setSimulatedOrderToast] = useState<string | null>(null);
   // Policy & Privacy System States
@@ -16640,8 +16642,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             </div>
           )}
 
-          {/* Mobile Header (Shown on Home and Policy Pages) */}
-          {(portalTab === 'home' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) && (
+          {/* Mobile Header (Shown on Home, Help, and Policy Pages) */}
+          {(portalTab === 'home' || portalTab === 'help' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) && (
             <header className={`portal-mobile-header${
               (portalTab === 'help' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab))
                 ? ' portal-mobile-header--policy'
@@ -16674,7 +16676,30 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       )}
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <button
+                        id="mobile-toggle-portal-nav"
+                        type="button"
+                        aria-label={showMobilePortalMenu ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+                        aria-expanded={showMobilePortalMenu}
+                        onClick={() => setShowMobilePortalMenu((v) => !v)}
+                        style={{
+                          width: '40px',
+                          height: '40px',
+                          minWidth: '40px',
+                          borderRadius: '0.55rem',
+                          border: showMobilePortalMenu ? '1.5px solid #2563eb' : '1px solid #cbd5e1',
+                          backgroundColor: showMobilePortalMenu ? '#eff6ff' : '#ffffff',
+                          color: showMobilePortalMenu ? '#2563eb' : '#334155',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {showMobilePortalMenu ? <X size={18} /> : <Menu size={18} />}
+                      </button>
                       {token ? (() => {
                         const user = adminUser || (() => {
                           try { return JSON.parse(localStorage.getItem('catavor_user') || '{}'); } catch { return {}; }
@@ -16800,6 +16825,88 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   </div>
                 )}
               </div>
+              {portalTab === 'home' && showMobilePortalMenu && (
+                <nav
+                  aria-label="Navigasi Halaman Mobile"
+                  style={{
+                    borderTop: '1px solid #e2e8f0',
+                    backgroundColor: 'rgba(255, 255, 255, 0.98)',
+                    padding: '0.75rem 1rem 0.9rem',
+                    boxShadow: '0 10px 24px rgba(15, 23, 42, 0.08)',
+                  }}
+                >
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' }}>
+                    {[
+                      { id: 'catalog-types-mobile', label: 'Tipe Katalog' },
+                      { id: 'features-mobile', label: 'Keunggulan' },
+                      { id: 'steps-mobile', label: 'Cara Kerja' },
+                      ...(platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false'
+                        ? [{ id: 'escrow-partner-mobile', label: 'Transaksi Aman' }]
+                        : []),
+                      { id: 'pricing-mobile', label: 'Paket & Harga' },
+                      { id: 'faq-mobile', label: 'FAQ' },
+                    ].map((item) => (
+                      <a
+                        key={item.id}
+                        href={`#${item.id}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setShowMobilePortalMenu(false);
+                          const target = document.getElementById(item.id);
+                          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.5rem 0.75rem',
+                          borderRadius: '0.65rem',
+                          border: '1px solid #e2e8f0',
+                          backgroundColor: '#f8fafc',
+                          color: '#0f172a',
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          textAlign: 'center',
+                          boxSizing: 'border-box',
+                        }}
+                      >
+                        {item.label}
+                      </a>
+                    ))}
+                    <a
+                      href="/bantuan"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setShowMobilePortalMenu(false);
+                        setPortalTab('help');
+                        window.history.pushState({ tab: 'help' }, '', '/bantuan');
+                      }}
+                      style={{
+                        gridColumn: '1 / -1',
+                        minHeight: '44px',
+                        padding: '0.5rem 0.75rem',
+                        borderRadius: '0.65rem',
+                        border: '1px solid #bfdbfe',
+                        backgroundColor: '#eff6ff',
+                        color: '#1d4ed8',
+                        fontSize: '0.82rem',
+                        fontWeight: 800,
+                        textDecoration: 'none',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.4rem',
+                        boxSizing: 'border-box',
+                      }}
+                    >
+                      <HelpCircle size={15} />
+                      <span>Pusat Bantuan</span>
+                    </a>
+                  </div>
+                </nav>
+              )}
             </header>
           )}
 
@@ -16887,7 +16994,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 </div>
 
                 {/* VALUE PILLARS MOBILE */}
-                <div>
+                <div id="features-mobile" style={{ scrollMarginTop: '5rem' }}>
                   <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
                     <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase' }}>Keunggulan Utama</span>
                     <h2 style={{ fontSize: '1.65rem', fontWeight: 900, marginTop: '0.25rem', color: '#0f172a' }}>
@@ -16942,7 +17049,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 </div>
 
                 {/* HOW IT WORKS MOBILE */}
-                <div>
+                <div id="steps-mobile" style={{ scrollMarginTop: '5rem' }}>
                   <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
                     <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase' }}>Cara Kerja</span>
                     <h2 style={{ fontSize: '1.65rem', fontWeight: 900, marginTop: '0.25rem', color: '#0f172a' }}>
@@ -17147,7 +17254,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 )}
 
                 {/* PRICING SECTION MOBILE */}
-                <div id="pricing-mobile">
+                <div id="pricing-mobile" style={{ scrollMarginTop: '5rem' }}>
                   <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
                     <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase' }}>Pilihan Paket</span>
                     <h2 style={{ fontSize: '1.65rem', fontWeight: 900, marginTop: '0.25rem', color: '#0f172a' }}>
@@ -17315,7 +17422,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   </div>
                 </div>
                 {/* FAQ ACCORDION MOBILE */}
-                <div>
+                <div id="faq-mobile" style={{ scrollMarginTop: '5rem' }}>
                   <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
                     <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase' }}>Pusat Bantuan</span>
                     <h2 style={{ fontSize: '1.65rem', fontWeight: 900, marginTop: '0.25rem', color: '#0f172a' }}>

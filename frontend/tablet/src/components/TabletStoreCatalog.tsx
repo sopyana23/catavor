@@ -1314,58 +1314,166 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   // RENDER: Error / Not Found State
   // -------------------------------------------------------------
   if (error || !settings) {
+    const cleanHost = typeof window !== 'undefined' ? window.location.host : 'catavor.com';
+    const cleanPath = typeof window !== 'undefined' ? window.location.pathname : `/${slug}`;
     return (
       <div style={{
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'var(--bg-deep)',
-        color: 'var(--text-primary)',
-        padding: '2rem',
-        textAlign: 'center'
+        backgroundColor: '#f8fafc',
+        color: '#0f172a',
+        fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
       }}>
-        <div style={{
-          width: '68px',
-          height: '68px',
-          borderRadius: '50%',
-          backgroundColor: 'rgba(239, 68, 68, 0.12)',
-          color: '#ef4444',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: '1.25rem'
+        <header style={{
+          borderBottom: '1px solid #e2e8f0',
+          padding: '0.85rem 1.5rem',
+          backgroundColor: 'rgba(255, 255, 255, 0.96)',
+          WebkitBackdropFilter: 'blur(16px)',
+          backdropFilter: 'blur(16px)'
         }}>
-          <StoreIcon size={34} />
+          <div style={{ maxWidth: '1024px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <button
+              type="button"
+              onClick={() => {
+                if (onBackToExplore) onBackToExplore();
+                else window.location.href = window.location.origin;
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                fontSize: '1.15rem',
+                fontWeight: 900,
+                color: '#0f172a',
+                letterSpacing: '-0.02em',
+                cursor: 'pointer',
+                padding: 0
+              }}
+            >
+              Catavor
+            </button>
+            <button
+              type="button"
+              onClick={() => { window.location.href = window.location.origin; }}
+              style={{
+                minHeight: '44px',
+                padding: '0 1rem',
+                borderRadius: '0.6rem',
+                backgroundColor: '#f1f5f9',
+                border: '1px solid #cbd5e1',
+                color: '#0f172a',
+                fontSize: '0.84rem',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              Portal Utama
+            </button>
+          </div>
+        </header>
+
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1.5rem' }}>
+          <div style={{
+            width: '100%',
+            maxWidth: '540px',
+            backgroundColor: '#ffffff',
+            borderRadius: '1.25rem',
+            border: '1px solid #e2e8f0',
+            boxShadow: '0 12px 32px rgba(15, 23, 42, 0.06)',
+            padding: '2.25rem 2rem',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            gap: '1.1rem'
+          }}>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              padding: '0.35rem 1rem',
+              borderRadius: '9999px',
+              backgroundColor: 'rgba(30, 58, 138, 0.06)',
+              border: '1px solid rgba(30, 58, 138, 0.14)',
+              color: '#1e3a8a',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase'
+            }}>
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#1e3a8a' }} />
+              404 • Halaman / Katalog Tidak Ditemukan
+            </div>
+
+            <div style={{
+              width: '84px',
+              height: '84px',
+              borderRadius: '1.35rem',
+              backgroundColor: 'rgba(30, 58, 138, 0.05)',
+              border: '1px solid rgba(30, 58, 138, 0.12)',
+              color: '#1e3a8a',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              {slug ? <StoreIcon size={40} strokeWidth={1.75} /> : <Compass size={40} strokeWidth={1.75} />}
+            </div>
+
+            <div>
+              <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 0.5rem 0', color: '#0f172a', letterSpacing: '-0.02em' }}>
+                Katalog Tidak Ditemukan
+              </h2>
+              <p style={{ fontSize: '0.9rem', color: '#64748b', maxWidth: '440px', lineHeight: 1.6, margin: 0 }}>
+                Tautan atau identitas katalog <strong style={{ color: '#0f172a' }}>{cleanHost}{cleanPath}</strong> tidak terdaftar atau belum aktif di platform Catavor.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center', marginTop: '0.35rem' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onBackToExplore) onBackToExplore();
+                  else window.location.href = window.location.origin;
+                }}
+                style={{
+                  minHeight: '44px',
+                  padding: '0.65rem 1.45rem',
+                  borderRadius: '0.7rem',
+                  backgroundColor: '#2563eb',
+                  color: '#ffffff',
+                  border: 'none',
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)'
+                }}
+              >
+                <Compass size={17} />
+                <span>Ke Halaman Utama Portal</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { window.location.href = `${window.location.origin}/bantuan?view=tablet`; }}
+                style={{
+                  minHeight: '44px',
+                  padding: '0.65rem 1.35rem',
+                  borderRadius: '0.7rem',
+                  backgroundColor: '#f8fafc',
+                  color: '#0f172a',
+                  border: '1px solid #cbd5e1',
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
+                  cursor: 'pointer'
+                }}
+              >
+                Pusat Bantuan
+              </button>
+            </div>
+          </div>
         </div>
-        <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 0.5rem 0', letterSpacing: '-0.02em' }}>
-          Katalog Tidak Ditemukan
-        </h2>
-        <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', maxWidth: '440px', lineHeight: 1.6, margin: '0 0 1.5rem 0' }}>
-          {error || 'Alamat tautan katalog tidak sesuai atau profil toko telah dinonaktifkan sementara.'}
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            if (onBackToExplore) onBackToExplore();
-            else window.location.href = window.location.origin;
-          }}
-          style={{
-            minHeight: '44px',
-            padding: '0.65rem 1.6rem',
-            borderRadius: '0.65rem',
-            backgroundColor: 'var(--primary)',
-            color: '#ffffff',
-            border: 'none',
-            fontWeight: 700,
-            fontSize: '0.88rem',
-            cursor: 'pointer',
-            boxShadow: '0 2px 10px var(--primary-glow)'
-          }}
-        >
-          Ke Halaman Utama Portal
-        </button>
       </div>
     );
   }
