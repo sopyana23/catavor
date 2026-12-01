@@ -245,6 +245,64 @@ func TestSettingHandler_PublicLegalSettingsFallbacks(t *testing.T) {
 	}
 }
 
+func TestSettingHandler_LegalWarningBannerDecodesLegacyAmpersand(t *testing.T) {
+	app, db, h := setupPolicyTestApp(t)
+	db.Where("key = ?", "legal_warning_banner").Delete(&models.Setting{})
+
+	adminUser := &models.User{
+		ID:           199,
+		Email:        "superadmin-legal@catavor.com",
+		PlatformRole: "superadmin",
+	}
+	_ = db.Where("id = ?", adminUser.ID).FirstOrCreate(adminUser).Error
+
+	if err := db.Create(&models.Setting{
+		Key:   "legal_warning_banner",
+		Value: "Tunduk pada Syarat &amp; Ketentuan serta Kebijakan Privasi resmi Catavor.",
+	}).Error; err != nil {
+		t.Fatalf("failed to seed setting: %v", err)
+	}
+
+	app.Get("/api/settings", h.PublicIndex)
+	app.Post("/api/admin/settings", func(c *fiber.Ctx) error {
+		c.Locals("user", adminUser)
+		return h.Store(c)
+	})
+
+	// 1. Existing DB row with legacy &amp; must be served decoded as plain '&'
+	req := httptest.NewRequest("GET", "/api/settings", nil)
+	resp, err := app.Test(req, 5000)
+	if err != nil {
+		t.Fatalf("GET /api/settings failed: %v", err)
+	}
+	var pub struct {
+		Data map[string]string `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&pub); err != nil {
+		t.Fatalf("decode GET /api/settings failed: %v", err)
+	}
+	gotBanner := pub.Data["legal_warning_banner"]
+	if strings.Contains(gotBanner, "&amp;") || !strings.Contains(gotBanner, "Syarat & Ketentuan") {
+		t.Fatalf("expected plain ampersand without &amp;, got: %q", gotBanner)
+	}
+
+	// 2. Saving a new banner containing '&' must persist plain '&', not '&amp;'
+	body := `{"legal_warning_banner":"Patuhi Syarat & Ketentuan Catavor"}`
+	saveReq := httptest.NewRequest("POST", "/api/admin/settings", strings.NewReader(body))
+	saveReq.Header.Set("Content-Type", "application/json")
+	saveResp, err := app.Test(saveReq, 5000)
+	if err != nil || saveResp.StatusCode != fiber.StatusOK {
+		t.Fatalf("POST /api/admin/settings failed: status=%v err=%v", saveResp.StatusCode, err)
+	}
+	var saved models.Setting
+	if err := db.Where("key = ?", "legal_warning_banner").First(&saved).Error; err != nil {
+		t.Fatalf("query saved setting failed: %v", err)
+	}
+	if strings.Contains(saved.Value, "&amp;") || saved.Value != "Patuhi Syarat & Ketentuan Catavor" {
+		t.Fatalf("expected unescaped persisted value 'Patuhi Syarat & Ketentuan Catavor', got %q", saved.Value)
+	}
+}
+
 type rekberDeleteSpyStorage struct {
 	deletedCh chan string
 }

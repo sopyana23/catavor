@@ -243,6 +243,7 @@ import {
   HelpDeflectionSuggestions,
   generateSupportIdempotencyKey,
 } from '../../shared/support/SharedHelpKnowledgeBase'
+import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage'
 import { OfficialContactSheet } from './components/OfficialContactSheet'
 import { resolvePlatformIdentity, interpolatePlatformText, type PlatformFaqItem } from '../../shared/platform/companyProfile'
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../shared/subscription/planHelpers'
@@ -4199,6 +4200,7 @@ function App() {
         p === '/ops' || p.startsWith('/ops/') ||
         p === '/login' ||
         p === '/forgot-password' || p === '/reset-password' ||
+        p === '/bantuan' || p === '/help' || p === '/support' ||
         p === '/register' || p.startsWith('/register/') ||
         p === '/checkout' || p.startsWith('/checkout') ||
         p === '/terms' || p === '/privacy' || p === '/acceptable-use' || p === '/acceptable_use' ||
@@ -4243,7 +4245,7 @@ function App() {
       const urlPlan = urlParams.get('plan');
       const urlBilling = urlParams.get('billing');
 
-      let pathTab: 'home' | 'login' | 'register' | 'checkout' | 'terms' | 'privacy' | 'acceptable_use' | 'prohibited' | 'subscription' | 'transactions' | 'moderation' = 'home';
+      let pathTab: 'home' | 'login' | 'register' | 'checkout' | 'terms' | 'privacy' | 'acceptable_use' | 'prohibited' | 'subscription' | 'transactions' | 'moderation' | 'help' = 'home';
       let pathStep: 1 | 2 | 3 = 1;
 
       const curToken = typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null;
@@ -4321,10 +4323,12 @@ function App() {
         pathTab = 'privacy';
       } else if (path === '/acceptable-use' || path === '/acceptable_use' || path === '/ketentuan-penggunaan' || path === '/prohibited' || path === '/barang-terlarang') {
         pathTab = 'acceptable_use';
+      } else if (path === '/bantuan' || path === '/help' || path === '/support') {
+        pathTab = 'help';
       } else {
         const queryTab = urlParams.get('tab');
         const queryStep = urlParams.get('step');
-        if (['login', 'register', 'terms', 'privacy', 'acceptable_use'].includes(queryTab || '')) {
+        if (['login', 'register', 'terms', 'privacy', 'acceptable_use', 'help'].includes(queryTab || '')) {
           pathTab = queryTab as any;
           if (queryStep) {
             const stepNum = parseInt(queryStep, 10);
@@ -4377,7 +4381,7 @@ function App() {
 
   const initialRegState = loadSavedRegistrationState();
 
-  const [portalTab, setPortalTab] = useState<'home' | 'login' | 'register' | 'checkout' | 'terms' | 'privacy' | 'acceptable_use' | 'prohibited' | 'subscription' | 'transactions' | 'moderation'>(initialRegState.tab as any);
+  const [portalTab, setPortalTab] = useState<'home' | 'login' | 'register' | 'checkout' | 'terms' | 'privacy' | 'acceptable_use' | 'prohibited' | 'subscription' | 'transactions' | 'moderation' | 'help'>(initialRegState.tab as any);
   const [registerPlan, setRegisterPlan] = useState<'free' | 'pro_starter' | 'pro_business'>(
     (initialRegState.plan as any) === 'pro' ? 'pro_starter' : (initialRegState.plan as any) || 'free'
   );
@@ -7070,9 +7074,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     if (hasActiveSlug) return false;
     return isCatalogChooserRoute(window.location.pathname);
   });
-  const [showStoreSwitcherModal, setShowStoreSwitcherModal] = useState<boolean>(() =>
-    typeof window !== 'undefined' && isCatalogChooserRoute(window.location.pathname)
-  );
+  const [showStoreSwitcherModal, setShowStoreSwitcherModal] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const curToken = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+    if (!curToken || isTokenExpired(curToken)) return false;
+    return isCatalogChooserRoute(window.location.pathname);
+  });
   const [storeChooserComplianceAlert, setStoreChooserComplianceAlert] = useState<{
     type: 'banned' | 'suspended' | 'info';
     message: string;
@@ -7354,6 +7361,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     const handleRouteSync = () => {
       const path = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
       if (isCatalogChooserRoute(path)) {
+        const curToken = token || localStorage.getItem('catavor_token');
+        if (!curToken || isTokenExpired(curToken)) {
+          setShowStoreSwitcherModal(false);
+          setStoreChooserComplianceAlert(null);
+          return;
+        }
         let userStoresList: any[] = [];
         try {
           const s = localStorage.getItem('catavor_stores');
@@ -7377,10 +7390,10 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         setShowStoreSwitcherModal(true);
         const hasActiveSlug = Boolean(localStorage.getItem('catavor_active_slug') || sessionStorage.getItem('catavor_active_slug_selected'));
         setIsFirstTimeLogin(!hasActiveSlug);
-        const curToken = token || localStorage.getItem('catavor_token');
-        if (curToken) {
-          fetchMyStores();
-        }
+        fetchMyStores();
+      } else {
+        setShowStoreSwitcherModal(false);
+        setStoreChooserComplianceAlert(null);
       }
     };
     handleRouteSync();
@@ -10164,7 +10177,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
     if (isCatalogChooserRoute(path)) {
       const savedToken = token || localStorage.getItem('catavor_token');
-      if (!savedToken) {
+      if (!savedToken || isTokenExpired(savedToken)) {
+        setShowStoreSwitcherModal(false);
+        setStoreChooserComplianceAlert(null);
+        setStoreSlug(null);
         setPortalTab('login');
         try {
           sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({ path: '/catalogs' }));
@@ -11200,6 +11216,18 @@ Terima kasih atas perhatian dan kerja samanya.`;
       // Non-store platform routes
       const urlPlan = urlParams.get('plan');
       if (isCatalogChooserRoute(path)) {
+        const curToken = token || localStorage.getItem('catavor_token');
+        if (!curToken || isTokenExpired(curToken)) {
+          setShowStoreSwitcherModal(false);
+          setStoreChooserComplianceAlert(null);
+          setStoreSlug(null);
+          setPortalTab('login');
+          try {
+            sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({ path: '/catalogs' }));
+          } catch { }
+          window.history.replaceState({ tab: 'login' }, '', '/login');
+          return;
+        }
         let parsedStores: any[] = [];
         try {
           const raw = localStorage.getItem('catavor_stores');
@@ -11474,6 +11502,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
         setPortalTab('privacy');
       } else if (path === '/acceptable-use' || path === '/acceptable_use' || path === '/ketentuan-penggunaan' || path === '/prohibited' || path === '/barang-terlarang') {
         setPortalTab('acceptable_use');
+      } else if (path === '/bantuan' || path === '/help' || path === '/support') {
+        setPortalTab('help');
       } else if (path === '/' || path === '') {
         setPortalTab('home');
         setShowStoreSwitcherModal(false);
@@ -16613,19 +16643,19 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           {/* Mobile Header (Shown on Home and Policy Pages) */}
           {(portalTab === 'home' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) && (
             <header className={`portal-mobile-header${
-              ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)
+              (portalTab === 'help' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab))
                 ? ' portal-mobile-header--policy'
                 : ''
             }`}>
               <div className="container">
-                {['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab) ? (
+                {(portalTab === 'help' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) ? (
                   <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                     <button type="button" onClick={handlePolicyBack} className="btn-back-circle btn-back-circle--policy" title="Kembali" style={{ border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a' }}>
                       <ChevronLeft size={20} />
                     </button>
                     <span style={{ color: '#cbd5e1' }}>|</span>
                     <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                      {POLICY_TAB_LABELS[portalTab as PolicyKey] || 'Kebijakan Platform'}
+                      {portalTab === 'help' ? 'Pusat Bantuan' : (POLICY_TAB_LABELS[portalTab as PolicyKey] || 'Kebijakan Platform')}
                     </span>
                   </div>
                 ) : (
@@ -19548,13 +19578,29 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           )}
 
           {['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab) && renderPolicyPage(portalTab as any)}
+          {portalTab === 'help' && (
+            <SharedPublicHelpPage
+              formFactor="mobile"
+              platformSettings={platformSettings}
+              faqs={dynamicFaqs}
+              onNavigate={(targetPath) => {
+                window.history.pushState({}, '', targetPath);
+                if (targetPath === '/terms') setPortalTab('terms');
+                else if (targetPath === '/forgot-password') {
+                  setPortalTab('login');
+                  openForgotPasswordModal(loginForm.email || '');
+                } else if (targetPath === '/login') setPortalTab('login');
+                else window.location.href = targetPath;
+              }}
+            />
+          )}
         </div>
 
         {/* ==========================================================
          STORE CHOOSER & SWITCHER BOTTOM SHEET (PORTAL / FRESH LOGIN)
          ========================================================== */}
         <StoreChooserSheet
-          isOpen={showStoreSwitcherModal}
+          isOpen={Boolean(token) && showStoreSwitcherModal}
           user={adminUser}
           stores={userStores}
           activeSlug={(() => {
@@ -37759,7 +37805,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
          STORE CHOOSER & SWITCHER BOTTOM SHEET (INDUSTRY STANDARD)
          ========================================================== */}
       <StoreChooserSheet
-        isOpen={showStoreSwitcherModal}
+        isOpen={Boolean(token) && showStoreSwitcherModal}
         user={adminUser}
         stores={userStores}
         activeSlug={(() => {

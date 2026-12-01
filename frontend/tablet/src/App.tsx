@@ -38,6 +38,7 @@ import { CookieConsentBanner } from '../../shared/monetization/CookieConsentBann
 import { smartBack, useModalBackHandler } from './utils/navigation';
 import { SharedForgotPasswordModal } from '../../shared/auth/SharedForgotPasswordModal';
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword';
+import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExternalLinkWarningModal } from './components/ExternalLinkWarningModal';
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext';
@@ -399,7 +400,9 @@ export const App: React.FC = () => {
   useEffect(() => {
     // Platform pages (public landing, login, register, platform admin, policies) always use the platform default theme ('navy')
     const isPlatformPage =
-      currentPath === '/' || currentPath === '/login' || currentPath === '/register' || currentPath.startsWith('/register/') ||
+      currentPath === '/' || currentPath === '/login' || currentPath === '/forgot-password' || currentPath === '/reset-password' ||
+      currentPath === '/bantuan' || currentPath === '/help' || currentPath === '/support' ||
+      currentPath === '/register' || currentPath.startsWith('/register/') ||
       currentPath === '/checkout' || currentPath.startsWith('/admin') ||
       currentPath === '/terms' || currentPath === '/privacy' || currentPath === '/syarat-ketentuan' || currentPath === '/kebijakan-privasi' ||
       currentPath === '/acceptable-use' || currentPath === '/acceptable_use' || currentPath === '/ketentuan-penggunaan' ||
@@ -1388,6 +1391,7 @@ export const App: React.FC = () => {
     currentPath === '/subscription' || currentPath === '/ketentuan-langganan' ||
     currentPath === '/transactions' || currentPath === '/pedoman-transaksi' ||
     currentPath === '/moderation' || currentPath === '/standar-moderasi';
+  const isHelpRoute = currentPath === '/bantuan' || currentPath === '/help' || currentPath === '/support';
   const isCatalogChooser = isCatalogChooserRoute(currentPath);
   const isStoreAdminRoute = Boolean(activeSlug) && (
     currentPath === `/${activeSlug}/admin` ||
@@ -2388,6 +2392,64 @@ export const App: React.FC = () => {
         <main style={{ padding: '1rem 0 3rem 0' }}>
           <ErrorBoundary sectionName="Kebijakan Platform">
             <TabletPoliciesView initialKey={policyKey} />
+          </ErrorBoundary>
+        </main>
+      </div>
+    );
+  }
+
+  // 3E. DEDICATED PUBLIC HELP CENTER ROUTE (/bantuan, /help, /support)
+  if (isHelpRoute) {
+    return (
+      <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', color: '#0f172a' }}>
+        <header style={{
+          borderBottom: '1px solid #e2e8f0',
+          padding: '0.85rem 1.5rem',
+          position: 'sticky',
+          top: 0,
+          zIndex: 50,
+          backgroundColor: 'rgba(255, 255, 255, 0.96)',
+          WebkitBackdropFilter: 'blur(16px)',
+          backdropFilter: 'blur(16px)'
+        }}>
+          <div style={{ maxWidth: '1024px', margin: '0 auto', display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+            <button
+              type="button"
+              onClick={() => smartBack('/')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                padding: '0.5rem 0.9rem',
+                minHeight: '44px',
+                borderRadius: '0.6rem',
+                backgroundColor: '#f8fafc',
+                color: '#0f172a',
+                border: '1px solid #cbd5e1',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+              title="Kembali"
+            >
+              <ChevronLeft size={18} />
+              <span>Kembali ke Beranda</span>
+            </button>
+            <span style={{ color: '#cbd5e1' }}>|</span>
+            <span style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
+              Pusat Bantuan
+            </span>
+          </div>
+        </header>
+
+        <main style={{ padding: '0.5rem 0 3rem 0' }}>
+          <ErrorBoundary sectionName="Pusat Bantuan">
+            <SharedPublicHelpPage
+              formFactor="tablet"
+              platformSettings={platformSettings}
+              faqs={platformFaqs}
+              onNavigate={(targetPath) => navigateTo(targetPath)}
+            />
           </ErrorBoundary>
         </main>
       </div>

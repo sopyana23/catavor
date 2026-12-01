@@ -633,19 +633,15 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             </div>
           )}
 
-          {/* Scrollable Pill Container */}
+          {/* Wrapped Nav Pill Container — semua item tetap terlihat rapi tanpa terpotong tepi kanan */}
           <div
             ref={pillRailRef}
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '0.65rem',
-              overflowX: 'auto',
-              scrollBehavior: 'smooth',
-              scrollbarWidth: 'none',
-              msOverflowStyle: 'none',
-              WebkitOverflowScrolling: 'touch',
-              padding: '0.2rem 0.25rem',
+              flexWrap: 'wrap',
+              gap: '0.5rem',
+              padding: '0.2rem 0',
               flex: 1,
               minWidth: 0
             }}

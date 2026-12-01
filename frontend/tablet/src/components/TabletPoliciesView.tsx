@@ -22,6 +22,7 @@ import {
   renderPolicyArticleContent
 } from '../utils/policyShared';
 import { ExternalLinkWarningModal } from './ExternalLinkWarningModal';
+import { TabletScrollableRail } from './TabletScrollableRail';
 import { resolvePlatformIdentity, interpolatePlatformText } from '../../../shared/platform/companyProfile';
 
 export type { PolicyKey, PolicyArticle, PolicyDoc, DraftPolicyOverride };
@@ -43,6 +44,7 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
   const [legalSettings, setLegalSettings] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [pendingExternalUrl, setPendingExternalUrl] = useState<string | null>(null);
+  const [hasTabOverflow, setHasTabOverflow] = useState(false);
   const [isTabletWide, setIsTabletWide] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 880 : true
   );
@@ -141,20 +143,15 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
           {availableDocs.length} Pilar Kebijakan Platform
         </span>
         <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-          Pilih untuk membaca
+          {hasTabOverflow ? 'Geser atau pakai panah ← / →' : 'Pilih untuk membaca'}
         </span>
       </div>
 
-      <div
+      <TabletScrollableRail
         role="tablist"
-        aria-label="Dokumen kebijakan platform"
-        style={{
-          display: 'flex',
-          gap: '0.45rem',
-          overflowX: 'auto',
-          paddingBottom: '0.2rem',
-          scrollbarWidth: 'thin'
-        }}
+        ariaLabel="Dokumen kebijakan platform"
+        fadeColor="var(--bg-card)"
+        onOverflowChange={setHasTabOverflow}
       >
         {availableDocs.map((doc, idx) => {
           const isSelected = doc.key === activeKey;
@@ -192,7 +189,7 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
             </button>
           );
         })}
-      </div>
+      </TabletScrollableRail>
     </div>
   );
 

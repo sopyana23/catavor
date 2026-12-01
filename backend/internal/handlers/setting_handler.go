@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/url"
 	"os"
 	"regexp"
@@ -290,9 +291,8 @@ var allowedAdminSettingKeys = map[string]bool{
 }
 
 var richTextSettingKeys = map[string]bool{
-	"terms_conditions":     true,
-	"privacy_policy":       true,
-	"legal_warning_banner": true,
+	"terms_conditions": true,
+	"privacy_policy":   true,
 }
 
 func sanitizeSecretSettingValue(raw string, maxLen int) string {
@@ -607,8 +607,11 @@ func (h *SettingHandler) applyFallbacks(res map[string]string) {
 	if _, ok := res["legal_jurisdiction"]; !ok || strings.TrimSpace(res["legal_jurisdiction"]) == "" {
 		res["legal_jurisdiction"] = "Hukum Republik Indonesia"
 	}
-	if _, ok := res["legal_warning_banner"]; !ok || strings.TrimSpace(res["legal_warning_banner"]) == "" {
+	if rawWarning, ok := res["legal_warning_banner"]; !ok || strings.TrimSpace(rawWarning) == "" {
 		res["legal_warning_banner"] = "Seluruh aktivitas etalase katalog, komunikasi pemesanan, dan transaksi tunduk pada Syarat & Ketentuan serta Kebijakan Privasi resmi Catavor."
+	} else {
+		// Pulihkan entitas HTML (&amp; dsb.) dari penyimpanan lama agar tidak tampil mentah di UI.
+		res["legal_warning_banner"] = security.SanitizePlainText(html.UnescapeString(rawWarning), 10000)
 	}
 	defaultPhysicalTemplate := "Halo *{store_title}*, saya berminat membeli produk berikut:\n\n*Produk:* {item_name}\n*Harga:* {item_price}\n\nSaya ingin bertransaksi secara aman menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})*.\n\nMohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.\n\nTerima kasih."
 	defaultFoodTemplate := "Halo *{store_title}*, saya ingin memesan menu kuliner berikut:\n\n*Menu:* {item_name}\n*Harga:* {item_price}\n\nSaya ingin bertransaksi secara aman menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})*.\n\nMohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.\n\nTerima kasih."
@@ -1021,6 +1024,8 @@ func (h *SettingHandler) persistPlatformSettings(c *fiber.Ctx, payload map[strin
 				sanitizedVal = sanitizeSecretSettingValue(v, 2048)
 			} else if richTextSettingKeys[sanitizedKey] {
 				sanitizedVal = security.SanitizeRichText(v, 50000)
+			} else if sanitizedKey == "legal_warning_banner" {
+				sanitizedVal = security.SanitizePlainText(html.UnescapeString(v), 10000)
 			} else if sanitizedKey == "ads_txt_content" {
 				sanitizedVal = security.SanitizePlainText(strings.ReplaceAll(v, "\r\n", "\n"), 10000)
 			} else {
