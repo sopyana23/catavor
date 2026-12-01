@@ -5300,6 +5300,7 @@ function App() {
     initialSettings: platformSettings,
   });
   const dynamicPlatformLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
+  const dynamicPlatformLandingDesktopLogo = resolveBrandingAssetSrc(platformBranding, 'landing_desktop');
   const dynamicPlatformFavicon = resolveBrandingAssetSrc(platformBranding, 'favicon') || '/favicon.ico';
 
   const getCleanDomain = (rawUrl?: string) => {
@@ -15834,11 +15835,19 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 </div>
               ) : (
                 <>
-                  {/* Brand Wordmark */}
+                  {/* Brand Wordmark / Landing Desktop Logo */}
                   <div style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }} onClick={() => setPortalTab('home')}>
-                    <span style={{ fontSize: '1.35rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>
-                      Catavor
-                    </span>
+                    {dynamicPlatformLandingDesktopLogo ? (
+                      <img
+                        src={dynamicPlatformLandingDesktopLogo}
+                        alt={desktopIdentity.brandName}
+                        style={{ height: '34px', maxWidth: '180px', objectFit: 'contain', display: 'block' }}
+                      />
+                    ) : (
+                      <span style={{ fontSize: '1.35rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>
+                        {desktopIdentity.brandName}
+                      </span>
+                    )}
                   </div>
 
                   {/* Desktop Nav Links */}

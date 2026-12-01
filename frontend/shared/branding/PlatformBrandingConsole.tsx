@@ -8,12 +8,15 @@ import {
   Info,
   Loader2,
   Mail,
+  Monitor,
   Moon,
   RotateCcw,
   Save,
   ShieldCheck,
+  Smartphone,
   Store,
   Sun,
+  Tablet,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -52,24 +55,57 @@ const BRANDING_SLOT_SPECS: BrandingSlotSpec[] = [
   {
     key: 'platform_logo_primary_url',
     variant: 'primary',
-    title: 'Logo Utama Platform (Mode Terang)',
-    subtitle: 'Dipakai sebagai logo utama pada latar terang & halaman publik Catavor.',
+    title: 'Logo Utama Platform & Admin (Mode Terang)',
+    subtitle: 'Logo seragam untuk Konsol Admin Pengelola (Desktop, Tablet, Mobile) di mode terang, portal login/daftar, & fallback landing.',
     recommendedSize: 'Tinggi 120–240 px, lebar proporsional (PNG transparan, maks 1024x512 px)',
     acceptedFormats: 'PNG transparan disarankan (WebP/JPG didukung)',
-    placements: ['Header Landing', 'Portal /login & /register', 'Layar Loading', 'Sidebar Mode Terang'],
+    placements: ['Konsol Admin (Desktop/Tablet/Mobile)', 'Portal /login & /register', 'Footer & Loading', 'Fallback Landing'],
     checkerboardHint: 'light',
     icon: <Sun size={18} strokeWidth={1.75} />,
   },
   {
     key: 'platform_logo_dark_url',
     variant: 'dark',
-    title: 'Logo Mode Gelap / Dark Sidebar',
-    subtitle: 'Varian logo berwarna terang/putih khusus permukaan gelap (opsional, fallback ke Logo Utama).',
+    title: 'Logo Mode Gelap / Dark Sidebar Admin',
+    subtitle: 'Logo seragam Konsol Admin Pengelola saat Mode Gelap aktif pada Desktop, Tablet, maupun Mobile (opsional, fallback ke Logo Utama).',
     recommendedSize: 'Tinggi 120–240 px, PNG transparan aksen putih/terang (maks 1024x512 px)',
     acceptedFormats: 'PNG transparan',
-    placements: ['Sidebar Admin Mode Gelap', 'Header Konsol Gelap', 'Fallback Email Gelap'],
+    placements: ['Sidebar & Header Admin Mode Gelap (3 Device)', 'Fallback Email Gelap'],
     checkerboardHint: 'dark',
     icon: <Moon size={18} strokeWidth={1.75} />,
+  },
+  {
+    key: 'platform_logo_landing_desktop_url',
+    variant: 'landing_desktop',
+    title: 'Logo Header Landing Publik (Desktop)',
+    subtitle: 'Tampil khusus di bar navigasi atas halaman publik versi Desktop (>= 1024 px). Opsional, fallback ke Logo Utama jika kosong.',
+    recommendedSize: 'Logo horizontal lebar proporsional (maks 1024x512 px, PNG transparan)',
+    acceptedFormats: 'PNG / WebP transparan disarankan',
+    placements: ['Header Landing Publik Desktop (>= 1024px)'],
+    checkerboardHint: 'light',
+    icon: <Monitor size={18} strokeWidth={1.75} />,
+  },
+  {
+    key: 'platform_logo_landing_tablet_url',
+    variant: 'landing_tablet',
+    title: 'Logo Header Landing Publik (Tablet)',
+    subtitle: 'Tampil khusus di bar navigasi atas halaman publik versi Tablet (768–1023 px). Opsional, fallback ke Logo Utama jika kosong.',
+    recommendedSize: 'Logo horizontal sedang / proporsional (maks 768x384 px, PNG transparan)',
+    acceptedFormats: 'PNG / WebP transparan disarankan',
+    placements: ['Header Landing Publik Tablet (Mini & Pro)'],
+    checkerboardHint: 'light',
+    icon: <Tablet size={18} strokeWidth={1.75} />,
+  },
+  {
+    key: 'platform_logo_landing_mobile_url',
+    variant: 'landing_mobile',
+    title: 'Logo Header Landing Publik (Mobile)',
+    subtitle: 'Tampil khusus di header publik versi Mobile (< 768 px) agar pas di layar sempit. Opsional, fallback ke Logo Utama jika kosong.',
+    recommendedSize: 'Logo ringkas / wordmark padat (maks 512x256 px, PNG transparan)',
+    acceptedFormats: 'PNG / WebP transparan disarankan',
+    placements: ['Header Landing Publik Mobile (< 768px)'],
+    checkerboardHint: 'light',
+    icon: <Smartphone size={18} strokeWidth={1.75} />,
   },
   {
     key: 'platform_favicon_url',
@@ -97,12 +133,15 @@ const BRANDING_SLOT_SPECS: BrandingSlotSpec[] = [
 
 type BrandingFormState = Record<PlatformBrandingKey, string>;
 
-const EMPTY_FORM: BrandingFormState = {
-  platform_logo_primary_url: '',
-  platform_logo_dark_url: '',
-  platform_favicon_url: '',
-  platform_logo_email_url: '',
+const buildEmptyBrandingForm = (source?: Record<string, any> | null): BrandingFormState => {
+  const next = {} as BrandingFormState;
+  PLATFORM_BRANDING_KEYS.forEach((key) => {
+    next[key] = String(source?.[key] || '').trim();
+  });
+  return next;
 };
+
+const EMPTY_FORM: BrandingFormState = buildEmptyBrandingForm();
 
 export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = ({
   token,
@@ -144,12 +183,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
         throw new Error(json?.error || json?.message || 'Gagal memuat konfigurasi branding platform');
       }
       const data = (json.data || {}) as Record<string, string>;
-      const next: BrandingFormState = {
-        platform_logo_primary_url: String(data.platform_logo_primary_url || '').trim(),
-        platform_logo_dark_url: String(data.platform_logo_dark_url || '').trim(),
-        platform_favicon_url: String(data.platform_favicon_url || '').trim(),
-        platform_logo_email_url: String(data.platform_logo_email_url || '').trim(),
-      };
+      const next = buildEmptyBrandingForm(data);
       setSavedValues(next);
       setFormValues(next);
       if (data.store_title) {
@@ -193,6 +227,9 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
 
   const lightLogoPreview = resolveBrandingAssetSrc(previewConfig, 'light');
   const darkLogoPreview = resolveBrandingAssetSrc(previewConfig, 'dark');
+  const landingDesktopPreview = resolveBrandingAssetSrc(previewConfig, 'landing_desktop');
+  const landingTabletPreview = resolveBrandingAssetSrc(previewConfig, 'landing_tablet');
+  const landingMobilePreview = resolveBrandingAssetSrc(previewConfig, 'landing_mobile');
   const faviconPreview = resolveBrandingAssetSrc(previewConfig, 'favicon');
   const emailLogoPreview = resolveBrandingAssetSrc(previewConfig, 'email');
 
@@ -294,12 +331,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
     setSaving(true);
     setFeedback(null);
     try {
-      const patch: BrandingFormState = {
-        platform_logo_primary_url: (formValues.platform_logo_primary_url || '').trim(),
-        platform_logo_dark_url: (formValues.platform_logo_dark_url || '').trim(),
-        platform_favicon_url: (formValues.platform_favicon_url || '').trim(),
-        platform_logo_email_url: (formValues.platform_logo_email_url || '').trim(),
-      };
+      const patch = buildEmptyBrandingForm(formValues);
       await persistBrandingPatch(
         patch,
         'Branding & logo platform berhasil disimpan dan diterapkan ke seluruh halaman & email.',
@@ -575,7 +607,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: previewGridCols, gap: '12px' }}>
-          {/* 1. Preview Header Terang */}
+          {/* 1. Preview Header Landing Desktop */}
           <div style={{ borderRadius: '10px', border: `1px solid ${borderCol}`, overflow: 'hidden', backgroundColor: '#ffffff' }}>
             <div
               style={{
@@ -590,41 +622,76 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
                 gap: '6px',
               }}
             >
-              <Sun size={13} /> Header Publik (Mode Terang)
+              <Monitor size={13} /> Header Landing Desktop (&ge; 1024px)
             </div>
             <div style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                {lightLogoPreview ? (
+                {landingDesktopPreview ? (
                   <img
-                    src={lightLogoPreview}
-                    alt="Preview Header Terang"
-                    style={{ height: '30px', maxWidth: '160px', objectFit: 'contain', display: 'block' }}
+                    src={landingDesktopPreview}
+                    alt="Preview Header Landing Desktop"
+                    style={{ height: '30px', maxWidth: '170px', objectFit: 'contain', display: 'block' }}
                   />
                 ) : (
-                  <>
-                    <div
-                      style={{
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '8px',
-                        backgroundColor: '#2563eb',
-                        color: '#ffffff',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Store size={17} />
-                    </div>
-                    <span style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0f172a' }}>{siteTitle}</span>
-                  </>
+                  <span style={{ fontWeight: 900, fontSize: '1.05rem', color: '#0f172a', letterSpacing: '-0.02em' }}>
+                    {siteTitle}
+                  </span>
+                )}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>Fitur · Harga</span>
+                <span
+                  style={{
+                    fontSize: '0.7rem',
+                    fontWeight: 700,
+                    padding: '4px 9px',
+                    borderRadius: '6px',
+                    backgroundColor: '#0f172a',
+                    color: '#ffffff',
+                  }}
+                >
+                  Masuk
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. Preview Header Landing Tablet */}
+          <div style={{ borderRadius: '10px', border: `1px solid ${borderCol}`, overflow: 'hidden', backgroundColor: '#ffffff' }}>
+            <div
+              style={{
+                padding: '7px 12px',
+                borderBottom: '1px solid #e2e8f0',
+                backgroundColor: '#f8fafc',
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                color: '#475569',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Tablet size={13} /> Header Landing Tablet (768–1023px)
+            </div>
+            <div style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                {landingTabletPreview ? (
+                  <img
+                    src={landingTabletPreview}
+                    alt="Preview Header Landing Tablet"
+                    style={{ height: '28px', maxWidth: '148px', objectFit: 'contain', display: 'block' }}
+                  />
+                ) : (
+                  <span style={{ fontWeight: 900, fontSize: '0.98rem', color: '#0f172a', letterSpacing: '-0.02em' }}>
+                    {siteTitle}
+                  </span>
                 )}
               </div>
               <span
                 style={{
-                  fontSize: '0.72rem',
+                  fontSize: '0.7rem',
                   fontWeight: 700,
-                  padding: '5px 10px',
+                  padding: '4px 9px',
                   borderRadius: '6px',
                   backgroundColor: '#0f172a',
                   color: '#ffffff',
@@ -635,7 +702,51 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
             </div>
           </div>
 
-          {/* 2. Preview Header Gelap */}
+          {/* 3. Preview Header Landing Mobile */}
+          <div style={{ borderRadius: '10px', border: `1px solid ${borderCol}`, overflow: 'hidden', backgroundColor: '#ffffff' }}>
+            <div
+              style={{
+                padding: '7px 12px',
+                borderBottom: '1px solid #e2e8f0',
+                backgroundColor: '#f8fafc',
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                color: '#475569',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Smartphone size={13} /> Header Landing Mobile (&lt; 768px)
+            </div>
+            <div style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                {landingMobilePreview ? (
+                  <img
+                    src={landingMobilePreview}
+                    alt="Preview Header Landing Mobile"
+                    style={{ height: '26px', maxWidth: '128px', objectFit: 'contain', display: 'block' }}
+                  />
+                ) : (
+                  <span style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0f172a' }}>{siteTitle}</span>
+                )}
+              </div>
+              <span
+                style={{
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  padding: '4px 9px',
+                  borderRadius: '6px',
+                  backgroundColor: '#0f172a',
+                  color: '#ffffff',
+                }}
+              >
+                Masuk
+              </span>
+            </div>
+          </div>
+
+          {/* 4. Preview Konsol Admin Pengelola (Seragam 3 Device: Terang & Gelap) */}
           <div style={{ borderRadius: '10px', border: `1px solid ${borderCol}`, overflow: 'hidden', backgroundColor: '#0c111e' }}>
             <div
               style={{
@@ -650,53 +761,60 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
                 gap: '6px',
               }}
             >
-              <Moon size={13} /> Sidebar Konsol (Mode Gelap)
+              <Moon size={13} /> Konsol Admin Pengelola (Seragam 3 Device)
             </div>
-            <div style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
+              <div
+                style={{
+                  padding: '10px 12px',
+                  backgroundColor: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '6px',
+                  borderRight: '1px solid #e2e8f0',
+                }}
+              >
+                {lightLogoPreview ? (
+                  <img
+                    src={lightLogoPreview}
+                    alt="Preview Admin Terang"
+                    style={{ height: '24px', maxWidth: '100%', objectFit: 'contain', display: 'block' }}
+                  />
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Store size={15} color="#2563eb" />
+                    <span style={{ fontWeight: 800, fontSize: '0.8rem', color: '#0f172a' }}>{siteTitle}</span>
+                  </div>
+                )}
+              </div>
+              <div
+                style={{
+                  padding: '10px 12px',
+                  backgroundColor: '#0c111e',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '6px',
+                }}
+              >
                 {darkLogoPreview ? (
                   <img
                     src={darkLogoPreview}
-                    alt="Preview Mode Gelap"
-                    style={{ height: '30px', maxWidth: '160px', objectFit: 'contain', display: 'block' }}
+                    alt="Preview Admin Gelap"
+                    style={{ height: '24px', maxWidth: '100%', objectFit: 'contain', display: 'block' }}
                   />
                 ) : (
-                  <>
-                    <div
-                      style={{
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '8px',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid rgba(56, 189, 248, 0.35)',
-                        color: '#38bdf8',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Store size={17} />
-                    </div>
-                    <span style={{ fontWeight: 800, fontSize: '0.95rem', color: '#f8fafc' }}>{siteTitle} Admin</span>
-                  </>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Store size={15} color="#38bdf8" />
+                    <span style={{ fontWeight: 800, fontSize: '0.8rem', color: '#f8fafc' }}>{siteTitle}</span>
+                  </div>
                 )}
               </div>
-              <span
-                style={{
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  padding: '3px 8px',
-                  borderRadius: '999px',
-                  backgroundColor: 'rgba(56, 189, 248, 0.14)',
-                  color: '#38bdf8',
-                }}
-              >
-                Superadmin
-              </span>
             </div>
           </div>
 
-          {/* 3. Preview Tab Browser */}
+          {/* 5. Preview Tab Browser */}
           <div style={{ borderRadius: '10px', border: `1px solid ${borderCol}`, overflow: 'hidden', backgroundColor: subCardBg }}>
             <div
               style={{

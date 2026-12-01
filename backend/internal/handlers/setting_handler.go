@@ -39,29 +39,45 @@ func NewSettingHandler(db *gorm.DB, storageService ...storage.StorageService) *S
 	return &SettingHandler{db: db, storage: s}
 }
 
+var platformBrandingSettingKeys = []string{
+	"platform_logo_primary_url",
+	"platform_logo_dark_url",
+	"platform_favicon_url",
+	"platform_logo_email_url",
+	"platform_logo_landing_desktop_url",
+	"platform_logo_landing_tablet_url",
+	"platform_logo_landing_mobile_url",
+}
+
+func init() {
+	for _, k := range platformBrandingSettingKeys {
+		allowedAdminSettingKeys[k] = true
+	}
+}
+
+func isPlatformBrandingSettingKey(key string) bool {
+	for _, k := range platformBrandingSettingKeys {
+		if k == key {
+			return true
+		}
+	}
+	return false
+}
+
 // extractPlatformStorageKey extracts a relative platform object key (e.g. platform/payments/qris/... or platform/partners/...)
 // from either a storage URL or raw object key string.
 func isPlatformAssetSettingKey(key string) bool {
 	switch key {
 	case "payment_qris_manual_image",
-		"rekber_logo_url",
-		"platform_logo_primary_url",
-		"platform_logo_dark_url",
-		"platform_favicon_url",
-		"platform_logo_email_url":
+		"rekber_logo_url":
 		return true
 	default:
-		return false
+		return isPlatformBrandingSettingKey(key)
 	}
 }
 
 func validatePlatformBrandingURLs(payload map[string]string) error {
-	for _, k := range []string{
-		"platform_logo_primary_url",
-		"platform_logo_dark_url",
-		"platform_favicon_url",
-		"platform_logo_email_url",
-	} {
+	for _, k := range platformBrandingSettingKeys {
 		raw, exists := payload[k]
 		if !exists {
 			continue
@@ -170,11 +186,10 @@ func (h *SettingHandler) PublicIndex(c *fiber.Ctx) error {
 		"legal_entity_name":             true,
 		"legal_jurisdiction":            true,
 		"legal_warning_banner":          true,
-		"platform_logo_primary_url":     true,
-		"platform_logo_dark_url":        true,
-		"platform_favicon_url":          true,
-		"platform_logo_email_url":       true,
 		"google_client_id":              true,
+	}
+	for _, brandKey := range platformBrandingSettingKeys {
+		publicKeys[brandKey] = true
 	}
 
 	keys := make([]string, 0, len(publicKeys))
@@ -272,10 +287,6 @@ var allowedAdminSettingKeys = map[string]bool{
 	"legal_entity_name":             true,
 	"legal_jurisdiction":            true,
 	"legal_warning_banner":          true,
-	"platform_logo_primary_url":     true,
-	"platform_logo_dark_url":        true,
-	"platform_favicon_url":          true,
-	"platform_logo_email_url":       true,
 }
 
 var richTextSettingKeys = map[string]bool{
@@ -430,7 +441,7 @@ func (h *SettingHandler) applyFallbacks(res map[string]string) {
 	if _, ok := res["store_title"]; !ok {
 		res["store_title"] = "Catavor"
 	}
-	for _, brandKey := range []string{"platform_logo_primary_url", "platform_logo_dark_url", "platform_favicon_url", "platform_logo_email_url"} {
+	for _, brandKey := range platformBrandingSettingKeys {
 		if _, ok := res[brandKey]; !ok {
 			res[brandKey] = ""
 		}

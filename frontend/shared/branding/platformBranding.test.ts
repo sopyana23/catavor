@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeClientBrandUrl, syncDocumentBranding } from './platformBranding.ts';
+import {
+  resolveBrandingAssetSrc,
+  resolvePlatformBranding,
+  sanitizeClientBrandUrl,
+  syncDocumentBranding,
+} from './platformBranding.ts';
 
 function setupMockDocument() {
   const appended: any[] = [];
@@ -86,4 +91,28 @@ test('syncDocumentBranding sets preload href BEFORE appending link to document.h
   } finally {
     delete (globalThis as any).document;
   }
+});
+
+test('resolveBrandingAssetSrc resolves separate landing header logos per device with primary fallback', () => {
+  const custom = resolvePlatformBranding({
+    platform_logo_primary_url: '/storage/platform/admin-primary.png',
+    platform_logo_dark_url: '/storage/platform/admin-dark.png',
+    platform_logo_landing_desktop_url: '/storage/platform/landing-desktop.png',
+    platform_logo_landing_tablet_url: '/storage/platform/landing-tablet.png',
+    platform_logo_landing_mobile_url: '/storage/platform/landing-mobile.png',
+  });
+
+  assert.equal(resolveBrandingAssetSrc(custom, 'light'), '/storage/platform/admin-primary.png');
+  assert.equal(resolveBrandingAssetSrc(custom, 'dark'), '/storage/platform/admin-dark.png');
+  assert.equal(resolveBrandingAssetSrc(custom, 'landing_desktop'), '/storage/platform/landing-desktop.png');
+  assert.equal(resolveBrandingAssetSrc(custom, 'landing_tablet'), '/storage/platform/landing-tablet.png');
+  assert.equal(resolveBrandingAssetSrc(custom, 'landing_mobile'), '/storage/platform/landing-mobile.png');
+
+  const fallbackOnly = resolvePlatformBranding({
+    platform_logo_primary_url: '/storage/platform/admin-primary.png',
+    platform_logo_dark_url: '/storage/platform/admin-dark.png',
+  });
+  assert.equal(resolveBrandingAssetSrc(fallbackOnly, 'landing_desktop'), '/storage/platform/admin-primary.png');
+  assert.equal(resolveBrandingAssetSrc(fallbackOnly, 'landing_tablet'), '/storage/platform/admin-primary.png');
+  assert.equal(resolveBrandingAssetSrc(fallbackOnly, 'landing_mobile'), '/storage/platform/admin-primary.png');
 });

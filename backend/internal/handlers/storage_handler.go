@@ -235,6 +235,12 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 				maxW, maxH = 256, 256
 			case "email":
 				maxW, maxH = 600, 240
+			case "landing_mobile":
+				maxW, maxH = 512, 256
+			case "landing_tablet":
+				maxW, maxH = 768, 384
+			case "landing_desktop":
+				maxW, maxH = 1024, 512
 			default:
 				maxW, maxH = 1024, 512
 			}

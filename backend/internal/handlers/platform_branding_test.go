@@ -127,6 +127,27 @@ func TestPlatformBrandingUpload_PreservesPNGAlphaAndVariants(t *testing.T) {
 	if emailCornerAlpha != 0 {
 		t.Fatalf("expected transparent PNG corner alpha=0 for email logo, got %d", emailCornerAlpha)
 	}
+
+	for _, tc := range []struct {
+		variant string
+		inW     int
+		inH     int
+		maxW    int
+		maxH    int
+	}{
+		{variant: "landing_desktop", inW: 1600, inH: 800, maxW: 1024, maxH: 512},
+		{variant: "landing_tablet", inW: 1200, inH: 600, maxW: 768, maxH: 384},
+		{variant: "landing_mobile", inW: 800, inH: 400, maxW: 512, maxH: 256},
+	} {
+		_, variantImg := runUpload(tc.variant, tc.inW, tc.inH)
+		if variantImg.Bounds().Dx() > tc.maxW || variantImg.Bounds().Dy() > tc.maxH {
+			t.Fatalf("%s logo bounds=%v exceeded %dx%d", tc.variant, variantImg.Bounds(), tc.maxW, tc.maxH)
+		}
+		_, _, _, cornerA := variantImg.At(0, 0).RGBA()
+		if cornerA != 0 {
+			t.Fatalf("expected transparent PNG corner alpha=0 for %s logo, got %d", tc.variant, cornerA)
+		}
+	}
 }
 
 func TestPlatformBrandingSettings_AllowlistAndMultiSlotOrphanProtection(t *testing.T) {
@@ -177,9 +198,12 @@ func TestPlatformBrandingSettings_AllowlistAndMultiSlotOrphanProtection(t *testi
 	}
 
 	payloadValid := map[string]string{
-		"platform_logo_primary_url": "/storage/platform/branding/shared.png",
-		"platform_favicon_url":      "/storage/platform/branding/shared.png",
-		"platform_logo_dark_url":    "/storage/platform/branding/shared.png",
+		"platform_logo_primary_url":         "/storage/platform/branding/shared.png",
+		"platform_favicon_url":              "/storage/platform/branding/shared.png",
+		"platform_logo_dark_url":            "/storage/platform/branding/shared.png",
+		"platform_logo_landing_desktop_url": "/storage/platform/branding/shared.png",
+		"platform_logo_landing_tablet_url":  "/storage/platform/branding/shared.png",
+		"platform_logo_landing_mobile_url":  "/storage/platform/branding/shared.png",
 	}
 	rawValid, _ := json.Marshal(payloadValid)
 	reqSave := httptest.NewRequest(http.MethodPost, "/api/admin/settings", bytes.NewReader(rawValid))
@@ -207,15 +231,22 @@ func TestPlatformBrandingSettings_AllowlistAndMultiSlotOrphanProtection(t *testi
 	if err := json.NewDecoder(respPub.Body).Decode(&pubJSON); err != nil {
 		t.Fatalf("decode public settings: %v", err)
 	}
-	if pubJSON.Data["platform_logo_primary_url"] != "/storage/platform/branding/shared.png" {
-		t.Fatalf("public primary logo mismatch: %+v", pubJSON.Data)
+	if pubJSON.Data["platform_logo_primary_url"] != "/storage/platform/branding/shared.png" ||
+		pubJSON.Data["platform_logo_landing_desktop_url"] != "/storage/platform/branding/shared.png" ||
+		pubJSON.Data["platform_logo_landing_tablet_url"] != "/storage/platform/branding/shared.png" ||
+		pubJSON.Data["platform_logo_landing_mobile_url"] != "/storage/platform/branding/shared.png" {
+		t.Fatalf("public landing/primary logos mismatch: %+v", pubJSON.Data)
 	}
 	if pubJSON.Data["google_client_id"] != "580067295416-test.apps.googleusercontent.com" {
 		t.Fatalf("public google_client_id mismatch: %q", pubJSON.Data["google_client_id"])
 	}
 
-	// Clear ONLY dark_url -> physical file MUST survive because primary_url & favicon_url still use it.
-	rawClearOne, _ := json.Marshal(map[string]string{"platform_logo_dark_url": ""})
+	// Clear ONLY dark_url and desktop/tablet landing -> physical file MUST survive because primary_url, favicon_url & landing_mobile still use it.
+	rawClearOne, _ := json.Marshal(map[string]string{
+		"platform_logo_dark_url":            "",
+		"platform_logo_landing_desktop_url": "",
+		"platform_logo_landing_tablet_url":  "",
+	})
 	reqClearOne := httptest.NewRequest(http.MethodPost, "/api/admin/settings", bytes.NewReader(rawClearOne))
 	reqClearOne.Header.Set("Content-Type", "application/json")
 	respClearOne, _ := app.Test(reqClearOne, 5000)
@@ -227,8 +258,9 @@ func TestPlatformBrandingSettings_AllowlistAndMultiSlotOrphanProtection(t *testi
 	// Clear ALL remaining slots referencing shared.png -> orphan file cleanup SHOULD delete it from disk.
 	_ = db
 	rawClearAll, _ := json.Marshal(map[string]string{
-		"platform_logo_primary_url": "",
-		"platform_favicon_url":      "",
+		"platform_logo_primary_url":        "",
+		"platform_favicon_url":             "",
+		"platform_logo_landing_mobile_url": "",
 	})
 	reqClearAll := httptest.NewRequest(http.MethodPost, "/api/admin/settings", bytes.NewReader(rawClearAll))
 	reqClearAll.Header.Set("Content-Type", "application/json")

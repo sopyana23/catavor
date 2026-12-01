@@ -189,9 +189,13 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
   platformSettings,
   faqs
 }) => {
-  const platformBranding = usePlatformBranding({ syncHead: true });
+  const platformBranding = usePlatformBranding({
+    syncHead: true,
+    initialSettings: platformSettings || null,
+  });
   const identity = resolvePlatformIdentity(platformSettings || {});
   const dynamicLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
+  const dynamicLandingTabletLogo = resolveBrandingAssetSrc(platformBranding, 'landing_tablet');
   const effectivePartnerName = (rekberPartnerName || 'Rekber Syariah').trim();
   const rawRekberUrl = (rekberWebsiteUrl || 'https://rekbersyariah.com').trim();
   const candidateRekberUrl = /^https?:\/\//i.test(rawRekberUrl) ? rawRekberUrl : `https://${rawRekberUrl}`;
@@ -448,16 +452,29 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
         }}>
         {/* Brand */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer' }} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-          <div>
-            <div style={{ fontSize: isMiniTablet ? '1.15rem' : '1.25rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>
-              Catavor
-            </div>
-            {!isMiniTablet && (
-              <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
-                Platform Katalog Digital &amp; Biolink Usaha
+          {dynamicLandingTabletLogo ? (
+            <img
+              src={dynamicLandingTabletLogo}
+              alt={identity.brandName}
+              style={{
+                height: isMiniTablet ? '28px' : '32px',
+                maxWidth: isMiniTablet ? '136px' : '168px',
+                objectFit: 'contain',
+                display: 'block',
+              }}
+            />
+          ) : (
+            <div>
+              <div style={{ fontSize: isMiniTablet ? '1.15rem' : '1.25rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>
+                {identity.brandName}
               </div>
-            )}
-          </div>
+              {!isMiniTablet && (
+                <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+                  Platform Katalog Digital &amp; Biolink Usaha
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Action Controls */}

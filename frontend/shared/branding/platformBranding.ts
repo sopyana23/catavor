@@ -5,17 +5,30 @@ export const PLATFORM_BRANDING_KEYS = [
   'platform_logo_dark_url',
   'platform_favicon_url',
   'platform_logo_email_url',
+  'platform_logo_landing_desktop_url',
+  'platform_logo_landing_tablet_url',
+  'platform_logo_landing_mobile_url',
 ] as const;
 
 export type PlatformBrandingKey = (typeof PLATFORM_BRANDING_KEYS)[number];
 
-export type PlatformBrandingVariant = 'primary' | 'dark' | 'favicon' | 'email';
+export type PlatformBrandingVariant =
+  | 'primary'
+  | 'dark'
+  | 'favicon'
+  | 'email'
+  | 'landing_desktop'
+  | 'landing_tablet'
+  | 'landing_mobile';
 
 export interface PlatformBrandingConfig {
   primaryLogoUrl: string;
   darkLogoUrl: string;
   faviconUrl: string;
   emailLogoUrl: string;
+  landingDesktopLogoUrl: string;
+  landingTabletLogoUrl: string;
+  landingMobileLogoUrl: string;
   siteTitle: string;
 }
 
@@ -27,6 +40,9 @@ const DEFAULT_BRANDING_CONFIG: PlatformBrandingConfig = {
   darkLogoUrl: '',
   faviconUrl: '',
   emailLogoUrl: '',
+  landingDesktopLogoUrl: '',
+  landingTabletLogoUrl: '',
+  landingMobileLogoUrl: '',
   siteTitle: 'Catavor',
 };
 
@@ -42,6 +58,9 @@ function readBrandingFromStorage(): PlatformBrandingConfig | null {
       darkLogoUrl: sanitizeClientBrandUrl(parsed.darkLogoUrl),
       faviconUrl: sanitizeClientBrandUrl(parsed.faviconUrl),
       emailLogoUrl: sanitizeClientBrandUrl(parsed.emailLogoUrl),
+      landingDesktopLogoUrl: sanitizeClientBrandUrl(parsed.landingDesktopLogoUrl),
+      landingTabletLogoUrl: sanitizeClientBrandUrl(parsed.landingTabletLogoUrl),
+      landingMobileLogoUrl: sanitizeClientBrandUrl(parsed.landingMobileLogoUrl),
       siteTitle: String(parsed.siteTitle || '').trim() || 'Catavor',
     };
   } catch {
@@ -59,7 +78,17 @@ function writeBrandingToStorage(cfg: PlatformBrandingConfig): void {
 function preloadBrandingImages(cfg: PlatformBrandingConfig): void {
   if (typeof window === 'undefined' || typeof Image === 'undefined') return;
   const urls = Array.from(
-    new Set([cfg.primaryLogoUrl, cfg.darkLogoUrl, cfg.faviconUrl, cfg.emailLogoUrl].filter(Boolean)),
+    new Set(
+      [
+        cfg.primaryLogoUrl,
+        cfg.darkLogoUrl,
+        cfg.faviconUrl,
+        cfg.emailLogoUrl,
+        cfg.landingDesktopLogoUrl,
+        cfg.landingTabletLogoUrl,
+        cfg.landingMobileLogoUrl,
+      ].filter(Boolean),
+    ),
   );
   urls.forEach((src) => {
     try {
@@ -101,6 +130,9 @@ export function resolvePlatformBranding(settings?: Record<string, any> | null): 
   const darkLogoUrl = sanitizeClientBrandUrl(settings.platform_logo_dark_url);
   const faviconUrl = sanitizeClientBrandUrl(settings.platform_favicon_url);
   const emailLogoUrl = sanitizeClientBrandUrl(settings.platform_logo_email_url);
+  const landingDesktopLogoUrl = sanitizeClientBrandUrl(settings.platform_logo_landing_desktop_url);
+  const landingTabletLogoUrl = sanitizeClientBrandUrl(settings.platform_logo_landing_tablet_url);
+  const landingMobileLogoUrl = sanitizeClientBrandUrl(settings.platform_logo_landing_mobile_url);
   const rawTitle = String(settings.store_title || '').trim();
   const siteTitle = rawTitle || cachedBrandingConfig?.siteTitle || 'Catavor';
   return {
@@ -108,13 +140,16 @@ export function resolvePlatformBranding(settings?: Record<string, any> | null): 
     darkLogoUrl,
     faviconUrl,
     emailLogoUrl,
+    landingDesktopLogoUrl,
+    landingTabletLogoUrl,
+    landingMobileLogoUrl,
     siteTitle,
   };
 }
 
 export function resolveBrandingAssetSrc(
   branding: PlatformBrandingConfig | null | undefined,
-  usage: 'light' | 'dark' | 'favicon' | 'email',
+  usage: 'light' | 'dark' | 'favicon' | 'email' | 'landing_desktop' | 'landing_tablet' | 'landing_mobile',
 ): string {
   const cfg = branding || DEFAULT_BRANDING_CONFIG;
   switch (usage) {
@@ -124,6 +159,12 @@ export function resolveBrandingAssetSrc(
       return cfg.faviconUrl || cfg.primaryLogoUrl || '';
     case 'email':
       return cfg.emailLogoUrl || cfg.darkLogoUrl || cfg.primaryLogoUrl || '';
+    case 'landing_desktop':
+      return cfg.landingDesktopLogoUrl || cfg.primaryLogoUrl || cfg.darkLogoUrl || '';
+    case 'landing_tablet':
+      return cfg.landingTabletLogoUrl || cfg.primaryLogoUrl || cfg.darkLogoUrl || '';
+    case 'landing_mobile':
+      return cfg.landingMobileLogoUrl || cfg.primaryLogoUrl || cfg.darkLogoUrl || '';
     case 'light':
     default:
       return cfg.primaryLogoUrl || cfg.darkLogoUrl || '';
@@ -277,6 +318,9 @@ export function usePlatformBranding(options?: {
     options?.initialSettings?.platform_logo_dark_url,
     options?.initialSettings?.platform_favicon_url,
     options?.initialSettings?.platform_logo_email_url,
+    options?.initialSettings?.platform_logo_landing_desktop_url,
+    options?.initialSettings?.platform_logo_landing_tablet_url,
+    options?.initialSettings?.platform_logo_landing_mobile_url,
     options?.initialSettings?.store_title,
     options?.syncHead,
     options?.isStorefront,

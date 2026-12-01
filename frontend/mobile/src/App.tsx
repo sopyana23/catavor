@@ -5276,6 +5276,7 @@ function App() {
     initialSettings: platformSettings,
   });
   const dynamicPlatformLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
+  const dynamicPlatformLandingMobileLogo = resolveBrandingAssetSrc(platformBranding, 'landing_mobile');
   const dynamicPlatformFavicon = resolveBrandingAssetSrc(platformBranding, 'favicon') || '/favicon.ico';
 
   const getCleanDomain = (rawUrl?: string) => {
@@ -16676,9 +16677,17 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 ) : (
                   <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }} onClick={() => setPortalTab('home')}>
-                      <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                        Catavor
-                      </span>
+                      {dynamicPlatformLandingMobileLogo ? (
+                        <img
+                          src={dynamicPlatformLandingMobileLogo}
+                          alt={mobileIdentity.brandName}
+                          style={{ height: '26px', maxWidth: '132px', objectFit: 'contain', display: 'block' }}
+                        />
+                      ) : (
+                        <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                          {mobileIdentity.brandName}
+                        </span>
+                      )}
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
