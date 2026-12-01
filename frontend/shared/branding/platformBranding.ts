@@ -81,7 +81,14 @@ export function sanitizeClientBrandUrl(raw?: string | null): string {
     return trimmed;
   }
   if (/^https?:\/\//i.test(trimmed)) {
-    return trimmed;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return trimmed;
+      }
+    } catch {
+      return '';
+    }
   }
   return '';
 }
@@ -146,10 +153,10 @@ export function syncDocumentBranding(
 
   rels.forEach((rel) => {
     let link = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+    const isNew = !link;
     if (!link) {
       link = document.createElement('link');
       link.rel = rel;
-      document.head.appendChild(link);
     }
     if (rel === 'icon' || rel === 'shortcut icon') {
       link.type = 'image/png';
@@ -157,20 +164,30 @@ export function syncDocumentBranding(
     if (link.getAttribute('href') !== iconHref) {
       link.href = iconHref;
     }
+    if (isNew) {
+      document.head.appendChild(link);
+    }
   });
 
-  if (cfg.primaryLogoUrl) {
-    let preloadLink = document.querySelector<HTMLLinkElement>('link[data-catavor-brand-preload="primary"]');
-    if (!preloadLink) {
-      preloadLink = document.createElement('link');
+  const existingPreload = document.querySelector<HTMLLinkElement>('link[data-catavor-brand-preload="primary"]');
+  const safePreloadHref = sanitizeClientBrandUrl(cfg.primaryLogoUrl);
+  if (safePreloadHref) {
+    if (existingPreload) {
+      if (existingPreload.getAttribute('href') !== safePreloadHref) {
+        existingPreload.href = safePreloadHref;
+      }
+    } else {
+      // Set href BEFORE inserting <link rel="preload"> into <head>, otherwise Chromium immediately
+      // evaluates an empty href on insertion and logs "<link rel=preload> has an invalid href value".
+      const preloadLink = document.createElement('link');
       preloadLink.rel = 'preload';
       preloadLink.as = 'image';
+      preloadLink.href = safePreloadHref;
       preloadLink.setAttribute('data-catavor-brand-preload', 'primary');
       document.head.appendChild(preloadLink);
     }
-    if (preloadLink.getAttribute('href') !== cfg.primaryLogoUrl) {
-      preloadLink.href = cfg.primaryLogoUrl;
-    }
+  } else if (existingPreload) {
+    existingPreload.remove();
   }
 }
 
