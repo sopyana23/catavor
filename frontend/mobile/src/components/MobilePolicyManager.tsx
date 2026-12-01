@@ -99,10 +99,33 @@ async function authFetchJson(url: string, propToken: string, init?: RequestInit)
 
 export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
   token,
+  isDark,
+  theme,
   showToast,
   onBack,
   backLabel = 'Kembali'
 }) => {
+  const effectiveIsDark = typeof isDark === 'boolean'
+    ? isDark
+    : (typeof window !== 'undefined' && localStorage.getItem('catavor_admin_theme_mode') === 'dark');
+
+  const mt = useMemo(() => ({
+    cardBg: theme?.card || theme?.surface || (effectiveIsDark ? '#1e293b' : '#ffffff'),
+    inputBg: theme?.inputBg || (effectiveIsDark ? '#0f172a' : '#f8fafc'),
+    subtleBg: effectiveIsDark ? 'rgba(255, 255, 255, 0.06)' : '#f1f5f9',
+    border: theme?.border || (effectiveIsDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0'),
+    inputBorder: effectiveIsDark ? 'rgba(255, 255, 255, 0.14)' : '#cbd5e1',
+    textPrimary: theme?.textPrimary || (effectiveIsDark ? '#f8fafc' : '#0f172a'),
+    textSecondary: theme?.textSecondary || (effectiveIsDark ? '#cbd5e1' : '#334155'),
+    textMuted: theme?.textMuted || (effectiveIsDark ? '#94a3b8' : '#475569'),
+    emeraldText: effectiveIsDark ? '#10b981' : '#047857',
+    emeraldBtnBg: effectiveIsDark ? '#10b981' : '#047857',
+    sheetOverlay: theme?.modalOverlay || (effectiveIsDark ? 'rgba(2, 6, 23, 0.78)' : 'rgba(15, 23, 42, 0.52)'),
+    sheetBg: theme?.modalBg || (effectiveIsDark ? '#0f172a' : '#ffffff'),
+    sheetBorder: effectiveIsDark ? 'rgba(255, 255, 255, 0.14)' : '#e2e8f0',
+    optionBorder: effectiveIsDark ? 'rgba(255, 255, 255, 0.12)' : '#cbd5e1',
+    optionBg: effectiveIsDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc',
+  }), [effectiveIsDark, theme]);
   const [selectedKey, setSelectedKey] = useState<PolicyKey>('terms');
   const [activeTab, setActiveTab] = useState<'editor' | 'preview' | 'audit'>('editor');
   const [isLoading, setIsLoading] = useState(false);
@@ -971,7 +994,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                     padding: '0.45rem 0.85rem',
                     borderRadius: '0.6rem',
                     border: 'none',
-                    backgroundColor: '#10b981',
+                    backgroundColor: mt.emeraldBtnBg,
                     color: '#ffffff',
                     fontSize: '0.76rem',
                     fontWeight: 700,
@@ -1010,7 +1033,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                           borderRadius: '0.5rem',
                           border: '1px solid var(--border-light)',
                           backgroundColor: 'var(--bg-deep)',
-                          color: '#10b981',
+                          color: mt.emeraldText,
                           fontWeight: 800,
                           fontSize: '0.8rem',
                           minHeight: '44px',
@@ -1131,7 +1154,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                     {/* Highlights List */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.2rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#10b981' }}>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: mt.emeraldText }}>
                           Poin Sorotan ({art.highlights?.length || 0})
                         </span>
                         <button
@@ -1140,7 +1163,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                           style={{
                             background: 'none',
                             border: 'none',
-                            color: '#10b981',
+                            color: mt.emeraldText,
                             fontSize: '0.72rem',
                             fontWeight: 700,
                             cursor: 'pointer',
@@ -1302,13 +1325,13 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                     padding: '0.7rem 1.25rem',
                     borderRadius: '0.65rem',
                     border: 'none',
-                    backgroundColor: '#10b981',
+                    backgroundColor: mt.emeraldBtnBg,
                     color: '#ffffff',
                     fontSize: '0.84rem',
                     fontWeight: 800,
                     cursor: isSaving ? 'not-allowed' : 'pointer',
                     minHeight: '46px',
-                    boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)'
+                    boxShadow: '0 4px 14px rgba(4, 120, 87, 0.25)'
                   }}
                 >
                   {isSaving ? <RefreshCw size={16} strokeWidth={1.75} className="animate-spin" /> : <Save size={16} strokeWidth={1.75} />}
@@ -1327,10 +1350,10 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
             style={{
               padding: '0.75rem',
               borderRadius: '0.65rem',
-              backgroundColor: 'rgba(16, 185, 129, 0.1)',
-              border: '1px solid rgba(16, 185, 129, 0.25)',
+              backgroundColor: effectiveIsDark ? 'rgba(16, 185, 129, 0.1)' : '#ecfdf5',
+              border: `1px solid ${effectiveIsDark ? 'rgba(16, 185, 129, 0.25)' : '#a7f3d0'}`,
               fontSize: '0.76rem',
-              color: '#10b981',
+              color: mt.emeraldText,
               display: 'flex',
               alignItems: 'center',
               gap: '0.45rem'
@@ -1417,7 +1440,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#10b981' }}>
+                      <span style={{ fontSize: '0.74rem', fontWeight: 800, color: mt.emeraldText }}>
                         {log.policy_type.toUpperCase()} &bull; {log.old_version || '-'} &rarr; {log.new_version || '-'}
                       </span>
                       <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
@@ -1513,7 +1536,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: isClosingResetSheet ? 'rgba(0, 0, 0, 0)' : 'rgba(2, 6, 23, 0.78)',
+            backgroundColor: isClosingResetSheet ? 'rgba(0, 0, 0, 0)' : mt.sheetOverlay,
             backdropFilter: 'blur(6px)',
             WebkitBackdropFilter: 'blur(6px)',
             zIndex: 99999,
@@ -1528,13 +1551,13 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
             style={{
               width: '100%',
               maxHeight: '85vh',
-              backgroundColor: '#0f172a',
-              borderTop: '1px solid rgba(255, 255, 255, 0.14)',
+              backgroundColor: mt.sheetBg,
+              borderTop: `1px solid ${mt.sheetBorder}`,
               borderTopLeftRadius: '1.25rem',
               borderTopRightRadius: '1.25rem',
               display: 'flex',
               flexDirection: 'column',
-              boxShadow: '0 -18px 48px rgba(0, 0, 0, 0.7)',
+              boxShadow: '0 -18px 48px rgba(0, 0, 0, 0.35)',
               transform: isClosingResetSheet ? 'translateY(100%)' : `translateY(${resetDragY}px)`,
               transition: isResetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               willChange: 'transform',
@@ -1564,7 +1587,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                 userSelect: 'none',
                 cursor: 'grab',
                 padding: '0.65rem 1.15rem 0.85rem 1.15rem',
-                borderBottom: '1px solid rgba(255, 255, 255, 0.08)'
+                borderBottom: `1px solid ${mt.sheetBorder}`
               }}
             >
               <div
@@ -1578,7 +1601,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
               />
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#ef4444' }}>
                 <AlertTriangle size={19} strokeWidth={1.75} />
-                <h3 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: '#ffffff' }}>
+                <h3 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: mt.textPrimary }}>
                   Konfirmasi Reset ke Standar Resmi
                 </h3>
               </div>
@@ -1597,7 +1620,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                 gap: '0.75rem'
               }}
             >
-              <p style={{ margin: 0, fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.5 }}>
+              <p style={{ margin: 0, fontSize: '0.78rem', color: mt.textSecondary, lineHeight: 1.5 }}>
                 Pilih cakupan reset ke standar hukum resmi Catavor v2.0. Versi sebelumnya tetap tersimpan secara utuh di riwayat audit SOC 2:
               </p>
 
@@ -1613,9 +1636,9 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                   minHeight: '52px',
                   padding: '0.65rem 0.85rem',
                   borderRadius: '0.7rem',
-                  border: resetScope === 'single' ? '1.5px solid #10b981' : '1px solid rgba(255, 255, 255, 0.12)',
-                  backgroundColor: resetScope === 'single' ? 'rgba(16, 185, 129, 0.14)' : 'rgba(255, 255, 255, 0.03)',
-                  color: '#ffffff',
+                  border: resetScope === 'single' ? `1.5px solid ${mt.emeraldText}` : `1px solid ${mt.optionBorder}`,
+                  backgroundColor: resetScope === 'single' ? (effectiveIsDark ? 'rgba(16, 185, 129, 0.14)' : '#ecfdf5') : mt.optionBg,
+                  color: mt.textPrimary,
                   cursor: 'pointer',
                   textAlign: 'left'
                 }}
@@ -1624,11 +1647,11 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                   <span style={{ fontSize: '0.8rem', fontWeight: 800, display: 'block' }}>
                     Hanya Dokumen {POLICY_METADATA[selectedKey].label}
                   </span>
-                  <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
-                    5 pilar kebijakan lainnya tidak berubah
+                  <span style={{ fontSize: '0.7rem', color: mt.textMuted }}>
+                    Pilar kebijakan lainnya tidak berubah
                   </span>
                 </div>
-                {resetScope === 'single' && <Check size={17} strokeWidth={2} style={{ color: '#10b981', flexShrink: 0 }} />}
+                {resetScope === 'single' && <Check size={17} strokeWidth={2} style={{ color: mt.emeraldText, flexShrink: 0 }} />}
               </button>
 
               <button
@@ -1642,19 +1665,19 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                   minHeight: '52px',
                   padding: '0.65rem 0.85rem',
                   borderRadius: '0.7rem',
-                  border: resetScope === 'all' ? '1.5px solid #ef4444' : '1px solid rgba(255, 255, 255, 0.12)',
-                  backgroundColor: resetScope === 'all' ? 'rgba(239, 68, 68, 0.14)' : 'rgba(255, 255, 255, 0.03)',
-                  color: '#ffffff',
+                  border: resetScope === 'all' ? '1.5px solid #ef4444' : `1px solid ${mt.optionBorder}`,
+                  backgroundColor: resetScope === 'all' ? (effectiveIsDark ? 'rgba(239, 68, 68, 0.14)' : '#fef2f2') : mt.optionBg,
+                  color: mt.textPrimary,
                   cursor: 'pointer',
                   textAlign: 'left'
                 }}
               >
                 <div>
                   <span style={{ fontSize: '0.8rem', fontWeight: 800, display: 'block' }}>
-                    Seluruh 6 Pilar Kebijakan Platform
+                    Seluruh Pilar Kebijakan Platform
                   </span>
-                  <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
-                    Kembalikan keenam dokumen ke standar bawaan v2.0
+                  <span style={{ fontSize: '0.7rem', color: mt.textMuted }}>
+                    Kembalikan semua dokumen ke standar bawaan v2.0
                   </span>
                 </div>
                 {resetScope === 'all' && <Check size={17} strokeWidth={2} style={{ color: '#ef4444', flexShrink: 0 }} />}
@@ -1662,7 +1685,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
             </div>
 
             {/* Footer Actions */}
-            <div style={{ display: 'flex', gap: '0.55rem', padding: '0.85rem 1.15rem 1rem 1.15rem', borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
+            <div style={{ display: 'flex', gap: '0.55rem', padding: '0.85rem 1.15rem 1rem 1.15rem', borderTop: `1px solid ${mt.sheetBorder}` }}>
               <button
                 type="button"
                 onClick={closeResetSheet}
@@ -1671,9 +1694,9 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                   flex: 1,
                   padding: '0.65rem 0.85rem',
                   borderRadius: '0.65rem',
-                  border: '1px solid rgba(255, 255, 255, 0.15)',
-                  backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                  color: '#cbd5e1',
+                  border: `1px solid ${mt.optionBorder}`,
+                  backgroundColor: mt.subtleBg,
+                  color: mt.textSecondary,
                   fontSize: '0.8rem',
                   fontWeight: 700,
                   cursor: isResetting ? 'not-allowed' : 'pointer',

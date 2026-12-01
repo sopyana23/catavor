@@ -757,8 +757,8 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
                 padding: '0.75rem 0.85rem',
                 borderRadius: '0.85rem',
                 backgroundColor: isSelected ? (isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)') : theme.surface,
-                border: `1.5px solid ${isSelected ? '#10b981' : theme.border}`,
-                color: isSelected ? '#10b981' : theme.textPrimary,
+                border: `1.5px solid ${isSelected ? (isDark ? '#10b981' : '#047857') : theme.border}`,
+                color: isSelected ? (isDark ? '#10b981' : '#065f46') : theme.textPrimary,
                 cursor: 'pointer',
                 textAlign: 'left',
                 transition: 'all 0.15s ease'
@@ -811,7 +811,7 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
             gap: '0.45rem',
             padding: '0.45rem 1rem',
             borderRadius: '0.65rem',
-            backgroundColor: activeTab === 'editor' ? '#10b981' : 'transparent',
+            backgroundColor: activeTab === 'editor' ? (isDark ? '#10b981' : '#047857') : 'transparent',
             color: activeTab === 'editor' ? '#ffffff' : theme.textSecondary,
             border: 'none',
             fontSize: '0.82rem',
@@ -1000,7 +1000,7 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
                   width: 'auto',
                   padding: '0.45rem 0.9rem',
                   borderRadius: '0.65rem',
-                  backgroundColor: '#10b981',
+                  backgroundColor: isDark ? '#10b981' : '#047857',
                   color: '#ffffff',
                   border: 'none',
                   fontSize: '0.78rem',
@@ -1039,7 +1039,7 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
                         borderRadius: '0.5rem',
                         backgroundColor: theme.card,
                         border: `1px solid ${theme.border}`,
-                        color: '#10b981',
+                        color: isDark ? '#10b981' : '#047857',
                         fontSize: '0.78rem',
                         fontWeight: 800,
                         outline: 'none'
@@ -1142,7 +1142,7 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
                 {/* Highlights List (Rule 6: Vector Lucide Check icon, Zero Unicode '✓') */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginTop: '0.25rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#10b981' }}>
+                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: isDark ? '#10b981' : '#047857' }}>
                       Poin Sorotan Kepatuhan ({art.highlights?.length || 0})
                     </span>
                     <button
@@ -1154,7 +1154,7 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
                         gap: '0.25rem',
                         fontSize: '0.7rem',
                         fontWeight: 700,
-                        color: '#10b981',
+                        color: isDark ? '#10b981' : '#047857',
                         background: 'none',
                         border: 'none',
                         cursor: 'pointer',
@@ -1317,7 +1317,7 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
                   width: 'auto',
                   padding: '0.65rem 1.35rem',
                   borderRadius: '0.75rem',
-                  backgroundColor: '#10b981',
+                  backgroundColor: isDark ? '#10b981' : '#047857',
                   color: '#ffffff',
                   border: 'none',
                   fontSize: '0.84rem',
@@ -1342,14 +1342,14 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
             borderRadius: '1rem',
             overflow: 'hidden',
             border: `1.5px solid ${theme.border}`,
-            backgroundColor: '#0f172a'
+            backgroundColor: theme.surface
           }}
         >
           <div
             style={{
               padding: '0.75rem 1.25rem',
-              backgroundColor: '#1e293b',
-              borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+              backgroundColor: isDark ? '#1e293b' : '#f8fafc',
+              borderBottom: `1px solid ${theme.border}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between'
@@ -1357,11 +1357,11 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Eye size={16} strokeWidth={1.75} style={{ color: '#2563eb' }} />
-              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#ffffff' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: theme.textPrimary }}>
                 Pratinjau Langsung Draf ({POLICY_METADATA[selectedKey].label})
               </span>
             </div>
-            <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+            <span style={{ fontSize: '0.72rem', color: theme.textSecondary }}>
               Menampilkan perubahan draf secara real-time sebelum dipublikasikan
             </span>
           </div>
@@ -1564,8 +1564,8 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
                         minWidth: '30px',
                         padding: '0.35rem 0.55rem',
                         borderRadius: '0.45rem',
-                        border: `1px solid ${p === auditPage ? '#10b981' : theme.border}`,
-                        backgroundColor: p === auditPage ? '#10b981' : 'transparent',
+                        border: `1px solid ${p === auditPage ? (isDark ? '#10b981' : '#047857') : theme.border}`,
+                        backgroundColor: p === auditPage ? (isDark ? '#10b981' : '#047857') : 'transparent',
                         color: p === auditPage ? '#ffffff' : theme.textPrimary,
                         fontWeight: p === auditPage ? 800 : 600,
                         fontSize: '0.74rem',
@@ -1749,7 +1749,7 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
                   padding: '0.5rem 0.95rem',
                   borderRadius: '0.55rem',
                   backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                  color: '#f59e0b',
+                  color: isDark ? '#f59e0b' : '#b45309',
                   border: '1px solid rgba(245, 158, 11, 0.35)',
                   fontSize: '0.78rem',
                   fontWeight: 700,

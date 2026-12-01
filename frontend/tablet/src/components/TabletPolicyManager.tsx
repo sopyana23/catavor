@@ -98,10 +98,40 @@ async function authFetchJson(url: string, propToken: string, init?: RequestInit)
 
 export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
   token,
+  isDark,
+  theme,
   showToast,
   onBack,
   backLabel = 'Kembali'
 }) => {
+  const effectiveIsDark = typeof isDark === 'boolean'
+    ? isDark
+    : (typeof window !== 'undefined' && localStorage.getItem('catavor_admin_theme_mode') !== 'light');
+
+  const pt = useMemo(() => ({
+    cardBg: theme?.card || theme?.surface || (effectiveIsDark ? '#0f172a' : '#ffffff'),
+    surfaceBg: theme?.surface || (effectiveIsDark ? '#0f172a' : '#ffffff'),
+    inputBg: theme?.inputBg || (effectiveIsDark ? 'rgba(0, 0, 0, 0.25)' : '#f8fafc'),
+    subtleBg: effectiveIsDark ? 'rgba(255, 255, 255, 0.06)' : '#f1f5f9',
+    subtleBtnBg: effectiveIsDark ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9',
+    border: theme?.border || (effectiveIsDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0'),
+    inputBorder: effectiveIsDark ? 'rgba(255, 255, 255, 0.12)' : '#cbd5e1',
+    rowBorder: effectiveIsDark ? 'rgba(255, 255, 255, 0.06)' : '#e2e8f0',
+    textPrimary: theme?.textPrimary || (effectiveIsDark ? '#ffffff' : '#0f172a'),
+    textSecondary: theme?.textSecondary || (effectiveIsDark ? '#cbd5e1' : '#334155'),
+    textMuted: effectiveIsDark ? '#94a3b8' : '#475569',
+    emeraldText: effectiveIsDark ? '#10b981' : '#047857',
+    emeraldBtnBg: effectiveIsDark ? '#10b981' : '#047857',
+    activePillarBg: effectiveIsDark ? 'rgba(16, 185, 129, 0.16)' : '#ecfdf5',
+    activePillarText: effectiveIsDark ? '#ffffff' : '#065f46',
+    activePillarIconBg: effectiveIsDark ? '#10b981' : '#047857',
+    publishBg: effectiveIsDark ? 'rgba(16, 185, 129, 0.08)' : '#f0fdf4',
+    publishBorder: effectiveIsDark ? 'rgba(16, 185, 129, 0.3)' : '#a7f3d0',
+    modalOverlay: theme?.modalOverlay || (effectiveIsDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.55)'),
+    modalBg: theme?.modalBg || (effectiveIsDark ? '#0f172a' : '#ffffff'),
+    modalBorder: effectiveIsDark ? 'rgba(255, 255, 255, 0.15)' : '#e2e8f0',
+    amberText: effectiveIsDark ? '#f59e0b' : '#b45309',
+  }), [effectiveIsDark, theme]);
   const [selectedKey, setSelectedKey] = useState<PolicyKey>('terms');
   const [activeTab, setActiveTab] = useState<'editor' | 'preview' | 'audit'>('editor');
   const [isLoading, setIsLoading] = useState(false);
@@ -538,7 +568,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
           display: 'flex',
           alignItems: 'center',
           gap: '0.5rem',
-          borderBottom: '1px solid var(--border-light, rgba(255, 255, 255, 0.1))',
+          borderBottom: `1px solid ${pt.border}`,
           paddingBottom: '0.5rem',
           flexWrap: 'wrap'
         }}
@@ -552,8 +582,8 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
             gap: '0.4rem',
             padding: '0.5rem 1rem',
             borderRadius: '0.65rem',
-            backgroundColor: activeTab === 'editor' ? '#10b981' : 'transparent',
-            color: activeTab === 'editor' ? '#ffffff' : 'var(--text-muted, #94a3b8)',
+            backgroundColor: activeTab === 'editor' ? pt.emeraldBtnBg : 'transparent',
+            color: activeTab === 'editor' ? '#ffffff' : pt.textMuted,
             border: 'none',
             fontSize: '0.8rem',
             fontWeight: 700,
@@ -575,7 +605,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
             padding: '0.5rem 1rem',
             borderRadius: '0.65rem',
             backgroundColor: activeTab === 'preview' ? '#2563eb' : 'transparent',
-            color: activeTab === 'preview' ? '#ffffff' : 'var(--text-muted, #94a3b8)',
+            color: activeTab === 'preview' ? '#ffffff' : pt.textMuted,
             border: 'none',
             fontSize: '0.8rem',
             fontWeight: 700,
@@ -597,7 +627,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
             padding: '0.5rem 1rem',
             borderRadius: '0.65rem',
             backgroundColor: activeTab === 'audit' ? '#475569' : 'transparent',
-            color: activeTab === 'audit' ? '#ffffff' : 'var(--text-muted, #94a3b8)',
+            color: activeTab === 'audit' ? '#ffffff' : pt.textMuted,
             border: 'none',
             fontSize: '0.8rem',
             fontWeight: 700,
@@ -617,23 +647,23 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
             style={{
               padding: '1.15rem',
               borderRadius: '1rem',
-              backgroundColor: 'var(--bg-card, #0f172a)',
-              border: '1px solid var(--border-light, rgba(255, 255, 255, 0.1))',
+              backgroundColor: pt.cardBg,
+              border: `1px solid ${pt.border}`,
               display: 'flex',
               flexDirection: 'column',
               gap: '0.75rem'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <SelectedIcon size={18} strokeWidth={1.75} style={{ color: '#10b981' }} />
-              <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#ffffff' }}>
+              <SelectedIcon size={18} strokeWidth={1.75} style={{ color: pt.emeraldText }} />
+              <span style={{ fontSize: '0.86rem', fontWeight: 800, color: pt.textPrimary }}>
                 Metadata: {POLICY_METADATA[selectedKey].label}
               </span>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.65rem' }}>
               <div>
-                <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)', display: 'block', marginBottom: '0.2rem' }}>
+                <label style={{ fontSize: '0.7rem', fontWeight: 700, color: pt.textMuted, display: 'block', marginBottom: '0.2rem' }}>
                   Judul Dokumen
                 </label>
                 <input
@@ -644,9 +674,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                     width: '100%',
                     padding: '0.55rem 0.75rem',
                     borderRadius: '0.55rem',
-                    backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                    border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                    color: '#ffffff',
+                    backgroundColor: pt.inputBg,
+                    border: `1px solid ${pt.inputBorder}`,
+                    color: pt.textPrimary,
                     fontSize: '0.8rem',
                     outline: 'none',
                     boxSizing: 'border-box',
@@ -656,7 +686,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
               </div>
 
               <div>
-                <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)', display: 'block', marginBottom: '0.2rem' }}>
+                <label style={{ fontSize: '0.7rem', fontWeight: 700, color: pt.textMuted, display: 'block', marginBottom: '0.2rem' }}>
                   Kategori
                 </label>
                 <input
@@ -667,9 +697,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                     width: '100%',
                     padding: '0.55rem 0.75rem',
                     borderRadius: '0.55rem',
-                    backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                    border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                    color: '#ffffff',
+                    backgroundColor: pt.inputBg,
+                    border: `1px solid ${pt.inputBorder}`,
+                    color: pt.textPrimary,
                     fontSize: '0.8rem',
                     outline: 'none',
                     boxSizing: 'border-box',
@@ -679,7 +709,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
               </div>
 
               <div>
-                <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)', display: 'block', marginBottom: '0.2rem' }}>
+                <label style={{ fontSize: '0.7rem', fontWeight: 700, color: pt.textMuted, display: 'block', marginBottom: '0.2rem' }}>
                   Badge Label
                 </label>
                 <input
@@ -690,9 +720,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                     width: '100%',
                     padding: '0.55rem 0.75rem',
                     borderRadius: '0.55rem',
-                    backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                    border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                    color: '#ffffff',
+                    backgroundColor: pt.inputBg,
+                    border: `1px solid ${pt.inputBorder}`,
+                    color: pt.textPrimary,
                     fontSize: '0.8rem',
                     outline: 'none',
                     boxSizing: 'border-box',
@@ -703,7 +733,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
             </div>
 
             <div>
-              <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)', display: 'block', marginBottom: '0.2rem' }}>
+              <label style={{ fontSize: '0.7rem', fontWeight: 700, color: pt.textMuted, display: 'block', marginBottom: '0.2rem' }}>
                 Ringkasan Eksekutif
               </label>
               <textarea
@@ -714,9 +744,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                   width: '100%',
                   padding: '0.55rem 0.75rem',
                   borderRadius: '0.55rem',
-                  backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                  border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                  color: '#ffffff',
+                  backgroundColor: pt.inputBg,
+                  border: `1px solid ${pt.inputBorder}`,
+                  color: pt.textPrimary,
                   fontSize: '0.8rem',
                   outline: 'none',
                   boxSizing: 'border-box',
@@ -729,7 +759,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
           {/* Articles */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#ffffff' }}>
+              <span style={{ fontSize: '0.84rem', fontWeight: 800, color: pt.textPrimary }}>
                 Daftar Pasal ({editableDoc.articles.length} Pasal Aktif)
               </span>
               <button
@@ -741,7 +771,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                   gap: '0.35rem',
                   padding: '0.5rem 0.85rem',
                   borderRadius: '0.65rem',
-                  backgroundColor: '#10b981',
+                  backgroundColor: pt.emeraldBtnBg,
                   color: '#ffffff',
                   border: 'none',
                   fontSize: '0.78rem',
@@ -761,8 +791,8 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                 style={{
                   padding: '1.1rem',
                   borderRadius: '0.85rem',
-                  backgroundColor: 'var(--bg-card, #0f172a)',
-                  border: '1px solid var(--border-light, rgba(255, 255, 255, 0.1))',
+                  backgroundColor: pt.cardBg,
+                  border: `1px solid ${pt.border}`,
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '0.65rem'
@@ -779,9 +809,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                         width: '90px',
                         padding: '0.45rem 0.6rem',
                         borderRadius: '0.5rem',
-                        backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                        border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                        color: '#10b981',
+                        backgroundColor: pt.inputBg,
+                        border: `1px solid ${pt.inputBorder}`,
+                        color: pt.emeraldText,
                         fontSize: '0.78rem',
                         fontWeight: 800,
                         outline: 'none',
@@ -797,9 +827,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                         flex: 1,
                         padding: '0.45rem 0.6rem',
                         borderRadius: '0.5rem',
-                        backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                        border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                        color: '#ffffff',
+                        backgroundColor: pt.inputBg,
+                        border: `1px solid ${pt.inputBorder}`,
+                        color: pt.textPrimary,
                         fontSize: '0.82rem',
                         fontWeight: 700,
                         outline: 'none',
@@ -817,9 +847,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                         minWidth: '44px',
                         minHeight: '44px',
                         borderRadius: '0.45rem',
-                        backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                        border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                        color: '#cbd5e1',
+                        backgroundColor: pt.subtleBg,
+                        border: `1px solid ${pt.inputBorder}`,
+                        color: pt.textSecondary,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -837,9 +867,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                         minWidth: '44px',
                         minHeight: '44px',
                         borderRadius: '0.45rem',
-                        backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                        border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                        color: '#cbd5e1',
+                        backgroundColor: pt.subtleBg,
+                        border: `1px solid ${pt.inputBorder}`,
+                        color: pt.textSecondary,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -879,9 +909,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                     width: '100%',
                     padding: '0.55rem 0.75rem',
                     borderRadius: '0.55rem',
-                    backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                    border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                    color: '#ffffff',
+                    backgroundColor: pt.inputBg,
+                    border: `1px solid ${pt.inputBorder}`,
+                    color: pt.textPrimary,
                     fontSize: '0.8rem',
                     lineHeight: 1.55,
                     outline: 'none',
@@ -893,7 +923,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                 {/* Highlights (Rule 6: Vector Lucide Check icon, Touch Target >= 44px) */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.2rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#10b981' }}>
+                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: pt.emeraldText }}>
                       Poin Sorotan Kepatuhan ({art.highlights?.length || 0})
                     </span>
                     <button
@@ -906,7 +936,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                         minHeight: '44px',
                         fontSize: '0.72rem',
                         fontWeight: 700,
-                        color: '#10b981',
+                        color: pt.emeraldText,
                         background: 'none',
                         border: 'none',
                         cursor: 'pointer',
@@ -920,7 +950,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
 
                   {(art.highlights || []).map((hl, hlIdx) => (
                     <div key={hlIdx} style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                      <Check size={14} strokeWidth={1.75} style={{ color: '#10b981', flexShrink: 0 }} />
+                      <Check size={14} strokeWidth={1.75} style={{ color: pt.emeraldText, flexShrink: 0 }} />
                       <input
                         type="text"
                         value={hl}
@@ -930,9 +960,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                           flex: 1,
                           padding: '0.45rem 0.6rem',
                           borderRadius: '0.45rem',
-                          backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                          border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                          color: '#cbd5e1',
+                          backgroundColor: pt.inputBg,
+                          border: `1px solid ${pt.inputBorder}`,
+                          color: pt.textPrimary,
                           fontSize: '0.78rem',
                           outline: 'none',
                           minHeight: '44px'
@@ -967,23 +997,23 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
             style={{
               padding: '1.15rem',
               borderRadius: '1rem',
-              backgroundColor: 'rgba(16, 185, 129, 0.08)',
-              border: '1.5px solid rgba(16, 185, 129, 0.3)',
+              backgroundColor: pt.publishBg,
+              border: `1.5px solid ${pt.publishBorder}`,
               display: 'flex',
               flexDirection: 'column',
               gap: '0.75rem'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <Sparkles size={18} strokeWidth={1.75} style={{ color: '#10b981' }} />
-              <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#ffffff' }}>
+              <Sparkles size={18} strokeWidth={1.75} style={{ color: pt.emeraldText }} />
+              <span style={{ fontSize: '0.86rem', fontWeight: 800, color: pt.textPrimary }}>
                 Publikasikan Versi Baru
               </span>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.65rem', alignItems: 'end' }}>
               <div>
-                <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)', display: 'block', marginBottom: '0.2rem' }}>
+                <label style={{ fontSize: '0.7rem', fontWeight: 700, color: pt.textMuted, display: 'block', marginBottom: '0.2rem' }}>
                   Nomor Versi
                 </label>
                 <input
@@ -995,9 +1025,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                     width: '100%',
                     padding: '0.55rem 0.75rem',
                     borderRadius: '0.55rem',
-                    backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                    border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                    color: '#ffffff',
+                    backgroundColor: pt.inputBg,
+                    border: `1px solid ${pt.inputBorder}`,
+                    color: pt.textPrimary,
                     fontSize: '0.8rem',
                     fontWeight: 700,
                     outline: 'none',
@@ -1017,7 +1047,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
               </div>
 
               <div>
-                <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)', display: 'block', marginBottom: '0.2rem' }}>
+                <label style={{ fontSize: '0.7rem', fontWeight: 700, color: pt.textMuted, display: 'block', marginBottom: '0.2rem' }}>
                   Persetujuan Ulang
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', minHeight: '44px' }}>
@@ -1025,9 +1055,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                     type="checkbox"
                     checked={editableDoc.requiresAcceptance}
                     onChange={e => setEditableDoc(prev => ({ ...prev, requiresAcceptance: e.target.checked }))}
-                    style={{ width: '18px', height: '18px', accentColor: '#10b981' }}
+                    style={{ width: '18px', height: '18px', accentColor: pt.emeraldBtnBg }}
                   />
-                  <span style={{ fontSize: '0.76rem', color: '#ffffff' }}>
+                  <span style={{ fontSize: '0.76rem', color: pt.textPrimary }}>
                     Wajibkan Pop-up Persetujuan
                   </span>
                 </label>
@@ -1035,7 +1065,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
             </div>
 
             <div>
-              <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)', display: 'block', marginBottom: '0.2rem' }}>
+              <label style={{ fontSize: '0.7rem', fontWeight: 700, color: pt.textMuted, display: 'block', marginBottom: '0.2rem' }}>
                 Ringkasan Perubahan
               </label>
               <input
@@ -1047,9 +1077,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                   width: '100%',
                   padding: '0.55rem 0.75rem',
                   borderRadius: '0.55rem',
-                  backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                  border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                  color: '#ffffff',
+                  backgroundColor: pt.inputBg,
+                  border: `1px solid ${pt.inputBorder}`,
+                  color: pt.textPrimary,
                   fontSize: '0.8rem',
                   outline: 'none',
                   minHeight: '44px',
@@ -1069,7 +1099,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                   gap: '0.5rem',
                   padding: '0.65rem 1.35rem',
                   borderRadius: '0.75rem',
-                  backgroundColor: '#10b981',
+                  backgroundColor: pt.emeraldBtnBg,
                   color: '#ffffff',
                   border: 'none',
                   fontSize: '0.84rem',
@@ -1090,7 +1120,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
 
       {/* SUB-MODE: LIVE PREVIEW */}
       {activeTab === 'preview' && (
-        <div style={{ borderRadius: '1rem', border: '1px solid var(--border-light, rgba(255, 255, 255, 0.1))', overflow: 'hidden' }}>
+        <div style={{ borderRadius: '1rem', border: `1px solid ${pt.border}`, backgroundColor: pt.surfaceBg, overflow: 'hidden' }}>
           <TabletPoliciesView initialKey={selectedKey} draftOverride={draftOverride} />
         </div>
       )}
@@ -1100,17 +1130,17 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
         <div
           style={{
             borderRadius: '1rem',
-            backgroundColor: 'var(--bg-card, #0f172a)',
-            border: '1px solid var(--border-light, rgba(255, 255, 255, 0.1))',
+            backgroundColor: pt.cardBg,
+            border: `1px solid ${pt.border}`,
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden'
           }}
         >
-          <div style={{ padding: '1rem 1.15rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+          <div style={{ padding: '1rem 1.15rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${pt.border}` }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <History size={18} strokeWidth={1.75} style={{ color: '#94a3b8' }} />
-              <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#ffffff' }}>
+              <History size={18} strokeWidth={1.75} style={{ color: pt.textMuted }} />
+              <span style={{ fontSize: '0.86rem', fontWeight: 800, color: pt.textPrimary }}>
                 Riwayat Audit Perubahan Kebijakan
               </span>
             </div>
@@ -1123,9 +1153,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                 padding: '0 0.85rem',
                 borderRadius: '0.55rem',
                 fontSize: '0.75rem',
-                color: '#cbd5e1',
-                backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
+                color: pt.textSecondary,
+                backgroundColor: pt.subtleBg,
+                border: `1px solid ${pt.inputBorder}`,
                 cursor: isLoadingLogs ? 'not-allowed' : 'pointer',
                 fontWeight: 700,
                 display: 'inline-flex',
@@ -1140,18 +1170,18 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
 
           <div style={{ padding: '1rem 1.15rem' }}>
             {isLoadingLogs ? (
-              <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.82rem' }}>
+              <div style={{ padding: '2rem', textAlign: 'center', color: pt.textMuted, fontSize: '0.82rem' }}>
                 Memuat log...
               </div>
             ) : auditLogs.length === 0 ? (
-              <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.82rem' }}>
+              <div style={{ padding: '2rem', textAlign: 'center', color: pt.textMuted, fontSize: '0.82rem' }}>
                 Belum ada log tercatat.
               </div>
             ) : (
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
                   <thead>
-                    <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', color: '#94a3b8', textAlign: 'left' }}>
+                    <tr style={{ borderBottom: `1px solid ${pt.border}`, color: pt.textMuted, textAlign: 'left' }}>
                       <th style={{ padding: '0.55rem' }}>Waktu</th>
                       <th style={{ padding: '0.55rem' }}>Tipe</th>
                       <th style={{ padding: '0.55rem' }}>Aksi</th>
@@ -1162,11 +1192,11 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                   </thead>
                   <tbody>
                     {auditLogs.map(log => (
-                      <tr key={log.id} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                        <td style={{ padding: '0.55rem', color: '#94a3b8', whiteSpace: 'nowrap' }}>
+                      <tr key={log.id} style={{ borderBottom: `1px solid ${pt.rowBorder}` }}>
+                        <td style={{ padding: '0.55rem', color: pt.textMuted, whiteSpace: 'nowrap' }}>
                           {new Date(log.created_at).toLocaleDateString('id-ID')}
                         </td>
-                        <td style={{ padding: '0.55rem', fontWeight: 700, color: '#ffffff' }}>
+                        <td style={{ padding: '0.55rem', fontWeight: 700, color: pt.textPrimary }}>
                           {log.policy_type}
                         </td>
                         <td style={{ padding: '0.55rem' }}>
@@ -1176,20 +1206,20 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                               borderRadius: '0.35rem',
                               fontSize: '0.66rem',
                               fontWeight: 800,
-                              backgroundColor: log.action === 'reset_defaults' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(16, 185, 129, 0.2)',
-                              color: log.action === 'reset_defaults' ? '#ef4444' : '#10b981'
+                              backgroundColor: log.action === 'reset_defaults' ? 'rgba(239, 68, 68, 0.16)' : (effectiveIsDark ? 'rgba(16, 185, 129, 0.2)' : '#dcfce7'),
+                              color: log.action === 'reset_defaults' ? (effectiveIsDark ? '#ef4444' : '#b91c1c') : pt.emeraldText
                             }}
                           >
                             {log.action}
                           </span>
                         </td>
-                        <td style={{ padding: '0.55rem', fontWeight: 700, color: '#ffffff' }}>
+                        <td style={{ padding: '0.55rem', fontWeight: 700, color: pt.textPrimary }}>
                           {log.new_version || '-'}
                         </td>
-                        <td style={{ padding: '0.55rem', color: '#cbd5e1' }}>
+                        <td style={{ padding: '0.55rem', color: pt.textSecondary }}>
                           {log.change_summary || '-'}
                         </td>
-                        <td style={{ padding: '0.55rem', color: '#94a3b8' }}>
+                        <td style={{ padding: '0.55rem', color: pt.textMuted }}>
                           {log.admin_email || 'System'}
                         </td>
                       </tr>
@@ -1223,8 +1253,8 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
           justifyContent: 'space-between',
           padding: '1rem 1.25rem',
           borderRadius: '1rem',
-          backgroundColor: 'var(--bg-card, #0f172a)',
-          border: '1px solid var(--border-light, rgba(255, 255, 255, 0.1))',
+          backgroundColor: pt.cardBg,
+          border: `1px solid ${pt.border}`,
           flexWrap: 'wrap',
           gap: '0.75rem'
         }}
@@ -1240,9 +1270,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                 gap: '0.45rem',
                 padding: '0.5rem 0.9rem',
                 borderRadius: '0.75rem',
-                backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
-                color: '#ffffff',
+                backgroundColor: pt.subtleBtnBg,
+                border: `1px solid ${pt.inputBorder}`,
+                color: pt.textPrimary,
                 cursor: 'pointer',
                 fontSize: '0.8rem',
                 fontWeight: 700,
@@ -1254,12 +1284,12 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
             </button>
           )}
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <Scale size={19} strokeWidth={1.75} style={{ color: '#10b981' }} />
+            <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: pt.textPrimary, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <Scale size={19} strokeWidth={1.75} style={{ color: pt.emeraldText }} />
               <span>Manajemen Kebijakan &amp; Regulasi Platform</span>
             </h2>
-            <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--text-muted, #94a3b8)' }}>
-              Kelola 6 pilar hukum platform, draf pratinjau langsung, dan riwayat audit SOC 2.
+            <p style={{ margin: 0, fontSize: '0.74rem', color: pt.textMuted }}>
+              Kelola pilar hukum platform, draf pratinjau langsung, dan riwayat audit SOC 2.
             </p>
           </div>
         </div>
@@ -1276,7 +1306,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
               borderRadius: '0.75rem',
               backgroundColor: 'rgba(239, 68, 68, 0.12)',
               border: '1px solid rgba(239, 68, 68, 0.3)',
-              color: '#ef4444',
+              color: effectiveIsDark ? '#ef4444' : '#b91c1c',
               cursor: 'pointer',
               fontSize: '0.78rem',
               fontWeight: 700,
@@ -1297,9 +1327,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
               gap: '0.4rem',
               padding: '0.5rem 0.9rem',
               borderRadius: '0.75rem',
-              backgroundColor: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              color: '#ffffff',
+              backgroundColor: pt.subtleBtnBg,
+              border: `1px solid ${pt.inputBorder}`,
+              color: pt.textPrimary,
               cursor: isLoading ? 'not-allowed' : 'pointer',
               fontSize: '0.78rem',
               fontWeight: 600,
@@ -1317,8 +1347,8 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
         style={{
           padding: '1.15rem',
           borderRadius: '1rem',
-          backgroundColor: 'var(--bg-card, #0f172a)',
-          border: '1px solid var(--border-light, rgba(255, 255, 255, 0.1))',
+          backgroundColor: pt.cardBg,
+          border: `1px solid ${pt.border}`,
           display: 'flex',
           flexDirection: 'column',
           gap: '0.75rem'
@@ -1327,7 +1357,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <Building2 size={18} strokeWidth={1.75} style={{ color: '#2563eb' }} />
-            <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#ffffff' }}>
+            <span style={{ fontSize: '0.86rem', fontWeight: 800, color: pt.textPrimary }}>
               Identitas Hukum &amp; Banner Peringatan Kepatuhan
             </span>
           </div>
@@ -1359,7 +1389,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.65rem' }}>
           <div>
-            <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)', display: 'block', marginBottom: '0.2rem' }}>
+            <label style={{ fontSize: '0.7rem', fontWeight: 700, color: pt.textMuted, display: 'block', marginBottom: '0.2rem' }}>
               Badan Hukum Resmi
             </label>
             <input
@@ -1371,9 +1401,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                 width: '100%',
                 padding: '0.55rem 0.75rem',
                 borderRadius: '0.55rem',
-                backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                color: '#ffffff',
+                backgroundColor: pt.inputBg,
+                border: `1px solid ${pt.inputBorder}`,
+                color: pt.textPrimary,
                 fontSize: '0.8rem',
                 outline: 'none',
                 boxSizing: 'border-box',
@@ -1383,7 +1413,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
           </div>
 
           <div>
-            <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)', display: 'block', marginBottom: '0.2rem' }}>
+            <label style={{ fontSize: '0.7rem', fontWeight: 700, color: pt.textMuted, display: 'block', marginBottom: '0.2rem' }}>
               Yurisdiksi Hukum
             </label>
             <input
@@ -1395,9 +1425,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                 width: '100%',
                 padding: '0.55rem 0.75rem',
                 borderRadius: '0.55rem',
-                backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-                color: '#ffffff',
+                backgroundColor: pt.inputBg,
+                border: `1px solid ${pt.inputBorder}`,
+                color: pt.textPrimary,
                 fontSize: '0.8rem',
                 outline: 'none',
                 boxSizing: 'border-box',
@@ -1408,7 +1438,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
         </div>
 
         <div>
-          <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)', display: 'block', marginBottom: '0.2rem' }}>
+          <label style={{ fontSize: '0.7rem', fontWeight: 700, color: pt.textMuted, display: 'block', marginBottom: '0.2rem' }}>
             Banner Peringatan Kepatuhan Pengunggahan Item
           </label>
           <textarea
@@ -1420,9 +1450,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
               width: '100%',
               padding: '0.55rem 0.75rem',
               borderRadius: '0.55rem',
-              backgroundColor: 'rgba(0, 0, 0, 0.25)',
-              border: '1px solid var(--border-light, rgba(255, 255, 255, 0.12))',
-              color: '#ffffff',
+              backgroundColor: pt.inputBg,
+              border: `1px solid ${pt.inputBorder}`,
+              color: pt.textPrimary,
               fontSize: '0.8rem',
               outline: 'none',
               boxSizing: 'border-box',
@@ -1440,8 +1470,8 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
           <div
             style={{
               borderRadius: '1rem',
-              backgroundColor: 'var(--bg-card, #0f172a)',
-              border: '1px solid var(--border-light, rgba(255, 255, 255, 0.1))',
+              backgroundColor: pt.cardBg,
+              border: `1px solid ${pt.border}`,
               padding: '0.75rem',
               display: 'flex',
               flexDirection: 'column',
@@ -1450,9 +1480,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
               top: '0.75rem'
             }}
           >
-            <div style={{ padding: '0.4rem 0.65rem', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', marginBottom: '0.15rem' }}>
-              <span style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted, #94a3b8)' }}>
-                6 Pilar Kebijakan Platform
+            <div style={{ padding: '0.4rem 0.65rem', borderBottom: `1px solid ${pt.border}`, marginBottom: '0.15rem' }}>
+              <span style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: pt.textMuted }}>
+                Pilar Kebijakan Platform
               </span>
             </div>
 
@@ -1476,9 +1506,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                       minHeight: '48px',
                       padding: '0.6rem 0.75rem',
                       borderRadius: '0.7rem',
-                      backgroundColor: isSelected ? 'rgba(16, 185, 129, 0.16)' : 'transparent',
-                      border: `1.5px solid ${isSelected ? '#10b981' : 'transparent'}`,
-                      color: isSelected ? '#ffffff' : '#cbd5e1',
+                      backgroundColor: isSelected ? pt.activePillarBg : 'transparent',
+                      border: `1.5px solid ${isSelected ? pt.emeraldText : 'transparent'}`,
+                      color: isSelected ? pt.activePillarText : pt.textSecondary,
                       cursor: 'pointer',
                       textAlign: 'left',
                       transition: 'all 0.15s ease'
@@ -1489,8 +1519,8 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                         width: '32px',
                         height: '32px',
                         borderRadius: '0.5rem',
-                        backgroundColor: isSelected ? '#10b981' : 'rgba(255, 255, 255, 0.06)',
-                        color: isSelected ? '#ffffff' : '#94a3b8',
+                        backgroundColor: isSelected ? pt.activePillarIconBg : pt.subtleBg,
+                        color: isSelected ? '#ffffff' : pt.textMuted,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -1503,7 +1533,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                       <span style={{ fontSize: '0.8rem', fontWeight: isSelected ? 800 : 600, display: 'block', lineHeight: 1.3 }}>
                         {idx + 1}. {meta.label}
                       </span>
-                      <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>
+                      <span style={{ fontSize: '0.68rem', color: isSelected ? pt.activePillarText : pt.textMuted, opacity: isSelected ? 0.85 : 1 }}>
                         {count} pasal aktif
                       </span>
                     </div>
@@ -1536,7 +1566,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.75)',
+            backgroundColor: pt.modalOverlay,
             backdropFilter: 'blur(4px)',
             zIndex: 99999,
             display: 'flex',
@@ -1548,32 +1578,32 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              backgroundColor: '#0f172a',
+              backgroundColor: pt.modalBg,
               borderRadius: '1rem',
-              border: '1.5px solid rgba(255, 255, 255, 0.15)',
+              border: `1.5px solid ${pt.modalBorder}`,
               maxWidth: '480px',
               width: '100%',
               padding: '1.5rem',
               display: 'flex',
               flexDirection: 'column',
               gap: '1rem',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
               <AlertTriangle size={22} strokeWidth={1.75} style={{ color: '#ef4444' }} />
               <div>
-                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#ffffff' }}>
+                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: pt.textPrimary }}>
                   Reset Standar Resmi Catavor
                 </h3>
-                <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
+                <span style={{ fontSize: '0.74rem', color: pt.textMuted }}>
                   Menerbitkan versi baru berisi template resmi v2.0 dengan menjaga jejak audit versi sebelumnya.
                 </span>
               </div>
             </div>
 
-            <p style={{ margin: 0, fontSize: '0.8rem', color: '#cbd5e1', lineHeight: 1.55 }}>
-              Pilih untuk mereset dokumen <strong>{POLICY_METADATA[selectedKey].label}</strong> saja atau <strong>seluruh 6 pilar kebijakan platform</strong>.
+            <p style={{ margin: 0, fontSize: '0.8rem', color: pt.textSecondary, lineHeight: 1.55 }}>
+              Pilih untuk mereset dokumen <strong>{POLICY_METADATA[selectedKey].label}</strong> saja atau <strong>seluruh pilar kebijakan platform</strong>.
             </p>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
@@ -1584,9 +1614,9 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                 style={{
                   padding: '0.5rem 0.95rem',
                   borderRadius: '0.55rem',
-                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                  color: '#ffffff',
-                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  backgroundColor: pt.subtleBtnBg,
+                  color: pt.textPrimary,
+                  border: `1px solid ${pt.inputBorder}`,
                   fontSize: '0.78rem',
                   fontWeight: 600,
                   minHeight: '44px',
@@ -1604,7 +1634,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                   padding: '0.5rem 0.95rem',
                   borderRadius: '0.55rem',
                   backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                  color: '#f59e0b',
+                  color: pt.amberText,
                   border: '1px solid rgba(245, 158, 11, 0.35)',
                   fontSize: '0.78rem',
                   fontWeight: 700,

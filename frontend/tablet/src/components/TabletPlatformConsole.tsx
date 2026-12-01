@@ -10613,6 +10613,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
                     <TabletPolicyManager
                       token={token || localStorage.getItem('catavor_token') || ''}
+                      isDark={isDark}
+                      theme={theme}
                       showToast={showToast}
                       backLabel="Master Data"
                       onBack={() => {
@@ -10640,6 +10642,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
               <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
                 <TabletPolicyManager
                   token={token || localStorage.getItem('catavor_token') || ''}
+                  isDark={isDark}
+                  theme={theme}
                   showToast={showToast}
                   backLabel="Kembali"
                   onBack={() => {
