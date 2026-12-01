@@ -190,3 +190,43 @@ func TestDelete_AllowsNestedTraversalInsideRoot(t *testing.T) {
 		t.Fatal("file target seharusnya terhapus")
 	}
 }
+
+func TestLocalStorage_ListObjectsAndDeleteCleansGzip(t *testing.T) {
+	s, root := newLocal(t)
+
+	// Missing directory returns empty slice cleanly
+	emptyObjs, err := s.ListObjects(context.Background(), "stores/99/products/")
+	if err != nil {
+		t.Fatalf("expected nil error on missing prefix, got: %v", err)
+	}
+	if len(emptyObjs) != 0 {
+		t.Fatalf("expected 0 objects on missing prefix, got %d", len(emptyObjs))
+	}
+
+	img := filepath.Join(root, "stores", "12", "products", "2026", "12", "a.png")
+	gz := img + ".fiber.gz"
+	if err := os.MkdirAll(filepath.Dir(img), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(img, []byte("hello-img"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(gz, []byte("gz-twin"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	objs, err := s.ListObjects(context.Background(), "stores/12/products/")
+	if err != nil {
+		t.Fatalf("ListObjects error: %v", err)
+	}
+	if len(objs) != 1 || objs[0].Key != "stores/12/products/2026/12/a.png" || objs[0].Size != 9 {
+		t.Fatalf("unexpected ListObjects result: %+v", objs)
+	}
+
+	if err := s.Delete(context.Background(), objs[0].Key); err != nil {
+		t.Fatalf("Delete error: %v", err)
+	}
+	if _, err := os.Stat(gz); !os.IsNotExist(err) {
+		t.Fatalf("expected .fiber.gz twin to be deleted alongside image")
+	}
+}

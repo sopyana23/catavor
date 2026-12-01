@@ -233,26 +233,26 @@ const minPaidPlanPriceRupiah = 10000
 
 // AdminUpdatePlanRequest represents editable fields for a subscription tier in Admin Pengelola.
 type AdminUpdatePlanRequest struct {
-	ExpectedVersion    int                       `json:"expected_version"`
-	Name               string                    `json:"name"`
-	BadgeLabel         string                    `json:"badge_label"`
-	Description        string                    `json:"description"`
-	PriceMonthly       security.Money            `json:"price_monthly"`
-	PromoPriceMonthly  *security.Money           `json:"promo_price_monthly"`
-	PromoLabel         string                    `json:"promo_label"`
-	PromoStartsAt      *time.Time                `json:"promo_starts_at"`
-	PromoEndsAt        *time.Time                `json:"promo_ends_at"`
-	ClearPromo         bool                      `json:"clear_promo"`
-	IsHighlighted      bool                      `json:"is_highlighted"`
-	StorageLimitBytes  int64                     `json:"storage_limit_bytes"`
-	MaxItems           int                       `json:"max_items"`
-	MaxImagesPerItem   int                       `json:"max_images_per_item"`
-	HasCustomDomain    bool                      `json:"has_custom_domain"`
-	HasVerifiedBadge   bool                      `json:"has_verified_badge"`
-	HasPrioritySearch  bool                      `json:"has_priority_search"`
-	HasPrioritySupport bool                      `json:"has_priority_support"`
-	IsActive           *bool                     `json:"is_active"`
-	Features           []models.PlanFeatureItem  `json:"features"`
+	ExpectedVersion    int                      `json:"expected_version"`
+	Name               string                   `json:"name"`
+	BadgeLabel         string                   `json:"badge_label"`
+	Description        string                   `json:"description"`
+	PriceMonthly       security.Money           `json:"price_monthly"`
+	PromoPriceMonthly  *security.Money          `json:"promo_price_monthly"`
+	PromoLabel         string                   `json:"promo_label"`
+	PromoStartsAt      *time.Time               `json:"promo_starts_at"`
+	PromoEndsAt        *time.Time               `json:"promo_ends_at"`
+	ClearPromo         bool                     `json:"clear_promo"`
+	IsHighlighted      bool                     `json:"is_highlighted"`
+	StorageLimitBytes  int64                    `json:"storage_limit_bytes"`
+	MaxItems           int                      `json:"max_items"`
+	MaxImagesPerItem   int                      `json:"max_images_per_item"`
+	HasCustomDomain    bool                     `json:"has_custom_domain"`
+	HasVerifiedBadge   bool                     `json:"has_verified_badge"`
+	HasPrioritySearch  bool                     `json:"has_priority_search"`
+	HasPrioritySupport bool                     `json:"has_priority_support"`
+	IsActive           *bool                    `json:"is_active"`
+	Features           []models.PlanFeatureItem `json:"features"`
 }
 
 // UpdateSubscriptionPlan atomically validates and updates a plan tier with optimistic locking and audit diffs.
@@ -368,13 +368,13 @@ func UpdateSubscriptionPlan(db *gorm.DB, rawCode string, req AdminUpdatePlanRequ
 		diff = map[string]interface{}{
 			"code": code,
 			"before": map[string]interface{}{
-				"name":               existing.Name,
-				"price_monthly":      existing.PriceMonthly,
+				"name":                existing.Name,
+				"price_monthly":       existing.PriceMonthly,
 				"promo_price_monthly": existing.PromoPriceMonthly,
-				"promo_label":        existing.PromoLabel,
-				"max_items":          existing.MaxItems,
+				"promo_label":         existing.PromoLabel,
+				"max_items":           existing.MaxItems,
 				"storage_limit_bytes": existing.StorageLimitBytes,
-				"version":            currentVersion,
+				"version":             currentVersion,
 			},
 		}
 
@@ -411,15 +411,15 @@ func UpdateSubscriptionPlan(db *gorm.DB, rawCode string, req AdminUpdatePlanRequ
 		existing.HydrateComputedFields(time.Now().UTC())
 		updatedPlan = existing
 		diff["after"] = map[string]interface{}{
-			"name":               existing.Name,
-			"price_monthly":      existing.PriceMonthly,
+			"name":                existing.Name,
+			"price_monthly":       existing.PriceMonthly,
 			"promo_price_monthly": existing.PromoPriceMonthly,
-			"promo_label":        existing.PromoLabel,
-			"effective_price":    existing.EffectivePrice,
-			"is_promo_active":    existing.IsPromoActive,
-			"max_items":          existing.MaxItems,
+			"promo_label":         existing.PromoLabel,
+			"effective_price":     existing.EffectivePrice,
+			"is_promo_active":     existing.IsPromoActive,
+			"max_items":           existing.MaxItems,
 			"storage_limit_bytes": existing.StorageLimitBytes,
-			"version":            existing.Version,
+			"version":             existing.Version,
 		}
 		return nil
 	})
@@ -2084,6 +2084,9 @@ func ExtractStorageKey(rawURL string) string {
 			clean = u.Path
 		}
 	}
+	if qIdx := strings.IndexAny(clean, "?#"); qIdx != -1 {
+		clean = clean[:qIdx]
+	}
 	clean = strings.TrimLeft(filepath.ToSlash(clean), "/")
 	if idx := strings.Index(clean, "storage/"); idx != -1 {
 		clean = clean[idx+len("storage/"):]
@@ -2149,40 +2152,27 @@ func HardDeleteLocalStorageFile(rawURL string) (int64, error) {
 	return HardDeleteFile(rawURL)
 }
 
-// SyncStoreStorageUsed audits and calculates the actual disk storage usage of a store,
-// while pruning orphaned files in the store's product directory.
-func SyncStoreStorageUsed(db *gorm.DB, storeID uint) int64 {
-	var totalBytes int64 = 0
-	storageRoot := GetStorageRoot()
+func normalizeStorageKeyForLookup(raw string) string {
+	return strings.ToLower(strings.TrimLeft(filepath.ToSlash(strings.TrimSpace(raw)), "/"))
+}
 
-	normPath := func(p string) string {
-		return strings.ToLower(filepath.ToSlash(filepath.Clean(p)))
-	}
-
-	// 1. Gather all active referenced file paths for this store
-	activeFiles := make(map[string]bool)
-
+func collectStoreProductMediaKeys(db *gorm.DB, products []models.Product, unscoped bool, dest map[string]bool) error {
 	registerURL := func(rawURL string) {
-		cleanKey := ExtractStorageKey(rawURL)
-		if cleanKey != "" {
-			localPath := filepath.Join(storageRoot, filepath.FromSlash(cleanKey))
-			activeFiles[normPath(localPath)] = true
+		if cleanKey := ExtractStorageKey(rawURL); cleanKey != "" {
+			dest[normalizeStorageKeyForLookup(cleanKey)] = true
 		}
-	}
-
-	var products []models.Product
-	if err := db.Select("id, image_url, video_url, detailed_info").
-		Where("store_id = ? AND deleted_at IS NULL AND (moderation_status IS NULL OR moderation_status NOT IN ('locked', 'hidden', 'banned', 'needs_fix', 'suspended'))", storeID).
-		Find(&products).Error; err != nil {
-		return cachedStorageUsageAfterScanError(db, storeID, err)
 	}
 	for _, p := range products {
 		registerURL(p.ImageURL)
 		registerURL(p.VideoURL)
 
+		imgQuery := db.Select("image_url").Where("product_id = ?", p.ID)
+		if unscoped {
+			imgQuery = db.Unscoped().Select("image_url").Where("product_id = ?", p.ID)
+		}
 		var prodImages []models.ProductImage
-		if err := db.Select("image_url").Where("product_id = ?", p.ID).Find(&prodImages).Error; err != nil {
-			return cachedStorageUsageAfterScanError(db, storeID, err)
+		if err := imgQuery.Find(&prodImages).Error; err != nil {
+			return err
 		}
 		for _, pi := range prodImages {
 			registerURL(pi.ImageURL)
@@ -2201,169 +2191,152 @@ func SyncStoreStorageUsed(db *gorm.DB, storeID uint) int64 {
 			}
 		}
 	}
+	return nil
+}
+
+func newLocalFallbackStorage() *storage.LocalStorageService {
+	privRoot, _ := GetStoragePrivateRootAbs()
+	return storage.NewLocalStorageService(&config.Config{
+		StorageLocalRoot:   GetStorageRoot(),
+		StoragePrivateRoot: privRoot,
+	})
+}
+
+func resolveSyncStorageDriver(strg ...storage.StorageService) (storage.StorageService, storage.ObjectLister) {
+	var candidate storage.StorageService
+	for _, s := range strg {
+		if s != nil {
+			candidate = s
+			break
+		}
+	}
+	if candidate == nil && config.AppConfig != nil {
+		if s, err := storage.NewStorageService(config.AppConfig); err == nil {
+			candidate = s
+		}
+	}
+	if candidate != nil {
+		if lister, ok := candidate.(storage.ObjectLister); ok {
+			return candidate, lister
+		}
+		// Mock non-S3 storage in unit tests does not implement ObjectLister; inspect local root if configured.
+		if candidate.GetDriverName() != "s3" {
+			return candidate, newLocalFallbackStorage()
+		}
+		return candidate, nil
+	}
+	localFallback := newLocalFallbackStorage()
+	return localFallback, localFallback
+}
+
+// SyncStoreStorageUsed audits and calculates the live storage usage of a store
+// across both local disk and cloud object storage (Cloudflare R2/S3),
+// while pruning abandoned orphaned files (>2 hours) in the store's product prefix.
+func SyncStoreStorageUsed(db *gorm.DB, storeID uint, strg ...storage.StorageService) int64 {
+	var totalBytes int64 = 0
+
+	// 1. Gather all active referenced storage keys for this store
+	activeKeys := make(map[string]bool)
+
+	var products []models.Product
+	if err := db.Select("id, image_url, video_url, detailed_info").
+		Where("store_id = ? AND deleted_at IS NULL AND (moderation_status IS NULL OR moderation_status NOT IN ('locked', 'hidden', 'banned', 'needs_fix', 'suspended'))", storeID).
+		Find(&products).Error; err != nil {
+		return cachedStorageUsageAfterScanError(db, storeID, err)
+	}
+	if err := collectStoreProductMediaKeys(db, products, false, activeKeys); err != nil {
+		return cachedStorageUsageAfterScanError(db, storeID, err)
+	}
 
 	var store models.Store
 	if err := db.Select("id, store_logo_url, promo_banner, dormancy_status").First(&store, storeID).Error; err == nil {
 		if store.DormancyStatus != "banned" {
-			registerURL(store.StoreLogoURL)
-			registerURL(store.PromoBanner)
+			if k := ExtractStorageKey(store.StoreLogoURL); k != "" {
+				activeKeys[normalizeStorageKeyForLookup(k)] = true
+			}
+			if k := ExtractStorageKey(store.PromoBanner); k != "" {
+				activeKeys[normalizeStorageKeyForLookup(k)] = true
+			}
 		}
 	} else {
 		return cachedStorageUsageAfterScanError(db, storeID, err)
 	}
 
-	// 1b. Gather files belonging to recently soft-deleted products (72h retention) & moderated violation products (90d retention)
-	retainedFiles := make(map[string]bool)
-	registerRetainedURL := func(rawURL string) {
-		cleanKey := ExtractStorageKey(rawURL)
-		if cleanKey != "" {
-			localPath := filepath.Join(storageRoot, filepath.FromSlash(cleanKey))
-			retainedFiles[normPath(localPath)] = true
-		}
-	}
-
-	// Protected category: Banned store branding media (logo & banner) retained in evidence vault
+	// 1b. Gather keys belonging to recently soft-deleted products (72h retention) & moderated violation products (90d retention)
+	retainedKeys := make(map[string]bool)
 	if store.DormancyStatus == "banned" {
-		if store.StoreLogoURL != "" {
-			registerRetainedURL(store.StoreLogoURL)
+		if k := ExtractStorageKey(store.StoreLogoURL); k != "" {
+			retainedKeys[normalizeStorageKeyForLookup(k)] = true
 		}
-		if store.PromoBanner != "" {
-			registerRetainedURL(store.PromoBanner)
+		if k := ExtractStorageKey(store.PromoBanner); k != "" {
+			retainedKeys[normalizeStorageKeyForLookup(k)] = true
 		}
 	}
 
-	// Protected category A: Regular products soft-deleted within 72-hour cooling-off retention
 	var softDeletedProducts []models.Product
 	if err := db.Unscoped().Select("id, image_url, video_url, detailed_info").
 		Where("store_id = ? AND deleted_at IS NOT NULL AND deleted_at > ?", storeID, time.Now().UTC().Add(-72*time.Hour)).
 		Find(&softDeletedProducts).Error; err != nil {
 		return cachedStorageUsageAfterScanError(db, storeID, err)
 	}
-	for _, p := range softDeletedProducts {
-		registerRetainedURL(p.ImageURL)
-		registerRetainedURL(p.VideoURL)
-
-		var prodImages []models.ProductImage
-		if err := db.Unscoped().Select("image_url").Where("product_id = ?", p.ID).Find(&prodImages).Error; err != nil {
-			return cachedStorageUsageAfterScanError(db, storeID, err)
-		}
-		for _, pi := range prodImages {
-			registerRetainedURL(pi.ImageURL)
-		}
-
-		if len(p.DetailedInfo) > 0 {
-			var dInfo map[string]interface{}
-			if err := json.Unmarshal(p.DetailedInfo, &dInfo); err == nil {
-				if rawImages, ok := dInfo["images"].([]interface{}); ok {
-					for _, itm := range rawImages {
-						if str, ok := itm.(string); ok {
-							registerRetainedURL(str)
-						}
-					}
-				}
-			}
-		}
+	if err := collectStoreProductMediaKeys(db, softDeletedProducts, true, retainedKeys); err != nil {
+		return cachedStorageUsageAfterScanError(db, storeID, err)
 	}
 
-	// Protected category B: Moderated violation products (locked / hidden / banned / needs_fix / suspended) within 90-day legal evidence retention
 	var moderatedProducts []models.Product
 	if err := db.Unscoped().Select("id, image_url, video_url, detailed_info").
 		Where("store_id = ? AND moderation_status IN ('locked', 'hidden', 'banned', 'needs_fix', 'suspended') AND (moderated_at IS NULL OR moderated_at > ?)", storeID, time.Now().UTC().AddDate(0, 0, -90)).
 		Find(&moderatedProducts).Error; err != nil {
 		return cachedStorageUsageAfterScanError(db, storeID, err)
 	}
-	for _, p := range moderatedProducts {
-		registerRetainedURL(p.ImageURL)
-		registerRetainedURL(p.VideoURL)
+	if err := collectStoreProductMediaKeys(db, moderatedProducts, true, retainedKeys); err != nil {
+		return cachedStorageUsageAfterScanError(db, storeID, err)
+	}
 
-		var prodImages []models.ProductImage
-		if err := db.Unscoped().Select("image_url").Where("product_id = ?", p.ID).Find(&prodImages).Error; err != nil {
-			return cachedStorageUsageAfterScanError(db, storeID, err)
-		}
-		for _, pi := range prodImages {
-			registerRetainedURL(pi.ImageURL)
+	// 2. Enumerate objects under stores/<storeID>/products/ using unified ObjectLister (R2/S3 or Local)
+	activeDriver, lister := resolveSyncStorageDriver(strg...)
+	if lister == nil {
+		return cachedStorageUsageAfterScanError(db, storeID, fmt.Errorf("storage driver does not support object listing"))
+	}
+
+	prodPrefix := fmt.Sprintf("stores/%d/products/", storeID)
+	listCtx, cancelList := context.WithTimeout(context.Background(), 30*time.Second)
+	objects, listErr := lister.ListObjects(listCtx, prodPrefix)
+	cancelList()
+	if listErr != nil {
+		return cachedStorageUsageAfterScanError(db, storeID, listErr)
+	}
+
+	for _, obj := range objects {
+		normObjKey := normalizeStorageKeyForLookup(obj.Key)
+		if normObjKey == "" || strings.HasSuffix(normObjKey, ".fiber.gz") {
+			continue
 		}
 
-		if len(p.DetailedInfo) > 0 {
-			var dInfo map[string]interface{}
-			if err := json.Unmarshal(p.DetailedInfo, &dInfo); err == nil {
-				if rawImages, ok := dInfo["images"].([]interface{}); ok {
-					for _, itm := range rawImages {
-						if str, ok := itm.(string); ok {
-							registerRetainedURL(str)
-						}
-					}
-				}
+		// Quota policy: ONLY catalog product media (stores/<id>/products/) counts toward store storage quota;
+		// retain 72h soft-deleted and 90d moderated violation assets excluded from active quota.
+		if !activeKeys[normObjKey] {
+			if retainedKeys[normObjKey] {
+				continue
 			}
-		}
-	}
-
-	// 2. Walk physical storage folder for this store: stores/<storeID>
-	storeDir := filepath.Join(storageRoot, "stores", fmt.Sprintf("%d", storeID))
-	prodDirPrefix := filepath.Join(storageRoot, "stores", fmt.Sprintf("%d", storeID), "products")
-	normProdPrefix := normPath(prodDirPrefix)
-	if !strings.HasSuffix(normProdPrefix, "/") {
-		normProdPrefix += "/"
-	}
-
-	if info, err := os.Stat(storeDir); err == nil && info.IsDir() {
-		supportPrefix := normPath(filepath.Join(storageRoot, "stores", fmt.Sprintf("%d", storeID), "support"))
-		billingPrefix := normPath(filepath.Join(storageRoot, "stores", fmt.Sprintf("%d", storeID), "billing"))
-		brandingPrefix := normPath(filepath.Join(storageRoot, "stores", fmt.Sprintf("%d", storeID), "branding"))
-
-		_ = filepath.Walk(storeDir, func(path string, f os.FileInfo, err error) error {
-			if err == nil && !f.IsDir() {
-				if strings.HasSuffix(f.Name(), ".fiber.gz") {
-					return nil
-				}
-
-				cleanPath := filepath.Clean(path)
-				normClean := normPath(cleanPath)
-
-				// EXCLUDE non-catalog media (support tickets, chat attachments, billing receipts, store branding/logo)
-				// Merchant cloud storage quota is STRICTLY for catalog product items!
-				if strings.HasPrefix(normClean, supportPrefix) || strings.HasPrefix(normClean, billingPrefix) || strings.HasPrefix(normClean, brandingPrefix) {
-					return nil
-				}
-
-				// If file is inside store's products directory and not in activeFiles:
-				if strings.HasPrefix(normClean, normProdPrefix) && !activeFiles[normClean] {
-					// Protect files of soft-deleted products during the 72-hour cooling-off retention period.
-					// They are preserved on disk for legal evidence/investigation, but EXCLUDED from active quota totalBytes.
-					if retainedFiles[normClean] {
-						return nil
-					}
-
-					// Protect recently uploaded files (drafts / pending form saves) with a 2-hour grace period
-					if time.Since(f.ModTime()) < 2*time.Hour {
-						totalBytes += f.Size()
-						return nil
-					}
-					// Only prune abandoned orphans older than 2 hours
-					_ = os.Remove(cleanPath)
-					_ = os.Remove(cleanPath + ".fiber.gz")
-					return nil
-				}
-
-				// Kebijakan: HANYA berkas item katalog/produk yang mengurangi kuota penyimpanan toko
-				if strings.HasPrefix(normClean, normProdPrefix) {
-					totalBytes += f.Size()
-				}
+			// Protect recently uploaded files (drafts / pending form saves) with a 2-hour grace period
+			if !obj.LastModified.IsZero() && time.Since(obj.LastModified) < 2*time.Hour {
+				totalBytes += obj.Size
+				continue
 			}
-			return nil
-		})
+			// Prune abandoned orphans older than 2 hours from R2 / local storage
+			delCtx, delCancel := context.WithTimeout(context.Background(), 10*time.Second)
+			_ = activeDriver.Delete(delCtx, obj.Key)
+			delCancel()
+			continue
+		}
 
-		// 3. Update DB record only when local storage directory exists
-		db.Model(&models.Store{}).Where("id = ?", storeID).UpdateColumn("storage_used_bytes", totalBytes)
-		return totalBytes
+		totalBytes += obj.Size
 	}
 
-	// In cloud storage mode (R2/S3) without a local folder mirror, preserve the atomically tracked quota
-	var currentStored models.Store
-	if err := db.Select("storage_used_bytes").First(&currentStored, storeID).Error; err == nil {
-		return currentStored.StorageUsedBytes
-	}
-	return 0
+	// 3. Persist reconciled quota bytes to DB across both R2 and Local storage modes
+	db.Model(&models.Store{}).Where("id = ?", storeID).UpdateColumn("storage_used_bytes", totalBytes)
+	return totalBytes
 }
 
 func cachedStorageUsageAfterScanError(db *gorm.DB, storeID uint, err error) int64 {

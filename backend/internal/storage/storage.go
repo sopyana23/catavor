@@ -18,6 +18,19 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
+// StoredObjectInfo holds minimal metadata returned by ObjectLister.
+type StoredObjectInfo struct {
+	Key          string
+	Size         int64
+	LastModified time.Time
+}
+
+// ObjectLister enumerates objects stored under a key prefix with byte sizes and timestamps.
+// Implemented by both LocalStorageService and S3StorageService (Cloudflare R2/S3).
+type ObjectLister interface {
+	ListObjects(ctx context.Context, prefix string) ([]StoredObjectInfo, error)
+}
+
 // StorageService defines the standard enterprise-grade contract for object/file storage.
 type StorageService interface {
 	Upload(ctx context.Context, key string, r io.Reader, size int64, contentType string) (string, error)
@@ -164,7 +177,75 @@ func (s *LocalStorageService) Delete(ctx context.Context, key string) error {
 	if err := os.Remove(targetPath); err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("failed to delete local file: %w", err)
 	}
+	_ = os.Remove(targetPath + ".fiber.gz")
 	return nil
+}
+
+func (s *LocalStorageService) ListObjects(ctx context.Context, prefix string) ([]StoredObjectInfo, error) {
+	targetDir, ok := s.resolveSafeKey(prefix)
+	if !ok {
+		return nil, fmt.Errorf("refusing to list outside storage root: %q", prefix)
+	}
+	if _, err := os.Stat(targetDir); err != nil {
+		if os.IsNotExist(err) {
+			return []StoredObjectInfo{}, nil
+		}
+		return nil, err
+	}
+	root, _, isPrivate := s.targetFor(prefix)
+	absRoot, err := filepath.Abs(root)
+	if err != nil {
+		return nil, fmt.Errorf("invalid storage root: %w", err)
+	}
+	if rp, err := filepath.EvalSymlinks(absRoot); err == nil {
+		absRoot = rp
+	}
+
+	var objects []StoredObjectInfo
+	walkErr := filepath.Walk(targetDir, func(path string, info os.FileInfo, wErr error) error {
+		if ctx != nil && ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if wErr != nil {
+			if os.IsNotExist(wErr) {
+				return nil
+			}
+			return wErr
+		}
+		if info == nil || info.Mode()&os.ModeSymlink != 0 {
+			if info != nil && info.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if info.IsDir() {
+			return nil
+		}
+		if strings.HasSuffix(info.Name(), ".fiber.gz") {
+			return nil
+		}
+		rel, relErr := filepath.Rel(absRoot, path)
+		if relErr != nil {
+			return nil
+		}
+		relSlash := filepath.ToSlash(rel)
+		if relSlash == "." || relSlash == ".." || strings.HasPrefix(relSlash, "../") {
+			return nil
+		}
+		if isPrivate {
+			relSlash = PrivateKeyPrefix + relSlash
+		}
+		objects = append(objects, StoredObjectInfo{
+			Key:          relSlash,
+			Size:         info.Size(),
+			LastModified: info.ModTime(),
+		})
+		return nil
+	})
+	if walkErr != nil {
+		return nil, walkErr
+	}
+	return objects, nil
 }
 
 func (s *LocalStorageService) DeletePrefix(ctx context.Context, prefix string) error {
@@ -446,6 +527,37 @@ func (s *S3StorageService) Delete(ctx context.Context, key string) error {
 		return fmt.Errorf("failed to delete S3 object: %w", err)
 	}
 	return nil
+}
+
+func (s *S3StorageService) ListObjects(ctx context.Context, prefix string) ([]StoredObjectInfo, error) {
+	cleanPrefix := strings.TrimLeft(filepath.ToSlash(strings.TrimSpace(prefix)), "/")
+	if cleanPrefix == "" {
+		return nil, fmt.Errorf("refusing to list empty prefix from S3 bucket")
+	}
+
+	opts := minio.ListObjectsOptions{
+		Prefix:    cleanPrefix,
+		Recursive: true,
+	}
+	var objects []StoredObjectInfo
+	for obj := range s.client.ListObjects(ctx, s.bucket, opts) {
+		if obj.Err != nil {
+			return nil, fmt.Errorf("failed to list S3 objects under %q: %w", cleanPrefix, obj.Err)
+		}
+		objKey := strings.TrimLeft(filepath.ToSlash(obj.Key), "/")
+		if objKey == "" || (strings.HasSuffix(objKey, "/") && obj.Size == 0) {
+			continue
+		}
+		objects = append(objects, StoredObjectInfo{
+			Key:          objKey,
+			Size:         obj.Size,
+			LastModified: obj.LastModified,
+		})
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return objects, nil
 }
 
 func (s *S3StorageService) DeletePrefix(ctx context.Context, prefix string) error {

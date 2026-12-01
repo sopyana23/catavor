@@ -245,7 +245,7 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 			}
 
 			// Recalculate store storage used and invalidate quota cache
-			SyncStoreStorageUsed(db, p.StoreID)
+			SyncStoreStorageUsed(db, p.StoreID, strg)
 			database.InvalidateStoreQuotaCache(ctx, p.StoreID)
 
 			storeTitle := "Katalog Catavor"
@@ -387,7 +387,7 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 			})
 
 			// Recalculate store storage used and invalidate quota cache
-			SyncStoreStorageUsed(db, p.StoreID)
+			SyncStoreStorageUsed(db, p.StoreID, strg)
 			database.InvalidateStoreQuotaCache(ctx, p.StoreID)
 
 			stats.HardDeleted++
@@ -504,7 +504,7 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 			})
 
 			// Recalculate store storage used
-			SyncStoreStorageUsed(db, p.StoreID)
+			SyncStoreStorageUsed(db, p.StoreID, strg)
 
 			stats.RegularPurged++
 		}

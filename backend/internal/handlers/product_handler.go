@@ -957,7 +957,7 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 
 	InvalidateStoreProductsCache(store.ID)
 	InvalidateStoreProfileCache(store.Slug)
-	services.SyncStoreStorageUsed(h.db, store.ID)
+	services.SyncStoreStorageUsed(h.db, store.ID, h.storage)
 	database.InvalidateStoreQuotaCache(context.Background(), store.ID)
 	go services.BroadcastStoreQuotaSync(h.db, store.ID)
 
@@ -1441,7 +1441,7 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 	}
 
 	// Always sync store storage bytes and clear quota cache
-	services.SyncStoreStorageUsed(h.db, store.ID)
+	services.SyncStoreStorageUsed(h.db, store.ID, h.storage)
 	database.InvalidateStoreQuotaCache(context.Background(), store.ID)
 
 	// Trigger broadcast alert & report synchronization if product was resubmitted
@@ -1605,9 +1605,9 @@ func (h *ProductHandler) Destroy(c *fiber.Ctx) error {
 	}
 
 	// 2. Real-time Quota Release:
-	// Soft-deleted product media is preserved on disk for 72-hour cooling-off investigation,
+	// Soft-deleted product media is preserved on disk/R2 for 72-hour cooling-off investigation,
 	// but instantly excluded from merchant active quota calculation!
-	services.SyncStoreStorageUsed(h.db, store.ID)
+	services.SyncStoreStorageUsed(h.db, store.ID, h.storage)
 	database.InvalidateStoreQuotaCache(context.Background(), store.ID)
 	go services.BroadcastStoreQuotaSync(h.db, store.ID)
 

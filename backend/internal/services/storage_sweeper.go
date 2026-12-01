@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"time"
 
+	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/storage"
 
 	"github.com/rs/zerolog/log"
 	"gorm.io/gorm"
@@ -58,10 +60,17 @@ func RunStorageSweep(db *gorm.DB) int {
 		return 0
 	}
 
+	var sweepStrg storage.StorageService
+	if config.AppConfig != nil {
+		if s, sErr := storage.NewStorageService(config.AppConfig); sErr == nil {
+			sweepStrg = s
+		}
+	}
+
 	totalAudited := 0
 	for _, store := range stores {
 		// SyncStoreStorageUsed prunes files older than 2-hour grace period if not linked to active products
-		SyncStoreStorageUsed(db, store.ID)
+		SyncStoreStorageUsed(db, store.ID, sweepStrg)
 		database.InvalidateStoreQuotaCache(context.Background(), store.ID)
 		totalAudited++
 	}

@@ -564,7 +564,7 @@ func (h *StorageHandler) DeleteFile(c *fiber.Ctx) error {
 	}
 
 	if store != nil && store.ID > 0 {
-		services.SyncStoreStorageUsed(h.db, store.ID)
+		services.SyncStoreStorageUsed(h.db, store.ID, h.storage)
 		database.InvalidateStoreQuotaCache(context.Background(), store.ID)
 		go services.BroadcastStoreQuotaSync(h.db, store.ID)
 	}
