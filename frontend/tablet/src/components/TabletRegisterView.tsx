@@ -30,6 +30,8 @@ import {
 } from '../../../shared/auth/registrationOtp';
 import { SharedRegistrationOtpModal } from '../../../shared/auth/SharedRegistrationOtpModal';
 import { isValidEmailAddress } from '../../../shared/validation/commonFormValidation';
+import { getPlanFeaturesList, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
+import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 
 export interface TabletRegisterViewProps {
   initialStep?: 1 | 2 | 3;
@@ -110,17 +112,24 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
   const [otpCooldown, setOtpCooldown] = useState<number>(60);
   const [otpNextAction, setOtpNextAction] = useState<'step2' | 'free_submit'>('step2');
   const [verificationToken, setVerificationToken] = useState<string>(() => getStoredRegistrationToken(registerForm.email));
-  const [subscriptionPlans, setSubscriptionPlans] = useState<any[]>([]);
+  const [subscriptionPlans, setSubscriptionPlans] = useState<DynamicSubscriptionPlan[]>([]);
 
   useEffect(() => {
-    fetch('/api/subscription/plans')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data?.success && Array.isArray(data.data)) {
-          setSubscriptionPlans(data.data);
-        }
-      })
-      .catch(() => {});
+    const loadPlans = () => {
+      fetch('/api/subscription/plans', { cache: 'no-store' })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data?.success && Array.isArray(data.data)) {
+            setSubscriptionPlans(data.data);
+          }
+        })
+        .catch(() => {});
+    };
+    loadPlans();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('catavor_plans_updated', loadPlans);
+      return () => window.removeEventListener('catavor_plans_updated', loadPlans);
+    }
   }, []);
 
   useEffect(() => {
@@ -1003,6 +1012,54 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginBottom: '1.25rem' }}>
+              {(() => {
+                const freeMeta = subscriptionPlans.find((p) => p.code === 'free') || {
+                  code: 'free',
+                  name: 'Gratis Terbatas',
+                  badge_label: 'Gratis',
+                  price_monthly: 0,
+                  max_items: 15,
+                  storage_limit_bytes: 100 * 1024 * 1024,
+                  max_images_per_item: 5,
+                  has_custom_domain: false,
+                  has_verified_badge: false,
+                  has_priority_search: false,
+                  has_priority_support: false
+                };
+                const starterMeta = subscriptionPlans.find((p) => p.code === 'pro_starter') || {
+                  code: 'pro_starter',
+                  name: 'Pro Starter',
+                  badge_label: 'PRO STARTER',
+                  price_monthly: 30000,
+                  max_items: 150,
+                  storage_limit_bytes: 2 * 1024 * 1024 * 1024,
+                  max_images_per_item: 10,
+                  has_custom_domain: false,
+                  has_verified_badge: true,
+                  has_priority_search: true,
+                  has_priority_support: false
+                };
+                const bizMeta = subscriptionPlans.find((p) => p.code === 'pro_business') || {
+                  code: 'pro_business',
+                  name: 'Pro Bisnis',
+                  badge_label: 'PRO BISNIS',
+                  price_monthly: 129000,
+                  max_items: -1,
+                  storage_limit_bytes: 10 * 1024 * 1024 * 1024,
+                  max_images_per_item: 10,
+                  has_custom_domain: true,
+                  has_verified_badge: true,
+                  has_priority_search: true,
+                  has_priority_support: true
+                };
+                const freeSummary = getPlanFeaturesList(freeMeta).filter((f) => f.included).slice(0, 3);
+                const starterSummary = getPlanFeaturesList(starterMeta).filter((f) => f.included).slice(0, 3);
+                const bizSummary = getPlanFeaturesList(bizMeta).filter((f) => f.included).slice(0, 3);
+                const freePricing = resolvePlanPricing(freeMeta);
+                const starterPricing = resolvePlanPricing(starterMeta);
+                const bizPricing = resolvePlanPricing(bizMeta);
+                return (
+                  <>
               {/* Option 1: Gratis Terbatas */}
               <div
                 onClick={() => setRegisterPlan('free')}
@@ -1015,7 +1072,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                   transition: 'all 0.15s ease'
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <div style={{
                       width: '18px',
@@ -1025,17 +1082,23 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                       backgroundColor: '#ffffff'
                     }} />
                     <span style={{ fontSize: '0.92rem', fontWeight: 800, color: registerPlan === 'free' ? '#2563eb' : '#0f172a' }}>
-                      Gratis Terbatas
+                      {freeMeta.name || 'Gratis Terbatas'}
                     </span>
                   </div>
-                  <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#16a34a' }}>
-                    Rp 0
-                  </span>
+                  <PlanPriceDisplay
+                    plan={freeMeta}
+                    accentColor="#16a34a"
+                    priceColor="#16a34a"
+                    mutedColor="#64748b"
+                    size="sm"
+                    periodLabel={freePricing.effectivePrice > 0 ? '/bulan' : ''}
+                    freeLabel="Rp 0"
+                  />
                 </div>
-                <div style={{ paddingLeft: '1.65rem', fontSize: '0.76rem', color: '#475569', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-                  <span>{(() => { const f = subscriptionPlans.find((p: any) => p.code === 'free'); return f?.max_items ? `${f.max_items} Item Katalog` : '15 Item Katalog'; })()}</span>
-                  <span>100 MB Media</span>
-                  <span>Direct WhatsApp</span>
+                <div style={{ paddingLeft: '1.65rem', fontSize: '0.76rem', color: '#475569', display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}>
+                  {freeSummary.map((feat, idx) => (
+                    <span key={idx}>{feat.label}</span>
+                  ))}
                 </div>
               </div>
 
@@ -1064,10 +1127,10 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                     padding: '0.15rem 0.55rem',
                     borderRadius: '999px'
                   }}>
-                    <Sparkles size={10} /> PRO STARTER
+                    <Sparkles size={10} /> {starterMeta.badge_label || 'PRO STARTER'}
                   </span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <div style={{
                       width: '18px',
@@ -1077,17 +1140,22 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                       backgroundColor: '#ffffff'
                     }} />
                     <span style={{ fontSize: '0.92rem', fontWeight: 800, color: registerPlan === 'pro_starter' ? '#0284c7' : '#0f172a' }}>
-                      Pro Starter
+                      {starterMeta.name || 'Pro Starter'}
                     </span>
                   </div>
-                  <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0284c7' }}>
-                    Rp {Number(subscriptionPlans.find((p: any) => p.code === 'pro_starter')?.price_monthly ?? 30000).toLocaleString('id-ID')} <small style={{ fontSize: '0.7rem', color: '#64748b' }}>/bulan</small>
-                  </span>
+                  <PlanPriceDisplay
+                    plan={starterMeta}
+                    accentColor="#0284c7"
+                    priceColor="#0284c7"
+                    mutedColor="#64748b"
+                    size="sm"
+                    periodLabel={starterPricing.effectivePrice > 0 ? '/bulan' : ''}
+                  />
                 </div>
                 <div style={{ paddingLeft: '1.65rem', fontSize: '0.76rem', color: '#475569', display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}>
-                  <span>{(() => { const s = subscriptionPlans.find((p: any) => p.code === 'pro_starter'); return s?.max_items ? `${s.max_items} Item Katalog` : '150 Item Katalog'; })()}</span>
-                  <span>2 GB Media</span>
-                  <span>100% Bebas Iklan</span>
+                  {starterSummary.map((feat, idx) => (
+                    <span key={idx}>{feat.label}</span>
+                  ))}
                 </div>
               </div>
 
@@ -1116,10 +1184,10 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                     padding: '0.15rem 0.55rem',
                     borderRadius: '999px'
                   }}>
-                    <Crown size={10} /> PRO BISNIS
+                    <Crown size={10} /> {bizMeta.badge_label || 'PRO BISNIS'}
                   </span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <div style={{
                       width: '18px',
@@ -1129,19 +1197,27 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                       backgroundColor: '#ffffff'
                     }} />
                     <span style={{ fontSize: '0.92rem', fontWeight: 800, color: registerPlan === 'pro_business' ? '#d97706' : '#0f172a' }}>
-                      Pro Bisnis
+                      {bizMeta.name || 'Pro Bisnis'}
                     </span>
                   </div>
-                  <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#d97706' }}>
-                    Rp {Number(subscriptionPlans.find((p: any) => p.code === 'pro_business')?.price_monthly ?? 129000).toLocaleString('id-ID')} <small style={{ fontSize: '0.7rem', color: '#64748b' }}>/bulan</small>
-                  </span>
+                  <PlanPriceDisplay
+                    plan={bizMeta}
+                    accentColor="#d97706"
+                    priceColor="#d97706"
+                    mutedColor="#64748b"
+                    size="sm"
+                    periodLabel={bizPricing.effectivePrice > 0 ? '/bulan' : ''}
+                  />
                 </div>
-                <div style={{ paddingLeft: '1.65rem', fontSize: '0.76rem', color: '#475569', display: 'flex', gap: '0.85rem' }}>
-                  <span>Unlimited Item</span>
-                  <span>10 GB Media</span>
-                  <span>Custom Domain</span>
+                <div style={{ paddingLeft: '1.65rem', fontSize: '0.76rem', color: '#475569', display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}>
+                  {bizSummary.map((feat, idx) => (
+                    <span key={idx}>{feat.label}</span>
+                  ))}
                 </div>
               </div>
+                  </>
+                );
+              })()}
             </div>
 
             {/* Terms Agreement Checkbox */}

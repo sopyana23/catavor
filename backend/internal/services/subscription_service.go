@@ -73,7 +73,48 @@ type StoreQuotaInfo struct {
 	CustomDomainIsApex            bool                             `json:"custom_domain_is_apex"`
 }
 
-// SeedSubscriptionPlans seeds default subscription tiers into the database if not present.
+func encodeDefaultPlanFeatures(items []models.PlanFeatureItem) datatypes.JSON {
+	raw, err := json.Marshal(items)
+	if err != nil {
+		return datatypes.JSON([]byte("[]"))
+	}
+	return datatypes.JSON(raw)
+}
+
+func defaultPlanFeaturesByCode(code string) []models.PlanFeatureItem {
+	switch strings.ToLower(strings.TrimSpace(code)) {
+	case "free":
+		return []models.PlanFeatureItem{
+			{Label: "Maksimal 15 item produk aktif", Highlight: false, Included: true},
+			{Label: "100 MB Storage & 10 foto/item", Highlight: false, Included: true},
+			{Label: "Halaman profil bisnis Tentang Kami", Highlight: false, Included: true},
+			{Label: "Tautan toko kustom & QR Code cetak", Highlight: false, Included: true},
+			{Label: "WhatsApp Direct Order", Highlight: false, Included: true},
+			{Label: "Watermark Catavor aktif", Highlight: false, Included: false},
+		}
+	case "pro_starter":
+		return []models.PlanFeatureItem{
+			{Label: "150 item produk aktif", Highlight: true, Included: true},
+			{Label: "2 GB Storage & 10 foto/item", Highlight: true, Included: true},
+			{Label: "Lencana Toko Terverifikasi", Highlight: false, Included: true},
+			{Label: "Prioritas Pencarian Platform", Highlight: false, Included: true},
+			{Label: "100% Bebas Watermark & Iklan", Highlight: true, Included: true},
+		}
+	case "pro_business":
+		return []models.PlanFeatureItem{
+			{Label: "Unlimited Produk & Jasa", Highlight: true, Included: true},
+			{Label: "10 GB Storage & 10 foto/item", Highlight: true, Included: true},
+			{Label: "Custom Domain (toko.com)", Highlight: true, Included: true},
+			{Label: "Lencana Toko Terverifikasi VIP", Highlight: false, Included: true},
+			{Label: "Prioritas VIP Support 24/7", Highlight: false, Included: true},
+		}
+	default:
+		return []models.PlanFeatureItem{}
+	}
+}
+
+// SeedSubscriptionPlans inserts default subscription tiers only if missing; existing rows
+// preserve administrator-configured pricing, promos, descriptions, and features.
 func SeedSubscriptionPlans(db *gorm.DB) error {
 	defaultPlans := []models.SubscriptionPlan{
 		{
@@ -83,6 +124,9 @@ func SeedSubscriptionPlans(db *gorm.DB) error {
 			Description:        "Katalog digital esensial gratis hingga 15 item (didukung iklan sponsor). Cocok untuk toko pemula & hobi.",
 			PriceMonthly:       security.ZeroMoney(),
 			PriceAnnual:        security.ZeroMoney(),
+			FeaturesRaw:        encodeDefaultPlanFeatures(defaultPlanFeaturesByCode("free")),
+			IsHighlighted:      false,
+			Version:            1,
 			StorageLimitBytes:  100 * 1024 * 1024, // 100 MB (~350-500 foto HD)
 			MaxItems:           15,                // 15 items
 			MaxImagesPerItem:   10,                // Standard 10 photos
@@ -96,10 +140,13 @@ func SeedSubscriptionPlans(db *gorm.DB) error {
 		{
 			Code:               "pro_starter",
 			Name:               "Pro Starter",
-			BadgeLabel:         "Pro",
+			BadgeLabel:         "POPULER",
 			Description:        "Solusi bisnis berkembang dengan 100% bebas iklan sponsor, kuota 150 item & badge terpercaya.",
 			PriceMonthly:       security.MoneyFromRupiah(30000),
 			PriceAnnual:        security.MoneyFromRupiah(300000),
+			FeaturesRaw:        encodeDefaultPlanFeatures(defaultPlanFeaturesByCode("pro_starter")),
+			IsHighlighted:      true,
+			Version:            1,
 			StorageLimitBytes:  2 * 1024 * 1024 * 1024, // 2 GB (~7.000-10.000 foto HD)
 			MaxItems:           150,                    // 150 items
 			MaxImagesPerItem:   10,                     // Standard 10 photos
@@ -113,10 +160,13 @@ func SeedSubscriptionPlans(db *gorm.DB) error {
 		{
 			Code:               "pro_business",
 			Name:               "Pro Bisnis",
-			BadgeLabel:         "Pro VIP",
+			BadgeLabel:         "UNLIMITED + DOMAIN",
 			Description:        "Kapasitas tanpa batas untuk brand & bisnis besar: 100% bebas iklan sponsor, Custom Domain & VIP Support.",
 			PriceMonthly:       security.MoneyFromRupiah(129000),
 			PriceAnnual:        security.MoneyFromRupiah(1290000),
+			FeaturesRaw:        encodeDefaultPlanFeatures(defaultPlanFeaturesByCode("pro_business")),
+			IsHighlighted:      false,
+			Version:            1,
 			StorageLimitBytes:  10 * 1024 * 1024 * 1024, // 10 GB (~35.000+ foto HD)
 			MaxItems:           -1,                      // Unlimited
 			MaxImagesPerItem:   10,                      // Standard 10 photos
@@ -138,15 +188,23 @@ func SeedSubscriptionPlans(db *gorm.DB) error {
 			}
 			log.Info().Str("plan", p.Code).Msg("Seeded subscription plan")
 		} else if err == nil {
-			// Update schema fields if needed
-			existing.Name = p.Name
-			existing.Description = p.Description
-			existing.SortOrder = p.SortOrder
-			existing.PriceMonthly = p.PriceMonthly
-			existing.PriceAnnual = p.PriceAnnual
-			existing.StorageLimitBytes = p.StorageLimitBytes
-			existing.MaxItems = p.MaxItems
-			db.Save(&existing)
+			// Backfill only missing v2 metadata without overwriting admin-edited values.
+			updates := map[string]interface{}{}
+			trimmedFeat := strings.TrimSpace(string(existing.FeaturesRaw))
+			if trimmedFeat == "" || trimmedFeat == "[]" || trimmedFeat == "null" {
+				updates["features"] = p.FeaturesRaw
+			}
+			if strings.TrimSpace(existing.BadgeLabel) == "" && p.BadgeLabel != "" {
+				updates["badge_label"] = p.BadgeLabel
+			}
+			if existing.Version < 1 {
+				updates["version"] = 1
+			}
+			if len(updates) > 0 {
+				if upErr := db.Model(&existing).Updates(updates).Error; upErr != nil {
+					return upErr
+				}
+			}
 		}
 	}
 	return nil
@@ -157,6 +215,224 @@ func GetSubscriptionPlans(db *gorm.DB) ([]models.SubscriptionPlan, error) {
 	var plans []models.SubscriptionPlan
 	err := db.Where("is_active = ?", true).Order("sort_order asc").Find(&plans).Error
 	return plans, err
+}
+
+// GetAllSubscriptionPlans returns all plans (including inactive ones) for platform admin consoles.
+func GetAllSubscriptionPlans(db *gorm.DB) ([]models.SubscriptionPlan, error) {
+	var plans []models.SubscriptionPlan
+	err := db.Order("sort_order asc, id asc").Find(&plans).Error
+	return plans, err
+}
+
+var (
+	ErrPlanNotFound        = errors.New("paket langganan tidak ditemukan")
+	ErrPlanVersionConflict = errors.New("data paket telah diubah oleh admin lain; silakan muat ulang sebelum menyimpan")
+)
+
+const minPaidPlanPriceRupiah = 10000
+
+// AdminUpdatePlanRequest represents editable fields for a subscription tier in Admin Pengelola.
+type AdminUpdatePlanRequest struct {
+	ExpectedVersion    int                       `json:"expected_version"`
+	Name               string                    `json:"name"`
+	BadgeLabel         string                    `json:"badge_label"`
+	Description        string                    `json:"description"`
+	PriceMonthly       security.Money            `json:"price_monthly"`
+	PromoPriceMonthly  *security.Money           `json:"promo_price_monthly"`
+	PromoLabel         string                    `json:"promo_label"`
+	PromoStartsAt      *time.Time                `json:"promo_starts_at"`
+	PromoEndsAt        *time.Time                `json:"promo_ends_at"`
+	ClearPromo         bool                      `json:"clear_promo"`
+	IsHighlighted      bool                      `json:"is_highlighted"`
+	StorageLimitBytes  int64                     `json:"storage_limit_bytes"`
+	MaxItems           int                       `json:"max_items"`
+	MaxImagesPerItem   int                       `json:"max_images_per_item"`
+	HasCustomDomain    bool                      `json:"has_custom_domain"`
+	HasVerifiedBadge   bool                      `json:"has_verified_badge"`
+	HasPrioritySearch  bool                      `json:"has_priority_search"`
+	HasPrioritySupport bool                      `json:"has_priority_support"`
+	IsActive           *bool                     `json:"is_active"`
+	Features           []models.PlanFeatureItem  `json:"features"`
+}
+
+// UpdateSubscriptionPlan atomically validates and updates a plan tier with optimistic locking and audit diffs.
+func UpdateSubscriptionPlan(db *gorm.DB, rawCode string, req AdminUpdatePlanRequest) (*models.SubscriptionPlan, map[string]interface{}, error) {
+	if db == nil {
+		return nil, nil, fmt.Errorf("database belum diinisialisasi")
+	}
+	code := strings.ToLower(strings.TrimSpace(rawCode))
+	if code != "free" && code != "pro_starter" && code != "pro_business" {
+		return nil, nil, ErrPlanNotFound
+	}
+
+	name := security.SanitizePlainText(strings.TrimSpace(req.Name), 80)
+	if len(name) < 3 {
+		return nil, nil, fmt.Errorf("nama paket wajib diisi minimal 3 karakter")
+	}
+	badge := security.SanitizePlainText(strings.TrimSpace(req.BadgeLabel), 40)
+	desc := security.SanitizePlainText(strings.TrimSpace(req.Description), 500)
+	if len(desc) < 10 {
+		return nil, nil, fmt.Errorf("deskripsi paket wajib diisi minimal 10 karakter")
+	}
+	promoLabel := security.SanitizePlainText(strings.TrimSpace(req.PromoLabel), 60)
+
+	if req.MaxItems != -1 && (req.MaxItems < 1 || req.MaxItems > 1000000) {
+		return nil, nil, fmt.Errorf("kuota item harus bernilai 1–1.000.000 atau -1 (Unlimited)")
+	}
+	const minStorageBytes = int64(10 * 1024 * 1024)
+	const maxStorageBytes = int64(1024) * 1024 * 1024 * 1024
+	if req.StorageLimitBytes < minStorageBytes || req.StorageLimitBytes > maxStorageBytes {
+		return nil, nil, fmt.Errorf("kapasitas storage harus antara 10 MB dan 1 TB")
+	}
+	if req.MaxImagesPerItem < 1 || req.MaxImagesPerItem > 30 {
+		return nil, nil, fmt.Errorf("maksimal foto per item harus antara 1 dan 30")
+	}
+
+	// Monetary integrity guardrails (anti zero-price exploit & misleading strikethrough)
+	minPaid := security.MoneyFromRupiah(minPaidPlanPriceRupiah)
+	var cleanPromoPrice *security.Money
+	var cleanStartsAt, cleanEndsAt *time.Time
+	cleanPromoLabel := ""
+
+	if code == "free" {
+		if req.PriceMonthly.IsPositive() {
+			return nil, nil, fmt.Errorf("paket gratis wajib memiliki harga normal Rp 0")
+		}
+		if req.PromoPriceMonthly != nil && req.PromoPriceMonthly.IsPositive() {
+			return nil, nil, fmt.Errorf("paket gratis tidak dapat memiliki promo harga coret")
+		}
+		req.PriceMonthly = security.ZeroMoney()
+	} else {
+		if req.PriceMonthly.Lt(minPaid) {
+			return nil, nil, fmt.Errorf("harga normal paket berbayar minimal Rp %d untuk keamanan pembayaran", minPaidPlanPriceRupiah)
+		}
+		if !req.ClearPromo && req.PromoPriceMonthly != nil && req.PromoPriceMonthly.IsPositive() {
+			if req.PromoPriceMonthly.Lt(minPaid) {
+				return nil, nil, fmt.Errorf("harga promo paket berbayar minimal Rp %d", minPaidPlanPriceRupiah)
+			}
+			if !req.PromoPriceMonthly.Lt(req.PriceMonthly) {
+				return nil, nil, fmt.Errorf("harga promo harus lebih rendah dari harga normal agar diskon coret valid")
+			}
+			if req.PromoStartsAt != nil && req.PromoEndsAt != nil && !req.PromoEndsAt.After(*req.PromoStartsAt) {
+				return nil, nil, fmt.Errorf("tanggal selesai promo harus setelah tanggal mulai promo")
+			}
+			pCopy := *req.PromoPriceMonthly
+			cleanPromoPrice = &pCopy
+			cleanStartsAt = req.PromoStartsAt
+			cleanEndsAt = req.PromoEndsAt
+			cleanPromoLabel = promoLabel
+		}
+	}
+
+	if len(req.Features) > 12 {
+		return nil, nil, fmt.Errorf("maksimal 12 poin keuntungan per paket")
+	}
+	cleanFeatures := make([]models.PlanFeatureItem, 0, len(req.Features))
+	for _, item := range req.Features {
+		lbl := security.SanitizePlainText(strings.TrimSpace(item.Label), 120)
+		if lbl == "" {
+			continue
+		}
+		cleanFeatures = append(cleanFeatures, models.PlanFeatureItem{
+			Label:     lbl,
+			Highlight: item.Highlight,
+			Included:  item.Included,
+		})
+	}
+	if len(cleanFeatures) == 0 {
+		return nil, nil, fmt.Errorf("minimal harus ada 1 poin keuntungan paket")
+	}
+	featuresJSON := encodeDefaultPlanFeatures(cleanFeatures)
+
+	var updatedPlan models.SubscriptionPlan
+	var diff map[string]interface{}
+	var affectedStoreIDs []uint
+
+	txErr := db.Transaction(func(tx *gorm.DB) error {
+		var existing models.SubscriptionPlan
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("code = ?", code).First(&existing).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrPlanNotFound
+			}
+			return err
+		}
+
+		currentVersion := existing.Version
+		if currentVersion < 1 {
+			currentVersion = 1
+		}
+		if req.ExpectedVersion > 0 && req.ExpectedVersion != currentVersion {
+			return ErrPlanVersionConflict
+		}
+
+		diff = map[string]interface{}{
+			"code": code,
+			"before": map[string]interface{}{
+				"name":               existing.Name,
+				"price_monthly":      existing.PriceMonthly,
+				"promo_price_monthly": existing.PromoPriceMonthly,
+				"promo_label":        existing.PromoLabel,
+				"max_items":          existing.MaxItems,
+				"storage_limit_bytes": existing.StorageLimitBytes,
+				"version":            currentVersion,
+			},
+		}
+
+		existing.Name = name
+		existing.BadgeLabel = badge
+		existing.Description = desc
+		existing.PriceMonthly = req.PriceMonthly
+		existing.PromoPriceMonthly = cleanPromoPrice
+		existing.PromoLabel = cleanPromoLabel
+		existing.PromoStartsAt = cleanStartsAt
+		existing.PromoEndsAt = cleanEndsAt
+		existing.FeaturesRaw = featuresJSON
+		existing.IsHighlighted = req.IsHighlighted
+		existing.StorageLimitBytes = req.StorageLimitBytes
+		existing.MaxItems = req.MaxItems
+		existing.MaxImagesPerItem = req.MaxImagesPerItem
+		existing.HasCustomDomain = req.HasCustomDomain
+		existing.HasVerifiedBadge = req.HasVerifiedBadge
+		existing.HasPrioritySearch = req.HasPrioritySearch
+		existing.HasPrioritySupport = req.HasPrioritySupport
+		if req.IsActive != nil && code != "free" {
+			existing.IsActive = *req.IsActive
+		}
+		existing.Version = currentVersion + 1
+
+		if err := tx.Save(&existing).Error; err != nil {
+			return err
+		}
+
+		_ = tx.Model(&models.Store{}).
+			Where("LOWER(plan) = ? OR LOWER(next_plan_code) = ?", code, code).
+			Pluck("id", &affectedStoreIDs).Error
+
+		existing.HydrateComputedFields(time.Now().UTC())
+		updatedPlan = existing
+		diff["after"] = map[string]interface{}{
+			"name":               existing.Name,
+			"price_monthly":      existing.PriceMonthly,
+			"promo_price_monthly": existing.PromoPriceMonthly,
+			"promo_label":        existing.PromoLabel,
+			"effective_price":    existing.EffectivePrice,
+			"is_promo_active":    existing.IsPromoActive,
+			"max_items":          existing.MaxItems,
+			"storage_limit_bytes": existing.StorageLimitBytes,
+			"version":            existing.Version,
+		}
+		return nil
+	})
+	if txErr != nil {
+		return nil, nil, txErr
+	}
+
+	ctx := context.Background()
+	for _, sid := range affectedStoreIDs {
+		database.InvalidateStoreQuotaCache(ctx, sid)
+	}
+
+	return &updatedPlan, diff, nil
 }
 
 // GetPlanByCode retrieves a specific plan by its code (e.g. 'free', 'pro_starter', 'pro_business').
@@ -641,8 +917,9 @@ func ScheduleStoreDowngrade(db *gorm.DB, storeID uint, targetPlanCode string) (*
 					"success", "Lihat Paket Langganan ->")
 			} else {
 				targetPrice := "Gratis"
-				if targetPlan.PriceMonthly.IsPositive() {
-					targetPrice = fmt.Sprintf("Rp %d / bulan", targetPlan.PriceMonthly.RupiahInt64())
+				effTarget := targetPlan.ResolveEffectivePricingAt(time.Now().UTC()).EffectivePrice
+				if effTarget.IsPositive() {
+					targetPrice = fmt.Sprintf("Rp %d / bulan", effTarget.RupiahInt64())
 				}
 				subj, body := BuildSubscriptionDowngradeScheduledEmail(store.StoreTitle, targetPlan.Name, targetPrice, effectiveDateStr, store.Slug)
 				_, _ = EnqueueEmail(user.Email, user.Name, "Catavor Billing", subj, body, "subscription_downgrade_scheduled", fmt.Sprintf("store_%d_downgrade_%s_%s", store.ID, targetPlanCode, nowKey))
@@ -715,8 +992,9 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 			targetPrice := "Gratis"
 			if tp, ok := planMap[targetPlanCode]; ok {
 				targetName = tp.Name
-				if tp.PriceMonthly.IsPositive() {
-					targetPrice = fmt.Sprintf("Rp %d / bulan", tp.PriceMonthly.RupiahInt64())
+				effTp := tp.ResolveEffectivePricingAt(now).EffectivePrice
+				if effTp.IsPositive() {
+					targetPrice = fmt.Sprintf("Rp %d / bulan", effTp.RupiahInt64())
 				}
 			}
 
@@ -879,18 +1157,19 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 }
 
 type CreateOrderRequest struct {
-	PlanCode          string `json:"plan_code"`
-	BillingCycle      string `json:"billing_cycle"` // monthly | annual
-	CouponCode        string `json:"coupon_code"`
-	PaymentMethod     string `json:"payment_method"` // bank | qris | coupon_free
-	PaymentMode       string `json:"payment_mode"`   // gateway_aulaa | manual_qris | coupon_free
-	PaymentProofURL   string `json:"payment_proof_url"`
-	Type              string `json:"type"`       // upgrade | renewal
-	OrderType         string `json:"order_type"` // alias to prevent frontend contract mismatch
-	SenderAccountName string `json:"sender_account_name"`
-	SenderPhone       string `json:"sender_phone"`
-	RedirectURL       string `json:"redirect_url"`
-	Notes             string `json:"notes"`
+	PlanCode          string          `json:"plan_code"`
+	BillingCycle      string          `json:"billing_cycle"` // monthly | annual
+	CouponCode        string          `json:"coupon_code"`
+	PaymentMethod     string          `json:"payment_method"` // bank | qris | coupon_free
+	PaymentMode       string          `json:"payment_mode"`   // gateway_aulaa | manual_qris | coupon_free
+	PaymentProofURL   string          `json:"payment_proof_url"`
+	Type              string          `json:"type"`       // upgrade | renewal
+	OrderType         string          `json:"order_type"` // alias to prevent frontend contract mismatch
+	SenderAccountName string          `json:"sender_account_name"`
+	SenderPhone       string          `json:"sender_phone"`
+	RedirectURL       string          `json:"redirect_url"`
+	Notes             string          `json:"notes"`
+	ExpectedUnitPrice *security.Money `json:"expected_unit_price,omitempty"`
 }
 
 // CalculateRemainingPlanCredit computes unused plan monetary value (rounded to nearest Rp 100)
@@ -899,7 +1178,8 @@ func CalculateRemainingPlanCredit(db *gorm.DB, store *models.Store, currentPlan 
 	if store == nil || currentPlan == nil || strings.EqualFold(strings.TrimSpace(store.Plan), "free") {
 		return security.ZeroMoney()
 	}
-	if !strings.EqualFold(store.PlanStatus, "active") || store.PlanExpiresAt == nil || !store.PlanExpiresAt.After(now) || !currentPlan.PriceMonthly.IsPositive() {
+	effCurrPrice := currentPlan.ResolveEffectivePricingAt(now).EffectivePrice
+	if !strings.EqualFold(store.PlanStatus, "active") || store.PlanExpiresAt == nil || !store.PlanExpiresAt.After(now) || !effCurrPrice.IsPositive() {
 		return security.ZeroMoney()
 	}
 	remainingDur := store.PlanExpiresAt.Sub(now)
@@ -910,7 +1190,7 @@ func CalculateRemainingPlanCredit(db *gorm.DB, store *models.Store, currentPlan 
 	if remainingDur > thirtyDays {
 		remainingDur = thirtyDays
 	}
-	return currentPlan.PriceMonthly.Prorate(remainingDur, thirtyDays).RoundToRupiahStep(100).ClampZero()
+	return effCurrPrice.Prorate(remainingDur, thirtyDays).RoundToRupiahStep(100).ClampZero()
 }
 
 // CalculateUpgradeProrationCredit calculates prorated credit when upgrading from an active paid tier to a higher tier.
@@ -927,8 +1207,9 @@ func CalculateUpgradeProrationCredit(db *gorm.DB, store *models.Store, targetPla
 		return security.ZeroMoney()
 	}
 	credit := CalculateRemainingPlanCredit(db, store, oldPlan, now)
-	if credit.Gt(targetPlan.PriceMonthly) {
-		credit = targetPlan.PriceMonthly
+	targetEff := targetPlan.ResolveEffectivePricingAt(now).EffectivePrice
+	if credit.Gt(targetEff) {
+		credit = targetEff
 	}
 	return credit
 }
@@ -1126,7 +1407,10 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 	// Strict platform policy: Only monthly billing cycle (1 month) is supported (no annual)
 	req.BillingCycle = "monthly"
 	durationMonths := 1
-	originalAmount := plan.PriceMonthly
+	originalAmount := plan.ResolveEffectivePricingAt(now).EffectivePrice
+	if req.ExpectedUnitPrice != nil && req.ExpectedUnitPrice.Minor() != originalAmount.Minor() {
+		return nil, nil, fmt.Errorf("PRICE_CHANGED: Harga paket %s baru saja diperbarui menjadi Rp %d. Silakan muat ulang halaman untuk memastikan nominal terbaru.", plan.Name, originalAmount.RupiahInt64())
+	}
 
 	// Mid-cycle upgrade proration credit from remaining active paid plan duration
 	prorationCredit := CalculateUpgradeProrationCredit(db, &currentStore, plan, now)

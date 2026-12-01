@@ -95,8 +95,8 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 			t.Fatalf("GetPlans status=%d err=%v", rPlans.StatusCode, err)
 		}
 		_ = rPlans.Body.Close()
-		if cc := rPlans.Header.Get("Cache-Control"); !strings.Contains(cc, "max-age=600") {
-			t.Errorf("GetPlans Cache-Control = %q", cc)
+		if cc := rPlans.Header.Get("Cache-Control"); !strings.Contains(cc, "no-store") {
+			t.Errorf("GetPlans Cache-Control = %q, want no-store to prevent stale plan pricing", cc)
 		}
 
 		owner := models.User{Name: "Sub Merch", Email: "sub-merch@example.invalid", PlatformRole: "merchant"}

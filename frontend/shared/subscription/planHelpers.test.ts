@@ -1,0 +1,139 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildDefaultFeaturesFromQuotas,
+  formatStorageQuota,
+  getPlanFeaturesList,
+  resolvePlanPricing,
+  validatePlanEditorDraft,
+} from './planHelpers.ts';
+
+test('resolvePlanPricing handles regular, active promo, expired promo, and free plans', () => {
+  const now = Date.UTC(2026, 11, 1, 10, 0, 0);
+
+  // Active promo
+  const active = resolvePlanPricing(
+    {
+      code: 'pro_starter',
+      price_monthly: 50000,
+      promo_price_monthly: 30000,
+      promo_label: 'Diskon Launch',
+      promo_starts_at: new Date(now - 3600_000).toISOString(),
+      promo_ends_at: new Date(now + 3600_000).toISOString(),
+    },
+    now
+  );
+  assert.equal(active.hasActivePromo, true);
+  assert.equal(active.effectivePrice, 30000);
+  assert.equal(active.compareAtPrice, 50000);
+  assert.equal(active.discountPercent, 40);
+  assert.equal(active.savingsAmount, 20000);
+  assert.equal(active.promoBadge, 'Diskon Launch');
+
+  // Expired promo automatically falls back to base price without strikethrough
+  const expired = resolvePlanPricing(
+    {
+      code: 'pro_starter',
+      price_monthly: 50000,
+      promo_price_monthly: 30000,
+      promo_starts_at: new Date(now - 7200_000).toISOString(),
+      promo_ends_at: new Date(now - 1000).toISOString(),
+    },
+    now
+  );
+  assert.equal(expired.hasActivePromo, false);
+  assert.equal(expired.effectivePrice, 50000);
+  assert.equal(expired.compareAtPrice, 0);
+
+  // Free plan never resolves promo or non-zero price
+  const free = resolvePlanPricing({
+    code: 'free',
+    price_monthly: 0,
+    promo_price_monthly: 10000,
+  });
+  assert.equal(free.effectivePrice, 0);
+  assert.equal(free.hasActivePromo, false);
+});
+
+test('formatStorageQuota & getPlanFeaturesList fallback cleanly', () => {
+  assert.equal(formatStorageQuota(100 * 1024 * 1024), '100 MB');
+  assert.equal(formatStorageQuota(2 * 1024 * 1024 * 1024), '2 GB');
+  assert.equal(formatStorageQuota(1536 * 1024 * 1024), '1.5 GB');
+
+  const custom = getPlanFeaturesList({
+    code: 'pro_business',
+    max_items: -1,
+    storage_limit_bytes: 10 * 1024 * 1024 * 1024,
+    max_images_per_item: 10,
+    has_custom_domain: true,
+    has_verified_badge: true,
+    has_priority_search: true,
+    has_priority_support: true,
+    features: [{ label: 'Keuntungan Kustom', highlight: true, included: true }],
+  });
+  assert.equal(custom.length, 1);
+  assert.equal(custom[0].label, 'Keuntungan Kustom');
+
+  const fallback = buildDefaultFeaturesFromQuotas({
+    code: 'pro_business',
+    max_items: -1,
+    storage_limit_bytes: 10 * 1024 * 1024 * 1024,
+    max_images_per_item: 10,
+    has_custom_domain: true,
+  });
+  assert.ok(fallback.some((f) => f.label.includes('Unlimited')));
+  assert.ok(fallback.some((f) => f.label.includes('10 GB')));
+});
+
+test('validatePlanEditorDraft blocks anti-zero-price and invalid promo ranges', () => {
+  assert.ok(
+    validatePlanEditorDraft({
+      code: 'pro_starter',
+      name: 'Pro Starter',
+      description: 'Deskripsi paket yang valid.',
+      priceMonthly: 0,
+      promoEnabled: false,
+      promoPriceMonthly: 0,
+      isUnlimitedItems: false,
+      maxItems: 150,
+      storageMB: 2048,
+      maxImagesPerItem: 10,
+      features: [{ label: '150 item', highlight: true, included: true }],
+    })?.includes('minimal Rp')
+  );
+
+  assert.ok(
+    validatePlanEditorDraft({
+      code: 'pro_starter',
+      name: 'Pro Starter',
+      description: 'Deskripsi paket yang valid.',
+      priceMonthly: 50000,
+      promoEnabled: true,
+      promoPriceMonthly: 55000,
+      isUnlimitedItems: false,
+      maxItems: 150,
+      storageMB: 2048,
+      maxImagesPerItem: 10,
+      features: [{ label: '150 item', highlight: true, included: true }],
+    })?.includes('lebih rendah')
+  );
+
+  assert.equal(
+    validatePlanEditorDraft({
+      code: 'pro_starter',
+      name: 'Pro Starter',
+      description: 'Deskripsi paket yang valid.',
+      priceMonthly: 50000,
+      promoEnabled: true,
+      promoPriceMonthly: 35000,
+      promoStartsAt: '2026-12-01T10:00',
+      promoEndsAt: '2026-12-10T10:00',
+      isUnlimitedItems: false,
+      maxItems: 150,
+      storageMB: 2048,
+      maxImagesPerItem: 10,
+      features: [{ label: '150 item', highlight: true, included: true }],
+    }),
+    null
+  );
+});

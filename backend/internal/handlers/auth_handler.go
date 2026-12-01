@@ -3579,7 +3579,7 @@ func resolvePlanForCheckoutOrRegister(db *gorm.DB, rawCode string, defaultCode s
 	if db != nil {
 		var plan models.SubscriptionPlan
 		if err := db.Where("LOWER(code) = ? AND is_active = ?", code, true).First(&plan).Error; err == nil {
-			return plan.Code, plan.PriceMonthly
+			return plan.Code, plan.ResolveEffectivePricingAt(time.Now().UTC()).EffectivePrice
 		}
 	}
 

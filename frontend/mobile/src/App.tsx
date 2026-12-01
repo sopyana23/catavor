@@ -236,6 +236,8 @@ import {
   generateSupportIdempotencyKey,
 } from '../../shared/support/SharedHelpKnowledgeBase'
 import { OfficialContactSheet } from './components/OfficialContactSheet'
+import { getPlanFeaturesList, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../shared/subscription/planHelpers'
+import { PlanPriceDisplay } from '../../shared/subscription/PlanPricingBadge'
 import {
   clearStoredRegistrationToken,
   getStoredRegistrationToken,
@@ -11638,7 +11640,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const fetchSubscriptionPlans = async (forceFresh: boolean = false) => {
     try {
       const { data } = await apiClient.swr<any>('/subscription/plans', {
-        ttlMs: 30 * 60 * 1000,
+        ttlMs: 60 * 1000,
         forceFresh,
         onFresh: (freshData) => {
           if (freshData?.success && freshData.data) {
@@ -11653,6 +11655,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
       console.error('Failed to fetch subscription plans:', err);
     }
   };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPlansUpdated = () => {
+      fetchSubscriptionPlans(true);
+    };
+    window.addEventListener('catavor_plans_updated', onPlansUpdated);
+    return () => window.removeEventListener('catavor_plans_updated', onPlansUpdated);
+  }, []);
 
   useEffect(() => {
     fetchSubscriptionPlans();
@@ -17101,80 +17112,130 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                     {/* Free Card Mobile */}
                   {(() => {
-                    const starterPlan = subscriptionPlans.find(p => p.code === 'pro_starter');
-                    const bizPlan = subscriptionPlans.find(p => p.code === 'pro_business');
-                    const freePlan = subscriptionPlans.find(p => p.code === 'free');
-                    const starterPrice = Number(starterPlan?.price_monthly ?? 30000);
-                    const bizPrice = Number(bizPlan?.price_monthly ?? 129000);
-                    const freeMaxPhotos = freePlan?.max_images_per_item || 5;
-                    const starterMaxPhotos = starterPlan?.max_images_per_item || 10;
-                    const bizMaxPhotos = bizPlan?.max_images_per_item || 10;
+                    const freePlan: Partial<DynamicSubscriptionPlan> = subscriptionPlans.find(p => p.code === 'free') || {
+                      code: 'free', name: 'Gratis (Free)', badge_label: 'Pemula', description: 'Cocok untuk usaha rintisan yang baru memulai digitalisasi produk.', price_monthly: 0, max_items: 15, storage_limit_bytes: 100 * 1024 * 1024, max_images_per_item: 5, has_custom_domain: false, has_verified_badge: false, has_priority_search: false, has_priority_support: false
+                    };
+                    const starterPlan: Partial<DynamicSubscriptionPlan> = subscriptionPlans.find(p => p.code === 'pro_starter') || {
+                      code: 'pro_starter', name: 'Pro Starter', badge_label: 'POPULER', description: 'Untuk toko aktif & UKM berkembang dengan kuota item besar.', price_monthly: 30000, max_items: 150, storage_limit_bytes: 2 * 1024 * 1024 * 1024, max_images_per_item: 10, has_custom_domain: false, has_verified_badge: true, has_priority_search: true, has_priority_support: false, is_highlighted: true
+                    };
+                    const bizPlan: Partial<DynamicSubscriptionPlan> = subscriptionPlans.find(p => p.code === 'pro_business') || {
+                      code: 'pro_business', name: 'Pro Bisnis', badge_label: 'UNLIMITED + DOMAIN', description: 'Solusi terlengkap dengan postingan tak terbatas dan custom domain.', price_monthly: 129000, max_items: -1, storage_limit_bytes: 10 * 1024 * 1024 * 1024, max_images_per_item: 10, has_custom_domain: true, has_verified_badge: true, has_priority_search: true, has_priority_support: true
+                    };
+                    const freePricing = resolvePlanPricing(freePlan);
+                    const starterPricing = resolvePlanPricing(starterPlan);
+                    const bizPricing = resolvePlanPricing(bizPlan);
+                    const freeFeatures = getPlanFeaturesList(freePlan);
+                    const starterFeatures = getPlanFeaturesList(starterPlan);
+                    const bizFeatures = getPlanFeaturesList(bizPlan);
                     return (
                       <>
                     <div className="portal-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                       <div>
-                        <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>Gratis (Free)</div>
-                        <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#0f172a', margin: '0.2rem 0' }}>
-                          Rp 0 <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 400 }}>/ selamanya</span>
+                        <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>{freePlan.name || 'Gratis (Free)'}</div>
+                        <div style={{ margin: '0.25rem 0' }}>
+                          <PlanPriceDisplay
+                            plan={freePlan}
+                            accentColor="#0f172a"
+                            priceColor="#0f172a"
+                            mutedColor="#64748b"
+                            size="md"
+                            periodLabel={freePricing.effectivePrice > 0 ? '/ bulan' : '/ selamanya'}
+                            freeLabel="Rp 0"
+                          />
                         </div>
+                        {freePlan.description && (
+                          <p style={{ fontSize: '0.74rem', color: '#64748b', margin: '0.3rem 0 0 0', lineHeight: 1.45 }}>
+                            {freePlan.description}
+                          </p>
+                        )}
                       </div>
                       <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.76rem', color: '#334155' }}>
-                        <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Check size={14} color="#16a34a" /> Maksimal {freePlan?.max_items || 15} item produk</li>
-                        <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Check size={14} color="#16a34a" /> 100 MB Storage &amp; {freeMaxPhotos} foto/item</li>
-                        <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Check size={14} color="#16a34a" /> Tautan toko kustom &amp; WhatsApp Order</li>
-                        <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Check size={14} color="#16a34a" /> Download QR Code siap cetak</li>
+                        {freeFeatures.map((feat, idx) => (
+                          <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: feat.included ? '#334155' : '#94a3b8' }}>
+                            {feat.included ? <Check size={14} color="#16a34a" /> : <X size={14} color="#94a3b8" />}
+                            <span style={{ fontWeight: feat.highlight ? 700 : 400 }}>{feat.label}</span>
+                          </li>
+                        ))}
                       </ul>
                     <button className="btn-portal-secondary" style={{ minHeight: '44px', padding: '0.7rem', fontSize: '0.8rem', justifyContent: 'center', fontWeight: 700 }} onClick={() => handleLandingPlanSelect('free')}>
-                        Daftar Gratis Sekarang
+                        Daftar {freePlan.name || 'Gratis'} Sekarang
                       </button>
                     </div>
 
                     {/* Pro Starter Card Mobile */}
                     <div className="portal-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', border: '2px solid #0284c7', position: 'relative' }}>
-                      <div style={{ position: 'absolute', top: '-8px', right: '12px', background: '#0284c7', color: '#ffffff', fontSize: '0.55rem', fontWeight: 900, padding: '0.12rem 0.5rem', borderRadius: '999px' }}>
-                        POPULER
+                      <div style={{ position: 'absolute', top: '-8px', right: '12px', background: '#0284c7', color: '#ffffff', fontSize: '0.55rem', fontWeight: 900, padding: '0.12rem 0.5rem', borderRadius: '999px', textTransform: 'uppercase' }}>
+                        {starterPlan.badge_label || 'POPULER'}
                       </div>
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase' }}>Pro Starter</span>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase' }}>{starterPlan.name || 'Pro Starter'}</span>
                         </div>
-                        <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#0f172a', margin: '0.2rem 0' }}>
-                          Rp {starterPrice.toLocaleString('id-ID')} <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 400 }}>/ bulan</span>
+                        <div style={{ margin: '0.25rem 0' }}>
+                          <PlanPriceDisplay
+                            plan={starterPlan}
+                            accentColor="#0284c7"
+                            priceColor="#0f172a"
+                            mutedColor="#64748b"
+                            size="md"
+                            periodLabel={starterPricing.effectivePrice > 0 ? '/ bulan' : ''}
+                          />
                         </div>
+                        {starterPlan.description && (
+                          <p style={{ fontSize: '0.74rem', color: '#64748b', margin: '0.3rem 0 0 0', lineHeight: 1.45 }}>
+                            {starterPlan.description}
+                          </p>
+                        )}
                       </div>
                       <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.76rem', color: '#0f172a' }}>
-                        <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><CheckCheck size={14} color="#0284c7" /> <strong>{starterPlan?.max_items || 150} item produk aktif</strong></li>
-                        <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><CheckCheck size={14} color="#0284c7" /> <strong>2 GB Storage &amp; {starterMaxPhotos} foto/item</strong></li>
-                        <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><CheckCheck size={14} color="#0284c7" /> Lencana Katalog Terverifikasi</li>
-                        <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><CheckCheck size={14} color="#0284c7" /> <strong>100% Bebas Watermark</strong></li>
+                        {starterFeatures.map((feat, idx) => (
+                          <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: feat.included ? '#0f172a' : '#94a3b8' }}>
+                            {feat.included ? <CheckCheck size={14} color="#0284c7" /> : <X size={14} color="#94a3b8" />}
+                            <span style={{ fontWeight: feat.highlight ? 700 : 400 }}>{feat.label}</span>
+                          </li>
+                        ))}
                       </ul>
                     <button className="btn-portal-primary" style={{ minHeight: '44px', padding: '0.7rem', fontSize: '0.8rem', fontWeight: 800, justifyContent: 'center', background: '#0284c7' }} onClick={() => handleLandingPlanSelect('pro_starter')}>
-                        <span>Pilih Pro Starter</span>
+                        <span>Pilih {starterPlan.name || 'Pro Starter'}</span>
                         <ArrowRight size={14} />
                       </button>
                     </div>
 
                     {/* Pro Business Card Mobile */}
                     <div className="portal-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', border: '2px solid #f59e0b', position: 'relative' }}>
-                      <div style={{ position: 'absolute', top: '-8px', right: '12px', background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', color: '#000000', fontSize: '0.55rem', fontWeight: 900, padding: '0.12rem 0.5rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                        <Crown size={10} /> <span>UNLIMITED + DOMAIN</span>
+                      <div style={{ position: 'absolute', top: '-8px', right: '12px', background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', color: '#000000', fontSize: '0.55rem', fontWeight: 900, padding: '0.12rem 0.5rem', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', textTransform: 'uppercase' }}>
+                        <Crown size={10} /> <span>{bizPlan.badge_label || 'UNLIMITED + DOMAIN'}</span>
                       </div>
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#d97706', textTransform: 'uppercase' }}>Pro Bisnis</span>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#d97706', textTransform: 'uppercase' }}>{bizPlan.name || 'Pro Bisnis'}</span>
                         </div>
-                        <div style={{ fontSize: '1.85rem', fontWeight: 900, color: '#0f172a', margin: '0.2rem 0' }}>
-                          Rp {bizPrice.toLocaleString('id-ID')} <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 400 }}>/ bulan</span>
+                        <div style={{ margin: '0.25rem 0' }}>
+                          <PlanPriceDisplay
+                            plan={bizPlan}
+                            accentColor="#d97706"
+                            priceColor="#0f172a"
+                            mutedColor="#64748b"
+                            size="md"
+                            periodLabel={bizPricing.effectivePrice > 0 ? '/ bulan' : ''}
+                          />
                         </div>
+                        {bizPlan.description && (
+                          <p style={{ fontSize: '0.74rem', color: '#64748b', margin: '0.3rem 0 0 0', lineHeight: 1.45 }}>
+                            {bizPlan.description}
+                          </p>
+                        )}
                       </div>
                       <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.76rem', color: '#0f172a' }}>
-                        <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><CheckCheck size={14} color="#d97706" /> <strong>Unlimited Produk &amp; Jasa</strong></li>
-                        <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><CheckCheck size={14} color="#d97706" /> <strong>10 GB Storage &amp; {bizMaxPhotos} foto/item</strong></li>
-                        <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><CheckCheck size={14} color="#d97706" /> <strong>Custom Domain (brand.com)</strong></li>
-                        <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><CheckCheck size={14} color="#d97706" /> Prioritas VIP Support 24/7</li>
+                        {bizFeatures.map((feat, idx) => (
+                          <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: feat.included ? '#0f172a' : '#94a3b8' }}>
+                            {feat.included ? <CheckCheck size={14} color="#d97706" /> : <X size={14} color="#94a3b8" />}
+                            <span style={{ fontWeight: feat.highlight ? 700 : 400 }}>{feat.label}</span>
+                          </li>
+                        ))}
                       </ul>
                     <button className="btn-portal-primary" style={{ minHeight: '44px', padding: '0.7rem', fontSize: '0.8rem', fontWeight: 900, justifyContent: 'center', background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', color: '#000000' }} onClick={() => handleLandingPlanSelect('pro_business')}>
-                        <span>Pilih Pro Bisnis</span>
+                        <span>Pilih {bizPlan.name || 'Pro Bisnis'}</span>
                         <ArrowRight size={14} />
                       </button>
                     </div>
@@ -18046,6 +18107,24 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                      {(() => {
+                        const freeMeta: Partial<DynamicSubscriptionPlan> = subscriptionPlans.find(p => p.code === 'free') || {
+                          code: 'free', name: 'Gratis (Free)', badge_label: 'Gratis', price_monthly: 0, max_items: 15, storage_limit_bytes: 100 * 1024 * 1024, max_images_per_item: 5, has_custom_domain: false, has_verified_badge: false, has_priority_search: false, has_priority_support: false
+                        };
+                        const starterMeta: Partial<DynamicSubscriptionPlan> = subscriptionPlans.find(p => p.code === 'pro_starter') || {
+                          code: 'pro_starter', name: 'Pro Starter', badge_label: 'POPULER', price_monthly: 30000, max_items: 150, storage_limit_bytes: 2 * 1024 * 1024 * 1024, max_images_per_item: 10, has_custom_domain: false, has_verified_badge: true, has_priority_search: true, has_priority_support: false
+                        };
+                        const bizMeta: Partial<DynamicSubscriptionPlan> = subscriptionPlans.find(p => p.code === 'pro_business') || {
+                          code: 'pro_business', name: 'Pro Bisnis', badge_label: 'PRO BISNIS', price_monthly: 129000, max_items: -1, storage_limit_bytes: 10 * 1024 * 1024 * 1024, max_images_per_item: 10, has_custom_domain: true, has_verified_badge: true, has_priority_search: true, has_priority_support: true
+                        };
+                        const freePricing = resolvePlanPricing(freeMeta);
+                        const starterPricing = resolvePlanPricing(starterMeta);
+                        const bizPricing = resolvePlanPricing(bizMeta);
+                        const freeSummary = getPlanFeaturesList(freeMeta).filter(f => f.included).slice(0, 4);
+                        const starterSummary = getPlanFeaturesList(starterMeta).filter(f => f.included).slice(0, 4);
+                        const bizSummary = getPlanFeaturesList(bizMeta).filter(f => f.included).slice(0, 4);
+                        return (
+                          <>
                       {/* Free Plan Card Mobile */}
                       <div
                         onClick={() => setRegisterPlan('free')}
@@ -18063,23 +18142,24 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                             <div style={{ width: '16px', height: '16px', flexShrink: 0, borderRadius: '50%', border: registerPlan === 'free' ? '5px solid #16a34a' : '2px solid #94a3b8', backgroundColor: '#ffffff' }} />
-                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'free' ? '#16a34a' : '#0f172a' }}>Gratis (Free)</span>
+                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'free' ? '#16a34a' : '#0f172a' }}>{freeMeta.name || 'Gratis (Free)'}</span>
                           </div>
-                          <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap' }}>Rp 0 <small style={{ fontSize: '0.65rem', color: '#64748b', fontWeight: 500 }}>/selamanya</small></span>
+                          <PlanPriceDisplay
+                            plan={freeMeta}
+                            accentColor="#16a34a"
+                            priceColor="#0f172a"
+                            mutedColor="#64748b"
+                            size="sm"
+                            periodLabel={freePricing.effectivePrice > 0 ? '/bln' : '/selamanya'}
+                            freeLabel="Rp 0"
+                          />
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: '0.25rem 0.5rem', paddingLeft: '1.25rem' }}>
-                          <div style={{ fontSize: '0.72rem', color: '#334155', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Check size={13} style={{ color: '#16a34a', flexShrink: 0 }} /> 15 item produk
-                          </div>
-                          <div style={{ fontSize: '0.72rem', color: '#334155', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Check size={13} style={{ color: '#16a34a', flexShrink: 0 }} /> 100 MB Storage
-                          </div>
-                          <div style={{ fontSize: '0.72rem', color: '#334155', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Check size={13} style={{ color: '#16a34a', flexShrink: 0 }} /> Direct WhatsApp
-                          </div>
-                          <div style={{ fontSize: '0.72rem', color: '#334155', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Check size={13} style={{ color: '#16a34a', flexShrink: 0 }} /> Subdomain Toko
-                          </div>
+                          {freeSummary.map((feat, idx) => (
+                            <div key={idx} style={{ fontSize: '0.72rem', color: '#334155', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                              <Check size={13} style={{ color: '#16a34a', flexShrink: 0 }} /> {feat.label}
+                            </div>
+                          ))}
                         </div>
                       </div>
 
@@ -18099,32 +18179,30 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         }}
                       >
                         <div style={{ position: 'absolute', top: '-9px', right: '12px' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', backgroundColor: '#0284c7', color: '#ffffff', fontSize: '0.6rem', fontWeight: 800, padding: '0.12rem 0.5rem', borderRadius: '999px' }}>
-                            <Zap size={10} /> POPULER
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', backgroundColor: '#0284c7', color: '#ffffff', fontSize: '0.6rem', fontWeight: 800, padding: '0.12rem 0.5rem', borderRadius: '999px', textTransform: 'uppercase' }}>
+                            <Zap size={10} /> {starterMeta.badge_label || 'POPULER'}
                           </span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                             <div style={{ width: '16px', height: '16px', flexShrink: 0, borderRadius: '50%', border: registerPlan === 'pro_starter' ? '5px solid #0284c7' : '2px solid #94a3b8', backgroundColor: '#ffffff' }} />
-                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'pro_starter' ? '#0284c7' : '#0f172a' }}>Pro Starter</span>
+                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'pro_starter' ? '#0284c7' : '#0f172a' }}>{starterMeta.name || 'Pro Starter'}</span>
                           </div>
-                          <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap' }}>
-                            Rp {Number(subscriptionPlans.find(p => p.code === 'pro_starter')?.price_monthly ?? 30000).toLocaleString('id-ID')} <small style={{ fontSize: '0.65rem', color: '#64748b', fontWeight: 500 }}>/bln</small>
-                          </span>
+                          <PlanPriceDisplay
+                            plan={starterMeta}
+                            accentColor="#0284c7"
+                            priceColor="#0f172a"
+                            mutedColor="#64748b"
+                            size="sm"
+                            periodLabel={starterPricing.effectivePrice > 0 ? '/bln' : ''}
+                          />
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: '0.25rem 0.5rem', paddingLeft: '1.25rem' }}>
-                          <div style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Check size={13} style={{ color: '#0284c7', flexShrink: 0 }} /> {subscriptionPlans.find(p => p.code === 'pro_starter')?.max_items || 150} item produk
-                          </div>
-                          <div style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Check size={13} style={{ color: '#0284c7', flexShrink: 0 }} /> 2 GB Storage
-                          </div>
-                          <div style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Check size={13} style={{ color: '#0284c7', flexShrink: 0 }} /> Verified Store
-                          </div>
-                          <div style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Check size={13} style={{ color: '#0284c7', flexShrink: 0 }} /> No Watermark
-                          </div>
+                          {starterSummary.map((feat, idx) => (
+                            <div key={idx} style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                              <Check size={13} style={{ color: '#0284c7', flexShrink: 0 }} /> {feat.label}
+                            </div>
+                          ))}
                         </div>
                       </div>
 
@@ -18144,34 +18222,35 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         }}
                       >
                         <div style={{ position: 'absolute', top: '-9px', right: '12px' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', backgroundColor: '#d97706', color: '#ffffff', fontSize: '0.6rem', fontWeight: 800, padding: '0.12rem 0.5rem', borderRadius: '999px' }}>
-                            <Crown size={10} /> PRO BISNIS
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', backgroundColor: '#d97706', color: '#ffffff', fontSize: '0.6rem', fontWeight: 800, padding: '0.12rem 0.5rem', borderRadius: '999px', textTransform: 'uppercase' }}>
+                            <Crown size={10} /> {bizMeta.badge_label || 'PRO BISNIS'}
                           </span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                             <div style={{ width: '16px', height: '16px', flexShrink: 0, borderRadius: '50%', border: registerPlan === 'pro_business' ? '5px solid #d97706' : '2px solid #94a3b8', backgroundColor: '#ffffff' }} />
-                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'pro_business' ? '#d97706' : '#0f172a' }}>Pro Bisnis</span>
+                            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: registerPlan === 'pro_business' ? '#d97706' : '#0f172a' }}>{bizMeta.name || 'Pro Bisnis'}</span>
                           </div>
-                          <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap' }}>
-                            Rp {Number(subscriptionPlans.find(p => p.code === 'pro_business')?.price_monthly ?? 129000).toLocaleString('id-ID')} <small style={{ fontSize: '0.65rem', color: '#64748b', fontWeight: 500 }}>/bln</small>
-                          </span>
+                          <PlanPriceDisplay
+                            plan={bizMeta}
+                            accentColor="#d97706"
+                            priceColor="#0f172a"
+                            mutedColor="#64748b"
+                            size="sm"
+                            periodLabel={bizPricing.effectivePrice > 0 ? '/bln' : ''}
+                          />
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: '0.25rem 0.5rem', paddingLeft: '1.25rem' }}>
-                          <div style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Check size={13} style={{ color: '#d97706', flexShrink: 0 }} /> Unlimited Item
-                          </div>
-                          <div style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Check size={13} style={{ color: '#d97706', flexShrink: 0 }} /> 10 GB Storage
-                          </div>
-                          <div style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Check size={13} style={{ color: '#d97706', flexShrink: 0 }} /> Custom Domain
-                          </div>
-                          <div style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Check size={13} style={{ color: '#d97706', flexShrink: 0 }} /> Prioritas VIP
-                          </div>
+                          {bizSummary.map((feat, idx) => (
+                            <div key={idx} style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                              <Check size={13} style={{ color: '#d97706', flexShrink: 0 }} /> {feat.label}
+                            </div>
+                          ))}
                         </div>
                       </div>
+                          </>
+                        );
+                      })()}
                     </div>
 
                     <div style={{ margin: '0.45rem 0', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
@@ -18358,10 +18437,21 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 {/* Price Calculations Mobile */}
                 {(() => {
                   const matchedPlan = subscriptionPlans.find(p => p.code === registerPlan);
-                  const originalPrice = Number(matchedPlan?.price_monthly ?? (registerPlan === 'pro_business' ? 129000 : 30000));
-                  const normalPrice = registerPlan === 'pro_business' ? 150000 : 65000;
-                const discountAmount = appliedCoupon ? (appliedCoupon.type === 'free' ? originalPrice : Number(appliedCoupon.discount || (appliedCoupon as any).discount_amount || (appliedCoupon as any).discount_value || 0)) : 0;
+                  const pricing = resolvePlanPricing(
+                    matchedPlan || {
+                      code: registerPlan,
+                      price_monthly: registerPlan === 'pro_business' ? 129000 : 30000
+                    }
+                  );
+                  const originalPrice = pricing.effectivePrice;
+                  const hasPlanPromo = pricing.hasActivePromo;
+                  const compareAtPrice = pricing.compareAtPrice;
+                  const planSavings = pricing.savingsAmount;
+                  const discountAmount = appliedCoupon ? (appliedCoupon.type === 'free' ? originalPrice : Number(appliedCoupon.discount || (appliedCoupon as any).discount_amount || (appliedCoupon as any).discount_value || 0)) : 0;
                   const finalPrice = Math.max(0, originalPrice - discountAmount);
+                  const maxItemsLabel = matchedPlan?.max_items === -1
+                    ? 'Unlimited'
+                    : `${matchedPlan?.max_items ?? (registerPlan === 'pro_business' ? 'Unlimited' : '150')} Item`;
 
                   return (
                     <>
@@ -18369,7 +18459,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#64748b' }}>
                           <span>Paket:</span>
                           <strong style={{ color: '#0f172a' }}>
-                            {registerPlan === 'pro_business' ? 'Pro Bisnis (Unlimited)' : 'Pro Starter (150 Item)'}
+                            {matchedPlan?.name || (registerPlan === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter')} ({maxItemsLabel})
                           </strong>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#64748b' }}>
@@ -18378,14 +18468,23 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             1 Bulan (30 Hari)
                           </strong>
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#64748b' }}>
-                          <span>Harga Normal:</span>
-                          <span style={{ textDecoration: 'line-through' }}>Rp {normalPrice.toLocaleString('id-ID')}</span>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#16a34a' }}>
-                          <span>Diskon Paket:</span>
-                          <strong>- Rp {(normalPrice - originalPrice).toLocaleString('id-ID')}</strong>
-                        </div>
+                        {hasPlanPromo && compareAtPrice > originalPrice ? (
+                          <>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#64748b' }}>
+                              <span>Harga Normal:</span>
+                              <span style={{ textDecoration: 'line-through' }}>Rp {compareAtPrice.toLocaleString('id-ID')}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#16a34a' }}>
+                              <span>{pricing.promoBadge || 'Diskon Promo'}:</span>
+                              <strong>- Rp {planSavings.toLocaleString('id-ID')}</strong>
+                            </div>
+                          </>
+                        ) : (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#64748b' }}>
+                            <span>Harga Paket:</span>
+                            <strong style={{ color: '#0f172a' }}>Rp {originalPrice.toLocaleString('id-ID')}</strong>
+                          </div>
+                        )}
                         {appliedCoupon && (
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#16a34a', backgroundColor: '#f0fdf4', padding: '0.45rem 0.65rem', borderRadius: '0.45rem', border: '1px solid #bbf7d0' }}>
                             <div>

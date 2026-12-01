@@ -36,6 +36,8 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { PublicFeaturedShowcase } from '../../../shared/monetization/PublicFeaturedShowcase';
 import { checkUrlSecurity } from '../utils/urlSecurity';
 import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
+import { getPlanFeaturesList, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
+import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 
 export const CATALOG_TYPES_INFO = [
   {
@@ -1977,17 +1979,55 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
           gap: useTabbedPricing ? '1rem' : '1.15rem'
         }}>
           {(() => {
-            const freePlan = subscriptionPlans.find(p => p.code === 'free');
-            const starterPlan = subscriptionPlans.find(p => p.code === 'pro_starter');
-            const bizPlan = subscriptionPlans.find(p => p.code === 'pro_business');
-            const freePrice = Number(freePlan?.price_monthly ?? 0);
-            const starterPrice = Number(starterPlan?.price_monthly ?? 30000);
-            const bizPrice = Number(bizPlan?.price_monthly ?? 129000);
-            const freeMaxItems = freePlan?.max_items || 15;
-            const starterMaxItems = starterPlan?.max_items || 150;
-            const freeMaxPhotos = freePlan?.max_images_per_item || 5;
-            const starterMaxPhotos = starterPlan?.max_images_per_item || 10;
-            const bizMaxPhotos = bizPlan?.max_images_per_item || 10;
+            const freePlan: Partial<DynamicSubscriptionPlan> = subscriptionPlans.find(p => p.code === 'free') || {
+              code: 'free',
+              name: 'Gratis',
+              badge_label: 'Pemula',
+              description: 'Cocok untuk usaha rintisan yang baru memulai digitalisasi produk & katalog online.',
+              price_monthly: 0,
+              max_items: 15,
+              storage_limit_bytes: 100 * 1024 * 1024,
+              max_images_per_item: 5,
+              has_custom_domain: false,
+              has_verified_badge: false,
+              has_priority_search: false,
+              has_priority_support: false
+            };
+            const starterPlan: Partial<DynamicSubscriptionPlan> = subscriptionPlans.find(p => p.code === 'pro_starter') || {
+              code: 'pro_starter',
+              name: 'Pro Starter',
+              badge_label: 'Populer',
+              description: 'Untuk toko aktif & UKM berkembang dengan kuota item besar & branding mandiri.',
+              price_monthly: 30000,
+              max_items: 150,
+              storage_limit_bytes: 2 * 1024 * 1024 * 1024,
+              max_images_per_item: 10,
+              has_custom_domain: false,
+              has_verified_badge: true,
+              has_priority_search: true,
+              has_priority_support: false,
+              is_highlighted: true
+            };
+            const bizPlan: Partial<DynamicSubscriptionPlan> = subscriptionPlans.find(p => p.code === 'pro_business') || {
+              code: 'pro_business',
+              name: 'Pro Bisnis',
+              badge_label: 'Unlimited + Domain',
+              description: 'Solusi terlengkap dengan postingan tak terbatas dan alamat website domain Anda sendiri.',
+              price_monthly: 129000,
+              max_items: -1,
+              storage_limit_bytes: 10 * 1024 * 1024 * 1024,
+              max_images_per_item: 10,
+              has_custom_domain: true,
+              has_verified_badge: true,
+              has_priority_search: true,
+              has_priority_support: true
+            };
+            const freePricing = resolvePlanPricing(freePlan);
+            const starterPricing = resolvePlanPricing(starterPlan);
+            const bizPricing = resolvePlanPricing(bizPlan);
+            const freeFeatures = getPlanFeaturesList(freePlan);
+            const starterFeatures = getPlanFeaturesList(starterPlan);
+            const bizFeatures = getPlanFeaturesList(bizPlan);
             return (
               <>
           {/* Plan 1: Free */}
@@ -2005,25 +2045,33 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
                   <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    Gratis
+                    {freePlan.name || 'Gratis'}
                   </span>
                   <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#16a34a', backgroundColor: 'rgba(22, 163, 74, 0.12)', padding: '0.15rem 0.55rem', borderRadius: '999px' }}>
-                    Rp {freePrice.toLocaleString('id-ID')}
+                    {freePricing.effectivePrice === 0 ? 'Rp 0' : `Rp ${freePricing.effectivePrice.toLocaleString('id-ID')}`}
                   </span>
                 </div>
-                <div style={{ fontSize: isMiniTablet ? '1.85rem' : '2.1rem', fontWeight: 900, color: '#0f172a', margin: '0.35rem 0 0.55rem 0' }}>
-                  Rp {freePrice.toLocaleString('id-ID')} <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 500 }}>/ selamanya</span>
+                <div style={{ margin: '0.35rem 0 0.55rem 0' }}>
+                  <PlanPriceDisplay
+                    plan={freePlan}
+                    accentColor="#0f172a"
+                    priceColor="#0f172a"
+                    mutedColor="#64748b"
+                    size="lg"
+                    periodLabel={freePricing.effectivePrice > 0 ? '/ bulan' : '/ selamanya'}
+                    freeLabel="Rp 0"
+                  />
                 </div>
                 <p style={{ fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#64748b', marginBottom: '0.85rem', lineHeight: 1.5 }}>
-                  Cocok untuk usaha rintisan yang baru memulai digitalisasi produk &amp; katalog online.
+                  {freePlan.description || 'Cocok untuk usaha rintisan yang baru memulai digitalisasi produk & katalog online.'}
                 </p>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#334155' }}>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Check size={16} color="#16a34a" /> Maksimal {freeMaxItems} item produk</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Check size={16} color="#16a34a" /> 100 MB Storage &amp; {freeMaxPhotos} foto/item</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Check size={16} color="#16a34a" /> Halaman profil bisnis</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Check size={16} color="#16a34a" /> Subdomain kustom (catavor.com/toko)</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Check size={16} color="#16a34a" /> WhatsApp Direct Order</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#94a3b8' }}><X size={16} /> Watermark Catavor aktif</li>
+                  {freeFeatures.map((feat, idx) => (
+                    <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: feat.included ? '#334155' : '#94a3b8' }}>
+                      {feat.included ? <Check size={16} color="#16a34a" /> : <X size={16} color="#94a3b8" />}
+                      <span style={{ fontWeight: feat.highlight ? 700 : 400 }}>{feat.label}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
               <button
@@ -2080,29 +2128,37 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                 fontSize: '0.68rem',
                 fontWeight: 800,
                 padding: '0.15rem 0.65rem',
-                borderRadius: '999px'
+                borderRadius: '999px',
+                textTransform: 'uppercase'
               }}>
-                POPULER
+                {starterPlan.badge_label || 'POPULER'}
               </div>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
                   <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    Pro Starter
+                    {starterPlan.name || 'Pro Starter'}
                   </span>
                 </div>
-                <div style={{ fontSize: isMiniTablet ? '1.85rem' : '2.1rem', fontWeight: 900, color: '#0f172a', margin: '0.35rem 0 0.55rem 0', display: 'flex', alignItems: 'baseline', gap: '0.4rem' }}>
-                  <span style={{ color: '#0284c7' }}>Rp {starterPrice.toLocaleString('id-ID')}</span>
-                  <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 500 }}>/ bulan</span>
+                <div style={{ margin: '0.35rem 0 0.55rem 0' }}>
+                  <PlanPriceDisplay
+                    plan={starterPlan}
+                    accentColor="#0284c7"
+                    priceColor="#0284c7"
+                    mutedColor="#64748b"
+                    size="lg"
+                    periodLabel={starterPricing.effectivePrice > 0 ? '/ bulan' : ''}
+                  />
                 </div>
                 <p style={{ fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#64748b', marginBottom: '0.85rem', lineHeight: 1.5 }}>
-                  Untuk toko aktif &amp; UKM berkembang dengan kuota item besar &amp; branding mandiri.
+                  {starterPlan.description || 'Untuk toko aktif & UKM berkembang dengan kuota item besar & branding mandiri.'}
                 </p>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#0f172a' }}>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#0284c7" /> <strong>{starterMaxItems} item produk aktif</strong></li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#0284c7" /> <strong>2 GB Storage &amp; {starterMaxPhotos} foto/item</strong></li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#0284c7" /> Lencana Toko Terverifikasi</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#0284c7" /> Prioritas Pencarian Platform</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#0284c7" /> <strong>100% Bebas Watermark</strong></li>
+                  {starterFeatures.map((feat, idx) => (
+                    <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: feat.included ? '#0f172a' : '#94a3b8' }}>
+                      {feat.included ? <CheckCheck size={16} color="#0284c7" /> : <X size={16} color="#94a3b8" />}
+                      <span style={{ fontWeight: feat.highlight ? 700 : 400 }}>{feat.label}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
               <button
@@ -2133,7 +2189,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                   boxShadow: '0 4px 12px rgba(2, 132, 199, 0.25)'
                 }}
               >
-                <span>Pilih Pro Starter</span>
+                <span>Pilih {starterPlan.name || 'Pro Starter'}</span>
                 <ArrowRight size={15} />
               </button>
             </div>
@@ -2162,9 +2218,10 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                 fontSize: '0.68rem',
                 fontWeight: 900,
                 padding: '0.15rem 0.65rem',
-                borderRadius: '999px'
+                borderRadius: '999px',
+                textTransform: 'uppercase'
               }}>
-                UNLIMITED + DOMAIN
+                {bizPlan.badge_label || 'UNLIMITED + DOMAIN'}
               </div>
               <div style={{
                 display: isRegular ? 'grid' : 'block',
@@ -2174,22 +2231,29 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
                   <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#d97706', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    Pro Bisnis
+                    {bizPlan.name || 'Pro Bisnis'}
                   </span>
                 </div>
-                <div style={{ fontSize: isMiniTablet ? '1.85rem' : '2.1rem', fontWeight: 900, color: '#0f172a', margin: '0.35rem 0 0.55rem 0', display: 'flex', alignItems: 'baseline', gap: '0.4rem' }}>
-                  <span style={{ color: '#d97706' }}>Rp {bizPrice.toLocaleString('id-ID')}</span>
-                  <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 500 }}>/ bulan</span>
+                <div style={{ margin: '0.35rem 0 0.55rem 0' }}>
+                  <PlanPriceDisplay
+                    plan={bizPlan}
+                    accentColor="#d97706"
+                    priceColor="#d97706"
+                    mutedColor="#64748b"
+                    size="lg"
+                    periodLabel={bizPricing.effectivePrice > 0 ? '/ bulan' : ''}
+                  />
                 </div>
                 <p style={{ fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#64748b', marginBottom: '0.85rem', lineHeight: 1.5 }}>
-                  Solusi terlengkap dengan postingan tak terbatas dan alamat website domain Anda sendiri.
+                  {bizPlan.description || 'Solusi terlengkap dengan postingan tak terbatas dan alamat website domain Anda sendiri.'}
                 </p>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridColumn: isRegular ? 2 : undefined, gridRow: isRegular ? '1 / span 4' : undefined, alignSelf: isRegular ? 'stretch' : undefined, alignContent: isRegular ? 'space-between' : undefined, gridTemplateColumns: useTabbedPricing || isRegular ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: '0.5rem 1.25rem', fontSize: isMiniTablet ? '0.78rem' : '0.84rem', color: '#0f172a' }}>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#d97706" /> <strong>Unlimited Produk &amp; Jasa</strong></li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#d97706" /> <strong>10 GB Storage &amp; {bizMaxPhotos} foto/item</strong></li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#d97706" /> <strong>Custom Domain (toko.com)</strong></li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#d97706" /> Lencana Toko Terverifikasi</li>
-                  <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CheckCheck size={16} color="#d97706" /> Prioritas VIP Support 24/7</li>
+                  {bizFeatures.map((feat, idx) => (
+                    <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: feat.included ? '#0f172a' : '#94a3b8' }}>
+                      {feat.included ? <CheckCheck size={16} color="#d97706" /> : <X size={16} color="#94a3b8" />}
+                      <span style={{ fontWeight: feat.highlight ? 700 : 400 }}>{feat.label}</span>
+                    </li>
+                  ))}
                 </ul>
                 <button
                   type="button"
@@ -2222,7 +2286,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
                     boxShadow: '0 4px 12px rgba(245, 158, 11, 0.25)'
                   }}
                 >
-                  <span>Pilih Pro Bisnis</span>
+                  <span>Pilih {bizPlan.name || 'Pro Bisnis'}</span>
                   <ArrowRight size={15} />
                 </button>
               </div>

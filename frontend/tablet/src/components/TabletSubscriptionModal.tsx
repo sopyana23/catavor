@@ -34,22 +34,14 @@ import { useModalBackHandler } from '../utils/navigation';
 import { SafeImage } from './SafeImage';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
+import { getPlanFeaturesList, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
+import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 
-export interface SubscriptionPlanData {
+export interface SubscriptionPlanData extends DynamicSubscriptionPlan {
   id: number;
-  code: string;
-  name: string;
   badge_label: string;
   description: string;
-  price_monthly: number;
   price_annual: number;
-  storage_limit_bytes: number;
-  max_items: number;
-  max_images_per_item: number;
-  has_custom_domain: boolean;
-  has_verified_badge: boolean;
-  has_priority_search: boolean;
-  has_priority_support: boolean;
 }
 
 export interface StoreQuotaData {
@@ -188,7 +180,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
   const fetchPlans = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/subscription/plans');
+      const res = await fetch('/api/subscription/plans', { cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) {
@@ -201,6 +193,15 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
       setLoading(false);
     }
   }, [showToast]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPlansUpdated = () => {
+      fetchPlans();
+    };
+    window.addEventListener('catavor_plans_updated', onPlansUpdated);
+    return () => window.removeEventListener('catavor_plans_updated', onPlansUpdated);
+  }, [fetchPlans]);
 
   // Load platform payment settings
   const fetchPlatformSettings = useCallback(async () => {
@@ -332,7 +333,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
 
   const selectedPlan = plans.find(p => p.code === selectedPlanCode) || plans[1] || plans[0];
   const months = 1;
-  const unitPrice = Number(selectedPlan?.price_monthly || 0);
+  const unitPrice = resolvePlanPricing(selectedPlan).effectivePrice;
   const totalPrice = unitPrice * months;
   const rankMap: Record<string, number> = { free: 0, pro_starter: 1, pro_business: 2 };
   const curPlanCode = currentQuota?.plan?.code || 'free';
@@ -655,6 +656,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
         },
         body: JSON.stringify({
           plan_code: selectedPlan.code,
+          expected_unit_price: resolvePlanPricing(selectedPlan).effectivePrice,
           duration_months: months,
           billing_cycle: billingCycle,
           payment_method: orderPaymentMethod,
@@ -1089,8 +1091,9 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                     const isDowngrade = targetRank < currentRank;
                     const isPendingTarget = hasActivePendingOrder && p.code.toLowerCase() === pendingTargetPlanCode;
                     const isSoftLocked = hasActivePendingOrder && !isPendingTarget && !(p.code === 'free' && isCurrent);
-                    const price = p.price_monthly;
-                    const storageMB = Math.round(p.storage_limit_bytes / (1024 * 1024));
+                    const pricing = resolvePlanPricing(p);
+                    const price = pricing.effectivePrice;
+                    const dynamicFeatures = getPlanFeaturesList(p);
 
                     return (
                       <div
@@ -1161,38 +1164,37 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                           </p>
 
                           <div style={{ marginBottom: '1.25rem' }}>
-                            <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                              {price === 0 ? 'Gratis' : `Rp ${price.toLocaleString('id-ID')}`}
-                            </div>
-                            {price > 0 && (
-                              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                / bulan (ditagih bulanan)
-                              </span>
-                            )}
+                            <PlanPriceDisplay
+                              plan={p}
+                              accentColor={p.code === 'pro_business' ? '#d97706' : 'var(--text-primary)'}
+                              priceColor="var(--text-primary)"
+                              mutedColor="var(--text-muted)"
+                              size="lg"
+                              periodLabel={price > 0 ? '/ bulan (ditagih bulanan)' : ''}
+                              freeLabel="Gratis"
+                            />
                           </div>
 
-                          {/* Features List */}
+                          {/* Features List (Dynamic from Admin Pengelola) */}
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.8rem' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                              <Package size={15} color="var(--primary)" />
-                              <span>{p.max_items === -1 ? <strong>Unlimited Item Produk</strong> : <>Maksimal <strong>{p.max_items} Item</strong> Produk</>}</span>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                              <HardDrive size={15} color="var(--primary)" />
-                              <span>Kapasitas <strong>{storageMB >= 1024 ? `${(storageMB / 1024).toFixed(1)} GB` : `${storageMB} MB`}</strong></span>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                              <Sparkles size={15} color={p.has_verified_badge ? 'var(--primary)' : 'var(--text-muted)'} />
-                              <span style={{ color: p.has_verified_badge ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-                                {p.has_verified_badge ? 'Centang Profil Resmi' : 'Tanpa Badge Verifikasi'}
-                              </span>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: p.has_custom_domain ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-                              <Crown size={15} color={p.has_custom_domain ? '#d97706' : 'var(--text-muted)'} />
-                              <span style={{ fontWeight: p.has_custom_domain ? 700 : 500 }}>
-                                Custom Domain: {p.has_custom_domain ? 'Didukung (brand.com)' : 'Eksklusif Pro Bisnis'}
-                              </span>
-                            </div>
+                            {dynamicFeatures.map((feat, fIdx) => (
+                              <div
+                                key={fIdx}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.45rem',
+                                  color: feat.included ? 'var(--text-primary)' : 'var(--text-muted)'
+                                }}
+                              >
+                                {feat.included ? (
+                                  <Check size={15} color={p.code === 'pro_business' ? '#d97706' : 'var(--primary)'} />
+                                ) : (
+                                  <X size={15} color="var(--text-muted)" />
+                                )}
+                                <span style={{ fontWeight: feat.highlight ? 700 : 500 }}>{feat.label}</span>
+                              </div>
+                            ))}
                           </div>
                         </div>
 
@@ -1426,8 +1428,9 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
               const isUnlimited = targetMaxItems === -1;
               const isOverQuota = !isUnlimited && activeItemsCount > targetMaxItems;
               const overQuotaCount = isOverQuota ? activeItemsCount - targetMaxItems : 0;
-              const targetPriceStr = selectedTargetPlan.price_monthly > 0
-                ? `Rp ${selectedTargetPlan.price_monthly.toLocaleString('id-ID')} / bulan`
+              const targetEffectivePrice = resolvePlanPricing(selectedTargetPlan).effectivePrice;
+              const targetPriceStr = targetEffectivePrice > 0
+                ? `Rp ${targetEffectivePrice.toLocaleString('id-ID')} / bulan`
                 : 'Gratis';
               const expirationDateStr = currentQuota?.plan_expires_at
                 ? new Date(currentQuota.plan_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })

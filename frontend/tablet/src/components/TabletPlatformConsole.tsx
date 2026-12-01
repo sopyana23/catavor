@@ -5,6 +5,7 @@ import { paymentChannel, formatGatewayResponse } from '../../../shared/finance/p
 import { FinanceNav, CouponFilters, OrderFilters, PaymentModePicker, financeColors, useFinanceSection } from '../../../shared/finance/FinanceControls';
 import { AutomationConsole } from '../../../shared/automation/AutomationConsole';
 import { AdminMonetizationConsole } from '../../../shared/monetization/AdminMonetizationConsole';
+import { AdminSubscriptionPlansConsole } from '../../../shared/subscription/AdminSubscriptionPlansConsole';
 import { AdminBroadcastConsole } from '../../../shared/broadcast/AdminBroadcastConsole';
 import { PlatformBrandingConsole } from '../../../shared/branding/PlatformBrandingConsole';
 import { usePlatformBranding } from '../../../shared/branding/platformBranding';
@@ -1735,7 +1736,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const setSelectedOrderId = (id: number | null) => setInspectedOrder(orders.find(o => o.id === id) || null);
   const [syncingOrderId, setSyncingOrderId] = useState<number | null>(null);
   const [actionLoadingOrder, setActionLoadingOrder] = useState<boolean>(false);
-  const [financeSubTab, setFinanceSubTab] = useFinanceSection(activeView === 'finance', canManagePaymentSettings, canManageCoupons, canReadOrders);
+  const canManagePlans = canManagePaymentSettings || canManageSystemSettings;
+  const [financeSubTab, setFinanceSubTab] = useFinanceSection(activeView === 'finance', canManagePaymentSettings, canManageCoupons, canReadOrders, canManagePlans);
   const orderPage = useFinancePage('orders', activeView === 'finance' && financeSubTab === 'orders' && canReadOrders, token);
   orderPageProvidesTotals.current = activeView === 'finance' && financeSubTab === 'orders' && !orderPage.keyword;
   useEffect(() => {
@@ -6845,7 +6847,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
             <div className="finance-workspace" style={{ ...financeColors(isDark, theme), display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
               <div className="finance-toolbar">
                 <FinanceNav section={financeSubTab} select={setFinanceSubTab} settings={canManagePaymentSettings}
-                  coupons={canManageCoupons} pending={pendingOrdersCount} orders={canReadOrders}/>
+                  coupons={canManageCoupons} pending={pendingOrdersCount} orders={canReadOrders} plans={canManagePlans}/>
 
                 {financeSubTab === 'settings' && canManagePaymentSettings && (
                   <button
@@ -8778,6 +8780,18 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                     );
                   })()}
                   <FinancePager list={couponPage} device="tablet" />
+                </div>
+              )}
+
+              {financeSubTab === 'plans' && canManagePlans && (
+                <div style={{ padding: '1rem 1.25rem' }}>
+                  <AdminSubscriptionPlansConsole
+                    device="tablet"
+                    token={token}
+                    isDark={isDark}
+                    theme={theme as any}
+                    onToast={(msg, type) => showToast(msg, type || 'success')}
+                  />
                 </div>
               )}
             </div>

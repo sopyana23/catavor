@@ -402,9 +402,9 @@ export const FALLBACK_POLICY_SECTIONS: PolicyDoc[] = [
         heading: 'Tingkatan Paket Langganan, Batas Produk, & Kuota Penyimpanan Media',
         content: 'Catavor menyediakan pilihan tingkatan paket langganan bagi pengelola profil katalog merchant guna mengakomodasi skala bisnis yang beragam.',
         highlights: [
-          'Paket Free (Gratis Terbatas): Ditujukan untuk bisnis perintis dengan batas hingga 15 produk aktif dan kuota penyimpanan media 100 MB.',
-          'Paket Pro Starter (Bisnis Berkembang): Menyediakan kapasitas hingga 150 produk aktif, kuota penyimpanan 2 GB, lencana Pro terverifikasi, dan bebas iklan sponsor.',
-          'Paket Pro Bisnis (Skala Besar): Menawarkan kuota produk tanpa batas, kapasitas penyimpanan media 10 GB, integrasi Custom Domain, serta dukungan VIP prioritas.'
+          'Paket Free (Gratis Terbatas): Ditujukan untuk bisnis perintis dengan kuota item aktif dan penyimpanan media sesuai batas paket gratis yang berlaku pada halaman Paket & Harga.',
+          'Paket Pro Starter (Bisnis Berkembang): Menyediakan kapasitas produk aktif lebih besar, kuota penyimpanan media yang diperluas, lencana Pro terverifikasi, dan bebas iklan sponsor.',
+          'Paket Pro Bisnis (Skala Besar): Menawarkan kuota produk maksimal atau tanpa batas, kapasitas penyimpanan media terbesar, integrasi Custom Domain, serta dukungan VIP prioritas sesuai konfigurasi paket aktif.'
         ]
       },
       {

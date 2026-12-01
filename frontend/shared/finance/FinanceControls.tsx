@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react'
 import type { ComponentType, CSSProperties } from 'react'
-import { CreditCard, Settings2, Ticket } from 'lucide-react'
+import { CreditCard, Layers, Settings2, Ticket } from 'lucide-react'
 import './finance.css'
 
-const tabs = { orders: ['Transaksi', CreditCard], settings: ['Pengaturan', Settings2], coupons: ['Kupon', Ticket] } as const
+const tabs = { orders: ['Transaksi', CreditCard], plans: ['Paket & Harga', Layers], settings: ['Pengaturan', Settings2], coupons: ['Kupon', Ticket] } as const
 type Section = keyof typeof tabs
 
-export function useFinanceSection(active: boolean, settings: boolean, coupons: boolean, orders = true) {
+export function useFinanceSection(active: boolean, settings: boolean, coupons: boolean, orders = true, plans = false) {
   function read(): Section {
     const sub = new URLSearchParams(window.location.search).get('sub')
     if (sub === 'orders' && orders) return 'orders'
+    if (sub === 'plans' && plans) return 'plans'
     if (sub === 'settings' && settings) return sub
     if (sub === 'coupons' && coupons) return sub
     if (orders) return 'orders'
+    if (plans) return 'plans'
     if (settings) return 'settings'
     if (coupons) return 'coupons'
     return 'orders'
@@ -24,7 +26,7 @@ export function useFinanceSection(active: boolean, settings: boolean, coupons: b
     sync()
     window.addEventListener('popstate', sync)
     return () => window.removeEventListener('popstate', sync)
-  }, [active, settings, coupons, orders])
+  }, [active, settings, coupons, orders, plans])
   function select(next: Section) {
     if (section === next) return
     const url = new URL(window.location.href)
@@ -38,11 +40,11 @@ export function useFinanceSection(active: boolean, settings: boolean, coupons: b
   return [section, select] as const
 }
 
-export function FinanceNav({ section, select, settings, coupons, pending, orders = true }: {
-  section: Section, select: (section: Section) => void, settings: boolean, coupons: boolean, pending: number, orders?: boolean
+export function FinanceNav({ section, select, settings, coupons, pending, orders = true, plans = false }: {
+  section: Section, select: (section: Section) => void, settings: boolean, coupons: boolean, pending: number, orders?: boolean, plans?: boolean
 }) {
   return <nav className="finance-nav" aria-label="Bagian pembayaran">{(Object.keys(tabs) as Section[]).map(key => {
-    if ((key === 'orders' && !orders) || (key === 'settings' && !settings) || (key === 'coupons' && !coupons)) return null
+    if ((key === 'orders' && !orders) || (key === 'plans' && !plans) || (key === 'settings' && !settings) || (key === 'coupons' && !coupons)) return null
     const [label, Icon] = tabs[key]
     return <button key={key} type="button" onClick={() => select(key)} aria-current={section === key ? 'page' : undefined}>
       <Icon aria-hidden="true"/>{label}{key === 'orders' && pending > 0 && <span aria-label={pending + ' transaksi tertunda'}>{pending}</span>}

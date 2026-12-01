@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -76,10 +77,105 @@ func (h *SubscriptionHandler) GetPlans(c *fiber.Ctx) error {
 		}
 	}
 
-	c.Set("Cache-Control", "public, max-age=600, stale-while-revalidate=86400")
+	c.Set("Cache-Control", "no-store, max-age=0")
 	return c.JSON(fiber.Map{
 		"success": true,
 		"data":    plans,
+	})
+}
+
+// AdminListPlans returns all subscription tiers (including promo & version metadata) for Admin Pengelola.
+func (h *SubscriptionHandler) AdminListPlans(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
+	plans, err := services.GetAllSubscriptionPlans(h.db)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal memuat daftar paket langganan.",
+		})
+	}
+	if len(plans) == 0 {
+		if seedErr := services.SeedSubscriptionPlans(h.db); seedErr == nil {
+			if seeded, qErr := services.GetAllSubscriptionPlans(h.db); qErr == nil {
+				plans = seeded
+			}
+		}
+	}
+	c.Set("Cache-Control", "no-store, max-age=0")
+	return c.JSON(fiber.Map{
+		"success": true,
+		"data":    plans,
+	})
+}
+
+// AdminUpdatePlan validates and persists dynamic plan pricing, strikethrough promos, quotas, and features.
+func (h *SubscriptionHandler) AdminUpdatePlan(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
+	targetCode := strings.ToLower(strings.TrimSpace(c.Params("code")))
+	var req services.AdminUpdatePlanRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": "Format payload pembaruan paket tidak valid.",
+		})
+	}
+
+	updated, diff, err := services.UpdateSubscriptionPlan(h.db, targetCode, req)
+	if err != nil {
+		if errors.Is(err, services.ErrPlanNotFound) {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+				"success": false,
+				"message": "Paket langganan tidak ditemukan.",
+			})
+		}
+		if errors.Is(err, services.ErrPlanVersionConflict) {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+				"success": false,
+				"code":    "PLAN_VERSION_CONFLICT",
+				"message": err.Error(),
+			})
+		}
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": safeErrMsg(err, "Gagal memperbarui konfigurasi paket langganan."),
+		})
+	}
+
+	adminID := uint(0)
+	adminEmail := ""
+	if u, ok := c.Locals("user").(*models.User); ok && u != nil {
+		adminID = u.ID
+		adminEmail = u.Email
+	}
+	services.RecordActivity(services.RecordActivityParams{
+		DB:          h.db,
+		UserID:      &adminID,
+		ActorRole:   resolveSubscriptionActorRole(c),
+		ActorEmail:  adminEmail,
+		Action:      "subscription_plan.update",
+		Category:    "billing",
+		EntityType:  "subscription_plan",
+		EntityTitle: updated.Code,
+		Description: fmt.Sprintf("Memperbarui paket %s (%s)", updated.Name, updated.Code),
+		Changes:     diff,
+		IPAddress:   c.IP(),
+		UserAgent:   c.Get("User-Agent"),
+	})
+
+	return c.JSON(fiber.Map{
+		"success": true,
+		"message": fmt.Sprintf("Paket \"%s\" berhasil diperbarui.", updated.Name),
+		"data":    updated,
 	})
 }
 
@@ -851,6 +947,14 @@ func (h *SubscriptionHandler) CreateOrder(c *fiber.Ctx) error {
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
 				"success": false,
 				"code":    "PENDING_ORDER_EXISTS",
+				"message": cleanMsg,
+			})
+		}
+		if strings.Contains(err.Error(), "PRICE_CHANGED:") {
+			cleanMsg := strings.TrimSpace(strings.TrimPrefix(err.Error(), "PRICE_CHANGED:"))
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+				"success": false,
+				"code":    "PLAN_PRICE_CHANGED",
 				"message": cleanMsg,
 			})
 		}

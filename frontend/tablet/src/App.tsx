@@ -422,7 +422,10 @@ export const App: React.FC = () => {
     fetchPlatformSettings();
     const fetchPlans = async () => {
       try {
-        const res = await fetch('/api/subscription/plans', { headers: { Accept: 'application/json' } });
+        const res = await fetch('/api/subscription/plans', {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store'
+        });
         if (res.ok) {
           const json = await res.json();
           if (json?.success && Array.isArray(json.data)) {
@@ -437,9 +440,14 @@ export const App: React.FC = () => {
     const handleSyncSettings = () => {
       fetchPlatformSettings();
     };
+    const handleSyncPlans = () => {
+      fetchPlans();
+    };
     window.addEventListener('catavor_platform_settings_updated', handleSyncSettings);
+    window.addEventListener('catavor_plans_updated', handleSyncPlans);
     return () => {
       window.removeEventListener('catavor_platform_settings_updated', handleSyncSettings);
+      window.removeEventListener('catavor_plans_updated', handleSyncPlans);
     };
   }, []);
 

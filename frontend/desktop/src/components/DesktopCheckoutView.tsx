@@ -13,6 +13,7 @@ import {
   sendRegistrationOtpApi
 } from '../../../shared/auth/registrationOtp';
 import { SharedRegistrationOtpModal } from '../../../shared/auth/SharedRegistrationOtpModal';
+import { resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import {
   Sparkles,
   ShieldAlert,
@@ -48,7 +49,7 @@ import {
 export interface DesktopCheckoutViewProps {
   initialPlan?: 'pro_starter' | 'pro_business' | 'free';
   initialBilling?: 'monthly' | 'annual';
-  plans?: Array<{ code: string; price_monthly?: number; name?: string; max_items?: number }>;
+  plans?: Array<Partial<DynamicSubscriptionPlan> & { code: string }>;
   onBack?: () => void;
   onCancel?: () => void;
   onSuccess?: (registeredUser: any) => void;
@@ -68,21 +69,28 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   onPlanChange,
   platformSettings: propSettings
 }) => {
-  const [availablePlans, setAvailablePlans] = useState<Array<{ code: string; price_monthly?: number; name?: string; max_items?: number }>>(propPlans || []);
+  const [availablePlans, setAvailablePlans] = useState<Array<Partial<DynamicSubscriptionPlan> & { code: string }>>(propPlans || []);
 
   useEffect(() => {
     if (propPlans && propPlans.length > 0) {
       setAvailablePlans(propPlans);
       return;
     }
-    fetch('/api/subscription/plans')
-      .then(res => res.json())
-      .then(d => {
-        if (d?.success && Array.isArray(d.data)) {
-          setAvailablePlans(d.data);
-        }
-      })
-      .catch(() => {});
+    const loadPlans = () => {
+      fetch('/api/subscription/plans', { cache: 'no-store' })
+        .then(res => res.json())
+        .then(d => {
+          if (d?.success && Array.isArray(d.data)) {
+            setAvailablePlans(d.data);
+          }
+        })
+        .catch(() => {});
+    };
+    loadPlans();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('catavor_plans_updated', loadPlans);
+      return () => window.removeEventListener('catavor_plans_updated', loadPlans);
+    }
   }, [propPlans]);
 
   // 1. Plan State (Preserve URL plan query param)
@@ -321,11 +329,19 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   const [createdUserData, setCreatedUserData] = useState<any>(null);
 
   // Dynamic Monthly Price Calculations (hydrated from /api/subscription/plans)
+  const starterPlanMeta = availablePlans.find((p) => p.code === 'pro_starter');
+  const businessPlanMeta = availablePlans.find((p) => p.code === 'pro_business');
   const matchedPlan = availablePlans.find((p) => p.code === registerPlan);
-  const originalPrice = registerPlan === 'free'
-    ? 0
-    : Number(matchedPlan?.price_monthly ?? (registerPlan === 'pro_business' ? 129000 : 30000));
-  const normalPrice = registerPlan === 'free' ? 0 : (registerPlan === 'pro_business' ? 150000 : 65000);
+  const planPricing = resolvePlanPricing(
+    matchedPlan || {
+      code: registerPlan,
+      price_monthly: registerPlan === 'pro_business' ? 129000 : registerPlan === 'pro_starter' ? 30000 : 0
+    }
+  );
+  const originalPrice = registerPlan === 'free' ? 0 : planPricing.effectivePrice;
+  const hasPlanPromo = registerPlan !== 'free' && planPricing.hasActivePromo;
+  const compareAtPrice = planPricing.compareAtPrice;
+  const planSavings = planPricing.savingsAmount;
 
   const discountAmount = appliedCoupon
     ? (appliedCoupon.type === 'free' ? originalPrice : Number(appliedCoupon.discount || (appliedCoupon as any).discount_amount || (appliedCoupon as any).discount_value || 0))
@@ -879,9 +895,9 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
                       transition: 'all 0.15s ease'
                     }}
                   >
-                    <span>Pro Starter</span>
+                    <span>{starterPlanMeta?.name || 'Pro Starter'}</span>
                     <span style={{ fontSize: '0.7rem', color: registerPlan === 'pro_starter' ? '#2563eb' : '#64748b' }}>
-                      Maks. 150 Produk
+                      {starterPlanMeta?.max_items === -1 ? 'Unlimited Produk' : `Maks. ${starterPlanMeta?.max_items ?? 150} Produk`}
                     </span>
                   </button>
 
@@ -905,9 +921,11 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
                       transition: 'all 0.15s ease'
                     }}
                   >
-                    <span>Pro Bisnis</span>
+                    <span>{businessPlanMeta?.name || 'Pro Bisnis'}</span>
                     <span style={{ fontSize: '0.7rem', color: registerPlan === 'pro_business' ? '#b45309' : '#64748b' }}>
-                      Unlimited &amp; Domain
+                      {businessPlanMeta?.max_items === -1 || businessPlanMeta?.max_items == null
+                        ? (businessPlanMeta?.has_custom_domain === false ? 'Unlimited Produk' : 'Unlimited & Domain')
+                        : `Maks. ${businessPlanMeta.max_items} Produk`}
                     </span>
                   </button>
                 </div>
@@ -980,17 +998,28 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
                   <strong style={{ color: '#0f172a' }}>1 Bulan (30 Hari)</strong>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#64748b' }}>
-                  <span>Harga Normal:</span>
-                  <span style={{ textDecoration: 'line-through' }}>
-                    Rp {normalPrice.toLocaleString('id-ID')}
-                  </span>
-                </div>
+                {hasPlanPromo && compareAtPrice > originalPrice ? (
+                  <>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#64748b' }}>
+                      <span>Harga Normal:</span>
+                      <span style={{ textDecoration: 'line-through' }}>
+                        Rp {compareAtPrice.toLocaleString('id-ID')}
+                      </span>
+                    </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#16a34a' }}>
-                  <span>Diskon Paket:</span>
-                  <strong>- Rp {(normalPrice - originalPrice).toLocaleString('id-ID')}</strong>
-                </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#16a34a' }}>
+                      <span>{planPricing.promoBadge || 'Diskon Promo'}:</span>
+                      <strong>- Rp {planSavings.toLocaleString('id-ID')}</strong>
+                    </div>
+                  </>
+                ) : (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#64748b' }}>
+                    <span>Harga Paket:</span>
+                    <strong style={{ color: '#0f172a' }}>
+                      Rp {originalPrice.toLocaleString('id-ID')}
+                    </strong>
+                  </div>
+                )}
 
                 {appliedCoupon && (
                   <div style={{

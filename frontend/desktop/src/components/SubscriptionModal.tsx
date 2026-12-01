@@ -47,6 +47,8 @@ import { ProofLightbox } from './ProofLightbox';
 import { useModalBackHandler } from '../utils/navigation';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
+import { getPlanFeaturesList, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
+import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 
 export const resolveProofImageUrl = (order: any, _token?: string | null): string => {
   if (!order) return '';
@@ -61,22 +63,11 @@ export const resolveProofImageUrl = (order: any, _token?: string | null): string
   return '';
 };
 
-export interface SubscriptionPlanData {
+export interface SubscriptionPlanData extends DynamicSubscriptionPlan {
   id: number;
-  code: string;
-  name: string;
   badge_label: string;
   description: string;
-  price_monthly: number;
   price_annual: number;
-  storage_limit_bytes: number;
-  max_items: number;
-  max_images_per_item: number;
-  has_custom_domain: boolean;
-  has_verified_badge: boolean;
-  has_priority_search: boolean;
-  has_priority_support: boolean;
-  sort_order?: number;
 }
 
 export interface StoreQuotaData {
@@ -688,7 +679,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   };
 
   const calculateFinalPrice = (plan: SubscriptionPlanData, _cycle: 'monthly' | 'annual') => {
-    const originalPrice = Number(plan.price_monthly || 0);
+    const originalPrice = resolvePlanPricing(plan).effectivePrice;
     const prorationCredit =
       checkoutType === 'upgrade' &&
       getPlanLevel(plan.code) > getPlanLevel(effectiveQuota?.plan?.code || 'free')
@@ -789,6 +780,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           payment_proof_url: paymentProofUrl,
           redirect_url: window.location.href,
           coupon_code: appliedCoupon?.code || undefined,
+          expected_unit_price: resolvePlanPricing(selectedTargetPlan).effectivePrice,
           notes: `Checkout ${checkoutType} ke ${selectedTargetPlan.name} (${billingCycle}) via Web Dashboard`
         })
       });
@@ -1418,7 +1410,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                 const isCurrent = plan.code === currentPlanCode;
                 const isPendingTarget = hasActivePendingOrder && plan.code.toLowerCase() === pendingTargetPlanCode;
                 const isProBusiness = plan.code === 'pro_business';
-                const price = plan.price_monthly;
+                const pricing = resolvePlanPricing(plan);
+                const dynamicFeatures = getPlanFeaturesList(plan);
+                const highlightLabel = plan.badge_label || (isProBusiness ? 'REKOMENDASI UTAMA' : '');
                 const pendingAccent = isPendingVerifying ? '#d97706' : '#2563eb';
                 const pendingBg = isPendingVerifying ? 'rgba(245, 158, 11, 0.06)' : 'rgba(37, 99, 235, 0.06)';
 
@@ -1451,20 +1445,20 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                     }}
                   >
                     {/* Top Badge */}
-                    {isProBusiness && (
+                    {(isProBusiness || plan.is_highlighted || highlightLabel) && highlightLabel && (
                       <div style={{
                         position: 'absolute',
                         top: '-12px',
                         right: '1.25rem',
-                        background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-                        color: '#000000',
+                        background: isProBusiness ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 'var(--primary)',
+                        color: isProBusiness ? '#000000' : '#ffffff',
                         fontSize: '0.68rem',
                         fontWeight: 900,
                         padding: '2px 10px',
                         borderRadius: '20px',
-                        boxShadow: '0 4px 12px rgba(245, 158, 11, 0.4)'
+                        boxShadow: isProBusiness ? '0 4px 12px rgba(245, 158, 11, 0.4)' : '0 4px 12px var(--primary-glow)'
                       }}>
-                        REKOMENDASI UTAMA
+                        {highlightLabel}
                       </div>
                     )}
 
@@ -1512,19 +1506,18 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
                       {/* Price */}
                       <div style={{ marginBottom: '1.25rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.35rem' }}>
-                          <span style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--text-primary)' }}>
-                            {formatRupiah(price)}
-                          </span>
-                          {plan.price_monthly > 0 && (
-                            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                              /bulan
-                            </span>
-                          )}
-                        </div>
+                        <PlanPriceDisplay
+                          plan={plan}
+                          accentColor={isProBusiness ? '#d97706' : 'var(--text-primary)'}
+                          priceColor="var(--text-primary)"
+                          mutedColor="var(--text-muted)"
+                          size="lg"
+                          periodLabel={pricing.effectivePrice > 0 ? '/bulan' : ''}
+                          freeLabel={formatRupiah(0)}
+                        />
                       </div>
 
-                      {/* Feature Checklist */}
+                      {/* Feature Checklist (Dynamic from Admin Pengelola) */}
                       <div style={{
                         display: 'flex',
                         flexDirection: 'column',
@@ -1534,49 +1527,24 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                         marginBottom: '1.5rem',
                         fontSize: '0.82rem'
                       }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-                          <Package size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                          <span><strong>{plan.max_items === -1 ? 'Unlimited' : `${plan.max_items}`}</strong> Item Katalog Aktif</span>
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-                          <HardDrive size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                          <span><strong>{formatBytes(plan.storage_limit_bytes)}</strong> Kuota Cloud Storage</span>
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-                          <ImageIcon size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                          <span>Hingga <strong>10</strong> Foto HD per Item</span>
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-                          <Film size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                          <span>Video Embed Bebas Kuota (YouTube, Reels, TikTok)</span>
-                        </div>
-
-                        {plan.has_verified_badge && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-                            <ShieldCheck size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                            <span>Lencana Katalog Terverifikasi (Centang Biru)</span>
+                        {dynamicFeatures.map((feat, fIdx) => (
+                          <div
+                            key={fIdx}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.5rem',
+                              color: feat.included ? 'var(--text-primary)' : 'var(--text-muted)',
+                            }}
+                          >
+                            {feat.included ? (
+                              <Check size={16} style={{ color: isProBusiness ? '#d97706' : 'var(--primary)', flexShrink: 0 }} />
+                            ) : (
+                              <X size={16} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                            )}
+                            <span style={{ fontWeight: feat.highlight ? 700 : 500 }}>{feat.label}</span>
                           </div>
-                        )}
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: plan.has_custom_domain ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-                          <Globe size={16} style={{ color: plan.has_custom_domain ? '#f59e0b' : 'var(--text-muted)', flexShrink: 0 }} />
-                          <span>Custom Domain Sendiri: <strong>{plan.has_custom_domain ? 'Didukung (brand.com)' : 'Eksklusif Pro Bisnis'}</strong></span>
-                        </div>
-
-                        {plan.has_priority_support && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-                            <LifeBuoy size={16} style={{ color: '#f59e0b', flexShrink: 0 }} />
-                            <span>Prioritas Bantuan VIP Support Khusus</span>
-                          </div>
-                        )}
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: plan.code !== 'free' ? '#10b981' : 'var(--text-muted)' }}>
-                          <Sparkles size={16} style={{ color: plan.code !== 'free' ? '#10b981' : 'var(--text-muted)', flexShrink: 0 }} />
-                          <span>Iklan Sponsor: <strong>{plan.code !== 'free' ? '100% Bebas Iklan (Ad-Free)' : 'Didukung Iklan Sponsor'}</strong></span>
-                        </div>
+                        ))}
                       </div>
                     </div>
 
@@ -2624,8 +2592,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           const isUnlimited = targetMaxItems === -1;
           const isOverQuota = !isUnlimited && activeItemsCount > targetMaxItems;
           const overQuotaCount = isOverQuota ? activeItemsCount - targetMaxItems : 0;
-          const targetPriceStr = selectedTargetPlan.price_monthly > 0
-            ? `Rp ${selectedTargetPlan.price_monthly.toLocaleString('id-ID')} / bulan`
+          const targetEffPrice = resolvePlanPricing(selectedTargetPlan).effectivePrice;
+          const targetPriceStr = targetEffPrice > 0
+            ? `Rp ${targetEffPrice.toLocaleString('id-ID')} / bulan`
             : 'Gratis';
           const expirationDateStr = effectiveQuota?.plan_expires_at
             ? new Date(effectiveQuota.plan_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })

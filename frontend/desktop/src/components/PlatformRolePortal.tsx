@@ -5,6 +5,7 @@ import { paymentChannel, formatGatewayResponse } from '../../../shared/finance/p
 import { FinanceNav, CouponFilters, OrderFilters, PaymentModePicker, financeColors, useFinanceSection } from '../../../shared/finance/FinanceControls';
 import { AutomationConsole } from '../../../shared/automation/AutomationConsole';
 import { AdminMonetizationConsole } from '../../../shared/monetization/AdminMonetizationConsole';
+import { AdminSubscriptionPlansConsole } from '../../../shared/subscription/AdminSubscriptionPlansConsole';
 import { AdminBroadcastConsole } from '../../../shared/broadcast/AdminBroadcastConsole';
 import { PlatformBrandingConsole } from '../../../shared/branding/PlatformBrandingConsole';
 import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
@@ -1445,7 +1446,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     return () => clearTimeout(timer);
   }, [reportsFilter, reportsTargetFilter, reportsSearchQuery, token, canAccessCompliance]);
 
-  const [financeSubTab, setFinanceSubTab] = useFinanceSection(activeView === 'finance', canManagePaymentSettings, canManageCoupons, canReadOrders);
+  const canManagePlans = canManagePaymentSettings || canManageSystemSettings;
+  const [financeSubTab, setFinanceSubTab] = useFinanceSection(activeView === 'finance', canManagePaymentSettings, canManageCoupons, canReadOrders, canManagePlans);
   const orderPage = useFinancePage('orders', activeView === 'finance' && financeSubTab === 'orders' && canReadOrders, token);
   const couponPage = useFinancePage('coupons', activeView === 'finance' && financeSubTab === 'coupons' && canManageCoupons, token);
   const { data: orders, input: ordersSearchQuery, setKeyword: setOrdersSearchQuery } = orderPage;
@@ -9408,7 +9410,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       {activeView === 'finance' && canAccessFinance && (
         <div className="finance-workspace" style={{ ...financeColors(isDark, theme), display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
           <FinanceNav section={financeSubTab} select={setFinanceSubTab} settings={canManagePaymentSettings}
-            coupons={canManageCoupons} pending={pendingOrdersCount} orders={canReadOrders}/>
+            coupons={canManageCoupons} pending={pendingOrdersCount} orders={canReadOrders} plans={canManagePlans}/>
 
           {financeSubTab === 'orders' && (() => {
             const filteredOrders = orders.map(o => ({ raw: o, desc: describeSubscriptionOrder(o) }));
@@ -11351,6 +11353,16 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               </div>
               <FinancePager list={couponPage} device="desktop"/>
             </div>
+          )}
+
+          {financeSubTab === 'plans' && canManagePlans && (
+            <AdminSubscriptionPlansConsole
+              device="desktop"
+              token={token}
+              isDark={isDark}
+              theme={theme as any}
+              onToast={(msg, type) => showToast(msg, type || 'success')}
+            />
           )}
         </div>
       )}

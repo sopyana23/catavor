@@ -859,6 +859,8 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		adminApi.Post("/safe-domains/reset-defaults", middleware.RequirePermission(cfg, "system:settings:manage"), safeDomainHandler.ResetDefaultSafeDomains)
 
 		// Finance & Billing
+		adminApi.Get("/subscription/plans", middleware.RequireAnyPermission(cfg, "finance:orders:read", "finance:orders:manage", "finance:settings:manage", "system:settings:manage"), subscriptionHandler.AdminListPlans)
+		adminApi.Put("/subscription/plans/:code", middleware.RequireAnyPermission(cfg, "finance:settings:manage", "system:settings:manage"), subscriptionHandler.AdminUpdatePlan)
 		adminApi.Get("/subscription/orders", middleware.RequireAnyPermission(cfg, "finance:orders:read", "finance:orders:manage", "finance:revenue:read"), subscriptionHandler.AdminListOrders)
 		adminApi.Get("/subscription/orders/:id/proof", middleware.RequirePermission(cfg, "finance:orders:read"), subscriptionHandler.GetOrderProof)
 		adminApi.Post("/subscription/orders/:id/approve", middleware.RequirePermission(cfg, "finance:orders:manage"), subscriptionHandler.ApproveOrder)

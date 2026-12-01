@@ -44,6 +44,8 @@ import { SafeImage } from './SafeImage';
 import { ProofLightbox } from './ProofLightbox';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
+import { getPlanFeaturesList, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
+import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 
 export const resolveProofImageUrl = (order: any, _token?: string | null): string => {
   if (!order) return '';
@@ -58,21 +60,11 @@ export const resolveProofImageUrl = (order: any, _token?: string | null): string
   return '';
 };
 
-export interface SubscriptionPlanData {
+export interface SubscriptionPlanData extends DynamicSubscriptionPlan {
   id: number;
-  code: string;
-  name: string;
   badge_label: string;
   description: string;
-  price_monthly: number;
   price_annual: number;
-  storage_limit_bytes: number;
-  max_items: number;
-  max_images_per_item: number;
-  has_custom_domain: boolean;
-  has_verified_badge: boolean;
-  has_priority_search: boolean;
-  has_priority_support: boolean;
   sort_order?: number;
 }
 
@@ -896,7 +888,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
   const calculateFinalCheckoutPrice = () => {
     if (!selectedTargetPlan) return { originalPrice: 0, prorationCredit: 0, discountAmount: 0, finalPrice: 0 };
 
-    const originalPrice = Number(selectedTargetPlan.price_monthly || 0);
+    const originalPrice = resolvePlanPricing(selectedTargetPlan).effectivePrice;
     const prorationCredit =
       checkoutType === 'upgrade' &&
       getPlanLevel(selectedTargetPlan.code) > getPlanLevel(effectiveQuota?.plan?.code || 'free')
@@ -973,6 +965,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
         },
         body: JSON.stringify({
           plan_code: selectedTargetPlan.code,
+          expected_unit_price: resolvePlanPricing(selectedTargetPlan).effectivePrice,
           order_type: checkoutType,
           type: checkoutType,
           duration_months: durationMonths,
@@ -1561,8 +1554,10 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                   const isProStarter = plan.code === 'pro_starter';
                   const isPendingTarget = hasActivePendingOrder && plan.code.toLowerCase() === pendingTargetPlanCode;
                   const isSoftLocked = hasActivePendingOrder && !isPendingTarget && !(plan.code === 'free' && isCurrent);
-                  const price = plan.price_monthly;
-                  const monthlyEquivalent = plan.price_monthly;
+                  const pricing = resolvePlanPricing(plan);
+                  const price = pricing.effectivePrice;
+                  const monthlyEquivalent = pricing.effectivePrice;
+                  const dynamicFeatures = getPlanFeaturesList(plan);
 
                   return (
                     <div
@@ -1645,44 +1640,37 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
 
                       {/* Price Section */}
                       <div style={{ padding: '0.4rem 0', borderTop: '1px solid var(--border-light)', borderBottom: '1px solid var(--border-light)' }}>
-                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.3rem' }}>
-                          <span style={{ fontSize: '1.3rem', fontWeight: 900, color: isProBusiness ? '#d97706' : 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-                            {formatRupiah(price)}
-                          </span>
-                          {price > 0 && (
-                            <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                              /bulan
-                            </span>
-                          )}
-                        </div>
+                        <PlanPriceDisplay
+                          plan={plan}
+                          accentColor={isProBusiness ? '#d97706' : 'var(--text-primary)'}
+                          priceColor={isProBusiness ? '#d97706' : 'var(--text-primary)'}
+                          mutedColor="var(--text-secondary)"
+                          size="md"
+                          periodLabel={price > 0 ? '/bulan' : ''}
+                          freeLabel={formatRupiah(0)}
+                        />
                       </div>
 
-                      {/* Quota Highlights */}
+                      {/* Quota Highlights (Dynamic from Admin Pengelola) */}
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.74rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--text-primary)' }}>
-                          <Package size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                          <span>Kapasitas: <strong>{plan.max_items === -1 ? 'Item Tak Terbatas' : `${plan.max_items} Item Katalog`}</strong></span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--text-primary)' }}>
-                          <HardDrive size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                          <span>Penyimpanan Media: <strong>{formatBytes(plan.storage_limit_bytes)}</strong></span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--text-primary)' }}>
-                          <ImageIcon size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                          <span>Foto per Item: <strong>Hingga 10 Foto HD</strong></span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: plan.has_custom_domain ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-                          <Globe size={13} style={{ color: plan.has_custom_domain ? '#10b981' : 'var(--text-muted)', flexShrink: 0 }} />
-                          <span>Domain Kustom Sendiri (.com/.id): <strong>{plan.has_custom_domain ? 'Didukung' : 'Tidak Tersedia'}</strong></span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: plan.code !== 'free' ? '#10b981' : 'var(--text-muted)' }}>
-                          <Sparkles size={13} style={{ color: plan.code !== 'free' ? '#10b981' : 'var(--text-muted)', flexShrink: 0 }} />
-                          <span>Iklan Sponsor: <strong>{plan.code !== 'free' ? '100% Bebas Iklan (Ad-Free)' : 'Didukung Iklan Sponsor'}</strong></span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: plan.has_verified_badge ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-                          <ShieldCheck size={13} style={{ color: plan.has_verified_badge ? '#3b82f6' : 'var(--text-muted)', flexShrink: 0 }} />
-                          <span>Badge Katalog Terverifikasi: <strong>{plan.has_verified_badge ? 'Ya (Centang Biru)' : 'Tidak'}</strong></span>
-                        </div>
+                        {dynamicFeatures.map((feat, fIdx) => (
+                          <div
+                            key={fIdx}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.4rem',
+                              color: feat.included ? 'var(--text-primary)' : 'var(--text-muted)'
+                            }}
+                          >
+                            {feat.included ? (
+                              <Check size={13} style={{ color: isProBusiness ? '#d97706' : '#10b981', flexShrink: 0 }} />
+                            ) : (
+                              <X size={13} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                            )}
+                            <span style={{ fontWeight: feat.highlight ? 700 : 500 }}>{feat.label}</span>
+                          </div>
+                        ))}
                       </div>
 
                       {/* Action CTA Button */}
@@ -2724,8 +2712,9 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
             const isUnlimited = targetMaxItems === -1;
             const isOverQuota = !isUnlimited && activeItemsCount > targetMaxItems;
             const overQuotaCount = isOverQuota ? activeItemsCount - targetMaxItems : 0;
-            const targetPriceStr = selectedTargetPlan.price_monthly > 0
-              ? `Rp ${selectedTargetPlan.price_monthly.toLocaleString('id-ID')} / bulan`
+            const targetEffectivePrice = resolvePlanPricing(selectedTargetPlan).effectivePrice;
+            const targetPriceStr = targetEffectivePrice > 0
+              ? `Rp ${targetEffectivePrice.toLocaleString('id-ID')} / bulan`
               : 'Gratis';
             const expirationDateStr = effectiveQuota?.plan_expires_at
               ? new Date(effectiveQuota.plan_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
