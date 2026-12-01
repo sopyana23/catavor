@@ -1,13 +1,18 @@
 package handlers
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"catavor-backend/internal/config"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/storage"
 
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/datatypes"
@@ -342,5 +347,96 @@ func TestArticleHandler_DeadPathHardening(t *testing.T) {
 	}
 	if r := call(t, app, http.MethodDelete, "/admin/comments/999999", nil); r.Status != http.StatusNotFound {
 		t.Fatalf("delete missing comment = %d, want 404", r.Status)
+	}
+}
+
+func TestArticleHandler_ImageCleanupOnUpdateAndDestroy(t *testing.T) {
+	db := newA8TestDB(t)
+	localRoot := t.TempDir()
+	cfg := &config.Config{
+		AppEnv:             "local",
+		StorageLocalRoot:   localRoot,
+		StoragePrivateRoot: t.TempDir(),
+		StoragePublicURL:   "/storage",
+	}
+	localStore := storage.NewLocalStorageService(cfg)
+	artH := NewArticleHandler(db, localStore)
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Post("/articles", artH.Store)
+	app.Put("/articles/:id", artH.Update)
+	app.Delete("/articles/:id", artH.Destroy)
+
+	seedFile := func(key string) string {
+		if _, err := localStore.Upload(t.Context(), key, bytes.NewReader([]byte("img-bytes")), 9, "image/png"); err != nil {
+			t.Fatalf("seed %s: %v", key, err)
+		}
+		return filepath.Join(localRoot, filepath.FromSlash(key))
+	}
+
+	img1Path := seedFile("articles/2026/12/a1.png")
+	sharedPath := seedFile("articles/2026/12/shared.png")
+	platformPath := seedFile("platform/branding/keep.png")
+
+	r1 := call(t, app, http.MethodPost, "/articles", map[string]any{
+		"title":     "Artikel 1",
+		"slug":      "artikel-1-cleanup",
+		"content":   "<p>Body 1</p>",
+		"image_url": "/storage/articles/2026/12/a1.png",
+	})
+	if r1.Status != http.StatusCreated {
+		t.Fatalf("create a1 = %d", r1.Status)
+	}
+	a1ID := uint(r1.Body["data"].(map[string]any)["id"].(float64))
+
+	r2 := call(t, app, http.MethodPost, "/articles", map[string]any{
+		"title":     "Artikel 2",
+		"slug":      "artikel-2-cleanup",
+		"content":   "<p>Body 2</p>",
+		"image_url": "/storage/articles/2026/12/shared.png",
+	})
+	if r2.Status != http.StatusCreated {
+		t.Fatalf("create a2 = %d", r2.Status)
+	}
+	a2ID := uint(r2.Body["data"].(map[string]any)["id"].(float64))
+
+	// Replace a1 image with shared.png -> old a1.png must be removed from disk
+	upd := call(t, app, http.MethodPut, fmt.Sprintf("/articles/%d", a1ID), map[string]any{
+		"image_url": "/storage/articles/2026/12/shared.png",
+	})
+	if upd.Status != http.StatusOK {
+		t.Fatalf("update a1 = %d (%s)", upd.Status, upd.Raw)
+	}
+	if _, err := os.Stat(img1Path); !os.IsNotExist(err) {
+		t.Fatalf("expected replaced a1.png to be deleted, err=%v", err)
+	}
+
+	// Delete a1 while a2 still references shared.png -> shared.png MUST survive
+	if del1 := call(t, app, http.MethodDelete, fmt.Sprintf("/articles/%d", a1ID), nil); del1.Status != http.StatusOK {
+		t.Fatalf("delete a1 = %d", del1.Status)
+	}
+	if _, err := os.Stat(sharedPath); err != nil {
+		t.Fatalf("shared.png must remain while still referenced by a2: %v", err)
+	}
+
+	// Delete last article referencing shared.png -> shared.png MUST be deleted
+	if del2 := call(t, app, http.MethodDelete, fmt.Sprintf("/articles/%d", a2ID), nil); del2.Status != http.StatusOK {
+		t.Fatalf("delete a2 = %d", del2.Status)
+	}
+	if _, err := os.Stat(sharedPath); !os.IsNotExist(err) {
+		t.Fatalf("expected unreferenced shared.png to be deleted, err=%v", err)
+	}
+
+	// Non-articles/ prefix path on article must NEVER be deleted by ArticleHandler
+	r3 := call(t, app, http.MethodPost, "/articles", map[string]any{
+		"title":     "Artikel 3",
+		"slug":      "artikel-3-cleanup",
+		"content":   "<p>Body 3</p>",
+		"image_url": "/storage/platform/branding/keep.png",
+	})
+	a3ID := uint(r3.Body["data"].(map[string]any)["id"].(float64))
+	_ = call(t, app, http.MethodDelete, fmt.Sprintf("/articles/%d", a3ID), nil)
+	if _, err := os.Stat(platformPath); err != nil {
+		t.Fatalf("platform file must never be deleted by ArticleHandler: %v", err)
 	}
 }

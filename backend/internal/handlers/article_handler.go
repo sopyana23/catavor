@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -8,6 +9,8 @@ import (
 
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
+	"catavor-backend/internal/services"
+	"catavor-backend/internal/storage"
 
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/gorm"
@@ -16,11 +19,44 @@ import (
 // ArticleHandler adalah handler artikel legacy (jalur tidak hidup di router server utama;
 // fitur Help Center aktif memakai SupportHandler pada /api/help/articles*).
 type ArticleHandler struct {
-	db *gorm.DB
+	db      *gorm.DB
+	storage storage.StorageService
 }
 
-func NewArticleHandler(db *gorm.DB) *ArticleHandler {
-	return &ArticleHandler{db: db}
+func NewArticleHandler(db *gorm.DB, strg ...storage.StorageService) *ArticleHandler {
+	var activeStrg storage.StorageService
+	for _, s := range strg {
+		if s != nil {
+			activeStrg = s
+			break
+		}
+	}
+	return &ArticleHandler{db: db, storage: activeStrg}
+}
+
+func extractArticleStorageKey(raw string) string {
+	k := services.ExtractStorageKey(raw)
+	if !strings.HasPrefix(strings.ToLower(k), "articles/") {
+		return ""
+	}
+	return k
+}
+
+func (h *ArticleHandler) deleteUnreferencedArticleImage(rawURL string, excludeArticleID uint) {
+	if h.db == nil {
+		return
+	}
+	oldKey := extractArticleStorageKey(rawURL)
+	if oldKey == "" {
+		return
+	}
+	var refCount int64
+	if err := h.db.Model(&models.Article{}).
+		Where("id != ? AND image_url LIKE ?", excludeArticleID, "%"+oldKey+"%").
+		Count(&refCount).Error; err != nil || refCount > 0 {
+		return
+	}
+	_, _ = services.HardDeleteFile(oldKey, h.storage)
 }
 
 func (h *ArticleHandler) Index(c *fiber.Ctx) error {
@@ -154,6 +190,7 @@ func (h *ArticleHandler) Update(c *fiber.Ctx) error {
 			"message": "Artikel tidak ditemukan.",
 		})
 	}
+	oldImageURL := article.ImageURL
 
 	var payload struct {
 		Title                    *string `json:"title"`
@@ -244,6 +281,10 @@ func (h *ArticleHandler) Update(c *fiber.Ctx) error {
 		})
 	}
 
+	if payload.ImageURL != nil && article.ImageURL != oldImageURL {
+		h.deleteUnreferencedArticleImage(oldImageURL, article.ID)
+	}
+
 	return c.JSON(fiber.Map{
 		"success": true,
 		"message": "Artikel berhasil diperbarui.",
@@ -259,7 +300,22 @@ func (h *ArticleHandler) Destroy(c *fiber.Ctx) error {
 		})
 	}
 	id := c.Params("id")
-	res := h.db.Delete(&models.Article{}, id)
+	var article models.Article
+	if err := h.db.First(&article, id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+				"success": false,
+				"message": "Artikel tidak ditemukan.",
+			})
+		}
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal menghapus artikel.",
+		})
+	}
+	oldImageURL := article.ImageURL
+
+	res := h.db.Delete(&models.Article{}, article.ID)
 	if res.Error != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
@@ -272,6 +328,9 @@ func (h *ArticleHandler) Destroy(c *fiber.Ctx) error {
 			"message": "Artikel tidak ditemukan.",
 		})
 	}
+
+	h.deleteUnreferencedArticleImage(oldImageURL, article.ID)
+
 	return c.JSON(fiber.Map{
 		"success": true,
 		"message": "Artikel berhasil dihapus.",
