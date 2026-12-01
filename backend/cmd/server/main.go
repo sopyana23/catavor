@@ -808,6 +808,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		adminApi.Post("/support/templates/reset-defaults", middleware.RequirePermission(cfg, "support:tickets:reply"), supportHandler.ResetDefaultCannedResponses)
 		adminApi.Post("/support/upload", middleware.RequirePermission(cfg, "support:tickets:reply"), storageHandler.Upload)
 		adminApi.Post("/storage/upload", middleware.RequireAnyPermission(cfg, "system:settings:manage", "finance:settings:manage", "support:tickets:reply"), storageHandler.Upload)
+		adminApi.Delete("/storage/file", middleware.RequireAnyPermission(cfg, "system:settings:manage", "finance:settings:manage", "support:tickets:reply"), storageHandler.DeleteFile)
 
 		// Content & Broadcast
 		adminApi.Get("/notifications", middleware.RequirePermission(cfg, "content:broadcast:send"), notificationHandler.SuperadminIndex)

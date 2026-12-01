@@ -12,6 +12,14 @@ import { AdminCompanyProfileConsole } from '../../../shared/company/AdminCompany
 import { AdminFaqMasterConsole } from '../../../shared/faq/AdminFaqMasterConsole';
 import { usePlatformBranding } from '../../../shared/branding/platformBranding';
 import {
+  resolveOrUploadDeferredImage,
+  revokePendingBlobUrl,
+  rollbackUploadedStorageObject,
+  stageDeferredImageFile,
+  visibleImageUrlValue,
+  type StagedImageSelection,
+} from '../../../shared/upload/deferredImageUpload';
+import {
   PLATFORM_AUDIT_CATEGORIES,
   PLATFORM_AUDIT_ROLES,
   type AuditChainVerifyReport,
@@ -1733,6 +1741,19 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [copiedAdsTxt, setCopiedAdsTxt] = useState(false);
   const savedQrisImageRef = useRef<string>('');
+  const [pendingQRISImage, setPendingQRISImage] = useState<StagedImageSelection | null>(null);
+  const [pendingRekberLogo, setPendingRekberLogo] = useState<StagedImageSelection | null>(null);
+  const pendingQRISRef = useRef<StagedImageSelection | null>(null);
+  const pendingRekberRef = useRef<StagedImageSelection | null>(null);
+  pendingQRISRef.current = pendingQRISImage;
+  pendingRekberRef.current = pendingRekberLogo;
+
+  useEffect(() => {
+    return () => {
+      revokePendingBlobUrl(pendingQRISRef.current?.previewUrl);
+      revokePendingBlobUrl(pendingRekberRef.current?.previewUrl);
+    };
+  }, []);
 
   const handleCopyAdsTxt = () => {
     if (!googleSettings.ads_txt_content) return;
@@ -2115,12 +2136,28 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     if (e) e.preventDefault();
     if (!token || !canManagePaymentSettings) return;
     setIsSavingSettings(true);
+    let uploadedQrisKey = '';
+    const authHeaders = { Authorization: `Bearer ${token}` };
     try {
+      const resolvedQris = await resolveOrUploadDeferredImage({
+        currentValue: googleSettings.payment_qris_manual_image,
+        staged: pendingQRISImage,
+        uploadOpts: {
+          endpoint: '/api/admin/storage/upload?category=platform_qris',
+          headers: authHeaders,
+          extraFields: { category: 'platform_qris' },
+          fetchImpl: authFetch,
+        },
+      });
+      uploadedQrisKey = resolvedQris.uploadedKey;
+      setPendingQRISImage(null);
+      setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: resolvedQris.finalUrl }));
+
       const payload: Record<string, string> = {
         payment_system_mode: googleSettings.payment_system_mode || 'gateway_aulaa',
         payment_maintenance_title: googleSettings.payment_maintenance_title || 'Sistem Pembayaran Dalam Pemeliharaan',
         payment_maintenance_message: googleSettings.payment_maintenance_message || 'Layanan transaksi pembayaran sedang dalam pemeliharaan berkala untuk peningkatan keandalan jaringan. Silakan hubungi admin atau coba beberapa saat lagi.',
-        payment_qris_manual_image: (googleSettings.payment_qris_manual_image || '').trim(),
+        payment_qris_manual_image: resolvedQris.finalUrl,
         payment_qris_manual_merchant: googleSettings.payment_qris_manual_merchant || 'Catavor Official Store',
         payment_bank_name: googleSettings.payment_bank_name || 'Bank Central Asia (BCA)',
         payment_bank_account: googleSettings.payment_bank_account || '8830-1928-3920',
@@ -2142,16 +2179,22 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         body: JSON.stringify(payload)
       });
       if (res.ok) {
-        savedQrisImageRef.current = (googleSettings.payment_qris_manual_image || '').trim();
+        savedQrisImageRef.current = resolvedQris.finalUrl;
         showToast('Konfigurasi sistem pembayaran berhasil disimpan!', 'success');
         fetchSettings();
         window.dispatchEvent(new CustomEvent('catavor_platform_settings_updated', { detail: payload }));
       } else {
+        if (uploadedQrisKey) {
+          await rollbackUploadedStorageObject({ key: uploadedQrisKey, headers: authHeaders, apiBase: '/api/admin', fetchImpl: authFetch });
+        }
         const errData = await res.json().catch(() => null);
         showToast(errData?.message || 'Gagal menyimpan konfigurasi pembayaran', 'error');
       }
-    } catch {
-      showToast('Terjadi kesalahan jaringan saat menyimpan', 'error');
+    } catch (err: any) {
+      if (uploadedQrisKey) {
+        await rollbackUploadedStorageObject({ key: uploadedQrisKey, headers: authHeaders, apiBase: '/api/admin', fetchImpl: authFetch });
+      }
+      showToast(err?.message || 'Terjadi kesalahan jaringan saat menyimpan', 'error');
     } finally {
       setIsSavingSettings(false);
     }
@@ -2192,39 +2235,23 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
   const handleUploadQRISImage = async (file: File) => {
     if (!token || !file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('Ukuran berkas QRIS maksimal 5MB', 'error');
-      return;
-    }
-    const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml'];
-    if (!validTypes.includes(file.type.toLowerCase()) && !file.name.match(/\.(png|jpe?g|webp|svg)$/i)) {
-      showToast('Format berkas harus berupa gambar (PNG, JPG, WebP, SVG)', 'error');
-      return;
-    }
     setIsUploadingQRISImage(true);
     try {
-      const formData = new FormData();
-      formData.append('image', file);
-      formData.append('file', file);
-      formData.append('category', 'platform_qris');
-      const res = await authFetch('/api/storage/upload?category=platform_qris', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData
+      const staged = await stageDeferredImageFile(file, {
+        maxSizeBytes: 5 * 1024 * 1024,
+        maxSizeLabel: 'Ukuran berkas QRIS maksimal 5MB',
+        allowedMimeTypes: ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml'],
+        allowedExtRegex: /\.(png|jpe?g|webp|svg)$/i,
+        invalidTypeMessage: 'Format berkas harus berupa gambar (PNG, JPG, WebP, SVG)',
+        prevPreviewUrl: pendingQRISRef.current?.previewUrl,
       });
-      if (res.ok) {
-        const j = await res.json();
-        const url = j.url || j.data?.url || j.path || j.file_url;
-        if (url) {
-          setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: url }));
-          showToast('Gambar QRIS berhasil diunggah! Pratinjau diperbarui (klik Simpan untuk menerapkan)', 'success');
-        }
-      } else {
-        const errData = await res.json().catch(() => null);
-        showToast(errData?.message || 'Gagal mengunggah berkas QRIS', 'error');
+      if (!staged.ok) {
+        showToast(staged.error, 'error');
+        return;
       }
-    } catch {
-      showToast('Kesalahan jaringan saat mengunggah berkas QRIS', 'error');
+      setPendingQRISImage(staged.selection);
+      setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: staged.selection.previewUrl }));
+      showToast('Pratinjau QRIS diperbarui (klik Simpan untuk mengunggah & menerapkan)', 'success');
     } finally {
       setIsUploadingQRISImage(false);
     }
@@ -2484,32 +2511,23 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
   const handleUploadRekberLogo = async (file: File) => {
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('Ukuran file logo maksimal 5MB', 'error');
-      return;
-    }
     setIsUploadingRekberLogo(true);
     try {
-      const formData = new FormData();
-      formData.append('image', file);
-      formData.append('category', 'rekber');
-      const res = await authFetch('/api/storage/upload?category=rekber', {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: formData,
+      const staged = await stageDeferredImageFile(file, {
+        maxSizeBytes: 5 * 1024 * 1024,
+        maxSizeLabel: 'Ukuran file logo maksimal 5MB',
+        prevPreviewUrl: pendingRekberRef.current?.previewUrl,
       });
-      const data = await res.json();
-      if (res.ok && data.success && data.url) {
-        setGoogleSettings(prev => ({
-          ...prev,
-          rekber_logo_url: data.url
-        }));
-        showToast('Logo partner rekber berhasil diunggah!', 'success');
-      } else {
-        showToast(data.message || 'Gagal mengunggah logo partner', 'error');
+      if (!staged.ok) {
+        showToast(staged.error, 'error');
+        return;
       }
-    } catch {
-      showToast('Terjadi kesalahan jaringan saat mengunggah logo', 'error');
+      setPendingRekberLogo(staged.selection);
+      setGoogleSettings(prev => ({
+        ...prev,
+        rekber_logo_url: staged.selection.previewUrl
+      }));
+      showToast('Pratinjau logo partner rekber siap! Klik Simpan untuk menerapkan.', 'success');
     } finally {
       setIsUploadingRekberLogo(false);
     }
@@ -2552,14 +2570,30 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const handleSaveRekberSettings = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setIsSavingSettings(true);
+    let uploadedRekberKey = '';
+    const authHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
     try {
       const stripIcons = (s?: string) => (s || '').replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').replace(/^[ \t]+/gm, '');
+      const resolvedLogo = await resolveOrUploadDeferredImage({
+        currentValue: googleSettings.rekber_logo_url,
+        staged: pendingRekberLogo,
+        uploadOpts: {
+          endpoint: '/api/admin/storage/upload?category=rekber',
+          headers: authHeaders,
+          extraFields: { category: 'rekber' },
+          fetchImpl: authFetch,
+        },
+      });
+      uploadedRekberKey = resolvedLogo.uploadedKey;
+      setPendingRekberLogo(null);
+      setGoogleSettings(prev => ({ ...prev, rekber_logo_url: resolvedLogo.finalUrl }));
+
       const payload = {
         rekber_enabled: googleSettings.rekber_enabled !== undefined ? googleSettings.rekber_enabled : '1',
         rekber_partner_name: googleSettings.rekber_partner_name || 'Rekber Syariah',
         rekber_website_url: googleSettings.rekber_website_url || 'https://rekbersyariah.com',
         rekber_wa_number: (googleSettings.rekber_wa_number || '').trim(),
-        rekber_logo_url: (googleSettings.rekber_logo_url || '').trim(),
+        rekber_logo_url: resolvedLogo.finalUrl,
         rekber_template_physical: stripIcons(googleSettings.rekber_template_physical),
         rekber_template_general: stripIcons(googleSettings.rekber_template_physical || googleSettings.rekber_template_general),
         rekber_template_food: stripIcons(googleSettings.rekber_template_food),
@@ -2580,11 +2614,17 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         showToast('Konfigurasi Rekber Syariah berhasil disimpan!', 'success');
         fetchSettings();
       } else {
+        if (uploadedRekberKey) {
+          await rollbackUploadedStorageObject({ key: uploadedRekberKey, headers: authHeaders, apiBase: '/api/admin', fetchImpl: authFetch });
+        }
         const errData = await res.json().catch(() => null);
         showToast(errData?.message || 'Gagal menyimpan konfigurasi Rekber', 'error');
       }
-    } catch {
-      showToast('Terjadi kesalahan jaringan saat menyimpan', 'error');
+    } catch (err: any) {
+      if (uploadedRekberKey) {
+        await rollbackUploadedStorageObject({ key: uploadedRekberKey, headers: authHeaders, apiBase: '/api/admin', fetchImpl: authFetch });
+      }
+      showToast(err?.message || 'Terjadi kesalahan jaringan saat menyimpan', 'error');
     } finally {
       setIsSavingSettings(false);
     }
@@ -8225,8 +8265,12 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                                       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                                         <input
                                           type="text"
-                                          value={googleSettings.payment_qris_manual_image || ''}
-                                          onChange={(e) => setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: e.target.value }))}
+                                          value={visibleImageUrlValue(googleSettings.payment_qris_manual_image)}
+                                          onChange={(e) => {
+                                            revokePendingBlobUrl(pendingQRISImage?.previewUrl);
+                                            setPendingQRISImage(null);
+                                            setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: e.target.value }));
+                                          }}
                                           placeholder="Unggah file atau masukkan URL gambar..."
                                           style={{
                                             width: '100%',
@@ -8272,7 +8316,11 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                                           {googleSettings.payment_qris_manual_image && (
                                             <button
                                               type="button"
-                                              onClick={() => setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: '' }))}
+                                              onClick={() => {
+                                                revokePendingBlobUrl(pendingQRISImage?.previewUrl);
+                                                setPendingQRISImage(null);
+                                                setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: '' }));
+                                              }}
                                               style={{
                                                 minHeight: '44px',
                                                 display: 'inline-flex',
@@ -9725,7 +9773,11 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                                       {googleSettings.rekber_logo_url && (
                                         <button
                                           type="button"
-                                          onClick={() => setGoogleSettings(prev => ({ ...prev, rekber_logo_url: '' }))}
+                                          onClick={() => {
+                                            revokePendingBlobUrl(pendingRekberLogo?.previewUrl);
+                                            setPendingRekberLogo(null);
+                                            setGoogleSettings(prev => ({ ...prev, rekber_logo_url: '' }));
+                                          }}
                                           style={{
                                             display: 'inline-flex',
                                             alignItems: 'center',
@@ -9750,8 +9802,12 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
                                 <input
                                   type="text"
-                                  value={googleSettings.rekber_logo_url || ''}
-                                  onChange={(e) => setGoogleSettings(prev => ({ ...prev, rekber_logo_url: e.target.value }))}
+                                  value={visibleImageUrlValue(googleSettings.rekber_logo_url)}
+                                  onChange={(e) => {
+                                    revokePendingBlobUrl(pendingRekberLogo?.previewUrl);
+                                    setPendingRekberLogo(null);
+                                    setGoogleSettings(prev => ({ ...prev, rekber_logo_url: e.target.value }));
+                                  }}
                                   placeholder="Atau tempel URL gambar (https://...)"
                                   style={{
                                     width: '100%',

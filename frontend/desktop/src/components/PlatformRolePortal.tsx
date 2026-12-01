@@ -12,6 +12,14 @@ import { AdminCompanyProfileConsole } from '../../../shared/company/AdminCompany
 import { AdminFaqMasterConsole } from '../../../shared/faq/AdminFaqMasterConsole';
 import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 import {
+  resolveOrUploadDeferredImage,
+  revokePendingBlobUrl,
+  rollbackUploadedStorageObject,
+  stageDeferredImageFile,
+  visibleImageUrlValue,
+  type StagedImageSelection,
+} from '../../../shared/upload/deferredImageUpload';
+import {
   PLATFORM_AUDIT_CATEGORIES,
   PLATFORM_AUDIT_ROLES,
   type AuditChainVerifyReport,
@@ -1549,6 +1557,19 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [savingSettings, setSavingSettings] = useState(false);
   const [copiedAdsTxt, setCopiedAdsTxt] = useState(false);
   const savedQrisImageRef = useRef<string>('');
+  const [pendingQRISImage, setPendingQRISImage] = useState<StagedImageSelection | null>(null);
+  const [pendingRekberLogo, setPendingRekberLogo] = useState<StagedImageSelection | null>(null);
+  const pendingQRISRef = useRef<StagedImageSelection | null>(null);
+  const pendingRekberRef = useRef<StagedImageSelection | null>(null);
+  pendingQRISRef.current = pendingQRISImage;
+  pendingRekberRef.current = pendingRekberLogo;
+
+  useEffect(() => {
+    return () => {
+      revokePendingBlobUrl(pendingQRISRef.current?.previewUrl);
+      revokePendingBlobUrl(pendingRekberRef.current?.previewUrl);
+    };
+  }, []);
 
   // Selected item Modals & Bottom Sheets
   const [selectedReport, setSelectedReport] = useState<any | null>(null);
@@ -3278,8 +3299,23 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const handleSaveRekberSettings = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setSavingSettings(true);
+    let uploadedRekberKey = '';
+    const authHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
     try {
       const stripIcons = (s?: string) => (s || '').replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').replace(/^[ \t]+/gm, '');
+      const resolvedLogo = await resolveOrUploadDeferredImage({
+        currentValue: googleSettings.rekber_logo_url,
+        staged: pendingRekberLogo,
+        uploadOpts: {
+          endpoint: '/api/admin/storage/upload?category=rekber',
+          headers: authHeaders,
+          extraFields: { category: 'rekber' },
+        },
+      });
+      uploadedRekberKey = resolvedLogo.uploadedKey;
+      setPendingRekberLogo(null);
+      setGoogleSettings(prev => ({ ...prev, rekber_logo_url: resolvedLogo.finalUrl }));
+
       const res = await fetch('/api/admin/settings', {
         method: 'POST',
         headers: {
@@ -3291,7 +3327,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           rekber_partner_name: googleSettings.rekber_partner_name || 'Rekber Syariah',
           rekber_website_url: googleSettings.rekber_website_url || 'https://rekbersyariah.com',
           rekber_wa_number: (googleSettings.rekber_wa_number || '').trim(),
-          rekber_logo_url: (googleSettings.rekber_logo_url || '').trim(),
+          rekber_logo_url: resolvedLogo.finalUrl,
           rekber_template_physical: stripIcons(googleSettings.rekber_template_physical),
           rekber_template_general: stripIcons(googleSettings.rekber_template_physical || googleSettings.rekber_template_general),
           rekber_template_food: stripIcons(googleSettings.rekber_template_food),
@@ -3305,11 +3341,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         showToast('Konfigurasi Rekber Syariah berhasil disimpan!', 'success');
         loadData();
       } else {
+        if (uploadedRekberKey) {
+          await rollbackUploadedStorageObject({ key: uploadedRekberKey, headers: authHeaders, apiBase: '/api/admin' });
+        }
         const errData = await res.json().catch(() => null);
         showToast(errData?.message || 'Gagal menyimpan konfigurasi Rekber', 'error');
       }
-    } catch {
-      showToast('Kesalahan jaringan saat menyimpan', 'error');
+    } catch (err: any) {
+      if (uploadedRekberKey) {
+        await rollbackUploadedStorageObject({ key: uploadedRekberKey, headers: authHeaders, apiBase: '/api/admin' });
+      }
+      showToast(err?.message || 'Kesalahan jaringan saat menyimpan', 'error');
     } finally {
       setSavingSettings(false);
     }
@@ -3355,12 +3397,27 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const handleSavePaymentSettings = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setSavingSettings(true);
+    let uploadedQrisKey = '';
+    const authHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
     try {
+      const resolvedQris = await resolveOrUploadDeferredImage({
+        currentValue: googleSettings.payment_qris_manual_image,
+        staged: pendingQRISImage,
+        uploadOpts: {
+          endpoint: '/api/admin/storage/upload?category=platform_qris',
+          headers: authHeaders,
+          extraFields: { category: 'platform_qris' },
+        },
+      });
+      uploadedQrisKey = resolvedQris.uploadedKey;
+      setPendingQRISImage(null);
+      setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: resolvedQris.finalUrl }));
+
       const payload: Record<string, string> = {
         payment_system_mode: googleSettings.payment_system_mode || 'gateway_aulaa',
         payment_maintenance_title: googleSettings.payment_maintenance_title || 'Sistem Pembayaran Dalam Pemeliharaan',
         payment_maintenance_message: googleSettings.payment_maintenance_message || 'Layanan transaksi pembayaran sedang dalam pemeliharaan berkala untuk peningkatan keandalan jaringan. Silakan hubungi admin atau coba beberapa saat lagi.',
-        payment_qris_manual_image: (googleSettings.payment_qris_manual_image || '').trim(),
+        payment_qris_manual_image: resolvedQris.finalUrl,
         payment_qris_manual_merchant: googleSettings.payment_qris_manual_merchant || 'Catavor Official Store',
         payment_bank_name: googleSettings.payment_bank_name || 'Bank Central Asia (BCA)',
         payment_bank_account: googleSettings.payment_bank_account || '8830-1928-3920',
@@ -3382,7 +3439,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         body: JSON.stringify(payload),
       });
       if (res.ok) {
-        savedQrisImageRef.current = (googleSettings.payment_qris_manual_image || '').trim();
+        savedQrisImageRef.current = resolvedQris.finalUrl;
         try {
           localStorage.setItem('catavor_platform_settings_updated', String(Date.now()));
           window.dispatchEvent(new Event('catavor_platform_settings_updated'));
@@ -3390,11 +3447,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         showToast('Konfigurasi sistem pembayaran berhasil disimpan!', 'success');
         loadData();
       } else {
+        if (uploadedQrisKey) {
+          await rollbackUploadedStorageObject({ key: uploadedQrisKey, headers: authHeaders, apiBase: '/api/admin' });
+        }
         const errData = await res.json().catch(() => null);
         showToast(errData?.message || 'Gagal menyimpan konfigurasi sistem pembayaran', 'error');
       }
-    } catch {
-      showToast('Kesalahan jaringan saat menyimpan konfigurasi pembayaran', 'error');
+    } catch (err: any) {
+      if (uploadedQrisKey) {
+        await rollbackUploadedStorageObject({ key: uploadedQrisKey, headers: authHeaders, apiBase: '/api/admin' });
+      }
+      showToast(err?.message || 'Kesalahan jaringan saat menyimpan konfigurasi pembayaran', 'error');
     } finally {
       setSavingSettings(false);
     }
@@ -3435,42 +3498,26 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   const handleUploadQRISImage = async (file: File) => {
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('Ukuran berkas QRIS maksimal 5MB', 'error');
-      return;
-    }
-    const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml'];
-    if (!validTypes.includes(file.type.toLowerCase()) && !file.name.match(/\.(png|jpe?g|webp|svg)$/i)) {
-      showToast('Format berkas harus berupa gambar (PNG, JPG, WebP, SVG)', 'error');
-      return;
-    }
     setIsUploadingQRISImage(true);
     try {
-      const formData = new FormData();
-      formData.append('image', file);
-      formData.append('file', file);
-      formData.append('category', 'platform_qris');
-      const res = await fetch('/api/storage/upload?category=platform_qris', {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: formData,
+      const staged = await stageDeferredImageFile(file, {
+        maxSizeBytes: 5 * 1024 * 1024,
+        maxSizeLabel: 'Ukuran berkas QRIS maksimal 5MB',
+        allowedMimeTypes: ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml'],
+        allowedExtRegex: /\.(png|jpe?g|webp|svg)$/i,
+        invalidTypeMessage: 'Format berkas harus berupa gambar (PNG, JPG, WebP, SVG)',
+        prevPreviewUrl: pendingQRISRef.current?.previewUrl,
       });
-      if (res.ok) {
-        const data = await res.json();
-        const uploadedUrl = data.url || data.path || data.file_url;
-        if (uploadedUrl) {
-          setGoogleSettings(prev => ({
-            ...prev,
-            payment_qris_manual_image: uploadedUrl,
-          }));
-          showToast('Gambar QRIS berhasil diunggah! Pratinjau diperbarui (klik Simpan untuk menerapkan)', 'success');
-        }
-      } else {
-        const errData = await res.json().catch(() => null);
-        showToast(errData?.message || 'Gagal mengunggah gambar QRIS', 'error');
+      if (!staged.ok) {
+        showToast(staged.error, 'error');
+        return;
       }
-    } catch {
-      showToast('Kesalahan jaringan saat mengunggah QRIS', 'error');
+      setPendingQRISImage(staged.selection);
+      setGoogleSettings(prev => ({
+        ...prev,
+        payment_qris_manual_image: staged.selection.previewUrl,
+      }));
+      showToast('Pratinjau QRIS diperbarui (klik Simpan untuk mengunggah & menerapkan)', 'info');
     } finally {
       setIsUploadingQRISImage(false);
     }
@@ -3607,32 +3654,23 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
   const handleUploadRekberLogo = async (file: File) => {
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('Ukuran file logo maksimal 5MB', 'error');
-      return;
-    }
     setIsUploadingRekberLogo(true);
     try {
-      const formData = new FormData();
-      formData.append('image', file);
-      formData.append('category', 'rekber');
-      const res = await fetch('/api/storage/upload?category=rekber', {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: formData,
+      const staged = await stageDeferredImageFile(file, {
+        maxSizeBytes: 5 * 1024 * 1024,
+        maxSizeLabel: 'Ukuran file logo maksimal 5MB',
+        prevPreviewUrl: pendingRekberRef.current?.previewUrl,
       });
-      const data = await res.json();
-      if (res.ok && data.success && data.url) {
-        setGoogleSettings(prev => ({
-          ...prev,
-          rekber_logo_url: data.url
-        }));
-        showToast('Logo partner rekber berhasil diunggah!', 'success');
-      } else {
-        showToast(data.message || 'Gagal mengunggah logo partner', 'error');
+      if (!staged.ok) {
+        showToast(staged.error, 'error');
+        return;
       }
-    } catch {
-      showToast('Terjadi kesalahan jaringan saat mengunggah logo', 'error');
+      setPendingRekberLogo(staged.selection);
+      setGoogleSettings(prev => ({
+        ...prev,
+        rekber_logo_url: staged.selection.previewUrl
+      }));
+      showToast('Pratinjau logo partner rekber siap! Klik Simpan untuk menerapkan.', 'info');
     } finally {
       setIsUploadingRekberLogo(false);
     }
@@ -10660,8 +10698,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                                   <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                                     <input
                                       type="text"
-                                      value={googleSettings.payment_qris_manual_image || ''}
-                                      onChange={(e) => setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: e.target.value }))}
+                                      value={visibleImageUrlValue(googleSettings.payment_qris_manual_image)}
+                                      onChange={(e) => {
+                                        revokePendingBlobUrl(pendingQRISImage?.previewUrl);
+                                        setPendingQRISImage(null);
+                                        setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: e.target.value }));
+                                      }}
                                       placeholder="Unggah berkas QRIS atau tempel URL gambar..."
                                       style={{
                                         width: '100%',
@@ -10705,7 +10747,11 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                                       {googleSettings.payment_qris_manual_image && (
                                         <button
                                           type="button"
-                                          onClick={() => setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: '' }))}
+                                          onClick={() => {
+                                            revokePendingBlobUrl(pendingQRISImage?.previewUrl);
+                                            setPendingQRISImage(null);
+                                            setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: '' }));
+                                          }}
                                           style={{
                                             display: 'inline-flex',
                                             alignItems: 'center',
@@ -14242,7 +14288,11 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                             {googleSettings.rekber_logo_url && (
                               <button
                                 type="button"
-                                onClick={() => setGoogleSettings(prev => ({ ...prev, rekber_logo_url: '' }))}
+                                onClick={() => {
+                                  revokePendingBlobUrl(pendingRekberLogo?.previewUrl);
+                                  setPendingRekberLogo(null);
+                                  setGoogleSettings(prev => ({ ...prev, rekber_logo_url: '' }));
+                                }}
                                 className="btn-portal-secondary"
                                 style={{
                                   display: 'inline-flex',
@@ -14264,8 +14314,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <input
                               type="text"
-                              value={googleSettings.rekber_logo_url || ''}
-                              onChange={(e) => setGoogleSettings(prev => ({ ...prev, rekber_logo_url: e.target.value }))}
+                              value={visibleImageUrlValue(googleSettings.rekber_logo_url)}
+                              onChange={(e) => {
+                                revokePendingBlobUrl(pendingRekberLogo?.previewUrl);
+                                setPendingRekberLogo(null);
+                                setGoogleSettings(prev => ({ ...prev, rekber_logo_url: e.target.value }));
+                              }}
                               placeholder="Atau tempel URL gambar logo (https://...)"
                               className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
                               style={{

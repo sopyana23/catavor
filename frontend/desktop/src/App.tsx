@@ -187,6 +187,14 @@ import {
   syncDocumentBranding
 } from '../../shared/branding/platformBranding'
 import {
+  resolveOrUploadDeferredImage,
+  revokePendingBlobUrl,
+  rollbackUploadedStorageObject,
+  stageDeferredImageFile,
+  visibleImageUrlValue,
+  type StagedImageSelection
+} from '../../shared/upload/deferredImageUpload'
+import {
   resolveCatalogShareUrl,
   getInternalStoreQRUrl,
   copyCatalogShareUrl,
@@ -14042,10 +14050,30 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
     setSettingsLoading(true)
     setSettingsSuccess(null)
+    let uploadedLogoKey = '';
+    const currentSlug = getStoreSlug() || storeSlug || '';
+    const logoUploadHeaders: Record<string, string> = {
+      Accept: 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(currentSlug ? { 'X-Store-Slug': currentSlug } : {}),
+    };
     try {
+      const resolvedLogo = await resolveOrUploadDeferredImage({
+        currentValue: settingsForm.store_logo_url,
+        staged: pendingStoreLogo,
+        uploadOpts: {
+          endpoint: `${API_BASE}/storage/upload?category=branding${currentSlug ? `&slug=${encodeURIComponent(currentSlug)}` : ''}`,
+          headers: logoUploadHeaders,
+        },
+      });
+      uploadedLogoKey = resolvedLogo.uploadedKey;
+      setPendingStoreLogo(null);
+      setSettingsForm(prev => ({ ...prev, store_logo_url: resolvedLogo.finalUrl }));
+
       // Decode arrays from JSON string for backend validation
       const payload = {
         ...settingsForm,
+        store_logo_url: resolvedLogo.finalUrl,
         slug: cleanNewSlug || currentNormalized,
         about_cards: settingsForm.about_cards ? JSON.parse(settingsForm.about_cards) : [],
         social_links: settingsForm.social_links ? JSON.parse(settingsForm.social_links) : []
@@ -14058,6 +14086,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       })
       const data = await res.json()
       if (res.ok && data.success) {
+        fetchMyQuota()
         const store = data.data;
         const updated = {
           slug: store.slug || cleanNewSlug || currentNormalized,
@@ -14118,15 +14147,21 @@ Terima kasih atas perhatian dan kerja samanya.`;
           showToast('Pengaturan katalog Anda berhasil disimpan!');
         }
       } else {
+        if (uploadedLogoKey) {
+          await rollbackUploadedStorageObject({ key: uploadedLogoKey, headers: logoUploadHeaders, apiBase: API_BASE });
+        }
         if (res.status === 401) {
           handleUnauthorized()
         } else {
           showToast(data.message || 'Gagal menyimpan pengaturan.', 'error')
         }
       }
-    } catch (err) {
+    } catch (err: any) {
+      if (uploadedLogoKey) {
+        await rollbackUploadedStorageObject({ key: uploadedLogoKey, headers: logoUploadHeaders, apiBase: API_BASE });
+      }
       console.error(err)
-      showToast('Koneksi internet bermasalah. Gagal menyimpan pengaturan.', 'error')
+      showToast(err?.message || 'Koneksi internet bermasalah. Gagal menyimpan pengaturan.', 'error')
     } finally {
       setSettingsLoading(false)
     }
@@ -14182,63 +14217,37 @@ Terima kasih atas perhatian dan kerja samanya.`;
   };
 
   const [logoUploading, setLogoUploading] = useState<boolean>(false)
+  const [pendingStoreLogo, setPendingStoreLogo] = useState<StagedImageSelection | null>(null)
+  const pendingStoreLogoRef = useRef<StagedImageSelection | null>(null)
+  pendingStoreLogoRef.current = pendingStoreLogo
+  useEffect(() => {
+    return () => {
+      revokePendingBlobUrl(pendingStoreLogoRef.current?.previewUrl)
+    }
+  }, [])
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
 
-    // 1. Validate Square (1:1 Aspect Ratio) Image
-    const isSquare = await new Promise<boolean>((resolve) => {
-      const img = new window.Image()
-      const objectUrl = URL.createObjectURL(file)
-      img.onload = () => {
-        URL.revokeObjectURL(objectUrl)
-        resolve(Math.abs(img.width - img.height) <= 2)
-      }
-      img.onerror = () => {
-        URL.revokeObjectURL(objectUrl)
-        resolve(false)
-      }
-      img.src = objectUrl
-    })
-
-    if (!isSquare) {
-      showToast('⚠️ Logo/Ikon harus berukuran persegi (rasio 1:1, contoh: 512x512px atau 200x200px)!', 'error')
-      e.target.value = ''
-      return
-    }
-
     setLogoUploading(true)
-    const formData = new FormData()
-    formData.append('image', file)
-
-    const currentSlug = getStoreSlug() || storeSlug || '';
-
     try {
-      const res = await fetch(`${API_BASE}/storage/upload?category=branding${currentSlug ? `&slug=${encodeURIComponent(currentSlug)}` : ''}`, {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-          ...(currentSlug ? { 'X-Store-Slug': currentSlug } : {})
-        },
-        body: formData
+      const staged = await stageDeferredImageFile(file, {
+        maxSizeBytes: 10 * 1024 * 1024,
+        requireSquare: true,
+        nonSquareMessage: 'Logo/Ikon harus berukuran persegi (rasio 1:1, contoh: 512x512px atau 200x200px)!',
+        prevPreviewUrl: pendingStoreLogoRef.current?.previewUrl,
       })
-
-      const data = await res.json()
-      if (res.ok && data.success) {
-        setSettingsForm(prev => ({ ...prev, store_logo_url: data.url }))
-        fetchMyQuota()
-        showToast('Logo berhasil dipilih! Klik "Simpan Pengaturan" di bawah untuk mengaplikasikan logo katalog.')
-      } else {
-        showToast(data.message || 'Gagal mengunggah gambar logo.', 'error')
+      if (!staged.ok) {
+        showToast(staged.error, 'error')
+        return
       }
-    } catch (err) {
-      console.error(err)
-      showToast('Koneksi terputus ke server saat mengunggah logo.', 'error')
+      setPendingStoreLogo(staged.selection)
+      setSettingsForm(prev => ({ ...prev, store_logo_url: staged.selection.previewUrl }))
+      showToast('Pratinjau logo siap! Klik "Simpan Pengaturan" di bawah untuk mengunggah & menerapkan logo katalog.')
     } finally {
       setLogoUploading(false)
-      e.target.value = ''
     }
   }
 
@@ -24714,7 +24723,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                   <button 
                                     type="button" 
                                     className="btn-danger btn-small"
-                                    onClick={() => setSettingsForm({ ...settingsForm, store_logo_url: '' })}
+                                    onClick={() => {
+                                      revokePendingBlobUrl(pendingStoreLogo?.previewUrl);
+                                      setPendingStoreLogo(null);
+                                      setSettingsForm({ ...settingsForm, store_logo_url: '' });
+                                    }}
                                     style={{ padding: '0.3rem 0.75rem', fontSize: '0.75rem' }}
                                   >
                                     Hapus Logo
@@ -24736,7 +24749,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                   className="btn-secondary"
                                   style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', cursor: 'pointer', padding: '0.6rem 1.25rem', fontSize: '0.85rem' }}
                                 >
-                                  {logoUploading ? 'Mengunggah...' : 'Pilih File Logo dari Perangkat'}
+                                  {logoUploading ? 'Memproses...' : 'Pilih File Logo dari Perangkat'}
                                 </label>
                               </div>
 
@@ -24744,8 +24757,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                 type="text" 
                                 className="form-input" 
                                 placeholder="Atau tempel URL gambar logo langsung..."
-                                value={settingsForm.store_logo_url || ''}
-                                onChange={(e) => setSettingsForm({ ...settingsForm, store_logo_url: e.target.value })}
+                                value={visibleImageUrlValue(settingsForm.store_logo_url)}
+                                onChange={(e) => {
+                                  revokePendingBlobUrl(pendingStoreLogo?.previewUrl);
+                                  setPendingStoreLogo(null);
+                                  setSettingsForm({ ...settingsForm, store_logo_url: e.target.value });
+                                }}
                               />
                             </div>
                           </div>

@@ -186,6 +186,14 @@ import {
   syncDocumentBranding
 } from '../../shared/branding/platformBranding'
 import {
+  resolveOrUploadDeferredImage,
+  revokePendingBlobUrl,
+  rollbackUploadedStorageObject,
+  stageDeferredImageFile,
+  visibleImageUrlValue,
+  type StagedImageSelection
+} from '../../shared/upload/deferredImageUpload'
+import {
   resolveCatalogShareUrl,
   getInternalStoreQRUrl,
   copyCatalogShareUrl,
@@ -6380,6 +6388,14 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const [faunasPage, setFaunasPage] = useState(1)
   const [itemsPage, setItemsPage] = useState<number>(1)
   const [logoUploading, setLogoUploading] = useState<boolean>(false)
+  const [pendingStoreLogo, setPendingStoreLogo] = useState<StagedImageSelection | null>(null)
+  const pendingStoreLogoRef = useRef<StagedImageSelection | null>(null)
+  pendingStoreLogoRef.current = pendingStoreLogo
+  useEffect(() => {
+    return () => {
+      revokePendingBlobUrl(pendingStoreLogoRef.current?.previewUrl)
+    }
+  }, [])
 
   // Store Activity & Dormancy State (Mobile)
   const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
@@ -14746,10 +14762,30 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
     setSettingsLoading(true)
     setSettingsSuccess(null)
+    let uploadedLogoKey = '';
+    const currentLogoSlug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUser) ? (storeSlug || adminUser?.store_slug) : storeSlug) || '';
+    const logoUploadHeaders: Record<string, string> = {
+      Accept: 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(currentLogoSlug ? { 'X-Store-Slug': currentLogoSlug } : {}),
+    };
     try {
+      const resolvedLogo = await resolveOrUploadDeferredImage({
+        currentValue: settingsForm.store_logo_url,
+        staged: pendingStoreLogo,
+        uploadOpts: {
+          endpoint: `${API_BASE}/storage/upload?category=branding${currentLogoSlug ? `&slug=${encodeURIComponent(currentLogoSlug)}` : ''}`,
+          headers: logoUploadHeaders,
+        },
+      });
+      uploadedLogoKey = resolvedLogo.uploadedKey;
+      setPendingStoreLogo(null);
+      setSettingsForm(prev => ({ ...prev, store_logo_url: resolvedLogo.finalUrl }));
+
       // Decode arrays from JSON string for backend validation
       const payload = {
         ...settingsForm,
+        store_logo_url: resolvedLogo.finalUrl,
         slug: cleanNewSlug || currentNormalized,
         about_cards: settingsForm.about_cards ? JSON.parse(settingsForm.about_cards) : [],
         social_links: settingsForm.social_links ? JSON.parse(settingsForm.social_links) : []
@@ -14762,6 +14798,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       })
       const data = await res.json()
       if (res.ok && data.success) {
+        fetchMyQuota()
         const store = data.data;
         const updated = {
           slug: store.slug || cleanNewSlug || currentNormalized,
@@ -14824,15 +14861,21 @@ Terima kasih atas perhatian dan kerja samanya.`;
           showToast('Pengaturan & logo katalog berhasil disimpan!');
         }
       } else {
+        if (uploadedLogoKey) {
+          await rollbackUploadedStorageObject({ key: uploadedLogoKey, headers: logoUploadHeaders, apiBase: API_BASE });
+        }
         if (res.status === 401) {
           handleUnauthorized()
         } else {
           showToast(data.message || 'Gagal menyimpan pengaturan.', 'error')
         }
       }
-    } catch (err) {
+    } catch (err: any) {
+      if (uploadedLogoKey) {
+        await rollbackUploadedStorageObject({ key: uploadedLogoKey, headers: logoUploadHeaders, apiBase: API_BASE });
+      }
       console.error(err)
-      showToast('Koneksi internet bermasalah. Gagal menyimpan pengaturan.', 'error')
+      showToast(err?.message || 'Koneksi internet bermasalah. Gagal menyimpan pengaturan.', 'error')
     } finally {
       setSettingsLoading(false)
     }
@@ -14889,60 +14932,26 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
 
-    // 1. Validate Square (1:1 Aspect Ratio) Image
-    const isSquare = await new Promise<boolean>((resolve) => {
-      const img = new window.Image()
-      const objectUrl = URL.createObjectURL(file)
-      img.onload = () => {
-        URL.revokeObjectURL(objectUrl)
-        resolve(Math.abs(img.width - img.height) <= 2)
-      }
-      img.onerror = () => {
-        URL.revokeObjectURL(objectUrl)
-        resolve(false)
-      }
-      img.src = objectUrl
-    })
-
-    if (!isSquare) {
-      showToast('⚠️ Logo/Ikon harus berukuran persegi (rasio 1:1, contoh: 512x512px atau 200x200px)!', 'error')
-      e.target.value = ''
-      return
-    }
-
     setLogoUploading(true)
-    const formData = new FormData()
-    formData.append('image', file)
-
-    const currentSlug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUser) ? (storeSlug || adminUser?.store_slug) : storeSlug) || '';
-
     try {
-      const res = await fetch(`${API_BASE}/storage/upload?category=branding${currentSlug ? `&slug=${encodeURIComponent(currentSlug)}` : ''}`, {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-          ...(currentSlug ? { 'X-Store-Slug': currentSlug } : {})
-        },
-        body: formData
+      const staged = await stageDeferredImageFile(file, {
+        maxSizeBytes: 10 * 1024 * 1024,
+        requireSquare: true,
+        nonSquareMessage: 'Logo/Ikon harus berukuran persegi (rasio 1:1, contoh: 512x512px atau 200x200px)!',
+        prevPreviewUrl: pendingStoreLogoRef.current?.previewUrl,
       })
-
-      const data = await res.json()
-      if (res.ok && data.success) {
-        setSettingsForm(prev => ({ ...prev, store_logo_url: data.url }))
-        fetchMyQuota()
-        showToast('Logo berhasil dipilih! Klik "Simpan Pengaturan" di bawah untuk mengaplikasikan logo katalog.')
-      } else {
-        showToast(data.message || 'Gagal mengunggah gambar logo.', 'error')
+      if (!staged.ok) {
+        showToast(staged.error, 'error')
+        return
       }
-    } catch (err) {
-      console.error(err)
-      showToast('Koneksi terputus ke server saat mengunggah logo.', 'error')
+      setPendingStoreLogo(staged.selection)
+      setSettingsForm(prev => ({ ...prev, store_logo_url: staged.selection.previewUrl }))
+      showToast('Pratinjau logo siap! Klik "Simpan Pengaturan" di bawah untuk mengunggah & menerapkan logo katalog.')
     } finally {
       setLogoUploading(false)
-      e.target.value = ''
     }
   }
 
@@ -29689,7 +29698,11 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                       <button
                                                         type="button"
                                                         className="btn-danger btn-small"
-                                                        onClick={() => setSettingsForm({ ...settingsForm, store_logo_url: '' })}
+                                                        onClick={() => {
+                                                          revokePendingBlobUrl(pendingStoreLogo?.previewUrl);
+                                                          setPendingStoreLogo(null);
+                                                          setSettingsForm({ ...settingsForm, store_logo_url: '' });
+                                                        }}
                                                         style={{ padding: '0.25rem 0.6rem', fontSize: '0.72rem', borderRadius: '0.35rem', cursor: 'pointer', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171' }}
                                                       >
                                                         Hapus Logo
@@ -29726,7 +29739,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                       }}
                                                     >
                                                       <Upload size={14} style={{ color: 'var(--primary)' }} />
-                                                      <span>{logoUploading ? 'Mengunggah...' : 'Pilih File Logo dari Perangkat'}</span>
+                                                      <span>{logoUploading ? 'Memproses...' : 'Pilih File Logo dari Perangkat'}</span>
                                                     </label>
                                                   </div>
 
@@ -29734,8 +29747,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                     type="text"
                                                     className="form-input"
                                                     placeholder="Atau tempel URL gambar logo langsung..."
-                                                    value={settingsForm.store_logo_url || ''}
-                                                    onChange={(e) => setSettingsForm({ ...settingsForm, store_logo_url: e.target.value })}
+                                                    value={visibleImageUrlValue(settingsForm.store_logo_url)}
+                                                    onChange={(e) => {
+                                                      revokePendingBlobUrl(pendingStoreLogo?.previewUrl);
+                                                      setPendingStoreLogo(null);
+                                                      setSettingsForm({ ...settingsForm, store_logo_url: e.target.value });
+                                                    }}
                                                     style={{ fontSize: '0.82rem' }}
                                                   />
                                                 </div>

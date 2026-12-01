@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
+  isPendingBlobUrl,
+  resolveOrUploadDeferredImage,
+  revokePendingBlobUrl,
+  rollbackUploadedStorageObject,
+  stageDeferredImageFile,
+  visibleImageUrlValue,
+  type StagedImageSelection,
+} from '../../../shared/upload/deferredImageUpload';
+import {
   Store as StoreIcon,
   MessageCircle,
   Sparkles,
@@ -842,6 +851,19 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   const [settingsFieldErrors, setSettingsFieldErrors] = useState<FieldErrors<string>>({});
   const [logoUploading, setLogoUploading] = useState(false);
   const [bannerUploading, setBannerUploading] = useState(false);
+  const [pendingLogoSelection, setPendingLogoSelection] = useState<StagedImageSelection | null>(null);
+  const [pendingBannerSelection, setPendingBannerSelection] = useState<StagedImageSelection | null>(null);
+  const pendingLogoRef = useRef<StagedImageSelection | null>(null);
+  const pendingBannerRef = useRef<StagedImageSelection | null>(null);
+  pendingLogoRef.current = pendingLogoSelection;
+  pendingBannerRef.current = pendingBannerSelection;
+
+  useEffect(() => {
+    return () => {
+      revokePendingBlobUrl(pendingLogoRef.current?.previewUrl);
+      revokePendingBlobUrl(pendingBannerRef.current?.previewUrl);
+    };
+  }, []);
 
   // Tab track scrolling & touch ergonomics
   const tabBarRef = useRef<HTMLDivElement>(null);
@@ -1091,12 +1113,48 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     }
 
     setSaving(true);
+    const uploadedKeysToRollback: string[] = [];
+    const uploadHeaders: Record<string, string> = {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {}),
+    };
+    const slugQuery = storeSlug ? `&slug=${encodeURIComponent(storeSlug)}` : '';
     try {
-      const payload = {
+      const resolvedLogo = await resolveOrUploadDeferredImage({
+        currentValue: settingsForm.store_logo_url,
+        staged: pendingLogoSelection,
+        uploadOpts: {
+          endpoint: `/api/storage/upload?category=branding${slugQuery}`,
+          headers: uploadHeaders,
+        },
+      });
+      if (resolvedLogo.uploadedKey) uploadedKeysToRollback.push(resolvedLogo.uploadedKey);
+
+      const resolvedBanner = await resolveOrUploadDeferredImage({
+        currentValue: settingsForm.promo_banner,
+        staged: pendingBannerSelection,
+        uploadOpts: {
+          endpoint: `/api/storage/upload?category=branding${slugQuery}`,
+          headers: uploadHeaders,
+        },
+      });
+      if (resolvedBanner.uploadedKey) uploadedKeysToRollback.push(resolvedBanner.uploadedKey);
+
+      setPendingLogoSelection(null);
+      setPendingBannerSelection(null);
+
+      const nextForm = {
         ...settingsForm,
+        store_logo_url: resolvedLogo.finalUrl,
+        promo_banner: resolvedBanner.finalUrl,
+      };
+      setSettingsForm(nextForm);
+
+      const payload = {
+        ...nextForm,
         slug: cleanNewSlug || currentNormalized,
-        about_cards: settingsForm.about_cards ? JSON.parse(settingsForm.about_cards) : [],
-        social_links: settingsForm.social_links ? JSON.parse(settingsForm.social_links) : []
+        about_cards: nextForm.about_cards ? JSON.parse(nextForm.about_cards) : [],
+        social_links: nextForm.social_links ? JSON.parse(nextForm.social_links) : []
       };
 
       const res = await fetch('/api/stores/update', {
@@ -1107,6 +1165,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
       const data = await res.json();
 
       if (res.ok && data.success) {
+        if (onRefreshQuota) onRefreshQuota();
         setShowSlugConfirmModal(false);
         if (onThemeChange && settingsForm.store_theme) {
           onThemeChange(settingsForm.store_theme);
@@ -1149,14 +1208,20 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           showToast('Pengaturan profil & etalase katalog berhasil disimpan!');
         }
       } else {
+        for (const k of uploadedKeysToRollback) {
+          await rollbackUploadedStorageObject({ key: k, headers: uploadHeaders, apiBase: '/api' });
+        }
         if (res.status === 401 && onUnauthorized) {
           onUnauthorized();
         } else {
           showToast(data.message || 'Gagal menyimpan pengaturan.', 'error');
         }
       }
-    } catch {
-      showToast('Terjadi kesalahan sistem saat menyimpan pengaturan.', 'error');
+    } catch (err: any) {
+      for (const k of uploadedKeysToRollback) {
+        await rollbackUploadedStorageObject({ key: k, headers: uploadHeaders, apiBase: '/api' });
+      }
+      showToast(err?.message || 'Terjadi kesalahan sistem saat menyimpan pengaturan.', 'error');
     } finally {
       setSaving(false);
     }
@@ -1228,14 +1293,21 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
   const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setLogoUploading(true);
     try {
-      const url = await handleUploadImage(file, 'branding');
-      if (url) {
-        setSettingsForm(prev => ({ ...prev, store_logo_url: url }));
-        showToast('Logo berhasil diunggah!');
+      const staged = await stageDeferredImageFile(file, {
+        maxSizeBytes: 10 * 1024 * 1024,
+        prevPreviewUrl: pendingLogoRef.current?.previewUrl,
+      });
+      if (!staged.ok) {
+        showToast(staged.error, 'error');
+        return;
       }
+      setPendingLogoSelection(staged.selection);
+      setSettingsForm(prev => ({ ...prev, store_logo_url: staged.selection.previewUrl }));
+      showToast('Pratinjau logo siap! Klik "Simpan" untuk mengunggah & menerapkan.');
     } finally {
       setLogoUploading(false);
     }
@@ -1243,14 +1315,21 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
   const handleBannerFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setBannerUploading(true);
     try {
-      const url = await handleUploadImage(file, 'branding');
-      if (url) {
-        setSettingsForm(prev => ({ ...prev, promo_banner: url }));
-        showToast('Sampul katalog berhasil diunggah!');
+      const staged = await stageDeferredImageFile(file, {
+        maxSizeBytes: 10 * 1024 * 1024,
+        prevPreviewUrl: pendingBannerRef.current?.previewUrl,
+      });
+      if (!staged.ok) {
+        showToast(staged.error, 'error');
+        return;
       }
+      setPendingBannerSelection(staged.selection);
+      setSettingsForm(prev => ({ ...prev, promo_banner: staged.selection.previewUrl }));
+      showToast('Pratinjau sampul siap! Klik "Simpan" untuk mengunggah & menerapkan.');
     } finally {
       setBannerUploading(false);
     }
@@ -1664,7 +1743,11 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                       />
                       <button
                         type="button"
-                        onClick={() => setSettingsForm({ ...settingsForm, store_logo_url: '' })}
+                        onClick={() => {
+                          revokePendingBlobUrl(pendingLogoSelection?.previewUrl);
+                          setPendingLogoSelection(null);
+                          setSettingsForm({ ...settingsForm, store_logo_url: '' });
+                        }}
                         style={{
                           padding: '0.35rem 0.75rem',
                           fontSize: '0.76rem',
@@ -1702,15 +1785,19 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                       }}
                     >
                       <Upload size={16} />
-                      <span>{logoUploading ? 'Mengunggah...' : 'Pilih File Logo dari Perangkat'}</span>
+                      <span>{logoUploading ? 'Memproses...' : 'Pilih File Logo dari Perangkat'}</span>
                     </button>
                   </div>
 
                   <input
                     type="text"
                     placeholder="Atau tempel URL gambar logo langsung..."
-                    value={settingsForm.store_logo_url}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, store_logo_url: e.target.value })}
+                    value={visibleImageUrlValue(settingsForm.store_logo_url)}
+                    onChange={(e) => {
+                      revokePendingBlobUrl(pendingLogoSelection?.previewUrl);
+                      setPendingLogoSelection(null);
+                      setSettingsForm({ ...settingsForm, store_logo_url: e.target.value });
+                    }}
                     style={{
                       width: '100%',
                       minHeight: '44px',
@@ -1780,7 +1867,11 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                       />
                       <button
                         type="button"
-                        onClick={() => setSettingsForm({ ...settingsForm, promo_banner: '' })}
+                        onClick={() => {
+                          revokePendingBlobUrl(pendingBannerSelection?.previewUrl);
+                          setPendingBannerSelection(null);
+                          setSettingsForm({ ...settingsForm, promo_banner: '' });
+                        }}
                         style={{
                           padding: '0.35rem 0.75rem',
                           fontSize: '0.76rem',
@@ -1818,15 +1909,19 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                       }}
                     >
                       <Upload size={16} />
-                      <span>{bannerUploading ? 'Mengunggah...' : 'Unggah Foto Sampul dari Perangkat'}</span>
+                      <span>{bannerUploading ? 'Memproses...' : 'Unggah Foto Sampul dari Perangkat'}</span>
                     </button>
                   </div>
 
                   <input
                     type="text"
                     placeholder="Atau tempel URL gambar sampul langsung..."
-                    value={settingsForm.promo_banner}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, promo_banner: e.target.value })}
+                    value={visibleImageUrlValue(settingsForm.promo_banner)}
+                    onChange={(e) => {
+                      revokePendingBlobUrl(pendingBannerSelection?.previewUrl);
+                      setPendingBannerSelection(null);
+                      setSettingsForm({ ...settingsForm, promo_banner: e.target.value });
+                    }}
                     style={{
                       width: '100%',
                       minHeight: '44px',
