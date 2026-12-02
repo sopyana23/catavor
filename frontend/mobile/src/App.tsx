@@ -16661,45 +16661,28 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     </span>
                   </div>
                 ) : (
-                  <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }} onClick={() => setPortalTab('home')}>
+                  <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+                    <div
+                      style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', minWidth: 0, flexShrink: 1 }}
+                      onClick={() => {
+                        setShowMobilePortalMenu(false);
+                        setPortalTab('home');
+                      }}
+                    >
                       {dynamicPlatformLandingMobileLogo ? (
                         <img
                           src={dynamicPlatformLandingMobileLogo}
                           alt={mobileIdentity.brandName}
-                          style={{ height: '26px', maxWidth: '132px', objectFit: 'contain', display: 'block' }}
+                          style={{ height: '24px', maxWidth: '118px', objectFit: 'contain', display: 'block' }}
                         />
                       ) : (
-                        <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                        <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif", letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
                           {mobileIdentity.brandName}
                         </span>
                       )}
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                      <button
-                        id="mobile-toggle-portal-nav"
-                        type="button"
-                        aria-label={showMobilePortalMenu ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-                        aria-expanded={showMobilePortalMenu}
-                        onClick={() => setShowMobilePortalMenu((v) => !v)}
-                        style={{
-                          width: '40px',
-                          height: '40px',
-                          minWidth: '40px',
-                          borderRadius: '0.55rem',
-                          border: showMobilePortalMenu ? '1.5px solid #2563eb' : '1px solid #cbd5e1',
-                          backgroundColor: showMobilePortalMenu ? '#eff6ff' : '#ffffff',
-                          color: showMobilePortalMenu ? '#2563eb' : '#334155',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {showMobilePortalMenu ? <X size={18} /> : <Menu size={18} />}
-                      </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
                       {token ? (() => {
                         const user = adminUser || (() => {
                           try { return JSON.parse(localStorage.getItem('catavor_user') || '{}'); } catch { return {}; }
@@ -16722,26 +16705,27 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         const isMultipleUnselected = storesList.length > 1 && !isSessionStoreValid;
 
                         let btnText = 'Kelola Toko';
-                        let btnIcon = <Store size={14} />;
+                        let btnIcon = <Store size={14} style={{ flexShrink: 0 }} />;
 
                         if (isStaff) {
-                          btnText = 'Konsol Pengelola';
-                          btnIcon = <ShieldCheck size={14} />;
+                          btnText = 'Konsol';
+                          btnIcon = <ShieldCheck size={14} style={{ flexShrink: 0 }} />;
                         } else if (isMultipleUnselected) {
-                          btnText = 'Pilih Profil Katalog';
-                          btnIcon = <Layers size={14} />;
+                          btnText = 'Pilih Katalog';
+                          btnIcon = <Layers size={14} style={{ flexShrink: 0 }} />;
                         } else if (storesList.length > 1 && isSessionStoreValid) {
                           btnText = 'Kelola Toko';
-                          btnIcon = <Store size={14} />;
+                          btnIcon = <Store size={14} style={{ flexShrink: 0 }} />;
                         } else if (isSingleStore) {
                           btnText = 'Kelola Toko';
-                          btnIcon = <Store size={14} />;
+                          btnIcon = <Store size={14} style={{ flexShrink: 0 }} />;
                         } else if (storesList.length === 0) {
                           btnText = 'Buat Katalog';
-                          btnIcon = <Store size={14} />;
+                          btnIcon = <Store size={14} style={{ flexShrink: 0 }} />;
                         }
 
                         const handleClick = () => {
+                          setShowMobilePortalMenu(false);
                           if (isStaff) {
                             setActiveTab('admin');
                             setStoreSlug(null);
@@ -16786,41 +16770,74 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             className="btn-portal-primary"
                             onClick={handleClick}
                             style={{
-                              padding: '0.38rem 0.8rem',
-                              fontSize: '0.74rem',
-                              display: 'flex',
+                              height: '36px',
+                              padding: '0 0.78rem',
+                              fontSize: '0.76rem',
+                              display: 'inline-flex',
                               alignItems: 'center',
-                              gap: '0.38rem',
+                              gap: '0.35rem',
                               borderRadius: '0.55rem',
                               fontWeight: 700,
-                              boxShadow: '0 2px 8px rgba(37, 99, 235, 0.22)',
+                              whiteSpace: 'nowrap',
+                              boxShadow: '0 1px 3px rgba(37, 99, 235, 0.2)',
                               cursor: 'pointer'
                             }}
                           >
                             {btnIcon}
                             <span>{btnText}</span>
-                            <ArrowRight size={13} />
+                            <ArrowRight size={13} style={{ flexShrink: 0 }} />
                           </button>
                         );
                       })() : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => setPortalTab('login')}
-                            style={{ background: 'none', border: 'none', color: '#475569', fontSize: '0.75rem', fontWeight: 700, padding: '0.3rem 0.5rem', cursor: 'pointer' }}
-                          >
-                            Masuk
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-portal-primary"
-                          onClick={() => handleLandingPlanSelect('free')} 
-                            style={{ padding: '0.38rem 0.8rem', fontSize: '0.74rem', fontWeight: 800, borderRadius: '0.5rem' }}
-                          >
-                            Buat Katalog
-                          </button>
-                        </>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowMobilePortalMenu(false);
+                            setPortalTab('login');
+                          }}
+                          style={{
+                            height: '36px',
+                            padding: '0 0.85rem',
+                            borderRadius: '0.55rem',
+                            border: '1px solid #e2e8f0',
+                            backgroundColor: '#f8fafc',
+                            color: '#0f172a',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            whiteSpace: 'nowrap',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Masuk
+                        </button>
                       )}
+                      <button
+                        id="mobile-toggle-portal-nav"
+                        type="button"
+                        aria-label={showMobilePortalMenu ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+                        aria-expanded={showMobilePortalMenu}
+                        onClick={() => setShowMobilePortalMenu((v) => !v)}
+                        style={{
+                          width: '40px',
+                          height: '40px',
+                          minWidth: '40px',
+                          borderRadius: '0.55rem',
+                          border: showMobilePortalMenu ? '1px solid #bfdbfe' : '1px solid transparent',
+                          backgroundColor: showMobilePortalMenu ? '#eff6ff' : 'transparent',
+                          color: showMobilePortalMenu ? '#2563eb' : '#334155',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          flexShrink: 0,
+                          transition: 'background-color 0.15s ease, color 0.15s ease',
+                        }}
+                      >
+                        {showMobilePortalMenu ? <X size={20} /> : <Menu size={20} />}
+                      </button>
                     </div>
                   </div>
                 )}
@@ -16831,11 +16848,11 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   style={{
                     borderTop: '1px solid #e2e8f0',
                     backgroundColor: 'rgba(255, 255, 255, 0.98)',
-                    padding: '0.75rem 1rem 0.9rem',
-                    boxShadow: '0 10px 24px rgba(15, 23, 42, 0.08)',
+                    padding: '0.5rem 1.125rem 1rem',
+                    boxShadow: '0 14px 28px -8px rgba(15, 23, 42, 0.12)',
                   }}
                 >
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
                     {[
                       { id: 'catalog-types-mobile', label: 'Tipe Katalog' },
                       { id: 'features-mobile', label: 'Keunggulan' },
@@ -16857,22 +16874,20 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         }}
                         style={{
                           minHeight: '44px',
-                          padding: '0.5rem 0.75rem',
-                          borderRadius: '0.65rem',
-                          border: '1px solid #e2e8f0',
-                          backgroundColor: '#f8fafc',
+                          padding: '0.5rem 0.25rem',
+                          borderBottom: '1px solid #f1f5f9',
                           color: '#0f172a',
-                          fontSize: '0.8rem',
-                          fontWeight: 700,
+                          fontSize: '0.86rem',
+                          fontWeight: 600,
                           textDecoration: 'none',
                           display: 'flex',
                           alignItems: 'center',
-                          justifyContent: 'center',
-                          textAlign: 'center',
+                          justifyContent: 'space-between',
                           boxSizing: 'border-box',
                         }}
                       >
-                        {item.label}
+                        <span>{item.label}</span>
+                        <ChevronRight size={15} style={{ color: '#94a3b8', flexShrink: 0 }} />
                       </a>
                     ))}
                     <a
@@ -16884,27 +16899,79 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         window.history.pushState({ tab: 'help' }, '', '/bantuan');
                       }}
                       style={{
-                        gridColumn: '1 / -1',
                         minHeight: '44px',
-                        padding: '0.5rem 0.75rem',
-                        borderRadius: '0.65rem',
-                        border: '1px solid #bfdbfe',
-                        backgroundColor: '#eff6ff',
-                        color: '#1d4ed8',
-                        fontSize: '0.82rem',
-                        fontWeight: 800,
+                        padding: '0.5rem 0.25rem',
+                        color: '#2563eb',
+                        fontSize: '0.86rem',
+                        fontWeight: 700,
                         textDecoration: 'none',
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '0.4rem',
+                        justifyContent: 'space-between',
                         boxSizing: 'border-box',
                       }}
                     >
-                      <HelpCircle size={15} />
-                      <span>Pusat Bantuan</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                        <HelpCircle size={15} />
+                        <span>Pusat Bantuan</span>
+                      </span>
+                      <ChevronRight size={15} style={{ color: '#60a5fa', flexShrink: 0 }} />
                     </a>
                   </div>
+                  {!token && (
+                    <div
+                      style={{
+                        marginTop: '0.75rem',
+                        paddingTop: '0.75rem',
+                        borderTop: '1px solid #e2e8f0',
+                        display: 'grid',
+                        gridTemplateColumns: '1fr 1.4fr',
+                        gap: '0.6rem',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowMobilePortalMenu(false);
+                          setPortalTab('login');
+                        }}
+                        style={{
+                          minHeight: '44px',
+                          borderRadius: '0.55rem',
+                          border: '1px solid #cbd5e1',
+                          backgroundColor: '#ffffff',
+                          color: '#0f172a',
+                          fontSize: '0.82rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Masuk
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-portal-primary"
+                        onClick={() => {
+                          setShowMobilePortalMenu(false);
+                          handleLandingPlanSelect('free');
+                        }}
+                        style={{
+                          minHeight: '44px',
+                          borderRadius: '0.55rem',
+                          fontSize: '0.82rem',
+                          fontWeight: 800,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span>Buat Katalog Gratis</span>
+                        <ArrowRight size={14} />
+                      </button>
+                    </div>
+                  )}
                 </nav>
               )}
             </header>
