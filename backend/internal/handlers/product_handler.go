@@ -406,7 +406,7 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 		isMerchantView = true
 	} else if targetSlug != "" {
 		var store models.Store
-		if err := h.db.Where("LOWER(slug) = ?", strings.ToLower(targetSlug)).First(&store).Error; err != nil {
+		if err := h.db.Select(storeSummarySelectColumns).Where("LOWER(slug) = ?", strings.ToLower(targetSlug)).First(&store).Error; err != nil {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"success": false,
 				"message": "Toko tidak ditemukan.",
@@ -446,7 +446,7 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 		}
 	}
 
-	query := h.db.Model(&models.Product{}).Preload("Category").Preload("Images").Preload("Variants")
+	query := h.db.Model(&models.Product{})
 	if storeID > 0 {
 		query = query.Where("products.store_id = ?", storeID)
 	} else if !isMerchantView {
@@ -561,7 +561,8 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 
 	offset := (page - 1) * limit
 	var products []models.Product
-	if err := query.Order(orderClause).Offset(offset).Limit(limit).Find(&products).Error; err != nil {
+	dataQuery := applyProductListPreloads(query.Select(productListSelectColumns(isMerchantView)))
+	if err := dataQuery.Order(orderClause).Offset(offset).Limit(limit).Find(&products).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
 			"message": "Gagal mengambil data produk.",
@@ -1704,7 +1705,12 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 		})
 	}
 	var current models.Product
-	if err := h.db.Preload("Store").First(&current, idUint).Error; err != nil {
+	if err := h.db.
+		Select("id, store_id, category_id, class, product_type, is_active, moderation_status").
+		Preload("Store", func(db *gorm.DB) *gorm.DB {
+			return db.Select(storeSummarySelectColumns)
+		}).
+		First(&current, idUint).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Produk tidak ditemukan.",
@@ -1740,16 +1746,13 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 	}
 
 	var recs []models.Product
-	recQ := h.db.Preload("Category").Preload("Images").Preload("Variants").
-		Where("store_id = ? AND id != ? AND is_active = ? AND (moderation_status IS NULL OR moderation_status = '' OR moderation_status NOT IN ('banned', 'hidden'))", current.StoreID, current.ID, true)
-	if current.CategoryID != nil && *current.CategoryID > 0 {
-		recQ = recQ.Where("category_id = ? OR product_type = ?", *current.CategoryID, current.ProductType)
-	} else if current.Class != "" {
-		recQ = recQ.Where("class = ? OR product_type = ?", current.Class, current.ProductType)
-	} else {
-		recQ = recQ.Where("product_type = ?", current.ProductType)
-	}
-	recQ.Order("id DESC").Limit(4).Find(&recs)
+	recQ := applyProductListPreloads(
+		h.db.Model(&models.Product{}).Select(productListSelectColumns(false)),
+	).Where("store_id = ? AND id != ? AND is_active = ? AND (moderation_status IS NULL OR moderation_status = '' OR moderation_status NOT IN ('banned', 'hidden'))", current.StoreID, current.ID, true)
+	recQ.Order(gorm.Expr(
+		"CASE WHEN class = ? AND product_type = ? THEN 0 WHEN product_type = ? THEN 1 ELSE 2 END, id DESC",
+		current.Class, current.ProductType, current.ProductType,
+	)).Limit(4).Find(&recs)
 
 	return c.JSON(fiber.Map{
 		"success": true,

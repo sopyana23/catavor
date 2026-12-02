@@ -221,6 +221,7 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
   const [targetType, setTargetType] = useState<'store' | 'product'>('store');
   const [targetProductId, setTargetProductId] = useState<number>(0);
   const [productSearch, setProductSearch] = useState<string>('');
+  const [debouncedProductSearch, setDebouncedProductSearch] = useState<string>('');
   const [campaignName, setCampaignName] = useState<string>('');
   const [durationDays, setDurationDays] = useState<number>(3);
   const [paymentMethod, setPaymentMethod] = useState<'bank_transfer' | 'qris'>('bank_transfer');
@@ -242,8 +243,6 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
   onToastRef.current = onToast;
   const selectedSlotCodeRef = useRef(selectedSlotCode);
   selectedSlotCodeRef.current = selectedSlotCode;
-  const productsRef = useRef(products);
-  productsRef.current = products;
   const tokenRef = useRef(token);
   tokenRef.current = token;
   const loadedAdsKeyRef = useRef('');
@@ -278,20 +277,49 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
         const cJson = await campsRes.json();
         setCampaigns(Array.isArray(cJson?.data) ? cJson.data : []);
       }
-      if (!productsRef.current || productsRef.current.length === 0) {
-        const prodRes = await fetch('/api/products?limit=100', { credentials: 'include', headers });
-        if (prodRes.ok) {
-          const pJson = await prodRes.json();
-          const pList = Array.isArray(pJson?.data) ? pJson.data : Array.isArray(pJson) ? pJson : [];
-          setFetchedProducts(pList);
-        }
-      }
     } catch {
       // silent load fallback
     } finally {
       setLoading(false);
     }
   }, [effectiveSlug]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedProductSearch(productSearch.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [productSearch]);
+
+  useEffect(() => {
+    if (!effectiveSlug && !tokenRef.current) return;
+    const controller = new AbortController();
+    const fetchServerAdsProducts = async () => {
+      try {
+        const headers = getAuthHeaders(tokenRef.current, effectiveSlug);
+        const params = new URLSearchParams({ limit: '25', status: 'active' });
+        if (debouncedProductSearch) {
+          params.set('search', debouncedProductSearch);
+        }
+        const prodRes = await fetch(`/api/products?${params.toString()}`, {
+          credentials: 'include',
+          headers,
+          signal: controller.signal,
+        });
+        if (prodRes.ok) {
+          const pJson = await prodRes.json();
+          const pList = Array.isArray(pJson?.data) ? pJson.data : Array.isArray(pJson) ? pJson : [];
+          setFetchedProducts(pList);
+        }
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          // keep fallback products silently
+        }
+      }
+    };
+    void fetchServerAdsProducts();
+    return () => controller.abort();
+  }, [effectiveSlug, token, debouncedProductSearch]);
 
   useEffect(() => {
     const authState = token ? 'auth' : 'anon';
@@ -308,9 +336,9 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
   }, [proofPreviewUrl]);
 
   const activeProducts = useMemo(() => {
-    const source = products && products.length > 0 ? products : fetchedProducts;
+    const source = fetchedProducts.length > 0 ? fetchedProducts : (products || []);
     return source.filter((p) => p.is_active !== false);
-  }, [products, fetchedProducts]);
+  }, [fetchedProducts, products]);
 
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();

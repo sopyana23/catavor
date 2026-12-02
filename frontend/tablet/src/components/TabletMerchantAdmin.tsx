@@ -89,6 +89,7 @@ import {
   Megaphone
 } from 'lucide-react';
 import { setupModalBackInterceptor } from '../utils/navigation';
+import { hasFullProductDetail } from '../../../shared/catalog/catalogMetricsFacets';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';
 import { TabletMasterDetailView } from './TabletMasterDetailView';
 import { TabletSegmentedPagination } from './TabletSegmentedPagination';
@@ -2072,11 +2073,34 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     } catch {}
   }, [storeSlug, token]);
 
+  const activeHydratingProductIdRef = useRef<number | null>(null);
+
   const handleSelectProduct = (prod: any) => {
     const modMeta = getItemModerationMeta(prod?.moderation_status);
     if (modMeta && modMeta.isLocked) {
       showToast(modMeta.bannerDescription, 'error');
       return;
+    }
+    if (prod?.id && !hasFullProductDetail(prod)) {
+      const targetId = Number(prod.id);
+      activeHydratingProductIdRef.current = targetId;
+      fetch(`/api/products/${targetId}${storeSlug ? `?slug=${encodeURIComponent(storeSlug)}` : ''}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Store-Slug': storeSlug,
+          'Accept': 'application/json'
+        }
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json) => {
+          const fullProd = json?.data || json?.product;
+          if (fullProd && activeHydratingProductIdRef.current === targetId) {
+            handleSelectProduct(fullProd);
+          }
+        })
+        .catch(() => {});
+    } else if (prod?.id) {
+      activeHydratingProductIdRef.current = Number(prod.id);
     }
     setEditingModerationMeta(
       prod?.moderation_status && prod.moderation_status !== 'none'
@@ -10541,7 +10565,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               isDark={storeSettings.store_theme === 'dark'}
               token={token}
               storeSlug={storeSlug}
-              products={products as any}
               onToast={(msg, type) => showToast(msg, type)}
             />
           </div>

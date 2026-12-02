@@ -217,10 +217,15 @@ export interface CatalogMetricsData {
   total_items: number;
   active_items: number;
   archived_items: number;
+  out_of_stock_items?: number;
+  low_stock_items?: number;
   total_categories: number;
   total_value: number;
   by_type: Record<string, number>;
   by_category: Record<string, number>;
+  by_subtype?: Record<string, number>;
+  categories_by_type?: Record<string, Record<string, number>>;
+  subtypes_by_type?: Record<string, Record<string, number>>;
 }
 import { AnalyticsPage, type DetailedAnalyticsData } from './components/AnalyticsPage'
 import { AdSenseUnit } from './components/AdSenseUnit'
@@ -244,6 +249,11 @@ import { PublicFeaturedShowcase } from '../../shared/monetization/PublicFeatured
 import { MerchantAdsView } from '../../shared/monetization/MerchantAdsView'
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../shared/monetization/featureFlags'
 import { PendingPaymentBanner } from '../../shared/finance/PendingPaymentBanner'
+import {
+  deriveCatalogFacets,
+  hasFullProductDetail,
+  resolveRecommendationsList,
+} from '../../shared/catalog/catalogMetricsFacets'
 import { SwipeableToast } from './components/SwipeableToast'
 import { RichTextarea, FormattedText, ExternalLinkWarningModal, type RichTextareaProps } from './components/RichTextarea';
 export { RichTextarea, type RichTextareaProps };
@@ -6480,32 +6490,14 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     }
   };
 
-  // Available Product Types in this store
-  const availableProductTypes = useMemo(() => {
-    const types = faunas.map(f => (f.product_type || 'physical') as ItemCategoryType).filter(Boolean);
-    return Array.from(new Set(types));
-  }, [faunas]);
+  // Catalog Metrics & Server-Side Public Catalog State (declared before memoized facet hooks)
+  const [catalogMetrics, setCatalogMetrics] = useState<CatalogMetricsData | null>(null);
+  const [catalogMetricsLoading, setCatalogMetricsLoading] = useState<boolean>(false);
+  const [detailRecommendations, setDetailRecommendations] = useState<Fauna[] | null>(null);
+  const [adminItemsRefreshKey, setAdminItemsRefreshKey] = useState<number>(0);
+  const activeDetailRequestIdRef = useRef<number | null>(null);
+  const activeEditHydrateIdRef = useRef<number | null>(null);
 
-  const isHybridStore = availableProductTypes.length > 1;
-
-  // Dynamically derived filter options & filtered items strictly from store items (filtered by active product type)
-  const availableCategories = useMemo(() => {
-    const scopedFaunas = productTypeFilter === 'all' 
-      ? faunas 
-      : faunas.filter(f => (f.product_type || 'physical') === productTypeFilter);
-    const cats = scopedFaunas.map(f => f.class).filter(Boolean);
-    return Array.from(new Set(cats));
-  }, [faunas, productTypeFilter]);
-
-  const availableSubTypes = useMemo(() => {
-    const scopedFaunas = productTypeFilter === 'all' 
-      ? faunas 
-      : faunas.filter(f => (f.product_type || 'physical') === productTypeFilter);
-    const types = scopedFaunas.map(f => f.habitat).filter(Boolean);
-    return Array.from(new Set(types));
-  }, [faunas, productTypeFilter]);
-
-  // Server-Side Public Catalog State (Redis Cached & Server-Side Paginated)
   const [serverCatalogItems, setServerCatalogItems] = useState<Fauna[]>([]);
   const [serverPagination, setServerPagination] = useState<{
     currentPage: number;
@@ -6521,6 +6513,54 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(false);
   const [isFetchingMore, setIsFetchingMore] = useState<boolean>(false);
   const [debouncedSearch, setDebouncedSearch] = useState<string>(search);
+
+  // Desktop Server-Side State for Merchant Admin Items
+  const [serverAdminItems, setServerAdminItems] = useState<Fauna[] | null>(null);
+  const [serverAdminTotal, setServerAdminTotal] = useState<number | null>(null);
+  const [serverAdminTotalPages, setServerAdminTotalPages] = useState<number | null>(null);
+  const [isServerFiltering, setIsServerFiltering] = useState<boolean>(false);
+
+  // Available Product Types in this store (SQL CatalogMetrics first, serverCatalogItems fallback)
+  const availableProductTypes = useMemo(() => {
+    if (catalogMetrics?.by_type && Object.keys(catalogMetrics.by_type).length > 0) {
+      return Object.entries(catalogMetrics.by_type)
+        .filter(([, count]) => Number(count) > 0)
+        .map(([k]) => k as ItemCategoryType);
+    }
+    const types = serverCatalogItems.map(f => (f.product_type || 'physical') as ItemCategoryType).filter(Boolean);
+    return Array.from(new Set(types));
+  }, [catalogMetrics, serverCatalogItems]);
+
+  const isHybridStore = availableProductTypes.length > 1;
+
+  // Dynamically derived filter options scoped by active product type from SQL CatalogMetrics
+  const availableCategories = useMemo(() => {
+    if (productTypeFilter === 'all') {
+      if (catalogMetrics?.by_category && Object.keys(catalogMetrics.by_category).length > 0) {
+        return Object.keys(catalogMetrics.by_category).filter(k => k && k !== 'Lainnya');
+      }
+    } else if (catalogMetrics?.categories_by_type) {
+      return Object.keys(catalogMetrics.categories_by_type[productTypeFilter] || {}).filter(Boolean);
+    }
+    const scoped = productTypeFilter === 'all'
+      ? serverCatalogItems
+      : serverCatalogItems.filter(f => (f.product_type || 'physical') === productTypeFilter);
+    return Array.from(new Set(scoped.map(f => f.class).filter(Boolean)));
+  }, [catalogMetrics, serverCatalogItems, productTypeFilter]);
+
+  const availableSubTypes = useMemo(() => {
+    if (productTypeFilter === 'all') {
+      if (catalogMetrics?.by_subtype && Object.keys(catalogMetrics.by_subtype).length > 0) {
+        return Object.keys(catalogMetrics.by_subtype).filter(Boolean);
+      }
+    } else if (catalogMetrics?.subtypes_by_type) {
+      return Object.keys(catalogMetrics.subtypes_by_type[productTypeFilter] || {}).filter(Boolean);
+    }
+    const scoped = productTypeFilter === 'all'
+      ? serverCatalogItems
+      : serverCatalogItems.filter(f => (f.product_type || 'physical') === productTypeFilter);
+    return Array.from(new Set(scoped.map(f => f.habitat).filter(Boolean)));
+  }, [catalogMetrics, serverCatalogItems, productTypeFilter]);
 
   // Debounce search input (300ms) to ensure smooth performance without spamming Redis
   useEffect(() => {
@@ -6797,19 +6837,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   const storeWAContacts = useMemo(() => parseWAContacts(settings.whatsapp_number), [settings.whatsapp_number])
   const storefrontWA = useMemo(() => getStorefrontDefaultWA(storeWAContacts, settings.whatsapp_number), [storeWAContacts, settings.whatsapp_number])
 
-  // Available categories for desktop admin inventory scoped to active product type
-  const availableAdminCategories = useMemo(() => {
-    const list = faunas
-      .filter(f => adminProductTypeFilter === 'all' || (f.product_type || 'physical') === adminProductTypeFilter)
-      .map(f => f.class)
-      .filter(Boolean);
-    return Array.from(new Set(list));
-  }, [faunas, adminProductTypeFilter]);
-
-  // Catalog Metrics with Redis Cache-Aside State (Desktop)
-  const [catalogMetrics, setCatalogMetrics] = useState<CatalogMetricsData | null>(null);
-  const [catalogMetricsLoading, setCatalogMetricsLoading] = useState<boolean>(false);
-
   const fetchCatalogMetrics = useCallback(async (slugOverride?: string) => {
     if (isSuspendedAccount || settings.dormancy_status === 'suspended' || settings.is_suspended) {
       setCatalogMetricsLoading(false);
@@ -6820,7 +6847,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setCatalogMetricsLoading(true);
     try {
       const curToken = typeof window !== 'undefined' ? localStorage.getItem('catavor_token') : null;
-      const isMerchantAdmin = Boolean(curToken || (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('/admin')));
+      const isMerchantAdmin = Boolean(curToken && (view === 'admin' || (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('/admin'))));
       const res = await fetch(`${API_BASE}/u/${slug}/catalog-metrics${isMerchantAdmin ? '?view=merchant' : ''}`, {
         headers: {
           'Accept': 'application/json',
@@ -6839,107 +6866,31 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     } finally {
       setCatalogMetricsLoading(false);
     }
-  }, [storeSlug]);
+  }, [storeSlug, view, isSuspendedAccount, settings.dormancy_status, settings.is_suspended]);
 
-  // Dynamic Accumulation Count per Category (Scoped to available items + Redis metrics)
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    if (adminProductTypeFilter === 'all' && catalogMetrics?.by_category) {
-      Object.entries(catalogMetrics.by_category).forEach(([cat, count]) => {
-        counts[cat] = Number(count) || 0;
-      });
-      // Cross-validate with local active faunas state for instant optimistic updates
-      faunas.forEach(f => {
-        const cat = f.class || 'Lainnya';
-        if (!catalogMetrics?.by_category || catalogMetrics.by_category[cat] === undefined) {
-          counts[cat] = (counts[cat] || 0) + 1;
-        }
-      });
-    } else {
-      faunas.forEach(f => {
-        if (adminProductTypeFilter === 'all' || (f.product_type || 'physical') === adminProductTypeFilter) {
-          const cat = f.class || 'Lainnya';
-          counts[cat] = (counts[cat] || 0) + 1;
-        }
-      });
-    }
-    return counts;
-  }, [faunas, catalogMetrics, adminProductTypeFilter]);
+  // Available Admin & Public Facets derived from SQL CatalogMetrics (zero 500-item unpaginated fetch)
+  const adminFacets = useMemo(
+    () => deriveCatalogFacets(catalogMetrics as any, serverAdminItems ?? [], adminProductTypeFilter),
+    [catalogMetrics, serverAdminItems, adminProductTypeFilter]
+  );
+  const availableAdminCategories = adminFacets.availableCategories;
+  const adminCategoryCounts = adminFacets.categoryCounts;
 
-  // Dynamic Accumulation Count per Product Type (Scoped to available items + Redis metrics)
-  const productTypeCounts = useMemo(() => {
-    const counts: Record<string, number> = {
-      physical: 0,
-      food: 0,
-      service: 0,
-      digital: 0,
-      fauna: 0,
-      property: 0
-    };
-    if (catalogMetrics?.by_type) {
-      Object.entries(catalogMetrics.by_type).forEach(([typ, count]) => {
-        counts[typ] = Number(count) || 0;
-      });
-    } else {
-      faunas.forEach(f => {
-        const pt = (f.product_type || 'physical') as string;
-        counts[pt] = (counts[pt] || 0) + 1;
-      });
-    }
-    return counts;
-  }, [faunas, catalogMetrics]);
-
-  // Filtered & Sorted Desktop Admin Inventory Items
-  const filteredAdminItems = useMemo(() => {
-    let result = faunas.filter((item) => {
-      const itemType = (item.product_type || 'physical') as ItemCategoryType;
-      const matchesSearch = !adminSearch.trim() ||
-        item.name.toLowerCase().includes(adminSearch.toLowerCase()) ||
-        (item.scientific_name && item.scientific_name.toLowerCase().includes(adminSearch.toLowerCase())) ||
-        (item.class && item.class.toLowerCase().includes(adminSearch.toLowerCase())) ||
-        (item.description && item.description.toLowerCase().includes(adminSearch.toLowerCase()));
-
-      const matchesType = adminProductTypeFilter === 'all' || itemType === adminProductTypeFilter;
-      const matchesClass = adminClassFilter === 'all' || item.class === adminClassFilter;
-      const matchesActive = adminActiveFilter === 'all'
-        || (adminActiveFilter === 'active' && (item as any).is_active !== false)
-        || (adminActiveFilter === 'archived' && (item as any).is_active === false);
-
-      return matchesSearch && matchesType && matchesClass && matchesActive;
-    });
-
-    // Sorting
-    result = [...result].sort((a, b) => {
-      if (adminSortBy === 'oldest') return a.id - b.id;
-      if (adminSortBy === 'name_asc') return a.name.localeCompare(b.name);
-      if (adminSortBy === 'price_asc') return a.price - b.price;
-      if (adminSortBy === 'price_desc') return b.price - a.price;
-      return b.id - a.id; // newest first default
-    });
-
-    return result;
-  }, [faunas, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, adminSortBy]);
-
-  const totalAdminPages = Math.max(1, Math.ceil(filteredAdminItems.length / adminPerPage));
-  const paginatedAdminItems = useMemo(() => {
-    return filteredAdminItems.slice((adminPage - 1) * adminPerPage, adminPage * adminPerPage);
-  }, [filteredAdminItems, adminPage, adminPerPage]);
-
-  // Desktop Server-Side Fetching for Merchant Admin Items
-  const [serverAdminItems, setServerAdminItems] = useState<Fauna[] | null>(null);
-  const [serverAdminTotal, setServerAdminTotal] = useState<number | null>(null);
-  const [serverAdminTotalPages, setServerAdminTotalPages] = useState<number | null>(null);
-  const [isServerFiltering, setIsServerFiltering] = useState<boolean>(false);
+  const publicFacets = useMemo(
+    () => deriveCatalogFacets(catalogMetrics as any, serverCatalogItems, productTypeFilter),
+    [catalogMetrics, serverCatalogItems, productTypeFilter]
+  );
+  const totalCatalogItemsCount = publicFacets.totalItemsCount;
+  const categoryCounts = publicFacets.categoryCounts;
+  const productTypeCounts = publicFacets.productTypeCounts;
+  const subTypeCounts = publicFacets.subTypeCounts;
 
   const displayedAdminItems = useMemo(() => {
-    if (serverAdminItems !== null) {
-      return serverAdminItems;
-    }
-    return paginatedAdminItems;
-  }, [serverAdminItems, paginatedAdminItems]);
+    return serverAdminItems ?? [];
+  }, [serverAdminItems]);
 
-  const displayedTotalItems = serverAdminTotal !== null ? serverAdminTotal : filteredAdminItems.length;
-  const displayedTotalPages = serverAdminTotalPages !== null ? serverAdminTotalPages : totalAdminPages;
+  const displayedTotalItems = serverAdminTotal !== null ? serverAdminTotal : (catalogMetrics?.total_items ?? displayedAdminItems.length);
+  const displayedTotalPages = serverAdminTotalPages !== null ? serverAdminTotalPages : 1;
 
   // Authentication & History Traversal State
   const [token, setToken] = useState<string | null>(localStorage.getItem('catavor_token'))
@@ -6984,7 +6935,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   }, []);
 
   useEffect(() => {
-    if (adminTab !== 'items') return;
+    if (view !== 'admin' || adminTab !== 'items') return;
     const slug = storeSlug || getStoreSlug();
     if (!slug || isReservedStoreSlug(slug)) return;
 
@@ -7020,8 +6971,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       }
     }, 250);
 
+    fetchCatalogMetrics(slug);
     return () => clearTimeout(timer);
-  }, [adminTab, storeSlug, adminPage, adminPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token]);
+  }, [view, adminTab, storeSlug, adminPage, adminPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey, fetchCatalogMetrics]);
   const [adminUser, setAdminUser] = useState<{id?: number, name: string, email: string, payment_status?: string, store_slug?: string, store_title?: string, store_theme?: string, store_plan?: string, platform_role?: string, is_superadmin?: boolean, is_admin?: boolean, permissions?: string[], has_custom_password?: boolean, is_password_changed?: boolean} | null>(
     localStorage.getItem('catavor_user') ? JSON.parse(localStorage.getItem('catavor_user')!) : null
   )
@@ -10412,14 +10364,22 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
   // Auto-open fauna item modal if ?item=ID is in URL or /admin/items/edit/ID
   useEffect(() => {
-    if (!faunas || faunas.length === 0) return;
+    const slug = storeSlug || getStoreSlug();
+    if (!slug || loading) return;
+    const localPool = [...(serverAdminItems || []), ...serverCatalogItems, ...faunas];
     const path = window.location.pathname.toLowerCase();
     const parts = path.split('/').filter(Boolean);
     if (parts.length >= 5 && parts[1] === 'admin' && parts[2] === 'items' && parts[3] === 'edit') {
       const targetId = parts.length >= 6 ? parseInt(parts[5], 10) : parseInt(parts[4], 10);
-      const found = faunas.find(f => f.id === targetId);
-      if (found && (!showCrudModal || editId !== targetId || !crudForm.name)) {
-        openEditModal(found);
+      if (!isNaN(targetId) && targetId > 0 && (!showCrudModal || editId !== targetId || !crudForm.name)) {
+        const found = localPool.find(f => f && f.id === targetId);
+        if (found) {
+          openEditModal(found);
+        } else {
+          apiClient.get<any>(`/products/${targetId}`, { slug }).then((res) => {
+            if (res?.success && res.data) openEditModal(res.data);
+          }).catch(() => {});
+        }
       }
       return;
     }
@@ -10428,9 +10388,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
     const editParam = urlParams.get('edit');
     if (editParam) {
       const targetId = parseInt(editParam, 10);
-      const found = faunas.find(f => f && f.id === targetId);
-      if (found && (!showCrudModal || editId !== targetId || !crudForm.name)) {
-        openEditModal(found);
+      if (!isNaN(targetId) && targetId > 0 && (!showCrudModal || editId !== targetId || !crudForm.name)) {
+        const found = localPool.find(f => f && f.id === targetId);
+        if (found) {
+          openEditModal(found);
+        } else {
+          apiClient.get<any>(`/products/${targetId}`, { slug }).then((res) => {
+            if (res?.success && res.data) openEditModal(res.data);
+          }).catch(() => {});
+        }
         return;
       }
     }
@@ -11838,31 +11804,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
           // Fetch store-scoped products catalog with SWR
           if (isSuspended) {
             setFaunas([]);
+            setCatalogMetrics({ total_items: 0, active_items: 0, archived_items: 0, out_of_stock_items: 0, low_stock_items: 0, total_categories: 0, total_value: 0, by_type: {}, by_category: {} });
             if (adminTab !== 'help' && adminTab !== 'notifications') {
               setAdminTab('items');
             }
           } else {
-            const { data: faunaData } = await apiClient.swr<any>(`/u/${slug}/products${isMerchantAdmin ? '?view=merchant' : ''}`, {
-              ttlMs: isMerchantAdmin ? 0 : 2 * 60 * 1000,
-              forceFresh: isMerchantAdmin,
-              slug,
-              onFresh: (freshFauna) => {
-                if (freshFauna?.success && Array.isArray(freshFauna.data)) {
-                  setFaunas(freshFauna.data);
-                  setServerAdminItems(null);
-                  fetchCatalogMetrics(slug);
-                }
-              }
-            });
-            if (faunaData && faunaData.success) {
-              // N-27: jaga tipe — API dapat mengembalikan data:null, dan
-              // `faunas.filter/map` di banyak tempat akan crash.
-              setFaunas(Array.isArray(faunaData.data) ? faunaData.data : []);
-              setServerAdminItems(null);
-              fetchCatalogMetrics(slug);
-            } else {
-              setError(faunaData?.message || 'Gagal memuat katalog.');
-            }
+            // Load lightweight SQL CatalogMetrics facets & trigger server-paginated tables (zero 500-item unpaginated fetch)
+            fetchCatalogMetrics(slug);
+            setAdminItemsRefreshKey((prev) => prev + 1);
           }
         } else {
           // If store is 404/not found, and currently logged in as this store owner, verify if account was banned
@@ -12046,19 +11995,17 @@ Terima kasih atas perhatian dan kerja samanya.`;
     const targetId = parseInt(rawItemId, 10);
     if (isNaN(targetId) || targetId <= 0) return;
 
-    if (faunas && faunas.length > 0) {
-      const item = faunas.find(f => f && f.id === targetId);
-      if (item) {
-        setSelectedFauna(item);
-        setIsDetailActive(true);
-        activeDetailItemIdRef.current = String(item.id);
-        return;
-      }
+    const localPool = [...serverCatalogItems, ...(serverAdminItems || []), ...faunas];
+    const foundLocal = localPool.find(f => f && f.id === targetId);
+    if (foundLocal) {
+      setSelectedFauna(foundLocal);
+      setIsDetailActive(true);
+      activeDetailItemIdRef.current = String(foundLocal.id);
     }
 
-    // Direct fetch detail to support instant refresh or items not in initial page/catalog
+    // Direct fetch detail + recommendations cleanly
     fetchDetails(targetId);
-  }, [storeSlug, faunas]);
+  }, [storeSlug]);
 
   // Trigger loading store data
   useEffect(() => {
@@ -14302,25 +14249,44 @@ Terima kasih atas perhatian dan kerja samanya.`;
   };
 
   // Open CRUD modal for edit with Anti-Cheat reactivate protection
-  const openEditModal = (item: Fauna) => {
+  const openEditModal = async (rawItem: Fauna) => {
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
       showToast('Operasional toko sedang dibekukan sementara. Perubahan item dinonaktifkan.', 'error');
       return;
     }
-    const itemModMeta = getItemModerationMeta((item as any).moderation_status);
+    const itemModMeta = getItemModerationMeta((rawItem as any).moderation_status);
     if (itemModMeta && itemModMeta.isLocked) {
       showToast(itemModMeta.bannerDescription, 'error');
       return;
     }
-    if ((item as any).is_active === false && (item as any).moderation_status !== 'needs_fix') {
+    if ((rawItem as any).is_active === false && (rawItem as any).moderation_status !== 'needs_fix') {
       const maxActive = storeQuota?.max_items ?? (settings.plan === 'free' ? 15 : -1);
-      const currentActive = storeQuota?.active_items_count ?? faunas.filter(f => (f as any).is_active !== false).length;
+      const currentActive = storeQuota?.active_items_count ?? catalogMetrics?.active_items ?? 0;
       if (maxActive !== -1 && currentActive >= maxActive) {
         showToast(`Item ini berstatus DIARSIPKAN. Kuota aktif katalog Anda (${currentActive}/${maxActive}) sudah penuh. Upgrade paket atau arsipkan item lain untuk mengedit/mengaktifkan item ini.`, 'error');
         setView('admin');
         setAdminTab('subscription');
         const slug = getStoreSlug();
         if (slug) window.history.pushState({}, '', `/${slug}/admin/subscription`);
+        return;
+      }
+    }
+
+    let item = rawItem;
+    if (rawItem?.id && !hasFullProductDetail(rawItem)) {
+      activeEditHydrateIdRef.current = rawItem.id;
+      try {
+        const slug = storeSlug || getStoreSlug() || '';
+        const res = await apiClient.get<any>(`/products/${rawItem.id}`, { slug });
+        if (activeEditHydrateIdRef.current !== rawItem.id) return;
+        if (res && res.success && res.data) {
+          item = res.data;
+        } else {
+          showToast(res?.message || 'Gagal memuat detail lengkap item untuk diedit.', 'error');
+          return;
+        }
+      } catch {
+        showToast('Gagal memuat detail lengkap item untuk diedit.', 'error');
         return;
       }
     }
@@ -15007,7 +14973,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
     try {
       const currentSlug = storeSlug || getStoreSlug() || '';
       activeDetailItemIdRef.current = String(id);
-      const localItem = faunas.find(f => f.id === id);
+      activeDetailRequestIdRef.current = id;
+      setDetailRecommendations(null);
+      const localItem = serverCatalogItems.find(f => f.id === id) || (serverAdminItems || []).find(f => f.id === id) || faunas.find(f => f.id === id);
       if (localItem) {
         setSelectedFauna(localItem);
         setActiveImageIndex(0);
@@ -15015,7 +14983,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
-      const res = await apiClient.get<any>(`/products/${id}`, { slug: currentSlug });
+      const [res, recRes] = await Promise.all([
+        apiClient.get<any>(`/products/${id}`, { slug: currentSlug }),
+        apiClient.get<any>(`/products/${id}/recommendations`, { slug: currentSlug }).catch(() => null),
+      ]);
+      if (activeDetailRequestIdRef.current !== id) return;
+      if (recRes && recRes.success && Array.isArray(recRes.data)) {
+        setDetailRecommendations(recRes.data);
+      }
       if (res && res.success && res.data) {
         if (!localItem) {
           setActiveImageIndex(0);
@@ -15029,38 +15004,18 @@ Terima kasih atas perhatian dan kerja samanya.`;
         handleCloseDetail();
       }
     } catch (err: any) {
+      if (activeDetailRequestIdRef.current !== id) return;
       console.error(err);
-      if (!faunas.some(f => f.id === id)) {
+      if (!serverCatalogItems.some(f => f.id === id) && !faunas.some(f => f.id === id)) {
         showToast?.(err?.message || 'Gagal mengambil data detail.', 'error');
         handleCloseDetail();
       }
     }
   }
 
-  // Get recommendations for desktop (3-Tier Waterfall Algorithm: Same Class+Type -> Same Type -> Other Store Items)
+  // Get recommendations for desktop (Server /recommendations API first, local fallback)
   const getRecommendations = (fauna: Fauna) => {
-    if (!fauna || !faunas || faunas.length <= 1) return []
-    // Pastikan hanya item aktif yang dihitung
-    const activeFaunas = faunas.filter(f => f && (f as any).is_active !== false)
-    if (activeFaunas.length <= 1) return []
-
-    // Pastikan mengecualikan item yang sedang dibuka (aman perbandingan number & string)
-    const otherFaunas = activeFaunas.filter(f => 
-      String(f.id) !== String(fauna.id) &&
-      (!(fauna as any).slug || !(f as any).slug || (f as any).slug !== (fauna as any).slug)
-    )
-    if (otherFaunas.length === 0) return []
-    
-    // Tier 1: Kategori & Tipe Produk sama persis
-    const tier1 = otherFaunas.filter(f => f.class === fauna.class && f.product_type === fauna.product_type)
-    
-    // Tier 2: Tipe Produk sama, tetapi kategori berbeda
-    const tier2 = otherFaunas.filter(f => f.product_type === fauna.product_type && f.class !== fauna.class)
-    
-    // Tier 3: Sisa katalog lainnya di toko
-    const tier3 = otherFaunas.filter(f => f.product_type !== fauna.product_type)
-    
-    return [...tier1, ...tier2, ...tier3].slice(0, 4)
+    return resolveRecommendationsList(detailRecommendations, fauna, serverCatalogItems);
   }
 
 
@@ -20392,8 +20347,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     value: 'all',
                     label: 'Semua Kategori',
                     count: productTypeFilter === 'all'
-                      ? (catalogMetrics?.total_items ?? faunas.length)
-                      : (productTypeCounts[productTypeFilter] ?? faunas.filter(f => (f.product_type || 'physical') === productTypeFilter).length)
+                      ? totalCatalogItemsCount
+                      : (productTypeCounts[productTypeFilter] ?? 0)
                   },
                   ...availableCategories.map(cat => ({
                     value: cat,
@@ -20419,7 +20374,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     ...availableSubTypes.map(type => ({
                       value: type,
                       label: type,
-                      count: faunas.filter(f => f.habitat === type && (productTypeFilter === 'all' || (f.product_type || 'physical') === productTypeFilter)).length
+                      count: subTypeCounts[type] ?? 0
                     }))
                   ]}
                   placeholder={getSubtypeLabel(productTypeFilter) || 'Subtipe'}
@@ -20566,7 +20521,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   }}
                 >
                   <Layers size={12} />
-                  <span>Semua ({catalogMetrics?.total_items ?? faunas.length})</span>
+                  <span>Semua ({totalCatalogItemsCount})</span>
                 </button>
                 {CATALOG_PRODUCT_TYPE_DEFS.filter(def => availableProductTypes.includes(def.key)).map(def => {
                   const isActive = productTypeFilter === def.key;
@@ -20791,7 +20746,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       <div className="desktop-store-badges-row">
                         <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                           <Package size={14} style={{ color: 'var(--primary)' }} />
-                          <strong>{faunas.length}</strong> Total Item
+                          <strong>{totalCatalogItemsCount}</strong> Total Item
                         </span>
                         {settings.about_location && (
                           <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -20963,7 +20918,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         title="Kembali ke Daftar Katalog Produk"
                       >
                         <ArrowLeft size={15} />
-                        <span>Kembali ke Katalog ({faunas.length} Item)</span>
+                        <span>Kembali ke Katalog ({totalCatalogItemsCount} Item)</span>
                       </button>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
@@ -21345,7 +21300,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
               </div>
             ) : !loading && !error && (
               <>
-                {faunas.length === 0 ? (
+                {(totalCatalogItemsCount === 0 && serverCatalogItems.length === 0 && !isCatalogLoading && catalogMetrics !== null && !debouncedSearch.trim() && productTypeFilter === 'all' && classFilter === 'all' && habitatFilter === 'all') ? (
                   /* EXECUTIVE PREMIUM EMPTY STATE (Shown when store has 0 products) */
                   <div 
                     className="glass-panel animate-fade-in" 
@@ -21450,8 +21405,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                 value: 'all', 
                                 label: 'Semua Kategori', 
                                 count: productTypeFilter === 'all' 
-                                  ? (catalogMetrics?.total_items ?? faunas.length) 
-                                  : (productTypeCounts[productTypeFilter] ?? faunas.filter(f => (f.product_type || 'physical') === productTypeFilter).length) 
+                                  ? totalCatalogItemsCount 
+                                  : (productTypeCounts[productTypeFilter] ?? 0) 
                               },
                               ...availableCategories.map(cat => ({
                                 value: cat,
@@ -21478,7 +21433,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                 ...availableSubTypes.map(type => ({
                                   value: type,
                                   label: type,
-                                  count: faunas.filter(f => f.habitat === type && (productTypeFilter === 'all' || (f.product_type || 'physical') === productTypeFilter)).length
+                                  count: subTypeCounts[type] ?? 0
                                 }))
                               ]}
                               placeholder={getSubtypeLabel(productTypeFilter) || 'Subtipe'}
@@ -21573,7 +21528,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             }}
                           >
                             <Layers size={13} />
-                            <span>Semua ({catalogMetrics?.total_items ?? faunas.length})</span>
+                            <span>Semua ({totalCatalogItemsCount})</span>
                           </button>
                           {availableProductTypes.includes('physical') && (
                             <button
@@ -21587,7 +21542,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <Package size={13} />
-                              <span>Barang ({catalogMetrics?.by_type ? (productTypeCounts.physical ?? 0) : faunas.filter(f => (f.product_type || 'physical') === 'physical').length})</span>
+                              <span>Barang ({productTypeCounts.physical ?? 0})</span>
                             </button>
                           )}
                           {availableProductTypes.includes('food') && (
@@ -21602,7 +21557,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <Utensils size={13} />
-                              <span>Kuliner ({catalogMetrics?.by_type ? (productTypeCounts.food ?? 0) : faunas.filter(f => f.product_type === 'food').length})</span>
+                              <span>Kuliner ({productTypeCounts.food ?? 0})</span>
                             </button>
                           )}
                           {availableProductTypes.includes('service') && (
@@ -21617,7 +21572,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <Wrench size={13} />
-                              <span>Jasa ({catalogMetrics?.by_type ? (productTypeCounts.service ?? 0) : faunas.filter(f => f.product_type === 'service').length})</span>
+                              <span>Jasa ({productTypeCounts.service ?? 0})</span>
                             </button>
                           )}
                           {availableProductTypes.includes('digital') && (
@@ -21632,7 +21587,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <FileCode size={13} />
-                              <span>Digital ({catalogMetrics?.by_type ? (productTypeCounts.digital ?? 0) : faunas.filter(f => f.product_type === 'digital').length})</span>
+                              <span>Digital ({productTypeCounts.digital ?? 0})</span>
                             </button>
                           )}
                           {availableProductTypes.includes('fauna') && (
@@ -21647,7 +21602,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <PawPrint size={13} />
-                              <span>Hewan ({catalogMetrics?.by_type ? (productTypeCounts.fauna ?? 0) : faunas.filter(f => f.product_type === 'fauna').length})</span>
+                              <span>Hewan ({productTypeCounts.fauna ?? 0})</span>
                             </button>
                           )}
                           {availableProductTypes.includes('plant') && (
@@ -21662,7 +21617,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <Sprout size={13} />
-                              <span>Tanaman ({catalogMetrics?.by_type ? (productTypeCounts.plant ?? 0) : faunas.filter(f => f.product_type === 'plant').length})</span>
+                              <span>Tanaman ({productTypeCounts.plant ?? 0})</span>
                             </button>
                           )}
                           {availableProductTypes.includes('property') && (
@@ -21677,7 +21632,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               }}
                             >
                               <Building2 size={13} />
-                              <span>Properti ({catalogMetrics?.by_type ? (productTypeCounts.property ?? 0) : faunas.filter(f => f.product_type === 'property').length})</span>
+                              <span>Properti ({productTypeCounts.property ?? 0})</span>
                             </button>
                           )}
                         </div>
@@ -22654,7 +22609,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
               adminUser={adminUser}
               unreadCount={unreadCount}
               unreadTicketsCount={unreadTicketsCount}
-              totalItemsCount={faunas.length}
+              totalItemsCount={totalCatalogItemsCount}
               storeQuota={storeQuota}
               userStores={userStores}
               showStoreDropdown={showStoreDropdown}
@@ -23918,7 +23873,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     />
 
                     {/* Top Control Bar: Search & Active/Archived Filter */}
-                    {faunas.length > 0 && (
+                    {(totalCatalogItemsCount > 0 || displayedAdminItems.length > 0 || Boolean(adminSearch || adminProductTypeFilter !== 'all' || adminClassFilter !== 'all' || adminActiveFilter !== 'all')) && (
                       <div className="desktop-filter-card">
                         
                         {/* Search Bar + Secondary Dropdowns */}
@@ -23954,13 +23909,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                 value: 'all', 
                                 label: 'Semua Kategori', 
                                 count: adminProductTypeFilter === 'all' 
-                                  ? (catalogMetrics?.total_items ?? faunas.length) 
-                                  : (productTypeCounts[adminProductTypeFilter] ?? faunas.filter(f => (f.product_type || 'physical') === adminProductTypeFilter).length) 
+                                  ? totalCatalogItemsCount 
+                                  : (productTypeCounts[adminProductTypeFilter] ?? 0) 
                               },
                               ...availableAdminCategories.map(c => ({
                                 value: c,
                                 label: c,
-                                count: categoryCounts[c] ?? 0
+                                count: adminCategoryCounts[c] ?? 0
                               }))
                             ]}
                             placeholder="Semua Kategori"
@@ -24029,7 +23984,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                     transition: 'all 0.15s ease'
                                   }}
                                 >
-                                  Semua ({catalogMetrics?.total_items ?? faunas.length})
+                                  Semua ({totalCatalogItemsCount})
                                 </button>
                                 <button
                                   type="button"
@@ -24046,7 +24001,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                     transition: 'all 0.15s ease'
                                   }}
                                 >
-                                  ✓ Aktif ({catalogMetrics?.active_items ?? faunas.filter(f => (f as any).is_active !== false).length})
+                                  ✓ Aktif ({catalogMetrics?.active_items ?? 0})
                                 </button>
                                 <button
                                   type="button"
@@ -24063,7 +24018,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                     transition: 'all 0.15s ease'
                                   }}
                                 >
-                                  🔒 Diarsipkan ({catalogMetrics?.archived_items ?? faunas.filter(f => (f as any).is_active === false).length})
+                                  🔒 Diarsipkan ({catalogMetrics?.archived_items ?? 0})
                                 </button>
                               </div>
                             </div>
@@ -24155,7 +24110,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                   color: adminProductTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
                                   transition: 'all 0.15s ease'
                                 }}>
-                                  {catalogMetrics?.total_items ?? faunas.length}
+                                  {totalCatalogItemsCount}
                                 </span>
                               </button>
 
@@ -24226,7 +24181,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           </tr>
                         </thead>
                         <tbody>
-                          {faunas.length === 0 ? (
+                          {(totalCatalogItemsCount === 0 && displayedAdminItems.length === 0 && !isServerFiltering && catalogMetrics !== null && !adminSearch.trim() && adminProductTypeFilter === 'all' && adminClassFilter === 'all' && adminActiveFilter === 'all') ? (
                             <tr>
                               <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '2.5rem' }}>
                                 Belum ada item katalog terdaftar. Klik "+ Tambah Item Baru" di atas untuk memulai.
@@ -24647,7 +24602,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     isDark={themeMode === 'dark'}
                     token={token}
                     storeSlug={storeSlug}
-                    products={filteredFaunas as any}
                     settings={{ ...settings, ...platformSettings }}
                     onToast={(msg, type) => showToast(msg, type || 'success')}
                   />
@@ -33751,17 +33705,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
           >
             <CatalogAdvancedFilterPanel
               variant="desktop-modal"
-              totalItemsCount={catalogMetrics?.total_items ?? faunas.length}
+              totalItemsCount={totalCatalogItemsCount}
               filteredItemsCount={serverPagination.totalItems > 0 ? serverPagination.totalItems : filteredFaunas.length}
               availableProductTypes={availableProductTypes}
               productTypeCounts={productTypeCounts}
               availableCategories={availableCategories}
               categoryCounts={categoryCounts}
               availableSubTypes={availableSubTypes}
-              subTypeCounts={availableSubTypes.reduce<Record<string, number>>((acc, st) => {
-                acc[st] = faunas.filter(f => f.habitat === st && (productTypeFilter === 'all' || (f.product_type || 'physical') === productTypeFilter)).length;
-                return acc;
-              }, {})}
+              subTypeCounts={subTypeCounts}
               subtypeAllLabel={getSubtypeLabel(productTypeFilter)}
               productTypeFilter={productTypeFilter}
               classFilter={classFilter}

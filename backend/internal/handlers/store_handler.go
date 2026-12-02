@@ -430,7 +430,7 @@ func (h *StoreHandler) IndexFauna(c *fiber.Ctx) error {
 	}
 
 	var store models.Store
-	if err := h.db.Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
+	if err := h.db.Select(storeSummarySelectColumns).Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Toko tidak ditemukan.",
@@ -613,7 +613,7 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 	}
 
 	var store models.Store
-	if err := h.db.Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
+	if err := h.db.Select(storeSummarySelectColumns).Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Toko tidak ditemukan.",
@@ -666,15 +666,16 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 	categoryID := strings.TrimSpace(c.Query("category_id"))
 	habitatFilter := strings.TrimSpace(c.Query("habitat"))
 	sortBy := strings.TrimSpace(c.Query("sort"))
+	stockFilter := strings.ToLower(strings.TrimSpace(c.Query("stock")))
 	pageStr := strings.TrimSpace(c.Query("page"))
 	limitStr := strings.TrimSpace(c.Query("limit"))
 	if limitStr == "" {
 		limitStr = strings.TrimSpace(c.Query("per_page"))
 	}
 
-	// 1. Redis Cache Lookup (for ultra-fast response < 1ms)
-	cacheKey := fmt.Sprintf("catavor:store:%d:products:p%s:l%s:s%s:q%s:t%s:c%s:cid%s:st%s:hb%s:mv%t",
-		store.ID, pageStr, limitStr, sortBy, search, productType, classFilter, categoryID, statusFilter, habitatFilter, isMerchantView)
+	// 1. Redis Cache Lookup (v2 slim projection + stock filter support)
+	cacheKey := fmt.Sprintf("catavor:store:%d:products:v2:p%s:l%s:s%s:q%s:t%s:c%s:cid%s:st%s:hb%s:sk%s:mv%t",
+		store.ID, pageStr, limitStr, sortBy, search, productType, classFilter, categoryID, statusFilter, habitatFilter, stockFilter, isMerchantView)
 
 	if database.IsRedisAvailable() && database.RedisClient != nil {
 		if cachedVal, err := database.RedisClient.Get(context.Background(), cacheKey).Result(); err == nil && cachedVal != "" {
@@ -687,13 +688,6 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 	}
 
 	query := h.db.Model(&models.Product{}).
-		Preload("Category").
-		Preload("Images", func(db *gorm.DB) *gorm.DB {
-			return db.Order("sort_order ASC, id ASC")
-		}).
-		Preload("Variants", func(db *gorm.DB) *gorm.DB {
-			return db.Where("is_active = true").Order("id ASC")
-		}).
 		Where("store_id = ?", store.ID)
 
 	if isMerchantView {
@@ -737,6 +731,12 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 
 	if statusFilter != "" && statusFilter != "all" && !isMerchantView {
 		query = query.Where("LOWER(conservation_status) LIKE ?", "%"+escapeLikePattern(strings.ToLower(statusFilter))+"%")
+	}
+
+	if stockFilter == "in_stock" {
+		query = query.Where(productInStockCondition(h.db))
+	} else if stockFilter == "out_of_stock" {
+		query = query.Where(productOutOfStockCondition(h.db))
 	}
 
 	var totalItems int64
@@ -783,7 +783,8 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 	}
 
 	var products []models.Product
-	if err := query.Find(&products).Error; err != nil {
+	dataQuery := applyProductListPreloads(query.Select(productListSelectColumns(isMerchantView)))
+	if err := dataQuery.Find(&products).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
 			"message": "Gagal memuat katalog produk toko.",
@@ -864,7 +865,7 @@ func (h *StoreHandler) CatalogMetrics(c *fiber.Ctx) error {
 	// N-21: reserved-slug hanya aturan penamaan (ditegakkan di jalur tulis), bukan lookup.
 
 	var store models.Store
-	if err := h.db.Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
+	if err := h.db.Select(storeSummarySelectColumns).Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Toko tidak ditemukan.",
@@ -879,7 +880,7 @@ func (h *StoreHandler) CatalogMetrics(c *fiber.Ctx) error {
 	}
 
 	isMerchantView := h.isMerchantRequester(c, &store)
-	cacheKey := fmt.Sprintf("catavor:store:%d:products:catalog_metrics:mv%t", store.ID, isMerchantView)
+	cacheKey := fmt.Sprintf("catavor:store:%d:products:catalog_metrics:v2:mv%t", store.ID, isMerchantView)
 
 	// 1. Try Redis cache
 	if database.IsRedisAvailable() && database.RedisClient != nil {
@@ -929,20 +930,51 @@ func (h *StoreHandler) CatalogMetrics(c *fiber.Ctx) error {
 		Where(productLowStockCondition(h.db)).
 		Count(&lowStockItems)
 
-	// By Product Type
-	var typeRows []CountResult
-	newBaseQuery().Select("COALESCE(NULLIF(product_type, ''), 'physical') as key, COUNT(*) as count").Group("key").Scan(&typeRows)
-	byType := make(map[string]int64)
-	for _, r := range typeRows {
-		byType[r.Key] = r.Count
+	// Grouped SQL Facets (by_type, by_category, by_subtype, categories_by_type, subtypes_by_type)
+	type FacetResult struct {
+		ProductType string `gorm:"column:product_type"`
+		ClassName   string `gorm:"column:class_name"`
+		HabitatName string `gorm:"column:habitat_name"`
+		Count       int64  `gorm:"column:count"`
 	}
+	var facetRows []FacetResult
+	newBaseQuery().
+		Select("COALESCE(NULLIF(product_type, ''), 'physical') as product_type, COALESCE(NULLIF(class, ''), '') as class_name, COALESCE(NULLIF(habitat, ''), '') as habitat_name, COUNT(*) as count").
+		Group("1, 2, 3").
+		Scan(&facetRows)
 
-	// By Category (Class)
-	var catRows []CountResult
-	newBaseQuery().Select("COALESCE(NULLIF(class, ''), 'Lainnya') as key, COUNT(*) as count").Group("key").Scan(&catRows)
+	byType := make(map[string]int64)
 	byCategory := make(map[string]int64)
-	for _, r := range catRows {
-		byCategory[r.Key] = r.Count
+	bySubtype := make(map[string]int64)
+	categoriesByType := make(map[string]map[string]int64)
+	subtypesByType := make(map[string]map[string]int64)
+
+	for _, r := range facetRows {
+		pt := strings.TrimSpace(r.ProductType)
+		if pt == "" {
+			pt = "physical"
+		}
+		byType[pt] += r.Count
+
+		clsLabel := strings.TrimSpace(r.ClassName)
+		if clsLabel == "" {
+			byCategory["Lainnya"] += r.Count
+		} else {
+			byCategory[clsLabel] += r.Count
+			if categoriesByType[pt] == nil {
+				categoriesByType[pt] = make(map[string]int64)
+			}
+			categoriesByType[pt][clsLabel] += r.Count
+		}
+
+		habLabel := strings.TrimSpace(r.HabitatName)
+		if habLabel != "" {
+			bySubtype[habLabel] += r.Count
+			if subtypesByType[pt] == nil {
+				subtypesByType[pt] = make(map[string]int64)
+			}
+			subtypesByType[pt][habLabel] += r.Count
+		}
 	}
 
 	// Total Value (Sum of price)
@@ -961,6 +993,9 @@ func (h *StoreHandler) CatalogMetrics(c *fiber.Ctx) error {
 			"total_value":        totalValue,
 			"by_type":            byType,
 			"by_category":        byCategory,
+			"by_subtype":         bySubtype,
+			"categories_by_type": categoriesByType,
+			"subtypes_by_type":   subtypesByType,
 		},
 		"cached_at": time.Now().Format(time.RFC3339),
 	}
@@ -1170,7 +1205,7 @@ func (h *StoreHandler) GetStoreQR(c *fiber.Ctx) error {
 	}
 
 	var store models.Store
-	if err := h.db.Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
+	if err := h.db.Select(storeSummarySelectColumns).Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Toko tidak ditemukan.",

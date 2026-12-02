@@ -63,6 +63,11 @@ import {
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
 import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
 import { CATALOG_PRODUCT_TYPE_DEFS, countActiveCatalogFilters, type CatalogProductTypeKey } from '../../../shared/catalog/productTypePills';
+import {
+  deriveCatalogFacets,
+  resolveRecommendationsList,
+  type CatalogMetricsFacetsPayload,
+} from '../../../shared/catalog/catalogMetricsFacets';
 import { CatalogAdvancedFilterPanel } from '../../../shared/catalog/CatalogAdvancedFilterPanel';
 import { ActiveCatalogFilterChips } from '../../../shared/catalog/ActiveCatalogFilterChips';
 import apiClient, { API_BASE } from '../utils/apiClient';
@@ -541,7 +546,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 }) => {
   const [settings, setSettings] = useState<any>(null);
   const [platformSettings, setPlatformSettings] = useState<any>({});
-  const [faunas, setFaunas] = useState<any[]>([]);
+  const [catalogMetrics, setCatalogMetrics] = useState<CatalogMetricsFacetsPayload | null>(null);
+  const [detailRecommendations, setDetailRecommendations] = useState<any[] | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -643,56 +649,6 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       window.removeEventListener('resize', measure);
     };
   }, [loading, Boolean(settings), screenWidth, activePublicTab, error, isDetailActive]);
-
-  useEffect(() => {
-    const canShow =
-      !error &&
-      !loading &&
-      Boolean(settings) &&
-      !settings?.is_suspended &&
-      settings?.dormancy_status !== 'suspended' &&
-      activePublicTab === 'catalog' &&
-      !selectedFauna &&
-      !isDetailActive &&
-      faunas.length > 0;
-
-    if (!canShow) {
-      tabletQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
-      setShowStickyFilterBar(false);
-      return;
-    }
-
-    let rafId: number | null = null;
-    const handleTabletScroll = () => {
-      if (rafId !== null) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = null;
-        const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        const hdrH = tabletHeaderRef.current?.getBoundingClientRect().height || tabletHeaderHeight;
-        const hasScrolledPastToolbar = tabletInlineToolbarRef.current
-          ? tabletInlineToolbarRef.current.getBoundingClientRect().bottom <= hdrH + 8
-          : currentScrollY > 360;
-
-        const next = stepSmartScrollReveal(tabletQuickScrollStateRef.current, {
-          currentScrollY,
-          maxScroll,
-          canShowFloatingBar: canShow,
-          hasScrolledPastTrigger: hasScrolledPastToolbar,
-          hideDeltaPx: 12,
-          revealDeltaPx: 6,
-        });
-        tabletQuickScrollStateRef.current = next;
-        setShowStickyFilterBar(next.visible);
-      });
-    };
-
-    window.addEventListener('scroll', handleTabletScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleTabletScroll);
-      if (rafId !== null) cancelAnimationFrame(rafId);
-    };
-  }, [error, loading, settings, activePublicTab, selectedFauna, isDetailActive, faunas.length, tabletHeaderHeight]);
 
   // Server-side Catalog & Pagination State (Parity with Desktop & Mobile)
   const [serverCatalogItems, setServerCatalogItems] = useState<any[]>([]);
@@ -968,23 +924,21 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         document.documentElement.setAttribute('data-theme', theme);
         document.body.setAttribute('data-theme', theme);
 
-        // 1B. Fetch products if not suspended
+        // 1B. Fetch lightweight SQL catalog metrics/facets (instead of 500 raw products)
         if (isSuspended) {
-          setFaunas([]);
+          setCatalogMetrics({ total_items: 0, by_type: {}, by_category: {}, by_subtype: {} });
         } else {
-          const { data: prodRes } = await apiClient.swr<any>(`/u/${slug}/products`, {
-            ttlMs: 15 * 1000,
+          const { data: metricsRes } = await apiClient.swr<any>(`/u/${slug}/catalog-metrics`, {
+            ttlMs: 30 * 1000,
             slug,
-            onFresh: (freshProd) => {
-              if (freshProd?.success && Array.isArray(freshProd.data)) {
-                setFaunas(freshProd.data);
+            onFresh: (freshMetrics) => {
+              if (freshMetrics?.success && freshMetrics.data) {
+                setCatalogMetrics(freshMetrics.data);
               }
             }
           });
-          if (prodRes && prodRes.success && Array.isArray(prodRes.data)) {
-            setFaunas(prodRes.data);
-          } else {
-            setFaunas([]);
+          if (metricsRes && metricsRes.success && metricsRes.data) {
+            setCatalogMetrics(metricsRes.data);
           }
         }
       } else {
@@ -1097,56 +1051,69 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     return getStorefrontDefaultWA(storeWAContacts, settings?.whatsapp_number);
   }, [storeWAContacts, settings?.whatsapp_number]);
 
-  // Dynamic Product Types & Categories
-  const availableProductTypes = useMemo(() => {
-    const types = faunas.map(f => (f.product_type || 'physical')).filter(Boolean);
-    return Array.from(new Set(types));
-  }, [faunas]);
+  // Dynamic Product Types, Categories & Subtypes derived from SQL catalog metrics
+  const {
+    totalItemsCount,
+    availableProductTypes,
+    productTypeCounts,
+    availableCategories,
+    categoryCounts,
+    availableSubTypes,
+    subTypeCounts,
+  } = useMemo(
+    () => deriveCatalogFacets(catalogMetrics, serverCatalogItems, productTypeFilter),
+    [catalogMetrics, serverCatalogItems, productTypeFilter]
+  );
 
-  const availableCategories = useMemo(() => {
-    const scopedFaunas = productTypeFilter === 'all'
-      ? faunas
-      : faunas.filter(f => (f.product_type || 'physical') === productTypeFilter);
-    const cats = scopedFaunas.map(f => f.class).filter(Boolean);
-    return Array.from(new Set(cats));
-  }, [faunas, productTypeFilter]);
+  useEffect(() => {
+    const canShow =
+      !error &&
+      !loading &&
+      Boolean(settings) &&
+      !settings?.is_suspended &&
+      settings?.dormancy_status !== 'suspended' &&
+      activePublicTab === 'catalog' &&
+      !selectedFauna &&
+      !isDetailActive &&
+      (totalItemsCount > 0 || serverCatalogItems.length > 0);
 
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    faunas.forEach(f => {
-      if (productTypeFilter === 'all' || (f.product_type || 'physical') === productTypeFilter) {
-        const cat = f.class || 'Lainnya';
-        counts[cat] = (counts[cat] || 0) + 1;
-      }
-    });
-    return counts;
-  }, [faunas, productTypeFilter]);
+    if (!canShow) {
+      tabletQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
+      setShowStickyFilterBar(false);
+      return;
+    }
 
-  const productTypeCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    faunas.forEach(f => {
-      const pType = f.product_type || 'physical';
-      counts[pType] = (counts[pType] || 0) + 1;
-    });
-    return counts;
-  }, [faunas]);
+    let rafId: number | null = null;
+    const handleTabletScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const hdrH = tabletHeaderRef.current?.getBoundingClientRect().height || tabletHeaderHeight;
+        const hasScrolledPastToolbar = tabletInlineToolbarRef.current
+          ? tabletInlineToolbarRef.current.getBoundingClientRect().bottom <= hdrH + 8
+          : currentScrollY > 360;
 
-  const availableSubTypes = useMemo(() => {
-    const scopedFaunas = productTypeFilter === 'all'
-      ? faunas
-      : faunas.filter(f => (f.product_type || 'physical') === productTypeFilter);
-    return Array.from(new Set(scopedFaunas.map(f => f.habitat).filter(Boolean)));
-  }, [faunas, productTypeFilter]);
+        const next = stepSmartScrollReveal(tabletQuickScrollStateRef.current, {
+          currentScrollY,
+          maxScroll,
+          canShowFloatingBar: canShow,
+          hasScrolledPastTrigger: hasScrolledPastToolbar,
+          hideDeltaPx: 12,
+          revealDeltaPx: 6,
+        });
+        tabletQuickScrollStateRef.current = next;
+        setShowStickyFilterBar(next.visible);
+      });
+    };
 
-  const subTypeCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    faunas.forEach(f => {
-      if (f.habitat && (productTypeFilter === 'all' || (f.product_type || 'physical') === productTypeFilter)) {
-        counts[f.habitat] = (counts[f.habitat] || 0) + 1;
-      }
-    });
-    return counts;
-  }, [faunas, productTypeFilter]);
+    window.addEventListener('scroll', handleTabletScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleTabletScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, [error, loading, settings, activePublicTab, selectedFauna, isDetailActive, totalItemsCount, serverCatalogItems.length, tabletHeaderHeight]);
 
   const getTabletSubtypeLabel = (prodType: string) => {
     switch (prodType) {
@@ -1160,13 +1127,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     }
   };
 
-  // Filtered & Sorted Products (Server Catalog First, fallback to initial faunas)
-  const filteredFaunas = useMemo(() => {
-    if (serverCatalogItems.length > 0 || debouncedSearch.trim() || productTypeFilter !== 'all' || classFilter !== 'all' || habitatFilter !== 'all' || sortBy !== 'newest') {
-      return serverCatalogItems;
-    }
-    return faunas;
-  }, [serverCatalogItems, faunas, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy]);
+  // Filtered & Sorted Products (Authoritative Server Catalog)
+  const filteredFaunas = serverCatalogItems;
 
   const isTabletStoreSuspended = Boolean(settings?.is_suspended || settings?.dormancy_status === 'suspended');
 
@@ -1262,7 +1224,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         catalogScrollYRef.current = window.scrollY;
       }
 
-      const localItem = options?.initialItem || faunas.find(f => f.id === id) || serverCatalogItems.find(f => f.id === id);
+      const localItem = options?.initialItem || serverCatalogItems.find(f => f.id === id);
       if (localItem) {
         setSelectedFauna(localItem);
         setActiveImageIndex(0);
@@ -1270,10 +1232,17 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         setIsDetailActive(true);
         window.scrollTo({ top: 0, behavior: requestedMode === 'none' ? 'instant' : 'smooth' });
       }
+      setDetailRecommendations(null);
 
-      // Fetch deep product details via apiClient
-      const res = await apiClient.get<any>(`/products/${id}`, { slug });
+      // Fetch deep product details + SQL recommendations in parallel via apiClient
+      const [res, recRes] = await Promise.all([
+        apiClient.get<any>(`/products/${id}`, { slug }),
+        apiClient.get<any>(`/products/${id}/recommendations`, { slug }).catch(() => null),
+      ]);
       if (activeDetailRequestIdRef.current !== id) return;
+      if (recRes && recRes.success && Array.isArray(recRes.data)) {
+        setDetailRecommendations(recRes.data);
+      }
       if (res && res.success && res.data) {
         if (!localItem) {
           setActiveImageIndex(0);
@@ -1288,12 +1257,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       }
     } catch (err: any) {
       if (activeDetailRequestIdRef.current !== id) return;
-      if (!faunas.some(f => f.id === id) && !serverCatalogItems.some(f => f.id === id)) {
+      if (!serverCatalogItems.some(f => f.id === id)) {
         showToast(err?.message || 'Gagal mengambil data detail produk.');
         handleCloseDetail();
       }
     }
-  }, [faunas, serverCatalogItems, slug, handleCloseDetail]);
+  }, [serverCatalogItems, slug, handleCloseDetail]);
 
   fetchDetailsRef.current = fetchDetails;
   closeDetailStateRef.current = closeDetailState;
@@ -1302,34 +1271,18 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   const hasAutoOpenedQueryItemRef = useRef<boolean>(false);
   useEffect(() => {
     if (hasAutoOpenedQueryItemRef.current) return;
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && settings && !isTabletStoreSuspended) {
       const itemParam = parseDetailItemIdFromSearch(window.location.search);
-      if (itemParam !== null && faunas.length > 0) {
+      if (itemParam !== null) {
         hasAutoOpenedQueryItemRef.current = true;
         fetchDetails(itemParam, { historyMode: 'replace' });
       }
     }
-  }, [faunas.length, fetchDetails]);
+  }, [settings, isTabletStoreSuspended, fetchDetails]);
 
-  // 3-Tier Waterfall Recommendations (Identical to Desktop)
+  // 3-Tier Waterfall Recommendations (Server API first, local fallback)
   const getRecommendations = (fauna: any) => {
-    if (!fauna || !faunas || faunas.length <= 1) return [];
-    const activeFaunas = faunas.filter(f => f && f.is_active !== false && f.id !== fauna.id);
-    if (activeFaunas.length === 0) return [];
-
-    // Tier 1: Same category
-    let recs = activeFaunas.filter(f => f.class && f.class === fauna.class);
-    // Tier 2: Same product type
-    if (recs.length < 4) {
-      const sameType = activeFaunas.filter(f => f.product_type === fauna.product_type && !recs.some(r => r.id === f.id));
-      recs = [...recs, ...sameType];
-    }
-    // Tier 3: Other store items
-    if (recs.length < 4) {
-      const others = activeFaunas.filter(f => !recs.some(r => r.id === f.id));
-      recs = [...recs, ...others];
-    }
-    return recs.slice(0, 4);
+    return resolveRecommendationsList(detailRecommendations, fauna, serverCatalogItems);
   };
 
   // Actions
@@ -3634,7 +3587,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       </header>
 
       {/* 1B. Tablet Smart Scroll-Up Reveal Filter & Search Bar */}
-      {!isStoreSuspended && activePublicTab === 'catalog' && !selectedFauna && !isDetailActive && faunas.length > 0 && (() => {
+      {!isStoreSuspended && activePublicTab === 'catalog' && !selectedFauna && !isDetailActive && (totalItemsCount > 0 || serverCatalogItems.length > 0) && (() => {
         const activeFilterCount = countActiveCatalogFilters({
           search,
           productTypeFilter,
@@ -3746,7 +3699,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     {
                       value: 'all',
                       label: 'Semua Kategori',
-                      count: productTypeFilter === 'all' ? faunas.length : (productTypeCounts[productTypeFilter] ?? 0)
+                      count: productTypeFilter === 'all' ? totalItemsCount : (productTypeCounts[productTypeFilter] ?? 0)
                     },
                     ...availableCategories.map(cat => ({
                       value: cat,
@@ -3901,11 +3854,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     }}
                   >
                     <Layers size={13} />
-                    <span>Semua ({faunas.length})</span>
+                    <span>Semua ({totalItemsCount})</span>
                   </button>
                   {CATALOG_PRODUCT_TYPE_DEFS.filter(def => availableProductTypes.includes(def.key)).map(def => {
                     const isActive = productTypeFilter === def.key;
-                    const typeCount = faunas.filter(f => (f.product_type || 'physical') === def.key).length;
+                    const typeCount = productTypeCounts[def.key] ?? 0;
                     return (
                       <button
                         key={def.key}
@@ -4028,7 +3981,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.35rem', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                     <Package size={14} style={{ color: 'var(--primary)' }} />
-                    <strong style={{ color: 'var(--text-primary)' }}>{faunas.length}</strong> Total Item
+                    <strong style={{ color: 'var(--text-primary)' }}>{totalItemsCount}</strong> Total Item
                   </span>
 
                   {settings.about_location && (
@@ -4267,7 +4220,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   title="Kembali ke Daftar Katalog Produk"
                 >
                   <ArrowLeft size={16} />
-                  <span>Kembali ke Katalog ({faunas.length} Item)</span>
+                  <span>Kembali ke Katalog ({totalItemsCount} Item)</span>
                 </button>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
@@ -4509,7 +4462,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       {/* 5. TAB CONTENT: KATALOG PRODUK */}
       {!isStoreSuspended && activePublicTab === 'catalog' && (
         <section style={{ maxWidth: '1024px', margin: '0 auto', padding: isTabletMini ? '0 1rem' : '0 1.5rem' }}>
-          {faunas.length === 0 ? (
+          {(totalItemsCount === 0 && serverCatalogItems.length === 0 && !isCatalogLoading && catalogMetrics !== null && !debouncedSearch.trim() && productTypeFilter === 'all' && classFilter === 'all' && habitatFilter === 'all') ? (
             <div style={{
               padding: '4rem 2rem',
               textAlign: 'center',
@@ -4616,7 +4569,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       {
                         value: 'all',
                         label: 'Semua Kategori',
-                        count: productTypeFilter === 'all' ? faunas.length : (productTypeCounts[productTypeFilter] ?? 0)
+                        count: productTypeFilter === 'all' ? totalItemsCount : (productTypeCounts[productTypeFilter] ?? 0)
                       },
                       ...availableCategories.map(cat => ({
                         value: cat,
@@ -4744,7 +4697,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       }}
                     >
                       <Layers size={13} />
-                      <span>Semua ({faunas.length})</span>
+                      <span>Semua ({totalItemsCount})</span>
                     </button>
 
                     {availableProductTypes.includes('physical') && (
@@ -4768,7 +4721,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         }}
                       >
                         <Package size={13} />
-                        <span>Barang ({faunas.filter(f => (f.product_type || 'physical') === 'physical').length})</span>
+                        <span>Barang ({productTypeCounts['physical'] ?? 0})</span>
                       </button>
                     )}
 
@@ -4793,7 +4746,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         }}
                       >
                         <Utensils size={13} />
-                        <span>Kuliner ({faunas.filter(f => f.product_type === 'food').length})</span>
+                        <span>Kuliner ({productTypeCounts['food'] ?? 0})</span>
                       </button>
                     )}
 
@@ -4818,7 +4771,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         }}
                       >
                         <Wrench size={13} />
-                        <span>Jasa ({faunas.filter(f => f.product_type === 'service').length})</span>
+                        <span>Jasa ({productTypeCounts['service'] ?? 0})</span>
                       </button>
                     )}
 
@@ -4843,7 +4796,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         }}
                       >
                         <FileCode size={13} />
-                        <span>Digital ({faunas.filter(f => f.product_type === 'digital').length})</span>
+                        <span>Digital ({productTypeCounts['digital'] ?? 0})</span>
                       </button>
                     )}
 
@@ -4868,7 +4821,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         }}
                       >
                         <PawPrint size={13} />
-                        <span>Hewan ({faunas.filter(f => f.product_type === 'fauna').length})</span>
+                        <span>Hewan ({productTypeCounts['fauna'] ?? 0})</span>
                       </button>
                     )}
 
@@ -4893,7 +4846,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         }}
                       >
                         <Sprout size={13} />
-                        <span>Tanaman ({faunas.filter(f => f.product_type === 'plant').length})</span>
+                        <span>Tanaman ({productTypeCounts['plant'] ?? 0})</span>
                       </button>
                     )}
 
@@ -4918,7 +4871,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         }}
                       >
                         <Building2 size={13} />
-                        <span>Properti ({faunas.filter(f => f.product_type === 'property').length})</span>
+                        <span>Properti ({productTypeCounts['property'] ?? 0})</span>
                       </button>
                     )}
                   </div>
@@ -4928,7 +4881,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               {/* Counter & Active Filter Chips */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', padding: '0 0.25rem', flexWrap: 'wrap', gap: '0.6rem' }}>
                 <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                  Menampilkan <strong style={{ color: 'var(--text-primary)' }}>{serverPagination.totalItems > 0 ? `${((serverPagination.currentPage - 1) * 15) + 1} - ${Math.min(serverPagination.currentPage * 15, serverPagination.totalItems)} dari ${serverPagination.totalItems}` : `${filteredFaunas.length} dari ${faunas.length}`}</strong> item
+                  Menampilkan <strong style={{ color: 'var(--text-primary)' }}>{serverPagination.totalItems > 0 ? `${((serverPagination.currentPage - 1) * 15) + 1} - ${Math.min(serverPagination.currentPage * 15, serverPagination.totalItems)} dari ${serverPagination.totalItems}` : `${filteredFaunas.length} dari ${totalItemsCount}`}</strong> item
                 </span>
                 <ActiveCatalogFilterChips
                   search={search}
@@ -5449,7 +5402,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           >
             <CatalogAdvancedFilterPanel
               variant="tablet-sheet"
-              totalItemsCount={faunas.length}
+              totalItemsCount={totalItemsCount}
               filteredItemsCount={serverPagination.totalItems > 0 ? serverPagination.totalItems : filteredFaunas.length}
               availableProductTypes={availableProductTypes}
               productTypeCounts={productTypeCounts}
