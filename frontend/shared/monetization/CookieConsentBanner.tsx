@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import {
   type CookieConsentChoice,
@@ -7,6 +7,7 @@ import {
   isRestrictedAdRoute,
   setStoredConsent,
 } from './adsenseRuntime';
+import { computeCookieBannerLayout } from './cookieBannerLayout';
 
 export interface CookieConsentBannerProps {
   settings?: Record<string, any> | null;
@@ -34,6 +35,13 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   onChoiceSaved,
 }) => {
   const [choice, setChoice] = useState<CookieConsentChoice | null>(() => getStoredConsent());
+  const [bannerHeight, setBannerHeight] = useState<number>(152);
+  const [stickyFooterTop, setStickyFooterTop] = useState<number | null>(null);
+  const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    height: typeof window !== 'undefined' ? window.innerHeight : 800,
+  }));
+  const bannerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const sync = () => setChoice(getStoredConsent());
@@ -61,10 +69,83 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
       isBlacklisted,
     });
 
-  if ((!adsAllowedHere && !gaOn) || choice !== null) {
-    return null;
-  }
-  if (isAdminView || (typeof window !== 'undefined' && isRestrictedAdRoute(window.location.pathname))) {
+  const restrictedRoute = typeof window !== 'undefined' && isRestrictedAdRoute(window.location.pathname);
+  const shouldRender = Boolean((adsAllowedHere || gaOn) && choice === null && !isAdminView && !restrictedRoute);
+
+  const measureBannerAndViewport = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    setViewportSize({ width: window.innerWidth, height: window.innerHeight });
+
+    const el = bannerRef.current;
+    if (el) {
+      const measured = Math.ceil(el.getBoundingClientRect().height);
+      if (measured > 0) {
+        setBannerHeight((prev) => (prev !== measured ? measured : prev));
+      }
+    }
+
+    const footerSticky = document.querySelector('[data-bottom-sticky="true"]') as HTMLElement | null;
+    const nextStickyTop = footerSticky ? Math.round(footerSticky.getBoundingClientRect().top) : null;
+    setStickyFooterTop((prev) => (prev !== nextStickyTop ? nextStickyTop : prev));
+  }, []);
+
+  useEffect(() => {
+    if (!shouldRender || typeof window === 'undefined') return;
+    measureBannerAndViewport();
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' && bannerRef.current
+        ? new ResizeObserver(() => measureBannerAndViewport())
+        : null;
+    if (resizeObserver && bannerRef.current) {
+      resizeObserver.observe(bannerRef.current);
+    }
+
+    const domObserver =
+      typeof MutationObserver !== 'undefined' ? new MutationObserver(() => measureBannerAndViewport()) : null;
+    if (domObserver && document.body) {
+      domObserver.observe(document.body, { childList: true, subtree: false });
+    }
+
+    window.addEventListener('resize', measureBannerAndViewport);
+    return () => {
+      window.removeEventListener('resize', measureBannerAndViewport);
+      resizeObserver?.disconnect();
+      domObserver?.disconnect();
+    };
+  }, [shouldRender, measureBannerAndViewport]);
+
+  const layout = useMemo(
+    () =>
+      computeCookieBannerLayout({
+        viewportWidth: viewportSize.width,
+        viewportHeight: viewportSize.height,
+        bannerHeight,
+        stickyFooterTop,
+      }),
+    [viewportSize.width, viewportSize.height, bannerHeight, stickyFooterTop]
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (!shouldRender || layout.bodyPaddingBottomPx <= 0) {
+      window.dispatchEvent(new Event('catavor:cookie-layout'));
+      return;
+    }
+
+    const prevInlinePaddingBottom = document.body.style.paddingBottom;
+    const existingComputedPx = parseFloat(window.getComputedStyle(document.body).paddingBottom || '0') || 0;
+    const targetPaddingPx = Math.max(existingComputedPx, layout.bodyPaddingBottomPx);
+    document.body.style.paddingBottom = `${targetPaddingPx}px`;
+    window.dispatchEvent(new Event('catavor:cookie-layout'));
+
+    return () => {
+      document.body.style.paddingBottom = prevInlinePaddingBottom;
+      window.dispatchEvent(new Event('catavor:cookie-layout'));
+    };
+  }, [shouldRender, layout.bodyPaddingBottomPx, layout.bottomPx]);
+
+  if (!shouldRender) {
     return null;
   }
 
@@ -81,26 +162,28 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
 
   return (
     <div
+      ref={bannerRef}
       role="dialog"
       aria-label="Preferensi Cookie dan Analitik"
+      data-cookie-anchor={layout.anchor}
       style={{
         position: 'fixed',
-        bottom: '1rem',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        width: 'calc(100% - 1.5rem)',
-        maxWidth: '580px',
+        bottom: `${layout.bottomPx}px`,
+        left: layout.leftStyle,
+        transform: layout.transformStyle,
+        width: layout.widthStyle,
+        maxWidth: `${layout.maxWidthPx}px`,
         backgroundColor: bg,
         border,
         borderRadius: '0.85rem',
         boxShadow: isDark
           ? '0 18px 40px rgba(0, 0, 0, 0.55)'
           : '0 14px 36px rgba(15, 23, 42, 0.14)',
-        padding: '0.95rem 1.1rem',
+        padding: layout.isCompactMobile ? '0.8rem 0.9rem' : '0.9rem 1.05rem',
         zIndex: 9990,
         display: 'flex',
         flexDirection: 'column',
-        gap: '0.75rem',
+        gap: layout.isCompactMobile ? '0.6rem' : '0.7rem',
         boxSizing: 'border-box',
       }}
     >
@@ -124,7 +207,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           <div style={{ fontSize: '0.84rem', fontWeight: 700, color: textPrimary, marginBottom: '0.2rem' }}>
             Privasi &amp; Preferensi Cookie
           </div>
-          <p style={{ margin: 0, fontSize: '0.75rem', lineHeight: 1.5, color: textSecondary }}>
+          <p style={{ margin: 0, fontSize: '0.74rem', lineHeight: 1.45, color: textSecondary }}>
             Catavor menggunakan cookie esensial agar layanan berjalan aman serta cookie analitik dan penayangan iklan yang relevan di etalase paket gratis.
           </p>
         </div>
@@ -136,14 +219,15 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           onClick={() => handleChoose('essential_only')}
           style={{
             minHeight: '44px',
-            padding: '0.55rem 0.9rem',
+            padding: '0.5rem 0.85rem',
             borderRadius: '0.6rem',
             border: isDark ? '1px solid rgba(148, 163, 184, 0.32)' : '1px solid #cbd5e1',
             backgroundColor: isDark ? 'rgba(30, 41, 59, 0.8)' : '#f8fafc',
             color: textPrimary,
-            fontSize: '0.76rem',
+            fontSize: '0.75rem',
             fontWeight: 600,
             cursor: 'pointer',
+            flex: layout.isCompactMobile ? '1 1 140px' : undefined,
           }}
         >
           Hanya Cookie Esensial
@@ -153,14 +237,15 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           onClick={() => handleChoose('accepted')}
           style={{
             minHeight: '44px',
-            padding: '0.55rem 1rem',
+            padding: '0.5rem 0.95rem',
             borderRadius: '0.6rem',
             border: 'none',
             backgroundColor: '#1d4ed8',
             color: '#ffffff',
-            fontSize: '0.76rem',
+            fontSize: '0.75rem',
             fontWeight: 700,
             cursor: 'pointer',
+            flex: layout.isCompactMobile ? '1 1 120px' : undefined,
           }}
         >
           Terima Semua

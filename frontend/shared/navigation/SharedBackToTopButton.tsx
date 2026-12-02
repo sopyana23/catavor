@@ -66,6 +66,7 @@ export const SharedBackToTopButton: React.FC<SharedBackToTopButtonProps> = ({
     window.addEventListener('scroll', onScrollOrResize, { passive: true });
     window.addEventListener('resize', onScrollOrResize);
     window.addEventListener('catavor:consent-updated', onScrollOrResize);
+    window.addEventListener('catavor:cookie-layout', onScrollOrResize);
 
     const observer = typeof MutationObserver !== 'undefined' ? new MutationObserver(measureLayout) : null;
     if (observer && document.body) {
@@ -76,6 +77,7 @@ export const SharedBackToTopButton: React.FC<SharedBackToTopButtonProps> = ({
       window.removeEventListener('scroll', onScrollOrResize);
       window.removeEventListener('resize', onScrollOrResize);
       window.removeEventListener('catavor:consent-updated', onScrollOrResize);
+      window.removeEventListener('catavor:cookie-layout', onScrollOrResize);
       observer?.disconnect();
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
