@@ -21,6 +21,8 @@ import (
 )
 
 var faviconLinkRegex = regexp.MustCompile(`(?i)<link\s+[^>]*rel=["'](?:shortcut\s+)?icon["'][^>]*>`)
+var titleTagRegex = regexp.MustCompile(`(?is)<title>.*?</title>`)
+var metaDescTagRegex = regexp.MustCompile(`(?is)<meta\s+[^>]*name=["']description["'][^>]*>`)
 
 type spaPlatformBranding struct {
 	StoreTitle     string
@@ -373,6 +375,8 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	c.Set("Expires", "0")
 
 	var headBuilder strings.Builder
+	var pageTitle string
+	var pageDesc string
 	if customResolved != nil {
 		escapedHost := html.EscapeString(customResolved.CustomDomain)
 		escapedSlug := html.EscapeString(customResolved.StoreSlug)
@@ -385,13 +389,15 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 
 	hasStoreOG := false
 	if hasSlug && !isBlacklistedSlug && !isPrivateSPARoute(path) && h.db != nil {
-		if ogTags := buildStorefrontOpenGraphMeta(c, h.db, h.cfg, targetSlug, customResolved); ogTags != "" {
+		if ogTags, storeMetaTitle, storeMetaDesc := buildStorefrontOpenGraphMeta(c, h.db, h.cfg, targetSlug, customResolved); ogTags != "" {
 			headBuilder.WriteString(ogTags)
+			pageTitle = storeMetaTitle
+			pageDesc = storeMetaDesc
 			hasStoreOG = true
 		}
 	}
 
-	_, brandLogoURL, brandFaviconURL := GetPlatformBrandAssets(h.db)
+	brandTitle, brandLogoURL, brandFaviconURL := GetPlatformBrandAssets(h.db)
 	effectiveFavicon := firstNonEmptyTrimmed(brandFaviconURL, brandLogoURL, "/desktop/logo.png")
 	if !hasStoreOG && !isPrivateSPARoute(path) {
 		origin := resolveSPAOrigin(c, h.cfg, customResolved)
@@ -399,10 +405,13 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		if normalizedPublicPath == "" {
 			normalizedPublicPath = "/"
 		}
+		ogLogo := sanitizeOGImageURL(firstNonEmptyTrimmed(brandLogoURL, "/desktop/logo.png"), origin)
 		if canonicalMetaPath, ok := canonicalPlatformPublicPaths[normalizedPublicPath]; ok && customResolved == nil {
-			headBuilder.WriteString(fmt.Sprintf("\n    <link rel=\"canonical\" href=\"%s\" />", html.EscapeString(origin+canonicalMetaPath)))
-		}
-		if ogLogo := sanitizeOGImageURL(firstNonEmptyTrimmed(brandLogoURL, "/desktop/logo.png"), origin); ogLogo != "" {
+			canonicalURL := origin + canonicalMetaPath
+			headBuilder.WriteString(fmt.Sprintf("\n    <link rel=\"canonical\" href=\"%s\" />", html.EscapeString(canonicalURL)))
+			pageTitle, pageDesc = resolvePlatformPublicSEOMeta(canonicalMetaPath, brandTitle)
+			appendSocialMeta(&headBuilder, brandTitle, "website", pageTitle, pageDesc, canonicalURL, ogLogo)
+		} else if ogLogo != "" {
 			headBuilder.WriteString(fmt.Sprintf("\n    <meta property=\"og:image\" content=\"%s\" />", html.EscapeString(ogLogo)))
 		}
 	}
@@ -416,11 +425,33 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	}
 
 	htmlStr := string(rawHTML)
+	if pageTitle != "" {
+		safeTitleTag := "<title>" + html.EscapeString(pageTitle) + "</title>"
+		if titleTagRegex.MatchString(htmlStr) {
+			htmlStr = titleTagRegex.ReplaceAllStringFunc(htmlStr, func(_ string) string {
+				return safeTitleTag
+			})
+		} else {
+			headBuilder.WriteString("\n    " + safeTitleTag)
+		}
+	}
+	if pageDesc != "" {
+		safeDescTag := fmt.Sprintf("<meta name=\"description\" content=\"%s\" />", html.EscapeString(pageDesc))
+		if metaDescTagRegex.MatchString(htmlStr) {
+			htmlStr = metaDescTagRegex.ReplaceAllStringFunc(htmlStr, func(_ string) string {
+				return safeDescTag
+			})
+		} else {
+			headBuilder.WriteString("\n    " + safeDescTag)
+		}
+	}
 	if effectiveFavicon != "" {
 		escIcon := html.EscapeString(effectiveFavicon)
 		iconMarkup := fmt.Sprintf("<link rel=\"icon\" href=\"%s\" />\n    <link rel=\"shortcut icon\" href=\"%s\" />\n    <link rel=\"apple-touch-icon\" href=\"%s\" />", escIcon, escIcon, escIcon)
 		if faviconLinkRegex.MatchString(htmlStr) {
-			htmlStr = faviconLinkRegex.ReplaceAllString(htmlStr, iconMarkup)
+			htmlStr = faviconLinkRegex.ReplaceAllStringFunc(htmlStr, func(_ string) string {
+				return iconMarkup
+			})
 		} else {
 			headBuilder.WriteString("\n    " + iconMarkup)
 		}
@@ -437,13 +468,116 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	return c.SendString(htmlStr)
 }
 
-func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config, slug string, customResolved *services.ResolvedCustomDomain) string {
+type platformPublicSEOMeta struct {
+	Title       string
+	Description string
+}
+
+var platformPublicSEOMetaTable = map[string]platformPublicSEOMeta{
+	"/": {
+		Title:       "%s — Platform Katalog Produk Digital & Etalase Bisnis",
+		Description: "Buat katalog produk digital interaktif untuk produk fisik, kuliner, jasa, digital, tanaman hias, fauna non-dilindungi, dan properti dalam hitungan detik di %s.",
+	},
+	"/tentang-kami": {
+		Title:       "Tentang Kami — %s | Sopyana Group",
+		Description: "Mengenal %s yang dikelola Sopyana Group: platform katalog digital terintegrasi dengan standar keamanan, moderasi konten, dan pengalaman optimal di desktop, tablet, dan mobile.",
+	},
+	"/kontak": {
+		Title:       "Kontak Resmi — %s",
+		Description: "Hubungi tim layanan resmi %s (Sopyana Group) melalui email atau WhatsApp terverifikasi untuk dukungan pengguna, kemitraan bisnis, pelaporan konten, dan pertanyaan privasi.",
+	},
+	"/bantuan": {
+		Title:       "Pusat Bantuan & FAQ — %s",
+		Description: "Panduan lengkap pengelolaan katalog digital, pertanyaan umum (FAQ), verifikasi pembayaran, dan saluran bantuan resmi pengguna %s.",
+	},
+	"/terms": {
+		Title:       "Syarat & Ketentuan — %s",
+		Description: "Ketentuan layanan resmi, hak dan kewajiban merchant maupun pengunjung, serta aturan hukum penggunaan platform katalog digital %s.",
+	},
+	"/privacy": {
+		Title:       "Kebijakan Privasi — %s",
+		Description: "Kebijakan pengumpulan, pemrosesan, perlindungan data pribadi pengguna, dan preferensi cookie pada platform %s.",
+	},
+	"/acceptable-use": {
+		Title:       "Ketentuan Penggunaan yang Wajar — %s",
+		Description: "Aturan penggunaan wajar, pencegahan spam dan penyalahgunaan sistem, serta standar operasional pelaku usaha di ekosistem %s.",
+	},
+	"/barang-terlarang": {
+		Title:       "Daftar Barang & Jasa Terlarang — %s",
+		Description: "Kebijakan komoditas yang dilarang tayang demi kepatuhan hukum, keselamatan konsumen, dan keamanan ekosistem katalog %s.",
+	},
+	"/ketentuan-langganan": {
+		Title:       "Ketentuan Paket & Langganan — %s",
+		Description: "Rincian paket Gratis dan Pro, siklus penagihan, perpanjangan otomatis, kuota media, dan ketentuan berlangganan %s.",
+	},
+	"/pedoman-transaksi": {
+		Title:       "Pedoman Transaksi Aman & Rekber — %s",
+		Description: "Panduan transaksi aman, verifikasi pesanan langsung ke merchant, penggunaan rekening bersama resmi, dan pencegahan penipuan di %s.",
+	},
+	"/standar-moderasi": {
+		Title:       "Standar Moderasi & Pelaporan Konten — %s",
+		Description: "Kebijakan peninjauan etalase, penanganan laporan publik, dan prosedur penegakan kepatuhan konten di platform %s.",
+	},
+}
+
+func resolvePlatformPublicSEOMeta(canonicalPath string, brandTitle string) (string, string) {
+	brand := strings.TrimSpace(brandTitle)
+	if brand == "" {
+		brand = "Catavor"
+	}
+	entry, ok := platformPublicSEOMetaTable[canonicalPath]
+	if !ok {
+		return brand + " — Platform Katalog Digital", "Platform katalog produk digital dan etalase usaha modern oleh Sopyana Group."
+	}
+	return fmt.Sprintf(entry.Title, brand), truncateSEODescription(fmt.Sprintf(entry.Description, brand), 160)
+}
+
+func truncateSEODescription(desc string, maxRunes int) string {
+	clean := firstNonEmptyTrimmed(desc)
+	if clean == "" || maxRunes <= 3 {
+		return clean
+	}
+	runes := []rune(clean)
+	if len(runes) <= maxRunes {
+		return clean
+	}
+	return strings.TrimSpace(string(runes[:maxRunes-3])) + "..."
+}
+
+func appendSocialMeta(b *strings.Builder, siteName, ogType, title, desc, canonicalURL, imageURL string) {
+	safeSite := firstNonEmptyTrimmed(siteName)
+	if safeSite == "" {
+		safeSite = "Catavor"
+	}
+	b.WriteString(fmt.Sprintf("\n    <meta property=\"og:site_name\" content=\"%s\" />", html.EscapeString(safeSite)))
+	b.WriteString(fmt.Sprintf("\n    <meta property=\"og:type\" content=\"%s\" />", html.EscapeString(ogType)))
+	b.WriteString(fmt.Sprintf("\n    <meta property=\"og:title\" content=\"%s\" />", html.EscapeString(title)))
+	if desc != "" {
+		b.WriteString(fmt.Sprintf("\n    <meta property=\"og:description\" content=\"%s\" />", html.EscapeString(desc)))
+	}
+	if canonicalURL != "" {
+		b.WriteString(fmt.Sprintf("\n    <meta property=\"og:url\" content=\"%s\" />", html.EscapeString(canonicalURL)))
+	}
+	if imageURL != "" {
+		b.WriteString(fmt.Sprintf("\n    <meta property=\"og:image\" content=\"%s\" />", html.EscapeString(imageURL)))
+		b.WriteString(fmt.Sprintf("\n    <meta name=\"twitter:image\" content=\"%s\" />", html.EscapeString(imageURL)))
+		b.WriteString("\n    <meta name=\"twitter:card\" content=\"summary_large_image\" />")
+	} else {
+		b.WriteString("\n    <meta name=\"twitter:card\" content=\"summary\" />")
+	}
+	b.WriteString(fmt.Sprintf("\n    <meta name=\"twitter:title\" content=\"%s\" />", html.EscapeString(title)))
+	if desc != "" {
+		b.WriteString(fmt.Sprintf("\n    <meta name=\"twitter:description\" content=\"%s\" />", html.EscapeString(desc)))
+	}
+}
+
+func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config, slug string, customResolved *services.ResolvedCustomDomain) (string, string, string) {
 	var store models.Store
 	if err := db.Where("LOWER(slug) = ?", slug).First(&store).Error; err != nil {
-		return ""
+		return "", "", ""
 	}
 	if store.IsBlacklisted || store.IsSuspended || store.DormancyStatus == "banned" || store.DormancyStatus == "purged" || store.DormancyStatus == "suspended" {
-		return ""
+		return "", "", ""
 	}
 
 	origin := resolveSPAOrigin(c, cfg, customResolved)
@@ -482,27 +616,11 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 		}
 	}
 
-	if len([]rune(ogDesc)) > 160 {
-		runes := []rune(ogDesc)
-		ogDesc = strings.TrimSpace(string(runes[:157])) + "..."
-	}
+	ogDesc = truncateSEODescription(ogDesc, 160)
 
 	var b strings.Builder
-	b.WriteString(fmt.Sprintf("\n    <meta property=\"og:site_name\" content=\"Catavor\" />"))
-	b.WriteString(fmt.Sprintf("\n    <meta property=\"og:type\" content=\"%s\" />", html.EscapeString(ogType)))
-	b.WriteString(fmt.Sprintf("\n    <meta property=\"og:title\" content=\"%s\" />", html.EscapeString(ogTitle)))
-	b.WriteString(fmt.Sprintf("\n    <meta property=\"og:description\" content=\"%s\" />", html.EscapeString(ogDesc)))
-	b.WriteString(fmt.Sprintf("\n    <meta property=\"og:url\" content=\"%s\" />", html.EscapeString(canonicalURL)))
-	if ogImage != "" {
-		b.WriteString(fmt.Sprintf("\n    <meta property=\"og:image\" content=\"%s\" />", html.EscapeString(ogImage)))
-		b.WriteString(fmt.Sprintf("\n    <meta name=\"twitter:image\" content=\"%s\" />", html.EscapeString(ogImage)))
-		b.WriteString("\n    <meta name=\"twitter:card\" content=\"summary_large_image\" />")
-	} else {
-		b.WriteString("\n    <meta name=\"twitter:card\" content=\"summary\" />")
-	}
-	b.WriteString(fmt.Sprintf("\n    <meta name=\"twitter:title\" content=\"%s\" />", html.EscapeString(ogTitle)))
-	b.WriteString(fmt.Sprintf("\n    <meta name=\"twitter:description\" content=\"%s\" />", html.EscapeString(ogDesc)))
-	return b.String()
+	appendSocialMeta(&b, "Catavor", ogType, ogTitle, ogDesc, canonicalURL, ogImage)
+	return b.String(), ogTitle, ogDesc
 }
 
 func resolveSPAOrigin(c *fiber.Ctx, cfg *config.Config, customResolved *services.ResolvedCustomDomain) string {
