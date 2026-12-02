@@ -182,7 +182,6 @@ import { scrollToStickyAnchor } from '../../shared/navigation/scrollAnchor'
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../shared/navigation/smartScrollReveal'
 import { SharedBackToTopButton } from '../../shared/navigation/SharedBackToTopButton'
 import { CATALOG_PRODUCT_TYPE_DEFS, countActiveCatalogFilters, type CatalogProductTypeKey } from '../../shared/catalog/productTypePills'
-import { CatalogAdvancedFilterPanel } from '../../shared/catalog/CatalogAdvancedFilterPanel'
 import { ActiveCatalogFilterChips } from '../../shared/catalog/ActiveCatalogFilterChips'
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute'
 import { getNotFoundCopy } from '../../shared/navigation/notFoundCopy'
@@ -9491,21 +9490,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const [customShippingCoverage, setCustomShippingCoverage] = useState<string>('')
   const [showCustomShippingCoverageInput, setShowCustomShippingCoverageInput] = useState<boolean>(false)
 
-  // Lightbox Galeri Interaktif & Filter Lengkap Modal
+  // Lightbox Galeri Interaktif
   const [showLightbox, setShowLightbox] = useState<boolean>(false)
   const [lightboxIndex, setLightboxIndex] = useState<number>(0)
-  const [showDesktopFilterModal, setShowDesktopFilterModal] = useState<boolean>(false)
 
   useModalBackHandler({
     isOpen: showLightbox,
     onClose: () => setShowLightbox(false),
     modalId: 'desktop-product-lightbox'
-  });
-
-  useModalBackHandler({
-    isOpen: showDesktopFilterModal,
-    onClose: () => setShowDesktopFilterModal(false),
-    modalId: 'desktop-catalog-filter'
   });
 
   // Settings Form State
@@ -20263,6 +20255,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             ? (productTypeCounts[typeKey] ?? 0)
             : faunas.filter(f => (f.product_type || 'physical') === typeKey).length
         );
+        const visibleStickyItemCount = serverPagination.totalItems > 0 ? serverPagination.totalItems : filteredFaunas.length;
         return (
         <aside 
           className={`desktop-sticky-quick-search-bar ${showStickyQuickSearch ? 'visible' : 'hidden'}`}
@@ -20287,7 +20280,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   {settings.store_title || 'Katalog'}
                 </span>
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
-                  {filteredFaunas.length} item
+                  {visibleStickyItemCount} item
                 </span>
               </div>
             </div>
@@ -20339,9 +20332,40 @@ Terima kasih atas perhatian dan kerja samanya.`;
             </div>
 
             <div className="desktop-sticky-filter-controls">
+              {availableProductTypes.length > 1 && (
+                <DesktopCustomSelect
+                  value={productTypeFilter}
+                  onChange={(val) => {
+                    setProductTypeFilter(val);
+                    setClassFilter('all');
+                    setHabitatFilter('all');
+                  }}
+                  options={[
+                    {
+                      value: 'all',
+                      label: 'Semua Tipe',
+                      count: totalCatalogItemsCount,
+                      icon: <Layers size={12} />,
+                    },
+                    ...CATALOG_PRODUCT_TYPE_DEFS.filter(def => availableProductTypes.includes(def.key)).map(def => ({
+                      value: def.key,
+                      label: def.label,
+                      count: getTypeCount(def.key),
+                      icon: renderProductTypeIcon(def.key),
+                    }))
+                  ]}
+                  placeholder="Tipe"
+                  ariaLabel="Filter Tipe Katalog Cepat"
+                  style={{ minWidth: '142px', width: 'auto' }}
+                  dropdownStyle={{ minWidth: '205px' }}
+                />
+              )}
+
               <DesktopCustomSelect
                 value={classFilter}
                 onChange={(val) => setClassFilter(val)}
+                searchable={availableCategories.length >= 5}
+                searchPlaceholder="Cari kategori..."
                 options={[
                   {
                     value: 'all',
@@ -20359,13 +20383,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 placeholder="Kategori"
                 ariaLabel="Filter Kategori Cepat"
                 style={{ minWidth: '150px', width: 'auto' }}
-                dropdownStyle={{ minWidth: '215px' }}
+                dropdownStyle={{ minWidth: '220px' }}
               />
 
               {availableSubTypes.length > 0 && (
                 <DesktopCustomSelect
                   value={habitatFilter}
                   onChange={(val) => setHabitatFilter(val)}
+                  searchable={availableSubTypes.length >= 5}
+                  searchPlaceholder="Cari subtipe..."
                   options={[
                     {
                       value: 'all',
@@ -20380,7 +20406,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   placeholder={getSubtypeLabel(productTypeFilter) || 'Subtipe'}
                   ariaLabel={getSubtypeLabel(productTypeFilter) || 'Filter Subtipe Cepat'}
                   style={{ minWidth: '140px', width: 'auto' }}
-                  dropdownStyle={{ minWidth: '190px' }}
+                  dropdownStyle={{ minWidth: '195px' }}
                 />
               )}
 
@@ -20400,47 +20426,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 dropdownStyle={{ minWidth: '175px' }}
               />
 
-              <button
-                type="button"
-                onClick={() => setShowDesktopFilterModal(true)}
-                title="Buka Filter Lengkap & Pencarian Kategori"
-                style={{
-                  height: '38px',
-                  padding: '0 0.85rem',
-                  borderRadius: '8px',
-                  border: activeFilterCount > 0 ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                  backgroundColor: activeFilterCount > 0 ? 'var(--primary-glow)' : 'var(--bg-card)',
-                  color: activeFilterCount > 0 ? 'var(--primary)' : 'var(--text-primary)',
-                  fontSize: '0.78rem',
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                <SlidersHorizontal size={14} />
-                <span>Filter</span>
-                {activeFilterCount > 0 && (
-                  <span style={{
-                    minWidth: '18px',
-                    height: '18px',
-                    padding: '0 4px',
-                    borderRadius: '999px',
-                    backgroundColor: 'var(--primary)',
-                    color: '#ffffff',
-                    fontSize: '0.68rem',
-                    fontWeight: 800,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}>
-                    {activeFilterCount}
-                  </span>
-                )}
-              </button>
-
               {activeFilterCount > 0 && (
                 <button
                   type="button"
@@ -20454,7 +20439,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   title="Reset semua filter"
                   style={{
                     height: '38px',
-                    padding: '0 0.75rem',
+                    padding: '0 0.78rem',
                     borderRadius: '8px',
                     border: '1px solid var(--primary-border, rgba(37, 99, 235, 0.28))',
                     backgroundColor: 'var(--primary-glow)',
@@ -20503,48 +20488,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
               </div>
             )}
           </div>
-
-          {availableProductTypes.length > 1 && (
-            <div className="desktop-sticky-quick-types-row">
-              <div className="desktop-sticky-quick-types-inner">
-                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.02em', flexShrink: 0 }}>
-                  Tipe Katalog:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); setHabitatFilter('all'); }}
-                  className="desktop-sticky-type-pill"
-                  style={{
-                    border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                    backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                    color: productTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)'
-                  }}
-                >
-                  <Layers size={12} />
-                  <span>Semua ({totalCatalogItemsCount})</span>
-                </button>
-                {CATALOG_PRODUCT_TYPE_DEFS.filter(def => availableProductTypes.includes(def.key)).map(def => {
-                  const isActive = productTypeFilter === def.key;
-                  return (
-                    <button
-                      key={def.key}
-                      type="button"
-                      onClick={() => { setProductTypeFilter(def.key); setClassFilter('all'); setHabitatFilter('all'); }}
-                      className="desktop-sticky-type-pill"
-                      style={{
-                        border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                        backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-card-hover)',
-                        color: isActive ? '#ffffff' : 'var(--text-secondary)'
-                      }}
-                    >
-                      {renderProductTypeIcon(def.key)}
-                      <span>{def.label} ({getTypeCount(def.key)})</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </aside>
         );
       })()}
@@ -21371,12 +21314,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             <button
                               type="button"
                               onClick={() => setSearch('')}
+                              aria-label="Hapus pencarian"
                               style={{
                                 position: 'absolute',
                                 right: '0.85rem',
                                 top: '50%',
                                 transform: 'translateY(-50%)',
-                                background: 'rgba(255,255,255,0.1)',
+                                background: 'var(--bg-card-hover)',
                                 border: 'none',
                                 color: 'var(--text-secondary)',
                                 width: '22px',
@@ -21386,11 +21330,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 cursor: 'pointer',
-                                fontSize: '0.75rem'
                               }}
                               title="Hapus pencarian"
                             >
-                              ✕
+                              <X size={13} />
                             </button>
                           )}
                         </div>
@@ -21400,6 +21343,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           <DesktopCustomSelect
                             value={classFilter}
                             onChange={(val) => setClassFilter(val)}
+                            searchable={availableCategories.length >= 5}
+                            searchPlaceholder="Cari kategori..."
                             options={[
                               { 
                                 value: 'all', 
@@ -21425,6 +21370,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             <DesktopCustomSelect
                               value={habitatFilter}
                               onChange={(val) => setHabitatFilter(val)}
+                              searchable={availableSubTypes.length >= 5}
+                              searchPlaceholder="Cari subtipe..."
                               options={[
                                 { 
                                   value: 'all', 
@@ -21439,7 +21386,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               placeholder={getSubtypeLabel(productTypeFilter) || 'Subtipe'}
                               ariaLabel={getSubtypeLabel(productTypeFilter)}
                               style={{ minWidth: '165px', width: 'auto' }}
-                              dropdownStyle={{ minWidth: '190px' }}
+                              dropdownStyle={{ minWidth: '195px' }}
                             />
                           )}
 
@@ -21460,57 +21407,43 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             dropdownStyle={{ minWidth: '175px' }}
                           />
 
-                          {(() => {
-                            const activeInlineCount = countActiveCatalogFilters({
-                              search,
-                              productTypeFilter,
-                              classFilter,
-                              habitatFilter,
-                              sortBy,
-                            });
-                            return (
-                              <button
-                                type="button"
-                                onClick={() => setShowDesktopFilterModal(true)}
-                                title="Buka Filter Lengkap & Pencarian Kategori"
-                                style={{
-                                  minHeight: '42px',
-                                  padding: '0 0.95rem',
-                                  borderRadius: '0.6rem',
-                                  border: activeInlineCount > 0 ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: activeInlineCount > 0 ? 'var(--primary-glow)' : 'var(--bg-card)',
-                                  color: activeInlineCount > 0 ? 'var(--primary)' : 'var(--text-primary)',
-                                  fontSize: '0.82rem',
-                                  fontWeight: 700,
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.45rem',
-                                  cursor: 'pointer',
-                                  whiteSpace: 'nowrap'
-                                }}
-                              >
-                                <SlidersHorizontal size={15} />
-                                <span>Filter Lengkap</span>
-                                {activeInlineCount > 0 && (
-                                  <span style={{
-                                    minWidth: '19px',
-                                    height: '19px',
-                                    padding: '0 5px',
-                                    borderRadius: '999px',
-                                    backgroundColor: 'var(--primary)',
-                                    color: '#ffffff',
-                                    fontSize: '0.7rem',
-                                    fontWeight: 800,
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center'
-                                  }}>
-                                    {activeInlineCount}
-                                  </span>
-                                )}
-                              </button>
-                            );
-                          })()}
+                          {countActiveCatalogFilters({
+                            search,
+                            productTypeFilter,
+                            classFilter,
+                            habitatFilter,
+                            sortBy,
+                          }) > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSearch('');
+                                setClassFilter('all');
+                                setHabitatFilter('all');
+                                setProductTypeFilter('all');
+                                setSortBy('newest');
+                              }}
+                              title="Reset semua filter"
+                              style={{
+                                minHeight: '42px',
+                                padding: '0 0.85rem',
+                                borderRadius: '0.6rem',
+                                border: '1px solid var(--primary-border, rgba(37, 99, 235, 0.28))',
+                                backgroundColor: 'var(--primary-glow)',
+                                color: 'var(--primary)',
+                                fontSize: '0.8rem',
+                                fontWeight: 700,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.4rem',
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap'
+                              }}
+                            >
+                              <RotateCcw size={14} />
+                              <span>Reset</span>
+                            </button>
+                          )}
                         </div>
                       </div>
 
@@ -33668,67 +33601,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
         </div>
       )}
 
-      {/* DESKTOP CENTERED DETAILED FILTER MODAL */}
-      {showDesktopFilterModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Filter dan Urutkan Item Katalog"
-          onClick={() => setShowDesktopFilterModal(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9998,
-            backgroundColor: 'rgba(15, 23, 42, 0.58)',
-            backdropFilter: 'blur(8px)',
-            WebkitBackdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.5rem'
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: '100%',
-              maxWidth: '720px',
-              maxHeight: '86vh',
-              borderRadius: '1.1rem',
-              backgroundColor: 'var(--bg-card)',
-              border: '1px solid var(--border-light)',
-              boxShadow: '0 24px 56px rgba(15, 23, 42, 0.35)',
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden'
-            }}
-          >
-            <CatalogAdvancedFilterPanel
-              variant="desktop-modal"
-              totalItemsCount={totalCatalogItemsCount}
-              filteredItemsCount={serverPagination.totalItems > 0 ? serverPagination.totalItems : filteredFaunas.length}
-              availableProductTypes={availableProductTypes}
-              productTypeCounts={productTypeCounts}
-              availableCategories={availableCategories}
-              categoryCounts={categoryCounts}
-              availableSubTypes={availableSubTypes}
-              subTypeCounts={subTypeCounts}
-              subtypeAllLabel={getSubtypeLabel(productTypeFilter)}
-              productTypeFilter={productTypeFilter}
-              classFilter={classFilter}
-              habitatFilter={habitatFilter}
-              sortBy={sortBy}
-              onChangeProductType={(nextType) => { setProductTypeFilter(nextType); setClassFilter('all'); setHabitatFilter('all'); }}
-              onChangeCategory={(nextCat) => setClassFilter(nextCat)}
-              onChangeSubType={(nextSub) => setHabitatFilter(nextSub)}
-              onChangeSortBy={(nextSort) => setSortBy(nextSort)}
-              onResetAll={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
-              onClose={() => setShowDesktopFilterModal(false)}
-            />
-          </div>
-        </div>
-      )}
-
       {/* FLOATING BOTTOM-RIGHT BACK TO TOP BUTTON (DESKTOP PUBLIC CATALOG) */}
       <SharedBackToTopButton
         formFactor="desktop"
@@ -33736,7 +33608,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
           !error &&
           view === 'catalog' &&
           !showLightbox &&
-          !showDesktopFilterModal &&
           !activePolicyModal &&
           !showQuickPolicyModal &&
           !showPurchaseOptions

@@ -3586,7 +3586,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         </div>
       </header>
 
-      {/* 1B. Tablet Smart Scroll-Up Reveal Filter & Search Bar */}
+      {/* 1B. Tablet Smart Scroll-Up Reveal Compact Search & Filter Drawer Trigger */}
       {!isStoreSuspended && activePublicTab === 'catalog' && !selectedFauna && !isDetailActive && (totalItemsCount > 0 || serverCatalogItems.length > 0) && (() => {
         const activeFilterCount = countActiveCatalogFilters({
           search,
@@ -3595,20 +3595,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           habitatFilter,
           sortBy,
         });
-        const renderTabletTypeIcon = (typeKey: CatalogProductTypeKey) => {
-          switch (typeKey) {
-            case 'physical': return <Package size={13} />;
-            case 'food': return <Utensils size={13} />;
-            case 'service': return <Wrench size={13} />;
-            case 'digital': return <FileCode size={13} />;
-            case 'fauna': return <PawPrint size={13} />;
-            case 'plant': return <Sprout size={13} />;
-            case 'property': return <Building2 size={13} />;
-          }
-        };
+        const visibleStickyItemCount = serverPagination.totalItems > 0 ? serverPagination.totalItems : filteredFaunas.length;
         return (
           <aside
-            aria-label="Filter dan Pencarian Cepat Tablet"
+            aria-label="Pencarian dan Filter Cepat Tablet"
             style={{
               position: 'fixed',
               top: `${tabletHeaderHeight}px`,
@@ -3629,264 +3619,166 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
             <div style={{
               maxWidth: '1024px',
               margin: '0 auto',
-              padding: isTabletMini ? '0.6rem 1rem' : '0.65rem 1.5rem',
+              padding: isTabletMini ? '0.55rem 1rem' : '0.6rem 1.5rem',
               display: 'flex',
-              flexDirection: 'column',
-              gap: '0.5rem',
+              alignItems: 'center',
+              gap: '0.6rem',
               boxSizing: 'border-box'
             }}>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.55rem',
-                flexWrap: 'wrap'
-              }}>
-                <div style={{
-                  position: 'relative',
-                  flex: '1 1 180px',
-                  minWidth: isTabletMini ? '170px' : '220px',
-                  display: 'flex',
-                  alignItems: 'center'
-                }}>
-                  <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', pointerEvents: 'none' }} />
-                  <input
-                    type="text"
-                    placeholder="Cari item dalam katalog..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    style={{
-                      width: '100%',
-                      minHeight: '44px',
-                      padding: '0 2.2rem 0 2.4rem',
-                      borderRadius: '0.65rem',
-                      backgroundColor: 'var(--bg-deep)',
-                      border: '1px solid var(--border-light)',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.84rem',
-                      outline: 'none',
-                      boxSizing: 'border-box'
-                    }}
-                  />
-                  {search && (
-                    <button
-                      type="button"
-                      onClick={() => setSearch('')}
-                      aria-label="Hapus pencarian"
-                      style={{
-                        position: 'absolute',
-                        right: '0.65rem',
-                        minWidth: '28px',
-                        minHeight: '28px',
-                        borderRadius: '50%',
-                        background: 'var(--bg-card-hover)',
-                        border: 'none',
-                        color: 'var(--text-muted)',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >
-                      <X size={14} />
-                    </button>
-                  )}
-                </div>
-
-                <TabletCustomSelect
-                  value={classFilter}
-                  onChange={(val) => setClassFilter(val)}
-                  options={[
-                    {
-                      value: 'all',
-                      label: 'Semua Kategori',
-                      count: productTypeFilter === 'all' ? totalItemsCount : (productTypeCounts[productTypeFilter] ?? 0)
-                    },
-                    ...availableCategories.map(cat => ({
-                      value: cat,
-                      label: cat,
-                      count: categoryCounts[cat] ?? 0
-                    }))
-                  ]}
-                  placeholder="Kategori"
-                  ariaLabel="Filter Kategori Cepat Tablet"
-                  variant="filter"
-                  style={{ minWidth: isTabletMini ? '145px' : '165px' }}
-                />
-
-                {availableSubTypes.length > 0 && (
-                  <TabletCustomSelect
-                    value={habitatFilter}
-                    onChange={(val) => setHabitatFilter(val)}
-                    options={[
-                      { value: 'all', label: getTabletSubtypeLabel(productTypeFilter) },
-                      ...availableSubTypes.map(sub => ({
-                        value: sub,
-                        label: sub,
-                        count: subTypeCounts[sub] ?? 0
-                      }))
-                    ]}
-                    placeholder={getTabletSubtypeLabel(productTypeFilter)}
-                    ariaLabel="Filter Subtipe Cepat Tablet"
-                    variant="filter"
-                    style={{ minWidth: isTabletMini ? '136px' : '150px' }}
-                  />
-                )}
-
-                <TabletCustomSelect
-                  value={sortBy}
-                  onChange={(val) => setSortBy(val as any)}
-                  options={[
-                    { value: 'newest', label: 'Terbaru' },
-                    { value: 'price_asc', label: 'Harga: Termurah' },
-                    { value: 'price_desc', label: 'Harga: Tertinggi' },
-                    { value: 'name_asc', label: 'Nama (A-Z)' },
-                    { value: 'oldest', label: 'Terlama' }
-                  ]}
-                  placeholder="Urutan"
-                  ariaLabel="Urutan Produk Cepat Tablet"
-                  variant="filter"
-                  style={{ minWidth: isTabletMini ? '132px' : '150px' }}
-                />
-
+              {!isTabletMini && (
                 <button
                   type="button"
-                  onClick={() => setShowTabletFilterSheet(true)}
-                  aria-label="Buka panel filter lengkap"
-                  title="Buka Filter Lengkap"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  title="Kembali ke paling atas"
                   style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: '0 0.25rem 0 0',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                    textAlign: 'left'
+                  }}
+                >
+                  <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.15, maxWidth: '130px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {settings?.store_title || 'Katalog'}
+                  </span>
+                  <span style={{ fontSize: '0.69rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                    {visibleStickyItemCount} item
+                  </span>
+                </button>
+              )}
+
+              <div style={{
+                position: 'relative',
+                flex: 1,
+                minWidth: 0,
+                display: 'flex',
+                alignItems: 'center'
+              }}>
+                <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', pointerEvents: 'none' }} />
+                <input
+                  type="text"
+                  placeholder="Cari item dalam katalog..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  style={{
+                    width: '100%',
                     minHeight: '44px',
-                    padding: '0 0.9rem',
+                    padding: '0 2.2rem 0 2.4rem',
                     borderRadius: '0.65rem',
-                    border: activeFilterCount > 0 ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                    backgroundColor: activeFilterCount > 0 ? 'var(--primary-glow)' : 'var(--bg-card-hover)',
-                    color: activeFilterCount > 0 ? 'var(--primary)' : 'var(--text-primary)',
-                    fontSize: '0.8rem',
+                    backgroundColor: 'var(--bg-deep)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.86rem',
+                    outline: 'none',
+                    boxSizing: 'border-box'
+                  }}
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    aria-label="Hapus pencarian"
+                    style={{
+                      position: 'absolute',
+                      right: '0.65rem',
+                      minWidth: '28px',
+                      minHeight: '28px',
+                      borderRadius: '50%',
+                      background: 'var(--bg-card-hover)',
+                      border: 'none',
+                      color: 'var(--text-muted)',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowTabletFilterSheet(true)}
+                aria-label="Buka panel filter dan urutan"
+                title="Buka Filter & Urutkan Katalog"
+                style={{
+                  minHeight: '44px',
+                  padding: isTabletMini ? '0 0.85rem' : '0 1rem',
+                  borderRadius: '0.65rem',
+                  border: activeFilterCount > 0 ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                  backgroundColor: activeFilterCount > 0 ? 'var(--primary-glow)' : 'var(--bg-card-hover)',
+                  color: activeFilterCount > 0 ? 'var(--primary)' : 'var(--text-primary)',
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0
+                }}
+              >
+                <SlidersHorizontal size={15} />
+                <span>{isTabletMini ? 'Filter' : 'Filter & Urutkan'}</span>
+                {activeFilterCount > 0 && (
+                  <span style={{
+                    minWidth: '20px',
+                    height: '20px',
+                    padding: '0 5px',
+                    borderRadius: '999px',
+                    backgroundColor: 'var(--primary)',
+                    color: '#ffffff',
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}>
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setClassFilter('all');
+                    setHabitatFilter('all');
+                    setProductTypeFilter('all');
+                    setSortBy('newest');
+                  }}
+                  aria-label="Reset semua filter"
+                  title="Reset semua filter"
+                  style={{
+                    minWidth: '44px',
+                    minHeight: '44px',
+                    padding: isTabletMini ? '0 0.65rem' : '0 0.85rem',
+                    borderRadius: '0.65rem',
+                    border: '1px solid var(--primary-border, rgba(37, 99, 235, 0.28))',
+                    backgroundColor: 'var(--primary-glow)',
+                    color: 'var(--primary)',
+                    fontSize: '0.78rem',
                     fontWeight: 700,
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '0.4rem',
+                    justifyContent: 'center',
+                    gap: '0.35rem',
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
                     flexShrink: 0
                   }}
                 >
-                  <SlidersHorizontal size={15} />
-                  <span>Filter</span>
-                  {activeFilterCount > 0 && (
-                    <span style={{
-                      minWidth: '18px',
-                      height: '18px',
-                      padding: '0 4px',
-                      borderRadius: '999px',
-                      backgroundColor: 'var(--primary)',
-                      color: '#ffffff',
-                      fontSize: '0.68rem',
-                      fontWeight: 800,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}>
-                      {activeFilterCount}
-                    </span>
-                  )}
+                  <RotateCcw size={14} />
+                  {!isTabletMini && <span>Reset</span>}
                 </button>
-
-                {activeFilterCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearch('');
-                      setClassFilter('all');
-                      setHabitatFilter('all');
-                      setProductTypeFilter('all');
-                      setSortBy('newest');
-                    }}
-                    title="Reset semua filter"
-                    style={{
-                      minHeight: '44px',
-                      padding: '0 0.85rem',
-                      borderRadius: '0.65rem',
-                      border: '1px solid var(--primary-border, rgba(37, 99, 235, 0.28))',
-                      backgroundColor: 'var(--primary-glow)',
-                      color: 'var(--primary)',
-                      fontSize: '0.78rem',
-                      fontWeight: 700,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    <RotateCcw size={14} />
-                    <span>Reset</span>
-                  </button>
-                )}
-              </div>
-
-              {availableProductTypes.length > 1 && (
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  overflowX: 'auto',
-                  WebkitOverflowScrolling: 'touch',
-                  paddingBottom: '2px'
-                }}>
-                  <button
-                    type="button"
-                    onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); }}
-                    style={{
-                      minHeight: '36px',
-                      padding: '0 0.8rem',
-                      borderRadius: '999px',
-                      backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-deep)',
-                      color: productTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
-                      border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                      fontSize: '0.76rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                      flexShrink: 0
-                    }}
-                  >
-                    <Layers size={13} />
-                    <span>Semua ({totalItemsCount})</span>
-                  </button>
-                  {CATALOG_PRODUCT_TYPE_DEFS.filter(def => availableProductTypes.includes(def.key)).map(def => {
-                    const isActive = productTypeFilter === def.key;
-                    const typeCount = productTypeCounts[def.key] ?? 0;
-                    return (
-                      <button
-                        key={def.key}
-                        type="button"
-                        onClick={() => { setProductTypeFilter(def.key); setClassFilter('all'); }}
-                        style={{
-                          minHeight: '36px',
-                          padding: '0 0.8rem',
-                          borderRadius: '999px',
-                          backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-deep)',
-                          color: isActive ? '#ffffff' : 'var(--text-secondary)',
-                          border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                          fontSize: '0.76rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          whiteSpace: 'nowrap',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          flexShrink: 0
-                        }}
-                      >
-                        {renderTabletTypeIcon(def.key)}
-                        <span>{def.label} ({typeCount})</span>
-                      </button>
-                    );
-                  })}
-                </div>
               )}
             </div>
           </aside>
@@ -4562,60 +4454,66 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     )}
                   </div>
 
-                  <TabletCustomSelect
-                    value={classFilter}
-                    onChange={(val) => setClassFilter(val)}
-                    options={[
-                      {
-                        value: 'all',
-                        label: 'Semua Kategori',
-                        count: productTypeFilter === 'all' ? totalItemsCount : (productTypeCounts[productTypeFilter] ?? 0)
-                      },
-                      ...availableCategories.map(cat => ({
-                        value: cat,
-                        label: cat,
-                        count: categoryCounts[cat] ?? 0
-                      }))
-                    ]}
-                    placeholder="Semua Kategori"
-                    ariaLabel="Filter Kategori Produk"
-                    style={{ minWidth: '165px' }}
-                  />
+                  {!isTabletMini ? (
+                    <>
+                      <TabletCustomSelect
+                        value={classFilter}
+                        onChange={(val) => setClassFilter(val)}
+                        searchable={availableCategories.length >= 5}
+                        searchPlaceholder="Cari kategori..."
+                        options={[
+                          {
+                            value: 'all',
+                            label: 'Semua Kategori',
+                            count: productTypeFilter === 'all' ? totalItemsCount : (productTypeCounts[productTypeFilter] ?? 0)
+                          },
+                          ...availableCategories.map(cat => ({
+                            value: cat,
+                            label: cat,
+                            count: categoryCounts[cat] ?? 0
+                          }))
+                        ]}
+                        placeholder="Semua Kategori"
+                        ariaLabel="Filter Kategori Produk"
+                        style={{ minWidth: '165px' }}
+                      />
 
-                  {availableSubTypes.length > 0 && (
-                    <TabletCustomSelect
-                      value={habitatFilter}
-                      onChange={(val) => setHabitatFilter(val)}
-                      options={[
-                        { value: 'all', label: getTabletSubtypeLabel(productTypeFilter) },
-                        ...availableSubTypes.map(sub => ({
-                          value: sub,
-                          label: sub,
-                          count: subTypeCounts[sub] ?? 0
-                        }))
-                      ]}
-                      placeholder={getTabletSubtypeLabel(productTypeFilter)}
-                      ariaLabel="Filter Subtipe Produk"
-                      style={{ minWidth: '148px' }}
-                    />
-                  )}
+                      {availableSubTypes.length > 0 && (
+                        <TabletCustomSelect
+                          value={habitatFilter}
+                          onChange={(val) => setHabitatFilter(val)}
+                          searchable={availableSubTypes.length >= 5}
+                          searchPlaceholder="Cari subtipe..."
+                          options={[
+                            { value: 'all', label: getTabletSubtypeLabel(productTypeFilter) },
+                            ...availableSubTypes.map(sub => ({
+                              value: sub,
+                              label: sub,
+                              count: subTypeCounts[sub] ?? 0
+                            }))
+                          ]}
+                          placeholder={getTabletSubtypeLabel(productTypeFilter)}
+                          ariaLabel="Filter Subtipe Produk"
+                          style={{ minWidth: '148px' }}
+                        />
+                      )}
 
-                  <TabletCustomSelect
-                    value={sortBy}
-                    onChange={(val) => setSortBy(val as any)}
-                    options={[
-                      { value: 'newest', label: 'Terbaru' },
-                      { value: 'price_asc', label: 'Harga: Termurah' },
-                      { value: 'price_desc', label: 'Harga: Tertinggi' },
-                      { value: 'name_asc', label: 'Nama (A-Z)' },
-                      { value: 'oldest', label: 'Terlama' }
-                    ]}
-                    placeholder="Urutan Produk"
-                    ariaLabel="Urutan Produk"
-                    style={{ minWidth: '150px' }}
-                  />
-
-                  {(() => {
+                      <TabletCustomSelect
+                        value={sortBy}
+                        onChange={(val) => setSortBy(val as any)}
+                        options={[
+                          { value: 'newest', label: 'Terbaru' },
+                          { value: 'price_asc', label: 'Harga: Termurah' },
+                          { value: 'price_desc', label: 'Harga: Tertinggi' },
+                          { value: 'name_asc', label: 'Nama (A-Z)' },
+                          { value: 'oldest', label: 'Terlama' }
+                        ]}
+                        placeholder="Urutan Produk"
+                        ariaLabel="Urutan Produk"
+                        style={{ minWidth: '150px' }}
+                      />
+                    </>
+                  ) : (() => {
                     const activeInlineCount = countActiveCatalogFilters({
                       search,
                       productTypeFilter,
@@ -4627,7 +4525,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowTabletFilterSheet(true)}
-                        title="Buka Filter Lengkap & Pencarian Kategori"
+                        title="Buka Filter & Urutkan Katalog"
                         style={{
                           minHeight: '44px',
                           padding: '0 0.95rem',
@@ -4645,7 +4543,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         }}
                       >
                         <SlidersHorizontal size={15} />
-                        <span>Filter</span>
+                        <span>Filter &amp; Urutkan</span>
                         {activeInlineCount > 0 && (
                           <span style={{
                             minWidth: '19px',
