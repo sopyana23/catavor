@@ -178,6 +178,7 @@ import {
 import { SharedForgotPasswordModal } from '../../shared/auth/SharedForgotPasswordModal'
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword'
 import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage'
+import { scrollToStickyAnchor } from '../../shared/navigation/scrollAnchor'
 export { getCatalogReportReasons }
 import { CustomDomainSettingsPanel } from '../../shared/custom-domain/CustomDomainSettingsPanel'
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext'
@@ -15800,7 +15801,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
         {/* Header Navigation */}
         {(portalTab === 'home' || portalTab === 'help' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) && (
-          <header style={{ position: 'sticky', top: 0, zIndex: 100, backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }}>
+          <header className="portal-desktop-header" style={{ position: 'sticky', top: 0, zIndex: 100, backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }}>
             <div className="container header-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.95rem 2rem', maxWidth: '1280px', margin: '0 auto' }}>
               {(portalTab === 'help' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
@@ -15838,14 +15839,32 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
                   {/* Desktop Nav Links */}
                   <nav className="portal-desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <a href="#catalog-types" className="portal-nav-link">Tipe Katalog</a>
-                    <a href="#features-section" className="portal-nav-link">Keunggulan</a>
-                    <a href="#steps-section" className="portal-nav-link">Cara Kerja</a>
-                    {platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false' && (
-                      <a href="#escrow-partner" className="portal-nav-link">Transaksi Aman</a>
-                    )}
-                    <a href="#pricing-desktop" className="portal-nav-link">Paket &amp; Harga</a>
-                    <a href="#faq-section" className="portal-nav-link">FAQ</a>
+                    {[
+                      { id: 'catalog-types', label: 'Tipe Katalog' },
+                      { id: 'features-section', label: 'Keunggulan' },
+                      { id: 'steps-section', label: 'Cara Kerja' },
+                      ...(platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false'
+                        ? [{ id: 'escrow-partner', label: 'Transaksi Aman' }]
+                        : []),
+                      { id: 'pricing-desktop', label: 'Paket & Harga' },
+                      { id: 'faq-section', label: 'FAQ' },
+                    ].map((navItem) => (
+                      <a
+                        key={navItem.id}
+                        href={`#${navItem.id}`}
+                        className="portal-nav-link"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          scrollToStickyAnchor({
+                            sectionId: navItem.id,
+                            headerSelectorOrEl: '.portal-desktop-header',
+                            breathingGapPx: 24,
+                          });
+                        }}
+                      >
+                        {navItem.label}
+                      </a>
+                    ))}
                   </nav>
 
                   {/* Header Actions */}
@@ -16012,7 +16031,19 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     <span>Mulai Buat Katalog — Gratis</span>
                     <ArrowRight size={18} />
                   </button>
-                  <a href="#catalog-types" className="btn-portal-secondary" style={{ padding: '0.95rem 1.85rem', fontSize: '1.05rem', textDecoration: 'none' }}>
+                  <a
+                    href="#catalog-types"
+                    className="btn-portal-secondary"
+                    style={{ padding: '0.95rem 1.85rem', fontSize: '1.05rem', textDecoration: 'none' }}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      scrollToStickyAnchor({
+                        sectionId: 'catalog-types',
+                        headerSelectorOrEl: '.portal-desktop-header',
+                        breathingGapPx: 24,
+                      });
+                    }}
+                  >
                     <span>Lihat 7 Tipe Katalog</span>
                   </a>
                 </div>
@@ -16024,7 +16055,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
               </section>
 
               {/* 2. 7 SPESIALISASI FORMAT KATALOG */}
-              <section id="catalog-types" style={{ scrollMarginTop: '6rem' }}>
+              <section id="catalog-types" style={{ scrollMarginTop: '95px' }}>
                 <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
                   <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Spesialisasi Format</span>
                   <h2 style={{ fontSize: '2.4rem', fontWeight: 900, marginTop: '0.35rem', color: '#0f172a', letterSpacing: '-0.02em' }}>
@@ -16069,7 +16100,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
               </section>
 
               {/* 3. VALUE PILLARS & CORE CAPABILITIES */}
-              <section id="features-section" style={{ scrollMarginTop: '6rem' }}>
+              <section id="features-section" style={{ scrollMarginTop: '95px' }}>
                 <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
                   <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Keunggulan Utama</span>
                   <h2 style={{ fontSize: '2.4rem', fontWeight: 900, marginTop: '0.35rem', color: '#0f172a', letterSpacing: '-0.02em' }}>
@@ -16144,7 +16175,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
               </section>
 
               {/* 4. 3-STEP "CARA KERJA" */}
-              <section id="steps-section" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '5.5rem', scrollMarginTop: '6rem' }}>
+              <section id="steps-section" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '5.5rem', scrollMarginTop: '0.5rem' }}>
                 <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
                   <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Kemudahan Operasional</span>
                   <h2 style={{ fontSize: '2.4rem', fontWeight: 900, marginTop: '0.35rem', color: '#0f172a', letterSpacing: '-0.02em' }}>
@@ -16181,7 +16212,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
               {/* 5. KEMITRAAN RESMI REKBER & TRANSAKSI AMAN ESCROW */}
               {platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false' && (
-              <section id="escrow-partner" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '5.5rem', scrollMarginTop: '6rem' }}>
+              <section id="escrow-partner" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '5.5rem', scrollMarginTop: '0.5rem' }}>
                 <div style={{ textAlign: 'center', maxWidth: '820px', margin: '0 auto 3.5rem auto' }}>
                   <div className="hero-pill-badge-clean" style={{ marginBottom: '1.25rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem', backgroundColor: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', padding: '0.35rem 0.95rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 800 }}>
                     <ShieldCheck size={15} style={{ color: '#16a34a' }} />
@@ -16428,7 +16459,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
               )}
 
               {/* 6. TRANSPARENT PRICING SECTION */}
-              <section id="pricing-desktop" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '5.5rem', scrollMarginTop: '6rem' }}>
+              <section id="pricing-desktop" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '5.5rem', scrollMarginTop: '0.5rem' }}>
                 <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
                   <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Investasi Terjangkau</span>
                   <h2 style={{ fontSize: '2.4rem', fontWeight: 900, marginTop: '0.35rem', color: '#0f172a', letterSpacing: '-0.02em' }}>
@@ -16633,7 +16664,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
               </section>
 
               {/* 7. FAQ ACCORDION SECTION */}
-              <section id="faq-section" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '5.5rem', scrollMarginTop: '6rem' }}>
+              <section id="faq-section" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '5.5rem', scrollMarginTop: '0.5rem' }}>
                 <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
                   <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Pusat Bantuan</span>
                   <h2 style={{ fontSize: '2.4rem', fontWeight: 900, marginTop: '0.35rem', color: '#0f172a', letterSpacing: '-0.02em' }}>

@@ -39,6 +39,7 @@ import { checkUrlSecurity } from '../utils/urlSecurity';
 import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
+import { scrollToStickyAnchor } from '../../../shared/navigation/scrollAnchor';
 
 export const CATALOG_TYPES_INFO = [
   {
@@ -395,20 +396,15 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
         isManualScrollRef.current = false;
       }, 750);
 
-      // 3. Smooth scroll with exact header offset
-      const headerOffset = stickyContainerRef.current ? stickyContainerRef.current.offsetHeight : 135;
-      const currentScroll = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-      const elementTop = target.getBoundingClientRect().top + currentScroll;
-      const targetPosition = Math.max(0, elementTop - headerOffset + 4);
-
-      window.scrollTo({
-        top: targetPosition,
-        behavior: 'smooth'
+      // 3. Measure header height after active badge layout update on next frame, then scroll cleanly
+      requestAnimationFrame(() => {
+        scrollToStickyAnchor({
+          sectionId,
+          headerSelectorOrEl: stickyContainerRef.current,
+          breathingGapPx: 20,
+          updateHash: true,
+        });
       });
-
-      try {
-        window.history.pushState(null, '', `#${sectionId}`);
-      } catch (_) {}
     }
   };
 

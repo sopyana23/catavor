@@ -142,6 +142,7 @@ import {
 } from 'lucide-react'
 import './App.css'
 import { getItemModerationMeta } from '../../shared/moderation/itemModerationBadge'
+import { scrollToStickyAnchor } from '../../shared/navigation/scrollAnchor'
 import {
   normalizeQuickWANumber,
   validateQuickWANumber,
@@ -16846,10 +16847,20 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                 <nav
                   aria-label="Navigasi Halaman Mobile"
                   style={{
+                    position: 'absolute',
+                    top: '100%',
+                    left: 0,
+                    right: 0,
+                    zIndex: 95,
                     borderTop: '1px solid #e2e8f0',
                     backgroundColor: 'rgba(255, 255, 255, 0.98)',
+                    backdropFilter: 'blur(16px)',
+                    WebkitBackdropFilter: 'blur(16px)',
                     padding: '0.5rem 1.125rem 1rem',
-                    boxShadow: '0 14px 28px -8px rgba(15, 23, 42, 0.12)',
+                    maxHeight: 'calc(100dvh - 60px)',
+                    overflowY: 'auto',
+                    overscrollBehavior: 'contain',
+                    boxShadow: '0 14px 28px -8px rgba(15, 23, 42, 0.14)',
                   }}
                 >
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -16869,8 +16880,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         onClick={(e) => {
                           e.preventDefault();
                           setShowMobilePortalMenu(false);
-                          const target = document.getElementById(item.id);
-                          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          requestAnimationFrame(() => {
+                            scrollToStickyAnchor({
+                              sectionId: item.id,
+                              headerSelectorOrEl: '.portal-mobile-header',
+                              breathingGapPx: 20,
+                            });
+                          });
                         }}
                         style={{
                           minHeight: '44px',
@@ -17014,7 +17030,22 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       <span>Mulai Buat Katalog — Gratis</span>
                       <ArrowRight size={16} />
                     </button>
-                    <a href="#catalog-types-mobile" className="btn-portal-secondary" style={{ padding: '0.8rem', fontSize: '0.84rem', justifyContent: 'center', textDecoration: 'none' }}>
+                    <a
+                      href="#catalog-types-mobile"
+                      className="btn-portal-secondary"
+                      style={{ padding: '0.8rem', fontSize: '0.84rem', justifyContent: 'center', textDecoration: 'none' }}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setShowMobilePortalMenu(false);
+                        requestAnimationFrame(() => {
+                          scrollToStickyAnchor({
+                            sectionId: 'catalog-types-mobile',
+                            headerSelectorOrEl: '.portal-mobile-header',
+                            breathingGapPx: 20,
+                          });
+                        });
+                      }}
+                    >
                       <span>Lihat 7 Tipe Katalog</span>
                     </a>
                   </div>
