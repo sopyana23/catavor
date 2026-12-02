@@ -97,6 +97,7 @@ var spaReservedSegments = map[string]bool{
 	"moderation": true, "standar-moderasi": true,
 	"policies": true, "kebijakan": true, "legal": true, "prohibited": true,
 	"explore": true, "directory": true, "articles": true, "artikel": true,
+	"tentang-kami": true, "tentang": true, "about": true, "kontak": true, "contact": true,
 	"subscription": true, "langganan": true, "settings": true, "pengaturan": true,
 	"u": true,
 }
@@ -182,10 +183,15 @@ var legalAliasRedirects = map[string]string{
 	"/subscription":         "/ketentuan-langganan",
 	"/transactions":         "/pedoman-transaksi",
 	"/moderation":           "/standar-moderasi",
+	"/about":                "/tentang-kami",
+	"/tentang":              "/tentang-kami",
+	"/contact":              "/kontak",
 }
 
 var canonicalPlatformPublicPaths = map[string]string{
 	"/":                    "/",
+	"/tentang-kami":        "/tentang-kami",
+	"/kontak":              "/kontak",
 	"/terms":               "/terms",
 	"/privacy":             "/privacy",
 	"/acceptable-use":      "/acceptable-use",

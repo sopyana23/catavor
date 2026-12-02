@@ -460,7 +460,10 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	})
 
 	// 8. Register API Endpoints
+	seoHandler := handlers.NewSEOHandler(cfg, db)
 	app.Get("/ads.txt", settingHandler.GetAdsTxt)
+	app.Get("/robots.txt", seoHandler.GetRobotsTxt)
+	app.Get("/sitemap.xml", seoHandler.GetSitemapXML)
 
 	// Health probe untuk load balancer / orchestrator (tanpa auth, tanpa detail internal)
 	app.Get("/healthz", handlers.LivenessHandler)
