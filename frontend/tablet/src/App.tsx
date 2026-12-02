@@ -39,6 +39,8 @@ import { smartBack, useModalBackHandler } from './utils/navigation';
 import { SharedForgotPasswordModal } from '../../shared/auth/SharedForgotPasswordModal';
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword';
 import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage';
+import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCheckoutOnboardingGate';
+import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExternalLinkWarningModal } from './components/ExternalLinkWarningModal';
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext';
@@ -762,8 +764,12 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  const navigateTo = (path: string) => {
-    window.history.pushState({}, '', path);
+  const navigateTo = (path: string, options?: { replace?: boolean }) => {
+    if (options?.replace) {
+      window.history.replaceState({}, '', path);
+    } else {
+      window.history.pushState({}, '', path);
+    }
     const [pathname, searchPart = ''] = path.split('?');
     const normalizedPath = pathname.toLowerCase();
     setCurrentPath(normalizedPath);
@@ -2195,11 +2201,6 @@ export const App: React.FC = () => {
     try {
       registerForm = JSON.parse(sessionStorage.getItem('catavor_register_form') || '{}');
     } catch {}
-    if (!registerForm.email || !registerForm.store_slug) {
-      navigateTo('/register');
-      return null;
-    }
-
     const qPlan = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('plan') : null;
     const qBilling = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('billing') : null;
     const resolvedPlan = (qPlan === 'pro_business' || qPlan === 'pro_starter' || qPlan === 'free')
@@ -2208,6 +2209,23 @@ export const App: React.FC = () => {
     const resolvedBilling = (qBilling === 'annual' || qBilling === 'monthly')
       ? qBilling
       : ((sessionStorage.getItem('catavor_register_billing') as any) || 'monthly');
+
+    if (!hasRegistrationCheckoutDraft(registerForm)) {
+      const regTarget = resolvedPlan && resolvedPlan !== 'free'
+        ? `/register?plan=${resolvedPlan}`
+        : '/register';
+      return (
+        <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-deep, #f8fafc)', color: 'var(--text-primary, #0f172a)' }}>
+          <SharedCheckoutOnboardingGate
+            formFactor="tablet"
+            selectedPlan={resolvedPlan}
+            onStartRegister={() => navigateTo(regTarget)}
+            onGoToLogin={() => navigateTo('/login')}
+            onBackHome={() => navigateTo('/')}
+          />
+        </div>
+      );
+    }
 
     return (
       <TabletCheckoutView
@@ -2381,6 +2399,7 @@ export const App: React.FC = () => {
             <span style={{ color: 'var(--text-muted, #64748b)' }}>|</span>
             <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary, #ffffff)' }}>
               {policyKey === 'privacy' ? 'Kebijakan Privasi' :
+               policyKey === 'acceptable_use' ? 'Ketentuan Penggunaan' :
                policyKey === 'prohibited' ? 'Komoditas Terlarang' :
                policyKey === 'subscription' ? 'Ketentuan Langganan' :
                policyKey === 'transactions' ? 'Pedoman Transaksi' :
@@ -2391,7 +2410,15 @@ export const App: React.FC = () => {
 
         <main style={{ padding: '1rem 0 3rem 0' }}>
           <ErrorBoundary sectionName="Kebijakan Platform">
-            <TabletPoliciesView initialKey={policyKey} />
+            <TabletPoliciesView
+              initialKey={policyKey}
+              onSelectKey={(nextKey) => {
+                const canonicalTarget = resolvePortalTabPath({ portalTab: nextKey, currentPath });
+                if (canonicalTarget && canonicalTarget !== currentPath) {
+                  navigateTo(appendViewParam(canonicalTarget), { replace: true });
+                }
+              }}
+            />
           </ErrorBoundary>
         </main>
       </div>

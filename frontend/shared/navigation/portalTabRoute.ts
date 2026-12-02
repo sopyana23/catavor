@@ -4,6 +4,7 @@ export interface ResolvePortalTabPathOptions {
   registerStep?: number;
   registerPlan?: string;
   registerBillingCycle?: string;
+  hasCheckoutDraft?: boolean;
 }
 
 const STATIC_PORTAL_TAB_ROUTES: Record<string, string> = {
@@ -18,18 +19,25 @@ const STATIC_PORTAL_TAB_ROUTES: Record<string, string> = {
   help: '/bantuan',
 };
 
-const ALIAS_PRESERVATION_MAP: Record<string, readonly string[]> = {
-  prohibited: ['/prohibited', '/barang-terlarang'],
-  subscription: ['/subscription', '/ketentuan-langganan'],
-  transactions: ['/transactions', '/pedoman-transaksi'],
-  moderation: ['/moderation', '/standar-moderasi'],
-  help: ['/bantuan', '/help', '/support'],
-};
+const HELP_ALIAS_PRESERVATION: readonly string[] = ['/bantuan', '/help', '/support'];
+
+export interface RegisterDraftLike {
+  email?: string | null;
+  store_slug?: string | null;
+}
 
 /**
- * Resolves the canonical URL path (plus query string for register step-3/checkout)
- * corresponding to the active onboarding/portal tab without overwriting valid
- * legal or help routes back to '/'.
+ * Returns true when registration Step 1 & Step 2 draft data is ready for checkout.
+ */
+export function hasRegistrationCheckoutDraft(form?: RegisterDraftLike | null): boolean {
+  if (!form) return false;
+  return Boolean(String(form.email || '').trim() && String(form.store_slug || '').trim());
+}
+
+/**
+ * Resolves the single canonical URL path (plus query string for checkout/register step 3)
+ * corresponding to the active onboarding/portal tab. Legal aliases always normalize to
+ * their single canonical path; help aliases stay intact.
  */
 export function resolvePortalTabPath(options: ResolvePortalTabPathOptions): string {
   const {
@@ -38,11 +46,17 @@ export function resolvePortalTabPath(options: ResolvePortalTabPathOptions): stri
     registerStep = 1,
     registerPlan = 'free',
     registerBillingCycle = 'monthly',
+    hasCheckoutDraft = true,
   } = options;
 
   const normalizedPath = currentPath.toLowerCase().replace(/\/+$/, '') || '/';
 
   if (portalTab === 'checkout') {
+    if (!hasCheckoutDraft) {
+      return registerPlan && registerPlan !== 'free'
+        ? `/checkout?plan=${registerPlan}`
+        : '/checkout';
+    }
     return `/checkout?plan=${registerPlan}&billing=${registerBillingCycle}`;
   }
 
@@ -54,8 +68,7 @@ export function resolvePortalTabPath(options: ResolvePortalTabPathOptions): stri
     return '/register';
   }
 
-  const preservedAliases = ALIAS_PRESERVATION_MAP[portalTab];
-  if (preservedAliases && preservedAliases.includes(normalizedPath)) {
+  if (portalTab === 'help' && HELP_ALIAS_PRESERVATION.includes(normalizedPath)) {
     return normalizedPath;
   }
 

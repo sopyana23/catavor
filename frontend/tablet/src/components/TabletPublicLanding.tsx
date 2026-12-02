@@ -2554,7 +2554,7 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             <button
               type="button"
               onClick={() => {
-                window.history.pushState({}, '', '/prohibited');
+                window.history.pushState({}, '', '/acceptable-use');
                 window.dispatchEvent(new PopStateEvent('popstate'));
                 window.scrollTo({ top: 0, behavior: 'auto' });
               }}

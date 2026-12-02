@@ -22,7 +22,6 @@ import {
   renderPolicyArticleContent
 } from '../utils/policyShared';
 import { ExternalLinkWarningModal } from './ExternalLinkWarningModal';
-import { TabletScrollableRail } from './TabletScrollableRail';
 import { resolvePlatformIdentity, interpolatePlatformText } from '../../../shared/platform/companyProfile';
 
 export type { PolicyKey, PolicyArticle, PolicyDoc, DraftPolicyOverride };
@@ -31,12 +30,14 @@ export interface TabletPoliciesViewProps {
   onOpenHelpdesk?: () => void;
   initialKey?: PolicyKey;
   draftOverride?: DraftPolicyOverride | null;
+  onSelectKey?: (key: PolicyKey) => void;
 }
 
 export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
   onOpenHelpdesk,
   initialKey,
-  draftOverride
+  draftOverride,
+  onSelectKey
 }) => {
   const [activeKey, setActiveKey] = useState<PolicyKey>(initialKey || 'terms');
   const [searchQuery, setSearchQuery] = useState('');
@@ -44,7 +45,6 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
   const [legalSettings, setLegalSettings] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [pendingExternalUrl, setPendingExternalUrl] = useState<string | null>(null);
-  const [hasTabOverflow, setHasTabOverflow] = useState(false);
   const [isTabletWide, setIsTabletWide] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 880 : true
   );
@@ -122,36 +122,38 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
   const currentDoc = availableDocs.find(doc => doc.key === activeKey) || policyDocs[0];
   const ActiveIcon = currentDoc.icon;
 
-  // Tablet-mini (<880px) used to open TabletCustomSelect — a floating dropdown
-  // card. Every other device shows the policies as a page, so tablet now does
-  // too: the pillar list is laid out inline (scrollable chips) and the reader
-  // sits underneath. No modal anywhere in this view.
+  // Tablet-mini (<880px): lay out all legal pillars in a responsive 2-column grid
+  // so every tab stays visible simultaneously with zero horizontal overflow or clipping.
   const docChipRow = (
     <div
       style={{
         borderRadius: '1rem',
         backgroundColor: 'var(--bg-card)',
         border: '1px solid var(--border-light)',
-        padding: '0.75rem',
+        padding: '0.85rem',
         display: 'flex',
         flexDirection: 'column',
-        gap: '0.45rem'
+        gap: '0.6rem'
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', padding: '0 0.2rem 0.35rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', padding: '0 0.15rem' }}>
         <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
           {availableDocs.length} Pilar Kebijakan Platform
         </span>
         <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-          {hasTabOverflow ? 'Geser atau pakai panah ← / →' : 'Pilih untuk membaca'}
+          Pilih dokumen untuk membaca
         </span>
       </div>
 
-      <TabletScrollableRail
+      <div
         role="tablist"
-        ariaLabel="Dokumen kebijakan platform"
-        fadeColor="var(--bg-card)"
-        onOverflowChange={setHasTabOverflow}
+        aria-label="Dokumen kebijakan platform"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+          gap: '0.5rem',
+          width: '100%'
+        }}
       >
         {availableDocs.map((doc, idx) => {
           const isSelected = doc.key === activeKey;
@@ -165,31 +167,36 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
               onClick={() => {
                 setActiveKey(doc.key);
                 setSearchQuery('');
+                if (!draftOverride) onSelectKey?.(doc.key);
               }}
               style={{
-                display: 'inline-flex',
+                display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'flex-start',
                 gap: '0.5rem',
+                width: '100%',
+                minWidth: 0,
                 minHeight: '48px',
-                padding: '0.55rem 0.85rem',
+                padding: '0.58rem 0.8rem',
                 borderRadius: '0.7rem',
-                border: '1px solid transparent',
+                border: isSelected ? '1px solid var(--primary-border, rgba(37, 99, 235, 0.25))' : '1px solid var(--border-light, #e2e8f0)',
                 backgroundColor: isSelected ? 'var(--primary-glow)' : 'var(--bg-inset)',
                 color: isSelected ? 'var(--primary-strong)' : 'var(--text-secondary)',
                 fontWeight: isSelected ? 800 : 600,
-                fontSize: '0.8125rem',
+                fontSize: '0.8rem',
+                lineHeight: 1.3,
+                textAlign: 'left',
+                whiteSpace: 'normal',
                 cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
                 transition: 'background-color 0.15s ease'
               }}
             >
               <DocIcon size={15} strokeWidth={1.9} style={{ flexShrink: 0 }} />
-              {idx + 1}. {doc.navLabel}
+              <span style={{ minWidth: 0 }}>{idx + 1}. {doc.navLabel}</span>
             </button>
           );
         })}
-      </TabletScrollableRail>
+      </div>
     </div>
   );
 
@@ -621,6 +628,7 @@ export const TabletPoliciesView: React.FC<TabletPoliciesViewProps> = ({
                   onClick={() => {
                     setActiveKey(doc.key);
                     setSearchQuery('');
+                    if (!draftOverride) onSelectKey?.(doc.key);
                   }}
                   style={{
                     display: 'flex',

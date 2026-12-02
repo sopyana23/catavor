@@ -179,7 +179,9 @@ import { SharedForgotPasswordModal } from '../../shared/auth/SharedForgotPasswor
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword'
 import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage'
 import { scrollToStickyAnchor } from '../../shared/navigation/scrollAnchor'
-import { resolvePortalTabPath } from '../../shared/navigation/portalTabRoute'
+import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute'
+import { getNotFoundCopy } from '../../shared/navigation/notFoundCopy'
+import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCheckoutOnboardingGate'
 import { ResponsiveImageLightbox } from '../../shared/media/ResponsiveImageLightbox'
 export { getCatalogReportReasons }
 import { CustomDomainSettingsPanel } from '../../shared/custom-domain/CustomDomainSettingsPanel'
@@ -4176,16 +4178,12 @@ function App() {
         if (isAuthenticated) {
           pathTab = 'home';
         } else {
-          // Guard direct checkout access: Guest must have completed step 1 & 2
           const savedFormRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('catavor_register_form') : null;
           let parsedForm: any = null;
           try { parsedForm = savedFormRaw ? JSON.parse(savedFormRaw) : null; } catch {}
-          if (parsedForm && parsedForm.email && parsedForm.store_slug) {
-        pathTab = 'checkout';
-        pathStep = 3;
-          } else {
-        pathTab = 'register';
-        pathStep = 1;
+          pathTab = 'checkout';
+          if (hasRegistrationCheckoutDraft(parsedForm)) {
+            pathStep = 3;
           }
         }
       } else if (path === '/register' || path === '/register/step-1') {
@@ -9850,18 +9848,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         }
       }
 
-      // Guest direct checkout guard: Must have completed Step 1 & 2
-      const savedFormRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('catavor_register_form') : null;
-      let parsedForm: any = null;
-      try { parsedForm = savedFormRaw ? JSON.parse(savedFormRaw) : null; } catch {}
-      if (!parsedForm || !parsedForm.email || !parsedForm.store_slug) {
-        setStoreSlug(null);
-        setPortalTab('register');
-        setRegisterStep(1);
-        window.history.replaceState({ tab: 'register', step: 1 }, '', `/register${urlPlan ? '?plan=' + urlPlan : ''}`);
-        return;
-      }
-
+      // Show onboarding gate on /checkout cleanly without overwriting URL when Step 1 & 2 draft is missing
       setStoreSlug(null);
       setPortalTab('checkout');
       setRegisterStep(3);
@@ -10880,16 +10867,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
         }
 
         if (path === '/checkout') {
-          // Guest direct checkout guard
-          const savedFormRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('catavor_register_form') : null;
-          let parsedForm: any = null;
-          try { parsedForm = savedFormRaw ? JSON.parse(savedFormRaw) : null; } catch {}
-          if (!parsedForm || !parsedForm.email || !parsedForm.store_slug) {
-        setPortalTab('register');
-        setRegisterStep(1);
-            window.history.replaceState({ tab: 'register', step: 1 }, '', `/register${urlPlan ? '?plan=' + urlPlan : ''}`);
-            return;
-          }
           setPortalTab('checkout');
           setRegisterStep(3);
           if (['free', 'pro_starter', 'pro_business', 'pro'].includes(urlPlan || '')) {
@@ -12279,6 +12256,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       registerStep,
       registerPlan,
       registerBillingCycle,
+      hasCheckoutDraft: hasRegistrationCheckoutDraft(registerForm),
     });
 
     const currentFull = window.location.pathname + window.location.search;
@@ -17764,7 +17742,27 @@ Terima kasih atas perhatian dan kerja samanya.`;
           </div>
         )}
 
-        {portalTab === 'checkout' && (
+        {portalTab === 'checkout' && !hasRegistrationCheckoutDraft(registerForm) && (
+          <SharedCheckoutOnboardingGate
+            formFactor="desktop"
+            selectedPlan={registerPlan}
+            onStartRegister={() => {
+              isUserNavRef.current = true;
+              setPortalTab('register');
+              setRegisterStep(1);
+            }}
+            onGoToLogin={() => {
+              isUserNavRef.current = true;
+              setPortalTab('login');
+            }}
+            onBackHome={() => {
+              isUserNavRef.current = true;
+              setPortalTab('home');
+            }}
+          />
+        )}
+
+        {portalTab === 'checkout' && hasRegistrationCheckoutDraft(registerForm) && (
           <DesktopCheckoutView
             initialPlan={registerPlan}
             initialBilling={registerBillingCycle}
@@ -20438,65 +20436,76 @@ Terima kasih atas perhatian dan kerja samanya.`;
             }}
           >
             {/* Status Badge */}
-            <div style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '0.5rem', 
-              padding: '0.35rem 1rem', 
-              borderRadius: '9999px', 
-              backgroundColor: 'rgba(30, 58, 138, 0.06)', 
-              border: '1px solid rgba(30, 58, 138, 0.14)', 
-              color: 'var(--primary, #1e3a8a)', 
-              fontSize: '0.75rem', 
-              fontWeight: 700, 
-              letterSpacing: '0.04em',
-              textTransform: 'uppercase'
-            }}>
-              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--primary, #1e3a8a)' }} />
-              404 • Halaman / Katalog Tidak Ditemukan
-            </div>
+            {(() => {
+              const notFoundCopy = getNotFoundCopy({
+                storeSlug,
+                host: typeof window !== 'undefined' ? window.location.host : 'catavor.com',
+                pathname: typeof window !== 'undefined' ? window.location.pathname : '/',
+              });
+              return (
+                <>
+                  <div style={{ 
+                    display: 'inline-flex', 
+                    alignItems: 'center', 
+                    gap: '0.5rem', 
+                    padding: '0.35rem 1rem', 
+                    borderRadius: '9999px', 
+                    backgroundColor: 'rgba(30, 58, 138, 0.06)', 
+                    border: '1px solid rgba(30, 58, 138, 0.14)', 
+                    color: 'var(--primary, #1e3a8a)', 
+                    fontSize: '0.75rem', 
+                    fontWeight: 700, 
+                    letterSpacing: '0.04em',
+                    textTransform: 'uppercase'
+                  }}>
+                    <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--primary, #1e3a8a)' }} />
+                    {notFoundCopy.badge}
+                  </div>
 
-            {/* Premium Icon Badge */}
-            <div 
-              style={{ 
-                width: '88px', 
-                height: '88px', 
-                borderRadius: '1.5rem', 
-                backgroundColor: 'rgba(30, 58, 138, 0.05)', 
-                border: '1px solid rgba(30, 58, 138, 0.12)', 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center', 
-                color: 'var(--primary, #1e3a8a)',
-                boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 6px 16px rgba(30, 58, 138, 0.06)'
-              }}
-            >
-              {storeSlug ? <Store size={44} strokeWidth={1.75} /> : <Compass size={44} strokeWidth={1.75} />}
-            </div>
+                  {/* Premium Icon Badge */}
+                  <div 
+                    style={{ 
+                      width: '88px', 
+                      height: '88px', 
+                      borderRadius: '1.5rem', 
+                      backgroundColor: 'rgba(30, 58, 138, 0.05)', 
+                      border: '1px solid rgba(30, 58, 138, 0.12)', 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      justifyContent: 'center', 
+                      color: 'var(--primary, #1e3a8a)',
+                      boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 6px 16px rgba(30, 58, 138, 0.06)'
+                    }}
+                  >
+                    {storeSlug ? <Store size={44} strokeWidth={1.75} /> : <Compass size={44} strokeWidth={1.75} />}
+                  </div>
 
-            {/* Text Content */}
-            <div style={{ maxWidth: '480px', margin: '0 auto' }}>
-              <h3 style={{ 
-                fontSize: '1.6rem', 
-                fontWeight: 800, 
-                color: 'var(--text-primary, #0f172a)', 
-                marginBottom: '0.5rem', 
-                letterSpacing: '-0.02em',
-                fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif"
-              }}>
-                {storeSlug ? 'Katalog Tidak Ditemukan' : 'Halaman Tidak Ditemukan'}
-              </h3>
-              <p style={{ 
-                fontSize: '0.94rem', 
-                color: 'var(--text-muted, #64748b)', 
-                lineHeight: 1.65, 
-                margin: 0 
-              }}>
-                {storeSlug 
-                  ? <>Tautan atau identitas katalog <strong style={{ color: 'var(--text-primary, #0f172a)', fontWeight: 700 }}>catavor.com/{storeSlug}</strong> tidak terdaftar atau belum aktif di platform Catavor.</>
-                  : <>Alamat URL <strong style={{ color: 'var(--text-primary, #0f172a)', fontWeight: 700 }}>{window.location.pathname}</strong> tidak ditemukan atau salah penulisan.</>}
-              </p>
-            </div>
+                  {/* Text Content */}
+                  <div style={{ maxWidth: '480px', margin: '0 auto' }}>
+                    <h3 style={{ 
+                      fontSize: '1.6rem', 
+                      fontWeight: 800, 
+                      color: 'var(--text-primary, #0f172a)', 
+                      marginBottom: '0.5rem', 
+                      letterSpacing: '-0.02em',
+                      fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif"
+                    }}>
+                      {notFoundCopy.title}
+                    </h3>
+                    <p style={{ 
+                      fontSize: '0.94rem', 
+                      color: 'var(--text-muted, #64748b)', 
+                      lineHeight: 1.65, 
+                      margin: 0 
+                    }}>
+                      {notFoundCopy.prefix}
+                      <strong style={{ color: 'var(--text-primary, #0f172a)', fontWeight: 700 }}>{notFoundCopy.highlightTarget}</strong>
+                      {notFoundCopy.suffix}
+                    </p>
+                  </div>
+                </>
+              );
+            })()}
 
             {/* Actions */}
             <div style={{ display: 'flex', gap: '0.85rem', marginTop: '0.4rem', justifyContent: 'center' }}>

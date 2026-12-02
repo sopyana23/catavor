@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
+import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
 import {
   Store as StoreIcon,
   Search,
@@ -1316,6 +1317,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   if (error || !settings) {
     const cleanHost = typeof window !== 'undefined' ? window.location.host : 'catavor.com';
     const cleanPath = typeof window !== 'undefined' ? window.location.pathname : `/${slug}`;
+    const notFoundCopy = getNotFoundCopy({ storeSlug: slug, host: cleanHost, pathname: cleanPath });
     return (
       <div style={{
         minHeight: '100vh',
@@ -1402,7 +1404,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               textTransform: 'uppercase'
             }}>
               <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#1e3a8a' }} />
-              404 • Halaman / Katalog Tidak Ditemukan
+              {notFoundCopy.badge}
             </div>
 
             <div style={{
@@ -1421,10 +1423,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
             <div>
               <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 0.5rem 0', color: '#0f172a', letterSpacing: '-0.02em' }}>
-                Katalog Tidak Ditemukan
+                {notFoundCopy.title}
               </h2>
               <p style={{ fontSize: '0.9rem', color: '#64748b', maxWidth: '440px', lineHeight: 1.6, margin: 0 }}>
-                Tautan atau identitas katalog <strong style={{ color: '#0f172a' }}>{cleanHost}{cleanPath}</strong> tidak terdaftar atau belum aktif di platform Catavor.
+                {notFoundCopy.prefix}
+                <strong style={{ color: '#0f172a' }}>{notFoundCopy.highlightTarget}</strong>
+                {notFoundCopy.suffix}
               </p>
             </div>
 

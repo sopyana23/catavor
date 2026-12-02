@@ -143,7 +143,9 @@ import {
 import './App.css'
 import { getItemModerationMeta } from '../../shared/moderation/itemModerationBadge'
 import { scrollToStickyAnchor } from '../../shared/navigation/scrollAnchor'
-import { resolvePortalTabPath } from '../../shared/navigation/portalTabRoute'
+import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute'
+import { getNotFoundCopy } from '../../shared/navigation/notFoundCopy'
+import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCheckoutOnboardingGate'
 import { MobileImmersiveLightbox } from './components/MobileImmersiveLightbox'
 import {
   normalizeQuickWANumber,
@@ -4290,16 +4292,12 @@ function App() {
         if (isAuthenticated) {
           pathTab = 'home';
         } else {
-          // Guard direct checkout access: Guest must have completed step 1 & 2
           const savedFormRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('catavor_register_form') : null;
           let parsedForm: any = null;
           try { parsedForm = savedFormRaw ? JSON.parse(savedFormRaw) : null; } catch {}
-          if (parsedForm && parsedForm.email && parsedForm.store_slug) {
-        pathTab = 'checkout';
-        pathStep = 3;
-          } else {
-        pathTab = 'register';
-        pathStep = 1;
+          pathTab = 'checkout';
+          if (hasRegistrationCheckoutDraft(parsedForm)) {
+            pathStep = 3;
           }
         }
       } else if (path === '/register' || path === '/register/step-1') {
@@ -10271,18 +10269,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         }
       }
 
-      // Guest direct checkout guard: Must have completed Step 1 & 2
-      const savedFormRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('catavor_register_form') : null;
-      let parsedForm: any = null;
-      try { parsedForm = savedFormRaw ? JSON.parse(savedFormRaw) : null; } catch {}
-      if (!parsedForm || !parsedForm.email || !parsedForm.store_slug) {
-        setStoreSlug(null);
-        setPortalTab('register');
-        setRegisterStep(1);
-        window.history.replaceState({ tab: 'register', step: 1 }, '', `/register${urlPlan ? '?plan=' + urlPlan : ''}`);
-        return;
-      }
-
+      // Render onboarding gate on /checkout cleanly without overwriting URL when Step 1 & 2 draft is missing
       setStoreSlug(null);
       setPortalTab('checkout');
       setRegisterStep(3);
@@ -11387,16 +11374,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
         }
 
         if (path === '/checkout') {
-          // Guest direct checkout guard: Must have completed Step 1 & 2
-          const savedFormRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('catavor_register_form') : null;
-          let parsedForm: any = null;
-          try { parsedForm = savedFormRaw ? JSON.parse(savedFormRaw) : null; } catch {}
-          if (!parsedForm || !parsedForm.email || !parsedForm.store_slug) {
-            setPortalTab('register');
-            setRegisterStep(1);
-            window.history.replaceState({ tab: 'register', step: 1 }, '', `/register${urlPlan ? '?plan=' + urlPlan : ''}`);
-            return;
-          }
         setPortalTab('checkout');
         setRegisterStep(3);
         if (['free', 'pro_starter', 'pro_business', 'pro'].includes(urlPlan || '')) {
@@ -12938,6 +12915,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       registerStep,
       registerPlan,
       registerBillingCycle,
+      hasCheckoutDraft: hasRegistrationCheckoutDraft(registerForm),
     });
 
     const currentFull = window.location.pathname + window.location.search;
@@ -18618,7 +18596,27 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           )}
 
           {/* CHECKOUT TAB VIEW MOBILE - CLEAN MODERN COMMERCE */}
-          {portalTab === 'checkout' && (
+          {portalTab === 'checkout' && !hasRegistrationCheckoutDraft(registerForm) && (
+            <SharedCheckoutOnboardingGate
+              formFactor="mobile"
+              selectedPlan={registerPlan}
+              onStartRegister={() => {
+                isUserNavRef.current = true;
+                setPortalTab('register');
+                setRegisterStep(1);
+              }}
+              onGoToLogin={() => {
+                isUserNavRef.current = true;
+                setPortalTab('login');
+              }}
+              onBackHome={() => {
+                isUserNavRef.current = true;
+                setPortalTab('home');
+              }}
+            />
+          )}
+
+          {portalTab === 'checkout' && hasRegistrationCheckoutDraft(registerForm) && (
             <div style={{ width: '100%', padding: '1.25rem clamp(0.75rem, 3.5vw, 1rem) 3rem clamp(0.75rem, 3.5vw, 1rem)', maxWidth: '460px', margin: '0 auto', boxSizing: 'border-box', animation: 'fadeIn 0.3s ease-in-out' }}>
               {/* Top Navigation & Smart Back Bar */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.85rem' }}>
@@ -25842,65 +25840,76 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     }}
                   >
                     {/* Status Badge */}
-                    <div style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.45rem',
-                      padding: '0.28rem 0.85rem',
-                      borderRadius: '9999px',
-                      backgroundColor: 'rgba(30, 58, 138, 0.06)',
-                      border: '1px solid rgba(30, 58, 138, 0.14)',
-                      color: 'var(--primary, #1e3a8a)',
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      letterSpacing: '0.04em',
-                      textTransform: 'uppercase'
-                    }}>
-                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--primary, #1e3a8a)' }} />
-                      404 • Halaman / Katalog Tidak Ditemukan
-                    </div>
+                    {(() => {
+                      const notFoundCopy = getNotFoundCopy({
+                        storeSlug,
+                        host: typeof window !== 'undefined' ? window.location.host : 'catavor.com',
+                        pathname: typeof window !== 'undefined' ? window.location.pathname : '/',
+                      });
+                      return (
+                        <>
+                          <div style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.45rem',
+                            padding: '0.28rem 0.85rem',
+                            borderRadius: '9999px',
+                            backgroundColor: 'rgba(30, 58, 138, 0.06)',
+                            border: '1px solid rgba(30, 58, 138, 0.14)',
+                            color: 'var(--primary, #1e3a8a)',
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            letterSpacing: '0.04em',
+                            textTransform: 'uppercase'
+                          }}>
+                            <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--primary, #1e3a8a)' }} />
+                            {notFoundCopy.badge}
+                          </div>
 
-                    {/* Premium Icon Badge */}
-                    <div
-                      style={{
-                        width: '76px',
-                        height: '76px',
-                        borderRadius: '1.25rem',
-                        backgroundColor: 'rgba(30, 58, 138, 0.05)',
-                        border: '1px solid rgba(30, 58, 138, 0.12)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: 'var(--primary, #1e3a8a)',
-                        boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 4px 12px rgba(30, 58, 138, 0.05)'
-                      }}
-                    >
-                      {storeSlug ? <Store size={36} strokeWidth={1.75} /> : <Compass size={36} strokeWidth={1.75} />}
-                    </div>
+                          {/* Premium Icon Badge */}
+                          <div
+                            style={{
+                              width: '76px',
+                              height: '76px',
+                              borderRadius: '1.25rem',
+                              backgroundColor: 'rgba(30, 58, 138, 0.05)',
+                              border: '1px solid rgba(30, 58, 138, 0.12)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              color: 'var(--primary, #1e3a8a)',
+                              boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 4px 12px rgba(30, 58, 138, 0.05)'
+                            }}
+                          >
+                            {storeSlug ? <Store size={36} strokeWidth={1.75} /> : <Compass size={36} strokeWidth={1.75} />}
+                          </div>
 
-                    {/* Text Content */}
-                    <div style={{ maxWidth: '320px', margin: '0 auto' }}>
-                      <h3 style={{
-                        fontSize: '1.35rem',
-                        fontWeight: 800,
-                        color: 'var(--text-primary, #0f172a)',
-                        marginBottom: '0.45rem',
-                        letterSpacing: '-0.02em',
-                        fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif"
-                      }}>
-                        {storeSlug ? 'Katalog Tidak Ditemukan' : 'Halaman Tidak Ditemukan'}
-                      </h3>
-                      <p style={{
-                        fontSize: '0.85rem',
-                        color: 'var(--text-muted, #64748b)',
-                        lineHeight: 1.6,
-                        margin: 0
-                      }}>
-                        {storeSlug
-                          ? <>Tautan atau identitas katalog <strong style={{ color: 'var(--text-primary, #0f172a)', fontWeight: 700 }}>catavor.com/{storeSlug}</strong> tidak terdaftar atau belum aktif di platform Catavor.</>
-                          : <>Alamat URL <strong style={{ color: 'var(--text-primary, #0f172a)', fontWeight: 700 }}>{window.location.pathname}</strong> tidak ditemukan atau salah penulisan.</>}
-                      </p>
-                    </div>
+                          {/* Text Content */}
+                          <div style={{ maxWidth: '320px', margin: '0 auto' }}>
+                            <h3 style={{
+                              fontSize: '1.35rem',
+                              fontWeight: 800,
+                              color: 'var(--text-primary, #0f172a)',
+                              marginBottom: '0.45rem',
+                              letterSpacing: '-0.02em',
+                              fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif"
+                            }}>
+                              {notFoundCopy.title}
+                            </h3>
+                            <p style={{
+                              fontSize: '0.85rem',
+                              color: 'var(--text-muted, #64748b)',
+                              lineHeight: 1.6,
+                              margin: 0
+                            }}>
+                              {notFoundCopy.prefix}
+                              <strong style={{ color: 'var(--text-primary, #0f172a)', fontWeight: 700 }}>{notFoundCopy.highlightTarget}</strong>
+                              {notFoundCopy.suffix}
+                            </p>
+                          </div>
+                        </>
+                      );
+                    })()}
 
                     {/* Action Buttons */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', width: '100%', maxWidth: '290px', marginTop: '0.25rem' }}>

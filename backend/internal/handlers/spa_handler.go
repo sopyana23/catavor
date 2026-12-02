@@ -170,6 +170,45 @@ func isPrivateSPARoute(path string) bool {
 		strings.Contains(lower, "/checkout")
 }
 
+var legalAliasRedirects = map[string]string{
+	"/syarat-ketentuan":     "/terms",
+	"/policies":             "/terms",
+	"/legal":                "/terms",
+	"/kebijakan":            "/terms",
+	"/kebijakan-privasi":    "/privacy",
+	"/ketentuan-penggunaan": "/acceptable-use",
+	"/acceptable_use":       "/acceptable-use",
+	"/prohibited":           "/barang-terlarang",
+	"/subscription":         "/ketentuan-langganan",
+	"/transactions":         "/pedoman-transaksi",
+	"/moderation":           "/standar-moderasi",
+}
+
+var canonicalPlatformPublicPaths = map[string]string{
+	"/":                    "/",
+	"/terms":               "/terms",
+	"/privacy":             "/privacy",
+	"/acceptable-use":      "/acceptable-use",
+	"/barang-terlarang":    "/barang-terlarang",
+	"/ketentuan-langganan": "/ketentuan-langganan",
+	"/pedoman-transaksi":   "/pedoman-transaksi",
+	"/standar-moderasi":    "/standar-moderasi",
+	"/bantuan":             "/bantuan",
+	"/help":                "/bantuan",
+	"/support":             "/bantuan",
+}
+
+// resolveCanonicalLegalRedirect returns the canonical legal path when the incoming
+// SPA route is one of the duplicate legal aliases, enabling HTTP 301 consolidation.
+func resolveCanonicalLegalRedirect(path string) (string, bool) {
+	normalized := strings.ToLower(strings.TrimRight(strings.TrimSpace(path), "/"))
+	if normalized == "" {
+		normalized = "/"
+	}
+	target, ok := legalAliasRedirects[normalized]
+	return target, ok
+}
+
 func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	path := c.Path()
 
@@ -189,6 +228,15 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 			"success": false,
 			"message": "Berkas tidak ditemukan.",
 		})
+	}
+
+	// Consolidate duplicate legal URL aliases onto one canonical URL per document with HTTP 301.
+	if canonicalPath, isAlias := resolveCanonicalLegalRedirect(path); isAlias {
+		targetURL := canonicalPath
+		if rawQuery := strings.TrimSpace(string(c.Request().URI().QueryString())); rawQuery != "" {
+			targetURL = canonicalPath + "?" + rawQuery
+		}
+		return c.Redirect(targetURL, fiber.StatusMovedPermanently)
 	}
 
 	host := c.Hostname()
@@ -341,6 +389,13 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 	effectiveFavicon := firstNonEmptyTrimmed(brandFaviconURL, brandLogoURL, "/desktop/logo.png")
 	if !hasStoreOG && !isPrivateSPARoute(path) {
 		origin := resolveSPAOrigin(c, h.cfg, customResolved)
+		normalizedPublicPath := strings.ToLower(strings.TrimRight(strings.TrimSpace(path), "/"))
+		if normalizedPublicPath == "" {
+			normalizedPublicPath = "/"
+		}
+		if canonicalMetaPath, ok := canonicalPlatformPublicPaths[normalizedPublicPath]; ok && customResolved == nil {
+			headBuilder.WriteString(fmt.Sprintf("\n    <link rel=\"canonical\" href=\"%s\" />", html.EscapeString(origin+canonicalMetaPath)))
+		}
 		if ogLogo := sanitizeOGImageURL(firstNonEmptyTrimmed(brandLogoURL, "/desktop/logo.png"), origin); ogLogo != "" {
 			headBuilder.WriteString(fmt.Sprintf("\n    <meta property=\"og:image\" content=\"%s\" />", html.EscapeString(ogLogo)))
 		}
