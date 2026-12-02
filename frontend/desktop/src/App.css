@@ -1112,10 +1112,11 @@
 .portal-nav-link {
   color: #475569;
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   text-decoration: none;
-  padding: 0.45rem 0.85rem;
+  padding: 0.45rem 0.68rem;
   border-radius: 0.5rem;
+  white-space: nowrap;
   transition: all 0.2s ease;
 }
 

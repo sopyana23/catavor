@@ -15838,7 +15838,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   </div>
 
                   {/* Desktop Nav Links */}
-                  <nav className="portal-desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <nav className="portal-desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                     {[
                       { id: 'catalog-types', label: 'Tipe Katalog' },
                       { id: 'features-section', label: 'Keunggulan' },
