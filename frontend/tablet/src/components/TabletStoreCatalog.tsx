@@ -4459,6 +4459,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       <TabletCustomSelect
                         value={classFilter}
                         onChange={(val) => setClassFilter(val)}
+                        variant="filter"
                         searchable={availableCategories.length >= 5}
                         searchPlaceholder="Cari kategori..."
                         options={[
@@ -4482,6 +4483,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         <TabletCustomSelect
                           value={habitatFilter}
                           onChange={(val) => setHabitatFilter(val)}
+                          variant="filter"
                           searchable={availableSubTypes.length >= 5}
                           searchPlaceholder="Cari subtipe..."
                           options={[
@@ -4501,6 +4503,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       <TabletCustomSelect
                         value={sortBy}
                         onChange={(val) => setSortBy(val as any)}
+                        variant="filter"
                         options={[
                           { value: 'newest', label: 'Terbaru' },
                           { value: 'price_asc', label: 'Harga: Termurah' },
@@ -4510,7 +4513,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         ]}
                         placeholder="Urutan Produk"
                         ariaLabel="Urutan Produk"
-                        style={{ minWidth: '150px' }}
+                        style={{ minWidth: '145px' }}
                       />
                     </>
                   ) : (() => {
