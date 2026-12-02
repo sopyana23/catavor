@@ -35235,7 +35235,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         onIndexChange={(idx) => setLightboxIndex(idx)}
         onClose={() => setShowLightbox(false)}
         fallbackSrc={DEFAULT_PRODUCT_PLACEHOLDER}
-        zIndex={3000}
+        zIndex={99999}
       />
 
       {/* IMMERSIVE FULLSCREEN SINGLE IMAGE LIGHTBOX */}
@@ -35244,7 +35244,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         images={activeLightboxImage ? [{ src: activeLightboxImage, alt: 'Detail Gambar' }] : []}
         currentIndex={0}
         onClose={() => setActiveLightboxImage(null)}
-        zIndex={3000}
+        zIndex={99999}
       />
 
       {/* DOC PREVIEW MODAL (PDF / IN-APP VIEWER & DIRECT DOWNLOAD) */}
