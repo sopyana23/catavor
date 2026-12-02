@@ -446,6 +446,7 @@ func DispatchSubscriptionOrderActivated(db *gorm.DB, order *models.SubscriptionO
 		subj, body := BuildSubscriptionActivatedEmail(user.Name, store.StoreTitle, store.Slug, order, plan, expiresAt)
 		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_activated", fmt.Sprintf("sub_active_%d", order.ID))
 	}
+	NotifyTelegramSubscriptionPaid(db, order, "subscription_activated")
 }
 
 // DispatchSubscriptionOrderRejected emits in-app + email notifications when Finance rejects a subscription payment.

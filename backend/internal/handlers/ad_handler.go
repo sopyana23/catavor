@@ -927,6 +927,8 @@ func (h *AdHandler) VerifyAdPayment(c *fiber.Ctx) error {
 	now := time.Now().UTC()
 	var verifiedCampaignName string
 	var verifiedStoreID uint
+	var verifiedAmount security.Money
+	var verifiedDurationDays int
 
 	// Eksekusi Transaksi Atomik dengan Penguncian Baris (SELECT FOR UPDATE)
 	err = h.db.Transaction(func(tx *gorm.DB) error {
@@ -948,6 +950,8 @@ func (h *AdHandler) VerifyAdPayment(c *fiber.Ctx) error {
 
 		verifiedCampaignName = campaign.CampaignName
 		verifiedStoreID = order.StoreID
+		verifiedAmount = order.FinalAmount
+		verifiedDurationDays = order.DurationDays
 
 		if req.Action == "approve" {
 			order.PaymentStatus = "paid"
@@ -1016,6 +1020,10 @@ func (h *AdHandler) VerifyAdPayment(c *fiber.Ctx) error {
 		IPAddress: c.IP(),
 		UserAgent: security.SanitizePlainText(c.Get("User-Agent"), 500),
 	})
+
+	if req.Action == "approve" {
+		services.NotifyTelegramAdOrderPaid(orderID, verifiedStoreID, verifiedCampaignName, verifiedAmount, verifiedDurationDays)
+	}
 
 	return c.JSON(fiber.Map{
 		"success": true,

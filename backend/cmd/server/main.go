@@ -70,6 +70,8 @@ func main() {
 
 	// Start Background Transactional Email Queue Worker (Outbox Pattern with Exponential Retry)
 	services.InitEmailQueue(database.DB)
+	services.InitTelegramNotifier()
+	middleware.RuntimeErrorNotifyHook = services.NotifyTelegramSystemError
 
 	// Initialize OTP Service for Email Verification & Password Recovery
 	services.InitOTPService(database.DB)
@@ -223,6 +225,7 @@ func main() {
 	services.ShutdownEmailWorker(shutdownCtx)
 	_ = services.GetAdTelemetryService().FlushToDatabase(database.DB)
 	_, _ = services.FlushProductViewDeltas(shutdownCtx, database.DB)
+	services.ShutdownTelegramNotifier(shutdownCtx)
 	_ = app.ShutdownWithTimeout(5 * time.Second)
 	database.CloseRedis()
 	log.Info().Msg("Server stopped.")

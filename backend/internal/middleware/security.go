@@ -15,7 +15,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/limiter"
-	"github.com/gofiber/fiber/v2/middleware/recover"
+	fiberrecover "github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
 	"github.com/rs/zerolog/log"
 )
@@ -117,12 +117,38 @@ func buildStaticCSPDirectives(cfg *config.Config) (string, string) {
 	return cspStaticPrefix, cspStaticSuffix
 }
 
+// RuntimeErrorNotifyHook receives critical 5xx/panic alerts without introducing package cycles.
+var RuntimeErrorNotifyHook func(source, detail string)
+
 // SetupSecurityMiddlewares configures enterprise-grade security headers, CORS, and request ID
 func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
 	// 1. Recover from Panics
-	app.Use(recover.New(recover.Config{
+	app.Use(fiberrecover.New(fiberrecover.Config{
 		EnableStackTrace: cfg.AppEnv == "local",
 	}))
+	app.Use(func(c *fiber.Ctx) error {
+		defer func() {
+			if r := recover(); r != nil {
+				if RuntimeErrorNotifyHook != nil {
+					RuntimeErrorNotifyHook("http_panic", fmt.Sprintf("%s %s: %v", c.Method(), c.Path(), r))
+				}
+				panic(r)
+			}
+		}()
+		err := c.Next()
+		if err != nil && RuntimeErrorNotifyHook != nil {
+			if fe, ok := err.(*fiber.Error); ok {
+				if fe.Code >= fiber.StatusInternalServerError {
+					RuntimeErrorNotifyHook("http_5xx", fmt.Sprintf("%s %s (%d): %s", c.Method(), c.Path(), fe.Code, fe.Message))
+				}
+			} else {
+				RuntimeErrorNotifyHook("http_500", fmt.Sprintf("%s %s: %v", c.Method(), c.Path(), err))
+			}
+		} else if err == nil && c.Response().StatusCode() >= fiber.StatusInternalServerError && RuntimeErrorNotifyHook != nil {
+			RuntimeErrorNotifyHook("http_5xx", fmt.Sprintf("%s %s -> status %d", c.Method(), c.Path(), c.Response().StatusCode()))
+		}
+		return err
+	})
 
 	// 2. Request ID tracing for SOC 2 compliance
 	app.Use(requestid.New(requestid.Config{

@@ -205,6 +205,7 @@ func (h *PaymentHandler) processSubscriptionWebhook(
 		}
 
 		services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
+		services.NotifyTelegramSubscriptionPaid(h.db, order, "aulaa_webhook")
 		log.Info().
 			Uint("order_id", order.ID).
 			Str("order_number", order.OrderNumber).
@@ -564,6 +565,7 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 		}
 
 		services.InvalidateStoreBillingCaches(context.Background(), h.db, lockedOrder.StoreID)
+		services.NotifyTelegramSubscriptionPaid(h.db, &lockedOrder, "aulaa_verify")
 
 		return c.JSON(fiber.Map{
 			"success": true,
