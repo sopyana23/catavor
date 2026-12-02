@@ -453,15 +453,15 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
               src={dynamicLandingTabletLogo}
               alt={identity.brandName}
               style={{
-                height: isMiniTablet ? '28px' : '32px',
-                maxWidth: isMiniTablet ? '136px' : '168px',
+                height: isMiniTablet ? '34px' : '38px',
+                maxWidth: isMiniTablet ? '160px' : '195px',
                 objectFit: 'contain',
                 display: 'block',
               }}
             />
           ) : (
             <div>
-              <div style={{ fontSize: isMiniTablet ? '1.15rem' : '1.25rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>
+              <div style={{ fontSize: isMiniTablet ? '1.25rem' : '1.35rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>
                 {identity.brandName}
               </div>
               {!isMiniTablet && (

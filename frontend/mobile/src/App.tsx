@@ -16674,10 +16674,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         <img
                           src={dynamicPlatformLandingMobileLogo}
                           alt={mobileIdentity.brandName}
-                          style={{ height: '24px', maxWidth: '118px', objectFit: 'contain', display: 'block' }}
+                          style={{ height: '30px', maxWidth: '148px', objectFit: 'contain', display: 'block' }}
                         />
                       ) : (
-                        <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif", letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
+                        <span style={{ fontSize: '1.22rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif", letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
                           {mobileIdentity.brandName}
                         </span>
                       )}
