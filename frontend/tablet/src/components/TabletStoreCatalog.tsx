@@ -57,11 +57,14 @@ import {
   HelpCircle,
   Scale,
   Shield,
-  ArrowUp,
+  SlidersHorizontal,
   RotateCcw
 } from 'lucide-react';
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
+import { SharedBackToTopButton } from '../../../shared/navigation/SharedBackToTopButton';
 import { CATALOG_PRODUCT_TYPE_DEFS, countActiveCatalogFilters, type CatalogProductTypeKey } from '../../../shared/catalog/productTypePills';
+import { CatalogAdvancedFilterPanel } from '../../../shared/catalog/CatalogAdvancedFilterPanel';
+import { ActiveCatalogFilterChips } from '../../../shared/catalog/ActiveCatalogFilterChips';
 import apiClient, { API_BASE } from '../utils/apiClient';
 import { TabletCustomSelect, type TabletSelectOption } from './TabletCustomSelect';
 import { TabletQRCodeModal } from './TabletQRCodeModal';
@@ -599,6 +602,13 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   const [habitatFilter, setHabitatFilter] = useState<string>('all');
   const [productTypeFilter, setProductTypeFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'name_asc'>('newest');
+  const [showTabletFilterSheet, setShowTabletFilterSheet] = useState<boolean>(false);
+
+  useModalBackHandler({
+    isOpen: showTabletFilterSheet,
+    onClose: () => setShowTabletFilterSheet(false),
+    modalId: 'tablet-catalog-filter',
+  });
 
   // Smart Scroll-Up Reveal Floating Filter Bar (Tablet Native Ergonomics)
   const tabletHeaderRef = useRef<HTMLElement | null>(null);
@@ -1094,6 +1104,44 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     });
     return counts;
   }, [faunas, productTypeFilter]);
+
+  const productTypeCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    faunas.forEach(f => {
+      const pType = f.product_type || 'physical';
+      counts[pType] = (counts[pType] || 0) + 1;
+    });
+    return counts;
+  }, [faunas]);
+
+  const availableSubTypes = useMemo(() => {
+    const scopedFaunas = productTypeFilter === 'all'
+      ? faunas
+      : faunas.filter(f => (f.product_type || 'physical') === productTypeFilter);
+    return Array.from(new Set(scopedFaunas.map(f => f.habitat).filter(Boolean)));
+  }, [faunas, productTypeFilter]);
+
+  const subTypeCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    faunas.forEach(f => {
+      if (f.habitat && (productTypeFilter === 'all' || (f.product_type || 'physical') === productTypeFilter)) {
+        counts[f.habitat] = (counts[f.habitat] || 0) + 1;
+      }
+    });
+    return counts;
+  }, [faunas, productTypeFilter]);
+
+  const getTabletSubtypeLabel = (prodType: string) => {
+    switch (prodType) {
+      case 'fauna': return 'Semua Habitat';
+      case 'food': return 'Semua Jenis Sajian';
+      case 'service': return 'Semua Tipe Layanan';
+      case 'digital': return 'Semua Lisensi';
+      case 'plant': return 'Semua Jenis Tanaman';
+      case 'property': return 'Semua Tipe Properti';
+      default: return 'Semua Subtipe';
+    }
+  };
 
   // Filtered & Sorted Products (Server Catalog First, fallback to initial faunas)
   const filteredFaunas = useMemo(() => {
@@ -3630,7 +3678,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     {
                       value: 'all',
                       label: 'Semua Kategori',
-                      count: faunas.length
+                      count: productTypeFilter === 'all' ? faunas.length : (productTypeCounts[productTypeFilter] ?? 0)
                     },
                     ...availableCategories.map(cat => ({
                       value: cat,
@@ -3643,6 +3691,25 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   variant="filter"
                   style={{ minWidth: isTabletMini ? '145px' : '165px' }}
                 />
+
+                {availableSubTypes.length > 0 && (
+                  <TabletCustomSelect
+                    value={habitatFilter}
+                    onChange={(val) => setHabitatFilter(val)}
+                    options={[
+                      { value: 'all', label: getTabletSubtypeLabel(productTypeFilter) },
+                      ...availableSubTypes.map(sub => ({
+                        value: sub,
+                        label: sub,
+                        count: subTypeCounts[sub] ?? 0
+                      }))
+                    ]}
+                    placeholder={getTabletSubtypeLabel(productTypeFilter)}
+                    ariaLabel="Filter Subtipe Cepat Tablet"
+                    variant="filter"
+                    style={{ minWidth: isTabletMini ? '136px' : '150px' }}
+                  />
+                )}
 
                 <TabletCustomSelect
                   value={sortBy}
@@ -3659,6 +3726,49 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   variant="filter"
                   style={{ minWidth: isTabletMini ? '132px' : '150px' }}
                 />
+
+                <button
+                  type="button"
+                  onClick={() => setShowTabletFilterSheet(true)}
+                  aria-label="Buka panel filter lengkap"
+                  title="Buka Filter Lengkap"
+                  style={{
+                    minHeight: '44px',
+                    padding: '0 0.9rem',
+                    borderRadius: '0.65rem',
+                    border: activeFilterCount > 0 ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                    backgroundColor: activeFilterCount > 0 ? 'var(--primary-glow)' : 'var(--bg-card-hover)',
+                    color: activeFilterCount > 0 ? 'var(--primary)' : 'var(--text-primary)',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0
+                  }}
+                >
+                  <SlidersHorizontal size={15} />
+                  <span>Filter</span>
+                  {activeFilterCount > 0 && (
+                    <span style={{
+                      minWidth: '18px',
+                      height: '18px',
+                      padding: '0 4px',
+                      borderRadius: '999px',
+                      backgroundColor: 'var(--primary)',
+                      color: '#ffffff',
+                      fontSize: '0.68rem',
+                      fontWeight: 800,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      {activeFilterCount}
+                    </span>
+                  )}
+                </button>
 
                 {activeFilterCount > 0 && (
                   <button
@@ -3688,32 +3798,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     }}
                   >
                     <RotateCcw size={14} />
-                    <span>Reset ({activeFilterCount})</span>
+                    <span>Reset</span>
                   </button>
                 )}
-
-                <button
-                  type="button"
-                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  aria-label="Kembali ke atas"
-                  title="Kembali ke atas"
-                  style={{
-                    minWidth: '44px',
-                    minHeight: '44px',
-                    padding: '0 0.65rem',
-                    borderRadius: '0.65rem',
-                    backgroundColor: 'var(--bg-card-hover)',
-                    border: '1px solid var(--border-light)',
-                    color: 'var(--text-primary)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    flexShrink: 0
-                  }}
-                >
-                  <ArrowUp size={16} />
-                </button>
               </div>
 
               {availableProductTypes.length > 1 && (
@@ -4461,7 +4548,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       {
                         value: 'all',
                         label: 'Semua Kategori',
-                        count: faunas.length
+                        count: productTypeFilter === 'all' ? faunas.length : (productTypeCounts[productTypeFilter] ?? 0)
                       },
                       ...availableCategories.map(cat => ({
                         value: cat,
@@ -4473,6 +4560,24 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     ariaLabel="Filter Kategori Produk"
                     style={{ minWidth: '165px' }}
                   />
+
+                  {availableSubTypes.length > 0 && (
+                    <TabletCustomSelect
+                      value={habitatFilter}
+                      onChange={(val) => setHabitatFilter(val)}
+                      options={[
+                        { value: 'all', label: getTabletSubtypeLabel(productTypeFilter) },
+                        ...availableSubTypes.map(sub => ({
+                          value: sub,
+                          label: sub,
+                          count: subTypeCounts[sub] ?? 0
+                        }))
+                      ]}
+                      placeholder={getTabletSubtypeLabel(productTypeFilter)}
+                      ariaLabel="Filter Subtipe Produk"
+                      style={{ minWidth: '148px' }}
+                    />
+                  )}
 
                   <TabletCustomSelect
                     value={sortBy}
@@ -4488,6 +4593,58 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     ariaLabel="Urutan Produk"
                     style={{ minWidth: '150px' }}
                   />
+
+                  {(() => {
+                    const activeInlineCount = countActiveCatalogFilters({
+                      search,
+                      productTypeFilter,
+                      classFilter,
+                      habitatFilter,
+                      sortBy,
+                    });
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => setShowTabletFilterSheet(true)}
+                        title="Buka Filter Lengkap & Pencarian Kategori"
+                        style={{
+                          minHeight: '44px',
+                          padding: '0 0.95rem',
+                          borderRadius: '0.65rem',
+                          border: activeInlineCount > 0 ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                          backgroundColor: activeInlineCount > 0 ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                          color: activeInlineCount > 0 ? 'var(--primary)' : 'var(--text-primary)',
+                          fontSize: '0.82rem',
+                          fontWeight: 700,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.45rem',
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        <SlidersHorizontal size={15} />
+                        <span>Filter</span>
+                        {activeInlineCount > 0 && (
+                          <span style={{
+                            minWidth: '19px',
+                            height: '19px',
+                            padding: '0 5px',
+                            borderRadius: '999px',
+                            backgroundColor: 'var(--primary)',
+                            color: '#ffffff',
+                            fontSize: '0.7rem',
+                            fontWeight: 800,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                          }}>
+                            {activeInlineCount}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })()}
                 </div>
 
                 {/* Tier 2: Product Type Chips */}
@@ -4700,20 +4857,24 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 )}
               </div>
 
-              {/* Counter & Reset Filter */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', padding: '0 0.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              {/* Counter & Active Filter Chips */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', padding: '0 0.25rem', flexWrap: 'wrap', gap: '0.6rem' }}>
                 <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
                   Menampilkan <strong style={{ color: 'var(--text-primary)' }}>{serverPagination.totalItems > 0 ? `${((serverPagination.currentPage - 1) * 15) + 1} - ${Math.min(serverPagination.currentPage * 15, serverPagination.totalItems)} dari ${serverPagination.totalItems}` : `${filteredFaunas.length} dari ${faunas.length}`}</strong> item
                 </span>
-                {(search || classFilter !== 'all' || productTypeFilter !== 'all' || sortBy !== 'newest') && (
-                  <button
-                    type="button"
-                    onClick={() => { setSearch(''); setClassFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
-                    style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
-                  >
-                    ✕ Reset Filter
-                  </button>
-                )}
+                <ActiveCatalogFilterChips
+                  search={search}
+                  productTypeFilter={productTypeFilter}
+                  classFilter={classFilter}
+                  habitatFilter={habitatFilter}
+                  sortBy={sortBy}
+                  onClearSearch={() => setSearch('')}
+                  onClearProductType={() => { setProductTypeFilter('all'); setClassFilter('all'); setHabitatFilter('all'); }}
+                  onClearCategory={() => setClassFilter('all')}
+                  onClearSubType={() => setHabitatFilter('all')}
+                  onResetSort={() => setSortBy('newest')}
+                  onResetAll={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
+                />
               </div>
 
               {/* Product Grid (Tablet 3-Column Native) */}
@@ -5184,6 +5345,78 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         customDomain={settings?.custom_domain}
         customDomainStatus={settings?.custom_domain_status}
         onToast={showToast}
+      />
+
+      {/* Tablet Detailed Filter Side Sheet */}
+      {showTabletFilterSheet && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filter dan Urutkan Item Katalog"
+          onClick={() => setShowTabletFilterSheet(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 110000,
+            backgroundColor: 'rgba(15, 23, 42, 0.56)',
+            backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
+            display: 'flex',
+            justifyContent: 'flex-end'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '430px',
+              height: '100%',
+              backgroundColor: 'var(--bg-card)',
+              borderLeft: '1px solid var(--border-light)',
+              boxShadow: '-16px 0 40px rgba(15, 23, 42, 0.25)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden'
+            }}
+          >
+            <CatalogAdvancedFilterPanel
+              variant="tablet-sheet"
+              totalItemsCount={faunas.length}
+              filteredItemsCount={serverPagination.totalItems > 0 ? serverPagination.totalItems : filteredFaunas.length}
+              availableProductTypes={availableProductTypes}
+              productTypeCounts={productTypeCounts}
+              availableCategories={availableCategories}
+              categoryCounts={categoryCounts}
+              availableSubTypes={availableSubTypes}
+              subTypeCounts={subTypeCounts}
+              subtypeAllLabel={getTabletSubtypeLabel(productTypeFilter)}
+              productTypeFilter={productTypeFilter}
+              classFilter={classFilter}
+              habitatFilter={habitatFilter}
+              sortBy={sortBy}
+              onChangeProductType={(nextType) => { setProductTypeFilter(nextType); setClassFilter('all'); setHabitatFilter('all'); }}
+              onChangeCategory={(nextCat) => setClassFilter(nextCat)}
+              onChangeSubType={(nextSub) => setHabitatFilter(nextSub)}
+              onChangeSortBy={(nextSort) => setSortBy(nextSort)}
+              onResetAll={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
+              onClose={() => setShowTabletFilterSheet(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Tablet Bottom-Right Back-to-Top Button */}
+      <SharedBackToTopButton
+        formFactor="tablet"
+        visibleWhen={Boolean(
+          !isStoreSuspended &&
+          !showLightbox &&
+          !showTabletFilterSheet &&
+          !showShareModal &&
+          !showPurchaseModal &&
+          !showRekberExplainerModal &&
+          !reportModalData
+        )}
       />
 
       {/* 7. Report Modal (Desktop Parity with Tablet Ergonomics) */}

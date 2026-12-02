@@ -143,6 +143,7 @@ import {
 import './App.css'
 import { getItemModerationMeta } from '../../shared/moderation/itemModerationBadge'
 import { scrollToStickyAnchor } from '../../shared/navigation/scrollAnchor'
+import { SharedBackToTopButton } from '../../shared/navigation/SharedBackToTopButton'
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute'
 import { getNotFoundCopy } from '../../shared/navigation/notFoundCopy'
 import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCheckoutOnboardingGate'
@@ -21733,7 +21734,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           </div>
 
           {/* Footer (Sticky/Floating) */}
-          <div style={{
+          <div data-bottom-sticky="true" style={{
             position: 'fixed',
             bottom: 0,
             left: 0,
@@ -38003,6 +38004,22 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           </div>
         </div>
       )}
+      <SharedBackToTopButton
+        formFactor="mobile"
+        baseBottomPx={isBottomNavVisible ? 78 : 20}
+        visibleWhen={Boolean(
+          !error &&
+          storeSlug &&
+          activeTab !== 'admin' &&
+          (view === 'tabs' || isDetailActive) &&
+          !isStoreSuspended &&
+          !showLightbox &&
+          !activeLightboxImage &&
+          !showFilterSheet &&
+          !showPurchaseOptions &&
+          !actionMenuData
+        )}
+      />
       <CookieConsentBanner
         settings={{ ...platformSettings, ...settings }}
         storePlan={settings?.plan}
