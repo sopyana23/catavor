@@ -335,4 +335,21 @@ func TestStoreIndexProducts_SearchTenantAndModerationIsolation(t *testing.T) {
 	if f3.Header.Get("X-Cache") != "MISS-REDIS" {
 		t.Fatalf("post-invalidate /api/stores/featured X-Cache = %q, want MISS-REDIS", f3.Header.Get("X-Cache"))
 	}
+
+	// Public /api/products Redis cache + StoreProducts invalidation
+	prodH := NewProductHandler(storeH.cfg, db, nil)
+	app.Get("/api/products", prodH.Index)
+	p1, _ := app.Test(httptest.NewRequest("GET", "/api/products?scope=public&limit=12", nil), -1)
+	if p1.Header.Get("X-Cache") != "MISS-REDIS" {
+		t.Fatalf("1st /api/products X-Cache = %q, want MISS-REDIS", p1.Header.Get("X-Cache"))
+	}
+	p2, _ := app.Test(httptest.NewRequest("GET", "/api/products?scope=public&limit=12", nil), -1)
+	if p2.Header.Get("X-Cache") != "HIT-REDIS" {
+		t.Fatalf("2nd /api/products X-Cache = %q, want HIT-REDIS", p2.Header.Get("X-Cache"))
+	}
+	InvalidateStoreProductsCache(stA.ID)
+	p3, _ := app.Test(httptest.NewRequest("GET", "/api/products?scope=public&limit=12", nil), -1)
+	if p3.Header.Get("X-Cache") != "MISS-REDIS" {
+		t.Fatalf("post-invalidate /api/products X-Cache = %q, want MISS-REDIS", p3.Header.Get("X-Cache"))
+	}
 }

@@ -458,6 +458,17 @@ func runPostMigrationOptimizations(db *gorm.DB) {
 	_ = db.Exec("CREATE INDEX IF NOT EXISTS idx_products_active_type_views ON products(is_active, product_type, view_count DESC);").Error
 	_ = db.Exec("CREATE INDEX IF NOT EXISTS idx_products_active_type_popularity ON products(is_active, product_type, popularity_score DESC);").Error
 	_ = db.Exec("CREATE INDEX IF NOT EXISTS idx_products_active_wa_clicks ON products(is_active, wa_clicks_count DESC);").Error
+	if db.Dialector.Name() == "postgres" {
+		_ = db.Exec(`DO $$ BEGIN CREATE EXTENSION IF NOT EXISTS pg_trgm; EXCEPTION WHEN insufficient_privilege THEN NULL; END $$;`).Error
+		_ = db.Exec(`DO $$ BEGIN
+			IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm') THEN
+				CREATE INDEX IF NOT EXISTS idx_products_name_trgm ON products USING GIN (LOWER(name) gin_trgm_ops);
+				CREATE INDEX IF NOT EXISTS idx_products_scientific_name_trgm ON products USING GIN (LOWER(scientific_name) gin_trgm_ops);
+				CREATE INDEX IF NOT EXISTS idx_products_description_trgm ON products USING GIN (LOWER(description) gin_trgm_ops);
+				CREATE INDEX IF NOT EXISTS idx_products_class_trgm ON products USING GIN (LOWER(class) gin_trgm_ops);
+			END IF;
+		END $$;`).Error
+	}
 
 	// 2.1 Ensure Schema Columns and High-Performance Indexes on reports table
 	mustAutoMigrate(db, "reports/blacklisted_slugs", &models.Report{}, &models.BlacklistedSlug{})

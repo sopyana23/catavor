@@ -2,6 +2,8 @@ package services
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"sort"
 	"strings"
@@ -61,6 +63,7 @@ type AutomationTracker struct {
 	mu          sync.RWMutex
 	workers     map[string]*WorkerStatus
 	runningBots map[string]bool
+	lockTokens  map[string]string
 	logs        []AutomationLogEntry
 	maxLogs     int
 	db          *gorm.DB
@@ -79,6 +82,7 @@ func InitAutomationTracker(db *gorm.DB, strg storage.StorageService) *Automation
 		trackerInstance = &AutomationTracker{
 			workers:     automationWorkers(),
 			runningBots: make(map[string]bool),
+			lockTokens:  make(map[string]string),
 			logs:        make([]AutomationLogEntry, 0, 100),
 			maxLogs:     100,
 			db:          db,
@@ -201,29 +205,69 @@ func (t *AutomationTracker) RecordLog(entry AutomationLogEntry) {
 	}
 }
 
-// SetBotExecuting marks a bot as currently running to avoid duplicate triggers.
+// SetBotExecuting marks a bot as currently running to avoid duplicate triggers across local & Redis instances.
 func (t *AutomationTracker) TryLockBot(botName string) bool {
 	t.mu.Lock()
-	defer t.mu.Unlock()
-
 	if t.runningBots[botName] {
+		t.mu.Unlock()
 		return false
 	}
 	t.runningBots[botName] = true
+	t.mu.Unlock()
+
+	if database.IsRedisAvailable() {
+		rawTok := make([]byte, 16)
+		if _, err := rand.Read(rawTok); err == nil {
+			token := hex.EncodeToString(rawTok)
+			ctx, cancel := context.WithTimeout(context.Background(), 800*time.Millisecond)
+			acquired, err := database.TryAcquireDistributedLock(ctx, "catavor:botlock:"+botName, token, 15*time.Minute)
+			cancel()
+			if err == nil {
+				t.mu.Lock()
+				if !acquired {
+					delete(t.runningBots, botName)
+					t.mu.Unlock()
+					return false
+				}
+				if t.lockTokens == nil {
+					t.lockTokens = make(map[string]string)
+				}
+				t.lockTokens[botName] = token
+				if w, exists := t.workers[botName]; exists {
+					w.IsExecuting = true
+				}
+				t.mu.Unlock()
+				return true
+			}
+		}
+	}
+
+	t.mu.Lock()
 	if w, exists := t.workers[botName]; exists {
 		w.IsExecuting = true
 	}
+	t.mu.Unlock()
 	return true
 }
 
-// UnlockBot releases execution lock on a bot.
+// UnlockBot releases local and distributed Redis execution lock on a bot.
 func (t *AutomationTracker) UnlockBot(botName string) {
 	t.mu.Lock()
-	defer t.mu.Unlock()
-
 	delete(t.runningBots, botName)
+	var token string
+	if t.lockTokens != nil {
+		token = t.lockTokens[botName]
+		delete(t.lockTokens, botName)
+	}
 	if w, exists := t.workers[botName]; exists {
 		w.IsExecuting = false
+	}
+	t.mu.Unlock()
+
+	if token != "" {
+		ctx, cancel := context.WithTimeout(context.Background(), 800*time.Millisecond)
+		database.ReleaseDistributedLock(ctx, "catavor:botlock:"+botName, token)
+		cancel()
 	}
 }
 

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"bytes"
 	"context"
 	"testing"
 
@@ -70,5 +71,55 @@ func TestFlushProductViewDeltas_BatchesRedisToDB(t *testing.T) {
 	}
 	if got2.ViewCount != 5 || got2.PopularityScore != 3 {
 		t.Fatalf("p2 counts = (%d,%d), want (5,3)", got2.ViewCount, got2.PopularityScore)
+	}
+}
+
+func TestMultiWorkerRedis_SaltBotLockAndAdDedup(t *testing.T) {
+	mr := miniredis.RunT(t)
+	rc := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	restore := database.SetRedisClientForTesting(rc, true)
+	defer func() {
+		restore()
+		_ = rc.Close()
+	}()
+
+	// 1. Two independent StoreTelemetryService instances must share identical UTC daily salt
+	st1 := &StoreTelemetryService{}
+	st2 := &StoreTelemetryService{}
+	s1 := st1.resolveDailySaltKey("2026-12-02")
+	s2 := st2.resolveDailySaltKey("2026-12-02")
+	if len(s1) != 32 || !bytes.Equal(s1, s2) {
+		t.Fatalf("expected identical cross-instance daily salt, len=%d equal=%v", len(s1), bytes.Equal(s1, s2))
+	}
+
+	// 2. Two AutomationTracker instances must mutually exclude via Redis distributed lock
+	tr1 := &AutomationTracker{workers: automationWorkers(), runningBots: make(map[string]bool), lockTokens: make(map[string]string)}
+	tr2 := &AutomationTracker{workers: automationWorkers(), runningBots: make(map[string]bool), lockTokens: make(map[string]string)}
+	if !tr1.TryLockBot("store_expiry") {
+		t.Fatal("tr1 failed to acquire lock")
+	}
+	if tr2.TryLockBot("store_expiry") {
+		t.Fatal("tr2 acquired lock while tr1 holds distributed lock")
+	}
+	tr1.UnlockBot("store_expiry")
+	if !tr2.TryLockBot("store_expiry") {
+		t.Fatal("tr2 failed to acquire lock after tr1 unlocked")
+	}
+	tr2.UnlockBot("store_expiry")
+
+	// 3. Two AdTelemetryService instances must share click & impression dedup windows
+	ad1 := &AdTelemetryService{buffer: make(map[telemetryKey]*telemetryCounters), clickTracker: make(map[string]int64), impressionTracker: make(map[string]int64)}
+	ad2 := &AdTelemetryService{buffer: make(map[telemetryKey]*telemetryCounters), clickTracker: make(map[string]int64), impressionTracker: make(map[string]int64)}
+	if !ad1.RecordImpressionWithDedup(9, 1, 2, "viewer-xyz") {
+		t.Fatal("first impression should record")
+	}
+	if ad2.RecordImpressionWithDedup(9, 1, 2, "viewer-xyz") {
+		t.Fatal("second impression on worker 2 within 60s should dedup via Redis")
+	}
+	if !ad1.RecordClick(9, 1, 2, "203.0.113.5", "sess-1", false) {
+		t.Fatal("first click should record")
+	}
+	if ad2.RecordClick(9, 1, 2, "203.0.113.5", "sess-1", false) {
+		t.Fatal("second click on worker 2 within 30m should dedup via Redis")
 	}
 }

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -13,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/utils"
 
@@ -167,6 +169,7 @@ type StoreTelemetryService struct {
 	saltMu        sync.Mutex
 	saltDate      string
 	dailySaltKey  []byte
+	saltFromRedis bool
 	lastFlushUnix atomic.Int64
 
 	// Product & Store Metadata Cache for Live Visitor Feed & Price-Bracket Elasticity enrichment
@@ -272,12 +275,30 @@ func (s *StoreTelemetryService) startWorker() {
 }
 
 // resolveDailySaltKey returns a 32-byte CSPRNG secret rotated automatically each UTC day (UU PDP Pasal 3 — SEC-10).
+// Synchronizes across workers and restarts via Redis when available, falling back cleanly to local CSPRNG.
 func (s *StoreTelemetryService) resolveDailySaltKey(date string) []byte {
 	s.saltMu.Lock()
 	defer s.saltMu.Unlock()
+	if s.saltDate == date && len(s.dailySaltKey) == 32 && (s.saltFromRedis || !database.IsRedisAvailable()) {
+		return s.dailySaltKey
+	}
+
+	if database.IsRedisAvailable() {
+		ctx, cancel := context.WithTimeout(context.Background(), 600*time.Millisecond)
+		redisSalt, ok := database.GetOrInitDailyTelemetrySalt(ctx, date, 48*time.Hour)
+		cancel()
+		if ok && len(redisSalt) == 32 {
+			s.saltDate = date
+			s.dailySaltKey = redisSalt
+			s.saltFromRedis = true
+			return s.dailySaltKey
+		}
+	}
+
 	if s.saltDate == date && len(s.dailySaltKey) == 32 {
 		return s.dailySaltKey
 	}
+
 	key := make([]byte, 32)
 	if _, err := rand.Read(key); err != nil {
 		sum := sha256.Sum256([]byte(fmt.Sprintf("ctv_fallback_%s_%d", date, time.Now().UnixNano())))
@@ -285,6 +306,7 @@ func (s *StoreTelemetryService) resolveDailySaltKey(date string) []byte {
 	}
 	s.saltDate = date
 	s.dailySaltKey = key
+	s.saltFromRedis = false
 	return s.dailySaltKey
 }
 

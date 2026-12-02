@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -376,12 +377,13 @@ func InvalidateStoreProfileCache(ctx context.Context, slug string) {
 	_ = RedisClient.Del(ctx, fmt.Sprintf("catavor:store:%s:profile", clean)).Err()
 }
 
-// InvalidateStoreProductsCache purges cached product lists and catalog metrics for a store.
+// InvalidateStoreProductsCache purges cached product lists, catalog metrics, and public directory lists.
 func InvalidateStoreProductsCache(ctx context.Context, storeID uint) {
 	if storeID == 0 {
 		return
 	}
 	DeleteKeysByPattern(ctx, fmt.Sprintf("catavor:store:%d:products:*", storeID))
+	DeleteKeysByPattern(ctx, "catavor:public:products:*")
 }
 
 // InvalidateStoreCategoriesCache purges cached category queries for a store.
@@ -995,6 +997,112 @@ func RestoreProductViewDeltas(ctx context.Context, deltas map[uint]int64) {
 		}
 	}
 	_, _ = pipe.Exec(ctx)
+}
+
+// GetPublicProductsListCache fetches cached public directory listing (/api/products) by hashed query suffix.
+func GetPublicProductsListCache(ctx context.Context, keySuffix string) (string, bool) {
+	if keySuffix == "" {
+		return "", false
+	}
+	return getStringKey(ctx, "catavor:public:products:"+keySuffix)
+}
+
+// SetPublicProductsListCache stores public directory listing JSON in Redis (default 30s TTL).
+func SetPublicProductsListCache(ctx context.Context, keySuffix, data string, ttl time.Duration) {
+	if keySuffix == "" {
+		return
+	}
+	if ttl <= 0 {
+		ttl = 30 * time.Second
+	}
+	setStringKey(ctx, "catavor:public:products:"+keySuffix, data, ttl)
+}
+
+// GetOrInitDailyTelemetrySalt resolves a shared 32-byte daily HMAC salt via Redis SETNX
+// so all backend instances and restarts on the same UTC date hash visitors consistently.
+func GetOrInitDailyTelemetrySalt(ctx context.Context, date string, ttl time.Duration) ([]byte, bool) {
+	if !IsRedisAvailable() || RedisClient == nil || date == "" {
+		return nil, false
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if ttl <= 0 {
+		ttl = 48 * time.Hour
+	}
+
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return nil, false
+	}
+	candidateHex := hex.EncodeToString(raw)
+	key := "catavor:telemetry:salt:" + date
+
+	acquired, err := RedisClient.SetNX(ctx, key, candidateHex, ttl).Result()
+	if err != nil {
+		return nil, false
+	}
+	if acquired {
+		return raw, true
+	}
+
+	existingHex, err := RedisClient.Get(ctx, key).Result()
+	if err != nil {
+		return nil, false
+	}
+	decoded, err := hex.DecodeString(strings.TrimSpace(existingHex))
+	if err != nil || len(decoded) != 32 {
+		return nil, false
+	}
+	return decoded, true
+}
+
+// TryAcquireDistributedLock acquires a named Redis mutex key with an ownership token and safety TTL.
+func TryAcquireDistributedLock(ctx context.Context, key, token string, ttl time.Duration) (bool, error) {
+	if !IsRedisAvailable() || RedisClient == nil || key == "" || token == "" {
+		return false, fmt.Errorf("redis unavailable")
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if ttl <= 0 {
+		ttl = 15 * time.Minute
+	}
+	return RedisClient.SetNX(ctx, key, token, ttl).Result()
+}
+
+var releaseLockLua = redis.NewScript(`
+if redis.call("GET", KEYS[1]) == ARGV[1] then
+  return redis.call("DEL", KEYS[1])
+end
+return 0
+`)
+
+// ReleaseDistributedLock safely deletes a Redis lock only if the caller still owns the matching token.
+func ReleaseDistributedLock(ctx context.Context, key, token string) {
+	if !IsRedisAvailable() || RedisClient == nil || key == "" || token == "" {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	_, _ = releaseLockLua.Run(ctx, RedisClient, []string{key}, token).Result()
+}
+
+// AcquireCooldownKey atomically claims a single-shot Redis deduplication window via SETNX + TTL.
+// Returns (acquired, usedRedis=true) when Redis handled the check, or (false, false) when Redis is unavailable.
+func AcquireCooldownKey(ctx context.Context, key string, ttl time.Duration) (acquired bool, usedRedis bool) {
+	if !IsRedisAvailable() || RedisClient == nil || key == "" || ttl <= 0 {
+		return false, false
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	ok, err := RedisClient.SetNX(ctx, key, "1", ttl).Result()
+	if err != nil {
+		return false, false
+	}
+	return ok, true
 }
 
 // CloseRedis menutup klien Redis dengan bersih saat server menerima sinyal berhenti.

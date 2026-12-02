@@ -446,6 +446,31 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 		}
 	}
 
+	var publicCacheSuffix string
+	if !isMerchantView {
+		fp := database.HashCachePart(strings.Join([]string{
+			scope,
+			strings.TrimSpace(c.Query("search")),
+			strings.TrimSpace(c.Query("class")),
+			strings.TrimSpace(c.Query("category_id")),
+			strings.TrimSpace(c.Query("product_type")),
+			strings.TrimSpace(c.Query("habitat")),
+			strings.ToLower(strings.TrimSpace(c.Query("stock"))),
+			strings.TrimSpace(c.Query("page")),
+			strings.TrimSpace(c.Query("limit")),
+			strings.ToLower(strings.TrimSpace(c.Query("sort"))),
+		}, "\x00"))
+		publicCacheSuffix = fmt.Sprintf("s%d:%s", storeID, fp)
+		if cached, hit := database.GetPublicProductsListCache(c.Context(), publicCacheSuffix); hit && cached != "" {
+			var cachedResp fiber.Map
+			if err := json.Unmarshal([]byte(cached), &cachedResp); err == nil {
+				c.Set("Cache-Control", "public, max-age=30, stale-while-revalidate=60")
+				c.Set("X-Cache", "HIT-REDIS")
+				return c.JSON(cachedResp)
+			}
+		}
+	}
+
 	query := h.db.Model(&models.Product{})
 	if storeID > 0 {
 		query = query.Where("products.store_id = ?", storeID)
@@ -574,7 +599,7 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 		totalPages = 1
 	}
 
-	return c.JSON(fiber.Map{
+	responsePayload := fiber.Map{
 		"success":    true,
 		"count":      len(products),
 		"total":      total,
@@ -588,7 +613,15 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 			"has_prev":     page > 1,
 		},
 		"data": products,
-	})
+	}
+	if publicCacheSuffix != "" {
+		if bytes, err := json.Marshal(responsePayload); err == nil {
+			database.SetPublicProductsListCache(c.Context(), publicCacheSuffix, string(bytes), 30*time.Second)
+		}
+		c.Set("Cache-Control", "public, max-age=30, stale-while-revalidate=60")
+		c.Set("X-Cache", "MISS-REDIS")
+	}
+	return c.JSON(responsePayload)
 }
 
 // Show returns details of a single product.

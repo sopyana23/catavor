@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -11,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"catavor-backend/internal/database"
 
 	"github.com/rs/zerolog/log"
 	"gorm.io/gorm"
@@ -101,23 +104,33 @@ func (s *AdTelemetryService) RecordImpressionWithDedup(campaignID, adSlotID uint
 	}
 	cleanViewer := strings.TrimSpace(viewerKey)
 	if cleanViewer != "" {
-		now := time.Now().UTC().Unix()
 		impKey := fmt.Sprintf("%s:%d:%d", cleanViewer, adSlotID, campaignID)
-		s.impMu.Lock()
-		lastSeen, seen := s.impressionTracker[impKey]
-		if seen && now-lastSeen <= 60 {
-			s.impMu.Unlock()
-			return false
-		}
-		s.impressionTracker[impKey] = now
-		if len(s.impressionTracker) > 100000 {
-			for k, ts := range s.impressionTracker {
-				if now-ts > 120 {
-					delete(s.impressionTracker, k)
+		redisKey := "catavor:ad:imp_dedup:" + database.HashCachePart(impKey)
+		ctx, cancel := context.WithTimeout(context.Background(), 400*time.Millisecond)
+		acquired, usedRedis := database.AcquireCooldownKey(ctx, redisKey, 60*time.Second)
+		cancel()
+		if usedRedis {
+			if !acquired {
+				return false
+			}
+		} else {
+			now := time.Now().UTC().Unix()
+			s.impMu.Lock()
+			lastSeen, seen := s.impressionTracker[impKey]
+			if seen && now-lastSeen <= 60 {
+				s.impMu.Unlock()
+				return false
+			}
+			s.impressionTracker[impKey] = now
+			if len(s.impressionTracker) > 100000 {
+				for k, ts := range s.impressionTracker {
+					if now-ts > 120 {
+						delete(s.impressionTracker, k)
+					}
 				}
 			}
+			s.impMu.Unlock()
 		}
-		s.impMu.Unlock()
 	}
 	s.RecordImpression(campaignID, adSlotID, storeID)
 	return true
@@ -153,21 +166,31 @@ func (s *AdTelemetryService) RecordClick(campaignID, adSlotID uint64, storeID ui
 	}
 
 	// 1. Periksa batas waktu klik (Anti-Click-Fraud: Maksimal 1 klik sah per 30 menit per IP/Sesi)
-	s.trackerMu.Lock()
-	lastClick, seen := s.clickTracker[trackerKey]
-	if seen && now-lastClick <= 1800 {
-		s.trackerMu.Unlock()
-		return false
-	}
-	s.clickTracker[trackerKey] = now
-	if len(s.clickTracker) > 100000 {
-		for k, ts := range s.clickTracker {
-			if now-ts > 1800 {
-				delete(s.clickTracker, k)
+	redisKey := "catavor:ad:click_dedup:" + database.HashCachePart(trackerKey)
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	acquired, usedRedis := database.AcquireCooldownKey(ctx, redisKey, 1800*time.Second)
+	cancel()
+	if usedRedis {
+		if !acquired {
+			return false
+		}
+	} else {
+		s.trackerMu.Lock()
+		lastClick, seen := s.clickTracker[trackerKey]
+		if seen && now-lastClick <= 1800 {
+			s.trackerMu.Unlock()
+			return false
+		}
+		s.clickTracker[trackerKey] = now
+		if len(s.clickTracker) > 100000 {
+			for k, ts := range s.clickTracker {
+				if now-ts > 1800 {
+					delete(s.clickTracker, k)
+				}
 			}
 		}
+		s.trackerMu.Unlock()
 	}
-	s.trackerMu.Unlock()
 
 	// 2. Akumulasi ke buffer telemetri hanya untuk klik sah
 	today := time.Now().UTC().Format("2006-01-02")

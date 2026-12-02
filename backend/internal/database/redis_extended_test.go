@@ -1,6 +1,7 @@
 package database
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"strings"
@@ -242,5 +243,45 @@ func TestRedis_P3CachesAndProductViewDeltaBuffer(t *testing.T) {
 	restored, _ := DrainProductViewDeltas(ctx)
 	if restored[101] != 2 {
 		t.Fatalf("expected restored count 2 for 101, got %+v", restored)
+	}
+
+	// Daily telemetry salt via SETNX
+	s1, ok1 := GetOrInitDailyTelemetrySalt(ctx, "2026-12-02", 0)
+	s2, ok2 := GetOrInitDailyTelemetrySalt(ctx, "2026-12-02", 0)
+	if !ok1 || !ok2 || len(s1) != 32 || !bytes.Equal(s1, s2) {
+		t.Fatalf("GetOrInitDailyTelemetrySalt mismatch: ok=(%v,%v) len=%d equal=%v", ok1, ok2, len(s1), bytes.Equal(s1, s2))
+	}
+
+	// Distributed lock + token-checked release
+	acq1, err := TryAcquireDistributedLock(ctx, "catavor:botlock:test_worker", "tok-A", time.Minute)
+	if err != nil || !acq1 {
+		t.Fatalf("first TryAcquireDistributedLock = (%v,%v), want (true,nil)", acq1, err)
+	}
+	acq2, err := TryAcquireDistributedLock(ctx, "catavor:botlock:test_worker", "tok-B", time.Minute)
+	if err != nil || acq2 {
+		t.Fatalf("second TryAcquireDistributedLock = (%v,%v), want (false,nil)", acq2, err)
+	}
+	ReleaseDistributedLock(ctx, "catavor:botlock:test_worker", "wrong-tok")
+	if !mr.Exists("catavor:botlock:test_worker") {
+		t.Fatal("wrong token released distributed lock")
+	}
+	ReleaseDistributedLock(ctx, "catavor:botlock:test_worker", "tok-A")
+	if mr.Exists("catavor:botlock:test_worker") {
+		t.Fatal("matching token did not release distributed lock")
+	}
+
+	// Cooldown key dedup + public products list invalidation
+	cd1, used1 := AcquireCooldownKey(ctx, "catavor:ad:click_dedup:abc", time.Minute)
+	cd2, used2 := AcquireCooldownKey(ctx, "catavor:ad:click_dedup:abc", time.Minute)
+	if !used1 || !cd1 || !used2 || cd2 {
+		t.Fatalf("AcquireCooldownKey = (%v,%v) then (%v,%v), want (true,true) then (false,true)", cd1, used1, cd2, used2)
+	}
+	SetPublicProductsListCache(ctx, "s0:abc", `{"success":true}`, 0)
+	if _, ok := GetPublicProductsListCache(ctx, "s0:abc"); !ok {
+		t.Fatal("expected GetPublicProductsListCache hit")
+	}
+	InvalidateStoreProductsCache(ctx, 1)
+	if _, ok := GetPublicProductsListCache(ctx, "s0:abc"); ok {
+		t.Fatal("expected GetPublicProductsListCache cleared by InvalidateStoreProductsCache")
 	}
 }

@@ -221,6 +221,7 @@ func main() {
 		searchSvc.Stop()
 	}
 	services.ShutdownEmailWorker(shutdownCtx)
+	_ = services.GetAdTelemetryService().FlushToDatabase(database.DB)
 	_, _ = services.FlushProductViewDeltas(shutdownCtx, database.DB)
 	_ = app.ShutdownWithTimeout(5 * time.Second)
 	database.CloseRedis()
