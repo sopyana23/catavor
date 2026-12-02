@@ -247,6 +247,7 @@ import { initGoogleAdSense, syncGoogleAdSenseHead } from './utils/googleAdSense'
 import { CookieConsentBanner } from '../../shared/monetization/CookieConsentBanner'
 import { PublicFeaturedShowcase } from '../../shared/monetization/PublicFeaturedShowcase'
 import { MerchantAdsView } from '../../shared/monetization/MerchantAdsView'
+import { SharedCatalogEmptyState } from '../../shared/catalog/SharedCatalogEmptyState'
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../shared/monetization/featureFlags'
 import { PendingPaymentBanner } from '../../shared/finance/PendingPaymentBanner'
 import {
@@ -21293,57 +21294,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
             ) : !loading && !error && (
               <>
                 {(totalCatalogItemsCount === 0 && serverCatalogItems.length === 0 && !isCatalogLoading && catalogMetrics !== null && !debouncedSearch.trim() && productTypeFilter === 'all' && classFilter === 'all' && habitatFilter === 'all') ? (
-                  /* EXECUTIVE PREMIUM EMPTY STATE (Shown when store has 0 products) */
-                  <div 
-                    className="glass-panel animate-fade-in" 
-                    style={{ 
-                      padding: '4.5rem 2rem', 
-                      textAlign: 'center', 
-                      borderRadius: '1.25rem',
-                      border: '1px solid var(--border-light)',
-                      background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.6) 0%, rgba(9, 14, 12, 0.8) 100%)',
-                      boxShadow: '0 12px 36px rgba(0,0,0,0.3)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '1.15rem'
-                    }}
-                  >
-                    <div 
-                      style={{ 
-                        width: '76px', 
-                        height: '76px', 
-                        borderRadius: '50%', 
-                        backgroundColor: 'rgba(16, 185, 129, 0.12)', 
-                        border: '2px solid rgba(16, 185, 129, 0.3)', 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        justifyContent: 'center',
-                        color: '#10b981',
-                        boxShadow: '0 0 24px rgba(16, 185, 129, 0.18)'
-                      }}
-                    >
-                      <Layers size={38} />
-                    </div>
-                    <div>
-                      <h3 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.45rem' }}>
-                        Katalog Masih Kosong
-                      </h3>
-                      <p style={{ fontSize: '0.9rem', color: '#9ca3af', maxWidth: '460px', margin: '0 auto', lineHeight: 1.55 }}>
-                        Pemilik catalog <strong>{settings.store_title || 'ini'}</strong> belum mengunggah data ke dalam katalog ini. Silakan kunjungi kembali nanti!
-                      </p>
-                    </div>
-                    {isStoreOwner && (
-                      <button 
-                        className="btn-primary" 
-                        onClick={() => openCreateModal('physical')}
-                        style={{ padding: '0.75rem 1.6rem', fontSize: '0.88rem', fontWeight: 700, borderRadius: '0.65rem', marginTop: '0.5rem' }}
-                      >
-                        + Tambah Produk Pertama
-                      </button>
-                    )}
-                  </div>
+                  <SharedCatalogEmptyState
+                    device="desktop"
+                    storeTitle={settings.store_title}
+                    canCreate={Boolean(isStoreOwner)}
+                    onCreate={() => openCreateModal('physical')}
+                    createLabel="Tambah Produk Pertama"
+                  />
                 ) : (
                   <>
                     {/* Unified Desktop Action Toolbar (Structured 2-Tier) */}

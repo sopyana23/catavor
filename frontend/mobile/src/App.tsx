@@ -238,6 +238,7 @@ import { initGoogleAdSense, syncGoogleAdSenseHead } from './utils/googleAdSense'
 import { CookieConsentBanner } from '../../shared/monetization/CookieConsentBanner'
 import { PublicFeaturedShowcase } from '../../shared/monetization/PublicFeaturedShowcase'
 import { MerchantAdsView } from '../../shared/monetization/MerchantAdsView'
+import { SharedCatalogEmptyState } from '../../shared/catalog/SharedCatalogEmptyState'
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../shared/monetization/featureFlags'
 import { PendingPaymentBanner } from '../../shared/finance/PendingPaymentBanner'
 import { ConnectedDevicesView } from './components/ConnectedDevicesView'
@@ -26097,58 +26098,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         ) : !loading && !error && (
                           <>
                             {(totalCatalogItemsCount === 0 && serverCatalogItems.length === 0 && !isCatalogLoading && catalogMetrics !== null && !debouncedSearch.trim() && productTypeFilter === 'all' && classFilter === 'all' && habitatFilter === 'all') ? (
-                              /* EXECUTIVE PREMIUM EMPTY STATE (Shown when store has 0 products) */
-                              <div
-                                className="glass-panel animate-fade-in"
-                                style={{
-                                  padding: '3.25rem 1.5rem',
-                                  textAlign: 'center',
-                                  borderRadius: '1rem',
-                                  border: '1px solid var(--border-light)',
-                                  background: 'var(--card-bg-gradient)',
-                                  boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: '1rem',
-                                  margin: '1.25rem 0 1rem 0'
-                                }}
-                              >
-                                <div
-                                  style={{
-                                    width: '60px',
-                                    height: '60px',
-                                    borderRadius: '50%',
-                                    backgroundColor: 'var(--primary-glow)',
-                                    border: '2px solid var(--border-light)',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    color: 'var(--primary)',
-                                    boxShadow: '0 0 18px var(--primary-glow)'
-                                  }}
-                                >
-                                  <Layers size={28} />
-                                </div>
-                                <div>
-                                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
-                                    Katalog Masih Kosong
-                                  </h3>
-                                  <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', maxWidth: '320px', margin: '0 auto', lineHeight: 1.5 }}>
-                                    Pemilik catalog <strong style={{ color: 'var(--text-primary)' }}>{settings.store_title || 'ini'}</strong> belum mengunggah data ke dalam katalog ini. Silakan kunjungi kembali nanti!
-                                  </p>
-                                </div>
-                                {isStoreOwner && (
-                                  <button
-                                    className="btn-primary"
-                                    onClick={openCreateSheet}
-                                    style={{ padding: '0.6rem 1.25rem', fontSize: '0.78rem', fontWeight: 700, borderRadius: '0.5rem', marginTop: '0.25rem' }}
-                                  >
-                                    + Tambah Item Pertama
-                                  </button>
-                                )}
-                              </div>
+                              <SharedCatalogEmptyState
+                                device="mobile"
+                                storeTitle={settings.store_title}
+                                canCreate={Boolean(isStoreOwner)}
+                                onCreate={openCreateSheet}
+                                createLabel="Tambah Item Pertama"
+                              />
                             ) : (
                               <>
                                 {/* Mobile Search & Filters (Clean Sticky Bar with Smart Auto-Hide - Zero Layout Shift) */}

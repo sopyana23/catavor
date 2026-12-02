@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
+import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
 import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
 import {
   Store as StoreIcon,
@@ -4355,40 +4356,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       {!isStoreSuspended && activePublicTab === 'catalog' && (
         <section style={{ maxWidth: '1024px', margin: '0 auto', padding: isTabletMini ? '0 1rem' : '0 1.5rem' }}>
           {(totalItemsCount === 0 && serverCatalogItems.length === 0 && !isCatalogLoading && catalogMetrics !== null && !debouncedSearch.trim() && productTypeFilter === 'all' && classFilter === 'all' && habitatFilter === 'all') ? (
-            <div style={{
-              padding: '4rem 2rem',
-              textAlign: 'center',
-              borderRadius: '1.15rem',
-              border: '1px solid var(--border-light)',
-              backgroundColor: 'var(--bg-card)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '1rem',
-              marginTop: '1rem'
-            }}>
-              <div style={{
-                width: '68px',
-                height: '68px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                border: '2px solid rgba(16, 185, 129, 0.25)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#10b981'
-              }}>
-                <Layers size={32} />
-              </div>
-              <div>
-                <h3 style={{ fontSize: '1.3rem', fontWeight: 800, margin: '0 0 0.4rem 0', color: 'var(--text-primary)' }}>
-                  Katalog Masih Kosong
-                </h3>
-                <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', maxWidth: '440px', margin: '0 auto', lineHeight: 1.55 }}>
-                  Pengelola katalog <strong>{settings.store_title}</strong> belum mempublikasikan item ke dalam katalog ini. Silakan kunjungi kembali nanti!
-                </p>
-              </div>
-            </div>
+            <SharedCatalogEmptyState
+              device="tablet"
+              storeTitle={settings.store_title}
+            />
           ) : (
             <>
               {/* Toolbar 2-Tier */}
