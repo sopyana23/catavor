@@ -10565,6 +10565,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               isDark={storeSettings.store_theme === 'dark'}
               token={token}
               storeSlug={storeSlug}
+              settings={storeSettings}
               onToast={(msg, type) => showToast(msg, type)}
             />
           </div>

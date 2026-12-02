@@ -71,8 +71,10 @@ interface AdOrderRecord {
   duration_days: number;
   final_amount: number;
   unique_code: number;
+  payment_mode?: string;
   payment_method: string;
   payment_status: string;
+  gateway_provider?: string;
   payment_proof_url?: string;
   sender_account_name?: string;
   sender_bank_name?: string;
@@ -453,6 +455,31 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
       await loadSponsoredOps();
     } catch {
       notify('Gagal terhubung saat memverifikasi pembayaran iklan.', 'error');
+    } finally {
+      setBusyActionId(null);
+    }
+  };
+
+  const handleSyncGatewayOrder = async (orderId: number) => {
+    setBusyActionId(`sync-${orderId}`);
+    try {
+      const res = await fetch(`/api/admin/ads/orders/${orderId}/sync`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          ...getAuthHeaders(token),
+          'Content-Type': 'application/json',
+        },
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        notify(json?.message || 'Gagal menyinkronkan status pembayaran gateway.', 'error');
+        return;
+      }
+      notify(json.message || 'Status pembayaran iklan berhasil disinkronkan.', 'success');
+      await loadSponsoredOps();
+    } catch {
+      notify('Gagal terhubung ke server saat sinkronisasi gateway.', 'error');
     } finally {
       setBusyActionId(null);
     }
@@ -1172,6 +1199,30 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                     )}
 
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                      {(ord.payment_mode === 'gateway_aulaa' || ord.gateway_provider === 'aulaa') && (
+                        <button
+                          type="button"
+                          onClick={() => handleSyncGatewayOrder(ord.id)}
+                          disabled={busyActionId === `sync-${ord.id}`}
+                          style={{
+                            minHeight: touchBtnH,
+                            padding: '0.45rem 0.8rem',
+                            borderRadius: '0.55rem',
+                            border: '1px solid rgba(37, 99, 235, 0.35)',
+                            backgroundColor: isDark ? 'rgba(37, 99, 235, 0.14)' : '#eff6ff',
+                            color: isDark ? '#93c5fd' : '#1d4ed8',
+                            fontSize: '0.74rem',
+                            fontWeight: 700,
+                            cursor: busyActionId === `sync-${ord.id}` ? 'wait' : 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.3rem',
+                          }}
+                        >
+                          <RefreshCw size={14} />
+                          <span>{busyActionId === `sync-${ord.id}` ? 'Menyinkronkan...' : 'Cek Status Gateway'}</span>
+                        </button>
+                      )}
                       {ord.payment_proof_url && (
                         <button
                           type="button"

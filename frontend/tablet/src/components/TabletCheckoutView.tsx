@@ -39,6 +39,19 @@ import {
 } from '../../../shared/auth/registrationOtp';
 import { SharedRegistrationOtpModal } from '../../../shared/auth/SharedRegistrationOtpModal';
 import { resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
+import {
+  fetchPublicAulaaMethods,
+  manualMethodNeedsUniqueCode,
+  normalizeSystemPaymentFamily,
+  pickFallbackAulaaChannel,
+  resolveAvailableAulaaCategories,
+  resolveAvailableManualMethods,
+  resolveOrderPaymentModeForManual,
+  type AulaaMethodOption,
+  type ManualMethodId,
+} from '../../../shared/finance/checkoutPaymentUtils';
+import { AulaaChannelSelector, ManualMethodSelector } from '../../../shared/finance/PaymentChannelSelectors';
+import { ManualPaymentDestinationBox } from '../../../shared/finance/ManualPaymentDestinationBox';
 
 export interface TabletCheckoutViewProps {
   initialPlan?: 'pro_starter' | 'pro_business' | 'free';
@@ -194,32 +207,28 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
   }, [showOtpModal]);
 
   // Payment Method & Settings State
-  const [paymentMethod, setPaymentMethod] = useState<'bank' | 'qris'>(() => {
+  const [paymentMethod, setPaymentMethod] = useState<ManualMethodId>(() => {
     if (typeof window !== 'undefined') {
       const saved = sessionStorage.getItem('catavor_payment_method');
-      if (saved === 'qris') return 'qris';
+      if (saved === 'qris' || saved === 'ewallet' || saved === 'bank') return saved;
     }
     return 'bank';
   });
 
-  const [aulaaChannel, setAulaaChannel] = useState<'qris' | 'va' | 'ewallet' | 'cc'>(() => {
+  const [aulaaChannel, setAulaaChannel] = useState<string>(() => {
     if (typeof window !== 'undefined') {
-      const saved = sessionStorage.getItem('catavor_aulaa_channel') as any;
-      if (['qris', 'va', 'ewallet', 'cc'].includes(saved)) return saved;
+      const saved = sessionStorage.getItem('catavor_aulaa_channel');
+      if (saved) return saved === 'cc' ? 'credit_card' : saved;
     }
     return 'qris';
   });
+  const [liveAulaaMethods, setLiveAulaaMethods] = useState<AulaaMethodOption[] | null>(null);
 
-  const handleSelectAulaaChannel = (channel: 'qris' | 'va' | 'ewallet' | 'cc') => {
+  const handleSelectAulaaChannel = (channel: string) => {
     setAulaaChannel(channel);
     try {
       sessionStorage.setItem('catavor_aulaa_channel', channel);
     } catch {}
-    if (channel === 'qris' || channel === 'ewallet') {
-      setPaymentMethod('qris');
-    } else {
-      setPaymentMethod('bank');
-    }
   };
 
   const [platformSettings, setPlatformSettings] = useState<Record<string, string>>(() => {
@@ -242,15 +251,24 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
       }
     };
     fetchSettings();
+    fetchPublicAulaaMethods().then((res) => {
+      if (res?.methods) setLiveAulaaMethods(res.methods);
+    });
 
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'catavor_platform_settings_updated') {
         fetchSettings();
+        fetchPublicAulaaMethods().then((res) => {
+          if (res?.methods) setLiveAulaaMethods(res.methods);
+        });
       }
     };
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
         fetchSettings();
+        fetchPublicAulaaMethods().then((res) => {
+          if (res?.methods) setLiveAulaaMethods(res.methods);
+        });
       }
     };
     window.addEventListener('focus', fetchSettings);
@@ -266,6 +284,19 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
   }, []);
 
   const isCancelledRef = useRef<boolean>(false);
+
+  // Auto-fallback selected method/channel when admin toggles active options
+  useEffect(() => {
+    const availableManual = resolveAvailableManualMethods(platformSettings);
+    if (!availableManual.includes(paymentMethod)) {
+      setPaymentMethod(availableManual[0]);
+    }
+    const availability = resolveAvailableAulaaCategories(platformSettings, liveAulaaMethods);
+    const nextChannel = pickFallbackAulaaChannel(aulaaChannel, availability, liveAulaaMethods);
+    if (nextChannel !== aulaaChannel) {
+      setAulaaChannel(nextChannel);
+    }
+  }, [platformSettings, liveAulaaMethods]);
 
   // Sync state changes to Session Storage & URL params
   useEffect(() => {
@@ -471,9 +502,13 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
       setRegisterPlan('free');
     }
 
-    const paymentSystemMode = platformSettings.payment_system_mode || 'manual_qris';
-    if (!isFreeBypass && paymentSystemMode === 'manual_qris' && !paymentProofPreview) {
-      setRegisterError('Bukti transfer / scan QRIS wajib diunggah sebelum mengirim konfirmasi.');
+    const paymentFamily = normalizeSystemPaymentFamily(platformSettings);
+    if (!isFreeBypass && paymentFamily === 'maintenance') {
+      setRegisterError('Sistem pembayaran sedang dalam pemeliharaan sementara.');
+      return;
+    }
+    if (!isFreeBypass && paymentFamily === 'manual' && !paymentProofPreview) {
+      setRegisterError('Bukti transfer / scan QRIS / E-Wallet wajib diunggah sebelum mengirim konfirmasi.');
       return;
     }
 
@@ -510,7 +545,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
         } catch {}
       }
 
-      const isAulaa = paymentSystemMode === 'gateway_aulaa';
+      const isAulaa = paymentFamily === 'gateway_aulaa';
       const effectivePaymentMethod = isFreeBypass
         ? 'free'
         : isAulaa
@@ -530,7 +565,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
         billing_cycle: registerBillingCycle,
         coupon_code: appliedCoupon?.code || '',
         payment_method: effectivePaymentMethod,
-        payment_mode: isFreeBypass ? 'free' : (isAulaa ? 'gateway_aulaa' : (paymentMethod === 'qris' ? 'manual_qris' : 'manual_bank')),
+        payment_mode: isFreeBypass ? 'free' : (isAulaa ? 'gateway_aulaa' : resolveOrderPaymentModeForManual(paymentMethod)),
         payment_status: isFreeBypass ? 'approved' : 'pending_approval',
         payment_proof_url: isFreeBypass ? null : paymentProofPreview,
         payment_note: paymentProofNote ? paymentProofNote.trim() : undefined,
@@ -658,9 +693,9 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
   const cleanWaNumber = officialWa.replace(/[^0-9]/g, '');
   const waUrl = `https://wa.me/${cleanWaNumber}?text=${encodeURIComponent('Halo Tim Support Catavor, saya membutuhkan bantuan terkait proses checkout pembayaran pendaftaran toko.')}`;
 
-  const paymentSystemMode = platformSettings.payment_system_mode || 'manual_qris';
-  const isMaintenance = paymentSystemMode === 'maintenance';
-  const isAulaa = paymentSystemMode === 'gateway_aulaa';
+  const paymentFamily = normalizeSystemPaymentFamily(platformSettings);
+  const isMaintenance = paymentFamily === 'maintenance';
+  const isAulaa = paymentFamily === 'gateway_aulaa';
 
   return (
     <div style={{
@@ -1687,176 +1722,13 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                     </p>
                   </div>
 
-                  {(() => {
-                    const showQRIS = platformSettings.payment_aulaa_channel_qris !== '0';
-                    const showVA = platformSettings.payment_aulaa_channel_va !== '0';
-                    const showEWallet = platformSettings.payment_aulaa_channel_ewallet !== '0';
-                    const showCC = platformSettings.payment_aulaa_channel_cc === '1';
-
-                    return (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-                        <div>
-                          <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                            <span>Pilih Kanal Pembayaran Aulaa:</span>
-                            <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 500 }}>Tap untuk memilih</span>
-                          </label>
-                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-                            {showQRIS && (
-                              <button
-                                type="button"
-                                onClick={() => handleSelectAulaaChannel('qris')}
-                                style={{
-                                  minHeight: '48px',
-                                  padding: '0.7rem 0.85rem',
-                                  borderRadius: '0.6rem',
-                                  border: aulaaChannel === 'qris' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                                  backgroundColor: aulaaChannel === 'qris' ? '#eff6ff' : '#ffffff',
-                                  boxShadow: aulaaChannel === 'qris' ? '0 3px 10px rgba(37, 99, 235, 0.12)' : 'none',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'space-between',
-                                  textAlign: 'left',
-                                  cursor: 'pointer',
-                                  transition: 'all 0.15s ease'
-                                }}
-                              >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                                  <QrCode size={20} color={aulaaChannel === 'qris' ? '#2563eb' : '#059669'} />
-                                  <div>
-                                    <div style={{ fontSize: '0.8rem', fontWeight: 800, color: aulaaChannel === 'qris' ? '#1d4ed8' : '#0f172a' }}>QRIS Instan</div>
-                                    <div style={{ fontSize: '0.66rem', color: '#64748b' }}>GoPay, OVO, ShopeePay</div>
-                                  </div>
-                                </div>
-                                {aulaaChannel === 'qris' && <CheckCircle2 size={16} color="#2563eb" style={{ flexShrink: 0 }} />}
-                              </button>
-                            )}
-
-                            {showVA && (
-                              <button
-                                type="button"
-                                onClick={() => handleSelectAulaaChannel('va')}
-                                style={{
-                                  minHeight: '48px',
-                                  padding: '0.7rem 0.85rem',
-                                  borderRadius: '0.6rem',
-                                  border: aulaaChannel === 'va' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                                  backgroundColor: aulaaChannel === 'va' ? '#eff6ff' : '#ffffff',
-                                  boxShadow: aulaaChannel === 'va' ? '0 3px 10px rgba(37, 99, 235, 0.12)' : 'none',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'space-between',
-                                  textAlign: 'left',
-                                  cursor: 'pointer',
-                                  transition: 'all 0.15s ease'
-                                }}
-                              >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                                  <CreditCard size={20} color={aulaaChannel === 'va' ? '#2563eb' : '#0284c7'} />
-                                  <div>
-                                    <div style={{ fontSize: '0.8rem', fontWeight: 800, color: aulaaChannel === 'va' ? '#1d4ed8' : '#0f172a' }}>Virtual Account</div>
-                                    <div style={{ fontSize: '0.66rem', color: '#64748b' }}>BCA, Mandiri, BRI, BNI</div>
-                                  </div>
-                                </div>
-                                {aulaaChannel === 'va' && <CheckCircle2 size={16} color="#2563eb" style={{ flexShrink: 0 }} />}
-                              </button>
-                            )}
-
-                            {showEWallet && (
-                              <button
-                                type="button"
-                                onClick={() => handleSelectAulaaChannel('ewallet')}
-                                style={{
-                                  minHeight: '48px',
-                                  padding: '0.7rem 0.85rem',
-                                  borderRadius: '0.6rem',
-                                  border: aulaaChannel === 'ewallet' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                                  backgroundColor: aulaaChannel === 'ewallet' ? '#eff6ff' : '#ffffff',
-                                  boxShadow: aulaaChannel === 'ewallet' ? '0 3px 10px rgba(37, 99, 235, 0.12)' : 'none',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'space-between',
-                                  textAlign: 'left',
-                                  cursor: 'pointer',
-                                  transition: 'all 0.15s ease'
-                                }}
-                              >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                                  <Zap size={20} color={aulaaChannel === 'ewallet' ? '#2563eb' : '#d97706'} />
-                                  <div>
-                                    <div style={{ fontSize: '0.8rem', fontWeight: 800, color: aulaaChannel === 'ewallet' ? '#1d4ed8' : '#0f172a' }}>Dompet Digital</div>
-                                    <div style={{ fontSize: '0.66rem', color: '#64748b' }}>DANA, LinkAja, AstraPay</div>
-                                  </div>
-                                </div>
-                                {aulaaChannel === 'ewallet' && <CheckCircle2 size={16} color="#2563eb" style={{ flexShrink: 0 }} />}
-                              </button>
-                            )}
-
-                            {showCC && (
-                              <button
-                                type="button"
-                                onClick={() => handleSelectAulaaChannel('cc')}
-                                style={{
-                                  minHeight: '48px',
-                                  padding: '0.7rem 0.85rem',
-                                  borderRadius: '0.6rem',
-                                  border: aulaaChannel === 'cc' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                                  backgroundColor: aulaaChannel === 'cc' ? '#eff6ff' : '#ffffff',
-                                  boxShadow: aulaaChannel === 'cc' ? '0 3px 10px rgba(37, 99, 235, 0.12)' : 'none',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'space-between',
-                                  textAlign: 'left',
-                                  cursor: 'pointer',
-                                  transition: 'all 0.15s ease'
-                                }}
-                              >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                                  <CreditCard size={20} color={aulaaChannel === 'cc' ? '#2563eb' : '#7c3aed'} />
-                                  <div>
-                                    <div style={{ fontSize: '0.8rem', fontWeight: 800, color: aulaaChannel === 'cc' ? '#1d4ed8' : '#0f172a' }}>Kartu Kredit / Debit</div>
-                                    <div style={{ fontSize: '0.66rem', color: '#64748b' }}>Visa &amp; Mastercard</div>
-                                  </div>
-                                </div>
-                                {aulaaChannel === 'cc' && <CheckCircle2 size={16} color="#2563eb" style={{ flexShrink: 0 }} />}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Dynamic Guidance Feedback */}
-                        <div style={{
-                          padding: '0.75rem 0.95rem',
-                          borderRadius: '0.6rem',
-                          backgroundColor: '#f8fafc',
-                          border: '1px solid #e2e8f0',
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          gap: '0.55rem'
-                        }}>
-                          <Zap size={15} color="#2563eb" style={{ flexShrink: 0, marginTop: '2px' }} />
-                          <div style={{ fontSize: '0.76rem', color: '#334155', lineHeight: 1.5 }}>
-                            {aulaaChannel === 'qris' ? (
-                              <span>
-                                Kanal <strong>QRIS Instan</strong> aktif. Klik tombol bayar di bawah untuk langsung membuka kode QRIS resmi dan scan melalui GoPay, OVO, ShopeePay, BCA, atau aplikasi perbankan lainnya.
-                              </span>
-                            ) : aulaaChannel === 'va' ? (
-                              <span>
-                                Kanal <strong>Virtual Account</strong> aktif. Invoice akan langsung diarahkan ke nomor VA bank pilihan (BCA, Mandiri, BRI, BNI) dengan verifikasi otomatis 24/7.
-                              </span>
-                            ) : aulaaChannel === 'ewallet' ? (
-                              <span>
-                                Kanal <strong>Dompet Digital</strong> aktif. Anda akan langsung diarahkan ke aplikasi e-wallet pilihan untuk otorisasi pembayaran langsung.
-                              </span>
-                            ) : (
-                              <span>
-                                Kanal <strong>Kartu Kredit / Debit</strong> aktif. Pembayaran diamankan dengan protokol 3D-Secure Visa &amp; Mastercard.
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()}
+                  <AulaaChannelSelector
+                    value={aulaaChannel}
+                    onChange={handleSelectAulaaChannel}
+                    settings={platformSettings}
+                    liveMethods={liveAulaaMethods}
+                    compact
+                  />
 
                   <button
                     type="button"
@@ -1889,206 +1761,31 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                       <>
                         <Zap size={18} />
                         <span>
-                          {aulaaChannel === 'qris'
-                            ? `Bayar Rp ${finalPrice.toLocaleString('id-ID')} via QRIS Instan`
-                            : aulaaChannel === 'va'
-                            ? `Bayar Rp ${finalPrice.toLocaleString('id-ID')} via Virtual Account`
-                            : aulaaChannel === 'ewallet'
-                            ? `Bayar Rp ${finalPrice.toLocaleString('id-ID')} via E-Wallet`
-                            : aulaaChannel === 'cc'
-                            ? `Bayar Rp ${finalPrice.toLocaleString('id-ID')} via Kartu Kredit`
-                            : `Lanjutkan ke Pembayaran Aman (Rp ${finalPrice.toLocaleString('id-ID')})`}
+                          {`Lanjutkan ke Pembayaran Aman (Rp ${finalPrice.toLocaleString('id-ID')})`}
                         </span>
                       </>
                     )}
                   </button>
                 </div>
               ) : (
-                /* Scenario 4: Manual QRIS & Bank Transfer (Default Standard Mode) */
+                /* Scenario 4: Manual Pembayaran Dinamis (Transfer Bank, QRIS, E-Wallet) */
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  {/* Method Selector */}
-                  <div>
-                    <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', marginBottom: '0.5rem', display: 'block' }}>
-                      Pilih Metode Pembayaran Manual:
-                    </label>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.55rem' }}>
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('bank')}
-                        style={{
-                          minHeight: '46px',
-                          padding: '0.65rem',
-                          borderRadius: '0.6rem',
-                          border: paymentMethod === 'bank' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                          backgroundColor: paymentMethod === 'bank' ? '#eff6ff' : '#ffffff',
-                          color: paymentMethod === 'bank' ? '#1d4ed8' : '#475569',
-                          fontWeight: 700,
-                          fontSize: '0.82rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '0.45rem',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <CreditCard size={18} />
-                        <span>Transfer Bank</span>
-                      </button>
+                  <ManualMethodSelector
+                    value={paymentMethod}
+                    onChange={setPaymentMethod}
+                    settings={platformSettings}
+                    compact
+                  />
 
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('qris')}
-                        style={{
-                          minHeight: '46px',
-                          padding: '0.65rem',
-                          borderRadius: '0.6rem',
-                          border: paymentMethod === 'qris' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                          backgroundColor: paymentMethod === 'qris' ? '#eff6ff' : '#ffffff',
-                          color: paymentMethod === 'qris' ? '#1d4ed8' : '#475569',
-                          fontWeight: 700,
-                          fontSize: '0.82rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '0.45rem',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <QrCode size={18} />
-                        <span>Scan QRIS</span>
-                      </button>
-                    </div>
-                  </div>
+                  <ManualPaymentDestinationBox
+                    method={paymentMethod}
+                    settings={platformSettings}
+                    onDownloadQris={handleDownloadQRIS}
+                    compact
+                  />
 
-                  {/* Bank Transfer Details */}
-                  {paymentMethod === 'bank' && (
-                    <div style={{
-                      padding: '1rem',
-                      borderRadius: '0.75rem',
-                      backgroundColor: '#f8fafc',
-                      border: '1px solid #e2e8f0',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.65rem'
-                    }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
-                        <span style={{ color: '#64748b' }}>Bank Tujuan:</span>
-                        <strong style={{ color: '#0f172a' }}>
-                          {platformSettings.payment_bank_name || 'BCA (Bank Central Asia)'}
-                        </strong>
-                      </div>
-
-                      <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        backgroundColor: '#ffffff',
-                        padding: '0.65rem 0.85rem',
-                        borderRadius: '0.55rem',
-                        border: '1px solid #cbd5e1'
-                      }}>
-                        <div>
-                          <div style={{ fontSize: '0.68rem', color: '#64748b' }}>Nomor Rekening:</div>
-                          <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0f172a' }}>
-                            {platformSettings.payment_bank_account || '8830-1928-3920'}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={handleCopyAccount}
-                          style={{
-                            minHeight: '38px',
-                            padding: '0.4rem 0.8rem',
-                            borderRadius: '0.5rem',
-                            backgroundColor: '#eff6ff',
-                            border: '1px solid #bfdbfe',
-                            color: '#1d4ed8',
-                            fontSize: '0.74rem',
-                            fontWeight: 700,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.35rem',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          {copiedAccountToast ? <Check size={14} /> : <Copy size={14} />}
-                          <span>{copiedAccountToast ? 'Disalin!' : 'Salin'}</span>
-                        </button>
-                      </div>
-
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
-                        <span style={{ color: '#64748b' }}>Atas Nama Rekening:</span>
-                        <strong style={{ color: '#0f172a' }}>
-                          {platformSettings.payment_bank_holder || 'PT Catavor Media Digital'}
-                        </strong>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* QRIS Scan Details */}
-                  {paymentMethod === 'qris' && (
-                    <div style={{
-                      padding: '1.15rem',
-                      borderRadius: '0.75rem',
-                      backgroundColor: '#f8fafc',
-                      border: '1px solid #e2e8f0',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: '0.75rem',
-                      textAlign: 'center'
-                    }}>
-                      <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>
-                        {platformSettings.payment_qris_manual_merchant || 'Catavor Official Store'}
-                      </div>
-
-                      <div style={{
-                        width: '180px',
-                        height: '180px',
-                        borderRadius: '12px',
-                        backgroundColor: '#ffffff',
-                        padding: '8px',
-                        border: '2px solid #2563eb',
-                        boxShadow: '0 4px 12px rgba(37, 99, 235, 0.1)'
-                      }}>
-                        <img
-                          src={platformSettings.payment_qris_manual_image || platformSettings.payment_qris_image || '/img/qris_demo.svg'}
-                          alt="QRIS Catavor"
-                          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                        />
-                      </div>
-
-                      <p style={{ fontSize: '0.75rem', color: '#64748b', margin: 0 }}>
-                        Scan QRIS dengan GoPay, OVO, ShopeePay, DANA, BCA Mobile, atau aplikasi m-banking lainnya.
-                      </p>
-
-                      <button
-                        type="button"
-                        onClick={handleDownloadQRIS}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.4rem',
-                          minHeight: '38px',
-                          padding: '0.45rem 0.95rem',
-                          borderRadius: '0.5rem',
-                          backgroundColor: '#eff6ff',
-                          border: '1px solid #bfdbfe',
-                          color: '#1d4ed8',
-                          fontSize: '0.76rem',
-                          fontWeight: 700,
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <Download size={15} />
-                        <span>Download Gambar QRIS</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Unique Code Info (Hanya untuk Transfer Bank Manual) */}
-                  {paymentMethod === 'bank' && (
+                  {/* Unique Code Info (Transfer Bank & E-Wallet Manual) */}
+                  {manualMethodNeedsUniqueCode(paymentMethod) && (
                     <div style={{
                       padding: '0.75rem 0.85rem',
                       borderRadius: '0.6rem',
@@ -2098,7 +1795,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                       color: '#1e40af',
                       lineHeight: 1.45
                     }}>
-                      <strong>Kode Unik Otomatis:</strong> Sistem akan mengalokasikan kode unik nominal acak pada nomor tagihan untuk mempermudah verifikasi mutasi transfer bank.
+                      <strong>Kode Unik Otomatis:</strong> Sistem akan mengalokasikan kode unik nominal 3-digit acak pada tagihan Anda untuk mempermudah verifikasi mutasi {paymentMethod === 'ewallet' ? 'e-wallet' : 'transfer bank'}.
                     </div>
                   )}
 

@@ -8,6 +8,7 @@ import {
   Clock,
   Copy,
   CreditCard,
+  ExternalLink,
   Eye,
   Info,
   Layers,
@@ -29,6 +30,19 @@ import {
   getAuthHeaders,
   resolveActiveStoreSlugFromEnv,
 } from './adsenseRuntime';
+import {
+  fetchPublicAulaaMethods,
+  manualMethodNeedsUniqueCode,
+  normalizeSystemPaymentFamily,
+  pickFallbackAulaaChannel,
+  resolveAvailableAulaaCategories,
+  resolveAvailableManualMethods,
+  resolveOrderPaymentModeForManual,
+  type AulaaMethodOption,
+  type ManualMethodId,
+} from '../finance/checkoutPaymentUtils';
+import { AulaaChannelSelector, ManualMethodSelector } from '../finance/PaymentChannelSelectors';
+import { ManualPaymentDestinationBox } from '../finance/ManualPaymentDestinationBox';
 
 export interface MerchantAdsProductItem {
   id: number;
@@ -66,8 +80,11 @@ interface MerchantOrder {
   duration_days: number;
   final_amount: number;
   unique_code: number;
+  payment_mode?: string;
   payment_method: string;
   payment_status: string;
+  gateway_provider?: string;
+  gateway_payment_link?: string;
   payment_proof_url?: string;
   rejection_reason?: string;
 }
@@ -224,7 +241,11 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
   const [debouncedProductSearch, setDebouncedProductSearch] = useState<string>('');
   const [campaignName, setCampaignName] = useState<string>('');
   const [durationDays, setDurationDays] = useState<number>(3);
-  const [paymentMethod, setPaymentMethod] = useState<'bank_transfer' | 'qris'>('bank_transfer');
+  const [paymentMethod, setPaymentMethod] = useState<ManualMethodId>('bank');
+  const [aulaaChannel, setAulaaChannel] = useState<string>('qris');
+  const [livePlatformSettings, setLivePlatformSettings] = useState<Record<string, any>>({});
+  const [liveAulaaMethods, setLiveAulaaMethods] = useState<AulaaMethodOption[] | null>(null);
+  const [syncingOrderId, setSyncingOrderId] = useState<number | null>(null);
 
   // Proof upload state
   const [uploadingOrderId, setUploadingOrderId] = useState<number | null>(null);
@@ -259,10 +280,22 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
     setLoading(true);
     try {
       const headers = getAuthHeaders(tokenRef.current, effectiveSlug);
-      const [slotsRes, campsRes] = await Promise.all([
+      const [slotsRes, campsRes, settingsRes, methodsRes] = await Promise.all([
         fetch('/api/ads/slots', { credentials: 'include', headers }),
         fetch('/api/ads/campaigns', { credentials: 'include', headers }),
+        fetch('/api/settings', { cache: 'no-store' }).catch(() => null),
+        fetchPublicAulaaMethods(),
       ]);
+      if (settingsRes && settingsRes.ok) {
+        const sData = await settingsRes.json();
+        const cfg = sData?.data || sData;
+        if (cfg && typeof cfg === 'object') {
+          setLivePlatformSettings(cfg);
+        }
+      }
+      if (methodsRes?.methods) {
+        setLiveAulaaMethods(methodsRes.methods);
+      }
       if (slotsRes.ok) {
         const sJson = await slotsRes.json();
         const list: AdSlotOption[] = Array.isArray(sJson?.data) ? sJson.data : [];
@@ -381,9 +414,31 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
     setShowCreateForm(true);
   };
 
+  const effectiveSettings = useMemo(
+    () => ({ ...(settings || {}), ...livePlatformSettings }),
+    [settings, livePlatformSettings]
+  );
+  const paymentFamily = normalizeSystemPaymentFamily(effectiveSettings);
+
+  useEffect(() => {
+    const availableManual = resolveAvailableManualMethods(effectiveSettings);
+    if (!availableManual.includes(paymentMethod)) {
+      setPaymentMethod(availableManual[0]);
+    }
+    const availability = resolveAvailableAulaaCategories(effectiveSettings, liveAulaaMethods);
+    const nextChannel = pickFallbackAulaaChannel(aulaaChannel, availability, liveAulaaMethods);
+    if (nextChannel !== aulaaChannel) {
+      setAulaaChannel(nextChannel);
+    }
+  }, [effectiveSettings, liveAulaaMethods, paymentMethod, aulaaChannel]);
+
   const handleCreateCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentSlot) return;
+    if (paymentFamily === 'maintenance') {
+      notify('Sistem pembayaran sedang dalam pemeliharaan sementara.', 'error');
+      return;
+    }
     if (!campaignName.trim()) {
       notify('Nama kampanye promosi wajib diisi.', 'error');
       return;
@@ -393,6 +448,7 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
       return;
     }
 
+    const isGateway = paymentFamily === 'gateway_aulaa';
     setSubmitting(true);
     setBanner(null);
     try {
@@ -409,7 +465,8 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
           target_product_id: targetType === 'product' ? targetProductId : null,
           campaign_name: campaignName.trim(),
           duration_days: Math.max(minSlotDays, Number(durationDays) || minSlotDays),
-          payment_method: paymentMethod,
+          payment_mode: isGateway ? 'gateway_aulaa' : resolveOrderPaymentModeForManual(paymentMethod),
+          payment_method: isGateway ? aulaaChannel : paymentMethod,
         }),
       });
       const json = await res.json();
@@ -417,7 +474,12 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
         notify(json?.message || 'Gagal mengajukan kampanye iklan.', 'error');
         return;
       }
-      notify(json.message || 'Kampanye berhasil dibuat. Silakan unggah bukti pembayaran.', 'success');
+      if (json.payment_url) {
+        notify('Invoice dibuat. Mengalihkan ke pembayaran aman Aulaa...', 'success');
+        window.location.href = json.payment_url;
+        return;
+      }
+      notify(json.message || 'Kampanye berhasil dibuat. Silakan selesaikan pembayaran & unggah bukti.', 'success');
       setCampaignName('');
       setShowCreateForm(false);
       setStatusFilter('all');
@@ -462,6 +524,31 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
       notify('Gagal mengunggah bukti pembayaran iklan.', 'error');
     } finally {
       setUploadingOrderId(null);
+    }
+  };
+
+  const handleSyncAdOrder = async (orderId: number) => {
+    setSyncingOrderId(orderId);
+    try {
+      const res = await fetch(`/api/ads/orders/${orderId}/sync`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          ...getAuthHeaders(token, effectiveSlug),
+          'Content-Type': 'application/json',
+        },
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        notify(json?.message || 'Gagal menyinkronkan status pembayaran iklan.', 'error');
+        return;
+      }
+      notify(json.message || 'Status pembayaran iklan berhasil disinkronkan.', 'success');
+      await loadAdsData();
+    } catch {
+      notify('Gagal menghubungi server saat mengecek status pembayaran iklan.', 'error');
+    } finally {
+      setSyncingOrderId(null);
     }
   };
 
@@ -533,9 +620,16 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
   const isStacked = device === 'mobile' || compact;
   const btnH = device === 'desktop' ? '38px' : '44px';
 
-  const bankInfoLabel = settings?.payment_bank_name
-    ? `${settings.payment_bank_name}${settings.payment_bank_account ? ` • ${settings.payment_bank_account}` : ''}`
-    : 'Transfer Bank / QRIS Resmi Catavor';
+  const bankInfoLabel =
+    paymentFamily === 'gateway_aulaa'
+      ? 'Gerbang Pembayaran Instan Aulaa (Verifikasi Otomatis)'
+      : paymentMethod === 'ewallet'
+        ? `${effectiveSettings?.payment_ewallet_provider || 'E-Wallet'} • ${effectiveSettings?.payment_ewallet_number || '-'}`
+        : paymentMethod === 'qris'
+          ? `QRIS Resmi (${effectiveSettings?.payment_qris_manual_merchant || 'Catavor Official Store'})`
+          : effectiveSettings?.payment_bank_name
+            ? `${effectiveSettings.payment_bank_name}${effectiveSettings.payment_bank_account ? ` • ${effectiveSettings.payment_bank_account}` : ''}`
+            : 'Transfer Bank Resmi Catavor';
 
   return (
     <section
@@ -1000,43 +1094,47 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: textSecondary, marginBottom: '0.35rem' }}>
-                Metode Pembayaran Invoice
-              </label>
-              <div style={{ display: 'flex', gap: '0.45rem' }}>
-                {([
-                  { id: 'bank_transfer' as const, label: 'Transfer Bank' },
-                  { id: 'qris' as const, label: 'QRIS Manual' },
-                ]).map((pm) => {
-                  const active = paymentMethod === pm.id;
-                  return (
-                    <button
-                      key={pm.id}
-                      type="button"
-                      onClick={() => setPaymentMethod(pm.id)}
-                      style={{
-                        flex: 1,
-                        minHeight: btnH,
-                        padding: '0.45rem 0.7rem',
-                        borderRadius: '0.6rem',
-                        border: active ? `1.5px solid ${primaryBrand}` : `1px solid ${border}`,
-                        backgroundColor: active ? (isDark ? 'rgba(37, 99, 235, 0.16)' : '#eff6ff') : surface,
-                        color: textPrimary,
-                        fontSize: '0.76rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '0.35rem',
-                      }}
-                    >
-                      <CreditCard size={14} />
-                      <span>{pm.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              {paymentFamily === 'maintenance' ? (
+                <div
+                  style={{
+                    padding: '0.75rem 0.9rem',
+                    borderRadius: '0.65rem',
+                    backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#fffbeb',
+                    border: '1px solid rgba(245, 158, 11, 0.35)',
+                    color: isDark ? '#fcd34d' : '#92400e',
+                    fontSize: '0.76rem',
+                    lineHeight: 1.45,
+                  }}
+                >
+                  <strong>{effectiveSettings?.payment_maintenance_title || 'Sistem Pembayaran Sedang Dalam Pemeliharaan'}:</strong>{' '}
+                  {effectiveSettings?.payment_maintenance_message || 'Pengajuan kampanye berbayar dinonaktifkan sementara.'}
+                </div>
+              ) : paymentFamily === 'gateway_aulaa' ? (
+                <AulaaChannelSelector
+                  value={aulaaChannel}
+                  onChange={setAulaaChannel}
+                  settings={effectiveSettings}
+                  liveMethods={liveAulaaMethods}
+                  isDark={isDark}
+                  compact={device !== 'desktop'}
+                />
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                  <ManualMethodSelector
+                    value={paymentMethod}
+                    onChange={setPaymentMethod}
+                    settings={effectiveSettings}
+                    isDark={isDark}
+                    compact={device !== 'desktop'}
+                  />
+                  <ManualPaymentDestinationBox
+                    method={paymentMethod}
+                    settings={effectiveSettings}
+                    isDark={isDark}
+                    compact={device !== 'desktop'}
+                  />
+                </div>
+              )}
             </div>
           </div>
 
@@ -1150,12 +1248,15 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
                 <strong style={{ color: textPrimary, fontSize: '0.98rem', marginLeft: '0.2rem' }}>{formatRupiah(estimatedCost)}</strong>
               </div>
               <div style={{ fontSize: '0.69rem', color: textMuted, marginTop: '0.15rem' }}>
-                Pembayaran melalui {bankInfoLabel} (kode unik otomatis ditambahkan pada faktur).
+                Pembayaran melalui {bankInfoLabel}
+                {paymentFamily === 'manual' && manualMethodNeedsUniqueCode(paymentMethod)
+                  ? ' (kode unik 3-digit otomatis ditambahkan pada faktur).'
+                  : '.'}
               </div>
             </div>
             <button
               type="submit"
-              disabled={submitting || (targetType === 'product' && activeProducts.length === 0)}
+              disabled={submitting || paymentFamily === 'maintenance' || (targetType === 'product' && activeProducts.length === 0)}
               style={{
                 minHeight: btnH,
                 padding: '0.55rem 1.25rem',
@@ -1166,10 +1267,10 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
                 fontSize: '0.8rem',
                 fontWeight: 700,
                 cursor: submitting ? 'wait' : 'pointer',
-                opacity: submitting || (targetType === 'product' && activeProducts.length === 0) ? 0.6 : 1,
+                opacity: submitting || paymentFamily === 'maintenance' || (targetType === 'product' && activeProducts.length === 0) ? 0.6 : 1,
               }}
             >
-              {submitting ? 'Memproses...' : 'Ajukan & Buat Invoice Iklan'}
+              {submitting ? 'Memproses...' : paymentFamily === 'gateway_aulaa' ? 'Ajukan & Bayar via Aulaa' : 'Ajukan & Buat Invoice Iklan'}
             </button>
           </div>
         </form>
@@ -1512,7 +1613,17 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
           ) : (
             filteredCampaigns.map((camp) => {
               const latestOrder = Array.isArray(camp.orders) && camp.orders.length > 0 ? camp.orders[0] : undefined;
-              const canUpload = Boolean(latestOrder && (latestOrder.payment_status === 'pending' || latestOrder.payment_status === 'rejected'));
+              const isOrderGateway = Boolean(
+                latestOrder &&
+                  (latestOrder.payment_mode === 'gateway_aulaa' ||
+                    latestOrder.gateway_provider === 'aulaa' ||
+                    Boolean(latestOrder.gateway_payment_link))
+              );
+              const canUpload = Boolean(
+                !isOrderGateway &&
+                  latestOrder &&
+                  (latestOrder.payment_status === 'pending' || latestOrder.payment_status === 'rejected')
+              );
               const effectiveStatus = (camp.status === 'pending_payment' && latestOrder?.payment_status === 'pending_verification')
                 ? 'pending_verification'
                 : camp.status;
@@ -1619,6 +1730,56 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
                         </button>
                       )}
 
+                      {isOrderGateway && latestOrder && latestOrder.payment_status === 'pending' && (
+                        <>
+                          {latestOrder.gateway_payment_link && (
+                            <a
+                              href={latestOrder.gateway_payment_link}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{
+                                minHeight: device === 'desktop' ? '36px' : '40px',
+                                padding: '0.35rem 0.85rem',
+                                borderRadius: '0.55rem',
+                                backgroundColor: primaryBrand,
+                                color: '#ffffff',
+                                fontSize: '0.73rem',
+                                fontWeight: 700,
+                                textDecoration: 'none',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.35rem',
+                              }}
+                            >
+                              <ExternalLink size={14} />
+                              <span>Bayar Online</span>
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleSyncAdOrder(latestOrder.id)}
+                            disabled={syncingOrderId === latestOrder.id}
+                            style={{
+                              minHeight: device === 'desktop' ? '36px' : '40px',
+                              padding: '0.35rem 0.75rem',
+                              borderRadius: '0.55rem',
+                              border: `1px solid ${border}`,
+                              backgroundColor: surface,
+                              color: textPrimary,
+                              fontSize: '0.73rem',
+                              fontWeight: 700,
+                              cursor: syncingOrderId === latestOrder.id ? 'wait' : 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.35rem',
+                            }}
+                          >
+                            <RefreshCw size={14} />
+                            <span>{syncingOrderId === latestOrder.id ? 'Mengecek...' : 'Cek Status'}</span>
+                          </button>
+                        </>
+                      )}
+
                       {canUpload && latestOrder && (
                         <button
                           type="button"
@@ -1682,7 +1843,7 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
                         <div style={{ marginTop: '0.1rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
                             <strong style={{ fontSize: '0.76rem', color: textPrimary }}>{formatRupiah(latestOrder.final_amount)}</strong>
-                            {latestOrder.payment_status === 'pending' && (
+                            {!isOrderGateway && latestOrder.payment_status === 'pending' && (
                               <button
                                 type="button"
                                 onClick={() => copyNominal(latestOrder.id, latestOrder.final_amount)}

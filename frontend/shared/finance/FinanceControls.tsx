@@ -53,13 +53,13 @@ export function FinanceNav({ section, select, settings, coupons, pending, orders
 }
 
 const paymentModes = [
-  ['gateway_aulaa', 'Gateway Aulaa', 'Pembayaran otomatis melalui gateway.'],
-  ['manual_qris', 'QRIS dan transfer', 'QRIS memakai nominal pas. Transfer bank memakai kode unik.'],
+  ['gateway_aulaa', 'Gateway Aulaa', 'Pembayaran otomatis via QRIS, VA, E-Wallet, atau Kartu.'],
+  ['manual_qris', 'Pembayaran manual', 'Aktifkan 1–3 metode manual (QRIS, Transfer Bank, E-Wallet).'],
   ['maintenance', 'Pemeliharaan', 'Tutup sementara checkout paket berbayar.']
 ] as const
 
 export function PaymentModePicker({ value, select }: { value: string, select: (value: string) => void }) {
-  const normalizedValue = value === 'manual_bank' ? 'manual_qris' : value;
+  const normalizedValue = (value === 'manual_bank' || value === 'manual_ewallet') ? 'manual_qris' : value;
   return <fieldset className="finance-modes">
     <legend>Metode checkout</legend>
     <p>Pilih mode untuk dikonfigurasi. Perubahan berlaku setelah Anda menyimpan pengaturan.</p>
@@ -109,7 +109,7 @@ export function CountedFilter({ Picker, value, onChange, title, options, ready =
   </div>
 }
 
-const channels = { gateway_aulaa: 'Gateway Aulaa', manual_qris: 'QRIS manual', manual_bank: 'Transfer bank', coupon_free: 'Kupon gratis' }
+const channels = { gateway_aulaa: 'Gateway Aulaa', manual_qris: 'QRIS manual', manual_bank: 'Transfer bank', manual_ewallet: 'E-Wallet manual', coupon_free: 'Kupon gratis' }
 type FinanceFilterProps = {
   Picker: ComponentType<PickerProps>, facets: Record<string, Record<string, number>>, ready: boolean,
   status: string, kind: string, onStatus: ChangeFilter, onKind: ChangeFilter

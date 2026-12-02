@@ -147,6 +147,19 @@ import { SharedBackToTopButton } from '../../shared/navigation/SharedBackToTopBu
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute'
 import { getNotFoundCopy } from '../../shared/navigation/notFoundCopy'
 import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCheckoutOnboardingGate'
+import {
+  fetchPublicAulaaMethods,
+  manualMethodNeedsUniqueCode,
+  normalizeSystemPaymentFamily,
+  pickFallbackAulaaChannel,
+  resolveAvailableAulaaCategories,
+  resolveAvailableManualMethods,
+  resolveOrderPaymentModeForManual,
+  type AulaaMethodOption,
+  type ManualMethodId,
+} from '../../shared/finance/checkoutPaymentUtils'
+import { AulaaChannelSelector, ManualMethodSelector } from '../../shared/finance/PaymentChannelSelectors'
+import { ManualPaymentDestinationBox } from '../../shared/finance/ManualPaymentDestinationBox'
 import { MobileImmersiveLightbox } from './components/MobileImmersiveLightbox'
 import {
   normalizeQuickWANumber,
@@ -815,6 +828,12 @@ interface ShopSettings {
   payment_aulaa_channel_cc?: string
   payment_qris_manual_merchant?: string
   payment_qris_manual_image?: string
+  payment_manual_qris_enabled?: string
+  payment_manual_bank_enabled?: string
+  payment_manual_ewallet_enabled?: string
+  payment_ewallet_provider?: string
+  payment_ewallet_number?: string
+  payment_ewallet_holder?: string
   aulaa_api_key?: string
   aulaa_base_url?: string
   aulaa_webhook_secret?: string
@@ -4365,7 +4384,9 @@ function App() {
         : ((savedBilling === 'annual' || savedBilling === 'monthly' ? savedBilling : 'monthly') as 'monthly' | 'annual');
       const finalForm = savedForm ? JSON.parse(savedForm) : { name: '', email: '', password: '', store_name: '', store_slug: '' };
       const finalCoupon = savedCoupon ? JSON.parse(savedCoupon) : null;
-      const finalPaymentMethod: 'bank' | 'qris' = (savedPaymentMethod === 'qris' || savedPaymentMethod === 'bank') ? (savedPaymentMethod as 'bank' | 'qris') : 'bank';
+      const finalPaymentMethod: ManualMethodId = (savedPaymentMethod === 'qris' || savedPaymentMethod === 'ewallet' || savedPaymentMethod === 'bank')
+        ? (savedPaymentMethod as ManualMethodId)
+        : 'bank';
 
       return {
         tab: pathTab,
@@ -4384,7 +4405,7 @@ function App() {
         billing: 'monthly' as const,
         form: { name: '', email: '', password: '', store_name: '', store_slug: '' },
         coupon: null,
-        paymentMethod: 'bank' as const
+        paymentMethod: 'bank' as ManualMethodId
       };
     }
   };
@@ -4397,12 +4418,18 @@ function App() {
   );
   const [registerBillingCycle, setRegisterBillingCycle] = useState<'monthly' | 'annual'>(initialRegState.billing || 'monthly');
   const [registerStep, setRegisterStep] = useState<1 | 2 | 3>(initialRegState.step);
-  const [paymentMethod, setPaymentMethod] = useState<'bank' | 'qris'>(initialRegState.paymentMethod || 'bank');
-  const [mobileAulaaChannel, setMobileAulaaChannel] = useState<'qris' | 'va' | 'ewallet' | 'cc'>('qris');
+  const [paymentMethod, setPaymentMethod] = useState<ManualMethodId>(initialRegState.paymentMethod || 'bank');
+  const [mobileAulaaChannel, setMobileAulaaChannel] = useState<string>(() => {
+    try {
+      const saved = sessionStorage.getItem('catavor_aulaa_channel');
+      if (saved) return saved === 'cc' ? 'credit_card' : saved;
+    } catch {}
+    return 'qris';
+  });
+  const [liveAulaaMethods, setLiveAulaaMethods] = useState<AulaaMethodOption[] | null>(null);
   const [paymentProofPreview, setPaymentProofPreview] = useState<string | null>(null);
   const [paymentProofNote, setPaymentProofNote] = useState<string>('');
   const [showPaymentSuccessModal, setShowPaymentSuccessModal] = useState<boolean>(false);
-  const [copiedAccountToast, setCopiedAccountToast] = useState<boolean>(false);
   const [externalUrlWarning, setExternalUrlWarning] = useState<string | null>(null);
 
   const resolveSafeRekberHref = (rawUrl?: string): string => {
@@ -5474,9 +5501,15 @@ Terima kasih.`;
   useEffect(() => {
     fetchPolicies();
     fetchPlatformSettings();
+    fetchPublicAulaaMethods().then((res) => {
+      if (res?.methods) setLiveAulaaMethods(res.methods);
+    });
 
     const handleSyncPlatformSettings = () => {
       fetchPlatformSettings();
+      fetchPublicAulaaMethods().then((res) => {
+        if (res?.methods) setLiveAulaaMethods(res.methods);
+      });
     };
     window.addEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
     window.addEventListener('catavor_settings_updated', handleSyncPlatformSettings);
@@ -12999,6 +13032,19 @@ Terima kasih atas perhatian dan kerja samanya.`;
     isUserNavRef.current = false;
   }, [portalTab, registerStep, registerPlan, registerBillingCycle, appliedCoupon, paymentMethod, registerForm, storeSlug, error]);
 
+  useEffect(() => {
+    const mergedSettings = { ...(settings || {}), ...platformSettings };
+    const availableManual = resolveAvailableManualMethods(mergedSettings);
+    if (!availableManual.includes(paymentMethod)) {
+      setPaymentMethod(availableManual[0]);
+    }
+    const availability = resolveAvailableAulaaCategories(mergedSettings, liveAulaaMethods);
+    const nextChannel = pickFallbackAulaaChannel(mobileAulaaChannel, availability, liveAulaaMethods);
+    if (nextChannel !== mobileAulaaChannel) {
+      setMobileAulaaChannel(nextChannel);
+    }
+  }, [settings, platformSettings, liveAulaaMethods]);
+
 
   // Reset displayLimit on search or filter change
   useEffect(() => {
@@ -13769,8 +13815,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
   };
 
   const processCheckoutSubmission = async (isFreeCoupon: boolean, overrideToken?: string, planOverride?: string) => {
-    const paymentSystemMode = platformSettings.payment_system_mode || 'manual_qris';
-    if (!isFreeCoupon && paymentSystemMode === 'manual_qris' && !paymentProofPreview) {
+    const paymentFamily = normalizeSystemPaymentFamily({ ...(settings || {}), ...platformSettings });
+    if (!isFreeCoupon && paymentFamily === 'maintenance') {
+      const msg = 'Sistem pembayaran sedang dalam pemeliharaan sementara.';
+      setRegisterError(msg);
+      showToast(msg, 'error');
+      return;
+    }
+    if (!isFreeCoupon && paymentFamily === 'manual' && !paymentProofPreview) {
       const msg = 'Bukti transfer / pembayaran wajib diunggah sebelum melanjutkan.';
       setRegisterError(msg);
       showToast(msg, 'error');
@@ -13812,7 +13864,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setRegisterLoading(true);
     setRegisterError(null);
     try {
-      const isAulaa = paymentSystemMode === 'gateway_aulaa';
+      const isAulaa = paymentFamily === 'gateway_aulaa';
       const payload = {
         ...registerForm,
         verification_token: !registerForm.google_id ? effectiveToken : undefined,
@@ -13820,7 +13872,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         billing_cycle: registerBillingCycle,
         coupon_code: appliedCoupon?.code || '',
         payment_method: isFreeCoupon ? 'free' : (isAulaa ? mobileAulaaChannel : paymentMethod),
-        payment_mode: isFreeCoupon ? 'free' : (isAulaa ? 'gateway_aulaa' : (paymentMethod === 'qris' ? 'manual_qris' : 'manual_bank')),
+        payment_mode: isFreeCoupon ? 'free' : (isAulaa ? 'gateway_aulaa' : resolveOrderPaymentModeForManual(paymentMethod)),
         payment_status: isFreeCoupon ? 'approved' : 'pending_approval',
         payment_proof_url: isFreeCoupon ? null : paymentProofPreview,
         payment_note: paymentProofNote || undefined,
@@ -18955,9 +19007,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           </div>
                         </div>
                       ) : (() => {
-                        const paymentSystemMode = platformSettings.payment_system_mode || 'manual_qris';
-                        const isMaintenance = paymentSystemMode === 'maintenance';
-                        const isAulaa = paymentSystemMode === 'gateway_aulaa';
+                        const mergedCheckoutSettings = { ...(settings || {}), ...platformSettings };
+                        const paymentFamily = normalizeSystemPaymentFamily(mergedCheckoutSettings);
+                        const isMaintenance = paymentFamily === 'maintenance';
+                        const isAulaa = paymentFamily === 'gateway_aulaa';
 
                         // 1. Maintenance Mode with Best-Practice Guidance & Action CTAs
                         if (isMaintenance) {
@@ -19160,11 +19213,6 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
                         // 2. Mode Aulaa Payment Gateway
                         if (isAulaa) {
-                          const showQRIS = platformSettings.payment_aulaa_channel_qris !== '0';
-                          const showVA = platformSettings.payment_aulaa_channel_va !== '0';
-                          const showEWallet = platformSettings.payment_aulaa_channel_ewallet !== '0';
-                          const showCC = platformSettings.payment_aulaa_channel_cc === '1';
-
                           return (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                               {/* Banner Aulaa Mobile */}
@@ -19180,134 +19228,16 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                 </p>
                               </div>
 
-                              {/* Sub-channel Badges Mobile */}
-                              <div>
-                                <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155', marginBottom: '0.45rem', display: 'block' }}>
-                                  Metode Pembayaran yang Tersedia:
-                                </label>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
-                                  {showQRIS && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setMobileAulaaChannel('qris');
-                                    try { sessionStorage.setItem('catavor_aulaa_channel', 'qris'); } catch {}
-                                  }}
-                                  style={{
-                                    padding: '0.6rem 0.65rem',
-                                    borderRadius: '0.55rem',
-                                    backgroundColor: mobileAulaaChannel === 'qris' ? '#f0fdf4' : '#ffffff',
-                                    border: mobileAulaaChannel === 'qris' ? '2px solid #16a34a' : '1px solid #e2e8f0',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    gap: '0.4rem',
-                                    cursor: 'pointer',
-                                    textAlign: 'left'
-                                  }}
-                                >
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                      <QrCode size={15} color="#059669" />
-                                      <div>
-                                        <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a' }}>QRIS Instan</div>
-                                      <div style={{ fontSize: '0.62rem', color: '#64748b' }}>GoPay, OVO, Shopee</div>
-                                      </div>
-                                    </div>
-                                  {mobileAulaaChannel === 'qris' && <Check size={14} color="#059669" style={{ flexShrink: 0 }} />}
-                                </button>
-                                  )}
-                                  {showVA && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setMobileAulaaChannel('va');
-                                    try { sessionStorage.setItem('catavor_aulaa_channel', 'va'); } catch {}
-                                  }}
-                                  style={{
-                                    padding: '0.6rem 0.65rem',
-                                    borderRadius: '0.55rem',
-                                    backgroundColor: mobileAulaaChannel === 'va' ? '#f0f9ff' : '#ffffff',
-                                    border: mobileAulaaChannel === 'va' ? '2px solid #0284c7' : '1px solid #e2e8f0',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    gap: '0.4rem',
-                                    cursor: 'pointer',
-                                    textAlign: 'left'
-                                  }}
-                                >
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                      <CreditCard size={15} color="#0284c7" />
-                                      <div>
-                                        <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a' }}>Virtual Account</div>
-                                      <div style={{ fontSize: '0.62rem', color: '#64748b' }}>BCA, Mandiri, BRI</div>
-                                      </div>
-                                    </div>
-                                  {mobileAulaaChannel === 'va' && <Check size={14} color="#0284c7" style={{ flexShrink: 0 }} />}
-                                </button>
-                                  )}
-                                  {showEWallet && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setMobileAulaaChannel('ewallet');
-                                    try { sessionStorage.setItem('catavor_aulaa_channel', 'ewallet'); } catch {}
-                                  }}
-                                  style={{
-                                    padding: '0.6rem 0.65rem',
-                                    borderRadius: '0.55rem',
-                                    backgroundColor: mobileAulaaChannel === 'ewallet' ? '#fffbeb' : '#ffffff',
-                                    border: mobileAulaaChannel === 'ewallet' ? '2px solid #d97706' : '1px solid #e2e8f0',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    gap: '0.4rem',
-                                    cursor: 'pointer',
-                                    textAlign: 'left'
-                                  }}
-                                >
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                      <Zap size={15} color="#d97706" />
-                                      <div>
-                                        <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a' }}>Dompet Digital</div>
-                                      <div style={{ fontSize: '0.62rem', color: '#64748b' }}>DANA, LinkAja</div>
-                                      </div>
-                                    </div>
-                                  {mobileAulaaChannel === 'ewallet' && <Check size={14} color="#d97706" style={{ flexShrink: 0 }} />}
-                                </button>
-                                  )}
-                                  {showCC && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setMobileAulaaChannel('cc');
-                                    try { sessionStorage.setItem('catavor_aulaa_channel', 'cc'); } catch {}
-                                  }}
-                                  style={{
-                                    padding: '0.6rem 0.65rem',
-                                    borderRadius: '0.55rem',
-                                    backgroundColor: mobileAulaaChannel === 'cc' ? '#faf5ff' : '#ffffff',
-                                    border: mobileAulaaChannel === 'cc' ? '2px solid #7c3aed' : '1px solid #e2e8f0',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    gap: '0.4rem',
-                                    cursor: 'pointer',
-                                    textAlign: 'left'
-                                  }}
-                                >
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                      <CreditCard size={15} color="#7c3aed" />
-                                      <div>
-                                      <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f172a' }}>Kartu Kredit</div>
-                                        <div style={{ fontSize: '0.62rem', color: '#64748b' }}>Visa &amp; Mastercard</div>
-                                      </div>
-                                    </div>
-                                  {mobileAulaaChannel === 'cc' && <Check size={14} color="#7c3aed" style={{ flexShrink: 0 }} />}
-                                </button>
-                                  )}
-                                </div>
-                              </div>
+                              <AulaaChannelSelector
+                                value={mobileAulaaChannel}
+                                onChange={(ch) => {
+                                  setMobileAulaaChannel(ch);
+                                  try { sessionStorage.setItem('catavor_aulaa_channel', ch); } catch {}
+                                }}
+                                settings={mergedCheckoutSettings}
+                                liveMethods={liveAulaaMethods}
+                                compact
+                              />
 
                               <div style={{ padding: '0.65rem', borderRadius: '0.5rem', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '0.72rem', color: '#64748b', lineHeight: 1.4 }}>
                                 Klik tombol di bawah ini untuk membuat akun dan Anda akan diarahkan ke halaman pembayaran resmi yang aman dan terenkripsi.
@@ -19361,164 +19291,28 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           );
                         }
 
-                        // 3. Manual QRIS & Bank Transfer Mode (Platform Admin Settings)
+                        // 3. Manual Pembayaran Dinamis (Transfer Bank, QRIS, E-Wallet)
                         return (
                           <>
-                            {/* Method Switcher Mobile */}
-                            <div>
-                              <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155', marginBottom: '0.45rem', display: 'block' }}>Pilih Metode Pembayaran Manual:</label>
-                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                                <button
-                                  type="button"
-                                  onClick={() => setPaymentMethod('bank')}
-                                  style={{
-                                    padding: '0.65rem 0.5rem',
-                                    borderRadius: '0.5rem',
-                                    border: paymentMethod === 'bank' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                                    backgroundColor: paymentMethod === 'bank' ? '#eff6ff' : '#ffffff',
-                                    color: paymentMethod === 'bank' ? '#1d4ed8' : '#475569',
-                                    fontWeight: 700,
-                                    fontSize: '0.76rem',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '0.35rem',
-                                    cursor: 'pointer'
-                                  }}
-                                >
-                                  <CreditCard size={15} />
-                                  <span>Transfer Bank</span>
-                                </button>
+                            <ManualMethodSelector
+                              value={paymentMethod}
+                              onChange={setPaymentMethod}
+                              settings={mergedCheckoutSettings}
+                              compact
+                            />
 
-                                <button
-                                  type="button"
-                                  onClick={() => setPaymentMethod('qris')}
-                                  style={{
-                                    padding: '0.65rem 0.5rem',
-                                    borderRadius: '0.5rem',
-                                    border: paymentMethod === 'qris' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                                    backgroundColor: paymentMethod === 'qris' ? '#eff6ff' : '#ffffff',
-                                    color: paymentMethod === 'qris' ? '#1d4ed8' : '#475569',
-                                    fontWeight: 700,
-                                    fontSize: '0.76rem',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '0.35rem',
-                                    cursor: 'pointer'
-                                  }}
-                                >
-                                  <QrCode size={15} />
-                                  <span>Scan QRIS</span>
-                                </button>
-                              </div>
-                            </div>
+                            <ManualPaymentDestinationBox
+                              method={paymentMethod}
+                              settings={mergedCheckoutSettings}
+                              compact
+                            />
 
-                            {/* Bank Details Mobile */}
-                            {paymentMethod === 'bank' && (
-                              <div style={{ padding: '0.85rem', borderRadius: '0.65rem', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem' }}>
-                                  <span style={{ color: '#64748b' }}>Bank Tujuan:</span>
-                                  <strong style={{ color: '#0f172a' }}>{platformSettings.payment_bank_name || 'BCA (Bank Central Asia)'}</strong>
-                                </div>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#ffffff', padding: '0.5rem 0.75rem', borderRadius: '0.45rem', border: '1px solid #e2e8f0' }}>
-                                  <div>
-                                    <div style={{ fontSize: '0.65rem', color: '#64748b' }}>Nomor Rekening:</div>
-                                    <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#0f172a' }}>{platformSettings.payment_bank_account || '8830-1928-3920'}</div>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      navigator.clipboard.writeText((platformSettings.payment_bank_account || '8830-1928-3920').replace(/[^0-9]/g, ''));
-                                      setCopiedAccountToast(true);
-                                      setTimeout(() => setCopiedAccountToast(false), 2500);
-                                    }}
-                                    className="btn-portal-secondary"
-                                    style={{ padding: '0.35rem 0.65rem', fontSize: '0.7rem' }}
-                                  >
-                                    {copiedAccountToast ? <Check size={12} /> : <Copy size={12} />}
-                                    <span>{copiedAccountToast ? 'Disalin!' : 'Salin'}</span>
-                                  </button>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem' }}>
-                                  <span style={{ color: '#64748b' }}>Atas Nama:</span>
-                                  <strong style={{ color: '#0f172a' }}>{platformSettings.payment_bank_holder || 'PT Catavor Media Digital'}</strong>
-                                </div>
+                            {/* Unique nominal info for manual transfer/e-wallet verification */}
+                            {manualMethodNeedsUniqueCode(paymentMethod) && (
+                              <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.5rem', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', fontSize: '0.72rem', color: '#1e40af', lineHeight: 1.45 }}>
+                                <strong>Catatan Kode Unik:</strong> Nominal pembayaran akan dialokasikan tambahan kode unik 3 digit acak otomatis oleh sistem untuk verifikasi mutasi cepat ({paymentMethod === 'ewallet' ? 'e-wallet' : 'transfer bank'}).
                               </div>
                             )}
-
-                            {/* QRIS Details Mobile */}
-                            {paymentMethod === 'qris' && (
-                              <div style={{ padding: '1rem', borderRadius: '0.65rem', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.65rem', textAlign: 'center' }}>
-                                <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#0f172a' }}>
-                                  {platformSettings.payment_qris_manual_merchant || 'Catavor Official Store'}
-                                </div>
-                                <div style={{ width: '160px', height: '160px', borderRadius: '10px', background: '#ffffff', padding: '6px', border: '2px solid #2563eb', overflow: 'hidden' }}>
-                                  <SafeImage
-                                    src={platformSettings.payment_qris_manual_image || platformSettings.payment_qris_image || settings.payment_qris_manual_image || settings.payment_qris_image}
-                                    fallbackSrc="/img/qris_demo.svg"
-                                    alt="QRIS Catavor"
-                                    objectFit="contain"
-                                    emptyLabel="QRIS Belum Tersedia"
-                                    emptySubLabel="Hubungi admin platform"
-                                    errorLabel="QRIS Rusak"
-                                    errorSubLabel="Gagal memuat gambar"
-                                    isDark={false}
-                                    compact={true}
-                                    wrapperStyle={{ width: '100%', height: '100%' }}
-                                  />
-                                </div>
-                                <p style={{ fontSize: '0.72rem', color: '#64748b', margin: 0 }}>
-                                  Scan QRIS dengan GoPay, OVO, ShopeePay, BCA Mobile, atau aplikasi bank lainnya.
-                                </p>
-                            <button
-                              type="button"
-                              onClick={async (e) => {
-                                e.preventDefault();
-                                const qrisUrl = platformSettings.payment_qris_manual_image || platformSettings.payment_qris_image || settings.payment_qris_manual_image || settings.payment_qris_image || '/img/qris_demo.svg';
-                                try {
-                                  const res = await fetch(qrisUrl);
-                                  if (!res.ok) throw new Error('File tidak dapat diakses');
-                                  const blob = await res.blob();
-                                  const blobUrl = window.URL.createObjectURL(blob);
-                                  const a = document.createElement('a');
-                                  a.href = blobUrl;
-                                  const ext = qrisUrl.endsWith('.jpg') || qrisUrl.endsWith('.jpeg') ? '.jpg' : (qrisUrl.endsWith('.svg') ? '.svg' : '.png');
-                                  a.download = `QRIS_Catavor_Payment${ext}`;
-                                  document.body.appendChild(a);
-                                  a.click();
-                                  document.body.removeChild(a);
-                                  window.URL.revokeObjectURL(blobUrl);
-                                } catch {
-                                  window.open(qrisUrl, '_blank');
-                                }
-                              }}
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.35rem',
-                                    padding: '0.4rem 0.75rem',
-                                    borderRadius: '0.4rem',
-                                    backgroundColor: '#eff6ff',
-                                    border: '1px solid #bfdbfe',
-                                    color: '#1d4ed8',
-                                    fontSize: '0.72rem',
-                                    fontWeight: 700,
-                                textDecoration: 'none',
-                                cursor: 'pointer'
-                                  }}
-                                >
-                                  <Download size={13} /> Download Gambar QRIS
-                            </button>
-                              </div>
-                            )}
-
-                        {/* Unique nominal info for manual bank transfer verification */}
-                        {paymentMethod === 'bank' && (
-                            <div style={{ padding: '0.65rem 0.75rem', borderRadius: '0.5rem', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', fontSize: '0.72rem', color: '#1e40af', lineHeight: 1.45 }}>
-                            <strong>Catatan Kode Unik:</strong> Nominal transfer rekening akan dialokasikan tambahan kode unik 3 digit acak otomatis oleh sistem untuk verifikasi mutasi cepat.
-                            </div>
-                        )}
 
                             {/* Form Upload Bukti Transfer Mobile */}
                             <form

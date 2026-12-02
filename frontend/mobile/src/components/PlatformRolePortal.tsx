@@ -3,6 +3,8 @@ import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedPr
 import { formatReportStatusLabel, formatReportActionLabel } from '../../../shared/moderation/itemModerationBadge';
 import { paymentChannel } from '../../../shared/finance/paymentChannel';
 import { FinanceNav, CouponFilters, OrderFilters, PaymentModePicker, financeColors, useFinanceSection } from '../../../shared/finance/FinanceControls';
+import { ManualPaymentSettingsPanel } from '../../../shared/finance/ManualPaymentSettingsPanel';
+import { buildPaymentSettingsPayload } from '../../../shared/finance/paymentSettingsHelper';
 import { AutomationConsole } from '../../../shared/automation/AutomationConsole';
 import { AdminMonetizationConsole } from '../../../shared/monetization/AdminMonetizationConsole';
 import { AdminSubscriptionPlansConsole } from '../../../shared/subscription/AdminSubscriptionPlansConsole';
@@ -3482,23 +3484,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       setPendingQRISImage(null);
       setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: resolvedQris.finalUrl }));
 
-      const payload: Record<string, string> = {
-        payment_system_mode: googleSettings.payment_system_mode || 'gateway_aulaa',
-        payment_maintenance_title: googleSettings.payment_maintenance_title || 'Sistem Pembayaran Dalam Pemeliharaan',
-        payment_maintenance_message: googleSettings.payment_maintenance_message || 'Layanan transaksi pembayaran sedang dalam pemeliharaan berkala untuk peningkatan keandalan jaringan. Silakan hubungi admin atau coba beberapa saat lagi.',
-        payment_qris_manual_image: resolvedQris.finalUrl,
-        payment_qris_manual_merchant: googleSettings.payment_qris_manual_merchant || 'Catavor Official Store',
-        payment_bank_name: googleSettings.payment_bank_name || 'Bank Central Asia (BCA)',
-        payment_bank_account: googleSettings.payment_bank_account || '8830-1928-3920',
-        payment_bank_holder: googleSettings.payment_bank_holder || 'PT Catavor Media Digital',
-        payment_aulaa_channel_qris: googleSettings.payment_aulaa_channel_qris !== undefined ? googleSettings.payment_aulaa_channel_qris : '1',
-        payment_aulaa_channel_va: googleSettings.payment_aulaa_channel_va !== undefined ? googleSettings.payment_aulaa_channel_va : '1',
-        payment_aulaa_channel_cc: googleSettings.payment_aulaa_channel_cc !== undefined ? googleSettings.payment_aulaa_channel_cc : '0',
-        payment_aulaa_channel_ewallet: googleSettings.payment_aulaa_channel_ewallet !== undefined ? googleSettings.payment_aulaa_channel_ewallet : '1',
-        aulaa_base_url: googleSettings.aulaa_base_url || 'https://api.aulaa.co/v1',
-        aulaa_api_key: googleSettings.aulaa_api_key || '',
-        aulaa_webhook_secret: googleSettings.aulaa_webhook_secret || '',
-      };
+      const payload = buildPaymentSettingsPayload(googleSettings, resolvedQris.finalUrl);
       const res = await fetch('/api/admin/settings', {
         method: 'POST',
         headers: {
@@ -9460,312 +9446,167 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   );
                 }
 
-                // PANEL 2: MANUAL QRIS & REKENING
-                if (activeMode === 'manual_qris') {
-                  return (
-                    <div style={{
-                      padding: '1.15rem',
-                      backgroundColor: theme.surface,
-                      borderRadius: '0.95rem',
-                      border: `1px solid ${theme.border}`,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.85rem'
-                    }}>
-                      {/* Active Status Banner */}
-                      <div style={{
-                        padding: '0.75rem 0.85rem',
-                        borderRadius: '0.65rem',
-                        backgroundColor: 'rgba(2, 132, 199, 0.08)',
-                        border: '1px solid rgba(2, 132, 199, 0.25)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem'
-                      }}>
-                        <QrCode size={18} color="#0284c7" />
-                        <div>
-                          <strong style={{ fontSize: '0.8rem', color: theme.textPrimary, display: 'block' }}>
-                            QRIS &amp; Transfer Manual
-                          </strong>
-                          <span style={{ fontSize: '0.68rem', color: theme.textSecondary }}>
-                            Pembayaran manual diverifikasi staf admin (kode unik untuk transfer bank, nominal pas untuk QRIS).
-                          </span>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textPrimary, display: 'block', marginBottom: '0.3rem' }}>
-                          Nama Merchant QRIS:
+                // PANEL 2: MANUAL PAYMENTS (QRIS, BANK TRANSFER, E-WALLET)
+                if (activeMode === 'manual_qris' || activeMode === 'manual_bank' || activeMode === 'manual_ewallet') {
+                  const isQrisStaged = (googleSettings.payment_qris_manual_image || '').trim() !== savedQrisImageRef.current;
+                  const qrisImageControl = (
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', flexWrap: 'wrap', gap: '0.45rem' }}>
+                        <label style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textPrimary, margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                          <span>Gambar QRIS Merchant:</span>
+                          {isQrisStaged ? (
+                            <span style={{
+                              fontSize: '0.65rem',
+                              fontWeight: 800,
+                              padding: '0.12rem 0.45rem',
+                              borderRadius: '0.35rem',
+                              backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                              color: '#d97706',
+                              border: '1px solid rgba(245, 158, 11, 0.3)'
+                            }}>
+                              Draf Belum Disimpan
+                            </span>
+                          ) : googleSettings.payment_qris_manual_image ? (
+                            <span style={{
+                              fontSize: '0.65rem',
+                              fontWeight: 800,
+                              padding: '0.12rem 0.45rem',
+                              borderRadius: '0.35rem',
+                              backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                              color: '#10b981',
+                              border: '1px solid rgba(16, 185, 129, 0.25)'
+                            }}>
+                              Tersimpan Aktif
+                            </span>
+                          ) : null}
                         </label>
-                        <input
-                          type="text"
-                          value={googleSettings.payment_qris_manual_merchant || 'Catavor Official Store'}
-                          onChange={(e) => setGoogleSettings(prev => ({ ...prev, payment_qris_manual_merchant: e.target.value }))}
-                          placeholder="Catavor Official Store"
-                          style={{
-                            width: '100%',
-                            minHeight: '44px',
-                            padding: '0.6rem 0.75rem',
-                            borderRadius: '0.55rem',
-                            backgroundColor: theme.cardAlt,
-                            border: `1px solid ${theme.border}`,
-                            color: theme.textPrimary,
-                            fontSize: '0.8rem'
-                          }}
-                        />
+                        {isQrisStaged && (
+                          <button
+                            type="button"
+                            onClick={() => setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: savedQrisImageRef.current }))}
+                            style={{
+                              border: 'none',
+                              background: 'transparent',
+                              color: theme.textSecondary,
+                              fontSize: '0.7rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              padding: '0.1rem 0.35rem',
+                              textDecoration: 'underline'
+                            }}
+                            title="Kembalikan ke gambar QRIS yang terakhir disimpan"
+                          >
+                            Batal / Kembalikan ke Awal
+                          </button>
+                        )}
                       </div>
-
-                      {/* QRIS Image Upload / URL */}
-                      {(() => {
-                        const isQrisStaged = (googleSettings.payment_qris_manual_image || '').trim() !== savedQrisImageRef.current;
-                        return (
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', flexWrap: 'wrap', gap: '0.45rem' }}>
-                              <label style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textPrimary, margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                                <span>Gambar QRIS Merchant:</span>
-                                {isQrisStaged ? (
-                                  <span style={{
-                                    fontSize: '0.65rem',
-                                    fontWeight: 800,
-                                    padding: '0.12rem 0.45rem',
-                                    borderRadius: '0.35rem',
-                                    backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                                    color: '#d97706',
-                                    border: '1px solid rgba(245, 158, 11, 0.3)'
-                                  }}>
-                                    Draf Belum Disimpan
-                                  </span>
-                                ) : googleSettings.payment_qris_manual_image ? (
-                                  <span style={{
-                                    fontSize: '0.65rem',
-                                    fontWeight: 800,
-                                    padding: '0.12rem 0.45rem',
-                                    borderRadius: '0.35rem',
-                                    backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                                    color: '#10b981',
-                                    border: '1px solid rgba(16, 185, 129, 0.25)'
-                                  }}>
-                                    Tersimpan Aktif
-                                  </span>
-                                ) : null}
-                              </label>
-
-                              {isQrisStaged && (
-                                <button
-                                  type="button"
-                                  onClick={() => setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: savedQrisImageRef.current }))}
-                                  style={{
-                                    border: 'none',
-                                    background: 'transparent',
-                                    color: theme.textSecondary,
-                                    fontSize: '0.7rem',
-                                    fontWeight: 600,
-                                    cursor: 'pointer',
-                                    padding: '0.1rem 0.35rem',
-                                    textDecoration: 'underline'
-                                  }}
-                                  title="Kembalikan ke gambar QRIS yang terakhir disimpan"
-                                >
-                                  Batal / Kembalikan ke Awal
-                                </button>
-                              )}
-                            </div>
-
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                              <div style={{
-                                width: '64px',
-                                height: '64px',
-                                borderRadius: '0.65rem',
-                                overflow: 'hidden',
-                                flexShrink: 0
-                              }}>
-                                <SafeImage
-                                  src={googleSettings.payment_qris_manual_image}
-                                  alt="QRIS Merchant"
-                                  emptyLabel="Belum Ada QRIS"
-                                  emptySubLabel="Unggah berkas QRIS"
-                                  errorLabel="QRIS Rusak"
-                                  errorSubLabel="Tidak terbaca"
-                                  compact={true}
-                                  objectFit="contain"
-                                  isDark={isDark}
-                                  title={googleSettings.payment_qris_manual_image ? "Pratinjau Gambar QRIS" : "QRIS belum diunggah"}
-                                />
-                              </div>
-                              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                                <input
-                                  type="text"
-                                  value={visibleImageUrlValue(googleSettings.payment_qris_manual_image)}
-                                  onChange={(e) => {
-                                    revokePendingBlobUrl(pendingQRISImage?.previewUrl);
-                                    setPendingQRISImage(null);
-                                    setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: e.target.value }));
-                                  }}
-                                  placeholder="Unggah berkas QRIS atau tempel URL gambar..."
-                                  style={{
-                                    width: '100%',
-                                    minHeight: '44px',
-                                    padding: '0.45rem 0.65rem',
-                                    borderRadius: '0.45rem',
-                                    backgroundColor: theme.cardAlt,
-                                    border: `1px solid ${theme.border}`,
-                                    color: theme.textPrimary,
-                                    fontSize: '0.75rem'
-                                  }}
-                                />
-                                <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                                  <label style={{
-                                    minHeight: '44px',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.35rem',
-                                    padding: '0 0.75rem',
-                                    borderRadius: '0.45rem',
-                                    backgroundColor: theme.surface,
-                                    border: `1px solid ${theme.border}`,
-                                    color: theme.textPrimary,
-                                    fontSize: '0.72rem',
-                                    fontWeight: 700,
-                                    cursor: isUploadingQRISImage ? 'not-allowed' : 'pointer',
-                                    width: 'fit-content'
-                                  }}>
-                                    <Upload size={13} color="#0284c7" />
-                                    <span>{isUploadingQRISImage ? 'Mengunggah...' : 'Unggah File QRIS'}</span>
-                                    <input
-                                      type="file"
-                                      accept="image/*"
-                                      disabled={isUploadingQRISImage}
-                                      onChange={(e) => {
-                                        const f = e.target.files?.[0];
-                                        if (f) handleUploadQRISImage(f);
-                                        e.target.value = '';
-                                      }}
-                                      style={{ display: 'none' }}
-                                    />
-                                  </label>
-                                  {googleSettings.payment_qris_manual_image && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        revokePendingBlobUrl(pendingQRISImage?.previewUrl);
-                                        setPendingQRISImage(null);
-                                        setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: '' }));
-                                      }}
-                                      style={{
-                                        minHeight: '44px',
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '0.35rem',
-                                        padding: '0 0.75rem',
-                                        borderRadius: '0.45rem',
-                                        backgroundColor: 'transparent',
-                                        border: `1px solid ${theme.border}`,
-                                        color: '#ef4444',
-                                        fontSize: '0.72rem',
-                                        fontWeight: 700,
-                                        cursor: 'pointer'
-                                      }}
-                                    >
-                                      <Trash2 size={13} />
-                                      <span>Hapus</span>
-                                    </button>
-                                  )}
-                                </div>
-                                {isQrisStaged && (
-                                  <div style={{ fontSize: '0.71rem', color: '#d97706', lineHeight: 1.35, marginTop: '0.15rem' }}>
-                                    Gambar QRIS masih berupa draf. Pilih <strong>Simpan pengaturan</strong> untuk menerapkannya di checkout.
-                                  </div>
-                                )}
-                              </div>
-                            </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                        <div style={{ width: '64px', height: '64px', borderRadius: '0.65rem', overflow: 'hidden', flexShrink: 0 }}>
+                          <SafeImage
+                            src={googleSettings.payment_qris_manual_image}
+                            alt="QRIS Merchant"
+                            emptyLabel="Belum Ada QRIS"
+                            emptySubLabel="Unggah berkas QRIS"
+                            errorLabel="QRIS Rusak"
+                            errorSubLabel="Tidak terbaca"
+                            compact={true}
+                            objectFit="contain"
+                            isDark={isDark}
+                            title={googleSettings.payment_qris_manual_image ? 'Pratinjau Gambar QRIS' : 'QRIS belum diunggah'}
+                          />
+                        </div>
+                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                          <input
+                            type="text"
+                            value={visibleImageUrlValue(googleSettings.payment_qris_manual_image)}
+                            onChange={(e) => {
+                              revokePendingBlobUrl(pendingQRISImage?.previewUrl);
+                              setPendingQRISImage(null);
+                              setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: e.target.value }));
+                            }}
+                            placeholder="Unggah berkas QRIS atau tempel URL gambar..."
+                            style={{
+                              width: '100%',
+                              minHeight: '44px',
+                              padding: '0.45rem 0.65rem',
+                              borderRadius: '0.45rem',
+                              backgroundColor: theme.cardAlt,
+                              border: `1px solid ${theme.border}`,
+                              color: theme.textPrimary,
+                              fontSize: '0.75rem'
+                            }}
+                          />
+                          <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                            <label style={{
+                              minHeight: '44px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.35rem',
+                              padding: '0 0.75rem',
+                              borderRadius: '0.45rem',
+                              backgroundColor: theme.surface,
+                              border: `1px solid ${theme.border}`,
+                              color: theme.textPrimary,
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              cursor: isUploadingQRISImage ? 'not-allowed' : 'pointer',
+                              width: 'fit-content'
+                            }}>
+                              <Upload size={13} color="#0284c7" />
+                              <span>{isUploadingQRISImage ? 'Mengunggah...' : 'Unggah File QRIS'}</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={isUploadingQRISImage}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) handleUploadQRISImage(f);
+                                  e.target.value = '';
+                                }}
+                                style={{ display: 'none' }}
+                              />
+                            </label>
+                            {googleSettings.payment_qris_manual_image && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  revokePendingBlobUrl(pendingQRISImage?.previewUrl);
+                                  setPendingQRISImage(null);
+                                  setGoogleSettings(prev => ({ ...prev, payment_qris_manual_image: '' }));
+                                }}
+                                style={{
+                                  minHeight: '44px',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem',
+                                  padding: '0 0.75rem',
+                                  borderRadius: '0.45rem',
+                                  backgroundColor: 'transparent',
+                                  border: `1px solid ${theme.border}`,
+                                  color: '#ef4444',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                <Trash2 size={13} />
+                                <span>Hapus</span>
+                              </button>
+                            )}
                           </div>
-                        );
-                      })()}
-
-                      <div>
-                        <label style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textPrimary, display: 'block', marginBottom: '0.3rem' }}>
-                          Nama Bank Penerima:
-                        </label>
-                        <input
-                          type="text"
-                          value={googleSettings.payment_bank_name || 'Bank Central Asia (BCA)'}
-                          onChange={(e) => setGoogleSettings(prev => ({ ...prev, payment_bank_name: e.target.value }))}
-                          placeholder="BCA"
-                          style={{
-                            width: '100%',
-                            minHeight: '44px',
-                            padding: '0.6rem 0.75rem',
-                            borderRadius: '0.55rem',
-                            backgroundColor: theme.cardAlt,
-                            border: `1px solid ${theme.border}`,
-                            color: theme.textPrimary,
-                            fontSize: '0.8rem'
-                          }}
-                        />
-                      </div>
-
-                      <div>
-                        <label style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textPrimary, display: 'block', marginBottom: '0.3rem' }}>
-                          Nomor Rekening:
-                        </label>
-                        <input
-                          type="text"
-                          value={googleSettings.payment_bank_account || '8830-1928-3920'}
-                          onChange={(e) => setGoogleSettings(prev => ({ ...prev, payment_bank_account: e.target.value }))}
-                          placeholder="8830-1928-3920"
-                          style={{
-                            width: '100%',
-                            minHeight: '44px',
-                            padding: '0.6rem 0.75rem',
-                            borderRadius: '0.55rem',
-                            backgroundColor: theme.cardAlt,
-                            border: `1px solid ${theme.border}`,
-                            color: theme.textPrimary,
-                            fontSize: '0.8rem'
-                          }}
-                        />
-                      </div>
-
-                      <div>
-                        <label style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textPrimary, display: 'block', marginBottom: '0.3rem' }}>
-                          Atas Nama Rekening:
-                        </label>
-                        <input
-                          type="text"
-                          value={googleSettings.payment_bank_holder || 'PT Catavor Media Digital'}
-                          onChange={(e) => setGoogleSettings(prev => ({ ...prev, payment_bank_holder: e.target.value }))}
-                          placeholder="PT Catavor Media Digital"
-                          style={{
-                            width: '100%',
-                            minHeight: '44px',
-                            padding: '0.6rem 0.75rem',
-                            borderRadius: '0.55rem',
-                            backgroundColor: theme.cardAlt,
-                            border: `1px solid ${theme.border}`,
-                            color: theme.textPrimary,
-                            fontSize: '0.8rem'
-                          }}
-                        />
-                      </div>
-
-                      {/* Info Unique Code */}
-                      <div style={{
-                        padding: '0.75rem',
-                        borderRadius: '0.6rem',
-                        backgroundColor: 'rgba(2, 132, 199, 0.08)',
-                        border: '1px solid rgba(2, 132, 199, 0.25)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '0.25rem'
-                      }}>
-                        <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0284c7' }}>
-                          Kode Unik 3-Digit Otomatis:
                         </div>
-                        <p style={{ margin: 0, fontSize: '0.68rem', color: theme.textSecondary, lineHeight: 1.4 }}>
-                          Setiap invoice transfer bank manual otomatis ditambah kode unik nominal acak (100–999) untuk pencocokan mutasi. Pembayaran QRIS manual menggunakan nominal pas.
-                        </p>
                       </div>
                     </div>
+                  );
+                  return (
+                    <ManualPaymentSettingsPanel
+                      device="mobile"
+                      isDark={isDark}
+                      settings={googleSettings}
+                      onChange={(patch) => setGoogleSettings(prev => ({ ...prev, ...patch }))}
+                      onWarnLastDisabled={(msg) => showToast(msg, 'error')}
+                      qrisImageControl={qrisImageControl}
+                    />
                   );
                 }
 
