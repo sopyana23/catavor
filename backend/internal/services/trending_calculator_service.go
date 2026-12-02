@@ -111,22 +111,20 @@ func StartTrendingCalculatorWorker(db *gorm.DB, interval time.Duration) {
 		interval = 2 * time.Hour
 	}
 
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Error().Interface("panic", r).Msg("Recovered from panic in Trending Calculator background worker")
-			}
-		}()
-
+	SafeGo("trending_calculator", func() {
 		// Tunggu 30 detik pada boot awal sebelum siklus pertama agar tidak memperlambat start server
 		time.Sleep(30 * time.Second)
-		_ = CalculateRolling7DayTrendingScores(db)
+		_ = GuardCycle("trending_calculator", func() error {
+			return CalculateRolling7DayTrendingScores(db)
+		})
 
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 
 		for range ticker.C {
-			_ = CalculateRolling7DayTrendingScores(db)
+			_ = GuardCycle("trending_calculator", func() error {
+				return CalculateRolling7DayTrendingScores(db)
+			})
 		}
-	}()
+	})
 }

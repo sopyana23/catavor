@@ -412,10 +412,30 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 	if isQuotaCounted && uploadSize > 0 {
 		h.db.Model(&models.Store{}).Where("id = ?", storeID).UpdateColumn("storage_used_bytes", gorm.Expr("storage_used_bytes + ?", uploadSize))
 		database.InvalidateStoreQuotaCache(context.Background(), storeID)
-		go services.BroadcastStoreQuotaSync(h.db, storeID, h.storage)
+		services.SafeGo("broadcast_store_quota_sync", func() {
+			services.BroadcastStoreQuotaSync(h.db, storeID, h.storage)
+		})
 	}
 
 	origFileName := filepath.Base(file.Filename)
+	if staffUser, ok := c.Locals("user").(*models.User); ok && staffUser != nil && middleware.IsPlatformStaffRole(staffUser.PlatformRole) &&
+		(strings.HasPrefix(objectKey, "platform/") || strings.HasPrefix(objectKey, "articles/")) {
+		uID := staffUser.ID
+		services.RecordActivity(services.RecordActivityParams{
+			DB:          h.db,
+			UserID:      &uID,
+			ActorRole:   string(staffUser.PlatformRole),
+			ActorName:   staffUser.Name,
+			ActorEmail:  staffUser.Email,
+			Action:      "storage.platform_upload",
+			Category:    "settings",
+			EntityType:  "storage_object",
+			EntityTitle: origFileName,
+			Description: fmt.Sprintf("Mengunggah aset platform '%s' (%d bytes) ke '%s'.", origFileName, uploadSize, objectKey),
+			IPAddress:   c.IP(),
+			UserAgent:   c.Get("User-Agent"),
+		})
+	}
 
 	return c.JSON(fiber.Map{
 		"success":        true,
@@ -563,10 +583,32 @@ func (h *StorageHandler) DeleteFile(c *fiber.Ctx) error {
 		})
 	}
 
+	if isStaffDelete && (expectedPrefix == "platform" || expectedPrefix == "articles") {
+		if staffUser, ok := c.Locals("user").(*models.User); ok && staffUser != nil {
+			uID := staffUser.ID
+			services.RecordActivity(services.RecordActivityParams{
+				DB:          h.db,
+				UserID:      &uID,
+				ActorRole:   string(staffUser.PlatformRole),
+				ActorName:   staffUser.Name,
+				ActorEmail:  staffUser.Email,
+				Action:      "storage.platform_delete",
+				Category:    "settings",
+				EntityType:  "storage_object",
+				EntityTitle: cleanKey,
+				Description: fmt.Sprintf("Menghapus aset platform '%s'.", cleanKey),
+				IPAddress:   c.IP(),
+				UserAgent:   c.Get("User-Agent"),
+			})
+		}
+	}
+
 	if store != nil && store.ID > 0 {
 		services.SyncStoreStorageUsed(h.db, store.ID, h.storage)
 		database.InvalidateStoreQuotaCache(context.Background(), store.ID)
-		go services.BroadcastStoreQuotaSync(h.db, store.ID, h.storage)
+		services.SafeGo("broadcast_store_quota_sync", func() {
+			services.BroadcastStoreQuotaSync(h.db, store.ID, h.storage)
+		})
 	}
 
 	return c.JSON(fiber.Map{

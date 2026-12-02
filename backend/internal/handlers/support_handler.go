@@ -1522,27 +1522,39 @@ func (h *SupportHandler) ReplyAsAdmin(c *fiber.Ctx) error {
 	}
 
 	if req.IsInternalNote {
+		recordSupportAdminActivity(h.db, c, &ticket, "support.ticket_internal_note", ticket.TicketNumber,
+			fmt.Sprintf("Menambahkan catatan internal staf pada tiket #%s.", ticket.TicketNumber),
+			map[string]interface{}{"message_id": msg.ID})
+
 		// Catatan internal staf hanya boleh disiarkan ke staf pengelola platform,
 		// DILARANG keras disiarkan ke koneksi SSE milik merchant.
-		go services.GetNotificationHub().BroadcastTicketEvent("ticket_internal_note_added", map[string]interface{}{
-			"ticket_id":        ticket.ID,
-			"ticket_number":    ticket.TicketNumber,
-			"store_id":         ticket.StoreID,
-			"store_slug":       ticketStoreSlug,
-			"status":           ticket.Status,
-			"is_internal_note": true,
-		}, 0, 0, "superadmin")
+		services.SafeGo("ticket_internal_note_sse", func() {
+			services.GetNotificationHub().BroadcastTicketEvent("ticket_internal_note_added", map[string]interface{}{
+				"ticket_id":        ticket.ID,
+				"ticket_number":    ticket.TicketNumber,
+				"store_id":         ticket.StoreID,
+				"store_slug":       ticketStoreSlug,
+				"status":           ticket.Status,
+				"is_internal_note": true,
+			}, 0, 0, "superadmin")
+		})
 	} else {
+		recordSupportAdminActivity(h.db, c, &ticket, "support.ticket_reply_admin", ticket.TicketNumber,
+			fmt.Sprintf("Mengirim balasan staf pada tiket #%s.", ticket.TicketNumber),
+			map[string]interface{}{"message_id": msg.ID, "status": ticket.Status})
+
 		// Broadcast real-time ticket reply event to merchant via SSE (Store-Scoped Isolation)
-		go services.GetNotificationHub().BroadcastTicketEvent("ticket_reply_from_staff", map[string]interface{}{
-			"ticket_id":     ticket.ID,
-			"ticket_number": ticket.TicketNumber,
-			"store_id":      ticket.StoreID,
-			"store_slug":    ticketStoreSlug,
-			"subject":       ticket.Subject,
-			"status":        ticket.Status,
-			"message":       msg,
-		}, ticket.UserID, targetStoreID, "")
+		services.SafeGo("ticket_reply_sse", func() {
+			services.GetNotificationHub().BroadcastTicketEvent("ticket_reply_from_staff", map[string]interface{}{
+				"ticket_id":     ticket.ID,
+				"ticket_number": ticket.TicketNumber,
+				"store_id":      ticket.StoreID,
+				"store_slug":    ticketStoreSlug,
+				"subject":       ticket.Subject,
+				"status":        ticket.Status,
+				"message":       msg,
+			}, ticket.UserID, targetStoreID, "")
+		})
 	}
 
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
@@ -2158,7 +2170,7 @@ func (h *SupportHandler) GetPresence(c *fiber.Ctx) error {
 // 3. Stale Auto-Close (7-day grace period expiry)
 // 4. Multi-Tier SLA Breach Detection
 func (h *SupportHandler) StartSupportLifecycleWorker() {
-	go func() {
+	services.SafeGo("support_lifecycle_worker", func() {
 		// Proactive background cycle every 15 minutes
 		ticker := time.NewTicker(15 * time.Minute)
 		defer ticker.Stop()
@@ -2170,7 +2182,7 @@ func (h *SupportHandler) StartSupportLifecycleWorker() {
 		for range ticker.C {
 			h.runLifecycleTasks()
 		}
-	}()
+	})
 }
 
 // StartAutoCloseTicketsWorker maintains backward-compatibility with server boot
@@ -2179,19 +2191,18 @@ func (h *SupportHandler) StartAutoCloseTicketsWorker() {
 }
 
 func (h *SupportHandler) runLifecycleTasks() {
-	defer func() {
-		if r := recover(); r != nil {
-			log.Error().Interface("panic", r).Msg("Support lifecycle worker recovered from panic")
-		}
-	}()
 	tracker := services.GetAutomationTracker()
 	if !tracker.TryLockBot("support_lifecycle") {
 		return
 	}
 	defer tracker.UnlockBot("support_lifecycle")
-	if _, err := services.RunSupportLifecycle(h.db, h.storage, "cron", "Support Daemon"); err != nil {
-		log.Error().Err(err).Msg("Support lifecycle failed")
-	}
+	_ = services.GuardCycle("support_lifecycle", func() error {
+		_, err := services.RunSupportLifecycle(h.db, h.storage, "cron", "Support Daemon")
+		if err != nil {
+			log.Error().Err(err).Msg("Support lifecycle failed")
+		}
+		return err
+	})
 }
 
 // ListCannedResponses returns canned response templates with Redis caching, server-side filtering, and pagination.
@@ -2401,6 +2412,10 @@ func (h *SupportHandler) CreateCannedResponse(c *fiber.Ctx) error {
 	// Purge Redis cache
 	database.InvalidateSupportTemplatesCache(c.Context())
 
+	recordSupportAdminActivity(h.db, c, nil, "support.canned_response_create", tmpl.Title,
+		fmt.Sprintf("Menambahkan template balasan cepat '%s' (/%s).", tmpl.Title, tmpl.Shortcut),
+		map[string]interface{}{"template_id": tmpl.ID, "category": tmpl.Category})
+
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"success": true,
 		"message": "Template balasan berhasil ditambahkan.",
@@ -2494,6 +2509,10 @@ func (h *SupportHandler) UpdateCannedResponse(c *fiber.Ctx) error {
 	// Purge Redis cache
 	database.InvalidateSupportTemplatesCache(c.Context())
 
+	recordSupportAdminActivity(h.db, c, nil, "support.canned_response_update", tmpl.Title,
+		fmt.Sprintf("Memperbarui template balasan cepat '%s' (#%d).", tmpl.Title, tmpl.ID),
+		map[string]interface{}{"template_id": tmpl.ID, "category": tmpl.Category, "is_active": tmpl.IsActive})
+
 	return c.JSON(fiber.Map{
 		"success": true,
 		"message": "Template balasan berhasil diperbarui.",
@@ -2511,9 +2530,17 @@ func (h *SupportHandler) DeleteCannedResponse(c *fiber.Ctx) error {
 	}
 	id := c.Params("id")
 	if tmplID, err := strconv.ParseUint(id, 10, 32); err == nil {
-		h.db.Where("id = ?", uint(tmplID)).Delete(&models.SupportCannedResponse{})
+		if delErr := h.db.Where("id = ?", uint(tmplID)).Delete(&models.SupportCannedResponse{}).Error; delErr != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal menghapus template balasan.",
+			})
+		}
 		// Purge Redis cache
 		database.InvalidateSupportTemplatesCache(c.Context())
+		recordSupportAdminActivity(h.db, c, nil, "support.canned_response_delete", fmt.Sprintf("Template #%d", tmplID),
+			fmt.Sprintf("Menghapus template balasan cepat #%d.", tmplID),
+			map[string]interface{}{"template_id": tmplID})
 		return c.JSON(fiber.Map{
 			"success": true,
 			"message": "Template balasan berhasil dihapus.",

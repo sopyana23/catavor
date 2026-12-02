@@ -1496,7 +1496,8 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 		InvalidateReportMetricsCache()
 
 		// 1. Broadcast and record notification for platform admins (Superadmin only)
-		go func(pID uint, pName, sTitle string) {
+		pID, pName, sTitle := product.ID, product.Name, store.StoreTitle
+		services.SafeGo("product_resubmit_admin_notif", func() {
 			adminMsg := fmt.Sprintf("Merchant \"%s\" telah memperbarui data produk \"%s\" dan mengajukan peninjauan ulang.", sTitle, pName)
 			adminNotif := models.Notification{
 				ID:            fmt.Sprintf("notif_resubmit_%d_%d", pID, now.UnixNano()),
@@ -1512,9 +1513,11 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 				CreatedAt:     now,
 				UpdatedAt:     now,
 			}
-			_ = h.db.Create(&adminNotif).Error
+			if cErr := h.db.Create(&adminNotif).Error; cErr != nil {
+				log.Warn().Err(cErr).Uint("product_id", pID).Msg("Failed to create superadmin resubmit notification")
+			}
 			services.GetNotificationHub().Broadcast(&adminNotif)
-		}(product.ID, product.Name, store.StoreTitle)
+		})
 
 		// 2. Create pure informational acknowledgement notification for merchant (no action buttons)
 		merchantNotif := models.Notification{
@@ -1901,7 +1904,8 @@ func (h *ProductHandler) ResubmitForReview(c *fiber.Ctx) error {
 	InvalidateReportMetricsCache()
 
 	// 1. Broadcast alert to platform admins (Superadmin only)
-	go func(pID uint, pName, sTitle string) {
+	pID, pName, sTitle := product.ID, product.Name, store.StoreTitle
+	services.SafeGo("product_resubmit_admin_notif", func() {
 		adminMsg := fmt.Sprintf("Merchant \"%s\" telah mengajukan peninjauan ulang untuk produk \"%s\".", sTitle, pName)
 		adminNotif := models.Notification{
 			ID:            fmt.Sprintf("notif_resubmit_%d_%d", pID, now.UnixNano()),
@@ -1917,9 +1921,11 @@ func (h *ProductHandler) ResubmitForReview(c *fiber.Ctx) error {
 			CreatedAt:     now,
 			UpdatedAt:     now,
 		}
-		_ = h.db.Create(&adminNotif).Error
+		if cErr := h.db.Create(&adminNotif).Error; cErr != nil {
+			log.Warn().Err(cErr).Uint("product_id", pID).Msg("Failed to create superadmin resubmit notification")
+		}
 		services.GetNotificationHub().Broadcast(&adminNotif)
-	}(product.ID, product.Name, store.StoreTitle)
+	})
 
 	// 2. Broadcast acknowledgement notification to merchant
 	services.GetNotificationHub().Broadcast(&merchantNotif)

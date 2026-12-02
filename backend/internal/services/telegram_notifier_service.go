@@ -68,7 +68,12 @@ func ShutdownTelegramNotifier(ctx context.Context) {
 }
 
 func runTelegramWorker() {
-	defer close(telegramDoneCh)
+	defer func() {
+		if r := recover(); r != nil {
+			log.Error().Interface("panic", r).Msg("telegram: worker panic recovered")
+		}
+		close(telegramDoneCh)
+	}()
 	var lastSentAt time.Time
 	const minSpacing = 200 * time.Millisecond
 

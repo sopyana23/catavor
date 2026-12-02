@@ -22,23 +22,20 @@ func StartNotificationCleaner(ctx context.Context, db *gorm.DB, interval time.Du
 	}
 
 	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Error().Interface("panic", r).Msg("Recovered panic in notification cleaner goroutine")
-			}
-		}()
+		defer RecoverAndAlert("worker:notification_cleaner", nil)
 
 		log.Info().Dur("interval", interval).Msg("Notification background cleaner started")
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 
 		safeRunCleanup := func(stage string) {
-			defer func() {
-				if r := recover(); r != nil {
-					log.Error().Interface("panic", r).Str("stage", stage).Msg("Recovered panic in notification cleanup cycle")
+			_ = GuardCycle("notification_cleaner", func() error {
+				err := runCleanup(db)
+				if err != nil {
+					log.Warn().Err(err).Str("stage", stage).Msg("Notification cleanup cycle completed with errors")
 				}
-			}()
-			_ = runCleanup(db)
+				return err
+			})
 		}
 
 		// Run once on startup
@@ -63,27 +60,24 @@ func StartBroadcastScheduler(ctx context.Context, db *gorm.DB, interval time.Dur
 	}
 
 	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Error().Interface("panic", r).Msg("Recovered panic in broadcast scheduler goroutine")
-			}
-		}()
+		defer RecoverAndAlert("worker:broadcast_scheduler", nil)
 
 		log.Info().Dur("interval", interval).Msg("Scheduled broadcast publisher started")
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 
 		safePublish := func(stage string) {
-			defer func() {
-				if r := recover(); r != nil {
-					log.Error().Interface("panic", r).Str("stage", stage).Msg("Recovered panic in broadcast publish cycle")
+			_ = GuardCycle("broadcast_scheduler", func() error {
+				count, err := PublishDueScheduledBroadcasts(db)
+				if err != nil {
+					log.Warn().Err(err).Str("stage", stage).Msg("Scheduled broadcast publish cycle encountered error")
+					return err
 				}
-			}()
-			if count, err := PublishDueScheduledBroadcasts(db); err != nil {
-				log.Warn().Err(err).Str("stage", stage).Msg("Scheduled broadcast publish cycle encountered error")
-			} else if count > 0 {
-				log.Info().Int64("published_count", count).Str("stage", stage).Msg("Published scheduled broadcasts")
-			}
+				if count > 0 {
+					log.Info().Int64("published_count", count).Str("stage", stage).Msg("Published scheduled broadcasts")
+				}
+				return nil
+			})
 		}
 
 		safePublish("boot")
@@ -118,14 +112,17 @@ func PublishDueScheduledBroadcasts(db *gorm.DB) (int64, error) {
 	}
 
 	var publishedCount int64
+	var itemErrs []error
 	hub := GetNotificationHub()
 
 	for i := range due {
 		n := due[i]
 		var recipients []models.NotificationRecipient
 		if n.TargetType == "specific" {
-			_ = db.Where("notification_id = ?", n.ID).Find(&recipients).Error
-			if len(recipients) > 0 && strings.TrimSpace(n.TargetRecipients) == "" {
+			if recErr := db.Where("notification_id = ?", n.ID).Find(&recipients).Error; recErr != nil {
+				log.Warn().Err(recErr).Str("notification_id", n.ID).Msg("BroadcastScheduler: failed to load recipients")
+				itemErrs = append(itemErrs, recErr)
+			} else if len(recipients) > 0 && strings.TrimSpace(n.TargetRecipients) == "" {
 				if raw, mErr := json.Marshal(recipients); mErr == nil {
 					n.TargetRecipients = string(raw)
 				}
@@ -150,7 +147,12 @@ func PublishDueScheduledBroadcasts(db *gorm.DB) (int64, error) {
 			claimed = res.RowsAffected > 0
 			return nil
 		})
-		if txErr != nil || !claimed {
+		if txErr != nil {
+			log.Warn().Err(txErr).Str("notification_id", n.ID).Msg("BroadcastScheduler: failed to publish scheduled notification")
+			itemErrs = append(itemErrs, txErr)
+			continue
+		}
+		if !claimed {
 			continue
 		}
 
@@ -164,7 +166,7 @@ func PublishDueScheduledBroadcasts(db *gorm.DB) (int64, error) {
 		hub.Broadcast(&n)
 	}
 
-	return publishedCount, nil
+	return publishedCount, errors.Join(itemErrs...)
 }
 
 // EstimateBroadcastAudience menghitung estimasi ukuran audiens sasaran untuk analitik keterbacaan & CTR.

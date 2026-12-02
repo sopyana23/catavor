@@ -35,27 +35,40 @@ func StartDormancyWorker(ctx context.Context, db *gorm.DB, strg storage.StorageS
 		interval = 1 * time.Hour
 	}
 
-	go func() {
+	SafeGo("dormancy_worker", func() {
 		log.Info().Dur("interval", interval).Msg("Dormancy & Account Inactivity Lifecycle Worker started")
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 
+		runCycles := func() {
+			_ = GuardCycle("dormancy_worker", func() error {
+				_, err := RunDormancyCycle(db, strg)
+				return err
+			})
+			_ = GuardCycle("moderation_escalator", func() error {
+				return RunModerationEscalationCycleErr(db, strg)
+			})
+		}
+
 		// Run an initial scan on startup after 10 seconds
-		time.Sleep(10 * time.Second)
-		RunDormancyCycle(db, strg)
-		RunModerationEscalationCycle(db, strg)
+		select {
+		case <-time.After(10 * time.Second):
+		case <-ctx.Done():
+			log.Info().Msg("Dormancy Lifecycle Worker stopped gracefully")
+			return
+		}
+		runCycles()
 
 		for {
 			select {
 			case <-ticker.C:
-				RunDormancyCycle(db, strg)
-				RunModerationEscalationCycle(db, strg)
+				runCycles()
 			case <-ctx.Done():
 				log.Info().Msg("Dormancy Lifecycle Worker stopped gracefully")
 				return
 			}
 		}
-	}()
+	})
 }
 
 // TouchStoreActivity safely updates last_activity_at ONLY for stores currently in 'active' status.
@@ -85,11 +98,13 @@ func TouchStoreActivity(db *gorm.DB, storeID uint) {
 	// ONLY update last_activity_at if dormancy_status is 'active' (or uninitialized).
 	// If the store has entered warning_1, warning_2, or suspended, this query matches 0 rows,
 	// preserving the warning countdown without resetting!
-	go func(sID uint, t time.Time) {
-		_ = db.Model(&models.Store{}).
-			Where("id = ? AND (dormancy_status = 'active' OR dormancy_status = '' OR dormancy_status IS NULL)", sID).
-			Update("last_activity_at", t).Error
-	}(storeID, now)
+	SafeGo("touch_store_activity", func() {
+		if err := db.Model(&models.Store{}).
+			Where("id = ? AND (dormancy_status = 'active' OR dormancy_status = '' OR dormancy_status IS NULL)", storeID).
+			Update("last_activity_at", now).Error; err != nil {
+			log.Warn().Err(err).Uint("store_id", storeID).Msg("Dormancy: failed to touch store activity timestamp")
+		}
+	})
 }
 
 // canSelfReactivateDormancy enforces strict separation between dormancy soft-suspension
@@ -508,10 +523,16 @@ func RunDormancyCycle(db *gorm.DB, strg storage.StorageService) (int64, error) {
 //     are purged from storage to conserve server resources, but the store and user database rows are
 //     PERMANENTLY preserved as tombstone blacklist records to prevent re-registration (Sybil resistance).
 func RunModerationEscalationCycle(db *gorm.DB, strg storage.StorageService) {
+	_ = RunModerationEscalationCycleErr(db, strg)
+}
+
+// RunModerationEscalationCycleErr executes moderation auto-ban & 90-day media purge and returns any database errors encountered.
+func RunModerationEscalationCycleErr(db *gorm.DB, strg storage.StorageService) error {
 	if db == nil {
-		return
+		return nil
 	}
 	now := time.Now()
+	var cycleErrs []error
 
 	// 1. Auto-Ban stores whose 30-day grace period expired without an active appeal
 	graceCutoff := now.AddDate(0, 0, -30)
@@ -519,6 +540,9 @@ func RunModerationEscalationCycle(db *gorm.DB, strg storage.StorageService) {
 	err := db.Preload("User").
 		Where("dormancy_status = 'suspended' AND suspension_reason = 'moderation_violation' AND (dormancy_suspended_at IS NOT NULL AND dormancy_suspended_at <= ?)", graceCutoff).
 		Find(&suspendedModerationStores).Error
+	if err != nil {
+		cycleErrs = append(cycleErrs, err)
+	}
 
 	if err == nil && len(suspendedModerationStores) > 0 {
 		for _, store := range suspendedModerationStores {
@@ -528,6 +552,7 @@ func RunModerationEscalationCycle(db *gorm.DB, strg storage.StorageService) {
 				Where("store_id = ? AND status IN ('open', 'in_progress')", store.ID).
 				Count(&activeAppealCount).Error; err != nil {
 				observeCycle("moderation_escalator", time.Hour, 0, err)
+				cycleErrs = append(cycleErrs, err)
 				continue
 			}
 
@@ -751,6 +776,9 @@ Klik tombol **Ajukan Banding Kepatuhan** di bawah untuk langsung membuka formuli
 	var longBannedStores []models.Store
 	err = db.Where("dormancy_status = 'banned' AND dormancy_banned_at IS NOT NULL AND dormancy_banned_at <= ?", banned90Cutoff).
 		Find(&longBannedStores).Error
+	if err != nil {
+		cycleErrs = append(cycleErrs, err)
+	}
 
 	if err == nil && len(longBannedStores) > 0 {
 		ctx := context.Background()
@@ -814,6 +842,7 @@ Klik tombol **Ajukan Banding Kepatuhan** di bawah untuk langsung membuka formuli
 
 				if txErr != nil {
 					log.Error().Err(txErr).Uint("store_id", store.ID).Msg("Failed to clear media references for banned store")
+					cycleErrs = append(cycleErrs, txErr)
 					continue
 				}
 
@@ -838,6 +867,7 @@ Klik tombol **Ajukan Banding Kepatuhan** di bawah untuk langsung membuka formuli
 			}
 		}
 	}
+	return errors.Join(cycleErrs...)
 }
 
 // GetDormancyMetrics aggregates high-level dormancy status counts for superadmin insights.

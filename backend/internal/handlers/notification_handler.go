@@ -985,6 +985,7 @@ func (h *NotificationHandler) Stream(c *fiber.Ctx) error {
 		defer func() {
 			if r := recover(); r != nil {
 				log.Warn().Interface("recover", r).Msg("Recovered from SSE stream writer panic")
+				services.NotifyTelegramSystemError("panic:sse_stream", fmt.Sprintf("%v", r))
 			}
 			services.GetNotificationHub().Unregister(client)
 		}()
@@ -2285,7 +2286,11 @@ func (h *NotificationHandler) TriggerAutomationBot(c *fiber.Ctx) error {
 		stats, err := tracker.TriggerTicketRetentionManual(db)
 		if err != nil {
 			log.Error().Err(err).Msg("admin: TriggerTicketRetentionManual gagal")
-			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Gagal memicu bot retensi tiket."})
+			statusCode := fiber.StatusInternalServerError
+			if strings.Contains(err.Error(), "sedang berjalan") {
+				statusCode = fiber.StatusConflict
+			}
+			return c.Status(statusCode).JSON(fiber.Map{"error": "Gagal memicu bot retensi tiket."})
 		}
 		return c.JSON(fiber.Map{
 			"success": true,
@@ -2317,7 +2322,11 @@ func (h *NotificationHandler) TriggerAutomationBot(c *fiber.Ctx) error {
 		stats, err := tracker.TriggerItemRetentionManual(db, nil)
 		if err != nil {
 			log.Error().Err(err).Msg("admin: TriggerItemRetentionManual gagal")
-			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Gagal memicu bot retensi item moderasi."})
+			statusCode := fiber.StatusInternalServerError
+			if strings.Contains(err.Error(), "sedang berjalan") {
+				statusCode = fiber.StatusConflict
+			}
+			return c.Status(statusCode).JSON(fiber.Map{"error": "Gagal memicu bot retensi item moderasi."})
 		}
 		return c.JSON(fiber.Map{
 			"success": true,
@@ -2329,7 +2338,11 @@ func (h *NotificationHandler) TriggerAutomationBot(c *fiber.Ctx) error {
 		total, err := tracker.TriggerStorageSweeperManual(db)
 		if err != nil {
 			log.Error().Err(err).Msg("admin: TriggerStorageSweeperManual gagal")
-			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Gagal memicu bot audit penyimpanan."})
+			statusCode := fiber.StatusInternalServerError
+			if strings.Contains(err.Error(), "sedang berjalan") {
+				statusCode = fiber.StatusConflict
+			}
+			return c.Status(statusCode).JSON(fiber.Map{"error": "Gagal memicu bot audit penyimpanan."})
 		}
 		return c.JSON(fiber.Map{
 			"success": true,

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"fmt"
 	"math"
 	"regexp"
 	"strings"
@@ -245,6 +246,7 @@ func (s *SearchTelemetryService) startBatchFlusher() {
 	defer func() {
 		if r := recover(); r != nil {
 			log.Error().Interface("panic", r).Msg("Recovered from panic in SearchTelemetryService batch flusher")
+			NotifyTelegramSystemError("panic:search_telemetry_flusher", fmt.Sprintf("%v", r))
 			// Restart flusher safely
 			go s.startBatchFlusher()
 		}
@@ -266,6 +268,7 @@ func (s *SearchTelemetryService) startBatchFlusher() {
 		if err := s.db.CreateInBatches(toInsert, 50).Error; err != nil {
 			observeCycle("search_ingest", 0, 0, err)
 			log.Error().Err(err).Int("count", len(toInsert)).Msg("Failed to persist search telemetry batch to PostgreSQL")
+			NotifyTelegramSystemError("search_telemetry_ingest", err.Error())
 			return
 		}
 
@@ -372,6 +375,7 @@ func (s *SearchTelemetryService) startClickWorker() {
 	defer func() {
 		if r := recover(); r != nil {
 			log.Error().Interface("panic", r).Msg("Recovered from panic in SearchTelemetryService click worker")
+			NotifyTelegramSystemError("panic:search_telemetry_click", fmt.Sprintf("%v", r))
 			go s.startClickWorker()
 		}
 	}()

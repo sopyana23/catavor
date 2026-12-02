@@ -322,6 +322,13 @@ func (s *EmailQueueService) dispatchJob(job models.EmailJob) {
 			"updated_at":    now,
 		})
 
+		if newStatus == "failed" {
+			NotifyTelegramSystemError(
+				"email_queue_failed",
+				fmt.Sprintf("Email job %s ke %s gagal permanen (%d/%d percobaan): %s", job.ID, maskEmailForAlert(job.RecipientEmail), newAttempts, job.MaxAttempts, truncateTextForAlert(err.Error(), 180)),
+			)
+		}
+
 		log.Warn().
 			Err(err).
 			Str("job_id", job.ID).

@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -40,6 +41,7 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 	}
 
 	stats := &ItemRetentionStats{}
+	var phaseErrs []error
 	now := time.Now().UTC()
 	ctx := context.Background()
 
@@ -60,6 +62,9 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 		Preload("Store.User").
 		Where("moderation_status IN ('hidden', 'locked', 'banned', 'needs_fix', 'suspended') AND moderated_at IS NOT NULL AND moderated_at <= ? AND moderated_at > ? AND deleted_at IS NULL", h7Threshold, h30Threshold).
 		Find(&h7Candidates).Error
+	if err != nil {
+		phaseErrs = append(phaseErrs, fmt.Errorf("phase1_h7: %w", err))
+	}
 
 	if err == nil {
 		for _, p := range h7Candidates {
@@ -158,6 +163,9 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 		Preload("Images").
 		Where("moderation_status IN ('hidden', 'locked', 'banned', 'needs_fix', 'suspended') AND moderated_at IS NOT NULL AND moderated_at <= ? AND deleted_at IS NULL", h30Threshold).
 		Find(&h30Candidates).Error
+	if err != nil {
+		phaseErrs = append(phaseErrs, fmt.Errorf("phase2_h30: %w", err))
+	}
 
 	if err == nil {
 		for _, p := range h30Candidates {
@@ -304,6 +312,9 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 		Preload("Images").
 		Where("moderation_status IN ('hidden', 'locked', 'banned', 'needs_fix', 'suspended') AND moderated_at IS NOT NULL AND moderated_at <= ? AND deleted_at IS NOT NULL", h90Threshold).
 		Find(&h90Candidates).Error
+	if err != nil {
+		phaseErrs = append(phaseErrs, fmt.Errorf("phase3_h90: %w", err))
+	}
 
 	if err == nil {
 		for _, p := range h90Candidates {
@@ -406,6 +417,9 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 		Preload("Images").
 		Where("(moderation_status NOT IN ('hidden', 'locked', 'banned', 'needs_fix', 'suspended') OR moderation_status IS NULL) AND deleted_at IS NOT NULL AND deleted_at <= ?", regular72hThreshold).
 		Find(&regularCandidates).Error
+	if err != nil {
+		phaseErrs = append(phaseErrs, fmt.Errorf("phase4_regular_72h: %w", err))
+	}
 
 	if err == nil {
 		for _, p := range regularCandidates {
@@ -521,6 +535,9 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 	err = db.Model(&models.Store{}).
 		Where("dormancy_status = 'banned' AND dormancy_banned_at IS NOT NULL AND dormancy_banned_at <= ?", h90StoreThreshold).
 		Find(&bannedStores).Error
+	if err != nil {
+		phaseErrs = append(phaseErrs, fmt.Errorf("phase5_banned_90d: %w", err))
+	}
 
 	if err == nil {
 		for _, s := range bannedStores {
@@ -628,6 +645,18 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 		}
 	}
 
+	cycleErr := errors.Join(phaseErrs...)
+	summary := fmt.Sprintf("Retensi item selesai: %d toko banned dimusnahkan, %d produk reguler dimusnahkan, %d pengingat H-7, %d soft-delete H-30, %d hard-delete H-90.",
+		stats.BannedStoresPurged, stats.RegularPurged, stats.RemindersSent, stats.SoftDeleted, stats.HardDeleted)
+	hbStatus, errStr := "success", ""
+	if cycleErr != nil {
+		hbStatus = "error"
+		errStr = cycleErr.Error()
+		summary = "Siklus retensi item mengalami kegagalan query: " + errStr
+	}
+	affected := int64(stats.BannedStoresPurged + stats.RegularPurged + stats.SoftDeleted + stats.HardDeleted)
+	GetAutomationTracker().RecordWorkerHeartbeat("item_retention_worker", hbStatus, summary, errStr, affected, now.Add(24*time.Hour))
+
 	log.Info().
 		Int("reminders", stats.RemindersSent).
 		Int("soft_deleted", stats.SoftDeleted).
@@ -636,9 +665,10 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 		Int("purged_files", stats.PurgedFiles).
 		Int("banned_stores_purged", stats.BannedStoresPurged).
 		Int("skipped_active", stats.SkippedActive).
+		Err(cycleErr).
 		Msg("Item and banned store retention and purge lifecycle completed")
 
-	return stats, nil
+	return stats, cycleErr
 }
 
 func filterUnreferencedMedia(db *gorm.DB, excludeProductID uint, urls []string) []string {

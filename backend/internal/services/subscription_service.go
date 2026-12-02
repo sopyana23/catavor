@@ -1127,6 +1127,7 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 		})
 		if txErr != nil {
 			log.Error().Err(txErr).Uint("store_id", store.ID).Msg("Failed to execute subscription grace-period downgrade transaction")
+			NotifyTelegramSystemError("subscription_downgrade", fmt.Sprintf("Store #%d (%s): %s", store.ID, store.Slug, txErr.Error()))
 			continue
 		}
 		if !transitionApplied {
@@ -1135,6 +1136,19 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 
 		InvalidateStoreBillingCaches(context.Background(), db, store.ID, &store)
 		GetNotificationHub().UpdateStorePlan(store.ID, targetPlanCode)
+		GetAutomationTracker().RecordLog(AutomationLogEntry{
+			BotName:       "subscription_lifecycle",
+			BotTitle:      "Siklus Langganan & Masa Tenggang",
+			Target:        fmt.Sprintf("%s (@%s)", store.StoreTitle, store.Slug),
+			TargetID:      store.ID,
+			Action:        "auto_downgrade",
+			TriggerType:   "cron",
+			TriggeredBy:   "System Daemon",
+			Status:        "success",
+			AffectedCount: int64(archivedCount),
+			Details:       fmt.Sprintf("Masa tenggang berakhir: beralih %s -> %s, %d produk diarsipkan.", store.Plan, targetPlanCode, archivedCount),
+			Timestamp:     now,
+		})
 		log.Info().
 			Uint("store_id", store.ID).
 			Str("old_plan", store.Plan).

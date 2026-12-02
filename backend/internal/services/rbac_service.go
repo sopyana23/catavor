@@ -227,13 +227,7 @@ func StartRBACCacheSubscriber(ctx context.Context) {
 	rbacSubStarted = true
 	rbacSubStartedMu.Unlock()
 
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Error().Interface("panic", r).Msg("rbac: subscriber cache invalidation mengalami panic")
-			}
-		}()
-
+	SafeGo("rbac_cache_subscriber", func() {
 		backoff := 1 * time.Second
 		const maxBackoff = 30 * time.Second
 		firstAttempt := true
@@ -304,7 +298,7 @@ func StartRBACCacheSubscriber(ctx context.Context) {
 			}
 			_ = pubsub.Close()
 		}
-	}()
+	})
 }
 
 // HasPermission checks if the user possesses the required permission.

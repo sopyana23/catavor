@@ -117,11 +117,15 @@ func PurgeExpiredClosedTickets(db *gorm.DB, storageDriver storage.StorageService
 
 	for _, item := range filesToDelete {
 		if storageDriver != nil {
-			_ = storageDriver.Delete(ctx, item.cleanKey)
+			if delErr := storageDriver.Delete(ctx, item.cleanKey); delErr != nil {
+				log.Warn().Err(delErr).Str("key", item.cleanKey).Msg("PDP Ticket Retention Sweeper: failed to delete attachment from object storage")
+			}
 		}
 
 		localPath := filepath.Join(storageRoot, filepath.FromSlash(item.cleanKey))
-		_ = os.Remove(localPath)
+		if rmErr := os.Remove(localPath); rmErr != nil && !os.IsNotExist(rmErr) {
+			log.Warn().Err(rmErr).Str("path", localPath).Msg("PDP Ticket Retention Sweeper: failed to remove local attachment file")
+		}
 		_ = os.Remove(localPath + ".fiber.gz")
 
 		stats.PurgedFiles++

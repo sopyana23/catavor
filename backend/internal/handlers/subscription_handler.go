@@ -1430,6 +1430,8 @@ func (h *SubscriptionHandler) ApproveOrder(c *fiber.Ctx) error {
 		status := fiber.StatusBadRequest
 		if strings.Contains(err.Error(), "INVALID_ORDER_STATE") {
 			status = fiber.StatusConflict
+		} else if !strings.Contains(err.Error(), "ORDER_NOT_FOUND") {
+			services.NotifyTelegramSystemError("subscription_approve", fmt.Sprintf("Order #%d: %s", orderIDVal, err.Error()))
 		}
 		return c.Status(status).JSON(fiber.Map{
 			"success": false,
@@ -1523,6 +1525,9 @@ func (h *SubscriptionHandler) RejectOrder(c *fiber.Ctx) error {
 	order, err := services.RejectSubscriptionOrder(h.db, uint(orderIDVal), adminID, finalReason)
 	if err != nil {
 		log.Error().Err(err).Msg("subscription: RejectSubscriptionOrder gagal")
+		if !strings.Contains(err.Error(), "INVALID_ORDER_STATE") && !strings.Contains(err.Error(), "ORDER_NOT_FOUND") {
+			services.NotifyTelegramSystemError("subscription_reject", fmt.Sprintf("Order #%d: %s", orderIDVal, err.Error()))
+		}
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": safeErrMsg(err, "Gagal menolak pesanan langganan."),

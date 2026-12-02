@@ -989,6 +989,9 @@ func (h *AdHandler) VerifyAdPayment(c *fiber.Ctx) error {
 
 	if err != nil {
 		log.Warn().Err(err).Uint64("order_id", orderID).Msg("Gagal memverifikasi pembayaran iklan")
+		if !strings.Contains(err.Error(), "sudah diverifikasi") && !strings.Contains(err.Error(), "tidak ditemukan") {
+			services.NotifyTelegramSystemError("ad_verify_tx", fmt.Sprintf("Order #%d: %s", orderID, err.Error()))
+		}
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": safeErrMsg(err, "Gagal memverifikasi pembayaran iklan."),
@@ -1349,6 +1352,9 @@ func (h *AdHandler) ModerateCampaign(c *fiber.Ctx) error {
 	})
 
 	if txErr != nil {
+		if !strings.Contains(txErr.Error(), "tidak ditemukan") && !strings.Contains(txErr.Error(), "hanya kampanye") {
+			services.NotifyTelegramSystemError("ad_moderate_tx", fmt.Sprintf("Campaign #%d: %s", campID, txErr.Error()))
+		}
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": safeErrMsg(txErr, "Gagal memoderasi status kampanye iklan."),

@@ -32,13 +32,20 @@ func StartStorageSweeper(ctx context.Context, db *gorm.DB, interval time.Duratio
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 
+		runCycle := func() {
+			_ = GuardCycle("storage_sweeper", func() error {
+				_, err := RunStorageSweepErr(db)
+				return err
+			})
+		}
+
 		// Run sweep on initial staggered start
-		RunStorageSweep(db)
+		runCycle()
 
 		for {
 			select {
 			case <-ticker.C:
-				RunStorageSweep(db)
+				runCycle()
 			case <-ctx.Done():
 				log.Info().Msg("Storage Sweeper background worker stopped gracefully")
 				return
@@ -49,15 +56,21 @@ func StartStorageSweeper(ctx context.Context, db *gorm.DB, interval time.Duratio
 
 // RunStorageSweep walks all active stores and recalculates live storage while pruning stale abandoned files (>2 hours).
 func RunStorageSweep(db *gorm.DB) int {
+	n, _ := RunStorageSweepErr(db)
+	return n
+}
+
+// RunStorageSweepErr audits store storage quotas and orphan uploads, returning DB errors if listing fails.
+func RunStorageSweepErr(db *gorm.DB) (int, error) {
 	if db == nil {
-		return 0
+		return 0, nil
 	}
 
 	retryDeletedStoreMedia(db)
 	var stores []models.Store
 	if err := db.Select("id, slug").Find(&stores).Error; err != nil {
 		log.Warn().Err(err).Msg("Storage Sweeper: Failed to list stores for audit")
-		return 0
+		return 0, err
 	}
 
 	var sweepStrg storage.StorageService
@@ -92,5 +105,5 @@ func RunStorageSweep(db *gorm.DB) int {
 	if totalAudited > 0 {
 		log.Info().Int("stores_audited", totalAudited).Msg("Storage Sweeper: Completed periodic storage audit & orphan cleanup")
 	}
-	return totalAudited
+	return totalAudited, nil
 }

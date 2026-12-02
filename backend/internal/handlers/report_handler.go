@@ -1337,7 +1337,9 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 		if report.StoreSlug != "" {
 			InvalidateStoreProfileCache(report.StoreSlug)
 		}
-		go services.BroadcastStoreQuotaSync(h.db, report.StoreID)
+		services.SafeGo("report_quota_sync", func() {
+			services.BroadcastStoreQuotaSync(h.db, report.StoreID)
+		})
 	}
 
 	// Broadcast real-time store lifecycle events to merchant stream
@@ -1353,43 +1355,52 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 	}
 
 	if applyEnforcement && actionTaken == "catalog_reactivated" && report.StoreID > 0 {
-		go services.GetNotificationHub().BroadcastStoreEvent("store_status_updated", map[string]interface{}{
-			"store_id":        report.StoreID,
-			"slug":            report.StoreSlug,
-			"is_suspended":    false,
-			"dormancy_status": "active",
-			"admin_notes":     adminNotes,
-			"message":         "Akun toko Anda telah dipulihkan oleh Tim Kepatuhan platform.",
-		}, report.StoreID, merchantOwnerUserID)
+		services.SafeGo("report_store_reactivated_sse", func() {
+			services.GetNotificationHub().BroadcastStoreEvent("store_status_updated", map[string]interface{}{
+				"store_id":        report.StoreID,
+				"slug":            report.StoreSlug,
+				"is_suspended":    false,
+				"dormancy_status": "active",
+				"admin_notes":     adminNotes,
+				"message":         "Akun toko Anda telah dipulihkan oleh Tim Kepatuhan platform.",
+			}, report.StoreID, merchantOwnerUserID)
+		})
 	} else if applyEnforcement && actionTaken == "catalog_suspended" && report.StoreID > 0 {
-		go services.GetNotificationHub().BroadcastStoreEvent("store_status_updated", map[string]interface{}{
-			"store_id":          report.StoreID,
-			"slug":              report.StoreSlug,
-			"is_suspended":      true,
-			"dormancy_status":   "suspended",
-			"suspension_reason": "moderation_violation",
-			"admin_notes":       adminNotes,
-			"message":           "Akun toko Anda telah ditangguhkan sementara oleh Tim Kepatuhan platform.",
-		}, report.StoreID, merchantOwnerUserID)
+		services.SafeGo("report_store_suspended_sse", func() {
+			services.GetNotificationHub().BroadcastStoreEvent("store_status_updated", map[string]interface{}{
+				"store_id":          report.StoreID,
+				"slug":              report.StoreSlug,
+				"is_suspended":      true,
+				"dormancy_status":   "suspended",
+				"suspension_reason": "moderation_violation",
+				"admin_notes":       adminNotes,
+				"message":           "Akun toko Anda telah ditangguhkan sementara oleh Tim Kepatuhan platform.",
+			}, report.StoreID, merchantOwnerUserID)
+		})
 	} else if applyEnforcement && (actionTaken == "catalog_banned" || actionTaken == "account_banned") && report.StoreID > 0 {
 		storeName := report.StoreTitle
 		if storeName == "" {
 			storeName = report.StoreSlug
 		}
-		go services.GetNotificationHub().BroadcastStoreEvent("store_status_updated", map[string]interface{}{
-			"store_id":          report.StoreID,
-			"slug":              report.StoreSlug,
-			"is_banned":         true,
-			"dormancy_status":   "banned",
-			"suspension_reason": "moderation_violation",
-			"admin_notes":       adminNotes,
-			"message":           fmt.Sprintf("Profil katalog '%s' telah dinonaktifkan secara permanen karena pelanggaran pedoman platform.", storeName),
-		}, report.StoreID, merchantOwnerUserID)
+		services.SafeGo("report_store_banned_sse", func() {
+			services.GetNotificationHub().BroadcastStoreEvent("store_status_updated", map[string]interface{}{
+				"store_id":          report.StoreID,
+				"slug":              report.StoreSlug,
+				"is_banned":         true,
+				"dormancy_status":   "banned",
+				"suspension_reason": "moderation_violation",
+				"admin_notes":       adminNotes,
+				"message":           fmt.Sprintf("Profil katalog '%s' telah dinonaktifkan secara permanen karena pelanggaran pedoman platform.", storeName),
+			}, report.StoreID, merchantOwnerUserID)
+		})
 	}
 
 	// A. Broadcast In-App Notification via WebSocket Hub
 	if notificationCreated != nil {
-		go services.GetNotificationHub().Broadcast(notificationCreated)
+		n := notificationCreated
+		services.SafeGo("report_notif_sse", func() {
+			services.GetNotificationHub().Broadcast(n)
+		})
 	}
 
 	// B. Dispatch Transactional Email via SMTP (in background goroutine)

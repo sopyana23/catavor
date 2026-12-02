@@ -569,6 +569,30 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 		services.InvalidateStoreBillingCaches(context.Background(), h.db, lockedOrder.StoreID)
 		services.NotifyTelegramSubscriptionPaid(h.db, &lockedOrder, "aulaa_verify")
 
+		if isPlatformStaff {
+			if staffUser, ok := c.Locals("user").(*models.User); ok && staffUser != nil {
+				sID := lockedOrder.StoreID
+				uID := staffUser.ID
+				oID := lockedOrder.ID
+				services.RecordActivity(services.RecordActivityParams{
+					DB:          h.db,
+					StoreID:     &sID,
+					UserID:      &uID,
+					ActorRole:   string(staffUser.PlatformRole),
+					ActorName:   staffUser.Name,
+					ActorEmail:  staffUser.Email,
+					Action:      "billing.subscription_sync_paid",
+					Category:    "billing",
+					EntityType:  "subscription_order",
+					EntityID:    &oID,
+					EntityTitle: lockedOrder.OrderNumber,
+					Description: fmt.Sprintf("Sinkronisasi status Aulaa mengaktifkan paket %s untuk order %s.", lockedOrder.PlanCode, lockedOrder.OrderNumber),
+					IPAddress:   c.IP(),
+					UserAgent:   c.Get("User-Agent"),
+				})
+			}
+		}
+
 		return c.JSON(fiber.Map{
 			"success": true,
 			"message": "Pembayaran berhasil diverifikasi langsung dari Aulaa.co!",
@@ -633,6 +657,24 @@ func (h *PaymentHandler) TestAulaaConnection(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
 			"success": false,
 			"message": "Gagal terhubung ke Aulaa API. Periksa kembali Base URL dan validitas API Key Anda.",
+		})
+	}
+
+	if staffUser, ok := c.Locals("user").(*models.User); ok && staffUser != nil {
+		uID := staffUser.ID
+		services.RecordActivity(services.RecordActivityParams{
+			DB:          h.db,
+			UserID:      &uID,
+			ActorRole:   string(staffUser.PlatformRole),
+			ActorName:   staffUser.Name,
+			ActorEmail:  staffUser.Email,
+			Action:      "system.aulaa_test_connection",
+			Category:    "settings",
+			EntityType:  "payment_gateway",
+			EntityTitle: "Aulaa.co",
+			Description: fmt.Sprintf("Uji koneksi gateway Aulaa.co berhasil (%d metode pembayaran aktif).", len(methods)),
+			IPAddress:   c.IP(),
+			UserAgent:   c.Get("User-Agent"),
 		})
 	}
 

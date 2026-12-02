@@ -2297,12 +2297,14 @@ func (h *AnalyticsHandler) ExportStoreAnalytics(c *fiber.Ctx) error {
 		defer func() {
 			if r := recover(); r != nil {
 				log.Error().Interface("recover", r).Msg("Recovered from analytics export stream panic")
+				services.NotifyTelegramSystemError("panic:analytics_export", fmt.Sprintf("Store #%d (%s): %v", store.ID, reportType, r))
 			}
 		}()
 
 		_, _, err := services.ExecuteAnalyticsExport(w, store, reportType, period, filter, h.db)
 		if err != nil {
 			log.Error().Err(err).Uint("store_id", store.ID).Str("type", reportType).Msg("Error streaming analytics export")
+			services.NotifyTelegramSystemError("analytics_export", fmt.Sprintf("Store #%d (%s): %s", store.ID, reportType, err.Error()))
 		}
 		_ = w.Flush()
 	})

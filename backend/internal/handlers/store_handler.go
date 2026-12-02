@@ -1525,9 +1525,11 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 	// setelah transaksi basis data berhasil di-commit (AGENTS.md Rule 10).
 	if len(filesToDelete) > 0 {
 		for _, f := range filesToDelete {
-			go func(fileToDel string, strg storage.StorageService) {
+			fileToDel := f
+			strg := h.storage
+			services.SafeGo("store_update_media_delete", func() {
 				_, _ = services.HardDeleteFile(fileToDel, strg)
-			}(f, h.storage)
+			})
 		}
 	}
 

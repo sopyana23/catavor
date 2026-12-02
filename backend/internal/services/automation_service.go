@@ -481,6 +481,7 @@ func (t *AutomationTracker) TriggerStoreExpiryManual(db *gorm.DB, strg storage.S
 		status, fault := "success", ""
 		if err != nil {
 			status, fault = "error", err.Error()
+			NotifyTelegramSystemError("store_expiry", err.Error())
 		}
 		t.RecordWorkerHeartbeat(
 			"store_expiry",
@@ -523,7 +524,19 @@ func manualActor(db *gorm.DB) string {
 func (t *AutomationTracker) recoverCycle(name string) {
 	if reason := recover(); reason != nil {
 		log.Error().Str("worker", name).Interface("panic", reason).Msg("Automation cycle interrupted")
-		t.RecordWorkerHeartbeat(name, "error", "Siklus terhenti.", "Kesalahan internal saat eksekusi.", 0, time.Time{})
+		NotifyTelegramSystemError("worker_panic:"+name, fmt.Sprintf("%v", reason))
+		t.RecordWorkerHeartbeat(name, "error", "Siklus terhenti.", fmt.Sprintf("Panic internal: %v", reason), 0, time.Time{})
+		t.RecordLog(AutomationLogEntry{
+			BotName:      name,
+			BotTitle:     name,
+			Action:       "panic_recovered",
+			TriggerType:  "system",
+			TriggeredBy:  "Panic Recovery",
+			Status:       "error",
+			ErrorMessage: fmt.Sprintf("%v", reason),
+			Details:      "Siklus worker terhenti akibat panic dan telah dipulihkan.",
+			Timestamp:    time.Now().UTC(),
+		})
 	}
 }
 
@@ -597,6 +610,7 @@ func (t *AutomationTracker) TriggerCleanerManual(db *gorm.DB) error {
 		status, fault := "success", ""
 		if err != nil {
 			status, fault = "error", err.Error()
+			NotifyTelegramSystemError("cleaner_worker", err.Error())
 		}
 		duration := time.Since(start).Milliseconds()
 
@@ -716,6 +730,7 @@ func (t *AutomationTracker) TriggerItemRetentionManual(db *gorm.DB, cfg *config.
 		status = "error"
 		errStr = err.Error()
 		summary = "Gagal memproses siklus retensi item: " + errStr
+		NotifyTelegramSystemError("item_retention_worker", errStr)
 	}
 
 	affected := int64(0)
@@ -725,16 +740,17 @@ func (t *AutomationTracker) TriggerItemRetentionManual(db *gorm.DB, cfg *config.
 
 	t.RecordWorkerHeartbeat("item_retention_worker", status, summary, errStr, affected, now.Add(24*time.Hour))
 	t.RecordLog(AutomationLogEntry{
-		ID:          fmt.Sprintf("log_%d_item_retention", now.UnixNano()),
-		BotName:     "item_retention_worker",
-		BotTitle:    "Bot Retensi & Pembersihan Item Moderasi",
-		Target:      "Katalog Produk & Moderasi",
-		Action:      "manual_execution",
-		TriggerType: "manual_admin",
-		TriggeredBy: manualActor(db),
-		Status:      status,
-		Details:     summary,
-		Timestamp:   now,
+		ID:           fmt.Sprintf("log_%d_item_retention", now.UnixNano()),
+		BotName:      "item_retention_worker",
+		BotTitle:     "Bot Retensi & Pembersihan Item Moderasi",
+		Target:       "Katalog Produk & Moderasi",
+		Action:       "manual_execution",
+		TriggerType:  "manual_admin",
+		TriggeredBy:  manualActor(db),
+		Status:       status,
+		ErrorMessage: errStr,
+		Details:      summary,
+		Timestamp:    now,
 	})
 
 	return stats, err
@@ -829,6 +845,8 @@ func (t *AutomationTracker) runMarketRollup(db *gorm.DB, origin, actor string) {
 	if err != nil {
 		status, fault, summary = "error", err.Error(), "Agregasi pasar gagal."
 		purged = 0
+		log.Error().Err(err).Str("origin", origin).Str("actor", actor).Msg("Market intelligence rollup failed")
+		NotifyTelegramSystemError("market_intel_worker", err.Error())
 	} else {
 		InvalidateMarketIntelCache()
 	}
@@ -848,11 +866,22 @@ func (t *AutomationTracker) TriggerStorageSweeperManual(db *gorm.DB) (int, error
 		targetDB = t.db
 	}
 
-	totalAudited := RunStorageSweep(targetDB)
+	totalAudited, err := RunStorageSweepErr(targetDB)
 	now := time.Now().UTC()
+	status, errStr := "success", ""
 	summary := fmt.Sprintf("Audit penyimpanan selesai: %d toko diaudit dan disinkronkan.", totalAudited)
+	if err != nil {
+		status = "error"
+		errStr = err.Error()
+		summary = "Audit penyimpanan gagal: " + errStr
+		NotifyTelegramSystemError("storage_sweeper", errStr)
+	}
 
-	t.RecordWorkerHeartbeat("storage_sweeper", "running", summary, "", int64(totalAudited), now.Add(1*time.Hour))
+	hbStatus := "running"
+	if err != nil {
+		hbStatus = "error"
+	}
+	t.RecordWorkerHeartbeat("storage_sweeper", hbStatus, summary, errStr, int64(totalAudited), now.Add(1*time.Hour))
 	t.RecordLog(AutomationLogEntry{
 		ID:            fmt.Sprintf("log_%d_storage_sweeper", now.UnixNano()),
 		BotName:       "storage_sweeper",
@@ -861,11 +890,12 @@ func (t *AutomationTracker) TriggerStorageSweeperManual(db *gorm.DB) (int, error
 		Action:        "manual_execution",
 		TriggerType:   "manual_admin",
 		TriggeredBy:   manualActor(db),
-		Status:        "success",
+		Status:        status,
+		ErrorMessage:  errStr,
 		AffectedCount: int64(totalAudited),
 		Details:       summary,
 		Timestamp:     now,
 	})
 
-	return totalAudited, nil
+	return totalAudited, err
 }

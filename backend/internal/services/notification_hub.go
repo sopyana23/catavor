@@ -304,16 +304,11 @@ func (h *NotificationHub) StartRedisPubSubBridge(ctx context.Context) {
 		return
 	}
 	h.bridgeOnce.Do(func() {
-		go func() {
-			defer func() {
-				if r := recover(); r != nil {
-					log.Error().Interface("panic", r).Msg("Recovered from panic in Redis SSE Pub/Sub bridge")
-				}
-			}()
-
+		SafeGo("redis_sse_pubsub_bridge", func() {
 			msgCh, closeFn, err := database.SubscribeEvents(ctx, redisNotificationPubSubChannel)
 			if err != nil {
 				log.Warn().Err(err).Msg("Failed to start Redis SSE Pub/Sub bridge; continuing in local hub mode")
+				NotifyTelegramSystemError("redis_sse_pubsub", err.Error())
 				return
 			}
 			defer closeFn()
@@ -369,7 +364,7 @@ func (h *NotificationHub) StartRedisPubSubBridge(ctx context.Context) {
 					}
 				}
 			}
-		}()
+		})
 	})
 }
 

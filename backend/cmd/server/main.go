@@ -96,16 +96,15 @@ func main() {
 	supportHandler.StartSupportLifecycleWorker()
 
 	// Start Background Subscription Lifecycle Worker (Runs on boot and every 1 hour)
-	go func() {
+	services.SafeGo("subscription_lifecycle_worker", func() {
 		runSafeSubscriptionCycle := func(label string) {
-			defer func() {
-				if r := recover(); r != nil {
-					log.Error().Interface("panic", r).Str("stage", label).Msg("Recovered panic in subscription lifecycle worker")
+			_ = services.GuardCycle("subscription_lifecycle", func() error {
+				err := services.ProcessSubscriptionLifecycle(database.DB)
+				if err != nil {
+					log.Warn().Err(err).Str("stage", label).Msg("Subscription lifecycle check failed")
 				}
-			}()
-			if err := services.ProcessSubscriptionLifecycle(database.DB); err != nil {
-				log.Warn().Err(err).Str("stage", label).Msg("Subscription lifecycle check failed")
-			}
+				return err
+			})
 		}
 		runSafeSubscriptionCycle("boot")
 		ticker := time.NewTicker(1 * time.Hour)
@@ -113,42 +112,41 @@ func main() {
 		for range ticker.C {
 			runSafeSubscriptionCycle("periodic")
 		}
-	}()
+	})
 
 	// Start Background Item Moderation Retention Worker (Runs on boot and every 24 hours: H-7 reminder, H-30 soft delete, H-90 hard delete)
-	go func() {
-		time.Sleep(30 * time.Second) // Stagger startup
-		if stats, err := services.ProcessItemRetentionCycle(database.DB, cfg); err != nil {
-			log.Warn().Err(err).Msg("Initial item retention cycle check failed")
-		} else if stats != nil && (stats.RemindersSent > 0 || stats.SoftDeleted > 0 || stats.HardDeleted > 0) {
-			log.Info().
-				Int("reminders", stats.RemindersSent).
-				Int("soft_deleted", stats.SoftDeleted).
-				Int("hard_deleted", stats.HardDeleted).
-				Msg("Item retention cycle completed on boot")
+	services.SafeGo("item_retention_worker", func() {
+		runItemRetention := func(stage string) {
+			_ = services.GuardCycle("item_retention_worker", func() error {
+				stats, err := services.ProcessItemRetentionCycle(database.DB, cfg)
+				if err != nil {
+					log.Warn().Err(err).Str("stage", stage).Msg("Item retention cycle check failed")
+					return err
+				}
+				if stats != nil && (stats.RemindersSent > 0 || stats.SoftDeleted > 0 || stats.HardDeleted > 0 || stats.RegularPurged > 0 || stats.BannedStoresPurged > 0) {
+					log.Info().
+						Str("stage", stage).
+						Int("reminders", stats.RemindersSent).
+						Int("soft_deleted", stats.SoftDeleted).
+						Int("hard_deleted", stats.HardDeleted).
+						Int("regular_purged", stats.RegularPurged).
+						Int("banned_stores_purged", stats.BannedStoresPurged).
+						Msg("Item retention cycle completed")
+				}
+				return nil
+			})
 		}
+		time.Sleep(30 * time.Second) // Stagger startup
+		runItemRetention("boot")
 		ticker := time.NewTicker(24 * time.Hour)
 		defer ticker.Stop()
 		for range ticker.C {
-			if stats, err := services.ProcessItemRetentionCycle(database.DB, cfg); err != nil {
-				log.Warn().Err(err).Msg("Item retention periodic check failed")
-			} else if stats != nil && (stats.RemindersSent > 0 || stats.SoftDeleted > 0 || stats.HardDeleted > 0) {
-				log.Info().
-					Int("reminders", stats.RemindersSent).
-					Int("soft_deleted", stats.SoftDeleted).
-					Int("hard_deleted", stats.HardDeleted).
-					Msg("Periodic item retention cycle completed")
-			}
+			runItemRetention("periodic")
 		}
-	}()
+	})
 
 	// Start Background Market Intelligence Daily Rollup & Retention Worker (Runs daily at midnight / staggered on boot)
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Error().Interface("panic", r).Msg("Recovered from panic in Market Intelligence background worker")
-			}
-		}()
+	services.SafeGo("market_intel_worker", func() {
 		time.Sleep(45 * time.Second) // Stagger startup
 
 		services.GetAutomationTracker().ScheduledMarketRollup(database.DB)
@@ -157,21 +155,18 @@ func main() {
 		for range ticker.C {
 			services.GetAutomationTracker().ScheduledMarketRollup(database.DB)
 		}
-	}()
+	})
 
 	// Start Background Ad Telemetry Flusher (Batch upserts in-memory impressions/clicks to PostgreSQL every 60s)
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Error().Interface("panic", r).Msg("Recovered from panic in Ad Telemetry flusher")
-			}
-		}()
+	services.SafeGo("ad_telemetry_flusher", func() {
 		ticker := time.NewTicker(60 * time.Second)
 		defer ticker.Stop()
 		for range ticker.C {
-			_ = services.GetAdTelemetryService().FlushToDatabase(database.DB)
+			_ = services.GuardCycle("ad_telemetry_flush", func() error {
+				return services.GetAdTelemetryService().FlushToDatabase(database.DB)
+			})
 		}
-	}()
+	})
 
 	// Start Background Rolling 7-Day Velocity Worker (Recalculates product/store trending scores every 2 hours)
 	services.StartTrendingCalculatorWorker(database.DB, 2*time.Hour)

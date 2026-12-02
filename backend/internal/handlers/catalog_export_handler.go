@@ -156,7 +156,8 @@ func (h *CatalogExportHandler) ExportProducts(c *fiber.Ctx) error {
 		if user.IsPlatformStaff() {
 			actorRole = string(user.PlatformRole)
 		}
-		go func(sID uint, uID uint, uName, uEmail, role, fmtChoice string, count int, ip, ua string) {
+		sID, uID, uName, uEmail, role, fmtChoice, count, ip, ua := store.ID, user.ID, user.Name, user.Email, actorRole, format, len(products), c.IP(), c.Get("User-Agent")
+		services.SafeGo("export_products_audit", func() {
 			act := "catalog.export_products_csv"
 			if fmtChoice == "json" {
 				act = "catalog.export_products_json"
@@ -176,7 +177,7 @@ func (h *CatalogExportHandler) ExportProducts(c *fiber.Ctx) error {
 				IPAddress:   ip,
 				UserAgent:   ua,
 			})
-		}(store.ID, user.ID, user.Name, user.Email, actorRole, format, len(products), c.IP(), c.Get("User-Agent"))
+		})
 	}
 
 	if format == "json" {
@@ -291,7 +292,8 @@ func (h *CatalogExportHandler) ExportCatalog(c *fiber.Ctx) error {
 		if user.IsPlatformStaff() {
 			actorRole = string(user.PlatformRole)
 		}
-		go func(sID uint, uID uint, uName, uEmail, role, fmtChoice string, count int, ip, ua string) {
+		sID, uID, uName, uEmail, role, fmtChoice, count, ip, ua := store.ID, user.ID, user.Name, user.Email, actorRole, format, len(products), c.IP(), c.Get("User-Agent")
+		services.SafeGo("export_catalog_audit", func() {
 			act := "catalog.export_csv"
 			if fmtChoice == "json" {
 				act = "catalog.export_json"
@@ -311,7 +313,7 @@ func (h *CatalogExportHandler) ExportCatalog(c *fiber.Ctx) error {
 				IPAddress:   ip,
 				UserAgent:   ua,
 			})
-		}(store.ID, user.ID, user.Name, user.Email, actorRole, format, len(products), c.IP(), c.Get("User-Agent"))
+		})
 	}
 
 	// 4. Generate Export

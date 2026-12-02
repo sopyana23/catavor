@@ -259,6 +259,7 @@ func (s *StoreTelemetryService) startWorker() {
 	defer func() {
 		if r := recover(); r != nil {
 			log.Error().Interface("panic", r).Msg("Recovered panic in StoreTelemetryService worker, restarting...")
+			NotifyTelegramSystemError("panic:store_telemetry_worker", fmt.Sprintf("%v", r))
 			go s.startWorker()
 		}
 	}()
@@ -799,6 +800,14 @@ func (s *StoreTelemetryService) processEvent(ev StoreTelemetryEvent) {
 
 // startFlusher wakes up every 5 seconds to persist pre-aggregated metrics in batch.
 func (s *StoreTelemetryService) startFlusher() {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Error().Interface("panic", r).Msg("Recovered panic in StoreTelemetryService flusher, restarting...")
+			NotifyTelegramSystemError("panic:store_telemetry_flusher", fmt.Sprintf("%v", r))
+			go s.startFlusher()
+		}
+	}()
+
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
 
@@ -1253,6 +1262,7 @@ func (s *StoreTelemetryService) EnqueueSupplySignal(productType, signalType, sig
 // startPeriodicCleaner prunes recent_visitor_events older than 7 days once per hour,
 // preserving anonymous co-visitation aggregates before hard deletion.
 func (s *StoreTelemetryService) startPeriodicCleaner() {
+	defer RecoverAndAlert("worker:store_telemetry_cleaner", nil)
 	ticker := time.NewTicker(1 * time.Hour)
 	defer ticker.Stop()
 
@@ -1261,9 +1271,13 @@ func (s *StoreTelemetryService) startPeriodicCleaner() {
 		case <-s.stopChan:
 			return
 		case <-ticker.C:
-			if err := s.PruneRecentVisitors(time.Now().UTC()); err != nil {
-				log.Error().Err(err).Msg("Recent visitor retention failed")
-			}
+			_ = GuardCycle("visitor_retention", func() error {
+				err := s.PruneRecentVisitors(time.Now().UTC())
+				if err != nil {
+					log.Error().Err(err).Msg("Recent visitor retention failed")
+				}
+				return err
+			})
 		}
 	}
 }

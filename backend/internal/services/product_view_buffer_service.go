@@ -73,13 +73,7 @@ func StartProductViewFlusher(ctx context.Context, db *gorm.DB, interval time.Dur
 		ctx = context.Background()
 	}
 
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Error().Interface("panic", r).Msg("product_view_flusher: recovered from panic")
-			}
-		}()
-
+	SafeGo("product_view_flusher", func() {
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 
@@ -88,13 +82,16 @@ func StartProductViewFlusher(ctx context.Context, db *gorm.DB, interval time.Dur
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				flushCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-				_, err := FlushProductViewDeltas(flushCtx, db)
-				cancel()
-				if err != nil {
-					log.Warn().Err(err).Msg("product_view_flusher: gagal flush delta ke database")
-				}
+				_ = GuardCycle("product_view_flusher", func() error {
+					flushCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+					_, err := FlushProductViewDeltas(flushCtx, db)
+					cancel()
+					if err != nil {
+						log.Warn().Err(err).Msg("product_view_flusher: gagal flush delta ke database")
+					}
+					return err
+				})
 			}
 		}
-	}()
+	})
 }

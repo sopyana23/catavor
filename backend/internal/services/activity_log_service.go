@@ -479,18 +479,24 @@ func CleanOldActivityLogs(db *gorm.DB) (processed int64, cycleErr error) {
 		}
 
 		hasArchiveTable := tx.Migrator().HasTable(&models.ArchivedActivityLog{})
-		archiveIfPresent := func(whereClause string, args ...interface{}) {
+		archiveIfPresent := func(whereClause string, args ...interface{}) error {
 			if !hasArchiveTable {
-				return
+				return nil
 			}
 			var stale []models.ActivityLog
-			if err := tx.Where(whereClause, args...).Find(&stale).Error; err != nil || len(stale) == 0 {
-				return
+			if err := tx.Where(whereClause, args...).Find(&stale).Error; err != nil {
+				return err
+			}
+			if len(stale) == 0 {
+				return nil
 			}
 			archivedAt := time.Now().UTC()
 			for _, s := range stale {
 				var count int64
-				if err := tx.Model(&models.ArchivedActivityLog{}).Where("original_id = ?", s.ID).Count(&count).Error; err == nil && count > 0 {
+				if err := tx.Model(&models.ArchivedActivityLog{}).Where("original_id = ?", s.ID).Count(&count).Error; err != nil {
+					return err
+				}
+				if count > 0 {
 					continue
 				}
 				rec := models.ArchivedActivityLog{
@@ -515,31 +521,36 @@ func CleanOldActivityLogs(db *gorm.DB) (processed int64, cycleErr error) {
 					CreatedAt:   s.CreatedAt,
 					ArchivedAt:  archivedAt,
 				}
-				_ = tx.Create(&rec).Error
+				if err := tx.Create(&rec).Error; err != nil {
+					return err
+				}
 			}
+			return nil
 		}
 
 		// 1. Archive & prune Free store non-critical logs older than 90 days
 		freeWhere := `store_id IN (SELECT id FROM stores WHERE plan = 'free' OR plan IS NULL)
 			AND category NOT IN ('security', 'superadmin', 'billing', 'moderation')
 			AND created_at < ?`
-		archiveIfPresent(freeWhere, freeCutoff)
+		if err := archiveIfPresent(freeWhere, freeCutoff); err != nil {
+			return err
+		}
 		res1 := tx.Exec("DELETE FROM activity_logs WHERE "+freeWhere, freeCutoff)
 		if res1.Error != nil {
-			log.Warn().Err(res1.Error).Msg("ActivityLogCleaner: Failed to purge free tier operational logs")
-		} else {
-			totalArchivedAndPruned += res1.RowsAffected
+			return res1.Error
 		}
+		totalArchivedAndPruned += res1.RowsAffected
 
 		// 2. Archive & prune hot activity logs older than 365 days into archived_activity_logs
 		globalWhere := "created_at < ?"
-		archiveIfPresent(globalWhere, globalCutoff)
+		if err := archiveIfPresent(globalWhere, globalCutoff); err != nil {
+			return err
+		}
 		res2 := tx.Exec("DELETE FROM activity_logs WHERE "+globalWhere, globalCutoff)
 		if res2.Error != nil {
-			log.Warn().Err(res2.Error).Msg("ActivityLogCleaner: Failed to purge global 365-day hot logs")
-		} else {
-			totalArchivedAndPruned += res2.RowsAffected
+			return res2.Error
 		}
+		totalArchivedAndPruned += res2.RowsAffected
 
 		return nil
 	})
@@ -552,10 +563,18 @@ func CleanOldActivityLogs(db *gorm.DB) (processed int64, cycleErr error) {
 
 // StartActivityLogCleaner starts the periodic background cleaner goroutine.
 func StartActivityLogCleaner(ctx context.Context, db *gorm.DB, interval time.Duration) {
-	go func() {
-		if purged, err := CleanOldActivityLogs(db); err == nil && purged > 0 {
-			log.Info().Int64("purged_count", purged).Msg("Initial activity logs archival cleanup completed")
+	SafeGo("activity_log_cleaner", func() {
+		runClean := func(stage string) {
+			_ = GuardCycle("activity_log_cleaner", func() error {
+				purged, err := CleanOldActivityLogs(db)
+				if err == nil && purged > 0 {
+					log.Info().Str("stage", stage).Int64("purged_count", purged).Msg("Activity logs archival cleanup completed")
+				}
+				return err
+			})
 		}
+
+		runClean("boot")
 
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
@@ -565,12 +584,10 @@ func StartActivityLogCleaner(ctx context.Context, db *gorm.DB, interval time.Dur
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				if purged, err := CleanOldActivityLogs(db); err == nil && purged > 0 {
-					log.Info().Int64("purged_count", purged).Msg("Periodic activity logs archival cleanup completed")
-				}
+				runClean("periodic")
 			}
 		}
-	}()
+	})
 }
 
 // ExportActivityLogsCSV writes audit log entries as UTF-8 BOM Excel-safe CSV with formula neutralization.
