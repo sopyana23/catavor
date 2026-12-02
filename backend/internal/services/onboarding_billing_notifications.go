@@ -313,6 +313,10 @@ func DispatchRegistrationOnboarding(db *gorm.DB, user *models.User, store *model
 		pendingOrder = order
 	}
 	EnsureStoreOnboardingNotifications(db, store, pendingOrder)
+	NotifyTelegramStoreRegistered(user, store, pendingOrder)
+	if pendingOrder != nil {
+		NotifyTelegramSubscriptionPendingVerification(db, pendingOrder)
+	}
 
 	if user == nil || strings.TrimSpace(user.Email) == "" {
 		return
@@ -392,6 +396,9 @@ func DispatchSubscriptionOrderPending(db *gorm.DB, order *models.SubscriptionOrd
 	if user != nil && strings.TrimSpace(user.Email) != "" {
 		subj, body := BuildSubscriptionOrderPendingEmail(user.Name, store.StoreTitle, store.Slug, order, targetName)
 		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_order_pending", fmt.Sprintf("sub_pending_%d", order.ID))
+	}
+	if isVerif {
+		NotifyTelegramSubscriptionPendingVerification(db, order)
 	}
 }
 

@@ -807,6 +807,7 @@ func (h *SupportHandler) CreateTicket(c *fiber.Ctx) error {
 
 	// Broadcast real-time ticket event to all Superadmin & Support staff via SSE
 	go services.GetNotificationHub().BroadcastTicketEvent("ticket_created", ticket, 0, targetStoreID, "superadmin")
+	services.NotifyTelegramSupportTicketCreated(&ticket)
 
 	respBody := fiber.Map{
 		"success": true,
@@ -983,6 +984,7 @@ func (h *SupportHandler) ReplyTicket(c *fiber.Ctx) error {
 		"sender_name":   user.Name,
 		"message":       msg,
 	}, 0, targetStoreID, "superadmin")
+	services.NotifyTelegramSupportTicketReply(&ticket, user.Name, ticketStoreSlug, messageText)
 
 	respBody := fiber.Map{
 		"success": true,

@@ -412,6 +412,14 @@ func (h *ReportHandler) CreateReport(c *fiber.Ctx) error {
 	// Purge Redis Metrics Cache so dashboard count immediately increases
 	InvalidateReportMetricsCache()
 
+	var totalForTarget int64
+	countQ := h.db.Model(&models.Report{}).Where("store_id = ? AND target_type = ?", report.StoreID, report.TargetType)
+	if report.ProductID != nil {
+		countQ = countQ.Where("product_id = ?", *report.ProductID)
+	}
+	countQ.Count(&totalForTarget)
+	services.NotifyTelegramReportCreated(&report, totalForTarget)
+
 	// Dispatch Transactional Confirmation Email to Reporter (if email was provided)
 	if reporterEmail != "" {
 		targetName := report.StoreTitle

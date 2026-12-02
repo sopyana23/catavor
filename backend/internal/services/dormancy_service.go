@@ -410,6 +410,7 @@ func RunDormancyCycle(db *gorm.DB, strg storage.StorageService) (int64, error) {
 				)
 			}
 			log.Warn().Uint("store_id", store.ID).Str("slug", store.Slug).Msg("Store soft suspended due to 45-day inactivity")
+			NotifyTelegramSystemError("compliance_suspend", fmt.Sprintf("Toko #%d (@%s) disuspend otomatis (inaktivitas 45 hari)", store.ID, store.Slug))
 
 			// Broadcast real-time store lifecycle event to connected clients
 			go GetNotificationHub().BroadcastStoreEvent("store_status_updated", map[string]interface{}{
@@ -592,6 +593,7 @@ func RunModerationEscalationCycle(db *gorm.DB, strg storage.StorageService) {
 			activityCacheMutex.Lock()
 			delete(activityCache, store.ID)
 			activityCacheMutex.Unlock()
+			NotifyTelegramSystemError("compliance_ban", fmt.Sprintf("Toko #%d (@%s) auto-banned permanen oleh Bot Eskalasi", store.ID, store.Slug))
 			ctx := context.Background()
 			database.InvalidateStoreProfileCache(ctx, store.Slug)
 			database.InvalidateStoreProductsCache(ctx, store.ID)

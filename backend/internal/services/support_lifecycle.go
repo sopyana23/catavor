@@ -64,6 +64,9 @@ func RunSupportLifecycle(db *gorm.DB, strg storage.StorageService, origin, actor
 	})
 	var stats TicketRetentionStats
 	if err == nil {
+		if breaches > 0 {
+			NotifyTelegramSupportSLABreach(breaches)
+		}
 		stats, err = PurgeExpiredClosedTickets(db, strg)
 	} else {
 		reminders, resolved, closed, breaches = 0, 0, 0, 0

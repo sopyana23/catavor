@@ -74,6 +74,7 @@ func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 			Str("received_sig", sigHeader).
 			Str("ip", c.IP()).
 			Msg("payment_webhook: invalid or missing Aulaa HMAC signature rejected")
+		services.NotifyTelegramSystemError("webhook_invalid_sig", fmt.Sprintf("Signature Aulaa tidak valid ditolak dari IP %s", c.IP()))
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"success": false,
 			"message": "Signature webhook tidak valid atau tidak disertakan.",
@@ -340,6 +341,7 @@ func (h *PaymentHandler) processAdOrderWebhook(
 			Str("order_number", adOrder.OrderNumber).
 			Uint64("campaign_id", adOrder.CampaignID).
 			Msg("payment_webhook: transaksi sewa iklan Aulaa sukses diverifikasi & kampanye aktif")
+		services.NotifyTelegramAdOrderPaid(adOrder.ID, adOrder.StoreID, fmt.Sprintf("Campaign #%d", adOrder.CampaignID), adOrder.FinalAmount, adOrder.DurationDays)
 
 		return webhookAck(c, "Webhook pembayaran sewa iklan berhasil diproses dan kampanye telah aktif.")
 

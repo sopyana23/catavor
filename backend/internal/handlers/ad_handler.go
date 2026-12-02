@@ -792,6 +792,7 @@ func (h *AdHandler) UploadPaymentProof(c *fiber.Ctx) error {
 		order.SenderBankName = senderBank
 	}
 	_ = h.db.Save(&order)
+	services.NotifyTelegramAdOrderPending(order.ID, store.ID, store.StoreTitle, order.FinalAmount)
 
 	return c.JSON(fiber.Map{
 		"success": true,

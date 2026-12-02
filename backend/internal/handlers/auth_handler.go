@@ -535,6 +535,7 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 			"locked":   locked,
 		})
 		if locked {
+			services.NotifyTelegramSystemError("security_lockout", fmt.Sprintf("Brute-force login lockout terpicu pada IP %s (attempts=%d)", c.IP(), attempts))
 			return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
 				"success": false,
 				"code":    "ACCOUNT_LOCKED",
