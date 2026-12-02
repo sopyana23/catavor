@@ -16678,6 +16678,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
     return (
       <>
+        <CookieConsentBanner
+          settings={{ ...platformSettings, ...settings }}
+          storePlan={settings?.plan}
+          isAdminView={false}
+          isPublicCatalog={false}
+        />
         {/* Mobile Swipeable Toast Notification */}
         <SwipeableToast toast={toast} onClose={() => setToast(null)} position="top" />
 
