@@ -651,11 +651,15 @@ func (h *ProductHandler) Show(c *fiber.Ctx) error {
 	}
 
 	// Increment view count and popularity score only for active items on active stores
+	// When Redis is active, buffer increments in Redis Hash and flush asynchronously in batches;
+	// fall back to synchronous DB update when Redis is unavailable.
 	if product.IsActive && product.ModerationStatus != "banned" && !isStoreBanned && !isStoreSuspended {
-		h.db.Model(&product).UpdateColumns(map[string]interface{}{
-			"view_count":       gormExpr("view_count + 1"),
-			"popularity_score": gormExpr("popularity_score + 1"),
-		})
+		if !database.BufferProductViewIncrement(c.Context(), product.ID) {
+			h.db.Model(&product).UpdateColumns(map[string]interface{}{
+				"view_count":       gormExpr("view_count + 1"),
+				"popularity_score": gormExpr("popularity_score + 1"),
+			})
+		}
 	}
 
 	// SECURITY (N-08): jangan kirim models.Store mentah ke endpoint publik.

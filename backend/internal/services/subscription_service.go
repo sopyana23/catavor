@@ -627,6 +627,7 @@ func InvalidateStoreBillingCaches(ctx context.Context, db *gorm.DB, storeID uint
 	}
 	database.InvalidateStoreQuotaCache(ctx, storeID)
 	database.InvalidateStoreProductsCache(ctx, storeID)
+	database.InvalidateFeaturedStoresCache(ctx)
 
 	var st *models.Store
 	if len(storeHint) > 0 && storeHint[0] != nil {
@@ -1921,6 +1922,7 @@ func RestoreArchivedProducts(db *gorm.DB, storeID uint) (int64, *StoreQuotaInfo,
 	ctx := context.Background()
 	database.InvalidateStoreQuotaCache(ctx, storeID)
 	database.InvalidateStoreProductsCache(ctx, storeID)
+	database.InvalidateFeaturedStoresCache(ctx)
 	freshQuota, qErr := GetStoreQuotaInfo(db, storeID)
 	return restored, freshQuota, qErr
 }

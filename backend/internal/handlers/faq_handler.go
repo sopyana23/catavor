@@ -1,9 +1,11 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
@@ -77,7 +79,7 @@ func (h *FAQHandler) recordFAQActivity(c *fiber.Ctx, action, entityTitle, descri
 	})
 }
 
-// GetPublicFAQs returns active FAQ entries ordered by sort_order, id.
+// GetPublicFAQs returns active FAQ entries ordered by sort_order, id (Redis Cache-Aside).
 func (h *FAQHandler) GetPublicFAQs(c *fiber.Ctx) error {
 	if h.db == nil {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
@@ -85,6 +87,15 @@ func (h *FAQHandler) GetPublicFAQs(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
+	if cached, ok := database.GetPublicFAQsCache(c.Context()); ok && cached != "" {
+		var cachedResp fiber.Map
+		if err := json.Unmarshal([]byte(cached), &cachedResp); err == nil {
+			c.Set("Cache-Control", "public, max-age=60, stale-while-revalidate=120")
+			c.Set("X-Cache", "HIT-REDIS")
+			return c.JSON(cachedResp)
+		}
+	}
+
 	var faqs []models.PlatformFAQ
 	if err := h.db.Where("is_active = ?", true).
 		Order("sort_order ASC, id ASC").
@@ -94,11 +105,16 @@ func (h *FAQHandler) GetPublicFAQs(c *fiber.Ctx) error {
 			"message": "Gagal memuat daftar FAQ.",
 		})
 	}
-	c.Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
-	return c.JSON(fiber.Map{
+	payload := fiber.Map{
 		"success": true,
 		"data":    faqs,
-	})
+	}
+	if bytes, err := json.Marshal(payload); err == nil {
+		database.SetPublicFAQsCache(c.Context(), string(bytes), 10*time.Minute)
+	}
+	c.Set("Cache-Control", "public, max-age=60, stale-while-revalidate=120")
+	c.Set("X-Cache", "MISS-REDIS")
+	return c.JSON(payload)
 }
 
 // GetAdminFAQs returns all FAQ entries (active and inactive) for management.
@@ -202,6 +218,8 @@ func (h *FAQHandler) CreateFAQ(c *fiber.Ctx) error {
 		})
 	}
 
+	database.InvalidatePublicFAQsCache(c.Context())
+
 	h.recordFAQActivity(c, "admin.faq_created", item.Question, "Menambahkan item baru pada Master FAQ platform.", map[string]interface{}{
 		"faq_id":   item.ID,
 		"category": item.Category,
@@ -275,6 +293,8 @@ func (h *FAQHandler) UpdateFAQ(c *fiber.Ctx) error {
 		})
 	}
 
+	database.InvalidatePublicFAQsCache(c.Context())
+
 	h.recordFAQActivity(c, "admin.faq_updated", existing.Question, fmt.Sprintf("Memperbarui item Master FAQ #%d.", existing.ID), map[string]interface{}{
 		"faq_id":    existing.ID,
 		"is_active": existing.IsActive,
@@ -317,6 +337,8 @@ func (h *FAQHandler) DeleteFAQ(c *fiber.Ctx) error {
 			"message": "Gagal menghapus item FAQ.",
 		})
 	}
+
+	database.InvalidatePublicFAQsCache(c.Context())
 
 	h.recordFAQActivity(c, "admin.faq_deleted", existing.Question, fmt.Sprintf("Menghapus item Master FAQ #%d.", existing.ID), map[string]interface{}{
 		"faq_id": existing.ID,
@@ -363,6 +385,8 @@ func (h *FAQHandler) ReorderFAQs(c *fiber.Ctx) error {
 		})
 	}
 
+	database.InvalidatePublicFAQsCache(c.Context())
+
 	h.recordFAQActivity(c, "admin.faq_reordered", "Urutan Master FAQ", "Mengatur ulang urutan tampilan Master FAQ.", map[string]interface{}{
 		"count": len(req.IDs),
 	})
@@ -400,6 +424,8 @@ func (h *FAQHandler) ResetDefaultFAQs(c *fiber.Ctx) error {
 			"message": "Gagal mereset Master FAQ ke standar awal.",
 		})
 	}
+
+	database.InvalidatePublicFAQsCache(c.Context())
 
 	h.recordFAQActivity(c, "admin.faq_reset_defaults", "Reset Master FAQ", "Mengembalikan Master FAQ ke standar awal platform.", map[string]interface{}{
 		"count": len(defaults),

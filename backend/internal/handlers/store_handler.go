@@ -1083,13 +1083,13 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 		})
 	}
 
-	query := h.db.Where("is_suspended = false AND dormancy_status NOT IN (?) AND is_blacklisted = false AND NOT EXISTS (SELECT 1 FROM blacklisted_slugs bs WHERE LOWER(bs.slug) = LOWER(stores.slug))", []string{"suspended", "banned", "purged"})
-
 	// Optional product_type / specialization filter (allowlisted against 7 catalog types)
-	if pType := strings.ToLower(strings.TrimSpace(c.Query("product_type"))); pType != "" && pType != "all" {
+	pType := strings.ToLower(strings.TrimSpace(c.Query("product_type")))
+	pTypeKey := "all"
+	if pType != "" && pType != "all" {
 		switch pType {
 		case "physical", "food", "digital", "service", "plant", "fauna", "property":
-			query = query.Where("primary_product_type = ?", pType)
+			pTypeKey = pType
 		default:
 			return c.JSON(fiber.Map{
 				"success": true,
@@ -1109,11 +1109,29 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 	}
 
 	orderClause := "stores.is_featured DESC, stores.view_count DESC, stores.total_actions_count DESC, stores.created_at DESC"
+	sortKey := "default"
 	sortParam := strings.ToLower(strings.TrimSpace(c.Query("sort")))
 	if sortParam == "newest" {
 		orderClause = "stores.created_at DESC"
+		sortKey = "newest"
 	} else if sortParam == "actions" || sortParam == "most_active" {
 		orderClause = "stores.total_actions_count DESC, stores.view_count DESC, stores.created_at DESC"
+		sortKey = "actions"
+	}
+
+	cacheSuffix := fmt.Sprintf("t%s:l%d:s%s", pTypeKey, limit, sortKey)
+	if cachedVal, hit := database.GetFeaturedStoresCache(c.Context(), cacheSuffix); hit && cachedVal != "" {
+		var cachedResp fiber.Map
+		if err := json.Unmarshal([]byte(cachedVal), &cachedResp); err == nil {
+			c.Set("Cache-Control", "public, max-age=60, stale-while-revalidate=120")
+			c.Set("X-Cache", "HIT-REDIS")
+			return c.JSON(cachedResp)
+		}
+	}
+
+	query := h.db.Where("is_suspended = false AND dormancy_status NOT IN (?) AND is_blacklisted = false AND NOT EXISTS (SELECT 1 FROM blacklisted_slugs bs WHERE LOWER(bs.slug) = LOWER(stores.slug))", []string{"suspended", "banned", "purged"})
+	if pTypeKey != "all" {
+		query = query.Where("primary_product_type = ?", pTypeKey)
 	}
 
 	var stores []models.Store
@@ -1191,10 +1209,16 @@ func (h *StoreHandler) FeaturedStores(c *fiber.Ctx) error {
 		})
 	}
 
-	return c.JSON(fiber.Map{
+	responsePayload := fiber.Map{
 		"success": true,
 		"data":    result,
-	})
+	}
+	if bytes, err := json.Marshal(responsePayload); err == nil {
+		database.SetFeaturedStoresCache(c.Context(), cacheSuffix, string(bytes), 2*time.Minute)
+	}
+	c.Set("Cache-Control", "public, max-age=60, stale-while-revalidate=120")
+	c.Set("X-Cache", "MISS-REDIS")
+	return c.JSON(responsePayload)
 }
 
 // GetStoreQR menghasilkan gambar QR Code SVG deterministik murni di server (tanpa layanan pihak ketiga)
@@ -1492,6 +1516,7 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 		InvalidateStoreProfileCache(oldSlug)
 	}
 	InvalidateStoreProductsCache(store.ID)
+	database.InvalidateFeaturedStoresCache(context.Background())
 	if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" {
 		database.InvalidateCustomDomainCache(context.Background(), *store.CustomDomain)
 	}

@@ -386,6 +386,7 @@ func RunDormancyCycle(db *gorm.DB, strg storage.StorageService) (int64, error) {
 			ctx := context.Background()
 			database.InvalidateStoreProfileCache(ctx, store.Slug)
 			database.InvalidateStoreProductsCache(ctx, store.ID)
+			database.InvalidateFeaturedStoresCache(ctx)
 			if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" {
 				database.InvalidateCustomDomainCache(ctx, *store.CustomDomain)
 			}
@@ -467,6 +468,7 @@ func RunDormancyCycle(db *gorm.DB, strg storage.StorageService) (int64, error) {
 		database.InvalidateStoreQuotaCache(ctx, store.ID)
 		database.InvalidateStoreProfileCache(ctx, store.Slug)
 		database.InvalidateStoreProductsCache(ctx, store.ID)
+		database.InvalidateFeaturedStoresCache(ctx)
 		if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" {
 			database.InvalidateCustomDomainCache(ctx, *store.CustomDomain)
 		}
@@ -593,6 +595,7 @@ func RunModerationEscalationCycle(db *gorm.DB, strg storage.StorageService) {
 			ctx := context.Background()
 			database.InvalidateStoreProfileCache(ctx, store.Slug)
 			database.InvalidateStoreProductsCache(ctx, store.ID)
+			database.InvalidateFeaturedStoresCache(ctx)
 			if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" {
 				database.InvalidateCustomDomainCache(ctx, *store.CustomDomain)
 			}

@@ -174,3 +174,73 @@ func TestRedis_HashCachePartScanDeleteAndCleanBlacklist(t *testing.T) {
 		t.Fatal("IsTokenBlacklisted returned false for Redis-backed revoked token")
 	}
 }
+
+func TestRedis_P3CachesAndProductViewDeltaBuffer(t *testing.T) {
+	mr := useMiniRedis(t)
+	ctx := context.Background()
+
+	// FAQs & Settings caches
+	SetPublicFAQsCache(ctx, `{"success":true,"data":[]}`, 0)
+	if v, ok := GetPublicFAQsCache(ctx); !ok || v == "" {
+		t.Fatal("expected GetPublicFAQsCache hit")
+	}
+	InvalidatePublicFAQsCache(ctx)
+	if _, ok := GetPublicFAQsCache(ctx); ok {
+		t.Fatal("expected GetPublicFAQsCache miss after invalidate")
+	}
+
+	SetPublicSettingsCache(ctx, `{"success":true,"data":{}}`, 0)
+	if v, ok := GetPublicSettingsCache(ctx); !ok || v == "" {
+		t.Fatal("expected GetPublicSettingsCache hit")
+	}
+	InvalidatePublicSettingsCache(ctx)
+	if _, ok := GetPublicSettingsCache(ctx); ok {
+		t.Fatal("expected GetPublicSettingsCache miss after invalidate")
+	}
+
+	// Featured stores cache & pattern invalidation
+	SetFeaturedStoresCache(ctx, "tall:l12:sdefault", `{"success":true}`, 0)
+	if v, ok := GetFeaturedStoresCache(ctx, "tall:l12:sdefault"); !ok || v == "" {
+		t.Fatal("expected GetFeaturedStoresCache hit")
+	}
+	InvalidateFeaturedStoresCache(ctx)
+	if _, ok := GetFeaturedStoresCache(ctx, "tall:l12:sdefault"); ok {
+		t.Fatal("expected GetFeaturedStoresCache miss after invalidate")
+	}
+
+	// Custom domain TLS Ask cache & unified invalidation
+	SetCustomDomainCache(ctx, "shop.example.org", `{"store_slug":"s"}`, 0)
+	SetCustomDomainTLSAskCache(ctx, "shop.example.org", true, 0)
+	if allowed, hit := GetCustomDomainTLSAskCache(ctx, "SHOP.EXAMPLE.ORG"); !hit || !allowed {
+		t.Fatalf("GetCustomDomainTLSAskCache = (%v,%v), want (true,true)", allowed, hit)
+	}
+	InvalidateCustomDomainCache(ctx, "shop.example.org")
+	if _, hit := GetCustomDomainTLSAskCache(ctx, "shop.example.org"); hit {
+		t.Fatal("expected tls_ask cache cleared by InvalidateCustomDomainCache")
+	}
+	if mr.Exists("catavor:domain:shop.example.org") {
+		t.Fatal("expected domain cache cleared by InvalidateCustomDomainCache")
+	}
+
+	// Product view delta buffer + atomic drain + restore
+	if !BufferProductViewIncrement(ctx, 101) || !BufferProductViewIncrement(ctx, 101) || !BufferProductViewIncrement(ctx, 202) {
+		t.Fatal("BufferProductViewIncrement returned false with MiniRedis active")
+	}
+	deltas, err := DrainProductViewDeltas(ctx)
+	if err != nil {
+		t.Fatalf("DrainProductViewDeltas err=%v", err)
+	}
+	if deltas[101] != 2 || deltas[202] != 1 {
+		t.Fatalf("unexpected drained deltas: %+v", deltas)
+	}
+	// Second drain immediately empty (atomic GET+DEL via Lua)
+	if empty, err := DrainProductViewDeltas(ctx); err != nil || len(empty) != 0 {
+		t.Fatalf("expected empty second drain, got (%+v, %v)", empty, err)
+	}
+	// Restore puts counts back
+	RestoreProductViewDeltas(ctx, map[uint]int64{101: 2})
+	restored, _ := DrainProductViewDeltas(ctx)
+	if restored[101] != 2 {
+		t.Fatalf("expected restored count 2 for 101, got %+v", restored)
+	}
+}

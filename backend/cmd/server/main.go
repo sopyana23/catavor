@@ -173,6 +173,7 @@ func main() {
 
 	// Start Background Rolling 7-Day Velocity Worker (Recalculates product/store trending scores every 2 hours)
 	services.StartTrendingCalculatorWorker(database.DB, 2*time.Hour)
+	services.StartProductViewFlusher(context.Background(), database.DB, 15*time.Second)
 
 	// 10. Graceful Shutdown & Server Listen
 	bindHost := strings.TrimSpace(cfg.BindAddr)
@@ -220,6 +221,7 @@ func main() {
 		searchSvc.Stop()
 	}
 	services.ShutdownEmailWorker(shutdownCtx)
+	_, _ = services.FlushProductViewDeltas(shutdownCtx, database.DB)
 	_ = app.ShutdownWithTimeout(5 * time.Second)
 	database.CloseRedis()
 	log.Info().Msg("Server stopped.")

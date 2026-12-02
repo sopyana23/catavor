@@ -433,14 +433,20 @@ func IsAllowedForTLSAsk(db *gorm.DB, cfg *config.Config, rawDomain string) bool 
 	if err != nil {
 		return false
 	}
+	if allowed, hit := database.GetCustomDomainTLSAskCache(context.Background(), cleanHost); hit {
+		return allowed
+	}
+
 	store, eligible := queryEligibleStoreByHost(db, cleanHost)
-	if !eligible || store == nil {
-		return false
+	allowed := false
+	if eligible && store != nil {
+		switch store.CustomDomainStatus {
+		case "active", "verifying":
+			allowed = true
+		default:
+			allowed = store.CustomDomainVerifiedAt != nil && store.CustomDomainStatus != "none" && store.CustomDomainStatus != "inactive_expired"
+		}
 	}
-	switch store.CustomDomainStatus {
-	case "active", "verifying":
-		return true
-	default:
-		return store.CustomDomainVerifiedAt != nil && store.CustomDomainStatus != "none" && store.CustomDomainStatus != "inactive_expired"
-	}
+	database.SetCustomDomainTLSAskCache(context.Background(), cleanHost, allowed, 0)
+	return allowed
 }

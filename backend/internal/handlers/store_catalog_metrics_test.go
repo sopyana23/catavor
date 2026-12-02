@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http/httptest"
@@ -317,5 +318,21 @@ func TestStoreIndexProducts_SearchTenantAndModerationIsolation(t *testing.T) {
 	cacheKey := fmt.Sprintf("catavor:store:%d:products:catalog_metrics:v2:mvfalse", stA.ID)
 	if mr.Exists(cacheKey) {
 		t.Fatalf("suspended store wrote public cache key %s to Redis", cacheKey)
+	}
+
+	// FeaturedStores dengan Redis aktif: 1st MISS-REDIS -> 2nd HIT-REDIS, lalu invalidate via InvalidateFeaturedStoresCache
+	app.Get("/api/stores/featured", storeH.FeaturedStores)
+	f1, _ := app.Test(httptest.NewRequest("GET", "/api/stores/featured?limit=6", nil), -1)
+	if f1.Header.Get("X-Cache") != "MISS-REDIS" {
+		t.Fatalf("1st /api/stores/featured X-Cache = %q, want MISS-REDIS", f1.Header.Get("X-Cache"))
+	}
+	f2, _ := app.Test(httptest.NewRequest("GET", "/api/stores/featured?limit=6", nil), -1)
+	if f2.Header.Get("X-Cache") != "HIT-REDIS" {
+		t.Fatalf("2nd /api/stores/featured X-Cache = %q, want HIT-REDIS", f2.Header.Get("X-Cache"))
+	}
+	database.InvalidateFeaturedStoresCache(context.Background())
+	f3, _ := app.Test(httptest.NewRequest("GET", "/api/stores/featured?limit=6", nil), -1)
+	if f3.Header.Get("X-Cache") != "MISS-REDIS" {
+		t.Fatalf("post-invalidate /api/stores/featured X-Cache = %q, want MISS-REDIS", f3.Header.Get("X-Cache"))
 	}
 }

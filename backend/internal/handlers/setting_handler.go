@@ -130,6 +130,15 @@ func (h *SettingHandler) PublicIndex(c *fiber.Ctx) error {
 		})
 	}
 
+	if cached, ok := database.GetPublicSettingsCache(c.Context()); ok && cached != "" {
+		var cachedResp fiber.Map
+		if err := json.Unmarshal([]byte(cached), &cachedResp); err == nil {
+			c.Set("Cache-Control", "public, max-age=60, stale-while-revalidate=120")
+			c.Set("X-Cache", "HIT-REDIS")
+			return c.JSON(cachedResp)
+		}
+	}
+
 	publicKeys := map[string]bool{
 		"store_title":                   true,
 		"articles_enabled":              true,
@@ -213,10 +222,16 @@ func (h *SettingHandler) PublicIndex(c *fiber.Ctx) error {
 		}
 	}
 
-	return c.JSON(fiber.Map{
+	payload := fiber.Map{
 		"success": true,
 		"data":    res,
-	})
+	}
+	if bytes, err := json.Marshal(payload); err == nil {
+		database.SetPublicSettingsCache(c.Context(), string(bytes), 5*time.Minute)
+	}
+	c.Set("Cache-Control", "public, max-age=60, stale-while-revalidate=120")
+	c.Set("X-Cache", "MISS-REDIS")
+	return c.JSON(payload)
 }
 
 // allowedAdminSettingKeys restricts POST /api/admin/settings writes to documented platform configuration keys,
@@ -1143,6 +1158,7 @@ func (h *SettingHandler) persistPlatformSettings(c *fiber.Ctx, payload map[strin
 	}
 
 	InvalidateSPAPlatformBrandingCache()
+	database.InvalidatePublicSettingsCache(context.Background())
 	services.InvalidateEmailBrandingCache()
 
 	return c.JSON(fiber.Map{
@@ -1238,6 +1254,8 @@ func (h *SettingHandler) ResetRekberDefaults(c *fiber.Ctx) error {
 		IPAddress:   c.IP(),
 		UserAgent:   security.SanitizePlainText(c.Get("User-Agent"), 500),
 	})
+
+	database.InvalidatePublicSettingsCache(context.Background())
 
 	// Multi-Layer Rollback: Hapus berkas fisik lama dari storage HANYA setelah DB delete sukses
 	if fileToDelete != "" && h.storage != nil {

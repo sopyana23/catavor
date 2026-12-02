@@ -11,8 +11,10 @@ import (
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
 
+	"github.com/alicebob/miniredis/v2"
 	"github.com/glebarez/sqlite"
 	"github.com/gofiber/fiber/v2"
+	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 )
 
@@ -174,5 +176,66 @@ func TestCompanyProfileSettingsRoundTripAndEntitySync(t *testing.T) {
 	}
 	if out.Data["company_copyright_text"] == "" {
 		t.Fatalf("expected saved company_copyright_text")
+	}
+}
+
+func TestPublicFAQsAndSettings_RedisCacheAndInvalidation(t *testing.T) {
+	app, _ := setupFAQTestApp(t)
+
+	mr := miniredis.RunT(t)
+	rc := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	restore := database.SetRedisClientForTesting(rc, true)
+	defer func() {
+		restore()
+		_ = rc.Close()
+	}()
+
+	// Seed 1 FAQ via POST
+	b, _ := json.Marshal(map[string]interface{}{"question": "Q Cache?", "answer": "A Cache", "is_active": true})
+	cReq := httptest.NewRequest(http.MethodPost, "/api/admin/faqs", bytes.NewReader(b))
+	cReq.Header.Set("Content-Type", "application/json")
+	if r, err := app.Test(cReq); err != nil || r.StatusCode != http.StatusCreated {
+		t.Fatalf("create faq err=%v status=%v", err, r.StatusCode)
+	}
+
+	// FAQs 1st GET -> MISS-REDIS, 2nd GET -> HIT-REDIS
+	r1, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/faqs", nil))
+	if r1.Header.Get("X-Cache") != "MISS-REDIS" {
+		t.Fatalf("1st /api/faqs X-Cache = %q, want MISS-REDIS", r1.Header.Get("X-Cache"))
+	}
+	r2, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/faqs", nil))
+	if r2.Header.Get("X-Cache") != "HIT-REDIS" {
+		t.Fatalf("2nd /api/faqs X-Cache = %q, want HIT-REDIS", r2.Header.Get("X-Cache"))
+	}
+
+	// Admin mutation invalidates FAQ cache
+	b2, _ := json.Marshal(map[string]interface{}{"question": "Q2 Cache?", "answer": "A2 Cache", "is_active": true})
+	cReq2 := httptest.NewRequest(http.MethodPost, "/api/admin/faqs", bytes.NewReader(b2))
+	cReq2.Header.Set("Content-Type", "application/json")
+	_, _ = app.Test(cReq2)
+	r3, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/faqs", nil))
+	if r3.Header.Get("X-Cache") != "MISS-REDIS" {
+		t.Fatalf("post-mutation /api/faqs X-Cache = %q, want MISS-REDIS", r3.Header.Get("X-Cache"))
+	}
+
+	// Public settings 1st GET -> MISS-REDIS, 2nd GET -> HIT-REDIS, admin POST invalidates
+	s1, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil))
+	if s1.Header.Get("X-Cache") != "MISS-REDIS" {
+		t.Fatalf("1st /api/settings X-Cache = %q, want MISS-REDIS", s1.Header.Get("X-Cache"))
+	}
+	s2, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil))
+	if s2.Header.Get("X-Cache") != "HIT-REDIS" {
+		t.Fatalf("2nd /api/settings X-Cache = %q, want HIT-REDIS", s2.Header.Get("X-Cache"))
+	}
+
+	sb, _ := json.Marshal(map[string]string{"store_title": "Catavor Updated"})
+	sPost := httptest.NewRequest(http.MethodPost, "/api/admin/settings", bytes.NewReader(sb))
+	sPost.Header.Set("Content-Type", "application/json")
+	if sr, err := app.Test(sPost); err != nil || sr.StatusCode != http.StatusOK {
+		t.Fatalf("save settings err=%v status=%v", err, sr.StatusCode)
+	}
+	s3, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil))
+	if s3.Header.Get("X-Cache") != "MISS-REDIS" {
+		t.Fatalf("post-mutation /api/settings X-Cache = %q, want MISS-REDIS", s3.Header.Get("X-Cache"))
 	}
 }

@@ -9,9 +9,12 @@ import (
 	"time"
 
 	"catavor-backend/internal/config"
+	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
 
+	"github.com/alicebob/miniredis/v2"
 	"github.com/glebarez/sqlite"
+	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
@@ -346,5 +349,25 @@ func TestResolveActiveStoreByCustomDomainAndTLSAsk(t *testing.T) {
 		if IsAllowedForTLSAsk(db, cfg, h) {
 			t.Errorf("expected IsAllowedForTLSAsk(%q) = false", h)
 		}
+	}
+
+	// Verify Redis cache + InvalidateCustomDomainCache integration for IsAllowedForTLSAsk
+	mr := miniredis.RunT(t)
+	rc := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	restore := database.SetRedisClientForTesting(rc, true)
+	defer func() {
+		restore()
+		_ = rc.Close()
+	}()
+
+	if !IsAllowedForTLSAsk(db, cfg, dActive) {
+		t.Fatalf("expected IsAllowedForTLSAsk(%q) true with Redis", dActive)
+	}
+	if !mr.Exists("catavor:tls_ask:" + dActive) {
+		t.Fatalf("expected Redis key catavor:tls_ask:%s", dActive)
+	}
+	database.InvalidateCustomDomainCache(context.Background(), dActive)
+	if mr.Exists("catavor:tls_ask:" + dActive) {
+		t.Fatalf("expected catavor:tls_ask:%s cleared after InvalidateCustomDomainCache", dActive)
 	}
 }

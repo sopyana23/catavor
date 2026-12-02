@@ -430,14 +430,149 @@ func SetCustomDomainCache(ctx context.Context, domain string, data string, ttl t
 	_ = RedisClient.Set(ctx, key, data, ttl).Err()
 }
 
-// InvalidateCustomDomainCache deletes cached resolution metadata for a custom domain host.
+func getStringKey(ctx context.Context, key string) (string, bool) {
+	if !IsRedisAvailable() || key == "" {
+		return "", false
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	val, err := RedisClient.Get(ctx, key).Result()
+	if err != nil {
+		return "", false
+	}
+	return val, true
+}
+
+func setStringKey(ctx context.Context, key, data string, ttl time.Duration) {
+	if !IsRedisAvailable() || key == "" {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	_ = RedisClient.Set(ctx, key, data, ttl).Err()
+}
+
+// GetPublicFAQsCache fetches cached serialized active public FAQs.
+func GetPublicFAQsCache(ctx context.Context) (string, bool) {
+	return getStringKey(ctx, "catavor:public:faqs")
+}
+
+// SetPublicFAQsCache stores serialized active public FAQs (default 10m TTL).
+func SetPublicFAQsCache(ctx context.Context, data string, ttl time.Duration) {
+	if ttl <= 0 {
+		ttl = 10 * time.Minute
+	}
+	setStringKey(ctx, "catavor:public:faqs", data, ttl)
+}
+
+// InvalidatePublicFAQsCache deletes cached public FAQs on admin CRUD/reorder/reset.
+func InvalidatePublicFAQsCache(ctx context.Context) {
+	if !IsRedisAvailable() || RedisClient == nil {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	_ = RedisClient.Del(ctx, "catavor:public:faqs").Err()
+}
+
+// GetPublicSettingsCache fetches cached allowlisted public platform settings JSON.
+func GetPublicSettingsCache(ctx context.Context) (string, bool) {
+	return getStringKey(ctx, "catavor:public:settings")
+}
+
+// SetPublicSettingsCache stores allowlisted public platform settings JSON (default 5m TTL).
+func SetPublicSettingsCache(ctx context.Context, data string, ttl time.Duration) {
+	if ttl <= 0 {
+		ttl = 5 * time.Minute
+	}
+	setStringKey(ctx, "catavor:public:settings", data, ttl)
+}
+
+// InvalidatePublicSettingsCache deletes cached public platform settings on admin updates/resets.
+func InvalidatePublicSettingsCache(ctx context.Context) {
+	if !IsRedisAvailable() || RedisClient == nil {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	_ = RedisClient.Del(ctx, "catavor:public:settings").Err()
+}
+
+// GetFeaturedStoresCache fetches cached serialized featured store cards for a normalized query key.
+func GetFeaturedStoresCache(ctx context.Context, suffix string) (string, bool) {
+	if suffix == "" {
+		return "", false
+	}
+	return getStringKey(ctx, "catavor:public:stores:featured:"+suffix)
+}
+
+// SetFeaturedStoresCache stores serialized featured store cards (default 2m TTL).
+func SetFeaturedStoresCache(ctx context.Context, suffix, data string, ttl time.Duration) {
+	if suffix == "" {
+		return
+	}
+	if ttl <= 0 {
+		ttl = 2 * time.Minute
+	}
+	setStringKey(ctx, "catavor:public:stores:featured:"+suffix, data, ttl)
+}
+
+// InvalidateFeaturedStoresCache purges featured store directory caches using non-blocking SCAN.
+func InvalidateFeaturedStoresCache(ctx context.Context) {
+	DeleteKeysByPattern(ctx, "catavor:public:stores:featured:*")
+}
+
+// GetCustomDomainTLSAskCache fetches cached TLS Ask authorization ("1" / "0") for a normalized domain host.
+func GetCustomDomainTLSAskCache(ctx context.Context, domain string) (allowed bool, hit bool) {
+	normalized := strings.ToLower(strings.TrimSpace(domain))
+	if normalized == "" {
+		return false, false
+	}
+	val, ok := getStringKey(ctx, "catavor:tls_ask:"+normalized)
+	if !ok {
+		return false, false
+	}
+	if val == "1" {
+		return true, true
+	}
+	if val == "0" {
+		return false, true
+	}
+	return false, false
+}
+
+// SetCustomDomainTLSAskCache caches TLS Ask authorization for a normalized domain host.
+func SetCustomDomainTLSAskCache(ctx context.Context, domain string, allowed bool, ttl time.Duration) {
+	normalized := strings.ToLower(strings.TrimSpace(domain))
+	if normalized == "" {
+		return
+	}
+	val := "0"
+	if allowed {
+		val = "1"
+		if ttl <= 0 {
+			ttl = 2 * time.Minute
+		}
+	} else if ttl <= 0 {
+		ttl = 15 * time.Second
+	}
+	setStringKey(ctx, "catavor:tls_ask:"+normalized, val, ttl)
+}
+
+// InvalidateCustomDomainCache deletes cached resolution metadata and TLS Ask decision for a custom domain host.
 func InvalidateCustomDomainCache(ctx context.Context, domain string) {
 	normalized := strings.ToLower(strings.TrimSpace(domain))
 	if !IsRedisAvailable() || normalized == "" {
 		return
 	}
-	key := "catavor:domain:" + normalized
-	_ = RedisClient.Del(ctx, key).Err()
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	_ = RedisClient.Del(ctx, "catavor:domain:"+normalized, "catavor:tls_ask:"+normalized).Err()
 }
 
 var (
@@ -788,6 +923,78 @@ func SubscribeEvents(ctx context.Context, channel string) (<-chan string, func()
 		}
 	}()
 	return out, func() { _ = pubsub.Close() }, nil
+}
+
+const productViewDeltaHashKey = "catavor:product:views_delta"
+
+var drainHashLua = redis.NewScript(`
+local data = redis.call("HGETALL", KEYS[1])
+if #data > 0 then
+  redis.call("DEL", KEYS[1])
+end
+return data
+`)
+
+// BufferProductViewIncrement buffers a +1 product view/popularity increment in Redis Hash.
+// Returns false when Redis is unavailable or returns an error so the caller can fall back to synchronous DB writes.
+func BufferProductViewIncrement(ctx context.Context, productID uint) bool {
+	if !IsRedisAvailable() || RedisClient == nil || productID == 0 {
+		return false
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	err := RedisClient.HIncrBy(ctx, productViewDeltaHashKey, strconv.FormatUint(uint64(productID), 10), 1).Err()
+	return err == nil
+}
+
+// DrainProductViewDeltas atomically extracts and clears all pending buffered product view counts from Redis.
+func DrainProductViewDeltas(ctx context.Context) (map[uint]int64, error) {
+	if !IsRedisAvailable() || RedisClient == nil {
+		return nil, nil
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	raw, err := drainHashLua.Run(ctx, RedisClient, []string{productViewDeltaHashKey}).Result()
+	if err != nil {
+		if err == redis.Nil {
+			return nil, nil
+		}
+		return nil, err
+	}
+	arr, ok := raw.([]interface{})
+	if !ok || len(arr) == 0 {
+		return nil, nil
+	}
+	deltas := make(map[uint]int64, len(arr)/2)
+	for i := 0; i+1 < len(arr); i += 2 {
+		idStr := fmt.Sprint(arr[i])
+		cntStr := fmt.Sprint(arr[i+1])
+		pid, idErr := strconv.ParseUint(idStr, 10, 64)
+		cnt, cntErr := strconv.ParseInt(cntStr, 10, 64)
+		if idErr == nil && cntErr == nil && pid > 0 && cnt > 0 {
+			deltas[uint(pid)] += cnt
+		}
+	}
+	return deltas, nil
+}
+
+// RestoreProductViewDeltas pushes unpersisted view deltas back into Redis Hash when a DB flush partially fails.
+func RestoreProductViewDeltas(ctx context.Context, deltas map[uint]int64) {
+	if !IsRedisAvailable() || RedisClient == nil || len(deltas) == 0 {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	pipe := RedisClient.Pipeline()
+	for pid, cnt := range deltas {
+		if pid > 0 && cnt > 0 {
+			pipe.HIncrBy(ctx, productViewDeltaHashKey, strconv.FormatUint(uint64(pid), 10), cnt)
+		}
+	}
+	_, _ = pipe.Exec(ctx)
 }
 
 // CloseRedis menutup klien Redis dengan bersih saat server menerima sinyal berhenti.
