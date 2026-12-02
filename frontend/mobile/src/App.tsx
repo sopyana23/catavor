@@ -16925,7 +16925,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         paddingTop: '0.75rem',
                         borderTop: '1px solid #e2e8f0',
                         display: 'grid',
-                        gridTemplateColumns: '1fr 1.4fr',
+                        gridTemplateColumns: 'auto minmax(0, 1fr)',
                         gap: '0.6rem',
                       }}
                     >
@@ -16937,12 +16937,14 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         }}
                         style={{
                           minHeight: '44px',
+                          padding: '0 1.15rem',
                           borderRadius: '0.55rem',
                           border: '1px solid #cbd5e1',
                           backgroundColor: '#ffffff',
                           color: '#0f172a',
                           fontSize: '0.82rem',
                           fontWeight: 700,
+                          whiteSpace: 'nowrap',
                           cursor: 'pointer',
                         }}
                       >
@@ -16957,9 +16959,11 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         }}
                         style={{
                           minHeight: '44px',
+                          padding: '0 0.9rem',
                           borderRadius: '0.55rem',
                           fontSize: '0.82rem',
                           fontWeight: 800,
+                          whiteSpace: 'nowrap',
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -16968,7 +16972,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         }}
                       >
                         <span>Buat Katalog Gratis</span>
-                        <ArrowRight size={14} />
+                        <ArrowRight size={14} style={{ flexShrink: 0 }} />
                       </button>
                     </div>
                   )}
