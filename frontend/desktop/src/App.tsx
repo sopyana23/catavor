@@ -21447,129 +21447,131 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         </div>
                       </div>
 
-                      {/* Tier 2: Product Type Chips Carousel */}
-                      <div className="desktop-toolbar-chips-row">
-                        <div className="desktop-toolbar-chips">
-                          <button
-                            type="button"
-                            className="desktop-chip-btn"
-                            onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); setHabitatFilter('all'); }}
-                            style={{
-                              border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                              backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                              color: productTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)'
-                            }}
-                          >
-                            <Layers size={13} />
-                            <span>Semua ({totalCatalogItemsCount})</span>
-                          </button>
-                          {availableProductTypes.includes('physical') && (
+                      {/* Tier 2: Product Type Chips Carousel (Only shown when merchant has >1 catalog type) */}
+                      {availableProductTypes.length > 1 && (
+                        <div className="desktop-toolbar-chips-row">
+                          <div className="desktop-toolbar-chips">
                             <button
                               type="button"
                               className="desktop-chip-btn"
-                              onClick={() => { setProductTypeFilter('physical'); setClassFilter('all'); setHabitatFilter('all'); }}
+                              onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); setHabitatFilter('all'); }}
                               style={{
-                                border: productTypeFilter === 'physical' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                backgroundColor: productTypeFilter === 'physical' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                color: productTypeFilter === 'physical' ? '#ffffff' : 'var(--text-secondary)'
+                                border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                                backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-card-hover)',
+                                color: productTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)'
                               }}
                             >
-                              <Package size={13} />
-                              <span>Barang ({productTypeCounts.physical ?? 0})</span>
+                              <Layers size={13} />
+                              <span>Semua ({totalCatalogItemsCount})</span>
                             </button>
-                          )}
-                          {availableProductTypes.includes('food') && (
-                            <button
-                              type="button"
-                              className="desktop-chip-btn"
-                              onClick={() => { setProductTypeFilter('food'); setClassFilter('all'); setHabitatFilter('all'); }}
-                              style={{
-                                border: productTypeFilter === 'food' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                backgroundColor: productTypeFilter === 'food' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                color: productTypeFilter === 'food' ? '#ffffff' : 'var(--text-secondary)'
-                              }}
-                            >
-                              <Utensils size={13} />
-                              <span>Kuliner ({productTypeCounts.food ?? 0})</span>
-                            </button>
-                          )}
-                          {availableProductTypes.includes('service') && (
-                            <button
-                              type="button"
-                              className="desktop-chip-btn"
-                              onClick={() => { setProductTypeFilter('service'); setClassFilter('all'); setHabitatFilter('all'); }}
-                              style={{
-                                border: productTypeFilter === 'service' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                backgroundColor: productTypeFilter === 'service' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                color: productTypeFilter === 'service' ? '#ffffff' : 'var(--text-secondary)'
-                              }}
-                            >
-                              <Wrench size={13} />
-                              <span>Jasa ({productTypeCounts.service ?? 0})</span>
-                            </button>
-                          )}
-                          {availableProductTypes.includes('digital') && (
-                            <button
-                              type="button"
-                              className="desktop-chip-btn"
-                              onClick={() => { setProductTypeFilter('digital'); setClassFilter('all'); setHabitatFilter('all'); }}
-                              style={{
-                                border: productTypeFilter === 'digital' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                backgroundColor: productTypeFilter === 'digital' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                color: productTypeFilter === 'digital' ? '#ffffff' : 'var(--text-secondary)'
-                              }}
-                            >
-                              <FileCode size={13} />
-                              <span>Digital ({productTypeCounts.digital ?? 0})</span>
-                            </button>
-                          )}
-                          {availableProductTypes.includes('fauna') && (
-                            <button
-                              type="button"
-                              className="desktop-chip-btn"
-                              onClick={() => { setProductTypeFilter('fauna'); setClassFilter('all'); setHabitatFilter('all'); }}
-                              style={{
-                                border: productTypeFilter === 'fauna' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                backgroundColor: productTypeFilter === 'fauna' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                color: productTypeFilter === 'fauna' ? '#ffffff' : 'var(--text-secondary)'
-                              }}
-                            >
-                              <PawPrint size={13} />
-                              <span>Hewan ({productTypeCounts.fauna ?? 0})</span>
-                            </button>
-                          )}
-                          {availableProductTypes.includes('plant') && (
-                            <button
-                              type="button"
-                              className="desktop-chip-btn"
-                              onClick={() => { setProductTypeFilter('plant'); setClassFilter('all'); setHabitatFilter('all'); }}
-                              style={{
-                                border: productTypeFilter === 'plant' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                backgroundColor: productTypeFilter === 'plant' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                color: productTypeFilter === 'plant' ? '#ffffff' : 'var(--text-secondary)'
-                              }}
-                            >
-                              <Sprout size={13} />
-                              <span>Tanaman ({productTypeCounts.plant ?? 0})</span>
-                            </button>
-                          )}
-                          {availableProductTypes.includes('property') && (
-                            <button
-                              type="button"
-                              className="desktop-chip-btn"
-                              onClick={() => { setProductTypeFilter('property'); setClassFilter('all'); setHabitatFilter('all'); }}
-                              style={{
-                                border: productTypeFilter === 'property' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                backgroundColor: productTypeFilter === 'property' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                color: productTypeFilter === 'property' ? '#ffffff' : 'var(--text-secondary)'
-                              }}
-                            >
-                              <Building2 size={13} />
-                              <span>Properti ({productTypeCounts.property ?? 0})</span>
-                            </button>
-                          )}
+                            {availableProductTypes.includes('physical') && (
+                              <button
+                                type="button"
+                                className="desktop-chip-btn"
+                                onClick={() => { setProductTypeFilter('physical'); setClassFilter('all'); setHabitatFilter('all'); }}
+                                style={{
+                                  border: productTypeFilter === 'physical' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                                  backgroundColor: productTypeFilter === 'physical' ? 'var(--primary)' : 'var(--bg-card-hover)',
+                                  color: productTypeFilter === 'physical' ? '#ffffff' : 'var(--text-secondary)'
+                                }}
+                              >
+                                <Package size={13} />
+                                <span>Barang ({productTypeCounts.physical ?? 0})</span>
+                              </button>
+                            )}
+                            {availableProductTypes.includes('food') && (
+                              <button
+                                type="button"
+                                className="desktop-chip-btn"
+                                onClick={() => { setProductTypeFilter('food'); setClassFilter('all'); setHabitatFilter('all'); }}
+                                style={{
+                                  border: productTypeFilter === 'food' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                                  backgroundColor: productTypeFilter === 'food' ? 'var(--primary)' : 'var(--bg-card-hover)',
+                                  color: productTypeFilter === 'food' ? '#ffffff' : 'var(--text-secondary)'
+                                }}
+                              >
+                                <Utensils size={13} />
+                                <span>Kuliner ({productTypeCounts.food ?? 0})</span>
+                              </button>
+                            )}
+                            {availableProductTypes.includes('service') && (
+                              <button
+                                type="button"
+                                className="desktop-chip-btn"
+                                onClick={() => { setProductTypeFilter('service'); setClassFilter('all'); setHabitatFilter('all'); }}
+                                style={{
+                                  border: productTypeFilter === 'service' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                                  backgroundColor: productTypeFilter === 'service' ? 'var(--primary)' : 'var(--bg-card-hover)',
+                                  color: productTypeFilter === 'service' ? '#ffffff' : 'var(--text-secondary)'
+                                }}
+                              >
+                                <Wrench size={13} />
+                                <span>Jasa ({productTypeCounts.service ?? 0})</span>
+                              </button>
+                            )}
+                            {availableProductTypes.includes('digital') && (
+                              <button
+                                type="button"
+                                className="desktop-chip-btn"
+                                onClick={() => { setProductTypeFilter('digital'); setClassFilter('all'); setHabitatFilter('all'); }}
+                                style={{
+                                  border: productTypeFilter === 'digital' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                                  backgroundColor: productTypeFilter === 'digital' ? 'var(--primary)' : 'var(--bg-card-hover)',
+                                  color: productTypeFilter === 'digital' ? '#ffffff' : 'var(--text-secondary)'
+                                }}
+                              >
+                                <FileCode size={13} />
+                                <span>Digital ({productTypeCounts.digital ?? 0})</span>
+                              </button>
+                            )}
+                            {availableProductTypes.includes('fauna') && (
+                              <button
+                                type="button"
+                                className="desktop-chip-btn"
+                                onClick={() => { setProductTypeFilter('fauna'); setClassFilter('all'); setHabitatFilter('all'); }}
+                                style={{
+                                  border: productTypeFilter === 'fauna' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                                  backgroundColor: productTypeFilter === 'fauna' ? 'var(--primary)' : 'var(--bg-card-hover)',
+                                  color: productTypeFilter === 'fauna' ? '#ffffff' : 'var(--text-secondary)'
+                                }}
+                              >
+                                <PawPrint size={13} />
+                                <span>Hewan ({productTypeCounts.fauna ?? 0})</span>
+                              </button>
+                            )}
+                            {availableProductTypes.includes('plant') && (
+                              <button
+                                type="button"
+                                className="desktop-chip-btn"
+                                onClick={() => { setProductTypeFilter('plant'); setClassFilter('all'); setHabitatFilter('all'); }}
+                                style={{
+                                  border: productTypeFilter === 'plant' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                                  backgroundColor: productTypeFilter === 'plant' ? 'var(--primary)' : 'var(--bg-card-hover)',
+                                  color: productTypeFilter === 'plant' ? '#ffffff' : 'var(--text-secondary)'
+                                }}
+                              >
+                                <Sprout size={13} />
+                                <span>Tanaman ({productTypeCounts.plant ?? 0})</span>
+                              </button>
+                            )}
+                            {availableProductTypes.includes('property') && (
+                              <button
+                                type="button"
+                                className="desktop-chip-btn"
+                                onClick={() => { setProductTypeFilter('property'); setClassFilter('all'); setHabitatFilter('all'); }}
+                                style={{
+                                  border: productTypeFilter === 'property' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                                  backgroundColor: productTypeFilter === 'property' ? 'var(--primary)' : 'var(--bg-card-hover)',
+                                  color: productTypeFilter === 'property' ? '#ffffff' : 'var(--text-secondary)'
+                                }}
+                              >
+                                <Building2 size={13} />
+                                <span>Properti ({productTypeCounts.property ?? 0})</span>
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </section>
 
                     {/* Results Counter & Active Filter Chips Bar */}
