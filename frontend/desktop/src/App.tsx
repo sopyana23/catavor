@@ -20477,7 +20477,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 6px 16px rgba(30, 58, 138, 0.06)'
                     }}
                   >
-                    {storeSlug ? <Store size={44} strokeWidth={1.75} /> : <Compass size={44} strokeWidth={1.75} />}
+                    {notFoundCopy.isCatalogContext ? <Store size={44} strokeWidth={1.75} /> : <Compass size={44} strokeWidth={1.75} />}
                   </div>
 
                   {/* Text Content */}

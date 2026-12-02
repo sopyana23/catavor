@@ -2205,7 +2205,7 @@ export const App: React.FC = () => {
     const qBilling = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('billing') : null;
     const resolvedPlan = (qPlan === 'pro_business' || qPlan === 'pro_starter' || qPlan === 'free')
       ? qPlan
-      : ((sessionStorage.getItem('catavor_register_plan') as any) || 'pro_starter');
+      : ((sessionStorage.getItem('catavor_register_plan') as any) || 'free');
     const resolvedBilling = (qBilling === 'annual' || qBilling === 'monthly')
       ? qBilling
       : ((sessionStorage.getItem('catavor_register_billing') as any) || 'monthly');

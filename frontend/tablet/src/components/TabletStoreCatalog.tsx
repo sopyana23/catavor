@@ -1418,7 +1418,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               alignItems: 'center',
               justifyContent: 'center'
             }}>
-              {slug ? <StoreIcon size={40} strokeWidth={1.75} /> : <Compass size={40} strokeWidth={1.75} />}
+              {notFoundCopy.isCatalogContext ? <StoreIcon size={40} strokeWidth={1.75} /> : <Compass size={40} strokeWidth={1.75} />}
             </div>
 
             <div>

@@ -6030,8 +6030,15 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       ) {
         return 'admin';
       }
-      if (rawTabParam === 'about' || path.includes('/about')) return 'about';
-      if (rawTabParam === 'sightings' || path.includes('/sightings')) return 'sightings';
+      const pathParts = path.split('/').filter(Boolean);
+      const isStoreScopedAbout = pathParts[0] === 'u'
+        ? pathParts.length >= 3 && pathParts[2] === 'about'
+        : pathParts.length >= 2 && pathParts[1] === 'about';
+      const isStoreScopedSightings = pathParts[0] === 'u'
+        ? pathParts.length >= 3 && pathParts[2] === 'sightings'
+        : pathParts.length >= 2 && pathParts[1] === 'sightings';
+      if (rawTabParam === 'about' || isStoreScopedAbout) return 'about';
+      if (rawTabParam === 'sightings' || isStoreScopedSightings) return 'sightings';
     }
     return 'catalog';
   })
@@ -25881,7 +25888,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                               boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 4px 12px rgba(30, 58, 138, 0.05)'
                             }}
                           >
-                            {storeSlug ? <Store size={36} strokeWidth={1.75} /> : <Compass size={36} strokeWidth={1.75} />}
+                            {notFoundCopy.isCatalogContext ? <Store size={36} strokeWidth={1.75} /> : <Compass size={36} strokeWidth={1.75} />}
                           </div>
 
                           {/* Text Content */}
