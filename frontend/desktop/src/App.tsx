@@ -179,6 +179,7 @@ import { SharedForgotPasswordModal } from '../../shared/auth/SharedForgotPasswor
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword'
 import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage'
 import { scrollToStickyAnchor } from '../../shared/navigation/scrollAnchor'
+import { resolvePortalTabPath } from '../../shared/navigation/portalTabRoute'
 import { ResponsiveImageLightbox } from '../../shared/media/ResponsiveImageLightbox'
 export { getCatalogReportReasons }
 import { CustomDomainSettingsPanel } from '../../shared/custom-domain/CustomDomainSettingsPanel'
@@ -12272,22 +12273,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
     sessionStorage.setItem('catavor_register_plan', registerPlan);
     sessionStorage.setItem('catavor_register_form', JSON.stringify(registerForm));
 
-    let targetPath = '/';
-    if (portalTab === 'login') {
-      targetPath = '/login';
-    } else if (portalTab === 'checkout') {
-      targetPath = `/checkout?plan=${registerPlan}&billing=${registerBillingCycle}`;
-    } else if (portalTab === 'register') {
-      if (registerStep === 1) targetPath = '/register';
-      else if (registerStep === 2) targetPath = '/register/step-2';
-      else if (registerStep === 3) targetPath = `/register/step-3${registerPlan !== 'free' ? '?plan=' + registerPlan : ''}`;
-    } else if (portalTab === 'terms') {
-      targetPath = '/terms';
-    } else if (portalTab === 'privacy') {
-      targetPath = '/privacy';
-    } else if (portalTab === 'acceptable_use') {
-      targetPath = '/acceptable-use';
-    }
+    const targetPath = resolvePortalTabPath({
+      portalTab,
+      currentPath: path,
+      registerStep,
+      registerPlan,
+      registerBillingCycle,
+    });
 
     const currentFull = window.location.pathname + window.location.search;
 

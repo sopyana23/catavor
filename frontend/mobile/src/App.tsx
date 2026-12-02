@@ -143,6 +143,7 @@ import {
 import './App.css'
 import { getItemModerationMeta } from '../../shared/moderation/itemModerationBadge'
 import { scrollToStickyAnchor } from '../../shared/navigation/scrollAnchor'
+import { resolvePortalTabPath } from '../../shared/navigation/portalTabRoute'
 import { MobileImmersiveLightbox } from './components/MobileImmersiveLightbox'
 import {
   normalizeQuickWANumber,
@@ -12931,22 +12932,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
     sessionStorage.setItem('catavor_payment_method', paymentMethod);
 
-    let targetPath = '/';
-    if (portalTab === 'login') {
-      targetPath = '/login';
-    } else if (portalTab === 'checkout') {
-      targetPath = `/checkout?plan=${registerPlan}&billing=${registerBillingCycle}`;
-    } else if (portalTab === 'register') {
-      if (registerStep === 1) targetPath = '/register';
-      else if (registerStep === 2) targetPath = '/register/step-2';
-      else if (registerStep === 3) targetPath = `/register/step-3${registerPlan !== 'free' ? '?plan=' + registerPlan : ''}`;
-    } else if (portalTab === 'terms') {
-      targetPath = '/terms';
-    } else if (portalTab === 'privacy') {
-      targetPath = '/privacy';
-    } else if (portalTab === 'acceptable_use') {
-      targetPath = '/acceptable-use';
-    }
+    const targetPath = resolvePortalTabPath({
+      portalTab,
+      currentPath: path,
+      registerStep,
+      registerPlan,
+      registerBillingCycle,
+    });
 
     const currentFull = window.location.pathname + window.location.search;
 
