@@ -2117,7 +2117,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                             onChange={setAulaaChannel}
                             settings={effectiveSettings}
                             liveMethods={liveAulaaMethods}
-                            isDark
                           />
                         </div>
 
@@ -2154,14 +2153,12 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                         value={paymentMethod}
                         onChange={setPaymentMethod}
                         settings={effectiveSettings}
-                        isDark
                       />
 
                       <ManualPaymentDestinationBox
                         method={paymentMethod}
                         settings={effectiveSettings}
                         onDownloadQris={handleDownloadQRIS}
-                        isDark
                       />
 
                       {manualMethodNeedsUniqueCode(paymentMethod) && (

@@ -6,6 +6,7 @@ import {
   type AulaaMethodOption,
   type ManualMethodId,
 } from './checkoutPaymentUtils';
+import { resolvePaymentUiPalette } from './paymentUiPalette';
 
 export interface ManualMethodSelectorProps {
   value: ManualMethodId;
@@ -19,14 +20,11 @@ export const ManualMethodSelector: React.FC<ManualMethodSelectorProps> = ({
   value,
   onChange,
   settings,
-  isDark = false,
+  isDark,
   compact = false,
 }) => {
   const available = resolveAvailableManualMethods(settings);
-  const border = isDark ? '#334155' : '#cbd5e1';
-  const surface = isDark ? 'rgba(255,255,255,0.03)' : '#ffffff';
-  const textPrimary = isDark ? '#f8fafc' : '#0f172a';
-  const textSecondary = isDark ? '#94a3b8' : '#64748b';
+  const palette = resolvePaymentUiPalette(isDark);
 
   const ewalletProvider = String(settings?.payment_ewallet_provider || 'E-Wallet').trim();
 
@@ -60,7 +58,7 @@ export const ManualMethodSelector: React.FC<ManualMethodSelectorProps> = ({
         style={{
           fontSize: compact ? '0.75rem' : '0.8rem',
           fontWeight: 700,
-          color: isDark ? '#cbd5e1' : '#334155',
+          color: palette.label,
           display: 'block',
         }}
       >
@@ -90,13 +88,9 @@ export const ManualMethodSelector: React.FC<ManualMethodSelectorProps> = ({
                 minHeight: '46px',
                 padding: compact ? '0.6rem 0.7rem' : '0.7rem 0.85rem',
                 borderRadius: '0.6rem',
-                border: active ? `2px solid ${item.color}` : `1px solid ${border}`,
-                backgroundColor: active
-                  ? isDark
-                    ? 'rgba(37, 99, 235, 0.14)'
-                    : '#eff6ff'
-                  : surface,
-                color: textPrimary,
+                border: active ? `2px solid ${item.color}` : `1px solid ${palette.border}`,
+                backgroundColor: active ? palette.activeCardBg(item.color) : palette.surface,
+                color: palette.textPrimary,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -107,12 +101,12 @@ export const ManualMethodSelector: React.FC<ManualMethodSelectorProps> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
-                <Icon size={compact ? 16 : 18} color={active ? item.color : textSecondary} style={{ flexShrink: 0 }} />
+                <Icon size={compact ? 16 : 18} color={active ? item.color : palette.textSecondary} style={{ flexShrink: 0 }} />
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: compact ? '0.76rem' : '0.82rem', fontWeight: 800, color: textPrimary }}>
+                  <div style={{ fontSize: compact ? '0.76rem' : '0.82rem', fontWeight: 800, color: palette.textPrimary }}>
                     {item.label}
                   </div>
-                  <div style={{ fontSize: '0.66rem', color: textSecondary }}>{item.sub}</div>
+                  <div style={{ fontSize: '0.66rem', color: palette.textSecondary }}>{item.sub}</div>
                 </div>
               </div>
               {active && <Check size={15} color={item.color} style={{ flexShrink: 0 }} />}
@@ -138,14 +132,11 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
   onChange,
   settings,
   liveMethods,
-  isDark = false,
+  isDark,
   compact = false,
 }) => {
   const availability = resolveAvailableAulaaCategories(settings, liveMethods);
-  const border = isDark ? '#334155' : '#cbd5e1';
-  const surface = isDark ? 'rgba(255,255,255,0.03)' : '#ffffff';
-  const textPrimary = isDark ? '#f8fafc' : '#0f172a';
-  const textSecondary = isDark ? '#94a3b8' : '#64748b';
+  const palette = resolvePaymentUiPalette(isDark);
 
   const cleanVal = String(value || '').trim().toLowerCase();
   const activeCat =
@@ -213,7 +204,7 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
         style={{
           fontSize: compact ? '0.74rem' : '0.8rem',
           fontWeight: 700,
-          color: isDark ? '#cbd5e1' : '#334155',
+          color: palette.label,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -222,7 +213,7 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
       >
         <span>Pilih Kanal Pembayaran Aulaa:</span>
         {cards.length > 1 && (
-          <span style={{ fontSize: '0.69rem', color: textSecondary, fontWeight: 500 }}>
+          <span style={{ fontSize: '0.69rem', color: palette.textSecondary, fontWeight: 500 }}>
             Klik untuk memilih
           </span>
         )}
@@ -252,12 +243,8 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
                 minHeight: '46px',
                 padding: compact ? '0.6rem 0.65rem' : '0.72rem 0.9rem',
                 borderRadius: '0.6rem',
-                border: active ? `2px solid ${ch.color}` : `1px solid ${border}`,
-                backgroundColor: active
-                  ? isDark
-                    ? 'rgba(37, 99, 235, 0.14)'
-                    : '#eff6ff'
-                  : surface,
+                border: active ? `2px solid ${ch.color}` : `1px solid ${palette.border}`,
+                backgroundColor: active ? palette.activeCardBg(ch.color) : palette.surface,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -270,10 +257,10 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
                 <Icon size={compact ? 16 : 19} color={ch.color} style={{ flexShrink: 0 }} />
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: compact ? '0.73rem' : '0.82rem', fontWeight: 800, color: textPrimary }}>
+                  <div style={{ fontSize: compact ? '0.73rem' : '0.82rem', fontWeight: 800, color: palette.textPrimary }}>
                     {ch.label}
                   </div>
-                  <div style={{ fontSize: '0.65rem', color: textSecondary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: '0.65rem', color: palette.textSecondary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {ch.desc}
                   </div>
                 </div>
@@ -287,7 +274,7 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
       {/* Live bank / e-wallet specific options returned by Aulaa GET /v1/payments/methods */}
       {subOptions.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', paddingTop: '0.2rem' }}>
-          <span style={{ fontSize: '0.7rem', fontWeight: 700, color: textSecondary }}>
+          <span style={{ fontSize: '0.7rem', fontWeight: 700, color: palette.textSecondary }}>
             Pilih Langsung ({activeCat === 'va' ? 'Bank Virtual Account' : 'Dompet Digital'}) atau Pilih Nanti di Aulaa:
           </span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
@@ -298,9 +285,9 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
                 minHeight: '38px',
                 padding: '0.35rem 0.7rem',
                 borderRadius: '0.5rem',
-                border: cleanVal === activeCat ? '1.5px solid #2563eb' : `1px solid ${border}`,
-                backgroundColor: cleanVal === activeCat ? (isDark ? 'rgba(37,99,235,0.2)' : '#eff6ff') : surface,
-                color: textPrimary,
+                border: cleanVal === activeCat ? '1.5px solid #2563eb' : `1px solid ${palette.border}`,
+                backgroundColor: cleanVal === activeCat ? palette.actionBtnBg('#2563eb') : palette.surface,
+                color: palette.textPrimary,
                 fontSize: '0.72rem',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -319,9 +306,9 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
                     minHeight: '38px',
                     padding: '0.35rem 0.7rem',
                     borderRadius: '0.5rem',
-                    border: picked ? '1.5px solid #2563eb' : `1px solid ${border}`,
-                    backgroundColor: picked ? (isDark ? 'rgba(37,99,235,0.2)' : '#eff6ff') : surface,
-                    color: textPrimary,
+                    border: picked ? '1.5px solid #2563eb' : `1px solid ${palette.border}`,
+                    backgroundColor: picked ? palette.actionBtnBg('#2563eb') : palette.surface,
+                    color: palette.textPrimary,
                     fontSize: '0.72rem',
                     fontWeight: 700,
                     cursor: 'pointer',

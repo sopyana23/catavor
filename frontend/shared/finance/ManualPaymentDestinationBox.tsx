@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Building2, Check, Copy, Download, QrCode, Wallet } from 'lucide-react';
 import type { ManualMethodId } from './checkoutPaymentUtils';
+import { resolvePaymentUiPalette } from './paymentUiPalette';
 import { downloadManualQrisPoster } from './qrisPosterDownload';
 import { resolveManualQrisDisplayData } from './qrisPosterTemplate';
 
@@ -18,7 +19,7 @@ export interface ManualPaymentDestinationBoxProps {
 export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxProps> = ({
   method,
   settings,
-  isDark = false,
+  isDark,
   compact = false,
   onDownloadQris,
   fallbackQrisImage = '/img/qris_demo.svg',
@@ -28,12 +29,13 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
   const [copiedTarget, setCopiedTarget] = useState<'bank' | 'ewallet' | null>(null);
   const [downloadingQris, setDownloadingQris] = useState(false);
 
-  const surface = isDark ? 'rgba(15, 23, 42, 0.72)' : '#f8fafc';
-  const cardBg = isDark ? '#0f172a' : '#ffffff';
-  const border = isDark ? '#334155' : '#e2e8f0';
-  const innerBorder = isDark ? '#475569' : '#cbd5e1';
-  const textPrimary = isDark ? '#f8fafc' : '#0f172a';
-  const textSecondary = isDark ? '#94a3b8' : '#64748b';
+  const palette = resolvePaymentUiPalette(isDark);
+  const surface = palette.boxSurface;
+  const cardBg = palette.cardBg;
+  const border = palette.border;
+  const innerBorder = palette.innerBorder;
+  const textPrimary = palette.textPrimary;
+  const textSecondary = palette.textSecondary;
 
   const copyValue = (target: 'bank' | 'ewallet', raw: string) => {
     const cleaned = raw.replace(/[^0-9A-Za-z+]/g, '');
@@ -95,9 +97,9 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
               minHeight: '44px',
               padding: '0.45rem 0.9rem',
               borderRadius: '0.5rem',
-              backgroundColor: isDark ? 'rgba(37, 99, 235, 0.2)' : '#eff6ff',
-              border: `1px solid ${isDark ? 'rgba(59, 130, 246, 0.45)' : '#bfdbfe'}`,
-              color: isDark ? '#93c5fd' : '#1d4ed8',
+              backgroundColor: palette.actionBtnBg('#2563eb'),
+              border: `1px solid ${palette.actionBtnBorder('#2563eb')}`,
+              color: palette.actionBtnText('#1d4ed8', '#93c5fd'),
               fontSize: '0.76rem',
               fontWeight: 700,
               display: 'inline-flex',
@@ -170,9 +172,9 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
                 minHeight: '44px',
                 padding: '0.45rem 0.9rem',
                 borderRadius: '0.5rem',
-                backgroundColor: isDark ? 'rgba(5, 150, 105, 0.2)' : '#ecfdf5',
-                border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.4)' : '#a7f3d0'}`,
-                color: isDark ? '#6ee7b7' : '#047857',
+                backgroundColor: palette.actionBtnBg('#059669'),
+                border: `1px solid ${palette.actionBtnBorder('#059669')}`,
+                color: palette.actionBtnText('#047857', '#6ee7b7'),
                 fontSize: '0.76rem',
                 fontWeight: 700,
                 display: 'inline-flex',
@@ -284,9 +286,9 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
           minHeight: '44px',
           padding: '0.45rem 1rem',
           borderRadius: '0.5rem',
-          backgroundColor: isDark ? 'rgba(37, 99, 235, 0.2)' : '#eff6ff',
-          border: `1px solid ${isDark ? 'rgba(59, 130, 246, 0.45)' : '#bfdbfe'}`,
-          color: isDark ? '#93c5fd' : '#1d4ed8',
+          backgroundColor: palette.actionBtnBg('#2563eb'),
+          border: `1px solid ${palette.actionBtnBorder('#2563eb')}`,
+          color: palette.actionBtnText('#1d4ed8', '#93c5fd'),
           fontSize: '0.78rem',
           fontWeight: 700,
           cursor: downloadingQris ? 'wait' : 'pointer',

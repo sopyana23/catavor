@@ -2276,7 +2276,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                           onChange={setAulaaChannel}
                           settings={effectiveSettings}
                           liveMethods={liveAulaaMethods}
-                          isDark
                           compact
                         />
                       </div>
@@ -2327,7 +2326,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                       value={paymentMethod}
                       onChange={setPaymentMethod}
                       settings={effectiveSettings}
-                      isDark
                       compact
                     />
 
@@ -2335,7 +2333,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                       method={paymentMethod}
                       settings={effectiveSettings}
                       onDownloadQris={handleDownloadQRIS}
-                      isDark
                       compact
                     />
 

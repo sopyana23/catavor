@@ -1717,7 +1717,6 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                         method={paymentMethod}
                         settings={platformSettings}
                         onDownloadQris={handleDownloadQRIS}
-                        isDark
                         compact
                       />
                     )}
@@ -1976,7 +1975,6 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                               onChange={setAulaaChannel}
                               settings={platformSettings}
                               liveMethods={liveAulaaMethods}
-                              isDark
                               compact
                             />
                           </div>
@@ -1987,7 +1985,6 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                               value={paymentMethod}
                               onChange={setPaymentMethod}
                               settings={platformSettings}
-                              isDark
                               compact
                             />
 
@@ -1995,7 +1992,6 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                               method={paymentMethod}
                               settings={platformSettings}
                               onDownloadQris={handleDownloadQRIS}
-                              isDark
                               compact
                             />
 
