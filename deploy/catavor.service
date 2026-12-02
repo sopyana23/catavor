@@ -22,6 +22,9 @@ Restart=on-failure
 RestartSec=3s
 TimeoutStopSec=25s
 LimitNOFILE=65535
+MemoryHigh=4G
+MemoryMax=5G
+OOMScoreAdjust=200
 
 # --- Systemd Sandboxing & Kernel Hardening ---
 NoNewPrivileges=true
