@@ -59,6 +59,8 @@ import {
 } from '../../../shared/finance/checkoutPaymentUtils';
 import { AulaaChannelSelector, ManualMethodSelector } from '../../../shared/finance/PaymentChannelSelectors';
 import { ManualPaymentDestinationBox } from '../../../shared/finance/ManualPaymentDestinationBox';
+import { downloadManualQrisPoster } from '../../../shared/finance/qrisPosterDownload';
+import { resolveManualQrisDisplayData } from '../../../shared/finance/qrisPosterTemplate';
 
 export const resolveProofImageUrl = (order: any, _token?: string | null): string => {
   if (!order) return '';
@@ -1141,28 +1143,24 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
   const isMaintenance = paymentFamily === 'maintenance';
   const maintenanceTitle = effectiveSettings?.payment_maintenance_title || 'Sistem Pembayaran Dalam Pemeliharaan';
   const maintenanceMessage = effectiveSettings?.payment_maintenance_message || 'Layanan transaksi pembayaran sedang dalam pemeliharaan berkala untuk peningkatan keandalan jaringan. Silakan hubungi admin atau coba beberapa saat lagi.';
-  const manualQrisMerchant = effectiveSettings?.payment_qris_manual_merchant || 'Catavor Official Store';
-  const manualQrisImage = effectiveSettings?.payment_qris_manual_image || effectiveSettings?.payment_qris_image || '/img/qris_demo.svg';
+  const {
+    merchantName: manualQrisMerchant,
+    imageUrl: manualQrisImage,
+    version: manualQrisVersion,
+    logoUrl: platformLogoUrl,
+  } = resolveManualQrisDisplayData(effectiveSettings);
 
   const handleDownloadQRIS = async (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
     if (!manualQrisImage) return;
-    try {
-      const res = await fetch(manualQrisImage);
-      if (!res.ok) throw new Error('File tidak dapat diakses');
-      const blob = await res.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      const ext = manualQrisImage.endsWith('.jpg') || manualQrisImage.endsWith('.jpeg') ? '.jpg' : (manualQrisImage.endsWith('.svg') ? '.svg' : '.png');
-      a.download = `qris_${(manualQrisMerchant || 'catavor').toLowerCase().replace(/[^a-z0-9]/g, '_')}${ext}`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(blobUrl);
-    } catch {
-      window.open(manualQrisImage, '_blank');
-    }
+    await downloadManualQrisPoster({
+      imageUrl: manualQrisImage,
+      version: manualQrisVersion,
+      merchantName: manualQrisMerchant,
+      platformName: effectiveSettings?.store_title || 'Catavor',
+      logoUrl: platformLogoUrl,
+      paymentPurpose: 'Langganan Paket Catavor',
+    });
   };
 
   if (isHydratingInitialOrder) {

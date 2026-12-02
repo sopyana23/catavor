@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Building2, Check, Copy, Download, QrCode, Wallet } from 'lucide-react';
 import type { ManualMethodId } from './checkoutPaymentUtils';
+import { downloadManualQrisPoster } from './qrisPosterDownload';
+import { resolveManualQrisDisplayData } from './qrisPosterTemplate';
 
 export interface ManualPaymentDestinationBoxProps {
   method: ManualMethodId;
@@ -9,6 +11,8 @@ export interface ManualPaymentDestinationBoxProps {
   compact?: boolean;
   onDownloadQris?: () => void;
   fallbackQrisImage?: string;
+  paymentPurpose?: string;
+  amountText?: string;
 }
 
 export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxProps> = ({
@@ -18,8 +22,11 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
   compact = false,
   onDownloadQris,
   fallbackQrisImage = '/img/qris_demo.svg',
+  paymentPurpose,
+  amountText,
 }) => {
   const [copiedTarget, setCopiedTarget] = useState<'bank' | 'ewallet' | null>(null);
+  const [downloadingQris, setDownloadingQris] = useState(false);
 
   const surface = isDark ? 'rgba(15, 23, 42, 0.72)' : '#f8fafc';
   const cardBg = isDark ? '#0f172a' : '#ffffff';
@@ -189,31 +196,38 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
     );
   }
 
-  // QRIS Statis / Merchant
-  const qrisMerchant = settings?.payment_qris_manual_merchant || 'Catavor Official Store';
-  const qrisImage =
-    settings?.payment_qris_manual_image ||
-    settings?.payment_qris_image ||
-    fallbackQrisImage;
+  // QRIS Statis / Merchant (dengan URL berversi cache-busting & template unduhan elegan)
+  const {
+    merchantName: qrisMerchant,
+    imageUrl: qrisImage,
+    version: qrisVersion,
+    logoUrl: platformLogoUrl,
+  } = resolveManualQrisDisplayData(settings, fallbackQrisImage);
 
-  const handleFallbackDownload = async () => {
+  const handleDownloadPoster = async () => {
+    if (downloadingQris) return;
     if (onDownloadQris) {
-      onDownloadQris();
+      setDownloadingQris(true);
+      try {
+        await Promise.resolve(onDownloadQris());
+      } finally {
+        setDownloadingQris(false);
+      }
       return;
     }
+    setDownloadingQris(true);
     try {
-      const res = await fetch(qrisImage);
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `QRIS-${qrisMerchant.replace(/[^a-z0-9]/gi, '-')}.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-    } catch {
-      window.open(qrisImage, '_blank', 'noopener,noreferrer');
+      await downloadManualQrisPoster({
+        imageUrl: qrisImage,
+        version: qrisVersion,
+        merchantName: qrisMerchant,
+        platformName: settings?.store_title || 'Catavor',
+        logoUrl: platformLogoUrl,
+        paymentPurpose,
+        amountText,
+      });
+    } finally {
+      setDownloadingQris(false);
     }
   };
 
@@ -248,6 +262,7 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
         }}
       >
         <img
+          key={qrisImage}
           src={qrisImage}
           alt="QRIS Catavor"
           style={{ width: '100%', height: '100%', objectFit: 'contain' }}
@@ -260,7 +275,8 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
 
       <button
         type="button"
-        onClick={handleFallbackDownload}
+        disabled={downloadingQris}
+        onClick={handleDownloadPoster}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -273,11 +289,12 @@ export const ManualPaymentDestinationBox: React.FC<ManualPaymentDestinationBoxPr
           color: isDark ? '#93c5fd' : '#1d4ed8',
           fontSize: '0.78rem',
           fontWeight: 700,
-          cursor: 'pointer',
+          cursor: downloadingQris ? 'wait' : 'pointer',
+          opacity: downloadingQris ? 0.72 : 1,
         }}
       >
         <Download size={15} />
-        <span>Download Gambar QRIS</span>
+        <span>{downloadingQris ? 'Menyiapkan Kartu QRIS...' : 'Download Kartu QRIS'}</span>
       </button>
     </div>
   );

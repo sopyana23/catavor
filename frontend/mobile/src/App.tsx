@@ -5518,11 +5518,18 @@ Terima kasih.`;
         if (res?.methods) setLiveAulaaMethods(res.methods);
       });
     };
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'catavor_platform_settings_updated') {
+        handleSyncPlatformSettings();
+      }
+    };
     window.addEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
     window.addEventListener('catavor_settings_updated', handleSyncPlatformSettings);
+    window.addEventListener('storage', handleStorage);
     return () => {
       window.removeEventListener('catavor_platform_settings_updated', handleSyncPlatformSettings);
       window.removeEventListener('catavor_settings_updated', handleSyncPlatformSettings);
+      window.removeEventListener('storage', handleStorage);
     };
   }, []);
 

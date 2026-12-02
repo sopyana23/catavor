@@ -27,6 +27,8 @@ import {
 } from '../../../shared/finance/checkoutPaymentUtils';
 import { AulaaChannelSelector, ManualMethodSelector } from '../../../shared/finance/PaymentChannelSelectors';
 import { ManualPaymentDestinationBox } from '../../../shared/finance/ManualPaymentDestinationBox';
+import { downloadManualQrisPoster } from '../../../shared/finance/qrisPosterDownload';
+import { resolveManualQrisDisplayData } from '../../../shared/finance/qrisPosterTemplate';
 import {
   Sparkles,
   ShieldAlert,
@@ -664,24 +666,16 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
 
   const handleDownloadQRIS = async (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
-    const qrisTarget = platformSettings.payment_qris_manual_image || platformSettings.payment_qris_image || '/img/qris_demo.svg';
-    if (!qrisTarget) return;
-    try {
-      const res = await fetch(qrisTarget);
-      if (!res.ok) throw new Error('File tidak dapat diakses');
-      const blob = await res.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      const ext = qrisTarget.endsWith('.jpg') || qrisTarget.endsWith('.jpeg') ? '.jpg' : (qrisTarget.endsWith('.svg') ? '.svg' : '.png');
-      a.download = `QRIS_Catavor_Payment${ext}`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(blobUrl);
-    } catch {
-      window.open(qrisTarget, '_blank');
-    }
+    const { imageUrl, version, merchantName, logoUrl } = resolveManualQrisDisplayData(platformSettings);
+    if (!imageUrl) return;
+    await downloadManualQrisPoster({
+      imageUrl,
+      version,
+      merchantName,
+      platformName: platformSettings?.store_title || 'Catavor',
+      logoUrl,
+      paymentPurpose: 'Aktivasi Katalog Catavor',
+    });
   };
 
   const officialWa = platformSettings.platform_official_whatsapp || platformSettings.contact_whatsapp || platformSettings.rekber_wa_number || '62811220227';
