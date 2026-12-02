@@ -179,6 +179,8 @@ import { SharedForgotPasswordModal } from '../../shared/auth/SharedForgotPasswor
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword'
 import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage'
 import { scrollToStickyAnchor } from '../../shared/navigation/scrollAnchor'
+import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../shared/navigation/smartScrollReveal'
+import { CATALOG_PRODUCT_TYPE_DEFS, countActiveCatalogFilters, type CatalogProductTypeKey } from '../../shared/catalog/productTypePills'
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute'
 import { getNotFoundCopy } from '../../shared/navigation/notFoundCopy'
 import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCheckoutOnboardingGate'
@@ -6428,54 +6430,41 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   const [productTypeFilter, setProductTypeFilter] = useState<string>('all')
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'name_asc'>('newest')
 
-  // Desktop Smart Sticky Quick-Search on Scroll-Up (Instant Reveal)
+  // Desktop Smart Sticky Quick-Search & Filter Bar on Scroll-Up (Instant Reveal)
   const [showStickyQuickSearch, setShowStickyQuickSearch] = useState<boolean>(false);
+  const desktopToolbarRef = useRef<HTMLElement | null>(null);
+  const desktopQuickScrollStateRef = useRef(INITIAL_SMART_SCROLL_REVEAL_STATE);
 
   useEffect(() => {
-    let accumulatedUp = 0;
-    let accumulatedDown = 0;
-    let lastScrollY = window.scrollY;
+    const canShow = !error && view === 'catalog' && activePublicTab === 'catalog' && !selectedFauna;
+    if (!canShow) {
+      desktopQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
+      setShowStickyQuickSearch(false);
+    }
 
     const handleSmartScroll = () => {
-      if (selectedFauna) {
-        setShowStickyQuickSearch(false);
-        return;
-      }
       const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const previewOffset = (document.querySelector('.desktop-preview-bar') as HTMLElement | null)?.getBoundingClientRect().height || 0;
+      const hasScrolledPastToolbar = desktopToolbarRef.current
+        ? desktopToolbarRef.current.getBoundingClientRect().bottom <= (previewOffset + 8)
+        : currentScrollY > 360;
 
-      // Near top of page -> always hide sticky quick-search
-      if (currentScrollY <= 260) {
-        setShowStickyQuickSearch(false);
-        accumulatedUp = 0;
-        accumulatedDown = 0;
-        lastScrollY = currentScrollY;
-        return;
-      }
-
-      const delta = currentScrollY - lastScrollY;
-
-      if (delta > 0) {
-        // User scrolling DOWN -> hide
-        accumulatedUp = 0;
-        accumulatedDown += delta;
-        if (accumulatedDown > 10) {
-          setShowStickyQuickSearch(false);
-        }
-      } else if (delta < 0) {
-        // User scrolling UP slightly -> reveal
-        accumulatedDown = 0;
-        accumulatedUp += Math.abs(delta);
-        if (accumulatedUp > 6) {
-          setShowStickyQuickSearch(true);
-        }
-      }
-
-      lastScrollY = currentScrollY;
+      const nextState = stepSmartScrollReveal(desktopQuickScrollStateRef.current, {
+        currentScrollY,
+        maxScroll,
+        canShowFloatingBar: canShow,
+        hasScrolledPastTrigger: hasScrolledPastToolbar,
+        hideDeltaPx: 10,
+        revealDeltaPx: 6,
+      });
+      desktopQuickScrollStateRef.current = nextState;
+      setShowStickyQuickSearch(nextState.visible);
     };
 
     window.addEventListener('scroll', handleSmartScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleSmartScroll);
-  }, [selectedFauna]);
+  }, [error, view, activePublicTab, selectedFauna]);
 
   const getSubtypeLabel = (prodType: string) => {
     switch (prodType) {
@@ -20284,17 +20273,41 @@ Terima kasih atas perhatian dan kerja samanya.`;
       </ErrorBoundary>
       )}
 
-      {/* DESKTOP SMART SCROLL QUICK-SEARCH BAR (Reveal on slight scroll-up) */}
-      {!error && view === 'catalog' && activePublicTab === 'catalog' && !selectedFauna && (
+      {/* DESKTOP SMART SCROLL QUICK-SEARCH & FILTER BAR (Reveal on slight scroll-up) */}
+      {!error && view === 'catalog' && activePublicTab === 'catalog' && !selectedFauna && (() => {
+        const activeFilterCount = countActiveCatalogFilters({
+          search,
+          productTypeFilter,
+          classFilter,
+          habitatFilter,
+          sortBy,
+        });
+        const renderProductTypeIcon = (typeKey: CatalogProductTypeKey) => {
+          switch (typeKey) {
+            case 'physical': return <Package size={12} />;
+            case 'food': return <Utensils size={12} />;
+            case 'service': return <Wrench size={12} />;
+            case 'digital': return <FileCode size={12} />;
+            case 'fauna': return <PawPrint size={12} />;
+            case 'plant': return <Sprout size={12} />;
+            case 'property': return <Building2 size={12} />;
+          }
+        };
+        const getTypeCount = (typeKey: CatalogProductTypeKey) => (
+          catalogMetrics?.by_type
+            ? (productTypeCounts[typeKey] ?? 0)
+            : faunas.filter(f => (f.product_type || 'physical') === typeKey).length
+        );
+        return (
         <aside 
           className={`desktop-sticky-quick-search-bar ${showStickyQuickSearch ? 'visible' : 'hidden'}`}
           style={isPublicPreviewMode ? { top: '41px' } : undefined}
-          aria-label="Pencarian Cepat Melayang"
+          aria-label="Pencarian dan Filter Cepat Melayang"
         >
           <div className="desktop-sticky-quick-search-inner">
             <div 
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer', flexShrink: 0 }}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer', flexShrink: 0 }}
               title="Klik untuk kembali ke paling atas"
             >
               <div style={{ width: '32px', height: '32px', borderRadius: '8px', overflow: 'hidden', backgroundColor: 'var(--primary-glow)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
@@ -20305,7 +20318,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 )}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2 }}>
+                <span style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2, maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {settings.store_title || 'Katalog'}
                 </span>
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
@@ -20314,19 +20327,20 @@ Terima kasih atas perhatian dan kerja samanya.`;
               </div>
             </div>
 
-            <div style={{ position: 'relative', flex: 1, maxWidth: '520px' }}>
-              <Search size={15} className="search-icon" style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+            <div style={{ position: 'relative', flex: '1 1 200px', minWidth: '170px', maxWidth: '300px' }}>
+              <Search size={14} className="search-icon" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
               <input 
                 type="text" 
                 className="search-input" 
-                placeholder="Ketik untuk mencari..."
+                placeholder="Cari item katalog..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 style={{ 
                   width: '100%', 
-                  padding: '0.52rem 2.2rem 0.52rem 2.5rem', 
+                  height: '38px',
+                  padding: '0 2.1rem 0 2.35rem', 
                   borderRadius: '999px',
-                  fontSize: '0.84rem',
+                  fontSize: '0.82rem',
                   backgroundColor: 'var(--bg-card)',
                   border: '1px solid var(--border-light)'
                 }}
@@ -20335,12 +20349,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 <button
                   type="button"
                   onClick={() => setSearch('')}
+                  aria-label="Hapus pencarian"
                   style={{
                     position: 'absolute',
-                    right: '0.75rem',
+                    right: '0.65rem',
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    background: 'rgba(255,255,255,0.1)',
+                    background: 'var(--bg-card-hover)',
                     border: 'none',
                     color: 'var(--text-secondary)',
                     width: '20px',
@@ -20349,17 +20364,111 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    cursor: 'pointer',
-                    fontSize: '0.7rem'
+                    cursor: 'pointer'
                   }}
                   title="Hapus pencarian"
                 >
-                  ✕
+                  <X size={12} />
                 </button>
               )}
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
+            <div className="desktop-sticky-filter-controls">
+              <DesktopCustomSelect
+                value={classFilter}
+                onChange={(val) => setClassFilter(val)}
+                options={[
+                  {
+                    value: 'all',
+                    label: 'Semua Kategori',
+                    count: productTypeFilter === 'all'
+                      ? (catalogMetrics?.total_items ?? faunas.length)
+                      : (productTypeCounts[productTypeFilter] ?? faunas.filter(f => (f.product_type || 'physical') === productTypeFilter).length)
+                  },
+                  ...availableCategories.map(cat => ({
+                    value: cat,
+                    label: cat,
+                    count: categoryCounts[cat] ?? 0
+                  }))
+                ]}
+                placeholder="Kategori"
+                ariaLabel="Filter Kategori Cepat"
+                style={{ minWidth: '150px', width: 'auto' }}
+                dropdownStyle={{ minWidth: '215px' }}
+              />
+
+              {availableSubTypes.length > 0 && (
+                <DesktopCustomSelect
+                  value={habitatFilter}
+                  onChange={(val) => setHabitatFilter(val)}
+                  options={[
+                    {
+                      value: 'all',
+                      label: getSubtypeLabel(productTypeFilter) || 'Semua Subtipe',
+                    },
+                    ...availableSubTypes.map(type => ({
+                      value: type,
+                      label: type,
+                      count: faunas.filter(f => f.habitat === type && (productTypeFilter === 'all' || (f.product_type || 'physical') === productTypeFilter)).length
+                    }))
+                  ]}
+                  placeholder={getSubtypeLabel(productTypeFilter) || 'Subtipe'}
+                  ariaLabel={getSubtypeLabel(productTypeFilter) || 'Filter Subtipe Cepat'}
+                  style={{ minWidth: '140px', width: 'auto' }}
+                  dropdownStyle={{ minWidth: '190px' }}
+                />
+              )}
+
+              <DesktopCustomSelect
+                value={sortBy}
+                onChange={(val) => setSortBy(val as any)}
+                options={[
+                  { value: 'newest', label: 'Terbaru' },
+                  { value: 'price_asc', label: 'Harga: Termurah' },
+                  { value: 'price_desc', label: 'Harga: Tertinggi' },
+                  { value: 'name_asc', label: 'Nama (A-Z)' },
+                  { value: 'oldest', label: 'Terlama' },
+                ]}
+                placeholder="Urutan"
+                ariaLabel="Urutan Produk Cepat"
+                style={{ minWidth: '142px', width: 'auto' }}
+                dropdownStyle={{ minWidth: '175px' }}
+              />
+
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setClassFilter('all');
+                    setHabitatFilter('all');
+                    setProductTypeFilter('all');
+                    setSortBy('newest');
+                  }}
+                  title="Reset semua filter"
+                  style={{
+                    height: '38px',
+                    padding: '0 0.75rem',
+                    borderRadius: '8px',
+                    border: '1px solid var(--primary-border, rgba(37, 99, 235, 0.28))',
+                    backgroundColor: 'var(--primary-glow)',
+                    color: 'var(--primary)',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <RotateCcw size={13} />
+                  <span>Reset ({activeFilterCount})</span>
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexShrink: 0 }}>
               {storefrontWA.cleanNumber && (
                 <a
                   href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai katalog Anda.`)}
@@ -20368,7 +20477,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   className="btn-primary"
                   style={{
                     textDecoration: 'none',
-                    padding: '0.45rem 1rem',
+                    height: '38px',
+                    padding: '0 0.9rem',
                     fontSize: '0.8rem',
                     borderRadius: '8px',
                     fontWeight: 700,
@@ -20390,7 +20500,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 className="btn-secondary"
                 style={{
-                  padding: '0.45rem 0.75rem',
+                  height: '38px',
+                  padding: '0 0.75rem',
                   fontSize: '0.8rem',
                   borderRadius: '8px',
                   display: 'inline-flex',
@@ -20406,8 +20517,51 @@ Terima kasih atas perhatian dan kerja samanya.`;
               </button>
             </div>
           </div>
+
+          {availableProductTypes.length > 1 && (
+            <div className="desktop-sticky-quick-types-row">
+              <div className="desktop-sticky-quick-types-inner">
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.02em', flexShrink: 0 }}>
+                  Tipe Katalog:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); setHabitatFilter('all'); }}
+                  className="desktop-sticky-type-pill"
+                  style={{
+                    border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                    backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-card-hover)',
+                    color: productTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)'
+                  }}
+                >
+                  <Layers size={12} />
+                  <span>Semua ({catalogMetrics?.total_items ?? faunas.length})</span>
+                </button>
+                {CATALOG_PRODUCT_TYPE_DEFS.filter(def => availableProductTypes.includes(def.key)).map(def => {
+                  const isActive = productTypeFilter === def.key;
+                  return (
+                    <button
+                      key={def.key}
+                      type="button"
+                      onClick={() => { setProductTypeFilter(def.key); setClassFilter('all'); setHabitatFilter('all'); }}
+                      className="desktop-sticky-type-pill"
+                      style={{
+                        border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                        backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-card-hover)',
+                        color: isActive ? '#ffffff' : 'var(--text-secondary)'
+                      }}
+                    >
+                      {renderProductTypeIcon(def.key)}
+                      <span>{def.label} ({getTypeCount(def.key)})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </aside>
-      )}
+        );
+      })()}
 
       {/* Main Container - Full-bleed for Admin Workspace, Standard container for Public Views */}
       <ErrorBoundary sectionName="Konten Utama (Desktop)">
@@ -21215,7 +21369,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 ) : (
                   <>
                     {/* Unified Desktop Action Toolbar (Structured 2-Tier) */}
-                    <section className="desktop-action-toolbar">
+                    <section ref={desktopToolbarRef} className="desktop-action-toolbar">
                       {/* Tier 1: Search & Filter Dropdowns */}
                       <div className="desktop-toolbar-main-row">
                         <div className="search-wrapper" style={{ position: 'relative', flex: 1, minWidth: '260px' }}>

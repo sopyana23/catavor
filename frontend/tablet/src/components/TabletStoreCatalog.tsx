@@ -56,8 +56,12 @@ import {
   Briefcase,
   HelpCircle,
   Scale,
-  Shield
+  Shield,
+  ArrowUp,
+  RotateCcw
 } from 'lucide-react';
+import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
+import { CATALOG_PRODUCT_TYPE_DEFS, countActiveCatalogFilters, type CatalogProductTypeKey } from '../../../shared/catalog/productTypePills';
 import apiClient, { API_BASE } from '../utils/apiClient';
 import { TabletCustomSelect, type TabletSelectOption } from './TabletCustomSelect';
 import { TabletQRCodeModal } from './TabletQRCodeModal';
@@ -595,6 +599,83 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   const [habitatFilter, setHabitatFilter] = useState<string>('all');
   const [productTypeFilter, setProductTypeFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'name_asc'>('newest');
+
+  // Smart Scroll-Up Reveal Floating Filter Bar (Tablet Native Ergonomics)
+  const tabletHeaderRef = useRef<HTMLElement | null>(null);
+  const tabletInlineToolbarRef = useRef<HTMLDivElement | null>(null);
+  const tabletQuickScrollStateRef = useRef(INITIAL_SMART_SCROLL_REVEAL_STATE);
+  const [showStickyFilterBar, setShowStickyFilterBar] = useState<boolean>(false);
+  const [tabletHeaderHeight, setTabletHeaderHeight] = useState<number>(61);
+
+  useEffect(() => {
+    const hdr = tabletHeaderRef.current;
+    if (!hdr) return;
+    const measure = () => {
+      const h = Math.round(hdr.getBoundingClientRect().height || hdr.offsetHeight || 61);
+      if (h > 0) setTabletHeaderHeight(h);
+    };
+    measure();
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(measure);
+      ro.observe(hdr);
+    }
+    window.addEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [loading, Boolean(settings), screenWidth, activePublicTab, error, isDetailActive]);
+
+  useEffect(() => {
+    const canShow =
+      !error &&
+      !loading &&
+      Boolean(settings) &&
+      !settings?.is_suspended &&
+      settings?.dormancy_status !== 'suspended' &&
+      activePublicTab === 'catalog' &&
+      !selectedFauna &&
+      !isDetailActive &&
+      faunas.length > 0;
+
+    if (!canShow) {
+      tabletQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
+      setShowStickyFilterBar(false);
+      return;
+    }
+
+    let rafId: number | null = null;
+    const handleTabletScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const hdrH = tabletHeaderRef.current?.getBoundingClientRect().height || tabletHeaderHeight;
+        const hasScrolledPastToolbar = tabletInlineToolbarRef.current
+          ? tabletInlineToolbarRef.current.getBoundingClientRect().bottom <= hdrH + 8
+          : currentScrollY > 360;
+
+        const next = stepSmartScrollReveal(tabletQuickScrollStateRef.current, {
+          currentScrollY,
+          maxScroll,
+          canShowFloatingBar: canShow,
+          hasScrolledPastTrigger: hasScrolledPastToolbar,
+          hideDeltaPx: 12,
+          revealDeltaPx: 6,
+        });
+        tabletQuickScrollStateRef.current = next;
+        setShowStickyFilterBar(next.visible);
+      });
+    };
+
+    window.addEventListener('scroll', handleTabletScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleTabletScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, [error, loading, settings, activePublicTab, selectedFauna, isDetailActive, faunas.length, tabletHeaderHeight]);
 
   // Server-side Catalog & Pagination State (Parity with Desktop & Mobile)
   const [serverCatalogItems, setServerCatalogItems] = useState<any[]>([]);
@@ -3323,7 +3404,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       {toastBannerNode}
 
       {/* 1. Header Halaman Publik (Identical to Desktop) */}
-      <header style={{
+      <header ref={tabletHeaderRef} style={{
         position: 'sticky',
         top: 0,
         backgroundColor: 'var(--bg-card)',
@@ -3435,6 +3516,274 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           </div>
         </div>
       </header>
+
+      {/* 1B. Tablet Smart Scroll-Up Reveal Filter & Search Bar */}
+      {!isStoreSuspended && activePublicTab === 'catalog' && !selectedFauna && !isDetailActive && faunas.length > 0 && (() => {
+        const activeFilterCount = countActiveCatalogFilters({
+          search,
+          productTypeFilter,
+          classFilter,
+          habitatFilter,
+          sortBy,
+        });
+        const renderTabletTypeIcon = (typeKey: CatalogProductTypeKey) => {
+          switch (typeKey) {
+            case 'physical': return <Package size={13} />;
+            case 'food': return <Utensils size={13} />;
+            case 'service': return <Wrench size={13} />;
+            case 'digital': return <FileCode size={13} />;
+            case 'fauna': return <PawPrint size={13} />;
+            case 'plant': return <Sprout size={13} />;
+            case 'property': return <Building2 size={13} />;
+          }
+        };
+        return (
+          <aside
+            aria-label="Filter dan Pencarian Cepat Tablet"
+            style={{
+              position: 'fixed',
+              top: `${tabletHeaderHeight}px`,
+              left: 0,
+              right: 0,
+              zIndex: 85,
+              backgroundColor: 'var(--bg-card)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+              borderBottom: '1px solid var(--border-light)',
+              boxShadow: showStickyFilterBar ? '0 10px 26px -6px rgba(15, 23, 42, 0.16)' : 'none',
+              transform: showStickyFilterBar ? 'translateY(0)' : 'translateY(-115%)',
+              opacity: showStickyFilterBar ? 1 : 0,
+              pointerEvents: showStickyFilterBar ? 'auto' : 'none',
+              transition: 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease'
+            }}
+          >
+            <div style={{
+              maxWidth: '1024px',
+              margin: '0 auto',
+              padding: isTabletMini ? '0.6rem 1rem' : '0.65rem 1.5rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.5rem',
+              boxSizing: 'border-box'
+            }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.55rem',
+                flexWrap: 'wrap'
+              }}>
+                <div style={{
+                  position: 'relative',
+                  flex: '1 1 180px',
+                  minWidth: isTabletMini ? '170px' : '220px',
+                  display: 'flex',
+                  alignItems: 'center'
+                }}>
+                  <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', pointerEvents: 'none' }} />
+                  <input
+                    type="text"
+                    placeholder="Cari item dalam katalog..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    style={{
+                      width: '100%',
+                      minHeight: '44px',
+                      padding: '0 2.2rem 0 2.4rem',
+                      borderRadius: '0.65rem',
+                      backgroundColor: 'var(--bg-deep)',
+                      border: '1px solid var(--border-light)',
+                      color: 'var(--text-primary)',
+                      fontSize: '0.84rem',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch('')}
+                      aria-label="Hapus pencarian"
+                      style={{
+                        position: 'absolute',
+                        right: '0.65rem',
+                        minWidth: '28px',
+                        minHeight: '28px',
+                        borderRadius: '50%',
+                        background: 'var(--bg-card-hover)',
+                        border: 'none',
+                        color: 'var(--text-muted)',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+
+                <TabletCustomSelect
+                  value={classFilter}
+                  onChange={(val) => setClassFilter(val)}
+                  options={[
+                    {
+                      value: 'all',
+                      label: 'Semua Kategori',
+                      count: faunas.length
+                    },
+                    ...availableCategories.map(cat => ({
+                      value: cat,
+                      label: cat,
+                      count: categoryCounts[cat] ?? 0
+                    }))
+                  ]}
+                  placeholder="Kategori"
+                  ariaLabel="Filter Kategori Cepat Tablet"
+                  variant="filter"
+                  style={{ minWidth: isTabletMini ? '145px' : '165px' }}
+                />
+
+                <TabletCustomSelect
+                  value={sortBy}
+                  onChange={(val) => setSortBy(val as any)}
+                  options={[
+                    { value: 'newest', label: 'Terbaru' },
+                    { value: 'price_asc', label: 'Harga: Termurah' },
+                    { value: 'price_desc', label: 'Harga: Tertinggi' },
+                    { value: 'name_asc', label: 'Nama (A-Z)' },
+                    { value: 'oldest', label: 'Terlama' }
+                  ]}
+                  placeholder="Urutan"
+                  ariaLabel="Urutan Produk Cepat Tablet"
+                  variant="filter"
+                  style={{ minWidth: isTabletMini ? '132px' : '150px' }}
+                />
+
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch('');
+                      setClassFilter('all');
+                      setHabitatFilter('all');
+                      setProductTypeFilter('all');
+                      setSortBy('newest');
+                    }}
+                    title="Reset semua filter"
+                    style={{
+                      minHeight: '44px',
+                      padding: '0 0.85rem',
+                      borderRadius: '0.65rem',
+                      border: '1px solid var(--primary-border, rgba(37, 99, 235, 0.28))',
+                      backgroundColor: 'var(--primary-glow)',
+                      color: 'var(--primary)',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    <RotateCcw size={14} />
+                    <span>Reset ({activeFilterCount})</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  aria-label="Kembali ke atas"
+                  title="Kembali ke atas"
+                  style={{
+                    minWidth: '44px',
+                    minHeight: '44px',
+                    padding: '0 0.65rem',
+                    borderRadius: '0.65rem',
+                    backgroundColor: 'var(--bg-card-hover)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    flexShrink: 0
+                  }}
+                >
+                  <ArrowUp size={16} />
+                </button>
+              </div>
+
+              {availableProductTypes.length > 1 && (
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  overflowX: 'auto',
+                  WebkitOverflowScrolling: 'touch',
+                  paddingBottom: '2px'
+                }}>
+                  <button
+                    type="button"
+                    onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); }}
+                    style={{
+                      minHeight: '36px',
+                      padding: '0 0.8rem',
+                      borderRadius: '999px',
+                      backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-deep)',
+                      color: productTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
+                      border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      flexShrink: 0
+                    }}
+                  >
+                    <Layers size={13} />
+                    <span>Semua ({faunas.length})</span>
+                  </button>
+                  {CATALOG_PRODUCT_TYPE_DEFS.filter(def => availableProductTypes.includes(def.key)).map(def => {
+                    const isActive = productTypeFilter === def.key;
+                    const typeCount = faunas.filter(f => (f.product_type || 'physical') === def.key).length;
+                    return (
+                      <button
+                        key={def.key}
+                        type="button"
+                        onClick={() => { setProductTypeFilter(def.key); setClassFilter('all'); }}
+                        style={{
+                          minHeight: '36px',
+                          padding: '0 0.8rem',
+                          borderRadius: '999px',
+                          backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-deep)',
+                          color: isActive ? '#ffffff' : 'var(--text-secondary)',
+                          border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                          fontSize: '0.76rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          flexShrink: 0
+                        }}
+                      >
+                        {renderTabletTypeIcon(def.key)}
+                        <span>{def.label} ({typeCount})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </aside>
+        );
+      })()}
 
       {/* 2. Tablet Brand Showcase Hero (Parity with Desktop: Shown on Catalog view, actions on the right) */}
       {!isStoreSuspended && activePublicTab === 'catalog' && (
@@ -4043,7 +4392,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           ) : (
             <>
               {/* Toolbar 2-Tier */}
-              <div style={{
+              <div ref={tabletInlineToolbarRef} style={{
                 backgroundColor: 'var(--bg-card)',
                 borderRadius: '1rem',
                 border: '1px solid var(--border-light)',
