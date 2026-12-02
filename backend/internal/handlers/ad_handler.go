@@ -120,7 +120,7 @@ func (h *AdHandler) GetFeaturedShowcase(c *fiber.Ctx) error {
 		log.Error().Err(err).Msg("Gagal merotasi spotlight produk beranda")
 	}
 
-	c.Set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+	c.Set("Cache-Control", "private, max-age=60")
 	return c.JSON(fiber.Map{
 		"success": true,
 		"data": fiber.Map{
@@ -178,7 +178,7 @@ func (h *AdHandler) GetSectorShowcase(c *fiber.Ctx) error {
 		log.Error().Err(err).Str("sector", pType).Msg("Gagal mengambil showcase sektor")
 	}
 
-	c.Set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+	c.Set("Cache-Control", "private, max-age=60")
 	return c.JSON(fiber.Map{
 		"success":      true,
 		"product_type": pType,

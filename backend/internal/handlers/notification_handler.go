@@ -1747,7 +1747,7 @@ func (h *NotificationHandler) SuperadminIndex(c *fiber.Ctx) error {
 	category := strings.ToUpper(strings.TrimSpace(c.Query("category", "all")))
 	q := strings.TrimSpace(c.Query("q", ""))
 
-	cacheKey := fmt.Sprintf("v2_p%d_l%d_s%s_t%s_c%s_q%s", page, limit, status, target, category, q)
+	cacheKey := fmt.Sprintf("v2_p%d_l%d_%s", page, limit, database.HashCachePart(strings.Join([]string{status, target, category, q}, "\x00")))
 	if cachedData, found := database.GetBroadcastListCache(c.Context(), cacheKey); found && cachedData != "" {
 		var cachedResp fiber.Map
 		if err := json.Unmarshal([]byte(cachedData), &cachedResp); err == nil {

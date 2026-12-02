@@ -874,6 +874,9 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	if rShow.StatusCode != http.StatusOK {
 		t.Fatalf("enabled GetFeaturedShowcase status=%d, want 200", rShow.StatusCode)
 	}
+	if cc := rShow.Header.Get("Cache-Control"); cc != "private, max-age=60" {
+		t.Fatalf("GetFeaturedShowcase Cache-Control = %q, want private, max-age=60", cc)
+	}
 
 	// 2. UploadPaymentProof validation & happy PNG upload
 	for _, tc := range []struct {
@@ -1197,6 +1200,9 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	_ = rSecOk.Body.Close()
 	if rSecOk.StatusCode != http.StatusOK {
 		t.Fatalf("enabled GetSectorShowcase=%d, want 200", rSecOk.StatusCode)
+	}
+	if cc := rSecOk.Header.Get("Cache-Control"); cc != "private, max-age=60" {
+		t.Fatalf("GetSectorShowcase Cache-Control = %q, want private, max-age=60", cc)
 	}
 	rSlotsNil, _ := app.Test(httptest.NewRequest(http.MethodGet, "/slots-nil", nil))
 	_ = rSlotsNil.Body.Close()

@@ -454,11 +454,11 @@ func GetStoreQuotaInfo(db *gorm.DB, storeID uint, strg ...storage.StorageService
 		return nil, fmt.Errorf("invalid store id")
 	}
 
-	// 1. Try Redis Cache HIT
+	// 1. Try Redis Cache HIT (termasuk toko dengan StorageUsedBytes == 0 agar tidak sinkronisasi disk tiap request)
 	if cachedVal, ok := database.GetStoreQuotaCache(context.Background(), storeID); ok && cachedVal != "" {
 		var cachedQuota StoreQuotaInfo
 		if err := json.Unmarshal([]byte(cachedVal), &cachedQuota); err == nil {
-			if cachedQuota.StorageUsedBytes > 0 {
+			if cachedQuota.StoreID == storeID && cachedQuota.Plan.Code != "" {
 				return &cachedQuota, nil
 			}
 		}
@@ -617,7 +617,7 @@ func GetStoreQuotaInfo(db *gorm.DB, storeID uint, strg ...storage.StorageService
 	return quota, nil
 }
 
-// InvalidateStoreBillingCaches clears quota, storefront public profile, and custom-domain caches for a store.
+// InvalidateStoreBillingCaches clears quota, products, storefront public profile, and custom-domain caches for a store.
 func InvalidateStoreBillingCaches(ctx context.Context, db *gorm.DB, storeID uint, storeHint ...*models.Store) {
 	if storeID == 0 {
 		return
@@ -626,6 +626,7 @@ func InvalidateStoreBillingCaches(ctx context.Context, db *gorm.DB, storeID uint
 		ctx = context.Background()
 	}
 	database.InvalidateStoreQuotaCache(ctx, storeID)
+	database.InvalidateStoreProductsCache(ctx, storeID)
 
 	var st *models.Store
 	if len(storeHint) > 0 && storeHint[0] != nil {
@@ -1917,7 +1918,9 @@ func RestoreArchivedProducts(db *gorm.DB, storeID uint) (int64, *StoreQuotaInfo,
 	if err != nil {
 		return 0, nil, err
 	}
-	database.InvalidateStoreQuotaCache(context.Background(), storeID)
+	ctx := context.Background()
+	database.InvalidateStoreQuotaCache(ctx, storeID)
+	database.InvalidateStoreProductsCache(ctx, storeID)
 	freshQuota, qErr := GetStoreQuotaInfo(db, storeID)
 	return restored, freshQuota, qErr
 }

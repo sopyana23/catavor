@@ -2,6 +2,8 @@ package database
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -128,4 +130,47 @@ func TestRateLimiterAndMemoryStorageLifecycle(t *testing.T) {
 		t.Fatalf("memoryFiberStorage.Close err=%v", err)
 	}
 	logRedisStorageDegraded(context.DeadlineExceeded, "Get")
+}
+
+func TestRedis_HashCachePartScanDeleteAndCleanBlacklist(t *testing.T) {
+	if HashCachePart("") != "" {
+		t.Fatalf("HashCachePart empty = %q, want empty", HashCachePart(""))
+	}
+	h := HashCachePart("q:anjing*&sort=harga")
+	if len(h) != 24 || strings.ContainsAny(h, ":*") {
+		t.Fatalf("HashCachePart unexpected format: %q", h)
+	}
+	if h == HashCachePart("q:kucing*&sort=harga") {
+		t.Fatal("HashCachePart collision on distinct inputs")
+	}
+
+	mr := useMiniRedis(t)
+	ctx := context.Background()
+
+	// Seed >100 matching keys to exercise multi-batch SCAN + batch DEL
+	for i := 0; i < 135; i++ {
+		_ = mr.Set(fmt.Sprintf("catavor:store:99:products:k%d", i), "1")
+	}
+	_ = mr.Set("catavor:store:100:products:keep", "1")
+
+	InvalidateStoreProductsCache(ctx, 99)
+	for i := 0; i < 135; i++ {
+		if mr.Exists(fmt.Sprintf("catavor:store:99:products:k%d", i)) {
+			t.Fatalf("key k%d survived InvalidateStoreProductsCache", i)
+		}
+	}
+	if !mr.Exists("catavor:store:100:products:keep") {
+		t.Fatal("unrelated store cache key deleted")
+	}
+
+	// BlacklistToken with healthy Redis should not duplicate entries into RAM fallback map
+	jti := "jti-redis-no-mem-leak"
+	memoryTokenBlacklist.Delete(jti)
+	BlacklistToken(jti, 5*time.Minute)
+	if _, leaked := memoryTokenBlacklist.Load(jti); leaked {
+		t.Fatal("BlacklistToken wrote to memoryTokenBlacklist even though Redis succeeded")
+	}
+	if !IsTokenBlacklisted(jti) {
+		t.Fatal("IsTokenBlacklisted returned false for Redis-backed revoked token")
+	}
 }

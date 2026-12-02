@@ -251,7 +251,7 @@ func (h *SafeDomainHandler) GetAdminSafeDomains(c *fiber.Ctx) error {
 		limit = 100
 	}
 
-	cacheKey := fmt.Sprintf("admin:cat=%s:q=%s:p=%d:l=%d", category, q, page, limit)
+	cacheKey := fmt.Sprintf("admin:p%d:l%d:%s", page, limit, database.HashCachePart(category+"\x00"+q))
 
 	// 1. Check Redis Cache
 	if cached, ok := database.GetSafeDomainsCache(ctx, cacheKey); ok && cached != "" {

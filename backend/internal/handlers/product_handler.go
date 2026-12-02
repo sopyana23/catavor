@@ -244,19 +244,19 @@ func sanitizeDetailedInfoMap(raw map[string]interface{}) map[string]interface{} 
 	return out
 }
 
-func resolveOrCreateCategoryTx(tx *gorm.DB, storeID uint, pType string, requestedCatID *uint, className string) *uint {
+func resolveOrCreateCategoryTx(tx *gorm.DB, storeID uint, pType string, requestedCatID *uint, className string) (*uint, bool) {
 	if requestedCatID != nil {
 		var cat models.Category
 		if err := tx.Where("id = ? AND store_id = ?", *requestedCatID, storeID).First(&cat).Error; err == nil {
-			return &cat.ID
+			return &cat.ID, false
 		}
 	}
 	if className == "" {
-		return nil
+		return nil, false
 	}
 	var cat models.Category
 	if err := tx.Where("store_id = ? AND LOWER(name) = ?", storeID, strings.ToLower(className)).First(&cat).Error; err == nil {
-		return &cat.ID
+		return &cat.ID, false
 	}
 	slug := security.SanitizeSlug(className)
 	if slug == "" {
@@ -271,14 +271,14 @@ func resolveOrCreateCategoryTx(tx *gorm.DB, storeID uint, pType string, requeste
 		IsActive:    true,
 	}
 	if err := tx.Create(&newCat).Error; err == nil {
-		return &newCat.ID
+		return &newCat.ID, true
 	}
 	// Fallback jika slug berbenturan dengan kategori existing toko
 	newCat.Slug = fmt.Sprintf("%s-%d", slug, time.Now().UTC().UnixNano()%100000)
 	if err := tx.Create(&newCat).Error; err == nil {
-		return &newCat.ID
+		return &newCat.ID, true
 	}
-	return nil
+	return nil, false
 }
 
 func syncProductVariantsTx(tx *gorm.DB, productID uint, inputs []ProductVariantInput, replaceExisting bool) error {
@@ -876,9 +876,10 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 	}
 
 	// ACID Database Transaction: All-or-Nothing (No half-baked / orphaned product or category records)
+	categoryCreated := false
 	txErr := h.db.Transaction(func(tx *gorm.DB) error {
 		// 0. Resolve or auto-create Category inside atomic transaction
-		product.CategoryID = resolveOrCreateCategoryTx(tx, store.ID, pType, req.CategoryID, className)
+		product.CategoryID, categoryCreated = resolveOrCreateCategoryTx(tx, store.ID, pType, req.CategoryID, className)
 
 		// 1. Insert product record
 		if err := tx.Create(&product).Error; err != nil {
@@ -958,6 +959,9 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 
 	InvalidateStoreProductsCache(store.ID)
 	InvalidateStoreProfileCache(store.Slug)
+	if categoryCreated {
+		InvalidateStoreCategoriesCache(h.db, store.ID)
+	}
 	services.SyncStoreStorageUsed(h.db, store.ID, h.storage)
 	database.InvalidateStoreQuotaCache(context.Background(), store.ID)
 	go services.BroadcastStoreQuotaSync(h.db, store.ID, h.storage)
@@ -1277,11 +1281,15 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 	_, hasVariants := rawFields["variants"]
 
 	// ACID Database Transaction: All-or-Nothing (No half-baked / inconsistent state)
+	categoryCreated := false
 	txErr := h.db.Transaction(func(tx *gorm.DB) error {
 		// 0. Resolve or auto-create Category inside atomic transaction
 		if req.CategoryID != nil || categoryResolveClass != "" {
-			if resolvedCatID := resolveOrCreateCategoryTx(tx, store.ID, effectiveType, req.CategoryID, categoryResolveClass); resolvedCatID != nil {
+			if resolvedCatID, created := resolveOrCreateCategoryTx(tx, store.ID, effectiveType, req.CategoryID, categoryResolveClass); resolvedCatID != nil {
 				product.CategoryID = resolvedCatID
+				if created {
+					categoryCreated = true
+				}
 			}
 		}
 
@@ -1501,6 +1509,9 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 
 	InvalidateStoreProductsCache(store.ID)
 	InvalidateStoreProfileCache(store.Slug)
+	if categoryCreated {
+		InvalidateStoreCategoriesCache(h.db, store.ID)
+	}
 	database.InvalidateStoreQuotaCache(context.Background(), store.ID)
 	go services.BroadcastStoreQuotaSync(h.db, store.ID)
 

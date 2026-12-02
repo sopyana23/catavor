@@ -55,9 +55,7 @@ func GenerateReportNumber() string {
 
 // InvalidateReportMetricsCache purges cached moderation counts in Redis on new reports or status updates
 func InvalidateReportMetricsCache() {
-	if database.IsRedisAvailable() && database.RedisClient != nil {
-		_ = database.RedisClient.Del(context.Background(), "catavor:reports:metrics").Err()
-	}
+	database.InvalidateReportMetricsCache(context.Background())
 }
 
 // GetReportMetrics retrieves aggregated report counts, utilizing Redis cache with graceful DB fallback

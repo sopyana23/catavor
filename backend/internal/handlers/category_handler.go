@@ -50,18 +50,15 @@ func slugifyCategory(s string) string {
 
 // InvalidateStoreCategoriesCache purges cached category queries and store profile for a specific store.
 func InvalidateStoreCategoriesCache(db *gorm.DB, storeID uint) {
-	if database.IsRedisAvailable() && database.RedisClient != nil && storeID > 0 {
-		ctx := context.Background()
-		pattern := fmt.Sprintf("catavor:store:%d:categories:*", storeID)
-		iter := database.RedisClient.Scan(ctx, 0, pattern, 0).Iterator()
-		for iter.Next(ctx) {
-			_ = database.RedisClient.Del(ctx, iter.Val()).Err()
-		}
+	if storeID == 0 {
+		return
+	}
+	ctx := context.Background()
+	database.InvalidateStoreCategoriesCache(ctx, storeID)
+	if database.IsRedisAvailable() && database.RedisClient != nil && db != nil {
 		var store models.Store
-		if db != nil {
-			if err := db.Select("slug").Where("id = ?", storeID).First(&store).Error; err == nil && store.Slug != "" {
-				_ = database.RedisClient.Del(ctx, fmt.Sprintf("catavor:store:%s:profile", strings.ToLower(store.Slug))).Err()
-			}
+		if err := db.Select("slug").Where("id = ?", storeID).First(&store).Error; err == nil && store.Slug != "" {
+			database.InvalidateStoreProfileCache(ctx, store.Slug)
 		}
 	}
 }
@@ -121,7 +118,11 @@ func (h *CategoryHandler) Index(c *fiber.Ctx) error {
 	if pType == "all" {
 		pType = ""
 	}
-	cacheKey := fmt.Sprintf("catavor:store:%d:categories:%s:mv%t", storeID, pType, isMerchantView)
+	pTypeKey := "all"
+	if pType != "" {
+		pTypeKey = database.HashCachePart(pType)
+	}
+	cacheKey := fmt.Sprintf("catavor:store:%d:categories:%s:mv%t", storeID, pTypeKey, isMerchantView)
 
 	// 1. Try Redis cache
 	if database.IsRedisAvailable() && database.RedisClient != nil {

@@ -6,10 +6,13 @@ import (
 	"testing"
 	"time"
 
+	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
 
+	"github.com/alicebob/miniredis/v2"
 	"github.com/glebarez/sqlite"
+	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
@@ -477,4 +480,41 @@ func TestInvalidateStoreBillingCaches_SafeEdges(t *testing.T) {
 	InvalidateStoreBillingCaches(context.Background(), db, st.ID)
 	var emptyCtx context.Context
 	InvalidateStoreBillingCaches(emptyCtx, db, st.ID)
+}
+
+func TestGetStoreQuotaInfo_ZeroBytesHitsRedisCache(t *testing.T) {
+	db := newUpgradeDB(t)
+	st := seedStore(t, db, "free", nil)
+
+	mr := miniredis.RunT(t)
+	rc := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	restore := database.SetRedisClientForTesting(rc, true)
+	defer func() {
+		restore()
+		_ = rc.Close()
+	}()
+
+	// 1st call populates Redis cache with StorageUsedBytes == 0
+	q1, err := GetStoreQuotaInfo(db, st.ID)
+	if err != nil {
+		t.Fatalf("first GetStoreQuotaInfo err=%v", err)
+	}
+	if q1.StorageUsedBytes != 0 {
+		t.Fatalf("expected 0 storage_used_bytes, got %d", q1.StorageUsedBytes)
+	}
+	if !mr.Exists("store:quota:" + strconv.Itoa(int(st.ID))) {
+		t.Fatal("expected Redis store:quota key to be populated")
+	}
+
+	// Mutate DB directly without invalidating cache: 2nd call MUST serve cached StoreTitle even though StorageUsedBytes == 0
+	if err := db.Model(st).Update("store_title", "Judul Baru DB").Error; err != nil {
+		t.Fatalf("update store_title: %v", err)
+	}
+	q2, err := GetStoreQuotaInfo(db, st.ID)
+	if err != nil {
+		t.Fatalf("second GetStoreQuotaInfo err=%v", err)
+	}
+	if q2.StoreTitle == "Judul Baru DB" {
+		t.Fatal("expected Redis cache HIT on second GetStoreQuotaInfo call for 0-byte store, but got DB miss")
+	}
 }

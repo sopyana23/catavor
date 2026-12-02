@@ -673,9 +673,11 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 		limitStr = strings.TrimSpace(c.Query("per_page"))
 	}
 
-	// 1. Redis Cache Lookup (v2 slim projection + stock filter support)
-	cacheKey := fmt.Sprintf("catavor:store:%d:products:v2:p%s:l%s:s%s:q%s:t%s:c%s:cid%s:st%s:hb%s:sk%s:mv%t",
-		store.ID, pageStr, limitStr, sortBy, search, productType, classFilter, categoryID, statusFilter, habitatFilter, stockFilter, isMerchantView)
+	// 1. Redis Cache Lookup (v2 slim projection + stock filter support + hashed query fingerprint)
+	filterFingerprint := database.HashCachePart(strings.Join([]string{
+		pageStr, limitStr, sortBy, search, productType, classFilter, categoryID, statusFilter, habitatFilter, stockFilter,
+	}, "\x00"))
+	cacheKey := fmt.Sprintf("catavor:store:%d:products:v2:%s:mv%t", store.ID, filterFingerprint, isMerchantView)
 
 	if database.IsRedisAvailable() && database.RedisClient != nil {
 		if cachedVal, err := database.RedisClient.Get(context.Background(), cacheKey).Result(); err == nil && cachedVal != "" {
@@ -837,15 +839,12 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 
 // InvalidateStoreProductsCache purges cached product queries, catalog metrics, and quota cache for a specific store.
 func InvalidateStoreProductsCache(storeID uint) {
-	if database.IsRedisAvailable() && database.RedisClient != nil && storeID > 0 {
-		ctx := context.Background()
-		pattern := fmt.Sprintf("catavor:store:%d:products:*", storeID)
-		iter := database.RedisClient.Scan(ctx, 0, pattern, 0).Iterator()
-		for iter.Next(ctx) {
-			_ = database.RedisClient.Del(ctx, iter.Val()).Err()
-		}
-		database.InvalidateStoreQuotaCache(ctx, storeID)
+	if storeID == 0 {
+		return
 	}
+	ctx := context.Background()
+	database.InvalidateStoreProductsCache(ctx, storeID)
+	database.InvalidateStoreQuotaCache(ctx, storeID)
 }
 
 // InvalidateStoreProfileCache purges cached profile and about info for a specific store.
@@ -880,6 +879,26 @@ func (h *StoreHandler) CatalogMetrics(c *fiber.Ctx) error {
 	}
 
 	isMerchantView := h.isMerchantRequester(c, &store)
+	if !isMerchantView && (store.IsSuspended || store.DormancyStatus == "suspended") {
+		return c.JSON(fiber.Map{
+			"success":      true,
+			"is_suspended": true,
+			"data": fiber.Map{
+				"total_items":        int64(0),
+				"active_items":       int64(0),
+				"archived_items":     int64(0),
+				"out_of_stock_items": int64(0),
+				"low_stock_items":    int64(0),
+				"total_categories":   0,
+				"total_value":        float64(0),
+				"by_type":            map[string]int64{},
+				"by_category":        map[string]int64{},
+				"by_subtype":         map[string]int64{},
+				"categories_by_type": map[string]map[string]int64{},
+				"subtypes_by_type":   map[string]map[string]int64{},
+			},
+		})
+	}
 	cacheKey := fmt.Sprintf("catavor:store:%d:products:catalog_metrics:v2:mv%t", store.ID, isMerchantView)
 
 	// 1. Try Redis cache
@@ -1472,6 +1491,7 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 	if slugChanged {
 		InvalidateStoreProfileCache(oldSlug)
 	}
+	InvalidateStoreProductsCache(store.ID)
 	if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" {
 		database.InvalidateCustomDomainCache(context.Background(), *store.CustomDomain)
 	}

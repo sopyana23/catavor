@@ -234,21 +234,75 @@ func StartRBACCacheSubscriber(ctx context.Context) {
 			}
 		}()
 
-		pubsub := database.RedisClient.Subscribe(ctx, rbacCacheInvalidationChannel)
-		defer pubsub.Close()
+		backoff := 1 * time.Second
+		const maxBackoff = 30 * time.Second
+		firstAttempt := true
 
-		ch := pubsub.Channel()
 		for {
-			select {
-			case <-ctx.Done():
+			if ctx.Err() != nil {
 				return
-			case msg, ok := <-ch:
-				if !ok {
+			}
+
+			if !database.IsRedisAvailable() || database.RedisClient == nil {
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(backoff):
+				}
+				if backoff < maxBackoff {
+					backoff *= 2
+					if backoff > maxBackoff {
+						backoff = maxBackoff
+					}
+				}
+				continue
+			}
+
+			pubsub := database.RedisClient.Subscribe(ctx, rbacCacheInvalidationChannel)
+			if _, err := pubsub.Receive(ctx); err != nil {
+				_ = pubsub.Close()
+				if ctx.Err() != nil {
 					return
 				}
-				_ = msg
+				log.Warn().Err(err).Dur("retry_in", backoff).Msg("rbac: gagal subscribe Pub/Sub Redis, mencoba ulang")
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(backoff):
+				}
+				if backoff < maxBackoff {
+					backoff *= 2
+					if backoff > maxBackoff {
+						backoff = maxBackoff
+					}
+				}
+				continue
+			}
+
+			// Saat reconnect pasca gangguan, sinkronkan cache RBAC agar invalidasi yang terlewat tidak tertinggal.
+			if !firstAttempt {
 				GetRBACService().RefreshCache()
 			}
+			firstAttempt = false
+			backoff = 1 * time.Second
+
+			ch := pubsub.Channel()
+		channelLoop:
+			for {
+				select {
+				case <-ctx.Done():
+					_ = pubsub.Close()
+					return
+				case msg, ok := <-ch:
+					if !ok {
+						log.Warn().Msg("rbac: channel Pub/Sub Redis tertutup, menjadwalkan reconnect")
+						break channelLoop
+					}
+					_ = msg
+					GetRBACService().RefreshCache()
+				}
+			}
+			_ = pubsub.Close()
 		}
 	}()
 }

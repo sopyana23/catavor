@@ -2,11 +2,14 @@ package database
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"catavor-backend/internal/logutil"
@@ -147,28 +150,98 @@ func SetTicketPresence(ctx context.Context, ticketID uint, adminID uint, payload
 	_ = RedisClient.Set(ctx, key, payload, ttl).Err()
 }
 
-// GetTicketPresences retrieves all active presences for a ticket.
+// HashCachePart menghasilkan fragmen key Redis hex 24-karakter yang aman dan terukur panjangnya,
+// mencegah key explosion maupun injeksi delimiter ":" atau wildcard "*" dari input query pengguna.
+func HashCachePart(raw string) string {
+	if raw == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(raw))
+	return hex.EncodeToString(sum[:12])
+}
+
+// ScanKeysByPattern mengumpulkan key Redis menggunakan SCAN non-blocking (COUNT 100), bukan KEYS O(N).
+func ScanKeysByPattern(ctx context.Context, pattern string) ([]string, error) {
+	if !IsRedisAvailable() || pattern == "" {
+		return nil, nil
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	var cursor uint64
+	var collected []string
+	for {
+		keys, nextCursor, err := RedisClient.Scan(ctx, cursor, pattern, 100).Result()
+		if err != nil {
+			return collected, err
+		}
+		if len(keys) > 0 {
+			collected = append(collected, keys...)
+		}
+		cursor = nextCursor
+		if cursor == 0 {
+			break
+		}
+	}
+	return collected, nil
+}
+
+// DeleteKeysByPattern menghapus key Redis berdasar pola secara bertahap dengan SCAN non-blocking dan batch DEL.
+func DeleteKeysByPattern(ctx context.Context, pattern string) {
+	if !IsRedisAvailable() || pattern == "" {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	var cursor uint64
+	for {
+		keys, nextCursor, err := RedisClient.Scan(ctx, cursor, pattern, 100).Result()
+		if err != nil {
+			break
+		}
+		if len(keys) > 0 {
+			_ = RedisClient.Del(ctx, keys...).Err()
+		}
+		cursor = nextCursor
+		if cursor == 0 {
+			break
+		}
+	}
+}
+
+// GetTicketPresences retrieves all active presences for a ticket using non-blocking SCAN + MGET.
 func GetTicketPresences(ctx context.Context, ticketID uint) map[uint]string {
 	if !IsRedisAvailable() || ticketID == 0 {
 		return nil
 	}
 	pattern := fmt.Sprintf("support:presence:%d:*", ticketID)
-	keys, err := RedisClient.Keys(ctx, pattern).Result()
+	keys, err := ScanKeysByPattern(ctx, pattern)
 	if err != nil || len(keys) == 0 {
 		return nil
 	}
 
+	vals, err := RedisClient.MGet(ctx, keys...).Result()
+	if err != nil {
+		return nil
+	}
+
 	result := make(map[uint]string, len(keys))
-	for _, k := range keys {
+	for i, k := range keys {
 		parts := strings.Split(k, ":")
-		if len(parts) == 4 {
-			if adminID, err := strconv.ParseUint(parts[3], 10, 64); err == nil {
-				val, err := RedisClient.Get(ctx, k).Result()
-				if err == nil && val != "" {
-					result[uint(adminID)] = val
-				}
-			}
+		if len(parts) != 4 {
+			continue
 		}
+		adminID, err := strconv.ParseUint(parts[3], 10, 64)
+		if err != nil {
+			continue
+		}
+		if s, ok := vals[i].(string); ok && s != "" {
+			result[uint(adminID)] = s
+		}
+	}
+	if len(result) == 0 {
+		return nil
 	}
 	return result
 }
@@ -196,15 +269,9 @@ func SetBroadcastListCache(ctx context.Context, cacheKey string, data string, tt
 	_ = RedisClient.Set(ctx, "broadcast:list:"+cacheKey, data, ttl).Err()
 }
 
-// InvalidateBroadcastCache immediately purges all cached broadcast lists on write events.
+// InvalidateBroadcastCache immediately purges all cached broadcast lists on write events using non-blocking SCAN.
 func InvalidateBroadcastCache(ctx context.Context) {
-	if !IsRedisAvailable() {
-		return
-	}
-	keys, err := RedisClient.Keys(ctx, "broadcast:list:*").Result()
-	if err == nil && len(keys) > 0 {
-		_ = RedisClient.Del(ctx, keys...).Err()
-	}
+	DeleteKeysByPattern(ctx, "broadcast:list:*")
 }
 
 // GetSafeDomainsCache fetches cached serialized safe domains data.
@@ -232,23 +299,7 @@ func SetSafeDomainsCache(ctx context.Context, key string, data string, ttl time.
 
 // InvalidateSafeDomainsCache purges all cached safe domains entries using non-blocking SCAN.
 func InvalidateSafeDomainsCache(ctx context.Context) {
-	if !IsRedisAvailable() {
-		return
-	}
-	var cursor uint64
-	for {
-		keys, nextCursor, err := RedisClient.Scan(ctx, cursor, "safe_domains:*", 100).Result()
-		if err != nil {
-			break
-		}
-		if len(keys) > 0 {
-			_ = RedisClient.Del(ctx, keys...).Err()
-		}
-		cursor = nextCursor
-		if cursor == 0 {
-			break
-		}
-	}
+	DeleteKeysByPattern(ctx, "safe_domains:*")
 }
 
 // GetSupportTemplatesCache fetches cached canned responses data.
@@ -274,15 +325,9 @@ func SetSupportTemplatesCache(ctx context.Context, key string, data string, ttl 
 	_ = RedisClient.Set(ctx, "support_templates:"+key, data, ttl).Err()
 }
 
-// InvalidateSupportTemplatesCache purges all cached canned responses entries.
+// InvalidateSupportTemplatesCache purges all cached canned responses entries using non-blocking SCAN.
 func InvalidateSupportTemplatesCache(ctx context.Context) {
-	if !IsRedisAvailable() {
-		return
-	}
-	keys, err := RedisClient.Keys(ctx, "support_templates:*").Result()
-	if err == nil && len(keys) > 0 {
-		_ = RedisClient.Del(ctx, keys...).Err()
-	}
+	DeleteKeysByPattern(ctx, "support_templates:*")
 }
 
 // GetStoreQuotaCache fetches cached serialized store quota info.
@@ -325,7 +370,37 @@ func InvalidateStoreProfileCache(ctx context.Context, slug string) {
 	if !IsRedisAvailable() || clean == "" {
 		return
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	_ = RedisClient.Del(ctx, fmt.Sprintf("catavor:store:%s:profile", clean)).Err()
+}
+
+// InvalidateStoreProductsCache purges cached product lists and catalog metrics for a store.
+func InvalidateStoreProductsCache(ctx context.Context, storeID uint) {
+	if storeID == 0 {
+		return
+	}
+	DeleteKeysByPattern(ctx, fmt.Sprintf("catavor:store:%d:products:*", storeID))
+}
+
+// InvalidateStoreCategoriesCache purges cached category queries for a store.
+func InvalidateStoreCategoriesCache(ctx context.Context, storeID uint) {
+	if storeID == 0 {
+		return
+	}
+	DeleteKeysByPattern(ctx, fmt.Sprintf("catavor:store:%d:categories:*", storeID))
+}
+
+// InvalidateReportMetricsCache purges cached moderation report summary counts.
+func InvalidateReportMetricsCache(ctx context.Context) {
+	if !IsRedisAvailable() || RedisClient == nil {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	_ = RedisClient.Del(ctx, "catavor:reports:metrics").Err()
 }
 
 // GetCustomDomainCache fetches cached serialized store metadata for a resolved custom domain host.
@@ -366,9 +441,30 @@ func InvalidateCustomDomainCache(ctx context.Context, domain string) {
 }
 
 var (
-	memoryTokenBlacklist sync.Map
-	memoryLoginFailures  sync.Map
+	memoryTokenBlacklist   sync.Map
+	memoryLoginFailures    sync.Map
+	blacklistStoreSequence atomic.Uint64
 )
+
+func storeMemoryBlacklistEntry(jti string, entry tokenBlacklistEntry, now time.Time) {
+	memoryTokenBlacklist.Store(jti, entry)
+	// Sweep entri kedaluwarsa secara berkala agar map fallback memori tidak membengkak di memori.
+	if blacklistStoreSequence.Add(1)%128 == 0 {
+		memoryTokenBlacklist.Range(func(k, v interface{}) bool {
+			switch rec := v.(type) {
+			case tokenBlacklistEntry:
+				if !now.Before(rec.expiresAt) {
+					memoryTokenBlacklist.Delete(k)
+				}
+			case time.Time:
+				if !now.Before(rec) {
+					memoryTokenBlacklist.Delete(k)
+				}
+			}
+			return true
+		})
+	}
+}
 
 // isProductionEnv melaporkan apakah aplikasi berjalan di environment production.
 //
@@ -402,10 +498,6 @@ func BlacklistToken(jti string, ttl time.Duration) {
 		return
 	}
 	now := time.Now()
-	memoryTokenBlacklist.Store(jti, tokenBlacklistEntry{
-		effectiveAt: now,
-		expiresAt:   now.Add(ttl),
-	})
 
 	redisMu.RLock()
 	client := RedisClient
@@ -413,9 +505,18 @@ func BlacklistToken(jti string, ttl time.Duration) {
 
 	if IsRedisAvailable() && client != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
-		defer cancel()
-		_ = client.Set(ctx, "jwt:blacklist:"+jti, "1", ttl).Err()
+		err := client.Set(ctx, "jwt:blacklist:"+jti, "1", ttl).Err()
+		cancel()
+		if err == nil {
+			return
+		}
+		log.Warn().Err(err).Str("jti", jti).Msg("BlacklistToken: tulis ke Redis gagal, jatuh ke fallback memori")
 	}
+
+	storeMemoryBlacklistEntry(jti, tokenBlacklistEntry{
+		effectiveAt: now,
+		expiresAt:   now.Add(ttl),
+	}, now)
 }
 
 // BlacklistTokenWithGracePeriod memasukkan jti ke daftar hitam dengan masa tenggang gracePeriod (POLISH-R3-04).
@@ -433,21 +534,25 @@ func BlacklistTokenWithGracePeriod(jti string, gracePeriod time.Duration, ttl ti
 	effectiveAt := now.Add(gracePeriod)
 	expiresAt := effectiveAt.Add(ttl)
 
-	memoryTokenBlacklist.Store(jti, tokenBlacklistEntry{
-		effectiveAt: effectiveAt,
-		expiresAt:   expiresAt,
-	})
-
 	redisMu.RLock()
 	client := RedisClient
 	redisMu.RUnlock()
 
 	if IsRedisAvailable() && client != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
-		defer cancel()
-		val := fmt.Sprintf("after:%d", effectiveAt.Unix())
-		_ = client.Set(ctx, "jwt:blacklist:"+jti, val, gracePeriod+ttl).Err()
+		val := fmt.Sprintf("after_ms:%d", effectiveAt.UnixMilli())
+		err := client.Set(ctx, "jwt:blacklist:"+jti, val, gracePeriod+ttl).Err()
+		cancel()
+		if err == nil {
+			return
+		}
+		log.Warn().Err(err).Str("jti", jti).Msg("BlacklistTokenWithGracePeriod: tulis ke Redis gagal, jatuh ke fallback memori")
 	}
+
+	storeMemoryBlacklistEntry(jti, tokenBlacklistEntry{
+		effectiveAt: effectiveAt,
+		expiresAt:   expiresAt,
+	}, now)
 }
 
 // IsTokenBlacklisted checks whether a JWT ID (jti) has been revoked.
@@ -457,7 +562,7 @@ func IsTokenBlacklisted(jti string) bool {
 	}
 	now := time.Now()
 
-	// 1. Check in-memory store
+	// 1. Check in-memory fallback store (entries written when Redis was down or failing)
 	if val, ok := memoryTokenBlacklist.Load(jti); ok {
 		if entry, ok := val.(tokenBlacklistEntry); ok {
 			if now.Before(entry.expiresAt) {
@@ -482,10 +587,16 @@ func IsTokenBlacklisted(jti string) bool {
 
 	if IsRedisAvailable() && client != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
-		defer cancel()
 		val, err := client.Get(ctx, "jwt:blacklist:"+jti).Result()
+		cancel()
 		if err == nil && val != "" {
 			if val == "1" {
+				return true
+			}
+			if strings.HasPrefix(val, "after_ms:") {
+				if effectiveMs, parseErr := strconv.ParseInt(strings.TrimPrefix(val, "after_ms:"), 10, 64); parseErr == nil {
+					return now.UnixMilli() >= effectiveMs
+				}
 				return true
 			}
 			if strings.HasPrefix(val, "after:") {

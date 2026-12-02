@@ -383,11 +383,11 @@ func RunDormancyCycle(db *gorm.DB, strg storage.StorageService) (int64, error) {
 			}
 			suspendProcessed++
 
-			if database.IsRedisAvailable() && database.RedisClient != nil && store.Slug != "" {
-				_ = database.RedisClient.Del(context.Background(), fmt.Sprintf("catavor:store:%s:profile", strings.ToLower(store.Slug))).Err()
-			}
+			ctx := context.Background()
+			database.InvalidateStoreProfileCache(ctx, store.Slug)
+			database.InvalidateStoreProductsCache(ctx, store.ID)
 			if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" {
-				database.InvalidateCustomDomainCache(context.Background(), *store.CustomDomain)
+				database.InvalidateCustomDomainCache(ctx, *store.CustomDomain)
 			}
 
 			reactivateURL := fmt.Sprintf("%s/api/public/stores/reactivate?token=%s", baseURL, token)
@@ -463,12 +463,12 @@ func RunDormancyCycle(db *gorm.DB, strg storage.StorageService) (int64, error) {
 		activityCacheMutex.Lock()
 		delete(activityCache, store.ID)
 		activityCacheMutex.Unlock()
-		database.InvalidateStoreQuotaCache(context.Background(), store.ID)
-		if database.IsRedisAvailable() && database.RedisClient != nil {
-			database.RedisClient.Del(context.Background(), fmt.Sprintf("catavor:store:%s:profile", strings.ToLower(store.Slug)))
-		}
+		ctx := context.Background()
+		database.InvalidateStoreQuotaCache(ctx, store.ID)
+		database.InvalidateStoreProfileCache(ctx, store.Slug)
+		database.InvalidateStoreProductsCache(ctx, store.ID)
 		if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" {
-			database.InvalidateCustomDomainCache(context.Background(), *store.CustomDomain)
+			database.InvalidateCustomDomainCache(ctx, *store.CustomDomain)
 		}
 		if store.User != nil && store.User.Email != "" {
 			sendDormancyEmail(store.ID, store.User.Email, store.StoreTitle, "Pemberitahuan penghapusan katalog "+store.StoreTitle, 4, 0, baseURL)
@@ -590,8 +590,11 @@ func RunModerationEscalationCycle(db *gorm.DB, strg storage.StorageService) {
 			activityCacheMutex.Lock()
 			delete(activityCache, store.ID)
 			activityCacheMutex.Unlock()
+			ctx := context.Background()
+			database.InvalidateStoreProfileCache(ctx, store.Slug)
+			database.InvalidateStoreProductsCache(ctx, store.ID)
 			if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" {
-				database.InvalidateCustomDomainCache(context.Background(), *store.CustomDomain)
+				database.InvalidateCustomDomainCache(ctx, *store.CustomDomain)
 			}
 
 			// Check and sync any existing moderation report for this store
@@ -612,6 +615,7 @@ func RunModerationEscalationCycle(db *gorm.DB, strg storage.StorageService) {
 					"admin_notes":  notes,
 					"reviewed_at":  &now,
 				})
+				database.InvalidateReportMetricsCache(ctx)
 				existingReport.Status = "banned"
 				existingReport.ActionTaken = "catalog_banned"
 				existingReport.AdminNotes = notes

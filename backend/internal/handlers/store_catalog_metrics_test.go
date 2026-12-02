@@ -2,14 +2,18 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http/httptest"
 	"testing"
 
 	"catavor-backend/internal/config"
+	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
 
+	"github.com/alicebob/miniredis/v2"
 	"github.com/gofiber/fiber/v2"
+	"github.com/redis/go-redis/v9"
 	"gorm.io/datatypes"
 )
 
@@ -280,5 +284,38 @@ func TestStoreIndexProducts_SearchTenantAndModerationIsolation(t *testing.T) {
 	}
 	if bRes.StatusCode != 404 {
 		t.Fatalf("blacklisted store metrics status = %d, want 404", bRes.StatusCode)
+	}
+
+	// Toko suspended tidak boleh membaca/menulis cache CatalogMetrics publik
+	mr := miniredis.RunT(t)
+	rc := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	restore := database.SetRedisClientForTesting(rc, true)
+	defer func() {
+		restore()
+		_ = rc.Close()
+	}()
+
+	db.Model(&stA).Updates(map[string]interface{}{"is_suspended": true, "dormancy_status": "suspended"})
+	sReq := httptest.NewRequest("GET", "/api/u/toko-a/catalog-metrics", nil)
+	sRes, err := app.Test(sReq, -1)
+	if err != nil {
+		t.Fatalf("suspended metrics request: %v", err)
+	}
+	if sRes.StatusCode != 200 {
+		t.Fatalf("suspended metrics status = %d, want 200", sRes.StatusCode)
+	}
+	var sBody struct {
+		IsSuspended bool `json:"is_suspended"`
+		Data        struct {
+			TotalItems int64 `json:"total_items"`
+		} `json:"data"`
+	}
+	_ = json.NewDecoder(sRes.Body).Decode(&sBody)
+	if !sBody.IsSuspended || sBody.Data.TotalItems != 0 {
+		t.Fatalf("expected suspended empty metrics, got %+v", sBody)
+	}
+	cacheKey := fmt.Sprintf("catavor:store:%d:products:catalog_metrics:v2:mvfalse", stA.ID)
+	if mr.Exists(cacheKey) {
+		t.Fatalf("suspended store wrote public cache key %s to Redis", cacheKey)
 	}
 }

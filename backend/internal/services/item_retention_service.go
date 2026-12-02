@@ -244,9 +244,10 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 				}
 			}
 
-			// Recalculate store storage used and invalidate quota cache
+			// Recalculate store storage used and invalidate quota + product caches
 			SyncStoreStorageUsed(db, p.StoreID, strg)
 			database.InvalidateStoreQuotaCache(ctx, p.StoreID)
+			database.InvalidateStoreProductsCache(ctx, p.StoreID)
 
 			storeTitle := "Katalog Catavor"
 			storeSlug := ""
@@ -386,9 +387,10 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 				Description: fmt.Sprintf("Hard-delete permanen total item pelanggaran '%s' (#%d) setelah masa retensi hukum 90 hari terpenuhi.", p.Name, p.ID),
 			})
 
-			// Recalculate store storage used and invalidate quota cache
+			// Recalculate store storage used and invalidate quota + product caches
 			SyncStoreStorageUsed(db, p.StoreID, strg)
 			database.InvalidateStoreQuotaCache(ctx, p.StoreID)
+			database.InvalidateStoreProductsCache(ctx, p.StoreID)
 
 			stats.HardDeleted++
 		}
