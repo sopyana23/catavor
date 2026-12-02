@@ -5,6 +5,7 @@ import {
   classifyUnzoomedSwipe,
   computeBackdropOpacityOnDrag,
   formatZoomPercent,
+  isIntentionalDoubleTap,
 } from './lightboxGestures.ts';
 
 test('clampLightboxScale & formatZoomPercent enforce 100%-400% bounds cleanly', () => {
@@ -26,4 +27,14 @@ test('classifyUnzoomedSwipe separates gallery horizontal swipe from vertical dis
   assert.equal(classifyUnzoomedSwipe({ dx: -52, dy: 12, canNavigateHorizontal: true }), 'horizontal');
   assert.equal(classifyUnzoomedSwipe({ dx: -52, dy: 12, canNavigateHorizontal: false }), 'none');
   assert.equal(classifyUnzoomedSwipe({ dx: 10, dy: 96, canNavigateHorizontal: true }), 'dismiss-vertical');
+});
+
+test('isIntentionalDoubleTap rejects cross-source ghost mouseup and far taps cleanly', () => {
+  const t1 = { x: 195, y: 400, time: 1000, source: 'touch' as const };
+  // Synthetic ghost mouseup 35ms after touch MUST be rejected
+  assert.equal(isIntentionalDoubleTap(t1, { x: 195, y: 400, time: 1035, source: 'mouse' }), false);
+  // Tapping 2 completely different areas within 250ms MUST be rejected
+  assert.equal(isIntentionalDoubleTap(t1, { x: 195, y: 520, time: 1180, source: 'touch' }), false);
+  // Same spot touch within 40-260ms IS a real double-tap
+  assert.equal(isIntentionalDoubleTap(t1, { x: 202, y: 405, time: 1180, source: 'touch' }), true);
 });

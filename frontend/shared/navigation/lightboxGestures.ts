@@ -2,6 +2,23 @@ export const MIN_LIGHTBOX_SCALE = 1;
 export const MAX_LIGHTBOX_SCALE = 4;
 export const DISMISS_SWIPE_THRESHOLD_PX = 85;
 export const HORIZONTAL_SWIPE_THRESHOLD_PX = 40;
+export const DOUBLE_TAP_MAX_INTERVAL_MS = 260;
+export const DOUBLE_TAP_MIN_INTERVAL_MS = 30;
+export const DOUBLE_TAP_MAX_DISTANCE_PX = 44;
+
+export interface TapPoint {
+  x: number;
+  y: number;
+  time: number;
+  source: 'touch' | 'mouse';
+}
+
+export function isIntentionalDoubleTap(prev: TapPoint | null, next: TapPoint): boolean {
+  if (!prev || prev.source !== next.source) return false;
+  const dt = next.time - prev.time;
+  if (dt < DOUBLE_TAP_MIN_INTERVAL_MS || dt > DOUBLE_TAP_MAX_INTERVAL_MS) return false;
+  return Math.hypot(next.x - prev.x, next.y - prev.y) <= DOUBLE_TAP_MAX_DISTANCE_PX;
+}
 
 export function clampLightboxScale(scale: number): number {
   if (!Number.isFinite(scale)) return MIN_LIGHTBOX_SCALE;

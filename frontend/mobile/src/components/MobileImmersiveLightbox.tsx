@@ -7,6 +7,8 @@ import {
   DISMISS_SWIPE_THRESHOLD_PX,
   formatZoomPercent,
   HORIZONTAL_SWIPE_THRESHOLD_PX,
+  isIntentionalDoubleTap,
+  type TapPoint,
 } from '../../../shared/navigation/lightboxGestures';
 
 export interface MobileLightboxImageItem {
@@ -57,7 +59,9 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const swipeAxisRef = useRef<'none' | 'horizontal' | 'dismiss-vertical'>('none');
   const gestureMovedRef = useRef<boolean>(false);
-  const lastTapTimeRef = useRef<number>(0);
+  const lastTapRef = useRef<TapPoint | null>(null);
+  const lastTouchActivityRef = useRef<number>(0);
+  const openedAtRef = useRef<number>(0);
   const singleTapTimerRef = useRef<number | null>(null);
   const autoHideTimerRef = useRef<number | null>(null);
   const mouseDownRef = useRef<{ x: number; y: number; time: number } | null>(null);
@@ -93,6 +97,8 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
       return;
     }
     resetTransform();
+    lastTapRef.current = null;
+    openedAtRef.current = Date.now();
     setControlsVisible(true);
     clearAutoHide();
     if (autoHideOnOpenMs > 0) {
@@ -181,9 +187,11 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
 
   // Touch handlers
   const handleTouchStart = (e: React.TouchEvent) => {
+    lastTouchActivityRef.current = Date.now();
     clearAutoHide();
     if (e.touches.length === 2) {
       clearSingleTapTimer();
+      lastTapRef.current = null;
       gestureMovedRef.current = true;
       swipeAxisRef.current = 'none';
       setIsDraggingPan(false);
@@ -211,6 +219,7 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
+    lastTouchActivityRef.current = Date.now();
     if (e.touches.length === 2 && pinchStartDistRef.current !== null) {
       gestureMovedRef.current = true;
       const dist = Math.hypot(
@@ -258,6 +267,7 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
+    lastTouchActivityRef.current = Date.now();
     if (pinchStartDistRef.current !== null) {
       pinchStartDistRef.current = null;
       touchStartRef.current = null;
@@ -293,20 +303,24 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
 
     if (!gestureMovedRef.current && e.changedTouches.length === 1) {
       const now = Date.now();
-      if (now - lastTapTimeRef.current < 260) {
-        lastTapTimeRef.current = 0;
+      if (now - openedAtRef.current < 120) return;
+      const touch = e.changedTouches[0];
+      const tapPoint: TapPoint = { x: touch.clientX, y: touch.clientY, time: now, source: 'touch' };
+      if (isIntentionalDoubleTap(lastTapRef.current, tapPoint)) {
+        lastTapRef.current = null;
         clearSingleTapTimer();
         toggleDoubleTapZoom();
       } else {
-        lastTapTimeRef.current = now;
+        lastTapRef.current = tapPoint;
         scheduleSingleTapToggle();
       }
     }
   };
 
-  // Mouse handlers (untuk desktop/Playwright/trackpad tanpa double trigger dengan touch)
+  // Mouse handlers (desktop/trackpad only: abaikan mouse event sintetis pasca-sentuhan touch mobile)
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
+    if (Date.now() - lastTouchActivityRef.current < 800) return;
     mouseDownRef.current = { x: e.clientX, y: e.clientY, time: Date.now() };
     gestureMovedRef.current = false;
     if (zoom > 1.02) {
@@ -317,6 +331,7 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
+    if (Date.now() - lastTouchActivityRef.current < 800) return;
     if (!mouseDownRef.current) return;
     const dist = Math.hypot(e.clientX - mouseDownRef.current.x, e.clientY - mouseDownRef.current.y);
     if (dist > 6) {
@@ -331,19 +346,25 @@ export const MobileImmersiveLightbox: React.FC<MobileImmersiveLightboxProps> = (
     }
   };
 
-  const handleMouseUp = () => {
+  const handleMouseUp = (e: React.MouseEvent) => {
+    if (Date.now() - lastTouchActivityRef.current < 800) {
+      mouseDownRef.current = null;
+      return;
+    }
     const start = mouseDownRef.current;
     mouseDownRef.current = null;
     setIsDraggingPan(false);
 
     if (!start || gestureMovedRef.current) return;
     const now = Date.now();
-    if (now - lastTapTimeRef.current < 260) {
-      lastTapTimeRef.current = 0;
+    if (now - openedAtRef.current < 120) return;
+    const tapPoint: TapPoint = { x: e.clientX, y: e.clientY, time: now, source: 'mouse' };
+    if (isIntentionalDoubleTap(lastTapRef.current, tapPoint)) {
+      lastTapRef.current = null;
       clearSingleTapTimer();
       toggleDoubleTapZoom();
     } else {
-      lastTapTimeRef.current = now;
+      lastTapRef.current = tapPoint;
       scheduleSingleTapToggle();
     }
   };
