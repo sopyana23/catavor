@@ -351,7 +351,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 					} else {
 						c.Set("Content-Type", contentType)
 					}
-					c.Set("Cache-Control", "public, max-age=2592000, immutable")
+					c.Set("Cache-Control", resolveStorageCacheControl(lowerKey, c.Query("v")))
 					c.Set("X-Content-Type-Options", "nosniff")
 					return c.Send(data)
 				}
@@ -380,7 +380,11 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 							c.Set("Content-Disposition", `attachment; filename="`+safeBase+`"`)
 							c.Set("Content-Security-Policy", "sandbox; default-src 'none'")
 						}
-						c.Set("Cache-Control", "public, max-age=86400")
+						cacheControl := resolveStorageCacheControl(lowerKey, c.Query("v"))
+						if cacheControl == "public, max-age=2592000, immutable" && strings.TrimSpace(c.Query("v")) == "" {
+							cacheControl = "public, max-age=86400"
+						}
+						c.Set("Cache-Control", cacheControl)
 						c.Set("X-Content-Type-Options", "nosniff")
 						return c.SendFile(localPath)
 					}
@@ -971,4 +975,11 @@ func servePlatformBrandAsset(c *fiber.Ctx, db *gorm.DB, cfg *config.Config, stor
 		}
 	}
 	return c.Status(fiber.StatusNotFound).Send(nil)
+}
+
+func resolveStorageCacheControl(lowerKey string, versionParam string) string {
+	if strings.HasPrefix(lowerKey, "platform/payments/qris/") && strings.TrimSpace(versionParam) == "" {
+		return "public, max-age=300, must-revalidate"
+	}
+	return "public, max-age=2592000, immutable"
 }

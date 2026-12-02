@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -131,11 +132,17 @@ func (h *SettingHandler) PublicIndex(c *fiber.Ctx) error {
 	}
 
 	if cached, ok := database.GetPublicSettingsCache(c.Context()); ok && cached != "" {
-		var cachedResp fiber.Map
-		if err := json.Unmarshal([]byte(cached), &cachedResp); err == nil {
-			c.Set("Cache-Control", "public, max-age=60, stale-while-revalidate=120")
+		if json.Valid([]byte(cached)) {
+			etag := computeSettingsPayloadETag([]byte(cached))
+			c.Set("Cache-Control", "public, max-age=15, must-revalidate")
+			c.Set("ETag", etag)
+			c.Set("Vary", "Origin, Accept-Encoding")
 			c.Set("X-Cache", "HIT-REDIS")
-			return c.JSON(cachedResp)
+			if ifNoneMatchMatches(c.Get("If-None-Match"), etag) {
+				return c.SendStatus(fiber.StatusNotModified)
+			}
+			c.Set("Content-Type", "application/json; charset=utf-8")
+			return c.SendString(cached)
 		}
 	}
 
@@ -173,11 +180,12 @@ func (h *SettingHandler) PublicIndex(c *fiber.Ctx) error {
 		"payment_maintenance_title":     true,
 		"payment_maintenance_message":   true,
 		"payment_manual_qris_enabled":   true,
-		"payment_manual_bank_enabled":   true,
+		"payment_manual_bank_enabled":    true,
 		"payment_manual_ewallet_enabled": true,
-		"payment_qris_manual_image":     true,
-		"payment_qris_manual_merchant":  true,
-		"payment_bank_name":             true,
+		"payment_qris_manual_image":      true,
+		"payment_qris_manual_merchant":   true,
+		"payment_qris_manual_version":    true,
+		"payment_bank_name":              true,
 		"payment_bank_account":          true,
 		"payment_bank_holder":           true,
 		"payment_ewallet_provider":      true,
@@ -232,10 +240,21 @@ func (h *SettingHandler) PublicIndex(c *fiber.Ctx) error {
 		"success": true,
 		"data":    res,
 	}
-	if bytes, err := json.Marshal(payload); err == nil {
-		database.SetPublicSettingsCache(c.Context(), string(bytes), 5*time.Minute)
+	encoded, err := json.Marshal(payload)
+	if err == nil {
+		database.SetPublicSettingsCache(c.Context(), string(encoded), 5*time.Minute)
+		etag := computeSettingsPayloadETag(encoded)
+		c.Set("Cache-Control", "public, max-age=15, must-revalidate")
+		c.Set("ETag", etag)
+		c.Set("Vary", "Origin, Accept-Encoding")
+		c.Set("X-Cache", "MISS-REDIS")
+		if ifNoneMatchMatches(c.Get("If-None-Match"), etag) {
+			return c.SendStatus(fiber.StatusNotModified)
+		}
+		c.Set("Content-Type", "application/json; charset=utf-8")
+		return c.Send(encoded)
 	}
-	c.Set("Cache-Control", "public, max-age=60, stale-while-revalidate=120")
+	c.Set("Cache-Control", "public, max-age=15, must-revalidate")
 	c.Set("X-Cache", "MISS-REDIS")
 	return c.JSON(payload)
 }
@@ -546,6 +565,15 @@ func (h *SettingHandler) applyFallbacks(res map[string]string) {
 	}
 	if _, ok := res["payment_qris_manual_merchant"]; !ok {
 		res["payment_qris_manual_merchant"] = "Catavor Official Store"
+	}
+	if _, ok := res["payment_qris_manual_version"]; !ok {
+		res["payment_qris_manual_version"] = ""
+	}
+	if qImg := strings.TrimSpace(res["payment_qris_manual_image"]); qImg != "" {
+		ver := strings.TrimSpace(res["payment_qris_manual_version"])
+		if ver != "" {
+			res["payment_qris_manual_image"] = appendQRISCacheVersion(qImg, ver)
+		}
 	}
 	if _, ok := res["payment_bank_name"]; !ok {
 		res["payment_bank_name"] = "Bank Central Asia (BCA)"
@@ -973,7 +1001,7 @@ func validateAndPreparePaymentSettings(db *gorm.DB, payload map[string]string) e
 					return fmt.Errorf("URL gambar QRIS manual harus berupa path /storage/... atau HTTPS yang valid.")
 				}
 			}
-			payload["payment_qris_manual_image"] = trimmed
+			payload["payment_qris_manual_image"] = stripQRISCacheVersion(trimmed)
 		}
 	}
 
@@ -1189,6 +1217,7 @@ func (h *SettingHandler) persistPlatformSettings(c *fiber.Ctx, payload map[strin
 	generalChanges := make(map[string]string)
 
 	// ACID Atomic Database Transaction (AGENTS.md Rule 5 & Rule 10)
+	qrisMetadataChanged := false
 	txErr := h.db.Transaction(func(tx *gorm.DB) error {
 		for k, v := range payload {
 			sanitizedKey := security.SanitizePlainText(k, 100)
@@ -1220,12 +1249,22 @@ func (h *SettingHandler) persistPlatformSettings(c *fiber.Ctx, payload map[strin
 				generalChanges[sanitizedKey] = sanitizedVal
 			}
 
+			isQrisWatchedKey := sanitizedKey == "payment_qris_manual_image" ||
+				sanitizedKey == "payment_qris_manual_merchant" ||
+				sanitizedKey == "payment_manual_qris_enabled"
+
 			var s models.Setting
 			if err := tx.Where("key = ?", sanitizedKey).First(&s).Error; err != nil {
 				if err := tx.Create(&models.Setting{Key: sanitizedKey, Value: sanitizedVal}).Error; err != nil {
 					return err
 				}
+				if isQrisWatchedKey {
+					qrisMetadataChanged = true
+				}
 			} else {
+				if isQrisWatchedKey && s.Value != sanitizedVal {
+					qrisMetadataChanged = true
+				}
 				// Standar Industri: jika aset dinamis platform diganti atau dikosongkan,
 				// kumpulkan kunci lama lalu evaluasi seluruh referensi setelah seluruh key di-update dalam tx.
 				if h.storage != nil && isPlatformAssetSettingKey(sanitizedKey) {
@@ -1241,6 +1280,24 @@ func (h *SettingHandler) persistPlatformSettings(c *fiber.Ctx, payload map[strin
 				}
 			}
 		}
+
+		// Pastikan payment_qris_manual_version selalu di-bump saat gambar/merchant/status QRIS manual berubah
+		// (atau diinisialisasi saat gambar QRIS diset pertama kali) agar cache browser/CDN ikut segar seketika.
+		if qrisMetadataChanged {
+			newVersion := strconv.FormatInt(time.Now().UnixMilli(), 10)
+			var verRow models.Setting
+			if err := tx.Where("key = ?", "payment_qris_manual_version").First(&verRow).Error; err != nil {
+				if err := tx.Create(&models.Setting{Key: "payment_qris_manual_version", Value: newVersion}).Error; err != nil {
+					return err
+				}
+			} else {
+				verRow.Value = newVersion
+				if err := tx.Save(&verRow).Error; err != nil {
+					return err
+				}
+			}
+		}
+
 		if h.storage != nil && len(candidateOldKeys) > 0 {
 			for oldKey := range candidateOldKeys {
 				var refCount int64
@@ -2071,4 +2128,69 @@ func (h *SettingHandler) StoreMonetization(c *fiber.Ctx) error {
 		})
 	}
 	return h.persistPlatformSettings(c, filtered, "Pengaturan monetisasi & analitik Google berhasil disimpan.")
+}
+
+func computeSettingsPayloadETag(payload []byte) string {
+	sum := sha256.Sum256(payload)
+	return fmt.Sprintf(`W/"%x"`, sum[:8])
+}
+
+func ifNoneMatchMatches(headerVal, etag string) bool {
+	cleanHeader := strings.TrimSpace(headerVal)
+	if cleanHeader == "" || etag == "" {
+		return false
+	}
+	if cleanHeader == "*" {
+		return true
+	}
+	normTarget := strings.TrimPrefix(etag, "W/")
+	for _, candidate := range strings.Split(cleanHeader, ",") {
+		trimmed := strings.TrimSpace(candidate)
+		if trimmed == etag || strings.TrimPrefix(trimmed, "W/") == normTarget {
+			return true
+		}
+	}
+	return false
+}
+
+func stripQRISCacheVersion(rawURL string) string {
+	trimmed := strings.TrimSpace(rawURL)
+	if trimmed == "" {
+		return ""
+	}
+	u, err := url.Parse(trimmed)
+	if err != nil {
+		return trimmed
+	}
+	q := u.Query()
+	if !q.Has("v") {
+		return trimmed
+	}
+	q.Del("v")
+	u.RawQuery = q.Encode()
+	return u.String()
+}
+
+func appendQRISCacheVersion(rawURL, version string) string {
+	trimmed := strings.TrimSpace(rawURL)
+	ver := strings.TrimSpace(version)
+	if trimmed == "" || ver == "" {
+		return trimmed
+	}
+	// Hanya sisipkan parameter versi ke aset internal platform (/storage/, /img/) agar tidak merusak URL pihak ketiga yang ditandatangani.
+	isInternal := strings.HasPrefix(trimmed, "/storage/") || strings.HasPrefix(trimmed, "/img/")
+	u, err := url.Parse(trimmed)
+	if err != nil {
+		return trimmed
+	}
+	if !isInternal {
+		lowerPath := strings.ToLower(u.Path)
+		if !strings.HasPrefix(lowerPath, "/storage/") && !strings.HasPrefix(lowerPath, "/img/") {
+			return trimmed
+		}
+	}
+	q := u.Query()
+	q.Set("v", ver)
+	u.RawQuery = q.Encode()
+	return u.String()
 }
