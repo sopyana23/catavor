@@ -1474,16 +1474,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                     <div>
                       {/* Plan Name & Active Tag */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem', gap: '0.4rem', flexWrap: 'wrap' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                          <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                            {plan.name}
-                          </h3>
-                          {plan.has_verified_badge && (
-                            <span style={{ fontSize: '0.62rem', fontWeight: 800, padding: '1px 6px', borderRadius: '4px', background: '#3b82f6', color: '#fff' }}>
-                              Verified
-                            </span>
-                          )}
-                        </div>
+                        <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
+                          {plan.name}
+                        </h3>
                         {isPendingTarget ? (
                           <span style={{
                             fontSize: '0.7rem',
