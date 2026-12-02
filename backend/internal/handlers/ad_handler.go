@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math/big"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -436,7 +435,8 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 		TargetProductID *uint  `json:"target_product_id"`
 		CampaignName    string `json:"campaign_name"`
 		DurationDays    int    `json:"duration_days"`  // 1 s/d 30 hari
-		PaymentMethod   string `json:"payment_method"` // "bank_transfer" | "qris"
+		PaymentMethod   string `json:"payment_method"` // "bank" | "qris" | "ewallet" | "va" | "cc" | aulaa code
+		PaymentMode     string `json:"payment_mode"`
 	}
 
 	var req CreateCampaignRequest
@@ -559,17 +559,29 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 		}
 	}
 
-	// 3. Kalkulasi Finansial 100% Server-Side (Haram mempercayai input uang dari client)
+	// 3. Validasi mode & kanal pembayaran otoritatif server (mencegah manipulasi mode & fitur nonaktif)
+	policy := services.LoadPlatformPaymentPolicy(h.db)
+	if policy.IsMaintenance() {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"code":    "PAYMENT_GATEWAY_MAINTENANCE",
+			"message": "Sistem pembayaran saat ini sedang dalam pemeliharaan. Pemesanan slot iklan sementara ditangguhkan.",
+		})
+	}
+	serverFamily, effectiveMode, canonicalMethod, selErr := services.ValidatePaidCheckoutSelection(policy, req.PaymentMode, req.PaymentMethod)
+	if selErr != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": selErr.Error(),
+		})
+	}
+
+	// 4. Kalkulasi Finansial 100% Server-Side (Haram mempercayai input uang dari client)
 	originalAmount := slot.DefaultRatePerDay.MulInt(int64(req.DurationDays))
 	discountAmount := security.ZeroMoney()
-
-	// Generate 3-digit kode unik verifikasi transfer manual
+	baseAmount := originalAmount.Sub(discountAmount).ClampZero()
+	finalAmount := baseAmount
 	uniqueCode := 0
-	if req.PaymentMethod != "qris" {
-		rNum, _ := rand.Int(rand.Reader, big.NewInt(900))
-		uniqueCode = int(rNum.Int64()) + 100
-	}
-	finalAmount := originalAmount.Sub(discountAmount).Add(security.MoneyFromRupiah(int64(uniqueCode))).ClampZero()
 
 	now := time.Now().UTC()
 	startAt := now
@@ -587,9 +599,14 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 	campaignCode := fmt.Sprintf("CMP-%s-%s", now.Format("20060102"), randSuffix)
 	orderNumber := fmt.Sprintf("INV-AD-%s-%s", now.Format("20060102"), randSuffix)
 	var paymentURL string
+	var createdOrder models.AdOrder
 
-	// 4. Eksekusi Penyimpanan Atomik Transaksi Database
+	// 5. Eksekusi Penyimpanan Atomik Transaksi Database (tanpa outbound network call di dalam DB TX)
 	err := h.db.Transaction(func(tx *gorm.DB) error {
+		if serverFamily == "manual" && baseAmount.IsPositive() && services.ManualMethodNeedsUniqueCode(canonicalMethod) {
+			uniqueCode, finalAmount = services.AllocateUniqueNominal(tx, baseAmount)
+		}
+
 		// Buat Kampanye Iklan
 		campaign := models.AdCampaign{
 			CampaignCode:       campaignCode,
@@ -616,7 +633,7 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 
 		// Buat Faktur Pembayaran Sewa Iklan (Snapshot Denormalized)
 		expiresAt := now.Add(24 * time.Hour)
-		order := models.AdOrder{
+		createdOrder = models.AdOrder{
 			OrderNumber:          orderNumber,
 			CampaignID:           campaign.ID,
 			StoreID:              store.ID,
@@ -628,44 +645,16 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 			DiscountAmount:       discountAmount,
 			FinalAmount:          finalAmount,
 			UniqueCode:           uniqueCode,
-			PaymentMethod:        req.PaymentMethod,
+			PaymentMethod:        canonicalMethod,
+			PaymentMode:          effectiveMode,
 			PaymentStatus:        "pending",
 			ExpiresAt:            &expiresAt,
 		}
-
-		// Periksa Mode Pembayaran Platform (gateway_aulaa / manual_qris)
-		var modeSetting models.Setting
-		paymentSystemMode := "manual_qris"
-		if err := tx.Where("key = ?", "payment_system_mode").First(&modeSetting).Error; err == nil && modeSetting.Value != "" {
-			paymentSystemMode = modeSetting.Value
+		if effectiveMode == "gateway_aulaa" && finalAmount.IsPositive() {
+			createdOrder.GatewayProvider = "aulaa"
 		}
 
-		if paymentSystemMode == "gateway_aulaa" && finalAmount.IsPositive() {
-			order.GatewayProvider = "aulaa"
-			aulaaCfg := services.GetAulaaConfig(h.db)
-			if aulaaCfg.APIKey != "" && !strings.Contains(aulaaCfg.APIKey, "xxxxxxxx") {
-				redirectURL := fmt.Sprintf("/admin/ads?payment=success&order_number=%s", orderNumber)
-				if h.cfg != nil && h.cfg.AppURL != "" {
-					redirectURL = fmt.Sprintf("%s/admin/ads?payment=success&order_number=%s", strings.TrimRight(h.cfg.AppURL, "/"), orderNumber)
-				}
-				aulaaResp, aErr := services.CreateAulaaPayment(aulaaCfg, services.AulaaCreatePaymentRequest{
-					OrderID:     orderNumber,
-					Amount:      finalAmount.Float64(),
-					RedirectURL: redirectURL,
-				})
-				if aErr == nil && aulaaResp != nil {
-					order.GatewayReference = aulaaResp.ID
-					order.GatewayPaymentLink = aulaaResp.PaymentLink
-					rawB, _ := json.Marshal(aulaaResp)
-					order.GatewayRawResponse = datatypes.JSON(rawB)
-					paymentURL = aulaaResp.PaymentLink
-				} else if aErr != nil {
-					log.Warn().Err(aErr).Msg("Aulaa CreatePayment untuk ad_order gagal; menggunakan order pending")
-				}
-			}
-		}
-
-		return tx.Create(&order).Error
+		return tx.Create(&createdOrder).Error
 	})
 
 	if err != nil {
@@ -676,14 +665,46 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 		})
 	}
 
+	// 6. Buat sesi pembayaran Aulaa di luar DB transaction lock bila mode gateway aktif
+	if effectiveMode == "gateway_aulaa" && createdOrder.ID > 0 && finalAmount.IsPositive() {
+		aulaaCfg := services.GetAulaaConfig(h.db)
+		if aulaaCfg.APIKey != "" && !strings.Contains(aulaaCfg.APIKey, "xxxxxxxx") {
+			redirectURL := fmt.Sprintf("/%s/admin?tab=ads&payment=success&order_number=%s", store.Slug, orderNumber)
+			if h.cfg != nil && strings.TrimSpace(h.cfg.AppURL) != "" {
+				redirectURL = fmt.Sprintf("%s/%s/admin?tab=ads&payment=success&order_number=%s", strings.TrimRight(h.cfg.AppURL, "/"), store.Slug, orderNumber)
+			}
+			aulaaResp, aErr := services.CreateAulaaPayment(aulaaCfg, services.AulaaCreatePaymentRequest{
+				OrderID:       orderNumber,
+				Amount:        finalAmount.Float64(),
+				RedirectURL:   redirectURL,
+				PaymentMethod: canonicalMethod,
+			})
+			if aErr == nil && aulaaResp != nil {
+				rawB, _ := json.Marshal(aulaaResp)
+				updates := map[string]interface{}{
+					"gateway_reference":    aulaaResp.ID,
+					"gateway_payment_link": aulaaResp.PaymentLink,
+					"gateway_raw_response": datatypes.JSON(rawB),
+				}
+				_ = h.db.Model(&models.AdOrder{}).Where("id = ?", createdOrder.ID).Updates(updates).Error
+				paymentURL = aulaaResp.PaymentLink
+			} else if aErr != nil {
+				log.Warn().Err(aErr).Str("order_number", orderNumber).Msg("Aulaa CreatePayment untuk ad_order gagal; order tetap pending")
+			}
+		}
+	}
+
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
-		"success":       true,
-		"message":       "Pengajuan iklan berhasil dibuat. Silakan lakukan pembayaran.",
-		"campaign_code": campaignCode,
-		"order_number":  orderNumber,
-		"final_amount":  finalAmount,
-		"unique_code":   uniqueCode,
-		"payment_url":   paymentURL,
+		"success":        true,
+		"message":        "Pengajuan iklan berhasil dibuat. Silakan lakukan pembayaran.",
+		"campaign_code":  campaignCode,
+		"order_id":       createdOrder.ID,
+		"order_number":   orderNumber,
+		"final_amount":   finalAmount,
+		"unique_code":    uniqueCode,
+		"payment_mode":   effectiveMode,
+		"payment_method": canonicalMethod,
+		"payment_url":    paymentURL,
 	})
 }
 
@@ -713,12 +734,24 @@ func (h *AdHandler) UploadPaymentProof(c *fiber.Ctx) error {
 		})
 	}
 
-	// 1. Verifikasi kepemilikan pesanan
+	// 1. Verifikasi kepemilikan pesanan & guard state (anti overwrite order paid/expired/gateway)
 	var order models.AdOrder
 	if err := h.db.Where("id = ? AND store_id = ?", orderID, store.ID).First(&order).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Faktur pesanan iklan tidak ditemukan.",
+		})
+	}
+	if strings.EqualFold(strings.TrimSpace(order.PaymentMode), "gateway_aulaa") || strings.EqualFold(strings.TrimSpace(order.GatewayProvider), "aulaa") {
+		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"message": "Pesanan iklan ini menggunakan pembayaran otomatis Gateway Aulaa dan tidak memerlukan unggah bukti manual.",
+		})
+	}
+	if order.PaymentStatus != "pending" && order.PaymentStatus != "rejected" {
+		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"message": fmt.Sprintf("Bukti pembayaran tidak dapat diunggah ulang karena faktur berstatus '%s'.", order.PaymentStatus),
 		})
 	}
 
@@ -1027,6 +1060,8 @@ func (h *AdHandler) VerifyAdPayment(c *fiber.Ctx) error {
 
 	if req.Action == "approve" {
 		services.NotifyTelegramAdOrderPaid(orderID, verifiedStoreID, verifiedCampaignName, verifiedAmount, verifiedDurationDays)
+	} else {
+		services.NotifyTelegramAdOrderRejected(orderID, verifiedStoreID, verifiedCampaignName, verifiedAmount, req.RejectionReason)
 	}
 
 	return c.JSON(fiber.Map{

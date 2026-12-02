@@ -172,11 +172,17 @@ func (h *SettingHandler) PublicIndex(c *fiber.Ctx) error {
 		"payment_system_mode":           true,
 		"payment_maintenance_title":     true,
 		"payment_maintenance_message":   true,
+		"payment_manual_qris_enabled":   true,
+		"payment_manual_bank_enabled":   true,
+		"payment_manual_ewallet_enabled": true,
 		"payment_qris_manual_image":     true,
 		"payment_qris_manual_merchant":  true,
 		"payment_bank_name":             true,
 		"payment_bank_account":          true,
 		"payment_bank_holder":           true,
+		"payment_ewallet_provider":      true,
+		"payment_ewallet_number":        true,
+		"payment_ewallet_holder":        true,
 		"payment_aulaa_channel_qris":    true,
 		"payment_aulaa_channel_va":      true,
 		"payment_aulaa_channel_cc":      true,
@@ -256,11 +262,17 @@ var allowedAdminSettingKeys = map[string]bool{
 	"payment_system_mode":            true,
 	"payment_maintenance_title":      true,
 	"payment_maintenance_message":    true,
+	"payment_manual_qris_enabled":    true,
+	"payment_manual_bank_enabled":    true,
+	"payment_manual_ewallet_enabled": true,
 	"payment_qris_manual_image":      true,
 	"payment_qris_manual_merchant":   true,
 	"payment_bank_name":              true,
 	"payment_bank_account":           true,
 	"payment_bank_holder":            true,
+	"payment_ewallet_provider":       true,
+	"payment_ewallet_number":         true,
+	"payment_ewallet_holder":         true,
 	"payment_aulaa_channel_qris":     true,
 	"payment_aulaa_channel_va":       true,
 	"payment_aulaa_channel_cc":       true,
@@ -520,6 +532,15 @@ func (h *SettingHandler) applyFallbacks(res map[string]string) {
 	if _, ok := res["payment_maintenance_message"]; !ok {
 		res["payment_maintenance_message"] = "Layanan transaksi pembayaran sedang dalam pemeliharaan berkala untuk peningkatan keandalan jaringan. Silakan hubungi admin atau coba beberapa saat lagi."
 	}
+	if _, ok := res["payment_manual_qris_enabled"]; !ok {
+		res["payment_manual_qris_enabled"] = "1"
+	}
+	if _, ok := res["payment_manual_bank_enabled"]; !ok {
+		res["payment_manual_bank_enabled"] = "1"
+	}
+	if _, ok := res["payment_manual_ewallet_enabled"]; !ok {
+		res["payment_manual_ewallet_enabled"] = "0"
+	}
 	if _, ok := res["payment_qris_manual_image"]; !ok {
 		res["payment_qris_manual_image"] = ""
 	}
@@ -534,6 +555,15 @@ func (h *SettingHandler) applyFallbacks(res map[string]string) {
 	}
 	if _, ok := res["payment_bank_holder"]; !ok {
 		res["payment_bank_holder"] = "PT Catavor Media Digital"
+	}
+	if _, ok := res["payment_ewallet_provider"]; !ok {
+		res["payment_ewallet_provider"] = "DANA"
+	}
+	if _, ok := res["payment_ewallet_number"]; !ok {
+		res["payment_ewallet_number"] = ""
+	}
+	if _, ok := res["payment_ewallet_holder"]; !ok {
+		res["payment_ewallet_holder"] = "PT Catavor Media Digital"
 	}
 	if _, ok := res["payment_aulaa_channel_qris"]; !ok {
 		res["payment_aulaa_channel_qris"] = "1"
@@ -860,6 +890,13 @@ func (h *SettingHandler) Store(c *fiber.Ctx) error {
 		payload["aulaa_base_url"] = validURL
 	}
 
+	if err := validateAndPreparePaymentSettings(h.db, payload); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": err.Error(),
+		})
+	}
+
 	if err := validatePlatformBrandingURLs(payload); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
@@ -884,6 +921,134 @@ func (h *SettingHandler) Store(c *fiber.Ctx) error {
 	}
 
 	return h.persistPlatformSettings(c, payload, "Pengaturan platform berhasil disimpan.")
+}
+
+func normalizeBoolFlagPayload(payload map[string]string, key string) {
+	if raw, exists := payload[key]; exists {
+		if services.ParseBoolSettingFlag(raw, false) {
+			payload[key] = "1"
+		} else {
+			payload[key] = "0"
+		}
+	}
+}
+
+func validateAndPreparePaymentSettings(db *gorm.DB, payload map[string]string) error {
+	if len(payload) == 0 {
+		return nil
+	}
+
+	flagKeys := []string{
+		"payment_manual_qris_enabled",
+		"payment_manual_bank_enabled",
+		"payment_manual_ewallet_enabled",
+		"payment_aulaa_channel_qris",
+		"payment_aulaa_channel_va",
+		"payment_aulaa_channel_ewallet",
+		"payment_aulaa_channel_cc",
+	}
+	for _, fk := range flagKeys {
+		normalizeBoolFlagPayload(payload, fk)
+	}
+
+	if rawMode, exists := payload["payment_system_mode"]; exists {
+		normMode := strings.ToLower(strings.TrimSpace(rawMode))
+		switch normMode {
+		case "gateway_aulaa", "manual_qris", "manual_bank", "manual_ewallet", "maintenance":
+			payload["payment_system_mode"] = normMode
+		default:
+			return fmt.Errorf("mode sistem pembayaran '%s' tidak valid", rawMode)
+		}
+	}
+
+	if rawImg, exists := payload["payment_qris_manual_image"]; exists {
+		trimmed := strings.TrimSpace(rawImg)
+		if trimmed != "" {
+			if strings.ContainsAny(trimmed, "\r\n<>\"'") || strings.Contains(trimmed, "..") {
+				return fmt.Errorf("URL gambar QRIS manual mengandung karakter yang tidak diizinkan.")
+			}
+			if !strings.HasPrefix(trimmed, "/storage/") && !strings.HasPrefix(trimmed, "/img/") {
+				u, err := url.Parse(trimmed)
+				if err != nil || !strings.EqualFold(u.Scheme, "https") || u.Host == "" {
+					return fmt.Errorf("URL gambar QRIS manual harus berupa path /storage/... atau HTTPS yang valid.")
+				}
+			}
+			payload["payment_qris_manual_image"] = trimmed
+		}
+	}
+
+	touchedManualToggle := false
+	for _, k := range []string{"payment_manual_qris_enabled", "payment_manual_bank_enabled", "payment_manual_ewallet_enabled"} {
+		if _, ok := payload[k]; ok {
+			touchedManualToggle = true
+			break
+		}
+	}
+	touchedGatewayToggle := false
+	for _, k := range []string{"payment_aulaa_channel_qris", "payment_aulaa_channel_va", "payment_aulaa_channel_ewallet", "payment_aulaa_channel_cc"} {
+		if _, ok := payload[k]; ok {
+			touchedGatewayToggle = true
+			break
+		}
+	}
+	_, touchedMode := payload["payment_system_mode"]
+	if !touchedManualToggle && !touchedGatewayToggle && !touchedMode {
+		return nil
+	}
+
+	effective := services.LoadPlatformPaymentPolicy(db)
+	if v, ok := payload["payment_system_mode"]; ok {
+		effective.SystemMode = v
+	}
+	if v, ok := payload["payment_manual_qris_enabled"]; ok {
+		effective.ManualQRISEnabled = v == "1"
+	}
+	if v, ok := payload["payment_manual_bank_enabled"]; ok {
+		effective.ManualBankEnabled = v == "1"
+	}
+	if v, ok := payload["payment_manual_ewallet_enabled"]; ok {
+		effective.ManualEWalletEnabled = v == "1"
+	}
+	if v, ok := payload["payment_ewallet_provider"]; ok {
+		effective.ManualEWalletProvider = strings.TrimSpace(v)
+	}
+	if v, ok := payload["payment_ewallet_number"]; ok {
+		effective.ManualEWalletNumber = strings.TrimSpace(v)
+	}
+	if v, ok := payload["payment_ewallet_holder"]; ok {
+		effective.ManualEWalletHolder = strings.TrimSpace(v)
+	}
+	if v, ok := payload["payment_aulaa_channel_qris"]; ok {
+		effective.AulaaQRIS = v == "1"
+	}
+	if v, ok := payload["payment_aulaa_channel_va"]; ok {
+		effective.AulaaVA = v == "1"
+	}
+	if v, ok := payload["payment_aulaa_channel_ewallet"]; ok {
+		effective.AulaaEWallet = v == "1"
+	}
+	if v, ok := payload["payment_aulaa_channel_cc"]; ok {
+		effective.AulaaCC = v == "1"
+	}
+
+	if touchedManualToggle || services.PaymentModeFamily(effective.SystemMode) == "manual" {
+		if !effective.ManualQRISEnabled && !effective.ManualBankEnabled && !effective.ManualEWalletEnabled {
+			return fmt.Errorf("Minimal satu metode pembayaran manual (QRIS, Transfer Bank, atau E-Wallet) harus tetap aktif.")
+		}
+		if effective.ManualEWalletEnabled {
+			if effective.ManualEWalletProvider == "" || effective.ManualEWalletNumber == "" || effective.ManualEWalletHolder == "" {
+				return fmt.Errorf("Jika E-Wallet manual diaktifkan, nama penyedia, nomor/ID akun, dan nama penerima wajib diisi.")
+			}
+		}
+	}
+
+	if touchedGatewayToggle || services.PaymentModeFamily(effective.SystemMode) == "gateway_aulaa" {
+		if !effective.AulaaQRIS && !effective.AulaaVA && !effective.AulaaEWallet && !effective.AulaaCC {
+			return fmt.Errorf("Minimal satu kanal pembayaran Gateway Aulaa harus tetap aktif.")
+		}
+	}
+
+	return nil
 }
 
 var monetizationSettingKeys = []string{
@@ -1158,6 +1323,11 @@ func (h *SettingHandler) persistPlatformSettings(c *fiber.Ctx, payload map[strin
 	}
 
 	InvalidateSPAPlatformBrandingCache()
+	if _, touchedAulaaURL := payload["aulaa_base_url"]; touchedAulaaURL {
+		services.InvalidateAulaaMethodsCache()
+	} else if _, touchedAulaaKey := payload["aulaa_api_key"]; touchedAulaaKey {
+		services.InvalidateAulaaMethodsCache()
+	}
 	database.InvalidatePublicSettingsCache(context.Background())
 	services.InvalidateEmailBrandingCache()
 

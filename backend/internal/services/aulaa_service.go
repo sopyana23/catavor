@@ -10,11 +10,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"catavor-backend/internal/models"
@@ -284,22 +286,59 @@ type AulaaPaymentMethodFee struct {
 
 // AulaaPaymentMethodItem represents a payment method returned by GET /v1/payments/methods
 type AulaaPaymentMethodItem struct {
-	Code      string                 `json:"code"`
-	Name      string                 `json:"name"`
-	Type      string                 `json:"type"`
-	MinAmount float64                `json:"min_amount,omitempty"`
-	MaxAmount float64                `json:"max_amount,omitempty"`
-	Fee       *AulaaPaymentMethodFee `json:"fee,omitempty"`
+	Code        string                 `json:"code"`
+	Name        string                 `json:"name"`
+	Type        string                 `json:"type"`
+	Category    string                 `json:"category,omitempty"`
+	IsAvailable *bool                  `json:"is_available,omitempty"`
+	MinAmount   float64                `json:"min_amount,omitempty"`
+	MaxAmount   float64                `json:"max_amount,omitempty"`
+	Fee         *AulaaPaymentMethodFee `json:"fee,omitempty"`
+}
+
+// ResolveAulaaChannelCategory maps an Aulaa payment method code or type to a normalized Catavor gateway category:
+// qris | va | ewallet | cc
+func ResolveAulaaChannelCategory(code string, methodType string) string {
+	c := strings.ToLower(strings.TrimSpace(code))
+	t := strings.ToLower(strings.TrimSpace(methodType))
+	switch {
+	case c == "qris" || t == "qr_code" || t == "qris":
+		return "qris"
+	case c == "cc" || c == "credit_card" || c == "card" || t == "card" || strings.Contains(c, "card"):
+		return "cc"
+	case c == "va" || t == "virtual_account" || strings.HasSuffix(c, "_va") || strings.HasPrefix(c, "va_") || strings.Contains(c, "virtual_account"):
+		return "va"
+	case c == "ewallet" || t == "ewallet" || c == "dana" || c == "ovo" || c == "gopay" || c == "shopeepay" || c == "linkaja" || c == "astrapay":
+		return "ewallet"
+	default:
+		return ""
+	}
+}
+
+// ResolveAulaaAPIMethodCode maps a UI/order payment_method identifier into the exact code expected by POST /v1/payments.
+// Generic category buckets ("va", "ewallet") map to "" so Aulaa's checkout page lets the buyer choose among active banks/wallets without returning HTTP 422.
+func ResolveAulaaAPIMethodCode(requestedMethod string) string {
+	clean := strings.ToLower(strings.TrimSpace(requestedMethod))
+	switch clean {
+	case "", "va", "ewallet":
+		return ""
+	case "cc", "credit_card", "card":
+		return "credit_card"
+	default:
+		return clean
+	}
 }
 
 // AulaaCreatePaymentResponse represents the response from POST /v1/payments
 type AulaaCreatePaymentResponse struct {
-	ID          string  `json:"id"`
-	OrderID     string  `json:"order_id"`
-	Amount      float64 `json:"amount"`
-	Status      string  `json:"status"`
-	PaymentLink string  `json:"payment_link"`
-	CreatedAt   string  `json:"created_at,omitempty"`
+	ID            string  `json:"id"`
+	OrderID       string  `json:"order_id"`
+	Amount        float64 `json:"amount"`
+	Status        string  `json:"status"`
+	PaymentMethod string  `json:"payment_method,omitempty"`
+	PaymentLink   string  `json:"payment_link"`
+	ExpiredAt     string  `json:"expired_at,omitempty"`
+	CreatedAt     string  `json:"created_at,omitempty"`
 }
 
 // AulaaPaymentStatusResponse represents the response from GET /v1/payments/{id}
@@ -320,16 +359,48 @@ type AulaaPaymentStatusResponse struct {
 	CreatedAt       string  `json:"created_at,omitempty"`
 }
 
-// AulaaWebhookPayload represents the incoming server-to-server webhook JSON from Aulaa
+// AulaaWebhookPayload represents the normalized server-to-server webhook payload from Aulaa.
 type AulaaWebhookPayload struct {
+	ID              string  `json:"id,omitempty"`
+	Event           string  `json:"event,omitempty"`
 	OrderID         string  `json:"order_id"`
 	Amount          float64 `json:"amount"`
+	FeeAmount       float64 `json:"fee_amount,omitempty"`
+	ChargedAmount   float64 `json:"charged_amount,omitempty"`
 	Currency        string  `json:"currency"`
 	CountryCode     string  `json:"country_code"`
 	Status          string  `json:"status"` // pending | paid | expired | cancelled | failed | refunded
 	PaymentMethod   string  `json:"payment_method"`
 	FormattedAmount string  `json:"formatted_amount"`
 	PaidAt          string  `json:"paid_at,omitempty"`
+}
+
+// ParseAulaaWebhookPayload decodes both Aulaa's documented envelope format ({ "event": "...", "data": { ... } })
+// and legacy flat JSON webhook bodies into a single normalized payload struct.
+func ParseAulaaWebhookPayload(rawBody []byte) (*AulaaWebhookPayload, error) {
+	var envelope struct {
+		Event string               `json:"event"`
+		Data  *AulaaWebhookPayload `json:"data"`
+	}
+	if err := json.Unmarshal(rawBody, &envelope); err == nil && envelope.Data != nil && strings.TrimSpace(envelope.Data.OrderID) != "" {
+		out := *envelope.Data
+		if out.Event == "" {
+			out.Event = strings.TrimSpace(envelope.Event)
+		}
+		if strings.TrimSpace(out.Status) == "" && strings.HasPrefix(strings.ToLower(strings.TrimSpace(out.Event)), "payment.") {
+			out.Status = strings.TrimPrefix(strings.ToLower(strings.TrimSpace(out.Event)), "payment.")
+		}
+		return &out, nil
+	}
+
+	var flat AulaaWebhookPayload
+	if err := json.Unmarshal(rawBody, &flat); err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(flat.Status) == "" && strings.HasPrefix(strings.ToLower(strings.TrimSpace(flat.Event)), "payment.") {
+		flat.Status = strings.TrimPrefix(strings.ToLower(strings.TrimSpace(flat.Event)), "payment.")
+	}
+	return &flat, nil
 }
 
 // ParseAulaaPaidAt parses Aulaa's ISO-8601/RFC3339 paid_at timestamp and falls back when empty or invalid.
@@ -370,6 +441,10 @@ func CreateAulaaPayment(cfg AulaaConfig, req AulaaCreatePaymentRequest) (*AulaaC
 	if err := validateAulaaBaseURLScheme(cfg.BaseURL); err != nil {
 		return nil, err
 	}
+
+	req.PaymentMethod = ResolveAulaaAPIMethodCode(req.PaymentMethod)
+	// Aulaa docs require amount as whole Rupiah integer
+	req.Amount = math.Round(req.Amount)
 
 	cleanBase := strings.TrimRight(strings.TrimSpace(cfg.BaseURL), "/")
 	endpoint := fmt.Sprintf("%s/payments", cleanBase)
@@ -456,6 +531,72 @@ func CheckAulaaPaymentStatus(cfg AulaaConfig, paymentID string) (*AulaaPaymentSt
 	return &statusResp, nil
 }
 
+var aulaaMethodsCache = struct {
+	mu        sync.RWMutex
+	cacheKey  string
+	expiresAt time.Time
+	items     []AulaaPaymentMethodItem
+}{}
+
+// InvalidateAulaaMethodsCache clears the in-memory cached live methods list (called after credential updates/test).
+func InvalidateAulaaMethodsCache() {
+	aulaaMethodsCache.mu.Lock()
+	aulaaMethodsCache.cacheKey = ""
+	aulaaMethodsCache.expiresAt = time.Time{}
+	aulaaMethodsCache.items = nil
+	aulaaMethodsCache.mu.Unlock()
+}
+
+func normalizeAulaaMethodItems(raw []AulaaPaymentMethodItem) []AulaaPaymentMethodItem {
+	out := make([]AulaaPaymentMethodItem, 0, len(raw))
+	for _, item := range raw {
+		if item.IsAvailable != nil && !*item.IsAvailable {
+			continue
+		}
+		item.Code = strings.ToLower(strings.TrimSpace(item.Code))
+		if item.Code == "" {
+			continue
+		}
+		if item.Category == "" {
+			item.Category = ResolveAulaaChannelCategory(item.Code, item.Type)
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+// GetCachedAulaaPaymentMethods retrieves live active methods from Aulaa with a short 2-minute TTL cache.
+func GetCachedAulaaPaymentMethods(cfg AulaaConfig) ([]AulaaPaymentMethodItem, error) {
+	if cfg.APIKey == "" {
+		return nil, fmt.Errorf("AULAA_API_KEY belum dikonfigurasi")
+	}
+	keyHash := sha256.Sum256([]byte(strings.TrimSpace(cfg.BaseURL) + "|" + cfg.APIKey))
+	cacheKey := hex.EncodeToString(keyHash[:8])
+	now := time.Now()
+
+	aulaaMethodsCache.mu.RLock()
+	if aulaaMethodsCache.cacheKey == cacheKey && now.Before(aulaaMethodsCache.expiresAt) {
+		cloned := make([]AulaaPaymentMethodItem, len(aulaaMethodsCache.items))
+		copy(cloned, aulaaMethodsCache.items)
+		aulaaMethodsCache.mu.RUnlock()
+		return cloned, nil
+	}
+	aulaaMethodsCache.mu.RUnlock()
+
+	items, err := GetAulaaPaymentMethods(cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	aulaaMethodsCache.mu.Lock()
+	aulaaMethodsCache.cacheKey = cacheKey
+	aulaaMethodsCache.expiresAt = now.Add(2 * time.Minute)
+	aulaaMethodsCache.items = append([]AulaaPaymentMethodItem(nil), items...)
+	aulaaMethodsCache.mu.Unlock()
+
+	return items, nil
+}
+
 // GetAulaaPaymentMethods retrieves the list of active payment methods from GET /v1/payments/methods
 func GetAulaaPaymentMethods(cfg AulaaConfig) ([]AulaaPaymentMethodItem, error) {
 	if cfg.APIKey == "" {
@@ -490,19 +631,29 @@ func GetAulaaPaymentMethods(cfg AulaaConfig) ([]AulaaPaymentMethodItem, error) {
 		return nil, fmt.Errorf("aulaa methods api error (HTTP %d): %s", resp.StatusCode, string(respBody))
 	}
 
-	// Format response may be { "success": true, "data": [...] } or direct array [...]
+	// Official Aulaa v1 docs format: { "country": "ID", "currency": "IDR", "methods": [...] }
+	// Also supports legacy envelope { "success": true, "data": [...] } or direct array [...].
 	var envelope struct {
 		Success bool                     `json:"success"`
 		Message string                   `json:"message"`
+		Methods []AulaaPaymentMethodItem `json:"methods"`
 		Data    []AulaaPaymentMethodItem `json:"data"`
 	}
-	if err := json.Unmarshal(respBody, &envelope); err == nil && len(envelope.Data) > 0 {
-		return envelope.Data, nil
+	if err := json.Unmarshal(respBody, &envelope); err == nil {
+		if len(envelope.Methods) > 0 {
+			return normalizeAulaaMethodItems(envelope.Methods), nil
+		}
+		if len(envelope.Data) > 0 {
+			return normalizeAulaaMethodItems(envelope.Data), nil
+		}
+		if envelope.Methods != nil || envelope.Data != nil {
+			return []AulaaPaymentMethodItem{}, nil
+		}
 	}
 
 	var directList []AulaaPaymentMethodItem
 	if err := json.Unmarshal(respBody, &directList); err == nil {
-		return directList, nil
+		return normalizeAulaaMethodItems(directList), nil
 	}
 
 	return nil, fmt.Errorf("gagal membedah data metode pembayaran: raw response=%s", string(respBody))

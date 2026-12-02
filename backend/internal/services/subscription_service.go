@@ -1253,20 +1253,30 @@ func archiveExcessProducts(db *gorm.DB, storeID uint, maxItems int, now time.Tim
 		}).Error
 }
 
-// AllocateUniqueNominal generates a non-colliding 3-digit unique code matching uq_sub_orders_active_unique_code.
+// AllocateUniqueNominal generates a non-colliding 3-digit unique code matching uq_sub_orders_active_unique_code
+// across both active subscription orders and ad orders so bank/e-wallet mutations never collide.
 func AllocateUniqueNominal(db *gorm.DB, baseAmount security.Money) (int, security.Money) {
 	if db != nil && db.Dialector.Name() == "postgres" {
 		_ = db.Exec("SELECT pg_advisory_xact_lock(918273645)").Error
 	}
-	var usedCodes []int
+	var usedSubCodes []int
+	var usedAdCodes []int
 	if db != nil {
 		db.Model(&models.SubscriptionOrder{}).
 			Where("payment_status IN ? AND unique_code > 0", []string{"pending", "pending_verification"}).
-			Pluck("unique_code", &usedCodes)
+			Pluck("unique_code", &usedSubCodes)
+		if db.Migrator().HasTable(&models.AdOrder{}) {
+			db.Model(&models.AdOrder{}).
+				Where("payment_status IN ? AND unique_code > 0", []string{"pending", "pending_verification"}).
+				Pluck("unique_code", &usedAdCodes)
+		}
 	}
 
-	usedMap := make(map[int]bool, len(usedCodes))
-	for _, c := range usedCodes {
+	usedMap := make(map[int]bool, len(usedSubCodes)+len(usedAdCodes))
+	for _, c := range usedSubCodes {
+		usedMap[c] = true
+	}
+	for _, c := range usedAdCodes {
 		usedMap[c] = true
 	}
 
@@ -1325,20 +1335,44 @@ func ProcessExpiredPendingOrders(db *gorm.DB) error {
 		}
 		DispatchSubscriptionOrderExpired(db, &ord)
 	}
+
+	// Expire stale pending AdOrders and mark finished active AdCampaigns completed.
+	if db.Migrator().HasTable(&models.AdOrder{}) && db.Migrator().HasTable(&models.AdCampaign{}) {
+		_ = db.Transaction(func(tx *gorm.DB) error {
+			var expiredAds []models.AdOrder
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+				Where("payment_status = ? AND expires_at IS NOT NULL AND expires_at <= ?", "pending", now).
+				Find(&expiredAds).Error; err != nil {
+				return err
+			}
+			for _, adOrd := range expiredAds {
+				if err := tx.Model(&models.AdOrder{}).Where("id = ?", adOrd.ID).Updates(map[string]interface{}{
+					"payment_status": "expired",
+					"updated_at":     now,
+				}).Error; err != nil {
+					return err
+				}
+				_ = tx.Model(&models.AdCampaign{}).
+					Where("id = ? AND status = ?", adOrd.CampaignID, "pending_payment").
+					Updates(map[string]interface{}{
+						"status":     "cancelled",
+						"updated_at": now,
+					}).Error
+			}
+			_ = tx.Model(&models.AdCampaign{}).
+				Where("status = ? AND end_at <= ?", "active", now).
+				Updates(map[string]interface{}{
+					"status":     "completed",
+					"updated_at": now,
+				}).Error
+			return nil
+		})
+	}
 	return nil
 }
 
 func resolveOrderPaymentFamily(mode string) string {
-	switch strings.ToLower(strings.TrimSpace(mode)) {
-	case "gateway_aulaa":
-		return "gateway_aulaa"
-	case "manual_qris", "manual_bank":
-		return "manual"
-	case "maintenance":
-		return "maintenance"
-	default:
-		return "unknown"
-	}
+	return PaymentModeFamily(mode)
 }
 
 // CreateSubscriptionOrder handles checkout calculation, mid-cycle proration, relational coupon reservation, invoice creation, and plan activation.
@@ -1357,12 +1391,10 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 		return nil, nil, fmt.Errorf("PENDING_ORDER_EXISTS: Anda masih memiliki tagihan %s yang menunggu pembayaran. Selesaikan atau batalkan tagihan tersebut terlebih dahulu sebelum memilih paket lain.", prePending.OrderNumber)
 	}
 
-	// Guard: Check Platform Payment System Mode (gateway_aulaa | manual_qris | manual_bank | maintenance)
-	var modeSetting models.Setting
-	if err := db.Where("key = ?", "payment_system_mode").First(&modeSetting).Error; err == nil {
-		if strings.TrimSpace(strings.ToLower(modeSetting.Value)) == "maintenance" {
-			return nil, nil, fmt.Errorf("PAYMENT_GATEWAY_MAINTENANCE: Layanan transaksi pembayaran sedang dalam masa pemeliharaan berkala.")
-		}
+	// Guard: Check Platform Payment System Policy (gateway_aulaa | manual_* | maintenance)
+	policy := LoadPlatformPaymentPolicy(db)
+	if policy.IsMaintenance() {
+		return nil, nil, fmt.Errorf("PAYMENT_GATEWAY_MAINTENANCE: Layanan transaksi pembayaran sedang dalam masa pemeliharaan berkala.")
 	}
 
 	planCode := strings.ToLower(strings.TrimSpace(req.PlanCode))
@@ -1450,40 +1482,13 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 
 	orderNumber := fmt.Sprintf("INV-SUB-%s-%04d-%04d", time.Now().Format("20060102150405"), storeID%10000, (time.Now().Nanosecond()/1000)%10000)
 
-	// Server-authoritative payment_mode enforcement (blocks gateway <-> manual tampering)
-	serverMode := strings.ToLower(strings.TrimSpace(modeSetting.Value))
-	if serverMode == "" {
-		serverMode = "gateway_aulaa"
-	}
-	serverFamily := resolveOrderPaymentFamily(serverMode)
-	requestedMode := strings.ToLower(strings.TrimSpace(req.PaymentMode))
-	if requestedMode != "" && baseFinalAmount.IsPositive() {
-		reqFamily := resolveOrderPaymentFamily(requestedMode)
-		if reqFamily == "unknown" || reqFamily != serverFamily {
-			return nil, nil, fmt.Errorf("mode pembayaran tidak sesuai dengan konfigurasi platform yang sedang aktif")
-		}
-	}
-
-	paymentMethod := strings.ToLower(strings.TrimSpace(req.PaymentMethod))
-	if paymentMethod == "" {
-		if serverMode == "manual_bank" {
-			paymentMethod = "bank"
-		} else if serverMode == "manual_qris" {
-			paymentMethod = "qris"
-		} else {
-			paymentMethod = "bank"
-		}
-	}
-
-	paymentMode := serverMode
-	if serverFamily == "manual" {
-		if paymentMethod != "bank" && paymentMethod != "qris" {
-			return nil, nil, fmt.Errorf("metode pembayaran manual harus 'qris' atau 'bank'")
-		}
-		if paymentMethod == "bank" {
-			paymentMode = "manual_bank"
-		} else {
-			paymentMode = "manual_qris"
+	// Server-authoritative payment_mode & enabled channel enforcement
+	var serverFamily, paymentMode, paymentMethod string
+	if baseFinalAmount.IsPositive() {
+		var selErr error
+		serverFamily, paymentMode, paymentMethod, selErr = ValidatePaidCheckoutSelection(policy, req.PaymentMode, req.PaymentMethod)
+		if selErr != nil {
+			return nil, nil, selErr
 		}
 	}
 
@@ -1505,10 +1510,10 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 		// SECURITY (N-61 Defense-in-Depth): Pesanan gratis/kupon 100% tidak pernah memiliki
 		// bukti transfer manual. Kosongkan agar input liar tidak tersimpan dan dibaca GetOrderProof.
 		req.PaymentProofURL = ""
-	} else if paymentMode == "manual_qris" || paymentMode == "manual_bank" {
+	} else if serverFamily == "manual" {
 		// Strict manual payment integrity (B6): require sender name AND valid uploaded proof
 		if strings.TrimSpace(req.SenderAccountName) == "" {
-			return nil, nil, fmt.Errorf("nama pengirim / pemilik rekening wajib diisi untuk pembayaran manual")
+			return nil, nil, fmt.Errorf("nama pengirim / pemilik akun wajib diisi untuk pembayaran manual")
 		}
 		if strings.TrimSpace(req.PaymentProofURL) == "" {
 			return nil, nil, fmt.Errorf("bukti pembayaran wajib diunggah untuk pembayaran manual")
@@ -1539,43 +1544,8 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 	} else if paymentMode == "gateway_aulaa" {
 		req.PaymentProofURL = ""
 		gatewayProvider = "aulaa"
-		aulaaCfg := GetAulaaConfig(db)
-		if aulaaCfg.APIKey != "" && !strings.Contains(aulaaCfg.APIKey, "xxxxxxxx") {
-			redirectURL := strings.TrimSpace(req.RedirectURL)
-			if redirectURL == "" {
-				redirectURL = fmt.Sprintf("/admin/subscription?payment=success&order_number=%s", orderNumber)
-			} else if parsed, err := url.Parse(redirectURL); err == nil {
-				q := parsed.Query()
-				if q.Get("payment") == "" {
-					q.Set("payment", "success")
-				}
-				if q.Get("order_number") == "" {
-					q.Set("order_number", orderNumber)
-				}
-				parsed.RawQuery = q.Encode()
-				redirectURL = parsed.String()
-			} else {
-				separator := "?"
-				if strings.Contains(redirectURL, "?") {
-					separator = "&"
-				}
-				redirectURL = fmt.Sprintf("%s%spayment=success&order_number=%s", redirectURL, separator, orderNumber)
-			}
-			aulaaResp, err := CreateAulaaPayment(aulaaCfg, AulaaCreatePaymentRequest{
-				OrderID:       orderNumber,
-				Amount:        finalAmount.Float64(),
-				RedirectURL:   redirectURL,
-				PaymentMethod: paymentMethod,
-			})
-			if err != nil {
-				log.Warn().Err(err).Msg("Aulaa CreatePayment error; proceeding with pending gateway order")
-			} else if aulaaResp != nil {
-				gatewayReference = aulaaResp.ID
-				gatewayPaymentLink = aulaaResp.PaymentLink
-				rawB, _ := json.Marshal(aulaaResp)
-				gatewayRawResponse = datatypes.JSON(rawB)
-			}
-		}
+		exp := now.Add(24 * time.Hour)
+		expiresAt = &exp
 	} else {
 		req.PaymentProofURL = ""
 	}
@@ -1635,7 +1605,7 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 			}
 			redemption = red
 		}
-		if baseFinalAmount.IsPositive() && (paymentMode == "manual_bank" || (paymentMode == "manual_qris" && paymentMethod == "bank")) {
+		if baseFinalAmount.IsPositive() && serverFamily == "manual" && ManualMethodNeedsUniqueCode(paymentMethod) {
 			codeAlloc, finAlloc := AllocateUniqueNominal(tx, baseFinalAmount)
 			order.UniqueCode = codeAlloc
 			order.FinalAmount = finAlloc
@@ -1660,6 +1630,56 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 			return nil, nil, txErr
 		}
 		return nil, nil, fmt.Errorf("gagal membuat pesanan langganan: %w", txErr)
+	}
+
+	if baseFinalAmount.IsPositive() && paymentMode == "gateway_aulaa" {
+		aulaaCfg := GetAulaaConfig(db)
+		if aulaaCfg.APIKey != "" && !strings.Contains(aulaaCfg.APIKey, "xxxxxxxx") {
+			redirectURL := strings.TrimSpace(req.RedirectURL)
+			if redirectURL == "" {
+				redirectURL = fmt.Sprintf("/admin/subscription?payment=success&order_number=%s", orderNumber)
+			} else if parsed, pErr := url.Parse(redirectURL); pErr == nil {
+				q := parsed.Query()
+				if q.Get("payment") == "" {
+					q.Set("payment", "success")
+				}
+				if q.Get("order_number") == "" {
+					q.Set("order_number", orderNumber)
+				}
+				parsed.RawQuery = q.Encode()
+				redirectURL = parsed.String()
+			} else {
+				separator := "?"
+				if strings.Contains(redirectURL, "?") {
+					separator = "&"
+				}
+				redirectURL = fmt.Sprintf("%s%spayment=success&order_number=%s", redirectURL, separator, orderNumber)
+			}
+			aulaaResp, aErr := CreateAulaaPayment(aulaaCfg, AulaaCreatePaymentRequest{
+				OrderID:       order.OrderNumber,
+				Amount:        order.FinalAmount.Float64(),
+				RedirectURL:   redirectURL,
+				PaymentMethod: order.PaymentMethod,
+			})
+			if aErr != nil {
+				log.Warn().Err(aErr).Str("order_number", order.OrderNumber).Msg("Aulaa CreatePayment error; proceeding with pending gateway order")
+			} else if aulaaResp != nil {
+				order.GatewayReference = aulaaResp.ID
+				order.GatewayPaymentLink = aulaaResp.PaymentLink
+				rawB, _ := json.Marshal(aulaaResp)
+				order.GatewayRawResponse = datatypes.JSON(rawB)
+				updates := map[string]interface{}{
+					"gateway_reference":    order.GatewayReference,
+					"gateway_payment_link": order.GatewayPaymentLink,
+					"gateway_raw_response": order.GatewayRawResponse,
+				}
+				if parsedExp := ParseAulaaPaidAt(aulaaResp.ExpiredAt, time.Time{}); !parsedExp.IsZero() {
+					order.ExpiresAt = &parsedExp
+					updates["expires_at"] = order.ExpiresAt
+				}
+				_ = db.Model(&models.SubscriptionOrder{}).Where("id = ?", order.ID).Updates(updates).Error
+			}
+		}
 	}
 
 	if baseFinalAmount.IsPositive() {

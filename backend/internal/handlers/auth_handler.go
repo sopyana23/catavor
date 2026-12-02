@@ -1001,17 +1001,26 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		}
 	}
 
-	var paymentSystemMode = "gateway_aulaa"
-	var modeSetting models.Setting
-	if err := h.db.Where("key = ?", "payment_system_mode").First(&modeSetting).Error; err == nil && modeSetting.Value != "" {
-		paymentSystemMode = strings.TrimSpace(strings.ToLower(modeSetting.Value))
-	}
-	if requestedPlan != "free" && paymentSystemMode == "maintenance" {
+	policy := services.LoadPlatformPaymentPolicy(h.db)
+	paymentSystemMode := policy.SystemMode
+	if requestedPlan != "free" && policy.IsMaintenance() {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
 			"success": false,
 			"code":    "PAYMENT_GATEWAY_MAINTENANCE",
 			"message": "Sistem pembayaran saat ini sedang dalam pemeliharaan. Pendaftaran paket berbayar sementara ditangguhkan.",
 		})
+	}
+
+	var resolvedFamily, resolvedMode, resolvedMethod string
+	if requestedPlan != "free" && finalAmount.IsPositive() {
+		var selErr error
+		resolvedFamily, resolvedMode, resolvedMethod, selErr = services.ValidatePaidCheckoutSelection(policy, req.PaymentMode, req.PaymentMethod)
+		if selErr != nil {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"success": false,
+				"message": selErr.Error(),
+			})
+		}
 	}
 
 	var validatedProofURL string
@@ -1035,7 +1044,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		validatedProofURL = cleanedProof
 	}
 
-	if requestedPlan != "free" && finalAmount.IsPositive() && (paymentSystemMode == "manual_qris" || paymentSystemMode == "manual_bank") {
+	if requestedPlan != "free" && finalAmount.IsPositive() && resolvedFamily == "manual" {
 		if validatedProofURL == "" {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 				"success": false,
@@ -1202,12 +1211,11 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 			}
 		}
 
-		payMethod := strings.ToLower(strings.TrimSpace(req.PaymentMethod))
-		if payMethod != "qris" && payMethod != "bank" && payMethod != "va" && payMethod != "ewallet" && payMethod != "cc" {
-			payMethod = "bank"
-		}
+		payMethod := resolvedMethod
+		effectiveMode := resolvedMode
 		if finalAmount.IsZero() {
 			payMethod = "coupon_free"
+			effectiveMode = "coupon_free"
 			exp := now.AddDate(0, durationMonths, 0)
 			if err := tx.Model(&newStore).Updates(map[string]interface{}{
 				"plan":            requestedPlan,
@@ -1235,28 +1243,25 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		var orderExpiresAt *time.Time
 
 		if finalAmount.IsPositive() {
-			if validatedProofURL != "" && (paymentSystemMode == "manual_qris" || paymentSystemMode == "manual_bank") {
+			if validatedProofURL != "" && resolvedFamily == "manual" {
 				orderPaymentStatus = "pending_verification"
+				orderTTL := now.Add(2 * time.Hour)
+				orderExpiresAt = &orderTTL
 			} else {
 				orderPaymentStatus = "pending"
+				orderTTL := now.Add(24 * time.Hour)
+				orderExpiresAt = &orderTTL
 			}
 			orderPaidAt = nil
-			orderTTL := now.Add(2 * time.Hour)
-			orderExpiresAt = &orderTTL
 
-			if (paymentSystemMode == "manual_qris" || paymentSystemMode == "manual_bank") && payMethod == "bank" {
+			if resolvedFamily == "manual" && services.ManualMethodNeedsUniqueCode(payMethod) {
 				uniqueCode, finalAmount = services.AllocateUniqueNominal(tx, finalAmount)
 			}
 		}
 
-		effectiveMode := paymentSystemMode
-		if effectiveMode == "manual_bank" {
-			effectiveMode = "manual_qris"
-		}
-
 		orderNumber := fmt.Sprintf("INV-SUB-%s-%04d-%s", now.Format("20060102150405"), newStore.ID%10000, strings.ToUpper(uuid.New().String()[:6]))
 		senderName := strings.TrimSpace(req.SenderAccountName)
-		if senderName == "" && effectiveMode == "manual_qris" {
+		if senderName == "" && resolvedFamily == "manual" {
 			senderName = strings.TrimSpace(req.Name)
 		}
 		senderPhone := strings.TrimSpace(req.SenderPhone)

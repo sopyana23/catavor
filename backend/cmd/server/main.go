@@ -510,6 +510,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	// Public Subscription Plans & Payment Webhooks
 	api.Get("/domain/resolve", subscriptionHandler.ResolveCustomDomain)
 	api.Get("/subscription/plans", subscriptionHandler.GetPlans)
+	api.Get("/payments/aulaa/methods", paymentHandler.GetPublicAulaaMethods)
 	api.Post("/subscription/verify-coupon", middleware.AuthRateLimiter(), subscriptionHandler.VerifyCoupon)
 	api.Post("/auth/verify-coupon", middleware.AuthRateLimiter(), subscriptionHandler.VerifyCoupon)
 	api.Post("/webhook/aulaa", paymentHandler.HandleAulaaWebhook)
@@ -698,6 +699,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		guarded.Get("/ads/campaigns", adHandler.GetMyCampaigns)
 		guardedMutations.Post("/ads/campaigns", adHandler.CreateCampaign)
 		guardedMutations.Post("/ads/orders/:order_id/proof", adHandler.UploadPaymentProof)
+		guardedMutations.Post("/ads/orders/:order_id/sync", paymentHandler.SyncAdOrderStatus)
 		guarded.Get("/ads/orders/:order_id/proof", adHandler.AdminGetOrderProof)
 		guarded.Get("/ads/campaigns/:id/analytics", adHandler.GetCampaignAnalytics)
 
@@ -839,6 +841,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		adminApi.Get("/ads/campaigns/pending", middleware.RequireAnyPermission(cfg, "monetization:google:manage", "finance:orders:read", "finance:orders:manage", "system:settings:manage"), adHandler.GetPendingCampaigns)
 		adminApi.Put("/ads/slots/:id", middleware.RequireAnyPermission(cfg, "monetization:google:manage", "system:settings:manage"), adHandler.AdminUpdateSlot)
 		adminApi.Post("/ads/orders/:order_id/verify", middleware.RequireAnyPermission(cfg, "finance:orders:manage", "monetization:google:manage", "system:settings:manage"), adHandler.VerifyAdPayment)
+		adminApi.Post("/ads/orders/:order_id/sync", middleware.RequireAnyPermission(cfg, "finance:orders:read", "finance:orders:manage", "monetization:google:manage", "system:settings:manage"), paymentHandler.SyncAdOrderStatus)
 		adminApi.Get("/ads/orders/:order_id/proof", middleware.RequireAnyPermission(cfg, "finance:orders:read", "finance:orders:manage", "monetization:google:manage", "system:settings:manage"), adHandler.AdminGetOrderProof)
 		adminApi.Post("/ads/campaigns/:id/moderate", middleware.RequireAnyPermission(cfg, "monetization:google:manage", "compliance:reports:manage", "system:settings:manage"), adHandler.ModerateCampaign)
 		adminApi.Get("/settings/policies", middleware.RequirePermission(cfg, "system:settings:manage"), settingHandler.GetPolicies)

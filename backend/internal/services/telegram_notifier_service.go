@@ -382,10 +382,45 @@ func NotifyTelegramSubscriptionPendingVerification(db *gorm.DB, order *models.Su
 		}
 	}
 
+	method := strings.TrimSpace(order.PaymentMethod)
+	if method == "" {
+		method = strings.TrimSpace(order.PaymentMode)
+	}
+	if method == "" {
+		method = "-"
+	}
+
 	msg := fmt.Sprintf(
-		"[MENUNGGU VERIFIKASI LANGGANAN]\nInvoice: %s\nToko: %s\nPaket: %s (%d bln)\nNominal: %s\nStatus: pending_verification\nWaktu: %s",
+		"[MENUNGGU VERIFIKASI LANGGANAN]\nInvoice: %s\nToko: %s\nPaket: %s (%d bln)\nNominal: %s\nMetode: %s\nStatus: pending_verification\nWaktu: %s",
 		order.OrderNumber, storeLabel, order.PlanCode, order.DurationMonths,
-		formatRupiahSimple(order.FinalAmount), wibTimestampNow(),
+		formatRupiahSimple(order.FinalAmount), method, wibTimestampNow(),
+	)
+	enqueueTelegramJob(target, msg)
+}
+
+// NotifyTelegramSubscriptionRejected emits a rejection alert to the Telegram Transaction room.
+func NotifyTelegramSubscriptionRejected(db *gorm.DB, order *models.SubscriptionOrder) {
+	if order == nil || order.ID == 0 {
+		return
+	}
+	target := loadTelegramTarget("TX")
+	if !target.isConfigured() {
+		return
+	}
+	dedupKey := fmt.Sprintf("sub_reject:%d:%s", order.ID, order.OrderNumber)
+	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
+		return
+	}
+	storeLabel := fmt.Sprintf("Store #%d", order.StoreID)
+	if db != nil && order.StoreID > 0 {
+		var st models.Store
+		if err := db.Select("id, store_title, slug").First(&st, order.StoreID).Error; err == nil && st.StoreTitle != "" {
+			storeLabel = fmt.Sprintf("%s (@%s)", st.StoreTitle, st.Slug)
+		}
+	}
+	msg := fmt.Sprintf(
+		"[TAGIHAN LANGGANAN DITOLAK]\nInvoice: %s\nToko: %s\nNominal: %s\nAlasan: %s\nWaktu: %s",
+		order.OrderNumber, storeLabel, formatRupiahSimple(order.FinalAmount), truncateTextForAlert(order.RejectionReason, 120), wibTimestampNow(),
 	)
 	enqueueTelegramJob(target, msg)
 }
@@ -426,6 +461,26 @@ func NotifyTelegramAdOrderPending(orderID uint64, storeID uint, storeTitle strin
 	msg := fmt.Sprintf(
 		"[MENUNGGU VERIFIKASI IKLAN]\nAd Order: #%d\nToko: %s (#%d)\nNominal: %s\nStatus: pending_verification\nWaktu: %s",
 		orderID, truncateTextForAlert(storeTitle, 60), storeID, formatRupiahSimple(amount), wibTimestampNow(),
+	)
+	enqueueTelegramJob(target, msg)
+}
+
+// NotifyTelegramAdOrderRejected notifies admin in the Transaction room when an ad payment is rejected.
+func NotifyTelegramAdOrderRejected(orderID uint64, storeID uint, campaignName string, amount security.Money, reason string) {
+	if orderID == 0 {
+		return
+	}
+	target := loadTelegramTarget("TX")
+	if !target.isConfigured() {
+		return
+	}
+	dedupKey := fmt.Sprintf("ad_reject:%d", orderID)
+	if !claimTelegramDedup(dedupKey, 5*time.Minute) {
+		return
+	}
+	msg := fmt.Sprintf(
+		"[TAGIHAN IKLAN DITOLAK]\nAd Order: #%d\nStore ID: %d\nKampanye: %s\nNominal: %s\nAlasan: %s\nWaktu: %s",
+		orderID, storeID, truncateTextForAlert(campaignName, 60), formatRupiahSimple(amount), truncateTextForAlert(reason, 120), wibTimestampNow(),
 	)
 	enqueueTelegramJob(target, msg)
 }

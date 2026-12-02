@@ -494,6 +494,7 @@ func DispatchSubscriptionOrderRejected(db *gorm.DB, order *models.SubscriptionOr
 		subj, body := BuildSubscriptionOrderRejectedEmail(user.Name, store.StoreTitle, store.Slug, order, targetName)
 		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_rejected", fmt.Sprintf("sub_rejected_%d", order.ID))
 	}
+	NotifyTelegramSubscriptionRejected(db, order)
 }
 
 // DispatchSubscriptionOrderExpired emits in-app + email notifications when an unpaid invoice expires.

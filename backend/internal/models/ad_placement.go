@@ -94,6 +94,7 @@ type AdOrder struct {
 	CouponCode           string         `gorm:"size:100" json:"coupon_code,omitempty"`
 	UniqueCode           int            `gorm:"default:0" json:"unique_code"`
 	PaymentMethod        string         `gorm:"size:50;default:'bank_transfer';not null" json:"payment_method"`
+	PaymentMode          string         `gorm:"size:50;default:'manual_qris';not null" json:"payment_mode"`
 	PaymentStatus        string         `gorm:"size:50;default:'pending';index;not null" json:"payment_status"`
 	// pending | pending_verification | paid | rejected | expired | refunded
 	SenderAccountName  string         `gorm:"size:150" json:"sender_account_name,omitempty"`

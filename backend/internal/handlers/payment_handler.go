@@ -45,11 +45,18 @@ func isAulaaFailureStatus(status string) bool {
 	}
 }
 
+func isGatewayAmountUnderpaid(gatewayAmount float64, expected security.Money) bool {
+	if !expected.IsPositive() {
+		return false
+	}
+	paidMoney := security.MoneyFromFloat(gatewayAmount)
+	return !paidMoney.IsPositive() || paidMoney.Lt(expected)
+}
+
 // HandleAulaaWebhook processes incoming server-to-server webhook notifications from Aulaa.co.
-// Sesuai spesifikasi resmi https://aulaa.co/dokumentasi/api-v1/webhook:
+// Mendukung payload envelope resmi { "event": "payment.paid", "data": { ... } } maupun payload flat JSON:
 //   - Header X-Webhook-Signature: HMAC-SHA256 hex (tanpa prefix) atas raw body menggunakan Webhook Secret.
-//   - Payload JSON flat dengan field: order_id, amount, currency, country_code, status, payment_method, formatted_amount, paid_at.
-//   - Mengembalikan HTTP 2xx ({received: true, success: true}) agar tidak memicu retry 4x (+1m, +5m, +30m).
+//   - Mengembalikan HTTP 2xx ({received: true, success: true}) agar tidak memicu retry berulang.
 func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 	if h.db == nil {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
@@ -81,14 +88,15 @@ func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 		})
 	}
 
-	var payload services.AulaaWebhookPayload
-	if err := json.Unmarshal(rawBody, &payload); err != nil {
+	payloadPtr, err := services.ParseAulaaWebhookPayload(rawBody)
+	if err != nil || payloadPtr == nil {
 		log.Error().Err(err).Str("body_snippet", logutil.SanitizeLogSnippet(string(rawBody), 256)).Msg("payment_webhook: gagal membedah json payload")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": "Format payload webhook tidak valid.",
 		})
 	}
+	payload := *payloadPtr
 
 	orderNumber := strings.TrimSpace(payload.OrderID)
 	if orderNumber == "" {
@@ -155,14 +163,14 @@ func (h *PaymentHandler) processSubscriptionWebhook(
 
 	switch {
 	case cleanStatus == "paid":
-		paidMoney := security.MoneyFromFloat(payload.Amount)
-		if paidMoney.IsPositive() && paidMoney.Lt(order.FinalAmount) {
+		if isGatewayAmountUnderpaid(payload.Amount, order.FinalAmount) {
 			tx.Rollback()
 			log.Warn().
 				Float64("payload_amount", payload.Amount).
 				Str("order_amount", order.FinalAmount.FormatDecimal()).
 				Str("order_number", order.OrderNumber).
-				Msg("payment_webhook: nominal pembayaran lebih kecil dari tagihan (underpayment)")
+				Msg("payment_webhook: nominal pembayaran lebih kecil dari tagihan atau nol (underpayment)")
+			services.NotifyTelegramSystemError("webhook_underpayment", fmt.Sprintf("Order %s ditolak: nominal %.0f < tagihan %s", order.OrderNumber, payload.Amount, order.FinalAmount.FormatDecimal()))
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 				"success": false,
 				"message": "Nominal pembayaran tidak mencukupi nilai tagihan.",
@@ -185,6 +193,7 @@ func (h *PaymentHandler) processSubscriptionWebhook(
 				"message": "Gagal menyimpan status transaksi.",
 			})
 		}
+		_ = services.CommitCouponRedemptionInTx(tx, order.ID)
 
 		quota, err := services.UpgradeStorePlan(tx, order.StoreID, order.PlanCode, order.DurationMonths)
 		if err != nil {
@@ -226,12 +235,15 @@ func (h *PaymentHandler) processSubscriptionWebhook(
 				"message": "Gagal menyimpan status refund transaksi.",
 			})
 		}
+		_ = services.ReleaseCouponRedemptionInTx(tx, order.ID, order.CouponCode)
 		if err := tx.Commit().Error; err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"success": false,
 				"message": "Gagal commit status refund pesanan.",
 			})
 		}
+		services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
+		services.NotifyTelegramSystemError("webhook_refunded", fmt.Sprintf("Order langganan %s (Store #%d) ditandai refunded oleh Aulaa", order.OrderNumber, order.StoreID))
 		log.Warn().
 			Uint("order_id", order.ID).
 			Str("order_number", order.OrderNumber).
@@ -249,12 +261,14 @@ func (h *PaymentHandler) processSubscriptionWebhook(
 				"message": "Gagal menyimpan status pesanan.",
 			})
 		}
+		_ = services.ReleaseCouponRedemptionInTx(tx, order.ID, order.CouponCode)
 		if err := tx.Commit().Error; err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"success": false,
 				"message": "Gagal commit status pesanan.",
 			})
 		}
+		services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
 		return webhookAck(c, fmt.Sprintf("Status pesanan diperbarui menjadi %s.", cleanStatus))
 
 	default:
@@ -282,14 +296,14 @@ func (h *PaymentHandler) processAdOrderWebhook(
 
 	switch {
 	case cleanStatus == "paid":
-		paidAdMoney := security.MoneyFromFloat(payload.Amount)
-		if paidAdMoney.IsPositive() && paidAdMoney.Lt(adOrder.FinalAmount) {
+		if isGatewayAmountUnderpaid(payload.Amount, adOrder.FinalAmount) {
 			tx.Rollback()
 			log.Warn().
 				Float64("payload_amount", payload.Amount).
 				Str("order_amount", adOrder.FinalAmount.FormatDecimal()).
 				Str("order_number", adOrder.OrderNumber).
-				Msg("payment_webhook: nominal pembayaran sewa iklan lebih kecil dari tagihan")
+				Msg("payment_webhook: nominal pembayaran sewa iklan lebih kecil dari tagihan atau nol")
+			services.NotifyTelegramSystemError("webhook_ad_underpayment", fmt.Sprintf("AdOrder %s ditolak: nominal %.0f < tagihan %s", adOrder.OrderNumber, payload.Amount, adOrder.FinalAmount.FormatDecimal()))
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 				"success": false,
 				"message": "Nominal pembayaran sewa iklan tidak mencukupi nilai tagihan.",
@@ -314,11 +328,18 @@ func (h *PaymentHandler) processAdOrderWebhook(
 			})
 		}
 
+		durationDays := adOrder.DurationDays
+		if durationDays < 1 {
+			durationDays = 1
+		}
 		if err := tx.Model(&models.AdCampaign{}).
 			Where("id = ?", adOrder.CampaignID).
 			Updates(map[string]interface{}{
-				"status":     "active",
-				"updated_at": now,
+				"status":      "active",
+				"approved_at": now,
+				"start_at":    now,
+				"end_at":      now.AddDate(0, 0, durationDays),
+				"updated_at":  now,
 			}).Error; err != nil {
 			tx.Rollback()
 			log.Error().Err(err).Msg("payment_webhook: gagal aktivasi kampanye iklan")
@@ -382,6 +403,26 @@ func (h *PaymentHandler) processAdOrderWebhook(
 	}
 }
 
+func canCallerAccessOrderStore(c *fiber.Ctx, targetStoreID uint, targetUserID uint) (isPlatformStaff bool, allowed bool, denyStatus int, denyMsg string) {
+	var callerStoreID uint
+	if sid, ok := c.Locals("store_id").(uint); ok {
+		callerStoreID = sid
+	}
+	if u, ok := c.Locals("user").(*models.User); ok && u != nil && u.IsPlatformStaff() {
+		canManageFinance := u.IsSuperadmin() ||
+			services.GetRBACService().HasPermission(u, "finance:orders:read") ||
+			services.GetRBACService().HasPermission(u, "finance:orders:manage")
+		if !canManageFinance && (callerStoreID == 0 || targetStoreID != callerStoreID) {
+			return true, false, fiber.StatusForbidden, "Akses Ditolak: Anda memerlukan izin 'finance:orders:read' untuk menyinkronkan status pesanan toko lain."
+		}
+		return true, true, 0, ""
+	}
+	if callerStoreID == 0 || targetStoreID != callerStoreID {
+		return false, false, fiber.StatusNotFound, "Pesanan tidak ditemukan."
+	}
+	return false, true, 0, ""
+}
+
 // SyncOrderStatus syncs payment state directly with Aulaa.co when requested by the store owner or admin.
 // SECURITY (N-41): enforces tenant ownership (order.StoreID == callerStoreID) for non-staff callers,
 // validates paid amount against order.FinalAmount, and uses row-level locking (SELECT ... FOR UPDATE)
@@ -402,15 +443,6 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 		})
 	}
 
-	var isPlatformStaff bool
-	if u, ok := c.Locals("user").(*models.User); ok && u != nil && u.IsPlatformStaff() {
-		isPlatformStaff = true
-	}
-	var callerStoreID uint
-	if sid, ok := c.Locals("store_id").(uint); ok {
-		callerStoreID = sid
-	}
-
 	var order models.SubscriptionOrder
 	if numID, err := strconv.Atoi(idOrNumber); err == nil && numID > 0 {
 		if err := h.db.First(&order, uint(numID)).Error; err != nil {
@@ -429,29 +461,18 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 	}
 
 	// SECURITY (N-41): Prevent cross-tenant IDOR / BOLA when invoked by a merchant or unauthorized staff.
-	if isPlatformStaff {
-		user, _ := c.Locals("user").(*models.User)
-		canManageFinance := user != nil && (user.IsSuperadmin() ||
-			services.GetRBACService().HasPermission(user, "finance:orders:read") ||
-			services.GetRBACService().HasPermission(user, "finance:orders:manage"))
-		if !canManageFinance && (callerStoreID == 0 || order.StoreID != callerStoreID) {
-			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-				"success": false,
-				"message": "Akses Ditolak: Anda memerlukan izin 'finance:orders:read' untuk menyinkronkan status pesanan toko lain.",
-			})
-		}
-	} else {
-		if callerStoreID == 0 || order.StoreID != callerStoreID {
+	isPlatformStaff, allowed, denyStatus, denyMsg := canCallerAccessOrderStore(c, order.StoreID, order.UserID)
+	if !allowed {
+		if denyStatus == fiber.StatusNotFound {
 			log.Warn().
-				Uint("caller_store_id", callerStoreID).
-				Uint("target_store_id", order.StoreID).
 				Str("order_number", order.OrderNumber).
+				Uint("target_store_id", order.StoreID).
 				Msg("payment_sync: cross-tenant order sync attempt blocked")
-			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-				"success": false,
-				"message": "Pesanan tidak ditemukan.",
-			})
 		}
+		return c.Status(denyStatus).JSON(fiber.Map{
+			"success": false,
+			"message": denyMsg,
+		})
 	}
 
 	if order.PaymentStatus == "paid" {
@@ -487,13 +508,13 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 	}
 
 	if strings.ToLower(strings.TrimSpace(statusResp.Status)) == "paid" {
-		paidMoney := security.MoneyFromFloat(statusResp.Amount)
-		if paidMoney.IsPositive() && paidMoney.Lt(order.FinalAmount) {
+		if isGatewayAmountUnderpaid(statusResp.Amount, order.FinalAmount) {
 			log.Error().
 				Str("order_number", order.OrderNumber).
 				Str("expected_amount", order.FinalAmount.FormatDecimal()).
 				Float64("gateway_amount", statusResp.Amount).
-				Msg("payment_sync: underpayment detected from Aulaa status check")
+				Msg("payment_sync: underpayment or zero amount detected from Aulaa status check")
+			services.NotifyTelegramSystemError("sync_underpayment", fmt.Sprintf("Sync Order %s ditolak: nominal %.0f < tagihan %s", order.OrderNumber, statusResp.Amount, order.FinalAmount.FormatDecimal()))
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 				"success": false,
 				"message": "Nominal pembayaran yang tercatat pada gateway kurang dari tagihan pesanan.",
@@ -549,6 +570,7 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 				"message": "Gagal menyimpan status pembayaran pesanan.",
 			})
 		}
+		_ = services.CommitCouponRedemptionInTx(tx, lockedOrder.ID)
 
 		quota, err := services.UpgradeStorePlan(tx, lockedOrder.StoreID, lockedOrder.PlanCode, lockedOrder.DurationMonths)
 		if err != nil {
@@ -601,10 +623,290 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 		})
 	}
 
+	remoteStatus := strings.ToLower(strings.TrimSpace(statusResp.Status))
+	if isAulaaFailureStatus(remoteStatus) && order.PaymentStatus == "pending" {
+		_ = h.db.Transaction(func(tx *gorm.DB) error {
+			var lockedOrder models.SubscriptionOrder
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&lockedOrder, order.ID).Error; err != nil {
+				return err
+			}
+			if lockedOrder.PaymentStatus != "pending" {
+				return nil
+			}
+			rawB, _ := json.Marshal(statusResp)
+			lockedOrder.PaymentStatus = remoteStatus
+			lockedOrder.GatewayRawResponse = datatypes.JSON(rawB)
+			if err := tx.Save(&lockedOrder).Error; err != nil {
+				return err
+			}
+			_ = services.ReleaseCouponRedemptionInTx(tx, lockedOrder.ID, lockedOrder.CouponCode)
+			order = lockedOrder
+			return nil
+		})
+		services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
+	}
+
 	return c.JSON(fiber.Map{
 		"success": true,
 		"message": fmt.Sprintf("Status tagihan saat ini: %s", statusResp.Status),
 		"order":   order,
+	})
+}
+
+// SyncAdOrderStatus reconciles a gateway-backed AdOrder against Aulaa GET /v1/payments/{id}
+// with strict tenant ownership / staff RBAC and atomic row-level locking.
+func (h *PaymentHandler) SyncAdOrderStatus(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
+
+	idOrNumber := strings.TrimSpace(c.Params("order_id"))
+	if idOrNumber == "" {
+		idOrNumber = strings.TrimSpace(c.Params("id"))
+	}
+	if idOrNumber == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"message": "ID atau nomor pesanan iklan tidak valid.",
+		})
+	}
+
+	var adOrder models.AdOrder
+	if numID, err := strconv.Atoi(idOrNumber); err == nil && numID > 0 {
+		if err := h.db.First(&adOrder, uint64(numID)).Error; err != nil {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+				"success": false,
+				"message": "Pesanan iklan tidak ditemukan.",
+			})
+		}
+	} else {
+		if err := h.db.Where("order_number = ?", idOrNumber).First(&adOrder).Error; err != nil {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+				"success": false,
+				"message": "Pesanan iklan tidak ditemukan.",
+			})
+		}
+	}
+
+	isPlatformStaff, allowed, denyStatus, denyMsg := canCallerAccessOrderStore(c, adOrder.StoreID, adOrder.UserID)
+	if !allowed {
+		msg := denyMsg
+		if denyStatus == fiber.StatusNotFound {
+			msg = "Pesanan iklan tidak ditemukan."
+		}
+		return c.Status(denyStatus).JSON(fiber.Map{
+			"success": false,
+			"message": msg,
+		})
+	}
+
+	if adOrder.PaymentStatus == "paid" {
+		return c.JSON(fiber.Map{
+			"success": true,
+			"message": "Pesanan sewa iklan sudah berstatus lunas.",
+			"order":   adOrder,
+		})
+	}
+	if adOrder.GatewayReference == "" || adOrder.GatewayProvider != "aulaa" {
+		return c.JSON(fiber.Map{
+			"success": true,
+			"message": "Pesanan iklan ini menggunakan verifikasi manual atau belum terhubung gateway.",
+			"order":   adOrder,
+		})
+	}
+
+	aulaaCfg := services.GetAulaaConfig(h.db)
+	statusResp, err := services.CheckAulaaPaymentStatus(aulaaCfg, adOrder.GatewayReference)
+	if err != nil {
+		log.Warn().Err(err).Str("order_number", adOrder.OrderNumber).Msg("ad_payment_sync: gagal memeriksa status ke Aulaa")
+		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal memeriksa status pembayaran sewa iklan ke gateway Aulaa.",
+		})
+	}
+
+	remoteStatus := strings.ToLower(strings.TrimSpace(statusResp.Status))
+	if remoteStatus == "paid" {
+		if isGatewayAmountUnderpaid(statusResp.Amount, adOrder.FinalAmount) {
+			services.NotifyTelegramSystemError("ad_sync_underpayment", fmt.Sprintf("AdOrder %s ditolak: nominal %.0f < tagihan %s", adOrder.OrderNumber, statusResp.Amount, adOrder.FinalAmount.FormatDecimal()))
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"success": false,
+				"message": "Nominal pembayaran yang tercatat pada gateway kurang dari tagihan iklan.",
+			})
+		}
+
+		var campaignName string
+		err := h.db.Transaction(func(tx *gorm.DB) error {
+			var locked models.AdOrder
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&locked, adOrder.ID).Error; err != nil {
+				return err
+			}
+			if locked.PaymentStatus == "paid" {
+				adOrder = locked
+				return nil
+			}
+			now := services.ParseAulaaPaidAt(statusResp.PaidAt, time.Now().UTC())
+			locked.PaymentStatus = "paid"
+			locked.PaidAt = &now
+			if statusResp.PaymentMethod != "" {
+				locked.PaymentMethod = strings.ToLower(strings.TrimSpace(statusResp.PaymentMethod))
+			}
+			rawB, _ := json.Marshal(statusResp)
+			locked.GatewayRawResponse = datatypes.JSON(rawB)
+			if err := tx.Save(&locked).Error; err != nil {
+				return err
+			}
+			days := locked.DurationDays
+			if days < 1 {
+				days = 1
+			}
+			var camp models.AdCampaign
+			if err := tx.First(&camp, locked.CampaignID).Error; err == nil {
+				campaignName = camp.CampaignName
+			}
+			if err := tx.Model(&models.AdCampaign{}).Where("id = ?", locked.CampaignID).Updates(map[string]interface{}{
+				"status":      "active",
+				"approved_at": now,
+				"start_at":    now,
+				"end_at":      now.AddDate(0, 0, days),
+				"updated_at":  now,
+			}).Error; err != nil {
+				return err
+			}
+			adOrder = locked
+			return nil
+		})
+		if err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal menyimpan status pelunasan sewa iklan.",
+			})
+		}
+		if campaignName == "" {
+			campaignName = fmt.Sprintf("Campaign #%d", adOrder.CampaignID)
+		}
+		services.NotifyTelegramAdOrderPaid(adOrder.ID, adOrder.StoreID, campaignName, adOrder.FinalAmount, adOrder.DurationDays)
+		if isPlatformStaff {
+			if staffUser, ok := c.Locals("user").(*models.User); ok && staffUser != nil {
+				sID := adOrder.StoreID
+				uID := staffUser.ID
+				oID := uint(adOrder.ID)
+				services.RecordActivity(services.RecordActivityParams{
+					DB:          h.db,
+					StoreID:     &sID,
+					UserID:      &uID,
+					ActorRole:   string(staffUser.PlatformRole),
+					ActorName:   staffUser.Name,
+					ActorEmail:  staffUser.Email,
+					Action:      "ad.order_sync_paid",
+					Category:    "billing",
+					EntityType:  "ad_order",
+					EntityID:    &oID,
+					EntityTitle: adOrder.OrderNumber,
+					Description: fmt.Sprintf("Sinkronisasi Aulaa mengaktifkan kampanye iklan %s.", adOrder.OrderNumber),
+					IPAddress:   c.IP(),
+					UserAgent:   c.Get("User-Agent"),
+				})
+			}
+		}
+		return c.JSON(fiber.Map{
+			"success": true,
+			"message": "Pembayaran sewa iklan berhasil diverifikasi dari Aulaa.co dan kampanye telah aktif.",
+			"order":   adOrder,
+		})
+	}
+
+	if (remoteStatus == "refunded" || isAulaaFailureStatus(remoteStatus)) && adOrder.PaymentStatus == "pending" {
+		_ = h.db.Transaction(func(tx *gorm.DB) error {
+			var locked models.AdOrder
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&locked, adOrder.ID).Error; err != nil {
+				return err
+			}
+			if locked.PaymentStatus != "pending" {
+				return nil
+			}
+			now := time.Now().UTC()
+			rawB, _ := json.Marshal(statusResp)
+			locked.PaymentStatus = remoteStatus
+			locked.GatewayRawResponse = datatypes.JSON(rawB)
+			if err := tx.Save(&locked).Error; err != nil {
+				return err
+			}
+			_ = tx.Model(&models.AdCampaign{}).Where("id = ?", locked.CampaignID).Updates(map[string]interface{}{
+				"status":     "cancelled",
+				"updated_at": now,
+			}).Error
+			adOrder = locked
+			return nil
+		})
+	}
+
+	return c.JSON(fiber.Map{
+		"success": true,
+		"message": fmt.Sprintf("Status tagihan iklan saat ini: %s", statusResp.Status),
+		"order":   adOrder,
+	})
+}
+
+// GetPublicAulaaMethods returns active Aulaa payment channels filtered by Catavor's admin toggles
+// without ever exposing Aulaa API credentials.
+func (h *PaymentHandler) GetPublicAulaaMethods(c *fiber.Ctx) error {
+	enabledCats := map[string]bool{
+		"qris":    true,
+		"va":      true,
+		"ewallet": true,
+		"cc":      false,
+	}
+	if h.db != nil {
+		var settings []models.Setting
+		_ = h.db.Where("key IN ?", []string{
+			"payment_aulaa_channel_qris",
+			"payment_aulaa_channel_va",
+			"payment_aulaa_channel_ewallet",
+			"payment_aulaa_channel_cc",
+		}).Find(&settings).Error
+		for _, s := range settings {
+			val := strings.TrimSpace(s.Value)
+			switch s.Key {
+			case "payment_aulaa_channel_qris":
+				enabledCats["qris"] = val != "0"
+			case "payment_aulaa_channel_va":
+				enabledCats["va"] = val != "0"
+			case "payment_aulaa_channel_ewallet":
+				enabledCats["ewallet"] = val != "0"
+			case "payment_aulaa_channel_cc":
+				enabledCats["cc"] = val == "1"
+			}
+		}
+	}
+
+	cfg := services.GetAulaaConfig(h.db)
+	var liveMethods []services.AulaaPaymentMethodItem
+	source := "settings_fallback"
+	if cfg.APIKey != "" && !strings.Contains(cfg.APIKey, "****") && !strings.Contains(cfg.APIKey, "xxxxxxxx") {
+		if fetched, err := services.GetCachedAulaaPaymentMethods(cfg); err == nil {
+			source = "aulaa_live"
+			for _, m := range fetched {
+				cat := m.Category
+				if cat == "" {
+					cat = services.ResolveAulaaChannelCategory(m.Code, m.Type)
+				}
+				if cat == "" || enabledCats[cat] {
+					m.Category = cat
+					liveMethods = append(liveMethods, m)
+				}
+			}
+		}
+	}
+
+	return c.JSON(fiber.Map{
+		"success":            true,
+		"source":             source,
+		"enabled_categories": enabledCats,
+		"methods":            liveMethods,
 	})
 }
 
@@ -659,6 +961,7 @@ func (h *PaymentHandler) TestAulaaConnection(c *fiber.Ctx) error {
 			"message": "Gagal terhubung ke Aulaa API. Periksa kembali Base URL dan validitas API Key Anda.",
 		})
 	}
+	services.InvalidateAulaaMethodsCache()
 
 	if staffUser, ok := c.Locals("user").(*models.User); ok && staffUser != nil {
 		uID := staffUser.ID

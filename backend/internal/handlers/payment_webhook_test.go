@@ -13,6 +13,7 @@ import (
 
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
+	"catavor-backend/internal/services"
 
 	"github.com/glebarez/sqlite"
 	"github.com/gofiber/fiber/v2"
@@ -275,5 +276,145 @@ func TestHandleAulaaWebhook_OfficialDocsSpec(t *testing.T) {
 	_ = db.First(&adOrder, adOrder.ID)
 	if camp.Status != "cancelled" || adOrder.PaymentStatus != "refunded" {
 		t.Fatalf("after ad refund camp.Status=%q adOrder.PaymentStatus=%q, want cancelled/refunded", camp.Status, adOrder.PaymentStatus)
+	}
+}
+
+func TestAulaaWebhook_EnvelopeFormatAndZeroAmountGuard(t *testing.T) {
+	app, db, store := setupAulaaWebhookTestApp(t)
+	secret := "whsec_envelope_guard_secret"
+	if err := db.Create(&models.Setting{Key: "aulaa_webhook_secret", Value: secret}).Error; err != nil {
+		t.Fatalf("save secret: %v", err)
+	}
+
+	// 1. Zero or negative amount webhook MUST NOT bypass underpayment protection
+	zeroOrd := models.SubscriptionOrder{
+		OrderNumber:   "INV-SUB-ZERO-001",
+		StoreID:       store.ID,
+		UserID:        store.UserID,
+		PlanCode:      "pro_starter",
+		DurationMonths: 1,
+		OriginalAmount: security.MoneyFromFloat(50000),
+		FinalAmount:    security.MoneyFromFloat(50000),
+		PaymentStatus:  "pending",
+	}
+	if err := db.Create(&zeroOrd).Error; err != nil {
+		t.Fatalf("create zeroOrd: %v", err)
+	}
+	zeroEnvelope := []byte(`{"event":"payment.paid","data":{"id":"pay_zero_1","order_id":"INV-SUB-ZERO-001","amount":0,"status":"paid","payment_method":"qris"}}`)
+	resp, _ := sendSignedWebhook(t, app, zeroEnvelope, signAulaaWebhookBody(zeroEnvelope, secret))
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("zero-amount webhook status=%d, want 400", resp.StatusCode)
+	}
+	_ = db.First(&zeroOrd, zeroOrd.ID)
+	if zeroOrd.PaymentStatus != "pending" {
+		t.Fatalf("zero-amount order status=%q, want pending", zeroOrd.PaymentStatus)
+	}
+
+	// 2. Documented Aulaa {event, data} envelope with valid full amount succeeds & upgrades store
+	paidEnvelope := []byte(`{"event":"payment.paid","data":{"id":"pay_env_1","order_id":"INV-SUB-ZERO-001","amount":50000,"status":"paid","payment_method":"credit_card","paid_at":"2026-12-03T10:00:00Z"}}`)
+	resp, _ = sendSignedWebhook(t, app, paidEnvelope, signAulaaWebhookBody(paidEnvelope, secret))
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("valid envelope webhook status=%d, want 200", resp.StatusCode)
+	}
+	_ = db.First(&zeroOrd, zeroOrd.ID)
+	_ = db.First(&store, store.ID)
+	if zeroOrd.PaymentStatus != "paid" || store.Plan != "pro_starter" {
+		t.Fatalf("after envelope paid: order=%q plan=%q, want paid/pro_starter", zeroOrd.PaymentStatus, store.Plan)
+	}
+}
+
+func TestPublicAulaaMethods_And_SyncAdOrderStatus(t *testing.T) {
+	t.Setenv("AULAA_ALLOW_LOCAL_HTTP", "true")
+	_, db, store := setupAulaaWebhookTestApp(t)
+	services.InvalidateAulaaMethodsCache()
+
+	mockAulaa := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/v1/payments/methods":
+			_, _ = w.Write([]byte(`{"country":"ID","currency":"IDR","methods":[{"code":"qris","name":"QRIS","type":"qris","is_available":true,"min_amount":1000,"max_amount":10000000},{"code":"bca_va","name":"BCA Virtual Account","type":"virtual_account","is_available":true,"min_amount":10000,"max_amount":50000000},{"code":"credit_card","name":"Credit/Debit Card","type":"credit_card","is_available":true,"min_amount":10000,"max_amount":50000000}]}`))
+		case "/v1/payments/pay_ad_sync_1":
+			_, _ = w.Write([]byte(`{"id":"pay_ad_sync_1","order_id":"INV-AD-SYNC-1","amount":50000,"status":"paid","payment_method":"bca_va"}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer mockAulaa.Close()
+
+	for _, s := range []models.Setting{
+		{Key: "aulaa_api_key", Value: "au_test_mock_key"},
+		{Key: "aulaa_base_url", Value: mockAulaa.URL + "/v1"},
+		{Key: "payment_aulaa_channel_qris", Value: "1"},
+		{Key: "payment_aulaa_channel_va", Value: "1"},
+		{Key: "payment_aulaa_channel_ewallet", Value: "0"},
+		{Key: "payment_aulaa_channel_cc", Value: "0"},
+	} {
+		db.Where("key = ?", s.Key).Assign(models.Setting{Value: s.Value}).FirstOrCreate(&models.Setting{Key: s.Key, Value: s.Value})
+	}
+
+	var owner models.User
+	if err := db.First(&owner, store.UserID).Error; err != nil {
+		t.Fatalf("load owner: %v", err)
+	}
+
+	handler := NewPaymentHandler(db)
+	app := fiber.New()
+	app.Get("/api/payments/aulaa/methods", handler.GetPublicAulaaMethods)
+	app.Post("/api/ads/orders/:order_id/sync", func(c *fiber.Ctx) error {
+		c.Locals("user", &owner)
+		c.Locals("store_id", store.ID)
+		return handler.SyncAdOrderStatus(c)
+	})
+
+	// 1. Public methods should include qris + bca_va, and omit disabled credit_card
+	mReq := httptest.NewRequest(http.MethodGet, "/api/payments/aulaa/methods", nil)
+	mResp, err := app.Test(mReq, -1)
+	if err != nil || mResp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/payments/aulaa/methods failed: status=%d err=%v", mResp.StatusCode, err)
+	}
+	var mBody struct {
+		Success bool `json:"success"`
+		Methods []struct {
+			Code     string `json:"code"`
+			Category string `json:"category"`
+		} `json:"methods"`
+	}
+	_ = json.NewDecoder(mResp.Body).Decode(&mBody)
+	if !mBody.Success || len(mBody.Methods) != 2 {
+		t.Fatalf("expected 2 filtered methods (qris + bca_va), got %+v", mBody.Methods)
+	}
+
+	// 2. SyncAdOrderStatus reconciles gateway AdOrder -> paid and activates campaign dates
+	slot := models.AdSlot{SlotCode: "sync_slot", Name: "Sync Slot", TargetEntity: "store", DefaultRatePerDay: security.MoneyFromFloat(10000)}
+	db.Create(&slot)
+	camp := models.AdCampaign{CampaignCode: "CMP-SYNC-1", StoreID: store.ID, AdSlotID: slot.ID, TargetID: uint64(store.ID), CampaignName: "Sync Camp", Status: "pending_payment"}
+	db.Create(&camp)
+	adOrd := models.AdOrder{
+		OrderNumber:          "INV-AD-SYNC-1",
+		CampaignID:           camp.ID,
+		StoreID:              store.ID,
+		UserID:               store.UserID,
+		SlotNameSnapshot:     "Sync Slot",
+		PricingModelSnapshot: "flat_daily",
+		DurationDays:         5,
+		OriginalAmount:       security.MoneyFromFloat(50000),
+		FinalAmount:          security.MoneyFromFloat(50000),
+		PaymentMode:          "gateway_aulaa",
+		PaymentMethod:        "bca_va",
+		PaymentStatus:        "pending",
+		GatewayProvider:      "aulaa",
+		GatewayReference:     "pay_ad_sync_1",
+	}
+	db.Create(&adOrd)
+
+	sReq := httptest.NewRequest(http.MethodPost, "/api/ads/orders/INV-AD-SYNC-1/sync", nil)
+	sResp, err := app.Test(sReq, -1)
+	if err != nil || sResp.StatusCode != http.StatusOK {
+		t.Fatalf("SyncAdOrderStatus failed: status=%d err=%v", sResp.StatusCode, err)
+	}
+	_ = db.First(&adOrd, adOrd.ID)
+	_ = db.First(&camp, camp.ID)
+	if adOrd.PaymentStatus != "paid" || camp.Status != "active" || camp.StartAt.IsZero() || camp.EndAt.IsZero() {
+		t.Fatalf("sync mismatch: adOrd.PaymentStatus=%q camp.Status=%q start=%v end=%v", adOrd.PaymentStatus, camp.Status, camp.StartAt, camp.EndAt)
 	}
 }
