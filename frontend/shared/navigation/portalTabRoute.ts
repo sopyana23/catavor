@@ -9,6 +9,8 @@ export interface ResolvePortalTabPathOptions {
 
 const STATIC_PORTAL_TAB_ROUTES: Record<string, string> = {
   login: '/login',
+  about: '/tentang-kami',
+  contact: '/kontak',
   terms: '/terms',
   privacy: '/privacy',
   acceptable_use: '/acceptable-use',

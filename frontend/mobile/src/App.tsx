@@ -255,6 +255,7 @@ import {
   type CatalogMetricsFacetsPayload,
 } from '../../shared/catalog/catalogMetricsFacets'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { SharedPublicAboutContactPage } from '../../shared/platform/SharedPublicAboutContactPage'
 import { MobileAuditDiffSheet } from './components/MobileAuditDiffSheet'
 import {
   MERCHANT_AUDIT_CATEGORIES,
@@ -352,7 +353,7 @@ export const isReservedStoreSlug = (slug?: string | null): boolean => {
     'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi',
     'explore', 'directory', 'internal', 'staff', 'settings',
     'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription',
-    'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores', 'u'
+    'langganan', 'help', 'bantuan', 'support', 'tentang-kami', 'tentang', 'about', 'kontak', 'contact', 'catalogs', 'select-catalog', 'stores', 'u'
   ];
   return reserved.includes(s);
 };
@@ -402,7 +403,7 @@ function getStoreSlug(): string | null {
   if (typeof window === 'undefined') return null;
   const path = window.location.pathname.toLowerCase();
   const parts = path.split('/').filter(Boolean);
-  const reservedPortal = ['api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy', 'acceptable-use', 'acceptable_use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi', 'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores'];
+  const reservedPortal = ['api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy', 'acceptable-use', 'acceptable_use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi', 'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan', 'help', 'bantuan', 'support', 'tentang-kami', 'tentang', 'about', 'kontak', 'contact', 'catalogs', 'select-catalog', 'stores'];
 
   if (parts.length === 0) return null;
   if (parts[0] === 'login' && parts.length > 1 && !reservedPortal.includes(parts[1])) {
@@ -424,7 +425,7 @@ function resolveActiveStoreSlug(): string | null {
   const isInvalid = (s?: string | null) => {
     if (!s) return true;
     const clean = s.toLowerCase().trim();
-    const reserved = ['api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy', 'acceptable_use', 'acceptable-use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi', 'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores'];
+    const reserved = ['api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy', 'acceptable_use', 'acceptable-use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi', 'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan', 'help', 'bantuan', 'support', 'tentang-kami', 'tentang', 'about', 'kontak', 'contact', 'catalogs', 'select-catalog', 'stores'];
     return reserved.includes(clean);
   };
   const fromUrl = getStoreSlug();
@@ -4192,7 +4193,7 @@ function App() {
       'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi',
       'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan',
       'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan',
-      'help', 'bantuan', 'support', 'superadmin', 'compliance', 'finance', 'billing', 'official',
+      'help', 'bantuan', 'support', 'tentang-kami', 'tentang', 'about', 'kontak', 'contact', 'superadmin', 'compliance', 'finance', 'billing', 'official',
       'catalogs', 'select-catalog', 'stores', 'u'
     ];
     if (reserved.includes(clean)) return true;
@@ -4234,6 +4235,8 @@ function App() {
         p === '/login' ||
         p === '/forgot-password' || p === '/reset-password' ||
         p === '/bantuan' || p === '/help' || p === '/support' ||
+        p === '/tentang-kami' || p === '/tentang' || p === '/about' ||
+        p === '/kontak' || p === '/contact' ||
         p === '/register' || p.startsWith('/register/') ||
         p === '/checkout' || p.startsWith('/checkout') ||
         p === '/terms' || p === '/privacy' || p === '/acceptable-use' || p === '/acceptable_use' ||
@@ -4278,7 +4281,7 @@ function App() {
       const urlPlan = urlParams.get('plan');
       const urlBilling = urlParams.get('billing');
 
-      let pathTab: 'home' | 'login' | 'register' | 'checkout' | 'terms' | 'privacy' | 'acceptable_use' | 'prohibited' | 'subscription' | 'transactions' | 'moderation' | 'help' = 'home';
+      let pathTab: 'home' | 'login' | 'register' | 'checkout' | 'terms' | 'privacy' | 'acceptable_use' | 'prohibited' | 'subscription' | 'transactions' | 'moderation' | 'help' | 'about' | 'contact' = 'home';
       let pathStep: 1 | 2 | 3 = 1;
 
       const curToken = typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null;
@@ -4354,10 +4357,14 @@ function App() {
         pathTab = 'acceptable_use';
       } else if (path === '/bantuan' || path === '/help' || path === '/support') {
         pathTab = 'help';
+      } else if (path === '/tentang-kami' || path === '/tentang' || path === '/about') {
+        pathTab = 'about';
+      } else if (path === '/kontak' || path === '/contact') {
+        pathTab = 'contact';
       } else {
         const queryTab = urlParams.get('tab');
         const queryStep = urlParams.get('step');
-        if (['login', 'register', 'terms', 'privacy', 'acceptable_use', 'help'].includes(queryTab || '')) {
+        if (['login', 'register', 'terms', 'privacy', 'acceptable_use', 'help', 'about', 'contact'].includes(queryTab || '')) {
           pathTab = queryTab as any;
           if (queryStep) {
             const stepNum = parseInt(queryStep, 10);
@@ -4412,7 +4419,7 @@ function App() {
 
   const initialRegState = loadSavedRegistrationState();
 
-  const [portalTab, setPortalTab] = useState<'home' | 'login' | 'register' | 'checkout' | 'terms' | 'privacy' | 'acceptable_use' | 'prohibited' | 'subscription' | 'transactions' | 'moderation' | 'help'>(initialRegState.tab as any);
+  const [portalTab, setPortalTab] = useState<'home' | 'login' | 'register' | 'checkout' | 'terms' | 'privacy' | 'acceptable_use' | 'prohibited' | 'subscription' | 'transactions' | 'moderation' | 'help' | 'about' | 'contact'>(initialRegState.tab as any);
   const [registerPlan, setRegisterPlan] = useState<'free' | 'pro_starter' | 'pro_business'>(
     (initialRegState.plan as any) === 'pro' ? 'pro_starter' : (initialRegState.plan as any) || 'free'
   );
@@ -5571,72 +5578,53 @@ Terima kasih.`;
           </span>
         </div>
 
-        {/* Clean Interactive Policy Links */}
-        <div style={{
+        {/* Clean Interactive Policy & Info Links */}
+        <nav aria-label="Tautan Footer Platform" style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           flexWrap: 'wrap',
-          gap: '0.4rem 0.75rem',
+          gap: '0.25rem 0.6rem',
           fontSize: '0.74rem',
           color: '#64748b',
           margin: '0.2rem 0'
         }}>
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); setPortalTab('terms'); }}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: '#475569',
-              cursor: 'pointer',
-              fontWeight: 600,
-              padding: '0.25rem 0.4rem',
-              borderRadius: '0.35rem',
-              fontSize: '0.74rem'
-            }}
-          >
-            <span>Syarat &amp; Ketentuan</span>
-          </button>
-
-          <span style={{ color: '#cbd5e1', fontSize: '0.6rem' }}>•</span>
-
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); setPortalTab('privacy'); }}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: '#475569',
-              cursor: 'pointer',
-              fontWeight: 600,
-              padding: '0.25rem 0.4rem',
-              borderRadius: '0.35rem',
-              fontSize: '0.74rem'
-            }}
-          >
-            <span>Kebijakan Privasi</span>
-          </button>
-
-          <span style={{ color: '#cbd5e1', fontSize: '0.6rem' }}>•</span>
-
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); setPortalTab('acceptable_use'); }}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: '#475569',
-              cursor: 'pointer',
-              fontWeight: 600,
-              padding: '0.25rem 0.4rem',
-              borderRadius: '0.35rem',
-              fontSize: '0.74rem'
-            }}
-          >
-            <span>Ketentuan Penggunaan</span>
-          </button>
-        </div>
+          {[
+            { href: '/tentang-kami', tab: 'about' as const, label: 'Tentang Kami' },
+            { href: '/kontak', tab: 'contact' as const, label: 'Kontak' },
+            { href: '/bantuan', tab: 'help' as const, label: 'Pusat Bantuan' },
+            { href: '/terms', tab: 'terms' as const, label: 'Syarat & Ketentuan' },
+            { href: '/privacy', tab: 'privacy' as const, label: 'Kebijakan Privasi' },
+            { href: '/acceptable-use', tab: 'acceptable_use' as const, label: 'Ketentuan Penggunaan' },
+          ].map((item, idx) => (
+            <React.Fragment key={item.href}>
+              {idx > 0 && <span style={{ color: '#cbd5e1', fontSize: '0.6rem' }} aria-hidden="true">•</span>}
+              <a
+                href={item.href}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setPortalTab(item.tab);
+                  window.scrollTo({ top: 0, behavior: 'auto' });
+                }}
+                style={{
+                  color: '#475569',
+                  textDecoration: 'none',
+                  fontWeight: 600,
+                  padding: '0.35rem 0.45rem',
+                  minHeight: '44px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  borderRadius: '0.35rem',
+                  fontSize: '0.74rem'
+                }}
+              >
+                {item.label}
+              </a>
+            </React.Fragment>
+          ))}
+        </nav>
 
         {/* Copyright & Company Identity notice */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', marginTop: '0.4rem' }}>
@@ -11546,6 +11534,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
         setPortalTab('acceptable_use');
       } else if (path === '/bantuan' || path === '/help' || path === '/support') {
         setPortalTab('help');
+      } else if (path === '/tentang-kami' || path === '/tentang' || path === '/about') {
+        setPortalTab('about');
+      } else if (path === '/kontak' || path === '/contact') {
+        setPortalTab('contact');
       } else if (path === '/' || path === '') {
         setPortalTab('home');
         setShowStoreSwitcherModal(false);
@@ -11961,7 +11953,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi',
       'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan',
       'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan',
-      'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores'
+      'help', 'bantuan', 'support', 'tentang-kami', 'tentang', 'about', 'kontak', 'contact', 'catalogs', 'select-catalog', 'stores'
     ];
 
     if (!reservedPortal.includes(parts[0])) {
@@ -12380,7 +12372,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       return false;
     }
     const parts = path.split('/').filter(Boolean);
-    const reservedPortal = ['api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy', 'acceptable-use', 'acceptable_use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi', 'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores'];
+    const reservedPortal = ['api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy', 'acceptable-use', 'acceptable_use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi', 'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan', 'help', 'bantuan', 'support', 'tentang-kami', 'tentang', 'about', 'kontak', 'contact', 'catalogs', 'select-catalog', 'stores'];
 
     if (parts.length === 0) return false;
     if (parts.length === 1) return false;
@@ -16704,22 +16696,28 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             </div>
           )}
 
-          {/* Mobile Header (Shown on Home, Help, and Policy Pages) */}
-          {(portalTab === 'home' || portalTab === 'help' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) && (
+          {/* Mobile Header (Shown on Home, Help, About, Contact, and Policy Pages) */}
+          {(portalTab === 'home' || portalTab === 'help' || portalTab === 'about' || portalTab === 'contact' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) && (
             <header className={`portal-mobile-header${
-              (portalTab === 'help' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab))
+              (portalTab === 'help' || portalTab === 'about' || portalTab === 'contact' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab))
                 ? ' portal-mobile-header--policy'
                 : ''
             }`}>
               <div className="container">
-                {(portalTab === 'help' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) ? (
+                {(portalTab === 'help' || portalTab === 'about' || portalTab === 'contact' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) ? (
                   <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                     <button type="button" onClick={handlePolicyBack} className="btn-back-circle btn-back-circle--policy" title="Kembali" style={{ border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a' }}>
                       <ChevronLeft size={20} />
                     </button>
                     <span style={{ color: '#cbd5e1' }}>|</span>
                     <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                      {portalTab === 'help' ? 'Pusat Bantuan' : (POLICY_TAB_LABELS[portalTab as PolicyKey] || 'Kebijakan Platform')}
+                      {portalTab === 'help'
+                        ? 'Pusat Bantuan'
+                        : portalTab === 'about'
+                          ? 'Tentang Kami'
+                          : portalTab === 'contact'
+                            ? 'Kontak Resmi'
+                            : (POLICY_TAB_LABELS[portalTab as PolicyKey] || 'Kebijakan Platform')}
                     </span>
                   </div>
                 ) : (
@@ -19618,11 +19616,30 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
               onNavigate={(targetPath) => {
                 window.history.pushState({}, '', targetPath);
                 if (targetPath === '/terms') setPortalTab('terms');
+                else if (targetPath === '/privacy') setPortalTab('privacy');
+                else if (targetPath === '/tentang-kami' || targetPath === '/about') setPortalTab('about');
+                else if (targetPath === '/kontak' || targetPath === '/contact') setPortalTab('contact');
                 else if (targetPath === '/forgot-password') {
                   setPortalTab('login');
                   openForgotPasswordModal(loginForm.email || '');
                 } else if (targetPath === '/login') setPortalTab('login');
                 else window.location.href = targetPath;
+              }}
+            />
+          )}
+          {(portalTab === 'about' || portalTab === 'contact') && (
+            <SharedPublicAboutContactPage
+              mode={portalTab === 'contact' ? 'contact' : 'about'}
+              formFactor="mobile"
+              platformSettings={platformSettings}
+              onNavigate={(targetPath) => {
+                if (targetPath === '/tentang-kami' || targetPath === '/about') setPortalTab('about');
+                else if (targetPath === '/kontak' || targetPath === '/contact') setPortalTab('contact');
+                else if (targetPath === '/bantuan') setPortalTab('help');
+                else if (targetPath === '/terms') setPortalTab('terms');
+                else if (targetPath === '/privacy') setPortalTab('privacy');
+                else window.location.href = targetPath;
+                window.scrollTo({ top: 0, behavior: 'auto' });
               }}
             />
           )}

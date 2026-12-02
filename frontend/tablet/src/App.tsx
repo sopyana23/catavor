@@ -39,6 +39,7 @@ import { smartBack, useModalBackHandler } from './utils/navigation';
 import { SharedForgotPasswordModal } from '../../shared/auth/SharedForgotPasswordModal';
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword';
 import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage';
+import { SharedPublicAboutContactPage } from '../../shared/platform/SharedPublicAboutContactPage';
 import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCheckoutOnboardingGate';
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -63,6 +64,7 @@ const RESERVED_SLUGS = [
   'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin', 'platform', 'ops',
   'system', 'dashboard', 'settings', 'pengaturan', 'help', 'bantuan', 'support',
   'catalogs', 'select-catalog', 'stores', 'u',
+  'tentang-kami', 'tentang', 'about', 'kontak', 'contact',
   'terms', 'privacy', 'syarat-ketentuan', 'kebijakan-privasi', 'acceptable-use', 'acceptable_use', 'ketentuan-penggunaan',
   'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang',
   'subscription', 'ketentuan-langganan', 'langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi'
@@ -404,6 +406,8 @@ export const App: React.FC = () => {
     const isPlatformPage =
       currentPath === '/' || currentPath === '/login' || currentPath === '/forgot-password' || currentPath === '/reset-password' ||
       currentPath === '/bantuan' || currentPath === '/help' || currentPath === '/support' ||
+      currentPath === '/tentang-kami' || currentPath === '/tentang' || currentPath === '/about' ||
+      currentPath === '/kontak' || currentPath === '/contact' ||
       currentPath === '/register' || currentPath.startsWith('/register/') ||
       currentPath === '/checkout' || currentPath.startsWith('/admin') ||
       currentPath === '/terms' || currentPath === '/privacy' || currentPath === '/syarat-ketentuan' || currentPath === '/kebijakan-privasi' ||
@@ -1398,6 +1402,8 @@ export const App: React.FC = () => {
     currentPath === '/transactions' || currentPath === '/pedoman-transaksi' ||
     currentPath === '/moderation' || currentPath === '/standar-moderasi';
   const isHelpRoute = currentPath === '/bantuan' || currentPath === '/help' || currentPath === '/support';
+  const isAboutRoute = currentPath === '/tentang-kami' || currentPath === '/tentang' || currentPath === '/about';
+  const isContactRoute = currentPath === '/kontak' || currentPath === '/contact';
   const isCatalogChooser = isCatalogChooserRoute(currentPath);
   const isStoreAdminRoute = Boolean(activeSlug) && (
     currentPath === `/${activeSlug}/admin` ||
@@ -2479,6 +2485,64 @@ export const App: React.FC = () => {
             />
           </ErrorBoundary>
         </main>
+      </div>
+    );
+  }
+
+  // 3F. DEDICATED ABOUT & CONTACT ROUTE (/tentang-kami, /kontak)
+  if (isAboutRoute || isContactRoute) {
+    return (
+      <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', color: '#0f172a' }}>
+        <header style={{
+          borderBottom: '1px solid #e2e8f0',
+          padding: '0.85rem 1.5rem',
+          position: 'sticky',
+          top: 0,
+          zIndex: 50,
+          backgroundColor: 'rgba(255, 255, 255, 0.96)',
+          WebkitBackdropFilter: 'blur(16px)',
+          backdropFilter: 'blur(16px)'
+        }}>
+          <div style={{ maxWidth: '1024px', margin: '0 auto', display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+            <button
+              type="button"
+              onClick={() => smartBack('/')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                padding: '0.5rem 0.9rem',
+                minHeight: '44px',
+                borderRadius: '0.6rem',
+                backgroundColor: '#f8fafc',
+                color: '#0f172a',
+                border: '1px solid #cbd5e1',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+              title="Kembali"
+            >
+              <ChevronLeft size={18} />
+              <span>Kembali ke Beranda</span>
+            </button>
+            <span style={{ color: '#cbd5e1' }}>|</span>
+            <span style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
+              {isContactRoute ? 'Kontak Resmi' : 'Tentang Kami'}
+            </span>
+          </div>
+        </header>
+
+        <div style={{ padding: '0.5rem 0 3rem 0' }}>
+          <ErrorBoundary sectionName={isContactRoute ? 'Kontak Resmi' : 'Tentang Kami'}>
+            <SharedPublicAboutContactPage
+              mode={isContactRoute ? 'contact' : 'about'}
+              formFactor="tablet"
+              platformSettings={platformSettings}
+              onNavigate={(targetPath) => navigateTo(targetPath)}
+            />
+          </ErrorBoundary>
+        </div>
       </div>
     );
   }

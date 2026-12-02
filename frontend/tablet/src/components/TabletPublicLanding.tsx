@@ -2526,43 +2526,41 @@ export const TabletPublicLanding: React.FC<TabletPublicLandingProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', fontSize: '0.8rem', color: '#64748b' }}>
-            <button
-              type="button"
-              onClick={() => {
-                window.history.pushState({}, '', '/terms');
-                window.dispatchEvent(new PopStateEvent('popstate'));
-                window.scrollTo({ top: 0, behavior: 'auto' });
-              }}
-              style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '0.8rem', padding: 0 }}
-            >
-              Syarat &amp; Ketentuan
-            </button>
-            <span>&bull;</span>
-            <button
-              type="button"
-              onClick={() => {
-                window.history.pushState({}, '', '/privacy');
-                window.dispatchEvent(new PopStateEvent('popstate'));
-                window.scrollTo({ top: 0, behavior: 'auto' });
-              }}
-              style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '0.8rem', padding: 0 }}
-            >
-              Kebijakan Privasi
-            </button>
-            <span>&bull;</span>
-            <button
-              type="button"
-              onClick={() => {
-                window.history.pushState({}, '', '/acceptable-use');
-                window.dispatchEvent(new PopStateEvent('popstate'));
-                window.scrollTo({ top: 0, behavior: 'auto' });
-              }}
-              style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '0.8rem', padding: 0 }}
-            >
-              Ketentuan Penggunaan
-            </button>
-          </div>
+          <nav aria-label="Tautan Footer Platform" style={{ display: 'flex', gap: '0.75rem 1.05rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: isMiniTablet ? 'center' : 'flex-end', fontSize: '0.8rem', color: '#64748b' }}>
+            {[
+              { href: '/tentang-kami', label: 'Tentang Kami' },
+              { href: '/kontak', label: 'Kontak' },
+              { href: '/bantuan', label: 'Pusat Bantuan' },
+              { href: '/terms', label: 'Syarat & Ketentuan' },
+              { href: '/privacy', label: 'Kebijakan Privasi' },
+              { href: '/acceptable-use', label: 'Ketentuan Penggunaan' },
+            ].map((item, idx) => (
+              <React.Fragment key={item.href}>
+                {idx > 0 && <span aria-hidden="true">&bull;</span>}
+                <a
+                  href={item.href}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    window.history.pushState({}, '', item.href);
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                  }}
+                  style={{
+                    color: '#475569',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    minHeight: '44px',
+                  }}
+                >
+                  {item.label}
+                </a>
+              </React.Fragment>
+            ))}
+          </nav>
         </div>
       </footer>
     </div>
