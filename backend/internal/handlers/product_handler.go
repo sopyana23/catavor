@@ -959,7 +959,7 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 	InvalidateStoreProfileCache(store.Slug)
 	services.SyncStoreStorageUsed(h.db, store.ID, h.storage)
 	database.InvalidateStoreQuotaCache(context.Background(), store.ID)
-	go services.BroadcastStoreQuotaSync(h.db, store.ID)
+	go services.BroadcastStoreQuotaSync(h.db, store.ID, h.storage)
 
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"success": true,
@@ -1443,6 +1443,7 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 	// Always sync store storage bytes and clear quota cache
 	services.SyncStoreStorageUsed(h.db, store.ID, h.storage)
 	database.InvalidateStoreQuotaCache(context.Background(), store.ID)
+	go services.BroadcastStoreQuotaSync(h.db, store.ID, h.storage)
 
 	// Trigger broadcast alert & report synchronization if product was resubmitted
 	if wasInNeedsFix {
@@ -1609,7 +1610,7 @@ func (h *ProductHandler) Destroy(c *fiber.Ctx) error {
 	// but instantly excluded from merchant active quota calculation!
 	services.SyncStoreStorageUsed(h.db, store.ID, h.storage)
 	database.InvalidateStoreQuotaCache(context.Background(), store.ID)
-	go services.BroadcastStoreQuotaSync(h.db, store.ID)
+	go services.BroadcastStoreQuotaSync(h.db, store.ID, h.storage)
 
 	InvalidateStoreProductsCache(store.ID)
 	InvalidateStoreProfileCache(store.Slug)

@@ -449,7 +449,7 @@ func GetPlanByCode(db *gorm.DB, code string) (*models.SubscriptionPlan, error) {
 }
 
 // GetStoreQuotaInfo calculates comprehensive quota usage and plan status for a store with Redis Cache-Aside.
-func GetStoreQuotaInfo(db *gorm.DB, storeID uint) (*StoreQuotaInfo, error) {
+func GetStoreQuotaInfo(db *gorm.DB, storeID uint, strg ...storage.StorageService) (*StoreQuotaInfo, error) {
 	if storeID == 0 {
 		return nil, fmt.Errorf("invalid store id")
 	}
@@ -470,8 +470,8 @@ func GetStoreQuotaInfo(db *gorm.DB, storeID uint) (*StoreQuotaInfo, error) {
 		return nil, err
 	}
 
-	// Always ensure storage_used_bytes reflects live active files on disk
-	store.StorageUsedBytes = SyncStoreStorageUsed(db, storeID)
+	// Always ensure storage_used_bytes reflects live active files across active drivers
+	store.StorageUsedBytes = SyncStoreStorageUsed(db, storeID, strg...)
 
 	planCode := store.Plan
 	if planCode == "" {
@@ -648,9 +648,9 @@ func InvalidateStoreBillingCaches(ctx context.Context, db *gorm.DB, storeID uint
 }
 
 // GetStoreQuotaInfoFresh forces a database query by invalidating the cache first.
-func GetStoreQuotaInfoFresh(db *gorm.DB, storeID uint) (*StoreQuotaInfo, error) {
+func GetStoreQuotaInfoFresh(db *gorm.DB, storeID uint, strg ...storage.StorageService) (*StoreQuotaInfo, error) {
 	database.InvalidateStoreQuotaCache(context.Background(), storeID)
-	return GetStoreQuotaInfo(db, storeID)
+	return GetStoreQuotaInfo(db, storeID, strg...)
 }
 
 // CanAddProduct checks if the store is eligible to add a new product (active or archived).
@@ -2229,6 +2229,50 @@ func resolveSyncStorageDriver(strg ...storage.StorageService) (storage.StorageSe
 	return localFallback, localFallback
 }
 
+func reconcileStoreObjects(
+	objects []storage.StoredObjectInfo,
+	activeKeys map[string]bool,
+	retainedKeys map[string]bool,
+	alreadyCountedKeys map[string]bool,
+	deleter storage.StorageService,
+) (int64, map[string]bool) {
+	var totalBytes int64
+	seenKeys := make(map[string]bool, len(objects))
+	for _, obj := range objects {
+		normObjKey := normalizeStorageKeyForLookup(obj.Key)
+		if normObjKey == "" || strings.HasSuffix(normObjKey, ".fiber.gz") {
+			continue
+		}
+		if alreadyCountedKeys != nil && alreadyCountedKeys[normObjKey] {
+			continue
+		}
+		seenKeys[normObjKey] = true
+
+		// Quota policy: ONLY catalog product media (stores/<id>/products/) counts toward store storage quota;
+		// retain 72h soft-deleted and 90d moderated violation assets excluded from active quota.
+		if !activeKeys[normObjKey] {
+			if retainedKeys[normObjKey] {
+				continue
+			}
+			// Protect recently uploaded files (drafts / pending form saves) with a 2-hour grace period
+			if !obj.LastModified.IsZero() && time.Since(obj.LastModified) < 2*time.Hour {
+				totalBytes += obj.Size
+				continue
+			}
+			// Prune abandoned orphans older than 2 hours
+			if deleter != nil {
+				delCtx, delCancel := context.WithTimeout(context.Background(), 10*time.Second)
+				_ = deleter.Delete(delCtx, obj.Key)
+				delCancel()
+			}
+			continue
+		}
+
+		totalBytes += obj.Size
+	}
+	return totalBytes, seenKeys
+}
+
 // SyncStoreStorageUsed audits and calculates the live storage usage of a store
 // across both local disk and cloud object storage (Cloudflare R2/S3),
 // while pruning abandoned orphaned files (>2 hours) in the store's product prefix.
@@ -2307,31 +2351,22 @@ func SyncStoreStorageUsed(db *gorm.DB, storeID uint, strg ...storage.StorageServ
 		return cachedStorageUsageAfterScanError(db, storeID, listErr)
 	}
 
-	for _, obj := range objects {
-		normObjKey := normalizeStorageKeyForLookup(obj.Key)
-		if normObjKey == "" || strings.HasSuffix(normObjKey, ".fiber.gz") {
-			continue
-		}
+	primaryBytes, seenPrimaryKeys := reconcileStoreObjects(objects, activeKeys, retainedKeys, nil, activeDriver)
+	totalBytes = primaryBytes
 
-		// Quota policy: ONLY catalog product media (stores/<id>/products/) counts toward store storage quota;
-		// retain 72h soft-deleted and 90d moderated violation assets excluded from active quota.
-		if !activeKeys[normObjKey] {
-			if retainedKeys[normObjKey] {
-				continue
-			}
-			// Protect recently uploaded files (drafts / pending form saves) with a 2-hour grace period
-			if !obj.LastModified.IsZero() && time.Since(obj.LastModified) < 2*time.Hour {
-				totalBytes += obj.Size
-				continue
-			}
-			// Prune abandoned orphans older than 2 hours from R2 / local storage
-			delCtx, delCancel := context.WithTimeout(context.Background(), 10*time.Second)
-			_ = activeDriver.Delete(delCtx, obj.Key)
-			delCancel()
-			continue
+	// Hybrid fallback accounting: /storage/* serves R2 first then StorageLocalRoot; include active local-only
+	// objects (pre-R2 or local fallback) without double-counting objects already present in R2.
+	if activeDriver.GetDriverName() == "s3" {
+		localFallback := newLocalFallbackStorage()
+		localCtx, cancelLocal := context.WithTimeout(context.Background(), 15*time.Second)
+		localObjects, localErr := localFallback.ListObjects(localCtx, prodPrefix)
+		cancelLocal()
+		if localErr != nil {
+			log.Warn().Err(localErr).Uint("store_id", storeID).Msg("Hybrid local fallback storage scan skipped")
+		} else if len(localObjects) > 0 {
+			localBytes, _ := reconcileStoreObjects(localObjects, activeKeys, retainedKeys, seenPrimaryKeys, localFallback)
+			totalBytes += localBytes
 		}
-
-		totalBytes += obj.Size
 	}
 
 	// 3. Persist reconciled quota bytes to DB across both R2 and Local storage modes
@@ -2349,13 +2384,13 @@ func cachedStorageUsageAfterScanError(db *gorm.DB, storeID uint, err error) int6
 }
 
 // BroadcastStoreQuotaSync calculates fresh StoreQuotaInfo and broadcasts it to connected clients in real-time.
-func BroadcastStoreQuotaSync(db *gorm.DB, storeID uint) {
+func BroadcastStoreQuotaSync(db *gorm.DB, storeID uint, strg ...storage.StorageService) {
 	if storeID == 0 {
 		return
 	}
 	// Invalidate cache first so we get live accurate data
 	database.InvalidateStoreQuotaCache(context.Background(), storeID)
-	quota, err := GetStoreQuotaInfo(db, storeID)
+	quota, err := GetStoreQuotaInfo(db, storeID, strg...)
 	if err != nil {
 		log.Error().Err(err).Uint("store_id", storeID).Msg("Failed to get fresh store quota for SSE broadcast")
 		return

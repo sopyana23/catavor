@@ -386,6 +386,8 @@ func TestDormancyCycle_Stage4Purge_DisposablePostgres(t *testing.T) {
 		StorageLocalRoot:   localRoot,
 		StoragePrivateRoot: privRoot,
 	})
+	prevCfg := config.AppConfig
+	t.Cleanup(func() { config.AppConfig = prevCfg })
 	config.AppConfig = &config.Config{
 		StorageDriver:      "local",
 		StorageDir:         localRoot,

@@ -681,14 +681,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
     (effectiveQuota?.plan_expires_at && (new Date(effectiveQuota.plan_expires_at).getTime() - Date.now() <= 3 * 24 * 60 * 60 * 1000))
   );
 
-  const formatBytes = (bytes: number): string => {
-    if (!bytes || bytes === 0) return '0 MB';
-    if (bytes >= 1024 * 1024 * 1024) {
-      return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-    }
-    return `${(bytes / (1024 * 1024)).toFixed(0)} MB`;
-  };
-
   const formatRupiah = (amount: number): string => {
     if (amount === 0) return 'Gratis';
     return `Rp ${amount.toLocaleString('id-ID')}`;

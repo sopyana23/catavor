@@ -201,6 +201,11 @@ func TestSanitizeMarketCSVCell_NeutralizesOWASPFormulas(t *testing.T) {
 }
 
 func TestGenerateMarketIntelligenceCSV_Benchmark(t *testing.T) {
+	prevCfg := config.AppConfig
+	t.Cleanup(func() { config.AppConfig = prevCfg })
+	t.Setenv("SKIP_DOTENV", "true")
+	t.Setenv("STORAGE_DRIVER", "local")
+	t.Setenv("STORAGE_LOCAL_ROOT", t.TempDir())
 	t.Setenv("JWT_SECRET", "12345678901234567890123456789012")
 	cfg := config.LoadConfig()
 	db, err := database.InitDB(cfg)

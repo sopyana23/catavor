@@ -252,7 +252,7 @@ func (h *SubscriptionHandler) GetStoreQuota(c *fiber.Ctx) error {
 		}
 	}
 
-	quota, err := services.GetStoreQuotaInfo(h.db, storeID)
+	quota, err := services.GetStoreQuotaInfo(h.db, storeID, h.storage)
 	if err != nil {
 		log.Error().Err(err).Msg("subscription: gagal mengambil kuota toko")
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
