@@ -285,3 +285,12 @@ export function setupModalBackInterceptor(onClose: () => void, modalId: string =
   };
 }
 
+/**
+ * Checks whether an overlay modal/drawer is currently stacked or mid-pop,
+ * so catalog popstate listeners defer cleanly regardless of registration order.
+ */
+export function hasActiveModalOverlay(): boolean {
+  if (typeof window === 'undefined') return false;
+  return modalStack.length > 0 || Boolean(window.__catavor_is_modal_popping);
+}
+

@@ -233,7 +233,8 @@ import { MFAChallengeView, type MFAChallengeFactor } from './components/MFAChall
 import { MFAOnboardingModal } from './components/MFAOnboardingModal'
 import { DangerZoneSettingsView } from './components/DangerZoneSettingsView'
 import apiClient, { API_BASE, onApiUnauthorized, onApiStoreBanned, notifyUnauthorized } from './utils/apiClient'
-import { smartBack, useModalBackHandler } from './utils/navigation'
+import { smartBack, useModalBackHandler, hasActiveModalOverlay } from './utils/navigation'
+import { shouldDeferCatalogPopstateToModal } from '../../shared/navigation/itemDetailHistory'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { MobileAuditDiffSheet } from './components/MobileAuditDiffSheet'
 import {
@@ -10911,7 +10912,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
       // 0. If this popstate was triggered by closing a modal/drawer, do NOT reset page routes!
-      if (window.__catavor_is_modal_popping || (event.state && event.state.__catavor_modal)) {
+      if (shouldDeferCatalogPopstateToModal(event.state, hasActiveModalOverlay())) {
         return;
       }
 
@@ -10995,8 +10996,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
             setSelectedFauna(found);
             setIsDetailActive(true);
             setActiveImageIndex(0);
+            setIsDetailHeaderHidden(false);
+            lastDetailScrollYRef.current = 0;
+            window.scrollTo({ top: 0, behavior: 'instant' });
           } else {
-            openDetailsSheet(parseInt(popItemId, 10));
+            openDetailsSheet(parseInt(popItemId, 10), { fromPopState: true });
           }
         } else if (isDetailActive || activeDetailItemIdRef.current || isDetailActiveRef.current) {
           handleCloseDetailSheet();
@@ -15719,16 +15723,23 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
   }
 
   // Open Details Sheet with Scroll Position Memory
-  const openDetailsSheet = async (id: number) => {
+  const openDetailsSheet = async (id: number, options?: { fromPopState?: boolean; initialItem?: Fauna }) => {
     try {
       // Explicit user navigation intent: opening an item detail must PUSH a history
-      // entry (so the back button returns to the catalog instead of exiting the app).
-      markUserNavigation();
+      // entry (unless hydrating via popstate), preserving multi-item recommendation back navigation.
+      if (!options?.fromPopState) {
+        markUserNavigation();
+      }
       activeDetailItemIdRef.current = String(id);
-      // 1. Instant optimistic load from existing faunas array if available
-      const localItem = faunas.find(f => f.id === id);
+      // Only capture catalog scroll position when entering detail from the catalog grid/list
+      const enteringFromList = !isDetailActiveRef.current;
+      // 1. Instant optimistic load from explicit item or existing faunas array if available
+      const listSnapshot = faunasRef.current && faunasRef.current.length > 0 ? faunasRef.current : faunas;
+      const localItem = options?.initialItem || listSnapshot.find(f => f && f.id === id);
       if (localItem) {
-        catalogScrollYRef.current = window.scrollY;
+        if (enteringFromList) {
+          catalogScrollYRef.current = window.scrollY;
+        }
         setSelectedFauna(localItem);
         setActiveImageIndex(0);
         setIsDetailHeaderHidden(false);
@@ -15742,7 +15753,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
       const res = await apiClient.get<any>(`/products/${id}`, { slug: currentSlug });
       if (res && res.success && res.data) {
         if (!localItem) {
-          catalogScrollYRef.current = window.scrollY;
+          if (enteringFromList) {
+            catalogScrollYRef.current = window.scrollY;
+          }
           setActiveImageIndex(0);
           setIsDetailHeaderHidden(false);
           lastDetailScrollYRef.current = 0;
@@ -21677,10 +21690,15 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     <div 
                       key={rec.id} 
                       className="glass-panel" 
-                      onClick={() => {
-                        setSelectedFauna(rec);
-                        setActiveImageIndex(0);
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      role="button"
+                      tabIndex={0}
+                      data-nav="true"
+                      onClick={() => openDetailsSheet(rec.id, { initialItem: rec })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openDetailsSheet(rec.id, { initialItem: rec });
+                        }
                       }}
                       style={{ cursor: 'pointer', overflow: 'hidden', display: 'flex', flexDirection: 'column', border: '1px solid var(--border-light)', borderRadius: '0.5rem' }}
                     >

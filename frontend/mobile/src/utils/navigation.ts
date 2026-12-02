@@ -371,6 +371,15 @@ export function isAnyModalOpen(): boolean {
 }
 
 /**
+ * Checks whether an overlay modal/drawer is currently stacked or mid-pop,
+ * so catalog popstate listeners defer cleanly regardless of registration order.
+ */
+export function hasActiveModalOverlay(): boolean {
+  if (typeof window === 'undefined') return false;
+  return modalStack.length > 0 || Boolean(window.__catavor_is_modal_popping);
+}
+
+/**
  * Reactive React Hook to track whether any modal, bottom sheet, or drawer is currently open.
  * Use this to conditionally hide page-level floating elements (e.g. Scroll to Top button).
  */

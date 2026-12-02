@@ -71,7 +71,14 @@ import { TabletQRCodeModal } from './TabletQRCodeModal';
 import { TabletReportModal, getCatalogReportReasons } from './TabletReportModal';
 import { TabletImageLightbox } from './TabletImageLightbox';
 import { VideoPlayerEmbed } from './VideoEmbed';
-import { useModalBackHandler, smartBack } from '../utils/navigation';
+import { useModalBackHandler, smartBack, hasActiveModalOverlay } from '../utils/navigation';
+import {
+  parseDetailItemIdFromSearch,
+  buildItemDetailUrl,
+  resolveItemDetailHistoryAction,
+  shouldDeferCatalogPopstateToModal,
+  type ItemDetailHistoryMode,
+} from '../../../shared/navigation/itemDetailHistory';
 import { FormattedText } from './RichTextarea';
 import { ExternalLinkWarningModal } from './ExternalLinkWarningModal';
 import { checkUrlSecurity, safeOpenUrl } from '../utils/urlSecurity';
@@ -876,9 +883,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     return () => window.removeEventListener('catavor_prompt_external_url', handleGlobalExternalPrompt);
   }, []);
 
-  // Sync tab state and modal state on browser back/forward navigation
+  // Sync tab state, modal state, and multi-item detail stack on browser back/forward navigation
   useEffect(() => {
-    const handlePopState = () => {
+    const handlePopState = (event: PopStateEvent) => {
+      if (shouldDeferCatalogPopstateToModal(event.state, hasActiveModalOverlay())) {
+        return;
+      }
       const params = new URLSearchParams(window.location.search);
       if (params.get('tab') === 'about') {
         setActivePublicTab('about');
@@ -889,6 +899,13 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         setShowShareModal(true);
       } else {
         setShowShareModal(false);
+      }
+
+      const popItemId = parseDetailItemIdFromSearch(window.location.search);
+      if (popItemId !== null) {
+        fetchDetailsRef.current?.(popItemId, { historyMode: 'none' });
+      } else if (isDetailActiveRef.current) {
+        closeDetailStateRef.current?.();
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -1180,30 +1197,89 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   // -------------------------------------------------------------
   // DETAIL PRODUCT FETCHING & FLOW (Identical to Desktop)
   // -------------------------------------------------------------
-  const fetchDetails = useCallback(async (id: number) => {
+  const isDetailActiveRef = useRef<boolean>(false);
+  const catalogScrollYRef = useRef<number>(0);
+  const activeDetailRequestIdRef = useRef<number | null>(null);
+  const fetchDetailsRef = useRef<((id: number, options?: { historyMode?: ItemDetailHistoryMode; initialItem?: any }) => Promise<void>) | null>(null);
+  const closeDetailStateRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    isDetailActiveRef.current = isDetailActive;
+  }, [isDetailActive]);
+
+  const closeDetailState = useCallback(() => {
+    const wasDetail = isDetailActiveRef.current;
+    isDetailActiveRef.current = false;
+    activeDetailRequestIdRef.current = null;
+    setIsDetailActive(false);
+    setSelectedFauna(null);
+    setShowPurchaseModal(false);
+    setShowMarketplacesSubMenu(false);
+    setShowRekberExplainerModal(false);
+    setShowDetailActionDropdown(false);
+    setShowLightbox(false);
+    if (wasDetail) {
+      const targetY = catalogScrollYRef.current || 0;
+      requestAnimationFrame(() => window.scrollTo({ top: targetY, behavior: 'instant' }));
+    }
+  }, []);
+
+  const handleCloseDetail = useCallback(() => {
+    closeDetailState();
     try {
-      const localItem = faunas.find(f => f.id === id) || serverCatalogItems.find(f => f.id === id);
+      if (parseDetailItemIdFromSearch(window.location.search) !== null) {
+        const nextUrl = buildItemDetailUrl(window.location.href, null);
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch { }
+  }, [closeDetailState]);
+
+  const fetchDetails = useCallback(async (id: number, options?: { historyMode?: ItemDetailHistoryMode; initialItem?: any }) => {
+    try {
+      const requestedMode: ItemDetailHistoryMode = options?.historyMode ?? 'push';
+      activeDetailRequestIdRef.current = id;
+
+      // Sync URL using history stack (Catalog -> Item A -> Recommendation Item B)
+      try {
+        const historyAction = resolveItemDetailHistoryAction(window.location.search, id, requestedMode);
+        const nextUrl = buildItemDetailUrl(window.location.href, id);
+        if (historyAction === 'push') {
+          window.history.pushState({ tabletItemId: id }, '', nextUrl);
+        } else if (historyAction === 'replace') {
+          window.history.replaceState({ tabletItemId: id }, '', nextUrl);
+        }
+      } catch { }
+
+      // Close stale detail overlays when transitioning between items
+      setShowPurchaseModal(false);
+      setShowMarketplacesSubMenu(false);
+      setShowRekberExplainerModal(false);
+      setShowDetailActionDropdown(false);
+      setShowLightbox(false);
+
+      const enteringFromList = !isDetailActiveRef.current;
+      if (enteringFromList && typeof window !== 'undefined') {
+        catalogScrollYRef.current = window.scrollY;
+      }
+
+      const localItem = options?.initialItem || faunas.find(f => f.id === id) || serverCatalogItems.find(f => f.id === id);
       if (localItem) {
         setSelectedFauna(localItem);
         setActiveImageIndex(0);
+        isDetailActiveRef.current = true;
         setIsDetailActive(true);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: requestedMode === 'none' ? 'instant' : 'smooth' });
       }
-
-      // Update URL search query without pushing a second entry (useModalBackHandler manages Back 1:1)
-      try {
-        const url = new URL(window.location.href);
-        url.searchParams.set('item', String(id));
-        window.history.replaceState(window.history.state || {}, '', url.toString());
-      } catch { }
 
       // Fetch deep product details via apiClient
       const res = await apiClient.get<any>(`/products/${id}`, { slug });
+      if (activeDetailRequestIdRef.current !== id) return;
       if (res && res.success && res.data) {
         if (!localItem) {
           setActiveImageIndex(0);
+          isDetailActiveRef.current = true;
           setIsDetailActive(true);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          window.scrollTo({ top: 0, behavior: requestedMode === 'none' ? 'instant' : 'smooth' });
         }
         setSelectedFauna(res.data);
       } else if (!localItem) {
@@ -1211,47 +1287,29 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         handleCloseDetail();
       }
     } catch (err: any) {
-      if (!faunas.some(f => f.id === id)) {
+      if (activeDetailRequestIdRef.current !== id) return;
+      if (!faunas.some(f => f.id === id) && !serverCatalogItems.some(f => f.id === id)) {
         showToast(err?.message || 'Gagal mengambil data detail produk.');
         handleCloseDetail();
       }
     }
-  }, [faunas, slug]);
+  }, [faunas, serverCatalogItems, slug, handleCloseDetail]);
 
-  const handleCloseDetail = useCallback(() => {
-    setIsDetailActive(false);
-    setSelectedFauna(null);
-    setShowPurchaseModal(false);
-    setShowMarketplacesSubMenu(false);
-    setShowRekberExplainerModal(false);
-    setShowDetailActionDropdown(false);
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('item');
-      window.history.replaceState({}, '', url.toString());
-    } catch { }
-  }, []);
+  fetchDetailsRef.current = fetchDetails;
+  closeDetailStateRef.current = closeDetailState;
 
-  // Auto-open product detail from query params on initial load only
+  // Auto-open product detail from query params on initial load only (replace, do not push duplicate)
   const hasAutoOpenedQueryItemRef = useRef<boolean>(false);
   useEffect(() => {
     if (hasAutoOpenedQueryItemRef.current) return;
     if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const itemParam = params.get('item');
-      if (itemParam && !isNaN(Number(itemParam)) && faunas.length > 0) {
+      const itemParam = parseDetailItemIdFromSearch(window.location.search);
+      if (itemParam !== null && faunas.length > 0) {
         hasAutoOpenedQueryItemRef.current = true;
-        fetchDetails(Number(itemParam));
+        fetchDetails(itemParam, { historyMode: 'replace' });
       }
     }
   }, [faunas.length, fetchDetails]);
-
-  // Native Gesture / Browser Back Interceptor for Detail View
-  useModalBackHandler({
-    isOpen: isDetailActive,
-    onClose: handleCloseDetail,
-    modalId: 'tablet-store-detail-view'
-  });
 
   // 3-Tier Waterfall Recommendations (Identical to Desktop)
   const getRecommendations = (fauna: any) => {
@@ -1978,7 +2036,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
             <button
               type="button"
-              onClick={handleCloseDetail}
+              onClick={() => smartBack(handleCloseDetail)}
+              aria-label="Kembali"
               style={{
                 width: '38px',
                 height: '38px',
@@ -2620,7 +2679,15 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   {recs.map(rec => (
                     <div
                       key={rec.id}
-                      onClick={() => fetchDetails(rec.id)}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => fetchDetails(rec.id, { initialItem: rec })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          fetchDetails(rec.id, { initialItem: rec });
+                        }
+                      }}
                       className="tablet-catalog-card"
                     >
                       {/* Product Thumbnail with Badges */}
@@ -2785,7 +2852,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <button
               type="button"
-              onClick={handleCloseDetail}
+              onClick={() => smartBack(handleCloseDetail)}
+              aria-label="Kembali"
               style={{
                 minHeight: '44px',
                 padding: '0 1.25rem',
