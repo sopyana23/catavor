@@ -179,6 +179,7 @@ import { SharedForgotPasswordModal } from '../../shared/auth/SharedForgotPasswor
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword'
 import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage'
 import { scrollToStickyAnchor } from '../../shared/navigation/scrollAnchor'
+import { ResponsiveImageLightbox } from '../../shared/media/ResponsiveImageLightbox'
 export { getCatalogReportReasons }
 import { CustomDomainSettingsPanel } from '../../shared/custom-domain/CustomDomainSettingsPanel'
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext'
@@ -7944,9 +7945,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
 
   const closeAttachmentLightbox = () => {
     setAttachmentLightbox(null);
-    setZoomScale(1);
-    setPanPosition({ x: 0, y: 0 });
-    setIsDragging(false);
   };
 
   const handleDownloadAttachmentImage = (url: string, filename?: string) => {
@@ -7963,32 +7961,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     }
   };
 
-  useEffect(() => {
-    if (!attachmentLightbox?.isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        closeAttachmentLightbox();
-      } else if (e.key === 'ArrowLeft') {
-        setAttachmentLightbox(prev => {
-          if (!prev || prev.images.length <= 1) return prev;
-          const nextIdx = (prev.currentIndex - 1 + prev.images.length) % prev.images.length;
-          return { ...prev, currentIndex: nextIdx };
-        });
-        setZoomScale(1);
-        setPanPosition({ x: 0, y: 0 });
-      } else if (e.key === 'ArrowRight') {
-        setAttachmentLightbox(prev => {
-          if (!prev || prev.images.length <= 1) return prev;
-          const nextIdx = (prev.currentIndex + 1) % prev.images.length;
-          return { ...prev, currentIndex: nextIdx };
-        });
-        setZoomScale(1);
-        setPanPosition({ x: 0, y: 0 });
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [attachmentLightbox?.isOpen, attachmentLightbox?.images?.length]);
+
 
   const supportCreateIdemRef = useRef<string>(generateSupportIdempotencyKey('tk'));
   const supportReplyIdemRef = useRef<string>(generateSupportIdempotencyKey('rp'));
@@ -9490,6 +9463,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
   });
 
   useModalBackHandler({
+    isOpen: Boolean(attachmentLightbox?.isOpen),
+    onClose: closeAttachmentLightbox,
+    modalId: 'desktop-attachment-lightbox'
+  });
+
+  useModalBackHandler({
     isOpen: showCrudModal,
     onClose: () => {
       if (isFormDirty()) {
@@ -9591,10 +9570,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
   // Lightbox Galeri Interaktif
   const [showLightbox, setShowLightbox] = useState<boolean>(false)
   const [lightboxIndex, setLightboxIndex] = useState<number>(0)
-  const [zoomScale, setZoomScale] = useState<number>(1)
-  const [panPosition, setPanPosition] = useState<{ x: number, y: number }>({ x: 0, y: 0 })
-  const [isDragging, setIsDragging] = useState<boolean>(false)
-  const [dragStart, setDragStart] = useState<{ x: number, y: number }>({ x: 0, y: 0 })
+
+  useModalBackHandler({
+    isOpen: showLightbox,
+    onClose: () => setShowLightbox(false),
+    modalId: 'desktop-product-lightbox'
+  });
 
   // Settings Form State
   const [settingsForm, setSettingsForm] = useState<ShopSettings>(() => ({
@@ -19006,8 +18987,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           }} 
                           onClick={() => {
                             setLightboxIndex(currentImgIdx);
-                            setZoomScale(1);
-                            setPanPosition({ x: 0, y: 0 });
                             setShowLightbox(true);
                           }}
                           onError={(e) => {
@@ -33512,249 +33491,48 @@ Terima kasih atas perhatian dan kerja samanya.`;
         </div>
       )}
 
-      {/* LIGHTBOX OVERLAY WITH ZOOM & PAN */}
-      {showLightbox && selectedFauna && (
-        <div 
-          className="modal-overlay" 
-          style={{ background: 'rgba(0,0,0,0.95)', zIndex: 3000, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', userSelect: 'none' }}
-          onClick={() => setShowLightbox(false)}
-        >
-          {/* Close Button */}
-          <button 
-            className="modal-close-btn" 
-            style={{ top: '1.5rem', right: '1.5rem', color: '#fff', background: 'rgba(255,255,255,0.1)', borderRadius: '50%', padding: '0.5rem', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', cursor: 'pointer' }} 
-            onClick={() => setShowLightbox(false)}
-          >
-            <X size={20} />
-          </button>
-
-          {/* Top Control Bar */}
-          <div style={{ position: 'absolute', top: '1.5rem', left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: '1rem', background: 'rgba(0,0,0,0.6)', padding: '0.5rem 1.25rem', borderRadius: '2rem', border: '1px solid rgba(255,255,255,0.1)', alignItems: 'center', zIndex: 3100 }} onClick={(e) => e.stopPropagation()}>
-            <button 
-              type="button" 
-              className="btn-secondary" 
-              style={{ padding: '0.25rem 0.5rem', fontSize: '0.8rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '0.25rem', background: 'transparent', border: 'none', cursor: 'pointer' }}
-              onClick={(e) => {
-                e.stopPropagation()
-                setZoomScale(prev => Math.max(1, prev - 0.5))
-                if (zoomScale <= 1.5) setPanPosition({ x: 0, y: 0 })
-              }}
-            >
-              <ZoomOut size={16} />
-            </button>
-            <span style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 600 }}>Zoom: {zoomScale.toFixed(1)}x</span>
-            <button 
-              type="button" 
-              className="btn-secondary" 
-              style={{ padding: '0.25rem 0.5rem', fontSize: '0.8rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '0.25rem', background: 'transparent', border: 'none', cursor: 'pointer' }}
-              onClick={(e) => {
-                e.stopPropagation()
-                setZoomScale(prev => Math.min(4, prev + 0.5))
-              }}
-            >
-              <ZoomIn size={16} />
-            </button>
-            <span style={{ width: '1px', height: '16px', background: 'rgba(255,255,255,0.2)' }}></span>
-            <span style={{ fontSize: '0.85rem', color: '#fff' }}>
-              {(selectedFauna.detailed_info?.images && Array.isArray(selectedFauna.detailed_info.images))
-                ? `${lightboxIndex + 1} / ${selectedFauna.detailed_info.images.length}`
-                : '1 / 1'
-              }
-            </span>
-          </div>
-
-          {/* Main Visual Container */}
-          <div 
-            style={{ width: '80vw', height: '70vh', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', position: 'relative' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Previous Button */}
-            {selectedFauna.detailed_info?.images && Array.isArray(selectedFauna.detailed_info.images) && selectedFauna.detailed_info.images.length > 1 && (
-              <button
-                type="button"
-                style={{ position: 'absolute', left: '1rem', zIndex: 10, background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', width: '50px', height: '50px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'var(--transition-smooth)' }}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  const len = selectedFauna.detailed_info?.images?.length || 1
-                  setLightboxIndex(prev => (prev - 1 + len) % len)
-                  setZoomScale(1)
-                  setPanPosition({ x: 0, y: 0 })
-                }}
-              >
-                <ChevronLeft size={28} />
-              </button>
-            )}
-
-            {/* Next Button */}
-            {selectedFauna.detailed_info?.images && Array.isArray(selectedFauna.detailed_info.images) && selectedFauna.detailed_info.images.length > 1 && (
-              <button
-                type="button"
-                style={{ position: 'absolute', right: '1rem', zIndex: 10, background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', width: '50px', height: '50px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'var(--transition-smooth)' }}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  const len = selectedFauna.detailed_info?.images?.length || 1
-                  setLightboxIndex(prev => (prev + 1) % len)
-                  setZoomScale(1)
-                  setPanPosition({ x: 0, y: 0 })
-                }}
-              >
-                <ChevronRight size={28} />
-              </button>
-            )}
-
-            {/* The Zoomable/Pannable Image */}
-            <div 
-              style={{
-                width: '100%',
-                height: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: zoomScale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in',
-                transform: `translate(${panPosition.x}px, ${panPosition.y}px) scale(${zoomScale})`,
-                transition: isDragging ? 'none' : 'transform 0.15s ease-out'
-              }}
-              onMouseDown={(e) => {
-                e.preventDefault()
-                if (zoomScale > 1) {
-                  setIsDragging(true)
-                  setDragStart({ x: e.clientX - panPosition.x, y: e.clientY - panPosition.y })
-                }
-              }}
-              onMouseMove={(e) => {
-                if (isDragging && zoomScale > 1) {
-                  setPanPosition({
-                    x: e.clientX - dragStart.x,
-                    y: e.clientY - dragStart.y
-                  })
-                }
-              }}
-              onMouseUp={() => setIsDragging(false)}
-              onMouseLeave={() => setIsDragging(false)}
-              onDoubleClick={() => {
-                if (zoomScale > 1) {
-                  setZoomScale(1)
-                  setPanPosition({ x: 0, y: 0 })
-                } else {
-                  setZoomScale(2.5)
-                }
-              }}
-            >
-              <img
-                src={
-                  (selectedFauna.detailed_info?.images && Array.isArray(selectedFauna.detailed_info.images) && selectedFauna.detailed_info.images.length > 0)
-                    ? (selectedFauna.detailed_info.images[lightboxIndex] || selectedFauna.image_url)
-                    : selectedFauna.image_url
-                }
-                alt={selectedFauna.name}
-                style={{
-                  maxHeight: '100%',
-                  maxWidth: '100%',
-                  objectFit: 'contain',
-                  pointerEvents: 'none'
-                }}
-                onError={(e) => {
-                  e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80';
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Bottom Thumbnails Strip */}
-          {selectedFauna.detailed_info?.images && Array.isArray(selectedFauna.detailed_info.images) && selectedFauna.detailed_info.images.length > 1 && (
-            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1.5rem', zIndex: 10, background: 'rgba(0,0,0,0.6)', padding: '0.5rem', borderRadius: '0.5rem' }} onClick={(e) => e.stopPropagation()}>
-              {selectedFauna.detailed_info.images.map((imgUrl: string, idx: number) => (
-                <img
-                  key={idx}
-                  src={imgUrl}
-                  alt=""
-                  onClick={() => {
-                    setLightboxIndex(idx)
-                    setZoomScale(1)
-                    setPanPosition({ x: 0, y: 0 })
-                  }}
-                  style={{
-                    width: '50px',
-                    height: '50px',
-                    objectFit: 'cover',
-                    borderRadius: '0.25rem',
-                    border: lightboxIndex === idx ? '2px solid var(--primary)' : '1px solid rgba(255,255,255,0.2)',
-                    cursor: 'pointer'
-                  }}
-                  onError={(e) => {
-                    e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80';
-                  }}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {/* RESPONSIVE FULL-STAGE PRODUCT LIGHTBOX (DESKTOP) */}
+      <ResponsiveImageLightbox
+        isOpen={Boolean(showLightbox && selectedFauna)}
+        images={
+          selectedFauna
+            ? ((selectedFauna.detailed_info?.images && Array.isArray(selectedFauna.detailed_info.images) && selectedFauna.detailed_info.images.length > 0
+                ? selectedFauna.detailed_info.images
+                : (selectedFauna.image_url ? [selectedFauna.image_url] : [])
+              ).map((src: string, idx: number) => ({
+                src,
+                alt: `${selectedFauna.name} - Foto ${idx + 1}`,
+                title: selectedFauna.name,
+              })))
+            : []
+        }
+        currentIndex={lightboxIndex}
+        onIndexChange={(idx) => setLightboxIndex(idx)}
+        onClose={() => setShowLightbox(false)}
+        formFactor="desktop"
+        fallbackSrc="https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80"
+        zIndex={99999}
+      />
 
       {/* SUPPORT TICKET ATTACHMENTS GALLERY LIGHTBOX MODAL (DESKTOP) */}
       {attachmentLightbox?.isOpen && attachmentLightbox.images.length > 0 && (() => {
-        const currentImg = attachmentLightbox.images[attachmentLightbox.currentIndex] || attachmentLightbox.images[0];
-        const total = attachmentLightbox.images.length;
         const currentIdx = attachmentLightbox.currentIndex;
-
+        const currentImg = attachmentLightbox.images[currentIdx] || attachmentLightbox.images[0];
         return (
-          <div 
-            className="animate-fade-in"
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 99999,
-              backgroundColor: 'rgba(5, 8, 15, 0.96)',
-              backdropFilter: 'blur(16px)',
-              WebkitBackdropFilter: 'blur(16px)',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              userSelect: 'none'
-            }}
-            onClick={closeAttachmentLightbox}
-          >
-            {/* Top Header Bar */}
-            <div 
-              style={{
-                padding: '1rem 2rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                background: 'linear-gradient(180deg, rgba(0,0,0,0.85) 0%, transparent 100%)',
-                zIndex: 10,
-                gap: '1.5rem'
-              }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', minWidth: 0, flex: 1 }}>
-                <span style={{
-                  fontSize: '0.82rem',
-                  fontWeight: 800,
-                  padding: '0.25rem 0.85rem',
-                  borderRadius: '999px',
-                  backgroundColor: 'var(--primary-glow)',
-                  color: 'var(--primary)',
-                  border: '1px solid var(--border-light)',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0
-                }}>
-                  {currentIdx + 1} / {total} Foto Lampiran
-                </span>
-                <span style={{
-                  fontSize: '0.95rem',
-                  fontWeight: 700,
-                  color: '#ffffff',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis'
-                }}>
-                  {currentImg.file_name || `Lampiran_${currentIdx + 1}`}
-                </span>
-              </div>
-
-              {/* Action buttons */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
+          <ResponsiveImageLightbox
+            isOpen={true}
+            images={attachmentLightbox.images.map((att, idx) => ({
+              src: supportAttachmentSrc(att),
+              alt: att.file_name || `Lampiran_${idx + 1}`,
+              title: att.file_name || `Lampiran_${idx + 1}`,
+            }))}
+            currentIndex={currentIdx}
+            onIndexChange={(idx) => setAttachmentLightbox(prev => (prev ? { ...prev, currentIndex: idx } : null))}
+            onClose={closeAttachmentLightbox}
+            formFactor="desktop"
+            zIndex={99999}
+            topActions={
+              <>
                 <button
                   type="button"
                   title="Download Foto Lampiran"
@@ -33765,18 +33543,16 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     backgroundColor: 'rgba(255,255,255,0.1)',
                     border: '1px solid rgba(255,255,255,0.2)',
                     color: '#ffffff',
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.45rem',
                     fontSize: '0.82rem',
                     fontWeight: 700,
                     cursor: 'pointer',
-                    transition: 'all 0.2s ease'
                   }}
                 >
                   <Download size={16} /> Unduh
                 </button>
-
                 <a
                   href={supportAttachmentSrc(currentImg)}
                   target="_blank"
@@ -33788,348 +33564,20 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     backgroundColor: 'rgba(255,255,255,0.1)',
                     border: '1px solid rgba(255,255,255,0.2)',
                     color: '#ffffff',
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.45rem',
                     fontSize: '0.82rem',
                     fontWeight: 700,
                     textDecoration: 'none',
                     cursor: 'pointer',
-                    transition: 'all 0.2s ease'
                   }}
                 >
                   <ExternalLink size={16} /> Tab Baru
                 </a>
-
-                <button
-                  type="button"
-                  title="Tutup (Esc)"
-                  onClick={closeAttachmentLightbox}
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '50%',
-                    backgroundColor: 'rgba(239, 68, 68, 0.9)',
-                    border: 'none',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    fontWeight: 800,
-                    boxShadow: '0 2px 12px rgba(239, 68, 68, 0.4)'
-                  }}
-                >
-                  <X size={20} />
-                </button>
-              </div>
-            </div>
-
-            {/* Main Image Stage with Zoom & Pan */}
-            <div 
-              style={{
-                flex: 1,
-                position: 'relative',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'hidden',
-                padding: '1.5rem',
-                touchAction: 'none'
-              }}
-              onClick={(e) => e.stopPropagation()}
-              onMouseMove={(e) => {
-                if (isDragging && zoomScale > 1) {
-                  e.preventDefault();
-                  setPanPosition({
-                    x: e.clientX - dragStart.x,
-                    y: e.clientY - dragStart.y
-                  });
-                }
-              }}
-              onMouseUp={() => setIsDragging(false)}
-              onMouseLeave={() => setIsDragging(false)}
-              onTouchMove={(e) => {
-                if (isDragging && zoomScale > 1 && e.touches.length === 1) {
-                  const touch = e.touches[0];
-                  setPanPosition({
-                    x: touch.clientX - dragStart.x,
-                    y: touch.clientY - dragStart.y
-                  });
-                }
-              }}
-              onTouchEnd={() => setIsDragging(false)}
-              onTouchCancel={() => setIsDragging(false)}
-              onWheel={(e) => {
-                e.stopPropagation();
-                const delta = e.deltaY < 0 ? 0.25 : -0.25;
-                setZoomScale(prev => {
-                  const next = Math.min(Math.max(Number((prev + delta).toFixed(2)), 0.75), 4);
-                  if (next <= 1) setPanPosition({ x: 0, y: 0 });
-                  return next;
-                });
-              }}
-            >
-              {/* Left Nav Button (if multiple images) */}
-              {total > 1 && (
-                <button
-                  type="button"
-                  title="Foto Sebelumnya (←)"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setAttachmentLightbox(prev => prev ? { ...prev, currentIndex: (prev.currentIndex - 1 + total) % total } : null);
-                    setZoomScale(1);
-                    setPanPosition({ x: 0, y: 0 });
-                    setIsDragging(false);
-                  }}
-                  style={{
-                    position: 'absolute',
-                    left: '2rem',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    width: '48px',
-                    height: '48px',
-                    borderRadius: '50%',
-                    backgroundColor: 'rgba(0,0,0,0.65)',
-                    border: '1px solid rgba(255,255,255,0.2)',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    zIndex: 20,
-                    backdropFilter: 'blur(8px)',
-                    boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <ChevronLeft size={26} />
-                </button>
-              )}
-
-              {/* Right Nav Button (if multiple images) */}
-              {total > 1 && (
-                <button
-                  type="button"
-                  title="Foto Berikutnya (→)"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setAttachmentLightbox(prev => prev ? { ...prev, currentIndex: (prev.currentIndex + 1) % total } : null);
-                    setZoomScale(1);
-                    setPanPosition({ x: 0, y: 0 });
-                    setIsDragging(false);
-                  }}
-                  style={{
-                    position: 'absolute',
-                    right: '2rem',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    width: '48px',
-                    height: '48px',
-                    borderRadius: '50%',
-                    backgroundColor: 'rgba(0,0,0,0.65)',
-                    border: '1px solid rgba(255,255,255,0.2)',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    zIndex: 20,
-                    backdropFilter: 'blur(8px)',
-                    boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <ChevronRight size={26} />
-                </button>
-              )}
-
-              {/* Center Canvas */}
-              <div
-                style={{
-                  maxWidth: '85vw',
-                  maxHeight: '75vh',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transform: `translate(${panPosition.x}px, ${panPosition.y}px) scale(${zoomScale})`,
-                  transition: isDragging ? 'none' : 'transform 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
-                  cursor: zoomScale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in',
-                  userSelect: 'none',
-                  WebkitUserSelect: 'none',
-                  touchAction: 'none'
-                }}
-                onMouseDown={(e) => {
-                  if (zoomScale > 1) {
-                    e.preventDefault();
-                    setIsDragging(true);
-                    setDragStart({ x: e.clientX - panPosition.x, y: e.clientY - panPosition.y });
-                  }
-                }}
-                onMouseMove={(e) => {
-                  if (isDragging && zoomScale > 1) {
-                    e.preventDefault();
-                    setPanPosition({
-                      x: e.clientX - dragStart.x,
-                      y: e.clientY - dragStart.y
-                    });
-                  }
-                }}
-                onMouseUp={() => setIsDragging(false)}
-                onTouchStart={(e) => {
-                  if (zoomScale > 1 && e.touches.length === 1) {
-                    setIsDragging(true);
-                    const touch = e.touches[0];
-                    setDragStart({ x: touch.clientX - panPosition.x, y: touch.clientY - panPosition.y });
-                  }
-                }}
-                onTouchMove={(e) => {
-                  if (isDragging && zoomScale > 1 && e.touches.length === 1) {
-                    const touch = e.touches[0];
-                    setPanPosition({
-                      x: touch.clientX - dragStart.x,
-                      y: touch.clientY - dragStart.y
-                    });
-                  }
-                }}
-                onTouchEnd={() => setIsDragging(false)}
-                onTouchCancel={() => setIsDragging(false)}
-                onDoubleClick={() => {
-                  if (zoomScale > 1) {
-                    setZoomScale(1);
-                    setPanPosition({ x: 0, y: 0 });
-                    setIsDragging(false);
-                  } else {
-                    setZoomScale(2.5);
-                  }
-                }}
-              >
-                <img
-                  src={supportAttachmentSrc(currentImg)}
-                  alt={currentImg.file_name || 'Lampiran Berkas'}
-                  draggable={false}
-                  style={{
-                    maxWidth: '80vw',
-                    maxHeight: '72vh',
-                    objectFit: 'contain',
-                    borderRadius: '0.85rem',
-                    boxShadow: '0 16px 50px rgba(0,0,0,0.9)',
-                    border: '1px solid rgba(255,255,255,0.12)',
-                    userSelect: 'none',
-                    WebkitUserSelect: 'none',
-                    pointerEvents: 'none'
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Bottom Thumbnail Strip & Zoom Bar */}
-            <div
-              style={{
-                padding: '1rem 2rem',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '0.75rem',
-                background: 'linear-gradient(0deg, rgba(0,0,0,0.92) 0%, transparent 100%)',
-                zIndex: 10
-              }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Zoom Controls Pill */}
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.85rem',
-                backgroundColor: 'rgba(0,0,0,0.7)',
-                padding: '0.4rem 1rem',
-                borderRadius: '999px',
-                border: '1px solid rgba(255,255,255,0.15)',
-                backdropFilter: 'blur(10px)'
-              }}>
-                <button
-                  type="button"
-                  title="Zoom Out"
-                  disabled={zoomScale <= 0.75}
-                  onClick={() => setZoomScale(prev => Math.max(prev - 0.25, 0.75))}
-                  style={{ background: 'none', border: 'none', color: zoomScale <= 0.75 ? 'rgba(255,255,255,0.3)' : '#ffffff', cursor: zoomScale <= 0.75 ? 'default' : 'pointer', display: 'flex', alignItems: 'center' }}
-                >
-                  <ZoomOut size={16} />
-                </button>
-                <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#ffffff', minWidth: '45px', textAlign: 'center' }}>
-                  {Math.round(zoomScale * 100)}%
-                </span>
-                <button
-                  type="button"
-                  title="Zoom In"
-                  disabled={zoomScale >= 4}
-                  onClick={() => setZoomScale(prev => Math.min(prev + 0.25, 4))}
-                  style={{ background: 'none', border: 'none', color: zoomScale >= 4 ? 'rgba(255,255,255,0.3)' : '#ffffff', cursor: zoomScale >= 4 ? 'default' : 'pointer', display: 'flex', alignItems: 'center' }}
-                >
-                  <ZoomIn size={16} />
-                </button>
-                <button
-                  type="button"
-                  title="Reset Zoom (100%)"
-                  onClick={() => {
-                    setZoomScale(1);
-                    setPanPosition({ x: 0, y: 0 });
-                  }}
-                  style={{
-                    padding: '0.2rem 0.55rem',
-                    borderRadius: '4px',
-                    backgroundColor: 'rgba(255,255,255,0.12)',
-                    border: 'none',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    color: '#ffffff',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Reset
-                </button>
-              </div>
-
-              {/* Thumbnail Preview Strip (if > 1 image) */}
-              {total > 1 && (
-                <div style={{
-                  display: 'flex',
-                  gap: '0.65rem',
-                  overflowX: 'auto',
-                  maxWidth: '100%',
-                  padding: '0.25rem',
-                  justifyContent: 'center'
-                }}>
-                  {attachmentLightbox.images.map((att, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        setAttachmentLightbox(prev => prev ? { ...prev, currentIndex: idx } : null);
-                        setZoomScale(1);
-                        setPanPosition({ x: 0, y: 0 });
-                      }}
-                      style={{
-                        width: '52px',
-                        height: '52px',
-                        borderRadius: '0.5rem',
-                        overflow: 'hidden',
-                        border: currentIdx === idx ? '2.5px solid var(--primary)' : '1px solid rgba(255,255,255,0.25)',
-                        padding: 0,
-                        cursor: 'pointer',
-                        backgroundColor: 'transparent',
-                        transform: currentIdx === idx ? 'scale(1.1)' : 'scale(1)',
-                        transition: 'all 0.2s ease',
-                        flexShrink: 0
-                      }}
-                    >
-                      <img src={supportAttachmentSrc(att)} alt={`Thumb ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+              </>
+            }
+          />
         );
       })()}
       {/* In-App Document (PDF) Preview Modal (Desktop) */}
