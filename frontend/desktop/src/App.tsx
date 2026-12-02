@@ -339,7 +339,8 @@ export const isReservedStoreSlug = (slug?: string | null): boolean => {
     'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi',
     'explore', 'directory', 'internal', 'staff', 'settings', 
     'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 
-    'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog', 'stores', 'u'
+    'langganan', 'help', 'bantuan', 'support', 'superadmin', 'compliance', 'finance', 'billing', 'official',
+    'catalogs', 'select-catalog', 'stores', 'u'
   ];
   return reserved.includes(s);
 };
@@ -4082,26 +4083,6 @@ export function OperationalHoursBuilder({
 }
 
 function App() {
-
-  const isReservedStoreSlug = (slug: string): boolean => {
-    if (!slug) return true;
-    const clean = slug.toLowerCase().trim();
-    const reserved = [
-      'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'register', 'checkout', 'admin',
-      'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy',
-      'acceptable_use', 'acceptable-use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan',
-      'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang',
-      'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi',
-      'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan',
-      'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan',
-      'help', 'bantuan', 'support', 'superadmin', 'compliance', 'finance', 'billing', 'official',
-      'catalogs', 'select-catalog', 'stores', 'u'
-    ];
-    if (reserved.includes(clean)) return true;
-
-    return false;
-  };
-
   // Parse path for store slug: /{slug}, /u/{slug}, or verified custom domain host
   const getStoreSlug = () => {
     const path = window.location.pathname.toLowerCase();

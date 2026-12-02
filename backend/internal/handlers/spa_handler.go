@@ -86,10 +86,15 @@ var mobileUARegex = regexp.MustCompile(`(?i)(android|bb\d+|meego).+mobile|avantg
 var spaReservedSegments = map[string]bool{
 	"api": true, "sanctum": true, "assets": true, "img": true, "storage": true,
 	"desktop": true, "tablet": true, "mobile": true, "auth": true, "login": true,
+	"forgot-password": true, "reset-password": true,
 	"register": true, "checkout": true, "dashboard": true, "catalogs": true,
 	"select-catalog": true, "stores": true, "admin": true, "superadmin": true,
 	"moderator": true, "support": true, "platform": true, "ops": true, "system": true,
 	"static": true, "help": true, "bantuan": true, "terms": true, "privacy": true,
+	"syarat-ketentuan": true, "kebijakan-privasi": true, "ketentuan-penggunaan": true,
+	"acceptable-use": true, "acceptable_use": true, "barang-terlarang": true,
+	"ketentuan-langganan": true, "transactions": true, "pedoman-transaksi": true,
+	"moderation": true, "standar-moderasi": true,
 	"policies": true, "kebijakan": true, "legal": true, "prohibited": true,
 	"explore": true, "directory": true, "articles": true, "artikel": true,
 	"subscription": true, "langganan": true, "settings": true, "pengaturan": true,
@@ -157,6 +162,8 @@ func isPrivateSPARoute(path string) bool {
 	lower := strings.ToLower(path)
 	return strings.Contains(lower, "/admin") ||
 		strings.Contains(lower, "/login") ||
+		strings.Contains(lower, "/forgot-password") ||
+		strings.Contains(lower, "/reset-password") ||
 		strings.Contains(lower, "/register") ||
 		strings.Contains(lower, "/platform") ||
 		strings.Contains(lower, "/ops") ||

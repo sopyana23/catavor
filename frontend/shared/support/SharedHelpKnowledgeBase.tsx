@@ -260,13 +260,19 @@ export const SharedHelpKnowledgeBase: React.FC<SharedHelpKnowledgeBaseProps> = (
         {/* Always show quick scannable pills when collapsed (compact overview), full grid when expanded */}
         {!isExpanded && articles.length > 0 && !compact && (
           <div
-            style={{
-              display: 'flex',
-              flexWrap: formFactor === 'mobile' ? 'nowrap' : 'wrap',
-              overflowX: formFactor === 'mobile' ? 'auto' : 'visible',
-              gap: '0.45rem',
-              paddingBottom: formFactor === 'mobile' ? '0.2rem' : '0',
-            }}
+            style={
+              formFactor === 'mobile'
+                ? {
+                    display: 'grid',
+                    gridTemplateColumns: '1fr',
+                    gap: '0.45rem',
+                  }
+                : {
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '0.45rem',
+                  }
+            }
           >
             {articles.slice(0, 4).map((art) => (
               <button
@@ -275,23 +281,34 @@ export const SharedHelpKnowledgeBase: React.FC<SharedHelpKnowledgeBaseProps> = (
                 onClick={() => setSelectedArticle(art)}
                 style={{
                   minHeight: formFactor === 'desktop' ? '32px' : '44px',
-                  padding: '0.35rem 0.7rem',
+                  width: formFactor === 'mobile' ? '100%' : 'auto',
+                  maxWidth: '100%',
+                  padding: formFactor === 'mobile' ? '0.5rem 0.75rem' : '0.35rem 0.7rem',
                   borderRadius: '0.55rem',
                   border: '1px solid var(--border-light)',
                   backgroundColor: 'var(--bg-deep)',
                   color: 'var(--text-primary)',
                   fontSize: '0.74rem',
                   fontWeight: 600,
-                  display: 'inline-flex',
+                  display: 'flex',
                   alignItems: 'center',
-                  gap: '0.35rem',
+                  justifyContent: formFactor === 'mobile' ? 'space-between' : 'flex-start',
+                  gap: '0.45rem',
                   cursor: 'pointer',
-                  whiteSpace: 'nowrap',
+                  whiteSpace: formFactor === 'mobile' ? 'normal' : 'nowrap',
+                  textAlign: 'left',
+                  lineHeight: 1.35,
                   flexShrink: 0,
+                  boxSizing: 'border-box',
                 }}
               >
-                <FileText size={13} color="var(--primary)" />
-                <span>{art.title}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', minWidth: 0, flex: formFactor === 'mobile' ? 1 : 'initial' }}>
+                  <FileText size={13} color="var(--primary)" style={{ flexShrink: 0 }} />
+                  <span style={{ overflowWrap: 'anywhere' }}>{art.title}</span>
+                </span>
+                {formFactor === 'mobile' && (
+                  <ChevronRight size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                )}
               </button>
             ))}
           </div>
