@@ -8,6 +8,7 @@ import {
   visibleImageUrlValue,
   type StagedImageSelection,
 } from '../../../shared/upload/deferredImageUpload';
+import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
 import {
   Store as StoreIcon,
   MessageCircle,
@@ -1002,12 +1003,8 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   const fetchSettings = useCallback(async () => {
     if (!storeSlug) return;
     try {
-      const res = await fetch(`/api/u/${storeSlug}`, {
-        headers: getAuthHeaders()
-      });
-      if (res.ok) {
-        const json = await res.json();
-        const data = json.data || json.store || json;
+      const data = await fetchStoreProfileDeduped(storeSlug, tokenRef.current || undefined);
+      if (data) {
         const currentTheme = data.store_theme || 'navy';
 
         const fetched = {
@@ -1053,7 +1050,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     } catch {
       // silent fallback
     }
-  }, [storeSlug, getAuthHeaders]);
+  }, [storeSlug]);
 
   useEffect(() => {
     if (!storeSlug) return;

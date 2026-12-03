@@ -43,6 +43,7 @@ import { SharedPublicAboutContactPage } from '../../shared/platform/SharedPublic
 import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCheckoutOnboardingGate';
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute';
 import { clearClientAuthStorage } from '../../shared/auth/authSessionCleanup';
+import { fetchStoreProfileDeduped, invalidateStoreProfileCache } from '../../shared/store/storeProfileFetcher';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExternalLinkWarningModal } from './components/ExternalLinkWarningModal';
 import { buildPublicStorePath, getCustomDomainMeta } from '../../shared/custom-domain/hostContext';
@@ -552,23 +553,19 @@ export const App: React.FC = () => {
     let isMounted = true;
     const fetchStoreProfile = async () => {
       try {
-        const res = await fetch(`/api/u/${encodeURIComponent(activeSlug)}`);
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && json.data && isMounted) {
-            const st = json.data;
-            setStoreInfo({
-              title: st.store_title || st.name,
-              logo_url: st.store_logo_url,
-              theme: st.store_theme,
-              plan: st.plan || 'free',
-              is_suspended: Boolean(st.is_suspended),
-              dormancy_status: st.dormancy_status,
-              is_blacklisted: Boolean(st.is_blacklisted),
-            });
-            if (st.store_theme) {
-              setStoreTheme(st.store_theme);
-            }
+        const st = await fetchStoreProfileDeduped(activeSlug);
+        if (st && isMounted) {
+          setStoreInfo({
+            title: st.store_title || st.name,
+            logo_url: st.store_logo_url,
+            theme: st.store_theme,
+            plan: st.plan || 'free',
+            is_suspended: Boolean(st.is_suspended),
+            dormancy_status: st.dormancy_status,
+            is_blacklisted: Boolean(st.is_blacklisted),
+          });
+          if (st.store_theme) {
+            setStoreTheme(st.store_theme);
           }
         }
       } catch (err) {
@@ -806,6 +803,7 @@ export const App: React.FC = () => {
     const targetLoginUrl = customRedirectUrl || (isStaff || isPlatformAdminPath ? '/admin' : (activeSlug ? `/${activeSlug}/admin` : '/login'));
     clearClientAuthStorage(currentUser?.id);
     clearUserActiveSlug(currentUser?.id);
+    invalidateStoreProfileCache();
     setToken(null);
     setCurrentUser(null);
     setLoginError(msg);
@@ -829,6 +827,7 @@ export const App: React.FC = () => {
     broadcastAuthEvent({ type: 'LOGOUT' });
     clearClientAuthStorage(currentUser?.id);
     clearUserActiveSlug(currentUser?.id);
+    invalidateStoreProfileCache();
     setToken(null);
     setCurrentUser(null);
     setLoginError(null);

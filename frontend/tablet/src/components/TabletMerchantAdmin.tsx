@@ -92,6 +92,7 @@ import {
 import { setupModalBackInterceptor } from '../utils/navigation';
 import { hasFullProductDetail } from '../../../shared/catalog/catalogMetricsFacets';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
+import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';
 import { TabletMasterDetailView } from './TabletMasterDetailView';
 import { TabletSegmentedPagination } from './TabletSegmentedPagination';
@@ -933,7 +934,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const tabletFetchTicketsRef = useRef<(() => void) | null>(null);
   const tabletFetchTicketDetailsRef = useRef<((ticketId: number) => void) | null>(null);
   const tabletFetchTicketsPingRef = useRef<((forceRefresh?: boolean) => void) | null>(null);
-  const tabletFetchStoreProfileRef = useRef<(() => void) | null>(null);
+  const tabletFetchStoreProfileRef = useRef<((forceRefresh?: boolean) => void) | null>(null);
   const tabletFetchUserStoresRef = useRef<(() => void) | null>(null);
   const tabletApplyQuotaSnapshotRef = useRef<((quotaData: any) => void) | null>(null);
   const tabletActiveTicketIdRef = useRef<number | 'new' | null>(null);
@@ -1130,17 +1131,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     { id: 'cyberpunk', name: 'Cyberpunk Neon', color: '#a855f7', desc: 'Ungu modern berenergi' }
   ];
 
-  const fetchStoreProfile = useCallback(async () => {
+  const fetchStoreProfile = useCallback(async (forceRefresh: boolean = false) => {
     if (!storeSlug) return;
     try {
-      const headers: Record<string, string> = { Accept: 'application/json' };
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-      }
-      const res = await fetch(`/api/u/${storeSlug}`, { headers });
-      if (res.ok) {
-        const json = await res.json();
-        const data = json.data || json.store || json;
+      const data = await fetchStoreProfileDeduped(storeSlug, token, forceRefresh);
+      if (data) {
         const newTheme = data.store_theme || 'navy';
         setStoreSettings({
           id: data.id,
@@ -1188,7 +1183,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     } catch {
       // safe fallback
     }
-  }, [storeSlug]);
+  }, [storeSlug, token]);
 
   const handleExtendStoreActivity = useCallback(async () => {
     try {
@@ -4892,7 +4887,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         switchingSlug={switchingSlug}
         onLogout={onLogout}
         onRefreshStatus={() => {
-          fetchStoreProfile();
+          fetchStoreProfile(true);
           fetchUserStores();
           showToast('Memperbarui status katalog...');
         }}
@@ -12295,7 +12290,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             onViewPublicCatalog={onViewPublicCatalog}
             onUnauthorized={onUnauthorized}
             onSlugChanged={(_newSlug) => {
-              fetchStoreProfile();
+              fetchStoreProfile(true);
             }}
             onTokenUpdate={onTokenUpdate}
             onStoreUpdated={(updated) => {
@@ -12306,7 +12301,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   name: updated.name || updated.store_title || prev.name
                 }));
               }
-              fetchStoreProfile();
+              fetchStoreProfile(true);
               fetchUserStores();
             }}
             handleUploadImage={handleUploadImage}
