@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import { 
   Check, 
   X, 
@@ -617,7 +618,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         },
         body: JSON.stringify({
-          code: couponInput.trim(),
+          code: couponInput.trim().toUpperCase(),
           plan: selectedTargetPlan?.code,
           billing_cycle: billingCycle
         })
@@ -1894,15 +1895,15 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                       );
                     }
                     return (
-                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                  <div style={{ display: 'flex', gap: '0.4rem', width: '100%', boxSizing: 'border-box' }}>
                     <input
-                      type="text"
-                      placeholder="Contoh: CATAVOR100, DISKON10K"
+                      {...buildCouponInputProps(setCouponInput, {
+                        onAfterChange: () => {
+                          if (couponMsg) setCouponMsg(null);
+                        },
+                      })}
+                      placeholder="Contoh: CATAVOR100, GRATISPRO"
                       value={couponInput}
-                      onChange={(e) => {
-                        setCouponInput(e.target.value.toUpperCase());
-                        if (couponMsg) setCouponMsg(null);
-                      }}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
                               e.preventDefault();
@@ -1911,6 +1912,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                           }}
                       style={{
                         flex: 1,
+                        minWidth: 0,
+                        width: '100%',
+                        boxSizing: 'border-box',
                         padding: '0.5rem 0.75rem',
                         fontSize: '0.8rem',
                         borderRadius: '0.5rem',

@@ -1,4 +1,5 @@
 import { FinancePager, useFinancePage } from '../../../shared/finance/FinancePaging';
+import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { formatReportStatusLabel, formatReportActionLabel } from '../../../shared/moderation/itemModerationBadge';
 import { paymentChannel } from '../../../shared/finance/paymentChannel';
@@ -10160,11 +10161,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       Kode Kupon (Wajib Huruf Besar/Angka) *
                     </label>
                     <input
-                      type="text"
+                      {...buildCouponInputProps(
+                        (val) => setCouponForm((prev) => ({ ...prev, code: val })),
+                        { stripInvalidChars: true },
+                      )}
                       required
                       placeholder="CONTOH: PROMOHEMAT"
                       value={couponForm.code}
-                      onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '') })}
                       style={{
                         width: '100%',
                         minHeight: '44px',

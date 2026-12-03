@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import {
   X,
   Sparkles,
@@ -404,7 +405,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
           ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
         },
         body: JSON.stringify({
-          code: couponCode.trim(),
+          code: couponCode.trim().toUpperCase(),
           plan: selectedPlan?.code || '',
           plan_code: selectedPlan?.code || '',
           billing_cycle: billingCycle,
@@ -1844,15 +1845,17 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                           </button>
                         </div>
                       ) : (
-                        <div style={{ display: 'flex', gap: '0.4rem' }}>
+                        <div style={{ display: 'flex', gap: '0.4rem', width: '100%', boxSizing: 'border-box' }}>
                           <input
-                            type="text"
+                            {...buildCouponInputProps(setCouponCode)}
                             placeholder="Masukkan kupon"
                             value={couponCode}
-                            onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleApplyCoupon(); } }}
                             style={{
                               flex: 1,
+                              minWidth: 0,
+                              width: '100%',
+                              boxSizing: 'border-box',
                               minHeight: '38px',
                               padding: '0.4rem 0.65rem',
                               borderRadius: '0.5rem',

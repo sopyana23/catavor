@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom'
+import { buildCouponInputProps } from '../../shared/coupon/couponInputProps'
 import {
   Search,
   Menu,
@@ -19052,14 +19053,14 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem', display: 'block' }}>Punya Kode Kupon / Voucher?</label>
                           <div style={{ display: 'flex', alignItems: 'stretch', gap: '0.4rem', width: '100%', boxSizing: 'border-box' }}>
                             <input
-                              type="text"
+                              {...buildCouponInputProps(setCouponInput, {
+                                onAfterChange: () => {
+                                  if (couponMsg) setCouponMsg(null);
+                                },
+                              })}
                               className="form-input"
                               placeholder="Contoh: CATAVOR100, GRATISPRO"
                               value={couponInput}
-                              onChange={(e) => {
-                                setCouponInput(e.target.value.toUpperCase());
-                                if (couponMsg) setCouponMsg(null);
-                              }}
                               style={{ flex: 1, minWidth: 0, width: '100%', boxSizing: 'border-box', minHeight: '44px', padding: '0.55rem 0.65rem', fontSize: '0.78rem', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '0.5rem', color: '#0f172a', textTransform: 'uppercase' }}
                             />
                             <button

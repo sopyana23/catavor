@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import {
   Sparkles,
   ShieldAlert,
@@ -1124,17 +1125,20 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                 <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#334155' }}>
                   Punya Kode Kupon / Diskon?
                 </label>
-                <div style={{ display: 'flex', gap: '0.45rem' }}>
+                <div style={{ display: 'flex', gap: '0.45rem', width: '100%', boxSizing: 'border-box' }}>
                   <input
-                    type="text"
+                    {...buildCouponInputProps(setCouponInput, {
+                      onAfterChange: () => {
+                        if (couponMsg) setCouponMsg(null);
+                      },
+                    })}
                     placeholder="Contoh: POTONG5, CATAVOR100"
                     value={couponInput}
-                    onChange={(e) => {
-                      setCouponInput(e.target.value.toUpperCase());
-                      if (couponMsg) setCouponMsg(null);
-                    }}
                     style={{
                       flex: 1,
+                      minWidth: 0,
+                      width: '100%',
+                      boxSizing: 'border-box',
                       minHeight: '44px',
                       padding: '0.55rem 0.85rem',
                       fontSize: '0.84rem',

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import { 
   Crown, 
   Globe, 
@@ -2078,23 +2079,27 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                         </button>
                       </div>
                     ) : (
-                <div style={{ display: 'flex', gap: '0.45rem' }}>
+                <div style={{ display: 'flex', alignItems: 'stretch', gap: '0.45rem', width: '100%', boxSizing: 'border-box' }}>
                   <input
-                    type="text"
-                    placeholder="Contoh: CATAVOR100, DISKON10K"
+                    {...buildCouponInputProps(setCouponInput, {
+                      onAfterChange: () => {
+                        if (couponMsg) setCouponMsg(null);
+                      },
+                    })}
+                    placeholder="Contoh: CATAVOR100, GRATISPRO"
                     value={couponInput}
-                    onChange={(e) => {
-                      setCouponInput(e.target.value.toUpperCase());
-                      if (couponMsg) setCouponMsg(null);
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleApplyCoupon();
+                      }
                     }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              handleApplyCoupon();
-                            }
-                          }}
                     style={{
                       flex: 1,
+                      minWidth: 0,
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      minHeight: '44px',
                       padding: '0.55rem 0.75rem',
                       fontSize: '0.82rem',
                       fontWeight: 700,
@@ -2103,7 +2108,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                       border: '1px solid var(--border-light)',
                       color: 'var(--text-primary)',
                       textTransform: 'uppercase',
-                      letterSpacing: '0.05em'
+                      letterSpacing: '0.03em'
                     }}
                   />
                   <button
@@ -2111,6 +2116,8 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                     onClick={handleApplyCoupon}
                     className="btn-primary"
                     style={{
+                      flexShrink: 0,
+                      minHeight: '44px',
                       padding: '0.55rem 0.9rem',
                       borderRadius: '0.6rem',
                       fontSize: '0.78rem',
