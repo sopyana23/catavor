@@ -6,6 +6,7 @@ import (
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
+	"catavor-backend/internal/mfa"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/services"
 
@@ -166,7 +167,8 @@ func RequireAdmin(cfg *config.Config) fiber.Handler {
 }
 
 // RequireMFACompleted memastikan akun staf platform telah mengaktifkan MFA dan
-// sesi saat ini benar-benar telah terverifikasi faktor kedua (defense-in-depth).
+// sesi saat ini benar-benar telah terverifikasi faktor kedua ketika diwajibkan
+// oleh kebijakan platform atau user sudah mengaktifkan MFA secara pribadi.
 func RequireMFACompleted(cfg *config.Config) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		user, ok := c.Locals("user").(*models.User)
@@ -177,11 +179,8 @@ func RequireMFACompleted(cfg *config.Config) fiber.Handler {
 				"message": "Autentikasi diperlukan.",
 			})
 		}
-		// Di lingkungan local / development, izinkan staf platform mengakses
-		// konsol pengelola jika akun belum di-enforce (TwoFactorEnforced=false)
-		// dan belum mengaktifkan MFA (TwoFactorEnabled=false), demi kelancaran
-		// pengembangan lokal tanpa benturan clock skew TOTP mesin dev.
-		if cfg != nil && (cfg.AppEnv == "local" || cfg.AppEnv == "development") && !user.TwoFactorEnforced && !user.TwoFactorEnabled {
+		mandatory := mfa.IsMFAMandatoryWithDB(database.DB, user)
+		if !mandatory && !user.TwoFactorEnabled {
 			return c.Next()
 		}
 		if cfg == nil || !cfg.MFAEnabled {

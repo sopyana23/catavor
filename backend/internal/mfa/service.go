@@ -66,33 +66,86 @@ var (
 	ErrAccountBanned       = errors.New("mfa: akun dinonaktifkan")
 )
 
-// IsMFAMandatory melaporkan apakah akun wajib menggunakan MFA berdasarkan role
-// staf platform kanonik atau flag penegakan eksplisit pada akun.
-// Di lingkungan lokal / development, kewajiban setup paksa bagi staf platform
-// dilonggarkan jika flag TwoFactorEnforced belum disetel aktif dan akun belum
-// mengaktifkan 2FA, demi mencegah pengembang terkunci akibat clock skew TOTP.
-// Di lingkungan staging dan production, staf platform SELALU wajib 100% MFA.
-func IsMFAMandatory(user *models.User) bool {
+const SettingKeyPlatformStaffMFARequired = "platform_staff_mfa_required"
+
+// IsPlatformStaffMFAPolicyRequired membaca kebijakan global kewajiban MFA untuk
+// staf pengelola platform dari tabel settings.
+// Nilai balik (required, explicit):
+// - explicit=true jika setting eksplisit tersimpan di DB ("true"/"false").
+// - explicit=false jika belum ada; default environment (false di local/development,
+//   fail-closed true di staging/production).
+func IsPlatformStaffMFAPolicyRequired(db *gorm.DB) (required bool, explicit bool) {
+	defaultRequired := true
+	if config.AppConfig != nil && (config.AppConfig.AppEnv == "local" || config.AppConfig.AppEnv == "development") {
+		defaultRequired = false
+	}
+	if db == nil {
+		return defaultRequired, false
+	}
+	var setting models.Setting
+	err := db.Select("value").Where("key = ?", SettingKeyPlatformStaffMFARequired).Take(&setting).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return defaultRequired, false
+		}
+		errMsg := strings.ToLower(err.Error())
+		if strings.Contains(errMsg, "no such table") || strings.Contains(errMsg, "does not exist") {
+			return defaultRequired, false
+		}
+		return true, false
+	}
+	switch strings.ToLower(strings.TrimSpace(setting.Value)) {
+	case "false", "0", "off", "no":
+		return false, true
+	case "true", "1", "on", "yes":
+		return true, true
+	default:
+		return defaultRequired, false
+	}
+}
+
+// IsMFAMandatoryWithDB melaporkan apakah akun wajib menggunakan MFA berdasarkan
+// role, flag per-akun, dan saklar kebijakan global platform di tabel settings.
+func IsMFAMandatoryWithDB(db *gorm.DB, user *models.User) bool {
 	if user == nil {
 		return false
 	}
-	if config.AppConfig != nil && (config.AppConfig.AppEnv == "local" || config.AppConfig.AppEnv == "development") {
-		return user.TwoFactorEnforced
+	if user.IsPlatformStaff() {
+		req, explicit := IsPlatformStaffMFAPolicyRequired(db)
+		if explicit {
+			return req || user.TwoFactorEnforced
+		}
+		if !req {
+			return user.TwoFactorEnforced
+		}
+		return true
 	}
-	return user.IsPlatformStaff() || user.TwoFactorEnforced
+	return user.TwoFactorEnforced
+}
+
+// IsMFAMandatory melaporkan apakah akun wajib menggunakan MFA berdasarkan role
+// staf platform kanonik atau flag penegakan eksplisit pada akun.
+func IsMFAMandatory(user *models.User) bool {
+	return IsMFAMandatoryWithDB(nil, user)
+}
+
+// RequiresMFAWithDB melaporkan apakah akun harus melewati verifikasi faktor kedua
+// sebelum sesi penuh diterbitkan, memperhitungkan kebijakan global platform.
+func RequiresMFAWithDB(db *gorm.DB, user *models.User, mfaFeatureEnabled bool) bool {
+	if user == nil {
+		return false
+	}
+	if IsMFAMandatoryWithDB(db, user) {
+		return true
+	}
+	return user.TwoFactorEnabled && mfaFeatureEnabled
 }
 
 // RequiresMFA melaporkan apakah akun harus melewati verifikasi faktor kedua
 // sebelum sesi penuh diterbitkan. Untuk akun wajib-MFA (staf platform),
 // kewajiban ini TIDAK pernah dimatikan oleh feature flag.
 func RequiresMFA(user *models.User, mfaFeatureEnabled bool) bool {
-	if user == nil {
-		return false
-	}
-	if IsMFAMandatory(user) {
-		return true
-	}
-	return user.TwoFactorEnabled && mfaFeatureEnabled
+	return RequiresMFAWithDB(nil, user, mfaFeatureEnabled)
 }
 
 // GateAction merepresentasikan keputusan terpusat sebelum sesi penuh diterbitkan.
@@ -136,7 +189,7 @@ func EvaluateLoginGate(
 		now = time.Now().UTC()
 	}
 
-	mandatory := IsMFAMandatory(user)
+	mandatory := IsMFAMandatoryWithDB(db, user)
 	if !mandatory && (!user.TwoFactorEnabled || !mfaFeatureEnabled) {
 		return LoginGateResult{Action: GateAllowSession}
 	}

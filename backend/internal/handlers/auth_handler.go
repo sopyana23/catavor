@@ -2421,7 +2421,7 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 		})
 	}
 	if emailChanging || req.Password != "" {
-		if mfa.RequiresMFA(user, h.cfg != nil && h.cfg.MFAEnabled) {
+		if mfa.RequiresMFAWithDB(h.db, user, h.cfg != nil && h.cfg.MFAEnabled) {
 			if !user.TwoFactorEnabled {
 				return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 					"success": false,
@@ -2575,7 +2575,7 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 			user.EmailVerifiedAt = &nowUTC
 		}
 
-		mfaActive := mfa.RequiresMFA(user, h.cfg != nil && h.cfg.MFAEnabled)
+		mfaActive := mfa.RequiresMFAWithDB(h.db, user, h.cfg != nil && h.cfg.MFAEnabled)
 		if mfaActive && !user.TwoFactorEnabled {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"success": false,
@@ -3385,7 +3385,7 @@ func (h *AuthHandler) DeleteAccount(c *fiber.Ctx) error {
 
 	// 2a. Enforce fresh re-authentication for OAuth accounts without password & non-MFA
 	now := time.Now().UTC()
-	if (!user.HasCustomPassword || user.Password == "") && !mfa.RequiresMFA(user, cfg != nil && cfg.MFAEnabled) {
+	if (!user.HasCustomPassword || user.Password == "") && !mfa.RequiresMFAWithDB(h.db, user, cfg != nil && cfg.MFAEnabled) {
 		claims, _ := c.Locals("claims").(*middleware.JWTClaims)
 		sessionFresh := claims != nil && !claims.GetAuthTime().IsZero() && now.Sub(claims.GetAuthTime()) <= mfa.FreshReauthMaxAge
 		if !sessionFresh {
@@ -3398,7 +3398,7 @@ func (h *AuthHandler) DeleteAccount(c *fiber.Ctx) error {
 	}
 
 	// 2b. Enforce MFA step-up when MFA is active/required on the account
-	if mfa.RequiresMFA(user, cfg != nil && cfg.MFAEnabled) {
+	if mfa.RequiresMFAWithDB(h.db, user, cfg != nil && cfg.MFAEnabled) {
 		if !user.TwoFactorEnabled {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"success": false,

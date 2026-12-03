@@ -23,6 +23,23 @@ const (
 	rbacCacheInvalidationChannel = "catavor:rbac:invalidate"
 )
 
+func shouldEnforceStaffMFA(db *gorm.DB) bool {
+	if db == nil {
+		return true
+	}
+	var s models.Setting
+	err := db.Select("value").Where("key = ?", "platform_staff_mfa_required").Take(&s).Error
+	if err != nil {
+		return true
+	}
+	switch strings.ToLower(strings.TrimSpace(s.Value)) {
+	case "false", "0", "off", "no":
+		return false
+	default:
+		return true
+	}
+}
+
 var (
 	// Sentinel errors untuk mapping HTTP status yang akurat di RBACHandler.
 	ErrRBACForbidden  = errors.New("akses ditolak")
@@ -652,7 +669,7 @@ func (s *RBACService) AssignStaffRole(targetEmailOrID string, roleSlug string, a
 
 	oldRole := targetUser.PlatformRole
 	targetUser.PlatformRole = roleSlug
-	targetUser.TwoFactorEnforced = true
+	targetUser.TwoFactorEnforced = shouldEnforceStaffMFA(s.db)
 	targetUser.TokenVersion++
 	if err := s.db.Save(&targetUser).Error; err != nil {
 		return err
@@ -744,7 +761,7 @@ func (s *RBACService) CreateStaffUser(params CreateStaffParams) (*models.User, e
 		Name:              name,
 		Email:             email,
 		PlatformRole:      roleSlug,
-		TwoFactorEnforced: true,
+		TwoFactorEnforced: shouldEnforceStaffMFA(s.db),
 		EmailVerifiedAt:   &now,
 		IsPasswordChanged: true,
 		HasCustomPassword: true,

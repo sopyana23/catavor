@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ShieldCheck, ShieldOff, Copy, Check, AlertCircle, Lock } from 'lucide-react';
+import { ShieldCheck, ShieldOff, ShieldAlert, Copy, Check, AlertCircle, Lock } from 'lucide-react';
 import { broadcastAuthEvent } from '../utils/authSync';
 
 type Props = {
@@ -13,6 +13,8 @@ type MFAStatus = {
   enabled: boolean;
   enforced: boolean;
   mandatory_for_role?: boolean;
+  staff_policy_required?: boolean;
+  can_manage_staff_policy?: boolean;
   backup_codes_left: number;
   enrolled_at?: string | null;
 };
@@ -24,10 +26,83 @@ type Enrollment = {
   setup_jti?: string;
 };
 
+class MFARequestError extends Error {
+  code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+function ToggleSwitch({
+  checked,
+  disabled,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  label: string;
+  onChange: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onChange}
+      style={{
+        minWidth: '48px',
+        minHeight: '44px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '0.2rem',
+        border: 0,
+        background: 'transparent',
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        opacity: disabled ? 0.55 : 1,
+        WebkitTapHighlightColor: 'transparent',
+        touchAction: 'manipulation',
+      }}
+    >
+      <span
+        style={{
+          width: '48px',
+          height: '28px',
+          borderRadius: '999px',
+          backgroundColor: checked ? '#10b981' : 'rgba(148, 163, 184, 0.35)',
+          border: checked ? '1px solid #059669' : '1px solid var(--border-light)',
+          padding: '2px',
+          display: 'inline-flex',
+          alignItems: 'center',
+          boxSizing: 'border-box',
+          transition: 'background-color 0.18s ease, border-color 0.18s ease',
+        }}
+      >
+        <span
+          style={{
+            width: '22px',
+            height: '22px',
+            borderRadius: '50%',
+            backgroundColor: '#ffffff',
+            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.28)',
+            transform: checked ? 'translateX(20px)' : 'translateX(0)',
+            transition: 'transform 0.18s ease',
+          }}
+        />
+      </span>
+    </button>
+  );
+}
+
 export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Props) {
   const [activeToken, setActiveToken] = useState(token);
   const [status, setStatus] = useState<MFAStatus | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
+  const [showDisableForm, setShowDisableForm] = useState(false);
   const [code, setCode] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [needsReauth, setNeedsReauth] = useState(false);
@@ -35,6 +110,14 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
   const [copiedSecret, setCopiedSecret] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  const [pendingStaffPolicy, setPendingStaffPolicy] = useState<boolean | null>(null);
+  const [staffPolicyCode, setStaffPolicyCode] = useState('');
+  const [staffPolicyPassword, setStaffPolicyPassword] = useState('');
+  const [needsStaffPolicyReauth, setNeedsStaffPolicyReauth] = useState(false);
+  const [staffPolicyBusy, setStaffPolicyBusy] = useState(false);
+  const [staffPolicyError, setStaffPolicyError] = useState('');
+
   const activeTokenRef = useRef(activeToken);
   activeTokenRef.current = activeToken;
   const onTokenUpdateRef = useRef(onTokenUpdate);
@@ -47,25 +130,25 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
     }
   }, [token]);
 
-  const syncRotatedToken = useCallback(
-    (nextToken?: string | null) => {
-      const cleaned = (nextToken || '').trim();
-      if (!cleaned) return;
-      activeTokenRef.current = cleaned;
-      setActiveToken(cleaned);
-      try {
-        localStorage.setItem('catavor_token', cleaned);
-        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: cleaned });
-      } catch {}
-      onTokenUpdateRef.current?.(cleaned);
-    },
-    []
-  );
+  const syncRotatedToken = useCallback((nextToken?: string | null) => {
+    const cleaned = (nextToken || '').trim();
+    if (!cleaned) return;
+    activeTokenRef.current = cleaned;
+    setActiveToken(cleaned);
+    try {
+      localStorage.setItem('catavor_token', cleaned);
+      broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: cleaned });
+    } catch {}
+    onTokenUpdateRef.current?.(cleaned);
+  }, []);
 
-  const request = useCallback(
-    async (path: string, method = 'GET', body?: object, overrideToken?: string) => {
-      const bearer = overrideToken || activeTokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
-      const res = await fetch(`${apiBase}/auth/mfa/${path}`, {
+  const requestApi = useCallback(
+    async (fullPath: string, method = 'GET', body?: object, overrideToken?: string, onReauthRequired?: () => void) => {
+      const bearer =
+        overrideToken ||
+        activeTokenRef.current ||
+        (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
+      const res = await fetch(`${apiBase}${fullPath}`, {
         method,
         credentials: 'include',
         headers: {
@@ -84,9 +167,9 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
       }
       if (!res.ok || !json.success) {
         if (json.code === 'REAUTH_REQUIRED') {
-          setNeedsReauth(true);
+          onReauthRequired?.();
         }
-        throw new Error(json.message || 'Permintaan MFA gagal.');
+        throw new MFARequestError(json.message || 'Permintaan keamanan gagal.', json.code);
       }
       return json;
     },
@@ -96,14 +179,14 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
   const refresh = useCallback(
     async (overrideToken?: string) => {
       try {
-        const json = await request('status', 'GET', undefined, overrideToken);
+        const json = await requestApi('/auth/mfa/status', 'GET', undefined, overrideToken, () => setNeedsReauth(true));
         setStatus(json.data);
         setError('');
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Gagal memuat status MFA.');
       }
     },
-    [request]
+    [requestApi]
   );
 
   useEffect(() => {
@@ -115,8 +198,9 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
     setError('');
     try {
       const payload = currentPassword.trim() ? { current_password: currentPassword } : {};
-      const json = await request('enroll', 'POST', payload);
+      const json = await requestApi('/auth/mfa/enroll', 'POST', payload, undefined, () => setNeedsReauth(true));
       setEnrollment(json.data);
+      setShowDisableForm(false);
       setCode('');
       setBackupCodes([]);
       setNeedsReauth(false);
@@ -137,11 +221,12 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
         ...(enrollment?.setup_jti ? { setup_jti: enrollment.setup_jti } : {}),
         ...(currentPassword.trim() ? { current_password: currentPassword } : {}),
       };
-      const json = await request('confirm', 'POST', payload);
+      const json = await requestApi('/auth/mfa/confirm', 'POST', payload, undefined, () => setNeedsReauth(true));
       const nextTok = typeof json.token === 'string' ? json.token : undefined;
       if (nextTok) syncRotatedToken(nextTok);
       setBackupCodes(json.data?.backup_codes || []);
       setEnrollment(null);
+      setShowDisableForm(false);
       setCode('');
       setCurrentPassword('');
       setNeedsReauth(false);
@@ -163,12 +248,13 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
         code: code.trim(),
         ...(currentPassword.trim() ? { current_password: currentPassword } : {}),
       };
-      const json = await request('disable', 'POST', payload);
+      const json = await requestApi('/auth/mfa/disable', 'POST', payload, undefined, () => setNeedsReauth(true));
       const nextTok = typeof json.token === 'string' ? json.token : undefined;
       if (nextTok) syncRotatedToken(nextTok);
       setCode('');
       setCurrentPassword('');
       setNeedsReauth(false);
+      setShowDisableForm(false);
       setBackupCodes([]);
       await refresh(nextTok);
       showToast('success', 'Verifikasi dua langkah dinonaktifkan.');
@@ -177,6 +263,61 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
     } finally {
       setBusy(false);
     }
+  };
+
+  const submitStaffPolicy = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pendingStaffPolicy === null) return;
+    setStaffPolicyBusy(true);
+    setStaffPolicyError('');
+    try {
+      const payload: Record<string, unknown> = {
+        required: pendingStaffPolicy,
+        ...(staffPolicyCode.trim() ? { code: staffPolicyCode.trim() } : {}),
+        ...(staffPolicyPassword.trim() ? { current_password: staffPolicyPassword } : {}),
+      };
+      const json = await requestApi(
+        '/admin/security/staff-mfa-policy',
+        'POST',
+        payload,
+        undefined,
+        () => setNeedsStaffPolicyReauth(true)
+      );
+      setPendingStaffPolicy(null);
+      setStaffPolicyCode('');
+      setStaffPolicyPassword('');
+      setNeedsStaffPolicyReauth(false);
+      showToast('success', json.message || 'Kebijakan MFA staf pengelola diperbarui.');
+      if (json.reauth_setup_required) {
+        try {
+          localStorage.removeItem('catavor_token');
+        } catch {}
+        window.location.reload();
+        return;
+      }
+      await refresh();
+    } catch (err) {
+      setStaffPolicyError(err instanceof Error ? err.message : 'Gagal memperbarui kebijakan MFA staf pengelola.');
+    } finally {
+      setStaffPolicyBusy(false);
+    }
+  };
+
+  const handlePersonalToggle = () => {
+    if (busy || !status) return;
+    if (status.enabled && status.enforced) return;
+    setError('');
+    if (status.enabled) {
+      setShowDisableForm((prev) => !prev);
+      setCode('');
+      return;
+    }
+    if (enrollment) {
+      setEnrollment(null);
+      setCode('');
+      return;
+    }
+    void start();
   };
 
   const card: React.CSSProperties = {
@@ -195,7 +336,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
     border: '1px solid var(--border-light)',
     background: 'var(--background, transparent)',
     color: 'var(--text-primary)',
-    fontSize: '0.96rem',
+    fontSize: '16px',
   };
   const button: React.CSSProperties = {
     width: '100%',
@@ -209,37 +350,186 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
     padding: '0 0.95rem',
     fontWeight: 700,
     fontSize: '0.88rem',
-    cursor: busy ? 'wait' : 'pointer',
+    cursor: busy || staffPolicyBusy ? 'wait' : 'pointer',
     background: 'var(--primary, #2563eb)',
     color: '#fff',
   };
 
+  const personalSwitchOn = Boolean(status?.enabled || enrollment);
+  const staffPolicyRequired = Boolean(status?.staff_policy_required);
+
   return (
     <section aria-label="Verifikasi dua langkah" style={{ display: 'grid', gap: '0.6rem' }}>
+      {status?.mandatory_for_role && (
+        <div style={card}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.45rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0, flex: 1 }}>
+              <ShieldAlert size={19} strokeWidth={1.75} style={{ color: staffPolicyRequired ? '#10b981' : '#f59e0b', flexShrink: 0 }} />
+              <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, lineHeight: 1.3 }}>Kebijakan Login Admin Pengelola</h3>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+              <span
+                style={{
+                  padding: '0.22rem 0.55rem',
+                  borderRadius: '999px',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  background: staffPolicyRequired ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.14)',
+                  color: staffPolicyRequired ? '#10b981' : '#d97706',
+                }}
+              >
+                {staffPolicyRequired ? 'Wajib' : 'Opsional'}
+              </span>
+              {status.can_manage_staff_policy && (
+                <ToggleSwitch
+                  checked={staffPolicyRequired}
+                  disabled={staffPolicyBusy}
+                  label="Aktifkan atau nonaktifkan kewajiban MFA admin pengelola"
+                  onChange={() => {
+                    setStaffPolicyError('');
+                    setStaffPolicyCode('');
+                    setStaffPolicyPassword('');
+                    setNeedsStaffPolicyReauth(false);
+                    setPendingStaffPolicy((prev) => (prev === null ? !staffPolicyRequired : null));
+                  }}
+                />
+              )}
+            </div>
+          </div>
+
+          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.82rem', lineHeight: 1.5 }}>
+            {staffPolicyRequired
+              ? 'Seluruh staf pengelola wajib melewati verifikasi dua langkah saat login ke konsol platform.'
+              : 'Kewajiban MFA global nonaktif. Staf dapat login langsung atau mengatur MFA pribadi di bawah.'}
+          </p>
+
+          {!status.can_manage_staff_policy && (
+            <p style={{ margin: '0.5rem 0 0', color: 'var(--text-muted, var(--text-secondary))', fontSize: '0.74rem' }}>
+              Pengaturan kewajiban global hanya dapat diubah oleh Superadmin.
+            </p>
+          )}
+
+          {pendingStaffPolicy !== null && status.can_manage_staff_policy && (
+            <form onSubmit={submitStaffPolicy} style={{ display: 'grid', gap: '0.7rem', marginTop: '0.8rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-light)' }}>
+              <div
+                style={{
+                  padding: '0.65rem 0.75rem',
+                  borderRadius: '0.55rem',
+                  background: pendingStaffPolicy ? 'rgba(37, 99, 235, 0.08)' : 'rgba(245, 158, 11, 0.1)',
+                  border: pendingStaffPolicy ? '1px solid rgba(37, 99, 235, 0.25)' : '1px solid rgba(245, 158, 11, 0.35)',
+                  fontSize: '0.8rem',
+                  color: 'var(--text-primary)',
+                  lineHeight: 1.45,
+                }}
+              >
+                {pendingStaffPolicy
+                  ? 'Mengaktifkan kembali kewajiban ini akan mencabut sesi staf yang belum mendaftarkan Authenticator.'
+                  : 'Peringatan keamanan: menonaktifkan kewajiban MFA global menurunkan proteksi login akun pengelola.'}
+              </div>
+
+              {needsStaffPolicyReauth && (
+                <label style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <Lock size={14} strokeWidth={1.75} />
+                    Kata Sandi Saat Ini
+                  </span>
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="Masukkan kata sandi Superadmin"
+                    value={staffPolicyPassword}
+                    onChange={(e) => setStaffPolicyPassword(e.target.value)}
+                    style={input}
+                  />
+                </label>
+              )}
+
+              {!pendingStaffPolicy && status.enabled && (
+                <label style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
+                  Kode Authenticator atau Kode Cadangan Superadmin *
+                  <input
+                    autoComplete="one-time-code"
+                    inputMode="text"
+                    placeholder="6 digit TOTP atau kode cadangan"
+                    required
+                    value={staffPolicyCode}
+                    onChange={(e) => setStaffPolicyCode(e.target.value)}
+                    style={input}
+                  />
+                </label>
+              )}
+
+              <button
+                type="submit"
+                disabled={staffPolicyBusy || (!pendingStaffPolicy && status.enabled && !staffPolicyCode.trim())}
+                style={{ ...button, background: pendingStaffPolicy ? 'var(--primary, #2563eb)' : '#d97706' }}
+              >
+                {staffPolicyBusy
+                  ? 'Menyimpan...'
+                  : pendingStaffPolicy
+                    ? 'Konfirmasi Aktifkan Wajib MFA'
+                    : 'Konfirmasi Nonaktifkan Wajib MFA'}
+              </button>
+              <button
+                type="button"
+                disabled={staffPolicyBusy}
+                onClick={() => {
+                  setPendingStaffPolicy(null);
+                  setStaffPolicyError('');
+                  setStaffPolicyCode('');
+                  setStaffPolicyPassword('');
+                  setNeedsStaffPolicyReauth(false);
+                }}
+                style={{ ...button, background: 'transparent', color: 'var(--text-secondary)', border: '1px solid var(--border-light)' }}
+              >
+                Batal
+              </button>
+            </form>
+          )}
+
+          {staffPolicyError && (
+            <p role="alert" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#dc2626', margin: '0.7rem 0 0', fontSize: '0.82rem' }}>
+              <AlertCircle size={15} strokeWidth={1.75} />
+              <span>{staffPolicyError}</span>
+            </p>
+          )}
+        </div>
+      )}
+
       <div style={card}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <ShieldCheck size={19} strokeWidth={1.75} style={{ color: status?.enabled ? '#10b981' : 'var(--text-secondary)' }} />
-            <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700 }}>Verifikasi Dua Langkah (MFA)</h3>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.45rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0, flex: 1 }}>
+            <ShieldCheck size={19} strokeWidth={1.75} style={{ color: status?.enabled ? '#10b981' : 'var(--text-secondary)', flexShrink: 0 }} />
+            <h3 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 700, lineHeight: 1.3 }}>Verifikasi Dua Langkah (MFA)</h3>
           </div>
           {status !== null && (
-            <span
-              style={{
-                padding: '0.22rem 0.6rem',
-                borderRadius: '999px',
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                background: status.enabled ? 'rgba(16, 185, 129, 0.14)' : 'rgba(148, 163, 184, 0.15)',
-                color: status.enabled ? '#10b981' : 'var(--text-secondary)',
-              }}
-            >
-              {status.enabled ? `Aktif${status.enforced ? ' · Wajib' : ''} (${status.backup_codes_left})` : 'Belum Aktif'}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+              <span
+                style={{
+                  padding: '0.22rem 0.55rem',
+                  borderRadius: '999px',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  background: status.enabled ? 'rgba(16, 185, 129, 0.14)' : 'rgba(148, 163, 184, 0.15)',
+                  color: status.enabled ? '#10b981' : 'var(--text-secondary)',
+                }}
+              >
+                {status.enabled ? `Aktif${status.enforced ? ' · Wajib' : ''} (${status.backup_codes_left})` : enrollment ? 'Setup' : 'Nonaktif'}
+              </span>
+              <ToggleSwitch
+                checked={personalSwitchOn}
+                disabled={busy || Boolean(status.enabled && status.enforced)}
+                label="Aktifkan atau nonaktifkan verifikasi dua langkah akun ini"
+                onChange={handlePersonalToggle}
+              />
+            </div>
           )}
         </div>
 
         <p style={{ margin: '0 0 0.8rem', color: 'var(--text-secondary)', fontSize: '0.82rem', lineHeight: 1.5 }}>
-          Gunakan aplikasi authenticator berbasis TOTP untuk melindungi akun. Kode cadangan hanya ditampilkan satu kali setelah aktivasi.
+          {status?.enabled
+            ? 'Authenticator TOTP aktif melindungi akun. Kode cadangan hanya ditampilkan satu kali setelah aktivasi.'
+            : 'Default nonaktif untuk akun merchant. Nyalakan saklar di atas jika ingin meminta kode 6 digit Authenticator saat login.'}
         </p>
 
         {needsReauth && (
@@ -285,7 +575,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
                 <input
                   readOnly
                   value={enrollment.secret}
-                  style={{ ...input, flex: 1, minWidth: 0, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.8rem' }}
+                  style={{ ...input, flex: 1, minWidth: 0, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.82rem' }}
                   onFocus={(e) => e.currentTarget.select()}
                 />
                 <button
@@ -347,11 +637,27 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
               color: 'var(--text-secondary)',
             }}
           >
-            MFA wajib aktif untuk staf pengelola platform dan tidak dapat dinonaktifkan.
+            Kebijakan keamanan Admin Pengelola mewajibkan MFA tetap aktif untuk akun ini.
           </div>
         )}
 
-        {status?.enabled && !status.enforced && (
+        {status?.enabled && !status.enforced && !showDisableForm && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setShowDisableForm(true);
+              setCode('');
+              setError('');
+            }}
+            style={{ ...button, background: 'transparent', color: '#dc2626', border: '1px solid rgba(220, 38, 38, 0.35)' }}
+          >
+            <ShieldOff size={16} strokeWidth={1.75} />
+            Nonaktifkan MFA
+          </button>
+        )}
+
+        {status?.enabled && !status.enforced && showDisableForm && (
           <form onSubmit={disable} style={{ display: 'grid', gap: '0.65rem', marginTop: '0.6rem' }}>
             <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'grid', gap: '0.35rem' }}>
               Kode Authenticator atau Kode Cadangan untuk Menonaktifkan
@@ -367,7 +673,19 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
             </label>
             <button type="submit" disabled={busy || !code.trim()} style={{ ...button, background: '#dc2626' }}>
               <ShieldOff size={16} strokeWidth={1.75} />
-              {busy ? 'Memproses...' : 'Nonaktifkan MFA'}
+              {busy ? 'Memproses...' : 'Konfirmasi Nonaktifkan'}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setShowDisableForm(false);
+                setCode('');
+                setError('');
+              }}
+              style={{ ...button, background: 'transparent', color: 'var(--text-secondary)', border: '1px solid var(--border-light)' }}
+            >
+              Batal
             </button>
           </form>
         )}

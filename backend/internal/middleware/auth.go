@@ -307,7 +307,7 @@ func MfaPolicyFor(user *models.User, claims *JWTClaims, cfg *config.Config) *Mfa
 		}
 	}
 
-	mandatory := mfa.IsMFAMandatory(user)
+	mandatory := mfa.IsMFAMandatoryWithDB(database.DB, user)
 	mfaEnabled := cfg != nil && cfg.MFAEnabled
 	hasMFAKey := cfg != nil && strings.TrimSpace(cfg.MFAEncryptionKey) != ""
 
@@ -850,7 +850,7 @@ func AuthOrMFASetupRequired(cfg *config.Config) fiber.Handler {
 								"message": "Akun Anda telah dinonaktifkan.",
 							})
 						}
-						if !mfa.IsMFAMandatory(&user) {
+						if !mfa.IsMFAMandatoryWithDB(database.DB, &user) {
 							return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 								"success": false,
 								"code":    "MFA_SETUP_TOKEN_INVALID",

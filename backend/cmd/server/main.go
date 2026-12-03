@@ -834,6 +834,9 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		adminApi.Post("/rbac/staff/:id/revoke", middleware.RequirePermission(cfg, "system:admins:manage"), rbacHandler.RevokeStaff)
 		adminApi.Delete("/rbac/staff/:id", middleware.RequirePermission(cfg, "system:admins:manage"), rbacHandler.RevokeStaff)
 
+		// Global Platform Staff MFA Policy Toggle (Superadmin Only)
+		adminApi.Post("/security/staff-mfa-policy", middleware.RequirePermission(cfg, "system:admins:manage"), mfaHandler.SetPlatformStaffPolicy)
+
 		// Compliance & Trust / Safety (Satwa & Laporan)
 		adminApi.Get("/reports", middleware.RequirePermission(cfg, "compliance:reports:manage"), reportHandler.Index)
 		adminApi.Get("/reports/:id", middleware.RequirePermission(cfg, "compliance:reports:manage"), reportHandler.Show)

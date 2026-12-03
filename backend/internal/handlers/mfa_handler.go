@@ -384,7 +384,7 @@ func (h *MFAHandler) ConfirmEnrollment(c *fiber.Ctx) error {
 				errStatus, errCode, errMsg = fiber.StatusUnauthorized, "PASSWORD_CHANGED", "Kredensial akun telah berubah. Silakan login ulang."
 				return errors.New(errCode)
 			}
-			if !mfa.IsMFAMandatory(&locked) {
+			if !mfa.IsMFAMandatoryWithDB(h.db, &locked) {
 				errStatus, errCode, errMsg = fiber.StatusUnauthorized, "MFA_SETUP_TOKEN_INVALID", "Hak akses akun telah berubah. Silakan login ulang."
 				return errors.New(errCode)
 			}
@@ -717,7 +717,7 @@ func (h *MFAHandler) Disable(c *fiber.Ctx) error {
 		return h.fail(c, fiber.StatusUnauthorized, "UNAUTHENTICATED", "Sesi tidak valid.")
 	}
 
-	if mfa.IsMFAMandatory(user) {
+	if mfa.IsMFAMandatoryWithDB(h.db, user) {
 		return h.fail(c, fiber.StatusForbidden, "MFA_MANDATORY_FOR_STAFF",
 			"Akun staf platform wajib menggunakan verifikasi dua langkah dan tidak dapat menonaktifkannya.")
 	}
@@ -781,7 +781,7 @@ func (h *MFAHandler) Disable(c *fiber.Ctx) error {
 		failureCtx,
 		now,
 		func(tx *gorm.DB, lockedUser *models.User, usedFactor string) error {
-			if mfa.IsMFAMandatory(lockedUser) {
+			if mfa.IsMFAMandatoryWithDB(tx, lockedUser) {
 				staffBlocked = true
 				return errors.New("MFA_MANDATORY_FOR_STAFF")
 			}
@@ -897,14 +897,183 @@ func (h *MFAHandler) Status(c *fiber.Ctx) error {
 		}
 	}
 
+	enforced := mfa.IsMFAMandatoryWithDB(h.db, user)
+	data := fiber.Map{
+		"enabled":            user.TwoFactorEnabled,
+		"enforced":           enforced,
+		"mandatory_for_role": user.IsPlatformStaff(),
+		"backup_codes_left":  backupCodes,
+		"enrolled_at":        user.TwoFactorEnrolledAt,
+	}
+	if user.IsPlatformStaff() {
+		policyRequired, _ := mfa.IsPlatformStaffMFAPolicyRequired(h.db)
+		data["staff_policy_required"] = policyRequired
+		data["can_manage_staff_policy"] = user.IsSuperadmin()
+	}
+
 	return c.JSON(fiber.Map{
 		"success": true,
-		"data": fiber.Map{
-			"enabled":            user.TwoFactorEnabled,
-			"enforced":           mfa.IsMFAMandatory(user),
-			"mandatory_for_role": user.IsPlatformStaff(),
-			"backup_codes_left":  backupCodes,
-			"enrolled_at":        user.TwoFactorEnrolledAt,
-		},
+		"data":    data,
+	})
+}
+
+// SetPlatformStaffPolicy mengaktifkan atau menonaktifkan kewajiban MFA global
+// bagi seluruh staf pengelola platform. Hanya dapat diakses oleh Superadmin.
+func (h *MFAHandler) SetPlatformStaffPolicy(c *fiber.Ctx) error {
+	if h.db == nil || h.cfg == nil {
+		return h.fail(c, fiber.StatusServiceUnavailable, "MFA_SERVICE_UNAVAILABLE", "Layanan keamanan belum siap.")
+	}
+	user, ok := currentUser(c)
+	if !ok {
+		return h.fail(c, fiber.StatusUnauthorized, "UNAUTHENTICATED", "Sesi tidak valid.")
+	}
+	if !user.IsSuperadmin() {
+		return h.fail(c, fiber.StatusForbidden, "FORBIDDEN_SUPERADMIN_ONLY",
+			"Hanya Superadmin yang dapat mengubah kebijakan autentikasi dua langkah staf pengelola.")
+	}
+
+	var req struct {
+		Required        *bool  `json:"required"`
+		Code            string `json:"code"`
+		FactorType      string `json:"factor_type"`
+		Password        string `json:"password"`
+		CurrentPassword string `json:"current_password"`
+	}
+	if err := c.BodyParser(&req); err != nil || req.Required == nil {
+		return h.fail(c, fiber.StatusBadRequest, "INVALID_BODY", "Parameter 'required' (boolean) wajib diisi.")
+	}
+
+	targetRequired := *req.Required
+	if targetRequired && !h.guard(c) {
+		return nil
+	}
+
+	now := time.Now().UTC()
+	inlinePwd := req.Password
+	if strings.TrimSpace(inlinePwd) == "" {
+		inlinePwd = req.CurrentPassword
+	}
+	if !h.requireFreshAuth(c, user, inlinePwd, now) {
+		return nil
+	}
+
+	staffRoles := []string{"superadmin", "admin", "compliance", "support", "finance", "content"}
+	valStr := "false"
+	actionName := "PLATFORM_STAFF_MFA_POLICY_DISABLED"
+	actionDesc := fmt.Sprintf("Superadmin '%s' menonaktifkan kewajiban MFA global untuk staf pengelola platform.", user.Email)
+	if targetRequired {
+		valStr = "true"
+		actionName = "PLATFORM_STAFF_MFA_POLICY_ENABLED"
+		actionDesc = fmt.Sprintf("Superadmin '%s' mengaktifkan kewajiban MFA global untuk seluruh staf pengelola platform.", user.Email)
+	}
+
+	var revokedTokenIDs []string
+	var actorSessionRevoked bool
+
+	applyTx := func(tx *gorm.DB) error {
+		settingRow := models.Setting{
+			Key:   mfa.SettingKeyPlatformStaffMFARequired,
+			Value: valStr,
+		}
+		if err := tx.Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "key"}},
+			DoUpdates: clause.AssignmentColumns([]string{"value", "updated_at"}),
+		}).Create(&settingRow).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Model(&models.User{}).
+			Where("LOWER(TRIM(platform_role)) IN ?", staffRoles).
+			Update("two_factor_enforced", targetRequired).Error; err != nil {
+			return err
+		}
+
+		if targetRequired {
+			var unenrolledStaffIDs []uint
+			if err := tx.Model(&models.User{}).
+				Where("LOWER(TRIM(platform_role)) IN ? AND two_factor_enabled = ?", staffRoles, false).
+				Pluck("id", &unenrolledStaffIDs).Error; err != nil {
+				return err
+			}
+			if len(unenrolledStaffIDs) > 0 {
+				if err := tx.Model(&models.User{}).
+					Where("id IN ?", unenrolledStaffIDs).
+					Update("token_version", gorm.Expr("token_version + 1")).Error; err != nil {
+					return err
+				}
+				for _, uid := range unenrolledStaffIDs {
+					rev, revErr := services.RevokeUserSessionsTx(tx, uid, "", now)
+					if revErr != nil {
+						return revErr
+					}
+					revokedTokenIDs = append(revokedTokenIDs, rev...)
+					if uid == user.ID {
+						actorSessionRevoked = true
+					}
+				}
+			}
+		}
+
+		return createSecurityAuditTx(tx, c, user, actionName, actionDesc, map[string]interface{}{
+			"platform_staff_mfa_required": targetRequired,
+			"revoked_unenrolled_sessions": len(revokedTokenIDs),
+		}, now)
+	}
+
+	// Saat menonaktifkan kewajiban MFA dan Superadmin memiliki MFA aktif,
+	// wajib verifikasi step-up TOTP/backup code agar sesi browser tanpa authenticator
+	// tidak dapat melucuti kewajiban MFA seluruh tim platform.
+	if !targetRequired && user.TwoFactorEnabled {
+		if strings.TrimSpace(req.Code) == "" {
+			return h.fail(c, fiber.StatusPreconditionRequired, "MFA_STEP_UP_REQUIRED",
+				"Masukkan kode 6 digit authenticator atau kode cadangan untuk menonaktifkan kewajiban MFA pengelola.")
+		}
+		existingClaims, _ := c.Locals("claims").(*middleware.JWTClaims)
+		failureCtx := "staff-policy-off"
+		if existingClaims != nil && existingClaims.ID != "" {
+			failureCtx = "staff-policy:" + existingClaims.ID
+		}
+		_, stepErr := mfa.VerifyStepUpAndMutate(
+			h.db,
+			h.keyMat,
+			user.ID,
+			req.Code,
+			req.FactorType,
+			failureCtx,
+			now,
+			func(tx *gorm.DB, lockedUser *models.User, usedFactor string) error {
+				return applyTx(tx)
+			},
+		)
+		if stepErr != nil {
+			switch {
+			case errors.Is(stepErr, mfa.ErrFactorLocked):
+				return h.fail(c, fiber.StatusTooManyRequests, "MFA_LOCKED",
+					"Terlalu banyak kode salah. Verifikasi faktor kedua dikunci sementara.")
+			case errors.Is(stepErr, mfa.ErrReplay):
+				return h.fail(c, fiber.StatusUnauthorized, "MFA_CODE_REUSED", "Kode ini sudah dipakai. Tunggu kode berikutnya.")
+			case errors.Is(stepErr, mfa.ErrFactorInvalid):
+				return h.fail(c, fiber.StatusUnauthorized, "MFA_CODE_INVALID", "Kode verifikasi salah.")
+			case errors.Is(stepErr, mfa.ErrFactorDisabled):
+				return h.fail(c, fiber.StatusUnprocessableEntity, "FACTOR_UNSUPPORTED", "Jenis faktor tidak didukung.")
+			default:
+				return h.fail(c, fiber.StatusServiceUnavailable, "MFA_POLICY_SAVE_ERROR", "Gagal memperbarui kebijakan MFA pengelola.")
+			}
+		}
+	} else {
+		if err := h.db.Transaction(applyTx); err != nil {
+			return h.fail(c, fiber.StatusInternalServerError, "MFA_POLICY_SAVE_ERROR", "Gagal menyimpan kebijakan MFA pengelola.")
+		}
+	}
+
+	if len(revokedTokenIDs) > 0 {
+		services.BlacklistTokenIDs(revokedTokenIDs, 72*time.Hour)
+	}
+
+	return c.JSON(fiber.Map{
+		"success":               true,
+		"message":               map[bool]string{true: "Kewajiban Verifikasi Dua Langkah (MFA) staf pengelola diaktifkan.", false: "Kewajiban Verifikasi Dua Langkah (MFA) staf pengelola dinonaktifkan."}[targetRequired],
+		"staff_policy_required": targetRequired,
+		"reauth_setup_required": actorSessionRevoked,
 	})
 }

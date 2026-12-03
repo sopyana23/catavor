@@ -271,15 +271,27 @@ func EnsureN60MFASchema(db *gorm.DB) error {
 	}
 
 	// Backfill idempoten (fail-closed untuk staging/production/unset APP_ENV):
-	// seluruh role staf platform wajib memiliki two_factor_enforced = true.
-	// Di local/development, flag two_factor_enforced = false tetap dipertahankan
-	// selaras dengan IsMFAMandatory agar developer/QA bisa memakai akun staf non-MFA.
+	// seluruh role staf platform memiliki two_factor_enforced = true KECUALI jika
+	// Superadmin secara eksplisit menyimpan platform_staff_mfa_required = "false" di settings.
+	// Di local/development, flag two_factor_enforced = false tetap dipertahankan.
 	if !isLocalDevMFAEnv() {
-		if err := db.Model(&models.User{}).
-			Where("LOWER(TRIM(platform_role)) IN ? AND two_factor_enforced = ?",
-				[]string{"superadmin", "admin", "compliance", "support", "finance", "content"}, false).
-			Update("two_factor_enforced", true).Error; err != nil {
-			return fmt.Errorf("backfill two_factor_enforced staf gagal: %w", err)
+		policyExplicitOff := false
+		if db.Migrator().HasTable(&models.Setting{}) {
+			var policySetting models.Setting
+			if err := db.Select("value").Where("key = ?", "platform_staff_mfa_required").Take(&policySetting).Error; err == nil {
+				v := strings.ToLower(strings.TrimSpace(policySetting.Value))
+				if v == "false" || v == "0" || v == "off" || v == "no" {
+					policyExplicitOff = true
+				}
+			}
+		}
+		if !policyExplicitOff {
+			if err := db.Model(&models.User{}).
+				Where("LOWER(TRIM(platform_role)) IN ? AND two_factor_enforced = ?",
+					[]string{"superadmin", "admin", "compliance", "support", "finance", "content"}, false).
+				Update("two_factor_enforced", true).Error; err != nil {
+				return fmt.Errorf("backfill two_factor_enforced staf gagal: %w", err)
+			}
 		}
 	}
 
