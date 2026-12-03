@@ -311,6 +311,8 @@ import {
 } from '../../shared/auth/registrationOtp'
 import { SharedRegistrationOtpModal } from '../../shared/auth/SharedRegistrationOtpModal'
 import { normalizeNotification } from './utils/notificationHelpers'
+import { SharedNotificationDeleteDialog } from '../../shared/broadcast/SharedNotificationDeleteDialog'
+import type { PendingNotificationDeleteAction } from '../../shared/broadcast/notificationDeleteConfirm'
 import { 
   getSavedUserSlug, 
   saveUserActiveSlug, 
@@ -4638,6 +4640,12 @@ function App() {
       console.warn('Failed to clear read notifications on server:', err);
     }
   }, [storeSlug, fetchNotificationsFromBackend, notifications, popoverNotifications, notifTotal]);
+  const [pendingNotifDelete, setPendingNotifDelete] = useState<PendingNotificationDeleteAction | null>(null);
+  useModalBackHandler({
+    isOpen: Boolean(pendingNotifDelete),
+    onClose: () => setPendingNotifDelete(null),
+    modalId: 'desktop-notif-delete-confirm',
+  });
   const [activityLogs, setActivityLogs] = useState<any[]>([]);
   const [activityTotal, setActivityTotal] = useState<number>(0);
   const [activityPage, setActivityPage] = useState<number>(1);
@@ -28124,7 +28132,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border-light)' }}>
                                 <button
                                   type="button"
-                                  onClick={() => handleDismissNotification(selectedNotificationDetail.id)}
+                                  onClick={() => setPendingNotifDelete({ kind: 'single', id: selectedNotificationDetail.id, title: selectedNotificationDetail.title })}
                                   style={{
                                     padding: '0.6rem 1.05rem',
                                     borderRadius: '0.65rem',
@@ -28252,7 +28260,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             {notifications.some(n => n.read) && (
                               <button
                                 type="button"
-                                onClick={handleClearReadNotifications}
+                                onClick={() => setPendingNotifDelete({ kind: 'clear_read', readCount: notifications.filter(n => n.read).length })}
                                 style={{
                                   fontSize: '0.78rem',
                                   padding: '0.45rem 0.9rem',
@@ -28653,7 +28661,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                         title="Abaikan notifikasi"
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          handleDismissNotification(item.id);
+                                          setPendingNotifDelete({ kind: 'single', id: item.id, title: item.title });
                                         }}
                                         style={{
                                           padding: '0.25rem 0.4rem',
@@ -35646,6 +35654,18 @@ Terima kasih atas perhatian dan kerja samanya.`;
         isSuspended={isStoreSuspended}
         dormancyStatus={settings?.dormancy_status}
         isBlacklisted={Boolean(settings?.is_blacklisted)}
+      />
+      <SharedNotificationDeleteDialog
+        action={pendingNotifDelete}
+        onCancel={() => setPendingNotifDelete(null)}
+        onConfirm={(act) => {
+          setPendingNotifDelete(null);
+          if (act.kind === 'single') {
+            handleDismissNotification(act.id);
+          } else {
+            handleClearReadNotifications();
+          }
+        }}
       />
       <SwipeableToast toast={toast} onClose={() => setToast(null)} position="top" />
     </>

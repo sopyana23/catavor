@@ -153,6 +153,8 @@ import { createAuthFetch, isTokenExpired } from '../utils/auth';
 import { isPlatformAdmin } from '../utils/rbac';
 import { safeOpenUrl } from '../utils/urlSecurity';
 import { normalizeNotification, parseModerationCase, extractTicketFromNotif } from '../utils/notificationHelpers';
+import { SharedNotificationDeleteDialog } from '../../../shared/broadcast/SharedNotificationDeleteDialog';
+import type { PendingNotificationDeleteAction } from '../../../shared/broadcast/notificationDeleteConfirm';
 import {
   getItemTypeFormConfig,
   getAvailabilityStatusOptions,
@@ -2366,6 +2368,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     isOpen: Boolean(deleteMasterModalData),
     onClose: () => setDeleteMasterModalData(null),
     modalId: 'tablet_delete_master_modal'
+  });
+
+  const [pendingNotifDelete, setPendingNotifDelete] = useState<PendingNotificationDeleteAction | null>(null);
+  useModalBackHandler({
+    isOpen: Boolean(pendingNotifDelete),
+    onClose: () => setPendingNotifDelete(null),
+    modalId: 'tablet_notif_delete_confirm'
   });
 
   // Comprehensive browser history listener (activeTab + sub-view query state)
@@ -13404,7 +13413,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border-light)' }}>
                     <button
                       type="button"
-                      onClick={() => handleDismissNotif(selectedNotif.id)}
+                      onClick={() => setPendingNotifDelete({ kind: 'single', id: selectedNotif.id, title: selectedNotif.title })}
                       style={{
                         minHeight: '44px',
                         padding: '0.65rem 1.15rem',
@@ -13577,7 +13586,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     {notifications.some(n => n.read) && (
                       <button
                         type="button"
-                        onClick={handleClearReadNotifications}
+                        onClick={() => setPendingNotifDelete({ kind: 'clear_read', readCount: notifications.filter(n => n.read).length })}
                         style={{
                           minHeight: '38px',
                           padding: '0.45rem 0.95rem',
@@ -13914,7 +13923,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 title="Abaikan notifikasi"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  handleDismissNotif(rawNotif.id);
+                                  setPendingNotifDelete({ kind: 'single', id: rawNotif.id, title: rawNotif.title || norm.title });
                                 }}
                                 style={{
                                   minWidth: '44px',
@@ -15128,6 +15137,19 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           onStepUpVerify={mfaStepUpAction.execute}
         />
       )}
+      <SharedNotificationDeleteDialog
+        action={pendingNotifDelete}
+        touchFriendly
+        onCancel={() => setPendingNotifDelete(null)}
+        onConfirm={(act) => {
+          setPendingNotifDelete(null);
+          if (act.kind === 'single') {
+            handleDismissNotif(act.id);
+          } else {
+            handleClearReadNotifications();
+          }
+        }}
+      />
     </div>
   );
 };

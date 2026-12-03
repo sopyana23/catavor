@@ -312,6 +312,8 @@ import {
 import { SharedRegistrationOtpModal } from '../../shared/auth/SharedRegistrationOtpModal'
 import { MobilePoliciesView, type PolicyKey } from './components/MobilePoliciesView'
 import { normalizeNotification, getMobileNotificationDescription } from './utils/notificationHelpers'
+import { MobileNotificationDeleteSheet } from './components/MobileNotificationDeleteSheet'
+import type { PendingNotificationDeleteAction } from '../../shared/broadcast/notificationDeleteConfirm'
 import {
   getSavedUserSlug,
   saveUserActiveSlug,
@@ -4872,6 +4874,7 @@ function App() {
     }
   }, [storeSlug, fetchNotificationsFromBackend]);
 
+  const [pendingNotifDelete, setPendingNotifDelete] = useState<PendingNotificationDeleteAction | null>(null);
   const [activityLogs, setActivityLogs] = useState<any[]>([]);
   const [activityTotal, setActivityTotal] = useState<number>(0);
   const [activityPage, setActivityPage] = useState<number>(1);
@@ -32013,7 +32016,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                     </button>
                                                     <button
                                                       type="button"
-                                                      onClick={() => handleDismissNotification(selectedNotification.id)}
+                                                      onClick={() => setPendingNotifDelete({ kind: 'single', id: selectedNotification.id, title: selectedNotification.title })}
                                                       style={{
                                                         minHeight: '44px',
                                                         padding: '0.7rem 1rem',
@@ -32137,7 +32140,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                   </button>
                                                   <button
                                                     type="button"
-                                                    onClick={() => handleDismissNotification(selectedNotification.id)}
+                                                    onClick={() => setPendingNotifDelete({ kind: 'single', id: selectedNotification.id, title: selectedNotification.title })}
                                                     style={{
                                                       minHeight: '44px',
                                                       padding: '0.7rem 1rem',
@@ -32421,7 +32424,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                             {notifications.some(n => n.read) && (
                                               <button
                                                 type="button"
-                                                onClick={handleClearReadNotifications}
+                                                onClick={() => setPendingNotifDelete({ kind: 'clear_read', readCount: notifications.filter(n => n.read).length })}
                                                 style={{
                                                   fontSize: '0.72rem',
                                                   fontWeight: 700,
@@ -32620,7 +32623,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                         aria-label="Abaikan notifikasi"
                                                         onClick={(e) => {
                                                           e.stopPropagation();
-                                                          handleDismissNotification(item.id);
+                                                          setPendingNotifDelete({ kind: 'single', id: item.id, title: item.title });
                                                         }}
                                                         style={{
                                                           minWidth: '36px',
@@ -38040,6 +38043,18 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           !showPurchaseOptions &&
           !actionMenuData
         )}
+      />
+      <MobileNotificationDeleteSheet
+        action={pendingNotifDelete}
+        onClose={() => setPendingNotifDelete(null)}
+        onConfirm={(act) => {
+          setPendingNotifDelete(null);
+          if (act.kind === 'single') {
+            handleDismissNotification(act.id);
+          } else {
+            handleClearReadNotifications();
+          }
+        }}
       />
       <CookieConsentBanner
         settings={{ ...platformSettings, ...settings }}
