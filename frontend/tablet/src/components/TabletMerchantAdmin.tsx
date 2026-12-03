@@ -726,9 +726,24 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }
   };
 
-  const fetchUserStores = useCallback(async () => {
+  const tabletUserStoresInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
+  const tabletUserStoresLastFetchRef = useRef<{ key: string; ts: number } | null>(null);
+
+  const fetchUserStores = useCallback(async (forceRefresh: boolean = false) => {
     const liveToken = (typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null) || token;
     if (!liveToken) return;
+    const reqKey = storeSlug.toLowerCase();
+    if (!forceRefresh) {
+      const inFlight = tabletUserStoresInFlightRef.current;
+      if (inFlight && inFlight.key === reqKey) {
+        return inFlight.promise;
+      }
+      const last = tabletUserStoresLastFetchRef.current;
+      if (last && last.key === reqKey && Date.now() - last.ts < 3000) {
+        return;
+      }
+    }
+    const runStoresFetch = (async () => {
     try {
       const res = await fetch('/api/user/stores', {
         credentials: 'include',
@@ -777,11 +792,19 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             }));
           }
         }
+        tabletUserStoresLastFetchRef.current = { key: reqKey, ts: Date.now() };
       }
     } catch (err) {
       console.warn('Failed to fetch user stores for tablet:', err);
+    } finally {
+      if (tabletUserStoresInFlightRef.current?.key === reqKey) {
+        tabletUserStoresInFlightRef.current = null;
+      }
     }
-  }, [token, fetch]);
+    })();
+    tabletUserStoresInFlightRef.current = { key: reqKey, promise: runStoresFetch };
+    return runStoresFetch;
+  }, [token, storeSlug]);
 
   useEffect(() => {
     fetchUserStores();
@@ -929,13 +952,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }, 3800);
   }, []);
 
-  const tabletFetchQuotaRef = useRef<(() => void) | null>(null);
+  const tabletFetchQuotaRef = useRef<((forceRefresh?: boolean) => void) | null>(null);
   const tabletFetchSubscriptionOrdersRef = useRef<(() => void) | null>(null);
   const tabletFetchTicketsRef = useRef<(() => void) | null>(null);
   const tabletFetchTicketDetailsRef = useRef<((ticketId: number) => void) | null>(null);
   const tabletFetchTicketsPingRef = useRef<((forceRefresh?: boolean) => void) | null>(null);
   const tabletFetchStoreProfileRef = useRef<((forceRefresh?: boolean) => void) | null>(null);
-  const tabletFetchUserStoresRef = useRef<(() => void) | null>(null);
+  const tabletFetchUserStoresRef = useRef<((forceRefresh?: boolean) => void) | null>(null);
   const tabletApplyQuotaSnapshotRef = useRef<((quotaData: any) => void) | null>(null);
   const tabletActiveTicketIdRef = useRef<number | 'new' | null>(null);
   const tabletTicketDebounceRef = useRef<any>(null);
@@ -963,7 +986,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   setQuota(data.quota);
                 }
               }
-              if (tabletFetchQuotaRef.current) tabletFetchQuotaRef.current();
+              if (tabletFetchQuotaRef.current) tabletFetchQuotaRef.current(true);
               if (tabletFetchSubscriptionOrdersRef.current) tabletFetchSubscriptionOrdersRef.current();
             })
             .catch(() => {});
@@ -1298,7 +1321,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const data = await res.json();
       if (res.ok && data.success) {
         showToast('Custom domain berhasil diperbarui!');
-        fetchQuota();
+        fetchQuota(true);
       } else {
         showToast(data.message || 'Gagal memperbarui custom domain', 'error');
       }
@@ -2802,7 +2825,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       if (res.ok) {
         await res.json().catch(() => null);
         clearAllPendingProductPhotos();
-        fetchQuota();
+        fetchQuota(true);
         showToast(isNew ? 'Item berhasil ditambahkan!' : 'Perubahan item berhasil disimpan!');
         await fetchProducts(
           productPage,
@@ -3652,7 +3675,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         throw new Error(data.message || 'Gagal membatalkan tagihan langganan.');
       }
       showToast(data.message || 'Tagihan berhasil dibatalkan. Anda kini dapat memilih paket lain.', 'success');
-      fetchQuota();
+      fetchQuota(true);
       fetchSubscriptionOrders();
     } catch (err: any) {
       showToast(err.message || 'Gagal membatalkan tagihan.', 'error');
@@ -3823,25 +3846,49 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   tabletApplyQuotaSnapshotRef.current = applyTabletQuotaSnapshot;
 
-  const fetchQuota = useCallback(async () => {
-    if (!token || isPlatformAdmin(currentUser)) return;
-    try {
-      const res = await fetch('/api/subscription/my-quota', {
-        cache: 'no-store',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Store-Slug': storeSlug,
-          'Cache-Control': 'no-cache',
+  const tabletQuotaInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
+  const tabletQuotaLastFetchRef = useRef<{ key: string; ts: number } | null>(null);
+  const isStaffAdminUser = isPlatformAdmin(currentUser);
+
+  const fetchQuota = useCallback(async (forceRefresh: boolean = false) => {
+    if (!token || isStaffAdminUser) return;
+    const reqKey = storeSlug.toLowerCase();
+    if (!forceRefresh) {
+      const inFlight = tabletQuotaInFlightRef.current;
+      if (inFlight && inFlight.key === reqKey) {
+        return inFlight.promise;
+      }
+      const last = tabletQuotaLastFetchRef.current;
+      if (last && last.key === reqKey && Date.now() - last.ts < 3000) {
+        return;
+      }
+    }
+    const runQuotaFetch = (async () => {
+      try {
+        const res = await fetch('/api/subscription/my-quota', {
+          cache: 'no-store',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Store-Slug': storeSlug,
+            'Cache-Control': 'no-cache',
+          }
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success && json.data) {
+            applyTabletQuotaSnapshot(json.data);
+          }
+          tabletQuotaLastFetchRef.current = { key: reqKey, ts: Date.now() };
         }
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data) {
-          applyTabletQuotaSnapshot(json.data);
+      } catch {} finally {
+        if (tabletQuotaInFlightRef.current?.key === reqKey) {
+          tabletQuotaInFlightRef.current = null;
         }
       }
-    } catch {}
-  }, [token, storeSlug, currentUser, applyTabletQuotaSnapshot]);
+    })();
+    tabletQuotaInFlightRef.current = { key: reqKey, promise: runQuotaFetch };
+    return runQuotaFetch;
+  }, [token, storeSlug, isStaffAdminUser, applyTabletQuotaSnapshot]);
 
   const fetchSubscriptionOrders = useCallback(async () => {
     if (!token || isPlatformAdmin(currentUser)) return;
@@ -3899,8 +3946,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         if (data.quota) {
           applyTabletQuotaSnapshot(data.quota);
         }
-        fetchQuota();
-        fetchUserStores();
+        fetchQuota(true);
+        fetchUserStores(true);
         fetchSubscriptionOrders();
       } else {
         showToast(data.message || 'Gagal menyinkronkan status pesanan', 'error');
@@ -4046,7 +4093,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 if (isBannedEvent) {
                   const bannedMsg = payload.store?.message || `Profil katalog '${eventSlug || currentSlug}' telah dinonaktifkan permanen oleh Tim Kepatuhan platform.`;
                   showToast(bannedMsg, 'error');
-                  if (tabletFetchUserStoresRef.current) tabletFetchUserStoresRef.current();
+                  if (tabletFetchUserStoresRef.current) tabletFetchUserStoresRef.current(true);
                   setShowStoreChooserModal(true);
                 } else if (isSuspendedEvent) {
                   const reason = payload.store?.suspension_reason || 'moderation_violation';
@@ -4061,7 +4108,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     dormancy_suspended_at: payload.store?.dormancy_suspended_at || new Date().toISOString()
                   }));
                   if (tabletFetchStoreProfileRef.current) tabletFetchStoreProfileRef.current();
-                  if (tabletFetchUserStoresRef.current) tabletFetchUserStoresRef.current();
+                  if (tabletFetchUserStoresRef.current) tabletFetchUserStoresRef.current(true);
                   if (tabletFetchTicketsRef.current) tabletFetchTicketsRef.current();
                 } else {
                   showToast('Akun toko Anda telah dipulihkan oleh Tim Kepatuhan platform.', 'success');
@@ -4074,7 +4121,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     dormancy_suspended_at: null
                   }));
                   if (tabletFetchStoreProfileRef.current) tabletFetchStoreProfileRef.current();
-                  if (tabletFetchUserStoresRef.current) tabletFetchUserStoresRef.current();
+                  if (tabletFetchUserStoresRef.current) tabletFetchUserStoresRef.current(true);
                 }
               }
             } else if (payload && payload.event === 'notification_deleted' && payload.notification_id) {
@@ -4120,8 +4167,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   setQuota(payload.quota);
                 }
               }
-              if (tabletFetchUserStoresRef.current) tabletFetchUserStoresRef.current();
-              if (tabletFetchQuotaRef.current) tabletFetchQuotaRef.current();
+              if (tabletFetchUserStoresRef.current) tabletFetchUserStoresRef.current(true);
+              if (tabletFetchQuotaRef.current) tabletFetchQuotaRef.current(true);
               if (tabletFetchSubscriptionOrdersRef.current) tabletFetchSubscriptionOrdersRef.current();
             }
           } catch {}
@@ -4888,7 +4935,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         onLogout={onLogout}
         onRefreshStatus={() => {
           fetchStoreProfile(true);
-          fetchUserStores();
+          fetchUserStores(true);
           showToast('Memperbarui status katalog...');
         }}
         onExtendActivity={handleExtendStoreActivity}
@@ -10905,7 +10952,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  fetchQuota();
+                  fetchQuota(true);
                   fetchSubscriptionOrders();
                   showToast('Data kuota diperbarui');
                 }}
@@ -12286,7 +12333,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             }}
             showToast={showToast}
             onOpenSubscriptionModal={() => setIsSubModalOpen(true)}
-            onRefreshQuota={fetchQuota}
+            onRefreshQuota={() => fetchQuota(true)}
             onViewPublicCatalog={onViewPublicCatalog}
             onUnauthorized={onUnauthorized}
             onSlugChanged={(_newSlug) => {
@@ -12302,7 +12349,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 }));
               }
               fetchStoreProfile(true);
-              fetchUserStores();
+              fetchUserStores(true);
             }}
             handleUploadImage={handleUploadImage}
           />
@@ -14921,7 +14968,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           if (storeSlug) window.history.pushState({}, '', `/${storeSlug}/admin/help`);
         }}
         onSuccessUpgrade={() => {
-          fetchQuota();
+          fetchQuota(true);
           fetchSubscriptionOrders();
         }}
         showToast={showToast}
