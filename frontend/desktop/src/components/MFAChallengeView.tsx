@@ -65,7 +65,7 @@ export function MFAChallengeView({
         body: JSON.stringify({ challenge, code: cleaned, factor_type: factorType }),
       });
       const data = await res.json();
-      if (!res.ok || !data.success || !data.token) {
+      if (!res.ok || !data.success || !data.user) {
         throw new Error(data.message || 'Verifikasi dua langkah gagal.');
       }
       onVerified?.(data);

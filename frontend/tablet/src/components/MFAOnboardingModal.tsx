@@ -91,7 +91,7 @@ export function MFAOnboardingModal({ setupToken, email, apiBase, onCancel, onCom
         }),
       });
       const json = await res.json();
-      if (!res.ok || !json.success || !json.token) {
+      if (!res.ok || !json.success || !json.user) {
         throw new Error(json.message || 'Kode verifikasi salah atau kedaluwarsa.');
       }
       setBackupCodes(Array.isArray(json.data?.backup_codes) ? json.data.backup_codes : []);

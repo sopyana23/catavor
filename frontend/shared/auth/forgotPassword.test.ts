@@ -61,7 +61,7 @@ test('resetForgotPasswordApi handles MFA-gated and normal success responses', as
     new Response(
       JSON.stringify({
         success: true,
-        token: 'jwt-123',
+        authenticated: true,
         mfa_required: false,
         mfa_setup_required: false,
       }),
@@ -79,7 +79,7 @@ test('resetForgotPasswordApi handles MFA-gated and normal success responses', as
     mockFetch,
   );
   assert.equal(res.ok, true);
-  assert.equal(res.token, 'jwt-123');
+  assert.equal(res.authenticated, true);
   assert.equal(res.mfaRequired, false);
   assert.equal(res.mfaSetupRequired, false);
 });

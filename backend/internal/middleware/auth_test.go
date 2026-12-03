@@ -761,11 +761,8 @@ func TestSlidingSession_RotationAndHeader(t *testing.T) {
 	}
 
 	refreshed := resp.Header.Get("X-Refreshed-Token")
-	if refreshed == "" {
-		t.Fatal("X-Refreshed-Token header harus ada saat rotasi sliding")
-	}
-	if refreshed == tokenString {
-		t.Fatal("X-Refreshed-Token harus token baru, bukan token lama")
+	if refreshed != "1" {
+		t.Fatalf("X-Refreshed-Token header harus bernilai '1' saat rotasi sliding tanpa membocorkan JWT mentah, dapat %q", refreshed)
 	}
 
 	setCookie := resp.Header.Get("Set-Cookie")

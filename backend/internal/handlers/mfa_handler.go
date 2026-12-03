@@ -521,12 +521,12 @@ func (h *MFAHandler) ConfirmEnrollment(c *fiber.Ctx) error {
 
 	middleware.RegisterSessionFingerprint(candidateTokenID, c.IP(), c.Get("User-Agent"))
 	setSessionCookie(c, h.cfg, newToken)
-	c.Set("X-Refreshed-Token", newToken)
+	c.Set("X-Refreshed-Token", "1")
 
 	return c.JSON(fiber.Map{
 		"success":                  true,
+		"authenticated":            true,
 		"message":                  "Verifikasi dua langkah aktif. Simpan kode cadangan berikut di tempat aman — kode ini tidak bisa ditampilkan lagi.",
-		"token":                    newToken,
 		"stores":                   storeList,
 		"stores_count":             len(storeList),
 		"active_store":             activeStore,
@@ -553,9 +553,9 @@ func (h *MFAHandler) ConfirmEnrollment(c *fiber.Ctx) error {
 			"is_blacklisted":      finalUser.IsBlacklisted || activeStore.IsBlacklisted,
 		},
 		"data": fiber.Map{
-			"backup_codes": codes,
-			"enabled_at":   now,
-			"token":        newToken,
+			"backup_codes":  codes,
+			"enabled_at":    now,
+			"authenticated": true,
 		},
 	})
 }
@@ -675,8 +675,8 @@ func (h *MFAHandler) VerifyChallenge(c *fiber.Ctx) error {
 
 	return c.JSON(fiber.Map{
 		"success":                  true,
+		"authenticated":            true,
 		"message":                  "Verifikasi berhasil.",
-		"token":                    token,
 		"stores":                   storeList,
 		"stores_count":             len(storeList),
 		"active_store":             activeStore,
@@ -870,12 +870,12 @@ func (h *MFAHandler) Disable(c *fiber.Ctx) error {
 
 	middleware.RegisterSessionFingerprint(candidateTokenID, c.IP(), c.Get("User-Agent"))
 	setSessionCookie(c, h.cfg, newToken)
-	c.Set("X-Refreshed-Token", newToken)
+	c.Set("X-Refreshed-Token", "1")
 
 	return c.JSON(fiber.Map{
-		"success": true,
-		"message": "Verifikasi dua langkah telah dinonaktifkan.",
-		"token":   newToken,
+		"success":       true,
+		"authenticated": true,
+		"message":       "Verifikasi dua langkah telah dinonaktifkan.",
 	})
 }
 

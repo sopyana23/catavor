@@ -733,7 +733,7 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 						// Persist rotasi di DB terlebih dahulu (dengan grace period 30s in-flight); bila DB gagal, pertahankan token aktif saat ini.
 						if rotErr := services.RotateUserSessionTokenStrictWithGrace(database.DB, user.ID, claims.ID, newJTI, newExpiresAt, c.IP(), 30*time.Second); rotErr == nil {
 							SetSessionCookie(c, cfg, newToken)
-							c.Set("X-Refreshed-Token", newToken)
+							c.Set("X-Refreshed-Token", "1")
 							database.BlacklistTokenWithGracePeriod(claims.ID, 30*time.Second, remaining)
 							RegisterSessionFingerprint(newJTI, c.IP(), c.Get("User-Agent"))
 							claims.ID = newJTI

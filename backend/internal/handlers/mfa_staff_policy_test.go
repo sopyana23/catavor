@@ -101,15 +101,15 @@ func TestPlatformStaffMFAPolicyToggle_EndToEnd(t *testing.T) {
 	}
 
 	// 3. While policy is OFF: unenrolled support can log in directly & hit /api/admin/ping.
-	stSupLogin, supLoginBody, _ := doJSONReq(t, app, "POST", "/api/login", "", map[string]interface{}{
+	stSupLogin, supLoginBody, supHdr := doJSONReq(t, app, "POST", "/api/login", "", map[string]interface{}{
 		"email":    "sup-policy@catavor.test",
 		"password": "SupPass#2026!",
 		"portal":   "admin",
 	})
-	if stSupLogin != fiber.StatusOK || supLoginBody["token"] == nil {
-		t.Fatalf("support login while staff policy OFF must issue full session, got %d (%v)", stSupLogin, supLoginBody)
+	supTok := extractSessionCookieFromHeaders(supHdr)
+	if stSupLogin != fiber.StatusOK || supTok == "" || supLoginBody["token"] != nil {
+		t.Fatalf("support login while staff policy OFF must issue cookie session without JSON token, got %d (%v) cookie=%v", stSupLogin, supLoginBody, supTok != "")
 	}
-	supTok, _ := supLoginBody["token"].(string)
 	if stPing, _, _ := doJSONReq(t, app, "GET", "/api/admin/ping", supTok, nil); stPing != fiber.StatusOK {
 		t.Fatalf("support /api/admin/ping while staff policy OFF expected 200, got %d", stPing)
 	}
@@ -119,11 +119,11 @@ func TestPlatformStaffMFAPolicyToggle_EndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stFinDis, finDisBody, _ := doJSONReq(t, app, "POST", "/api/auth/mfa/disable", finTok, map[string]interface{}{"code": finCode})
+	stFinDis, finDisBody, finDisHdr := doJSONReq(t, app, "POST", "/api/auth/mfa/disable", finTok, map[string]interface{}{"code": finCode})
 	if stFinDis != fiber.StatusOK {
 		t.Fatalf("finance disable personal MFA while staff policy OFF expected 200, got %d (%v)", stFinDis, finDisBody)
 	}
-	finNewTok, _ := finDisBody["token"].(string)
+	finNewTok := extractSessionCookieFromHeaders(finDisHdr)
 	if stFinPing, _, _ := doJSONReq(t, app, "GET", "/api/admin/ping", finNewTok, nil); stFinPing != fiber.StatusOK {
 		t.Fatalf("finance /api/admin/ping after disabling MFA while policy OFF expected 200, got %d", stFinPing)
 	}
@@ -168,14 +168,14 @@ func TestPlatformStaffMFAPolicyToggle_EndToEnd(t *testing.T) {
 	if err := db.Create(&merchant).Error; err != nil {
 		t.Fatal(err)
 	}
-	stMLog, mLogBody, _ := doJSONReq(t, app, "POST", "/api/login", "", map[string]interface{}{
+	stMLog, mLogBody, mHdr := doJSONReq(t, app, "POST", "/api/login", "", map[string]interface{}{
 		"email":    "merch-policy@catavor.test",
 		"password": "MerchPass#2026!",
 	})
-	if stMLog != fiber.StatusOK || mLogBody["token"] == nil {
-		t.Fatalf("merchant login default (MFA OFF) must issue full session, got %d (%v)", stMLog, mLogBody)
+	mTok := extractSessionCookieFromHeaders(mHdr)
+	if stMLog != fiber.StatusOK || mTok == "" || mLogBody["token"] != nil {
+		t.Fatalf("merchant login default (MFA OFF) must issue cookie session without JSON token, got %d (%v)", stMLog, mLogBody)
 	}
-	mTok, _ := mLogBody["token"].(string)
 	stMStat, mStatBody, _ := doJSONReq(t, app, "GET", "/api/auth/mfa/status", mTok, nil)
 	if stMStat != fiber.StatusOK {
 		t.Fatalf("merchant mfa status expected 200, got %d", stMStat)

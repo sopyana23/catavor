@@ -158,12 +158,12 @@ func TestMFAPostgresConcurrencyRollbackAndSingleUse(t *testing.T) {
 			go func(idx int) {
 				defer wg.Done()
 				<-startGate
-				st, body, _ := doJSONReq(t, app, "POST", "/api/auth/mfa/verify", "", map[string]interface{}{
+				st, body, hdr := doJSONReq(t, app, "POST", "/api/auth/mfa/verify", "", map[string]interface{}{
 					"challenge":   challenge,
 					"code":        codes[idx],
 					"factor_type": "backup_code",
 				})
-				tok, _ := body["token"].(string)
+				tok := extractSessionCookieFromHeaders(hdr)
 				errCode, _ := body["code"].(string)
 				results[idx] = resItem{status: st, token: tok, code: errCode}
 			}(i)
@@ -463,14 +463,14 @@ func TestMFAPostgresConcurrencyRollbackAndSingleUse(t *testing.T) {
 
 		// 4c. Pulihkan DB (hapus trigger) -> challenge & kode TOTP yang SAMA kini berhasil ditukarkan!
 		cleanupTrigger()
-		stRecovered, recBody, _ := doJSONReq(t, app, "POST", "/api/auth/mfa/verify", "", map[string]interface{}{
+		stRecovered, recBody, recHdr := doJSONReq(t, app, "POST", "/api/auth/mfa/verify", "", map[string]interface{}{
 			"challenge": challenge, "code": totpCode, "factor_type": "totp",
 		})
 		if stRecovered != fiber.StatusOK {
 			t.Fatalf("setelah DB pulih, challenge & TOTP yang belum terbakar harus 200, dapat %d: %v", stRecovered, recBody)
 		}
-		if tok, _ := recBody["token"].(string); tok == "" {
-			t.Fatal("sesi penuh wajib terbit setelah DB pulih")
+		if extractSessionCookieFromHeaders(recHdr) == "" {
+			t.Fatal("sesi cookie penuh wajib terbit setelah DB pulih")
 		}
 	})
 
@@ -591,13 +591,13 @@ func TestMFAPostgresConcurrencyRollbackAndSingleUse(t *testing.T) {
 			"email": merch.Email, "password": "HapusAkunKuat#2026!", "portal": "merchant",
 		})
 		chal, _ := loginBody["challenge"].(string)
-		stVer, verBody, _ := doJSONReq(t, app, "POST", "/api/auth/mfa/verify", "", map[string]interface{}{
+		stVer, verBody, verHdr := doJSONReq(t, app, "POST", "/api/auth/mfa/verify", "", map[string]interface{}{
 			"challenge": chal, "code": backupCodes[0], "factor_type": "backup_code",
 		})
 		if stVer != fiber.StatusOK {
 			t.Fatalf("verify MFA sebelum delete account harus 200, dapat %d: %v", stVer, verBody)
 		}
-		tok, _ := verBody["token"].(string)
+		tok := extractSessionCookieFromHeaders(verHdr)
 
 		// Tanpa mfa_code wajib ditantang 428 MFA_STEP_UP_REQUIRED.
 		stNoMFA, bodyNoMFA, _ := doJSONReq(t, app, "POST", "/api/user/account/delete", tok, map[string]interface{}{

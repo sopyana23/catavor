@@ -20,7 +20,7 @@ export interface SharedForgotPasswordModalProps {
   onResetSuccess?: (result: {
     email: string;
     newPassword: string;
-    token?: string;
+    authenticated?: boolean;
     mfaRequired: boolean;
     mfaSetupRequired: boolean;
   }) => void;
@@ -159,7 +159,7 @@ export const SharedForgotPasswordModal: React.FC<SharedForgotPasswordModalProps>
         onResetSuccess?.({
           email: trimmedEmail,
           newPassword: submittedPassword,
-          token: result.token,
+          authenticated: result.authenticated,
           mfaRequired: result.mfaRequired,
           mfaSetupRequired: result.mfaSetupRequired,
         });

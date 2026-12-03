@@ -15,6 +15,7 @@ import (
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
+	"catavor-backend/internal/middleware"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
@@ -142,6 +143,16 @@ func newTestApp(db *gorm.DB) *fiber.App {
 	app.Get("/api/stores/check-slug/:slug", store.CheckSlug)
 	app.Get("/api/stores/featured", store.FeaturedStores)
 	return app
+}
+
+func extractSessionCookieFromHeaders(h http.Header) string {
+	resp := &http.Response{Header: h}
+	for _, c := range resp.Cookies() {
+		if c.Name == middleware.SessionCookieName && strings.TrimSpace(c.Value) != "" {
+			return c.Value
+		}
+	}
+	return ""
 }
 
 type apiResp struct {
@@ -398,12 +409,14 @@ func TestRegister_SQLite(t *testing.T) {
 		if r.Status != http.StatusOK {
 			t.Fatalf("status = %d, want 200 (%s)", r.Status, r.Raw)
 		}
-		if r.Body["success"] != true {
-			t.Fatalf("success = %v, want true", r.Body["success"])
+		if r.Body["success"] != true || r.Body["authenticated"] != true {
+			t.Fatalf("success/authenticated = %v/%v, want true/true", r.Body["success"], r.Body["authenticated"])
 		}
-		token, _ := r.Body["token"].(string)
-		if token == "" {
-			t.Fatal("token kosong pada respons register")
+		if _, leaked := r.Body["token"]; leaked {
+			t.Fatalf("respons register tidak boleh mengekspos field token di body JSON")
+		}
+		if extractSessionCookieFromHeaders(r.Headers) == "" {
+			t.Fatal("cookie sesi HttpOnly tidak diterbitkan pada respons register")
 		}
 		if !strings.Contains(strings.ToLower(r.Headers.Get("Set-Cookie")), "httponly") {
 			t.Errorf("cookie sesi harus HttpOnly, dapat %q", r.Headers.Get("Set-Cookie"))
@@ -606,8 +619,14 @@ func TestLogin_SQLite(t *testing.T) {
 		if r.Status != http.StatusOK {
 			t.Fatalf("status = %d, want 200 (%s)", r.Status, r.Raw)
 		}
-		if tok, _ := r.Body["token"].(string); tok == "" {
-			t.Fatal("token kosong pada respons login")
+		if r.Body["authenticated"] != true {
+			t.Fatalf("authenticated = %v, want true", r.Body["authenticated"])
+		}
+		if _, leaked := r.Body["token"]; leaked {
+			t.Fatal("respons login tidak boleh mengekspos field token di body JSON")
+		}
+		if extractSessionCookieFromHeaders(r.Headers) == "" {
+			t.Fatal("cookie sesi HttpOnly kosong pada respons login")
 		}
 		if !strings.Contains(strings.ToLower(r.Headers.Get("Set-Cookie")), "httponly") {
 			t.Errorf("cookie sesi harus HttpOnly, dapat %q", r.Headers.Get("Set-Cookie"))

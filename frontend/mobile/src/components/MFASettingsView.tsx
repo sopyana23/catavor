@@ -139,9 +139,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
     }
   }, [token]);
 
-  const syncRotatedToken = useCallback((nextToken?: string | null) => {
-    const cleaned = (nextToken || '').trim();
-    if (!cleaned) return;
+  const syncRotatedToken = useCallback(() => {
     activeTokenRef.current = COOKIE_SESSION_MARKER;
     setActiveToken(COOKIE_SESSION_MARKER);
     markClientSessionActive();
@@ -165,10 +163,8 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
       });
       const headerTok = res.headers.get('X-Refreshed-Token');
       const json = await res.json().catch(() => ({}));
-      if (headerTok) {
-        syncRotatedToken(headerTok);
-      } else if (res.ok && typeof json.token === 'string' && json.token) {
-        syncRotatedToken(json.token);
+      if (headerTok || (res.ok && json?.authenticated)) {
+        syncRotatedToken();
       }
       if (!res.ok || !json.success) {
         if (json.code === 'REAUTH_REQUIRED') {
@@ -248,8 +244,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
         ...(currentPassword.trim() ? { current_password: currentPassword.trim() } : {}),
       };
       const json = await requestApi('/auth/mfa/confirm', 'POST', payload, undefined, () => setNeedsReauth(true));
-      const nextTok = typeof json.token === 'string' ? json.token : undefined;
-      if (nextTok) syncRotatedToken(nextTok);
+      syncRotatedToken();
       setBackupCodes(json.data?.backup_codes || []);
       setEnrollment(null);
       setShowEnrollReauthStep(false);
@@ -257,7 +252,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
       setCode('');
       setCurrentPassword('');
       setNeedsReauth(false);
-      await refresh(nextTok);
+      await refresh();
       showToast('success', 'Verifikasi dua langkah berhasil diaktifkan. Simpan kode cadangan dengan aman.');
     } catch (err) {
       if (err instanceof MFARequestError && err.code === 'REAUTH_REQUIRED') {
@@ -280,15 +275,14 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
         code: code.trim(),
         ...(currentPassword.trim() ? { current_password: currentPassword.trim() } : {}),
       };
-      const json = await requestApi('/auth/mfa/disable', 'POST', payload, undefined, () => setNeedsReauth(true));
-      const nextTok = typeof json.token === 'string' ? json.token : undefined;
-      if (nextTok) syncRotatedToken(nextTok);
+      await requestApi('/auth/mfa/disable', 'POST', payload, undefined, () => setNeedsReauth(true));
+      syncRotatedToken();
       setCode('');
       setCurrentPassword('');
       setNeedsReauth(false);
       setShowDisableForm(false);
       setBackupCodes([]);
-      await refresh(nextTok);
+      await refresh();
       showToast('success', 'Verifikasi dua langkah dinonaktifkan.');
     } catch (err) {
       if (err instanceof MFARequestError && err.code === 'REAUTH_REQUIRED') {

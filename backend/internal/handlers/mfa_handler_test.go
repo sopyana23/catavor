@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -32,7 +33,7 @@ func mfaTestApp(t *testing.T, db *gorm.DB, cfg *config.Config) (*fiber.App, *MFA
 	return app, mfaHandler
 }
 
-func postJSON(t *testing.T, app *fiber.App, path string, payload map[string]interface{}) (int, map[string]interface{}) {
+func postJSONWithHeaders(t *testing.T, app *fiber.App, path string, payload map[string]interface{}) (int, map[string]interface{}, http.Header) {
 	t.Helper()
 	body, _ := json.Marshal(payload)
 	req := httptest.NewRequest("POST", path, bytes.NewReader(body))
@@ -47,7 +48,13 @@ func postJSON(t *testing.T, app *fiber.App, path string, payload map[string]inte
 	if len(raw) > 0 {
 		_ = json.Unmarshal(raw, &out)
 	}
-	return resp.StatusCode, out
+	return resp.StatusCode, out, resp.Header
+}
+
+func postJSON(t *testing.T, app *fiber.App, path string, payload map[string]interface{}) (int, map[string]interface{}) {
+	t.Helper()
+	status, out, _ := postJSONWithHeaders(t, app, path, payload)
+	return status, out
 }
 
 // TestLoginRequiresMFAFactorAndNeverLeaksSessionToken adalah inti dari slice
@@ -155,7 +162,8 @@ func TestLoginRequiresMFAFactorAndNeverLeaksSessionToken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	status, body = postJSON(t, app, "/api/auth/mfa/verify", map[string]interface{}{
+	var verHdr http.Header
+	status, body, verHdr = postJSONWithHeaders(t, app, "/api/auth/mfa/verify", map[string]interface{}{
 		"challenge":   challenge,
 		"code":        code,
 		"factor_type": "totp",
@@ -167,9 +175,12 @@ func TestLoginRequiresMFAFactorAndNeverLeaksSessionToken(t *testing.T) {
 	if verifiedStore["slug"] != "toko-mfa" {
 		t.Fatalf("slug toko harus dipertahankan setelah MFA, dapat %v", verifiedStore["slug"])
 	}
-	token, _ := body["token"].(string)
+	if _, leaked := body["token"]; leaked {
+		t.Fatal("MFA verify tidak boleh membocorkan session token di body JSON")
+	}
+	token := extractSessionCookieFromHeaders(verHdr)
 	if token == "" {
-		t.Fatal("token sesi wajib terbit setelah faktor kedua terbukti")
+		t.Fatal("cookie sesi HttpOnly wajib terbit setelah faktor kedua terbukti")
 	}
 
 	// Token itu harus benar-benar diterima AuthRequired.
@@ -240,7 +251,7 @@ func TestLoginWithoutMFABehaviourUnchanged(t *testing.T) {
 	}
 
 	app, _ := mfaTestApp(t, db, cfg)
-	status, body := postJSON(t, app, "/api/login", map[string]interface{}{
+	status, body, loginHdr := postJSONWithHeaders(t, app, "/api/login", map[string]interface{}{
 		"email":    "plain@catavor.test",
 		"password": "RahasiaKuat123!",
 		"portal":   "merchant",
@@ -251,8 +262,11 @@ func TestLoginWithoutMFABehaviourUnchanged(t *testing.T) {
 	if body["mfa_required"] == true {
 		t.Fatal("akun tanpa MFA tidak boleh diminta faktor kedua")
 	}
-	if tok, _ := body["token"].(string); tok == "" {
-		t.Fatal("akun tanpa MFA harus langsung menerima token")
+	if _, leaked := body["token"]; leaked {
+		t.Fatal("login tidak boleh mengekspos field token di body JSON")
+	}
+	if extractSessionCookieFromHeaders(loginHdr) == "" {
+		t.Fatal("akun tanpa MFA harus langsung menerima cookie sesi HttpOnly")
 	}
 }
 
@@ -287,7 +301,7 @@ func TestEnrollmentLoopViaHTTP(t *testing.T) {
 	app.Post("/api/auth/mfa/confirm", setupAuth, mfaHandler.ConfirmEnrollment)
 
 	// Login awal untuk memperoleh sesi segar (<= 10 menit).
-	status, loginBody := postJSON(t, app, "/api/login", map[string]interface{}{
+	status, loginBody, initHdr := postJSONWithHeaders(t, app, "/api/login", map[string]interface{}{
 		"email":    "enroll@catavor.test",
 		"password": "RahasiaKuat123!",
 		"portal":   "merchant",
@@ -295,9 +309,12 @@ func TestEnrollmentLoopViaHTTP(t *testing.T) {
 	if status != fiber.StatusOK {
 		t.Fatalf("login awal harus 200, dapat %d: %v", status, loginBody)
 	}
-	initialToken, _ := loginBody["token"].(string)
+	if _, leaked := loginBody["token"]; leaked {
+		t.Fatal("login awal tidak boleh mengekspos field token di body JSON")
+	}
+	initialToken := extractSessionCookieFromHeaders(initHdr)
 	if initialToken == "" {
-		t.Fatal("login awal wajib mengembalikan token sesi")
+		t.Fatal("login awal wajib menyetel cookie sesi HttpOnly")
 	}
 
 	postAuthJSON := func(path string, payload map[string]interface{}) (int, map[string]interface{}) {
@@ -405,7 +422,7 @@ func TestEnrollmentLoopViaHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	status, body = postJSON(t, app, "/api/auth/mfa/verify", map[string]interface{}{
+	status, body, ver2Hdr := postJSONWithHeaders(t, app, "/api/auth/mfa/verify", map[string]interface{}{
 		"challenge":   challenge,
 		"code":        code2,
 		"factor_type": "totp",
@@ -413,8 +430,11 @@ func TestEnrollmentLoopViaHTTP(t *testing.T) {
 	if status != fiber.StatusOK {
 		t.Fatalf("verify harus 200, dapat %d: %v", status, body)
 	}
-	if tok, _ := body["token"].(string); tok == "" {
-		t.Fatal("verify harus menerbitkan token sesi")
+	if _, leaked := body["token"]; leaked {
+		t.Fatal("verify tidak boleh mengekspos field token di body JSON")
+	}
+	if extractSessionCookieFromHeaders(ver2Hdr) == "" {
+		t.Fatal("verify harus menerbitkan cookie sesi HttpOnly")
 	}
 }
 
@@ -444,7 +464,7 @@ func TestLoginWhenMFAFlagOffDoesNotTrapUser(t *testing.T) {
 	}).Error
 
 	app, _ := mfaTestApp(t, db, cfg)
-	status, body := postJSON(t, app, "/api/login", map[string]interface{}{
+	status, body, trapHdr := postJSONWithHeaders(t, app, "/api/login", map[string]interface{}{
 		"email":    "trapped@catavor.test",
 		"password": "RahasiaKuat123!",
 		"portal":   "merchant",
@@ -455,8 +475,8 @@ func TestLoginWhenMFAFlagOffDoesNotTrapUser(t *testing.T) {
 	if body["mfa_required"] == true {
 		t.Fatal("TERKUNCI: MFA dimatikan tapi login tetap menantang faktor kedua")
 	}
-	if tok, _ := body["token"].(string); tok == "" {
-		t.Fatal("saat MFA dimatikan, user harus langsung mendapat token")
+	if extractSessionCookieFromHeaders(trapHdr) == "" {
+		t.Fatal("saat MFA dimatikan, user harus langsung mendapat cookie sesi HttpOnly")
 	}
 }
 

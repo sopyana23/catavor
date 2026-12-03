@@ -699,8 +699,8 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 
 	return c.JSON(fiber.Map{
 		"success":                  true,
+		"authenticated":            true,
 		"message":                  "Login berhasil.",
-		"token":                    token,
 		"is_password_changed":      user.IsPasswordChanged,
 		"has_custom_password":      user.HasCustomPassword,
 		"stores":                   storeList,
@@ -1436,10 +1436,10 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	setSessionCookie(c, h.cfg, token)
 
 	respPayload := fiber.Map{
-		"success":      true,
-		"message":      regMsg,
-		"token":        token,
-		"payment_url":  paymentURL,
+		"success":       true,
+		"authenticated": true,
+		"message":       regMsg,
+		"payment_url":   paymentURL,
 		"stores":       []StoreSummary{singleSummary},
 		"active_store": singleSummary,
 		"user": fiber.Map{
@@ -1727,9 +1727,9 @@ func (h *AuthHandler) GoogleAuth(c *fiber.Ctx) error {
 
 		respMap := fiber.Map{
 			"success":                  true,
+			"authenticated":            true,
 			"is_new_user":              false,
 			"message":                  "Login Google berhasil!",
-			"token":                    token,
 			"is_password_changed":      true,
 			"has_custom_password":      user.HasCustomPassword,
 			"stores":                   storeList,
@@ -1940,9 +1940,9 @@ func (h *AuthHandler) GoogleAuth(c *fiber.Ctx) error {
 
 	return c.JSON(fiber.Map{
 		"success":             true,
+		"authenticated":       true,
 		"is_new_user":         true,
 		"message":             "Pendaftaran Google berhasil!",
-		"token":               token,
 		"is_password_changed": true,
 		"has_custom_password": false,
 		"stores":              []StoreSummary{newSummary},
@@ -2277,12 +2277,12 @@ func (h *AuthHandler) RefreshToken(c *fiber.Ctx) error {
 	middleware.RegisterSessionFingerprint(newTokenID, c.IP(), c.Get("User-Agent"))
 
 	setSessionCookie(c, h.cfg, newToken)
-	c.Set("X-Refreshed-Token", newToken)
+	c.Set("X-Refreshed-Token", "1")
 
 	return c.JSON(fiber.Map{
 		"success":             true,
+		"authenticated":       true,
 		"message":             "Sesi login berhasil diperpanjang.",
-		"token":               newToken,
 		"is_password_changed": user.IsPasswordChanged,
 		"stores":              storeList,
 		"active_store":        activeStore,
@@ -2734,7 +2734,7 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 		newToken = signedTok
 		middleware.RegisterSessionFingerprint(candidateTokenID, c.IP(), c.Get("User-Agent"))
 		setSessionCookie(c, h.cfg, newToken)
-		c.Set("X-Refreshed-Token", newToken)
+		c.Set("X-Refreshed-Token", "1")
 	} else {
 		if err := h.db.Save(user).Error; err != nil {
 			log.Error().Err(err).Msg("UpdateProfile DB.Save failed")
@@ -2799,7 +2799,7 @@ func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 		},
 	}
 	if newToken != "" {
-		resMap["token"] = newToken
+		resMap["authenticated"] = true
 	}
 
 	return c.JSON(resMap)
@@ -3184,9 +3184,9 @@ func (h *AuthHandler) ForgotPasswordReset(c *fiber.Ctx) error {
 	setSessionCookie(c, h.cfg, newToken)
 
 	return c.JSON(fiber.Map{
-		"success": true,
-		"message": "Kata sandi Anda berhasil diperbarui.",
-		"token":   newToken,
+		"success":       true,
+		"authenticated": true,
+		"message":       "Kata sandi Anda berhasil diperbarui.",
 	})
 }
 

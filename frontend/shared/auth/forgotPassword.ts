@@ -13,7 +13,7 @@ export interface ForgotPasswordOtpResponse {
 export interface ForgotPasswordResetResponse {
   ok: boolean;
   message: string;
-  token?: string;
+  authenticated?: boolean;
   mfaRequired: boolean;
   mfaSetupRequired: boolean;
 }
@@ -99,6 +99,7 @@ export async function resetForgotPasswordApi(
   try {
     const res = await fetchImpl(`${cleanBase}/auth/forgot-password-reset`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email: (input.email || '').trim(),
@@ -112,7 +113,7 @@ export async function resetForgotPasswordApi(
       return {
         ok: true,
         message: data.message || 'Kata sandi berhasil diperbarui! Silakan masuk dengan kata sandi baru Anda.',
-        token: typeof data.token === 'string' && data.token ? data.token : undefined,
+        authenticated: Boolean(data.authenticated || data.token) && !data.mfa_required && !data.mfa_setup_required,
         mfaRequired: Boolean(data.mfa_required),
         mfaSetupRequired: Boolean(data.mfa_setup_required),
       };

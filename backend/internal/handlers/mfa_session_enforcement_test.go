@@ -275,17 +275,11 @@ func TestCanonicalStaffRolesMandatoryMFA_UnenrolledOnlyGetsSetupCapability(t *te
 			if stConfirm != fiber.StatusOK {
 				t.Fatalf("confirm dengan kode sah harus 200, dapat %d: %v", stConfirm, confirmBody)
 			}
-			verifiedTok, _ := confirmBody["token"].(string)
+			if _, leaked := confirmBody["token"]; leaked {
+				t.Fatal("confirm tidak boleh membocorkan token di body JSON")
+			}
+			verifiedTok := extractSessionCookieFromHeaders(confirmHdr)
 			if verifiedTok == "" {
-				t.Fatal("confirm wajib menerbitkan token sesi terverifikasi")
-			}
-			hasCookie := false
-			for _, sc := range confirmHdr.Values("Set-Cookie") {
-				if strings.Contains(sc, middleware.SessionCookieName+"=") {
-					hasCookie = true
-				}
-			}
-			if !hasCookie {
 				t.Fatal("confirm wajib menyetel cookie sesi setelah commit DB")
 			}
 
@@ -397,7 +391,7 @@ func TestAllSessionIssuersEnforceSharedMFAPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stVerify, verifyBody, _ := doJSONReq(t, app, "POST", "/api/auth/mfa/verify", "", map[string]interface{}{
+	stVerify, verifyBody, verifyHdr := doJSONReq(t, app, "POST", "/api/auth/mfa/verify", "", map[string]interface{}{
 		"challenge":   staffChallenge,
 		"code":        totpCode,
 		"factor_type": "totp",
@@ -405,7 +399,7 @@ func TestAllSessionIssuersEnforceSharedMFAPolicy(t *testing.T) {
 	if stVerify != fiber.StatusOK {
 		t.Fatalf("verify challenge Google SSO staf harus 200, dapat %d: %v", stVerify, verifyBody)
 	}
-	staffSessionTok, _ := verifyBody["token"].(string)
+	staffSessionTok := extractSessionCookieFromHeaders(verifyHdr)
 	stAdmin, _, _ := doJSONReq(t, app, "GET", "/api/admin/ping", staffSessionTok, nil)
 	if stAdmin != fiber.StatusOK {
 		t.Fatalf("sesi staf dari Google SSO + MFA harus diterima /api/admin/ping, dapat %d", stAdmin)
@@ -451,7 +445,7 @@ func TestAllSessionIssuersEnforceSharedMFAPolicy(t *testing.T) {
 	assertNoSessionIssued(t, db, merchMFA.ID, body, hdr, "Google SSO merchant ber-MFA")
 	merchChallenge, _ := body["challenge"].(string)
 
-	stVerify, verifyBody, _ = doJSONReq(t, app, "POST", "/api/auth/mfa/verify", "", map[string]interface{}{
+	stVerify, verifyBody, merchVerHdr := doJSONReq(t, app, "POST", "/api/auth/mfa/verify", "", map[string]interface{}{
 		"challenge":   merchChallenge,
 		"code":        merchBackupCodes[0],
 		"factor_type": "backup_code",
@@ -459,16 +453,22 @@ func TestAllSessionIssuersEnforceSharedMFAPolicy(t *testing.T) {
 	if stVerify != fiber.StatusOK {
 		t.Fatalf("verify backup_code merchant Google SSO harus 200, dapat %d", stVerify)
 	}
-	merchTok, _ := verifyBody["token"].(string)
+	merchTok := extractSessionCookieFromHeaders(merchVerHdr)
 
 	// --- D. Refresh, SwitchStore, dan SSE Ticket wajib mempertahankan mfa_verified=true ---
-	stRefresh, refreshBody, _ := doJSONReq(t, app, "POST", "/api/auth/refresh", merchTok, nil)
+	stRefresh, refreshBody, refreshHdr := doJSONReq(t, app, "POST", "/api/auth/refresh", merchTok, nil)
 	if stRefresh != fiber.StatusOK {
 		t.Fatalf("refresh sesi MFA harus 200, dapat %d: %v", stRefresh, refreshBody)
 	}
-	refreshedTok, _ := refreshBody["token"].(string)
+	if _, leaked := refreshBody["token"]; leaked {
+		t.Fatal("refresh tidak boleh membocorkan session token di body JSON")
+	}
+	if refreshHdr.Get("X-Refreshed-Token") != "1" {
+		t.Fatalf("refresh harus menyetel header indikator X-Refreshed-Token=1, dapat %q", refreshHdr.Get("X-Refreshed-Token"))
+	}
+	refreshedTok := extractSessionCookieFromHeaders(refreshHdr)
 	if refreshedTok == "" {
-		t.Fatal("refresh wajib mengembalikan token baru")
+		t.Fatal("refresh wajib menerbitkan cookie sesi baru")
 	}
 	// Token lama sudah digantikan di user_sessions sehingga wajib ditolak.
 	stOld, _, _ := doJSONReq(t, app, "GET", "/api/merchant/ping", merchTok, nil)
@@ -480,13 +480,13 @@ func TestAllSessionIssuersEnforceSharedMFAPolicy(t *testing.T) {
 		t.Fatalf("token hasil refresh harus 200 (mfa_verified terjaga), dapat %d", stNew)
 	}
 
-	stSwitch, switchBody, _ := doJSONReq(t, app, "POST", "/api/user/stores/switch", refreshedTok, map[string]interface{}{
+	stSwitch, switchBody, switchHdr := doJSONReq(t, app, "POST", "/api/user/stores/switch", refreshedTok, map[string]interface{}{
 		"slug": "toko-sso-b",
 	})
 	if stSwitch != fiber.StatusOK {
 		t.Fatalf("switch store sesi MFA harus 200, dapat %d: %v", stSwitch, switchBody)
 	}
-	switchedTok, _ := switchBody["token"].(string)
+	switchedTok := extractSessionCookieFromHeaders(switchHdr)
 	stAfterSwitch, _, _ := doJSONReq(t, app, "GET", "/api/merchant/ping", switchedTok, nil)
 	if stAfterSwitch != fiber.StatusOK {
 		t.Fatalf("token hasil switch store harus tetap mfa_verified=true (200), dapat %d", stAfterSwitch)
@@ -937,7 +937,7 @@ func TestSensitiveMutationsReauthStepUpDisableAndSessionRevocation(t *testing.T)
 	}
 
 	// 2b. UpdateProfile ganti sandi dengan current_password + backup code sah -> 200 & mencabut otherTok.
-	stProfOK, profBody, _ := doJSONReq(t, app, "PUT", "/api/profile", staleTok, map[string]interface{}{
+	stProfOK, profBody, profHdr := doJSONReq(t, app, "PUT", "/api/profile", staleTok, map[string]interface{}{
 		"current_password": "SandiAwal#2026!",
 		"password":         "SandiKedua#2026!",
 		"confirm_password": "SandiKedua#2026!",
@@ -947,9 +947,12 @@ func TestSensitiveMutationsReauthStepUpDisableAndSessionRevocation(t *testing.T)
 	if stProfOK != fiber.StatusOK {
 		t.Fatalf("ganti sandi dengan mfa_code sah harus 200, dapat %d: %v", stProfOK, profBody)
 	}
-	afterPwdTok, _ := profBody["token"].(string)
+	if _, leaked := profBody["token"]; leaked {
+		t.Fatal("UpdateProfile tidak boleh membocorkan session token di body JSON")
+	}
+	afterPwdTok := extractSessionCookieFromHeaders(profHdr)
 	if afterPwdTok == "" {
-		t.Fatal("UpdateProfile ganti sandi wajib mengembalikan token baru")
+		t.Fatal("UpdateProfile ganti sandi wajib menyetel cookie sesi baru")
 	}
 	if stOther, _, _ := doJSONReq(t, app, "GET", "/api/merchant/ping", otherTok, nil); stOther != fiber.StatusUnauthorized {
 		t.Fatalf("sesi perangkat lain harus dicabut (401) setelah ganti sandi, dapat %d", stOther)
@@ -978,14 +981,14 @@ func TestSensitiveMutationsReauthStepUpDisableAndSessionRevocation(t *testing.T)
 	}
 
 	// Sekarang sertakan current_password + TOTP sah -> 200 OK & sesi lama (afterPwdTok & staleTok2) dicabut!
-	stDisOK, disOKBody, _ := doJSONReq(t, app, "POST", "/api/auth/mfa/disable", staleTok2, map[string]interface{}{
+	stDisOK, disOKBody, disHdr := doJSONReq(t, app, "POST", "/api/auth/mfa/disable", staleTok2, map[string]interface{}{
 		"code":             totpNow,
 		"current_password": "SandiKedua#2026!",
 	})
 	if stDisOK != fiber.StatusOK {
 		t.Fatalf("disable dengan re-auth + TOTP sah harus 200, dapat %d: %v", stDisOK, disOKBody)
 	}
-	postDisableTok, _ := disOKBody["token"].(string)
+	postDisableTok := extractSessionCookieFromHeaders(disHdr)
 	if stOld1, _, _ := doJSONReq(t, app, "GET", "/api/merchant/ping", afterPwdTok, nil); stOld1 != fiber.StatusUnauthorized {
 		t.Fatalf("sesi pra-disable (afterPwdTok) harus 401, dapat %d", stOld1)
 	}

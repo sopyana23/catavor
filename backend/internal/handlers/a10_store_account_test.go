@@ -55,16 +55,20 @@ func TestUpdateStore_SocialLinksXSSSanitizationAndSlugRotation(t *testing.T) {
 		t.Fatalf("status = %d, want 200; body=%s", r.Status, r.Raw)
 	}
 	var body struct {
-		SlugChanged bool   `json:"slug_changed"`
-		NewSlug     string `json:"new_slug"`
-		Token       string `json:"token"`
+		SlugChanged   bool   `json:"slug_changed"`
+		NewSlug       string `json:"new_slug"`
+		Authenticated bool   `json:"authenticated"`
+		Token         string `json:"token"`
 	}
 	_ = json.Unmarshal([]byte(r.Raw), &body)
 	if !body.SlugChanged || body.NewSlug != "tokobudi-baru" {
 		t.Fatalf("expected slug rotation to tokobudi-baru, got %+v", body)
 	}
-	if body.Token == "" {
-		t.Fatalf("expected rotated JWT token when slug changed, got empty")
+	if !body.Authenticated || body.Token != "" {
+		t.Fatalf("expected authenticated=true and no JSON token when slug changed, got %+v", body)
+	}
+	if extractSessionCookieFromHeaders(r.Headers) == "" {
+		t.Fatalf("expected rotated HttpOnly session cookie when slug changed")
 	}
 
 	var updated models.Store
@@ -127,12 +131,14 @@ func TestCreateAndSwitchStore_MultiStoreDTOAndBannedFilter(t *testing.T) {
 	}
 
 	var crBody struct {
-		Token  string           `json:"token"`
-		Stores []map[string]any `json:"stores"`
+		Authenticated bool             `json:"authenticated"`
+		Token         string           `json:"token"`
+		Stores        []map[string]any `json:"stores"`
 	}
 	_ = json.Unmarshal([]byte(cr.Raw), &crBody)
-	if crBody.Token == "" || len(crBody.Stores) != 2 {
-		t.Fatalf("unexpected create store payload: %+v", crBody)
+	crCookieTok := extractSessionCookieFromHeaders(cr.Headers)
+	if !crBody.Authenticated || crBody.Token != "" || crCookieTok == "" || len(crBody.Stores) != 2 {
+		t.Fatalf("unexpected create store payload: body=%+v cookie_set=%v", crBody, crCookieTok != "")
 	}
 	if _, leaked := crBody.Stores[0]["is_blacklisted"]; leaked {
 		t.Fatalf("stores summary leaked internal field is_blacklisted: %#v", crBody.Stores[0])
@@ -150,7 +156,7 @@ func TestCreateAndSwitchStore_MultiStoreDTOAndBannedFilter(t *testing.T) {
 	// Switch to banned store rejected cleanly with 403
 	appSw := fiber.New(fiber.Config{DisableStartupMessage: true})
 	appSw.Post("/user/stores/switch", func(c *fiber.Ctx) error {
-		claims, _ := middleware.ParseJWTClaims(crBody.Token, cfg.JWTSecret)
+		claims, _ := middleware.ParseJWTClaims(crCookieTok, cfg.JWTSecret)
 		c.Locals("user", u)
 		c.Locals("claims", claims)
 		return c.Next()
@@ -262,9 +268,10 @@ func TestSwitchStore_GracePeriodAllowsInFlightRequestsWithoutReLogin(t *testing.
 	}
 
 	var swBody struct {
-		Success bool   `json:"success"`
-		Token   string `json:"token"`
-		User    struct {
+		Success       bool   `json:"success"`
+		Authenticated bool   `json:"authenticated"`
+		Token         string `json:"token"`
+		User          struct {
 			StoreSlug  string `json:"store_slug"`
 			StoreTitle string `json:"store_title"`
 			StoreTheme string `json:"store_theme"`
@@ -273,16 +280,17 @@ func TestSwitchStore_GracePeriodAllowsInFlightRequestsWithoutReLogin(t *testing.
 	if err := json.NewDecoder(swResp.Body).Decode(&swBody); err != nil {
 		t.Fatalf("decode switch body: %v", err)
 	}
-	if !swBody.Success || swBody.Token == "" {
-		t.Fatalf("expected rotated token from SwitchStore, got %+v", swBody)
+	swCookieTok := extractSessionCookieFromHeaders(swResp.Header)
+	if !swBody.Success || !swBody.Authenticated || swBody.Token != "" || swCookieTok == "" {
+		t.Fatalf("expected authenticated cookie from SwitchStore without JSON token leak, got body=%+v cookie_set=%v", swBody, swCookieTok != "")
 	}
 	if swBody.User.StoreSlug != "tokobudi-cabang" || swBody.User.StoreTheme != "emerald" {
 		t.Fatalf("expected synced user payload for tokobudi-cabang, got %+v", swBody.User)
 	}
 
-	// 1. New token works immediately and carries target store context
+	// 1. New session cookie works immediately and carries target store context
 	newPing := httptest.NewRequest(http.MethodGet, "/api/ping", nil)
-	newPing.Header.Set("Authorization", "Bearer "+swBody.Token)
+	newPing.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: swCookieTok})
 	newPingResp, _ := app.Test(newPing, 5000)
 	if newPingResp.StatusCode != 200 {
 		t.Fatalf("new token ping status = %d, want 200", newPingResp.StatusCode)

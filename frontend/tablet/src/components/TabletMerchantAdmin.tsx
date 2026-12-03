@@ -695,7 +695,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        if (data.token && !data.mfa_required && !data.mfa_setup_required) {
+        if (!data.mfa_required && !data.mfa_setup_required) {
           markClientSessionActive();
           onTokenUpdate?.(COOKIE_SESSION_MARKER);
         }
@@ -710,7 +710,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         if (newSlug) {
           try { sessionStorage.setItem('catavor_active_slug_selected', newSlug); } catch {}
           localStorage.setItem('catavor_active_slug', newSlug);
-          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUser?.id || '0', slug: newSlug, token: data.token || liveToken || undefined });
+          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUser?.id || '0', slug: newSlug, token: COOKIE_SESSION_MARKER });
         }
         setShowCreateStoreModal(false);
         setShowStoreChooserModal(false);
@@ -4479,7 +4479,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         }
       }
       const applyTabletPasswordSuccess = (data: any) => {
-        if (data.token) {
+        if (!data.mfa_required && !data.mfa_setup_required) {
           markClientSessionActive();
           onTokenUpdate?.(COOKIE_SESSION_MARKER);
         }

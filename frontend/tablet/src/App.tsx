@@ -918,7 +918,7 @@ export const App: React.FC = () => {
         setMfaSetupPending({ setupToken: json.setup_token, email: loginEmail, slug: activeSlug || '' });
         return;
       }
-      if (res.ok && json.token) {
+      if (res.ok && json.success && json.user) {
         markClientSessionActive();
         localStorage.setItem('catavor_user', JSON.stringify(json.user || {}));
         const rawStoresList = Array.isArray(json.stores) ? json.stores : [];
@@ -967,7 +967,7 @@ export const App: React.FC = () => {
   const handleMFAVerified = (json: any) => {
     const pending = mfaChallenge;
     setMfaChallenge(null);
-    if (!pending || !json?.token || !json?.user) {
+    if (!pending || !json?.user) {
       setLoginError('Respons verifikasi tidak lengkap. Silakan login ulang.');
       return;
     }
@@ -1050,7 +1050,7 @@ export const App: React.FC = () => {
         });
         return;
       }
-      if (data.success && data.token) {
+      if (data.success && !data.requires_store_info && data.user && (data.user.store_slug || data.active_store?.slug || isPlatformAdmin(data.user) || (Array.isArray(data.stores) && data.stores.length > 0))) {
         markClientSessionActive();
         if (data.user) {
           localStorage.setItem('catavor_user', JSON.stringify(data.user));
@@ -1079,7 +1079,7 @@ export const App: React.FC = () => {
         const destination = resolveAuthenticatedRedirect(data.user, targetSlug);
         broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user?.id || '0', token: COOKIE_SESSION_MARKER });
         navigateTo(destination);
-      } else if (data.success && (data.requires_store_info || data.is_new_user || !data.token)) {
+      } else if (data.success && (data.requires_store_info || data.is_new_user || !data.user)) {
         const userEmail = (data.google_data?.email || data.user?.email || googleUser.email || '').toLowerCase().trim();
         const userName = data.google_data?.name || data.user?.name || googleUser.name || 'Pemilik Toko';
         const userGoogleId = data.google_data?.google_id || data.user?.google_id || googleUser.google_id || '';
@@ -3067,7 +3067,7 @@ export const App: React.FC = () => {
           setLoginEmail(res.email);
           setLoginPassword(res.newPassword);
           setLoginError(null);
-          if (res.token && !res.mfaRequired && !res.mfaSetupRequired) {
+          if (res.authenticated && !res.mfaRequired && !res.mfaSetupRequired) {
             markClientSessionActive();
             setToken(COOKIE_SESSION_MARKER);
           }
@@ -3091,7 +3091,7 @@ export const App: React.FC = () => {
           onCompleted={(verifiedJson) => {
             const pending = mfaSetupPending;
             setMfaSetupPending(null);
-            if (!verifiedJson?.token || !verifiedJson?.user) {
+            if (!verifiedJson?.user) {
               setLoginError('Respons aktivasi MFA tidak lengkap. Silakan login ulang.');
               return;
             }

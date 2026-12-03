@@ -7597,8 +7597,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
 
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        const nextToken = (data.token && !data.mfa_required && !data.mfa_setup_required) ? data.token : activeAuthToken;
-        if (data.token && !data.mfa_required && !data.mfa_setup_required) {
+        const nextToken = COOKIE_SESSION_MARKER;
+        if (!data.mfa_required && !data.mfa_setup_required) {
           markClientSessionActive();
           setToken(COOKIE_SESSION_MARKER);
         }
@@ -7720,7 +7720,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        if (data.token && !data.mfa_required && !data.mfa_setup_required) {
+        if (!data.mfa_required && !data.mfa_setup_required) {
           markClientSessionActive();
           setToken(COOKIE_SESSION_MARKER);
         }
@@ -7741,7 +7741,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
         const currentUserId = data.user?.id || adminUser?.id;
         if (currentUserId && newSlug) {
           saveUserActiveSlug(currentUserId, newSlug);
-          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: newSlug, token: data.token || liveToken || undefined });
+          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: newSlug, token: COOKIE_SESSION_MARKER });
         } else if (newSlug) {
           try {
             localStorage.setItem('catavor_active_slug', newSlug);
@@ -12741,7 +12741,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           });
           return;
         }
-        if (data.token && data.user && (data.user.store_slug || data.active_store?.slug || isPlatformAdmin(data.user))) {
+        if (data.success && !data.requires_store_info && data.user && (data.user.store_slug || data.active_store?.slug || isPlatformAdmin(data.user))) {
           // Existing User with complete store -> Immediate Auto Login to Admin Dashboard
           markClientSessionActive();
           localStorage.setItem('catavor_user', JSON.stringify(data.user));
@@ -12762,7 +12762,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             setPortalTab('home');
             setView('admin');
             window.history.pushState({}, '', '/admin');
-            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: data.token });
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
             showToast('Selamat datang di Platform Console!', 'success');
             return;
           }
@@ -12772,7 +12772,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             sessionStorage.removeItem('catavor_auth_redirect');
             const targetSlug = currentRequestedSlug;
             saveUserActiveSlug(data.user.id, targetSlug);
-            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: data.token });
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
             setStoreSlug(targetSlug);
             setIsFirstTimeLogin(false);
             setShowStoreSwitcherModal(false);
@@ -12790,7 +12790,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           if (availableStores.length === 1 && availableStores[0]?.slug) {
             const singleSlug = availableStores[0].slug;
             saveUserActiveSlug(data.user.id, singleSlug);
-            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: data.token });
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
             setStoreSlug(singleSlug);
             setIsFirstTimeLogin(false);
             setShowStoreSwitcherModal(false);
@@ -12807,7 +12807,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           const rememberedSlug = getSavedUserSlug(data.user.id);
           if (rememberedSlug && availableStores.some((s: any) => s.slug === rememberedSlug)) {
             saveUserActiveSlug(data.user.id, rememberedSlug);
-            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: data.token });
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
             setStoreSlug(rememberedSlug);
             setIsFirstTimeLogin(false);
             setShowStoreSwitcherModal(false);
@@ -12836,7 +12836,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 const pathSlug = parsed.path.split('/').filter(Boolean)[0];
                 if (pathSlug && !isReservedStoreSlug(pathSlug)) {
                   saveUserActiveSlug(data.user.id, pathSlug);
-                  broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: data.token });
+                  broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
                   setStoreSlug(pathSlug);
                   loadData(pathSlug);
                 }
@@ -12845,7 +12845,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           } catch (e) {}
 
           if (!redirectRestored) {
-            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: data.token });
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
             try {
               sessionStorage.removeItem('catavor_active_slug_selected');
             } catch {}
@@ -12861,7 +12861,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           }
         } else {
           // New User OR User without completed store_slug -> Redirect to Store Setup Screen (Step 2)
-          if (data.token && data.user) {
+          if (data.user) {
             markClientSessionActive();
             localStorage.setItem('catavor_user', JSON.stringify(data.user));
             setToken(COOKIE_SESSION_MARKER);
@@ -13284,7 +13284,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           setView('admin');
           setAdminTab('items');
           window.history.pushState({}, '', appendViewParam(`/${data.user.store_slug}/admin/items`));
-          broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user?.id || '0', token: data.token });
+          broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user?.id || '0', token: COOKIE_SESSION_MARKER });
           loadData(data.user.store_slug);
           fetchMyQuota();
           fetchNotificationsFromBackend(1, false);
@@ -13507,7 +13507,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   // Menyelesaikan sesi login setelah kredensial valid: dipakai jalur password maupun MFA.
   const finalizeLogin = (data: any, currentRequestedSlug: string | null) => {
       desktopLastTokenCheckTimeRef.current = Date.now();
-      desktopVerifiedTokenRef.current = data.token;
+      desktopVerifiedTokenRef.current = COOKIE_SESSION_MARKER;
       markClientSessionActive()
       localStorage.setItem('catavor_user', JSON.stringify(data.user))
       if (data.stores) {
@@ -13535,7 +13535,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         setPortalTab('home');
         setView('admin');
         window.history.pushState({}, '', '/admin');
-        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: data.token });
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
         showToast('Selamat datang di Platform Console!', 'success');
         return;
       }
@@ -13545,7 +13545,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         sessionStorage.removeItem('catavor_auth_redirect');
         const targetSlug = currentRequestedSlug;
         saveUserActiveSlug(data.user.id, targetSlug);
-        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: data.token });
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
         setStoreSlug(targetSlug);
         setIsFirstTimeLogin(false);
         setShowStoreSwitcherModal(false);
@@ -13563,7 +13563,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       if (availableStores.length === 1 && availableStores[0]?.slug) {
         const singleSlug = availableStores[0].slug;
         saveUserActiveSlug(data.user.id, singleSlug);
-        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: data.token });
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
         setStoreSlug(singleSlug);
         setIsFirstTimeLogin(false);
         setShowStoreSwitcherModal(false);
@@ -13580,7 +13580,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       const rememberedSlug = getSavedUserSlug(data.user.id);
       if (rememberedSlug && availableStores.some((s: any) => s.slug === rememberedSlug)) {
         saveUserActiveSlug(data.user.id, rememberedSlug);
-        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: data.token });
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
         setStoreSlug(rememberedSlug);
         setIsFirstTimeLogin(false);
         setShowStoreSwitcherModal(false);
@@ -13609,7 +13609,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             const pathSlug = parsed.path.split('/').filter(Boolean)[0];
             if (pathSlug && !isReservedStoreSlug(pathSlug)) {
               saveUserActiveSlug(data.user.id, pathSlug);
-              broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: data.token });
+              broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
               setStoreSlug(pathSlug);
               loadData(pathSlug);
             }
@@ -13618,7 +13618,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       } catch (e) {}
 
       if (!redirectRestored) {
-        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: data.token });
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
         try {
           sessionStorage.removeItem('catavor_active_slug_selected');
         } catch {}
@@ -13637,7 +13637,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const handleMFAVerified = (data: any) => {
     const pending = mfaChallenge;
     setMfaChallenge(null);
-    if (!pending || !data?.token || !data?.user) { setLoginError('Respons verifikasi tidak lengkap. Silakan login ulang.'); return; }
+    if (!pending || !data?.user) { setLoginError('Respons verifikasi tidak lengkap. Silakan login ulang.'); return; }
     finalizeLogin(data, pending.slug);
   };
 
@@ -13666,6 +13666,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     try {
       const res = await fetch(`${API_BASE}/login`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -13688,7 +13689,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         setMfaSetupPending({ setupToken: data.setup_token, email: loginForm.email, slug: currentRequestedSlug || '' })
         return
       }
-      if (res.ok && data.success && data.token) {
+      if (res.ok && data.success && data.user) {
         finalizeLogin(data, currentRequestedSlug)
       } else {
         setLoginError(data.message || 'Email atau password salah.')
@@ -13989,7 +13990,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         confirm_password: backupPasswordForm.confirm_password
       }
       const applyBackupPwdSuccess = (data: any) => {
-        if (data.token) {
+        if (!data.mfa_required && !data.mfa_setup_required) {
           markClientSessionActive()
           setToken(COOKIE_SESSION_MARKER)
         }
@@ -14127,7 +14128,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         otp: otp
       };
       const applyOtpPwdSuccess = (data: any) => {
-        if (data.token && !data.mfa_required && !data.mfa_setup_required) {
+        if (!data.mfa_required && !data.mfa_setup_required) {
           markClientSessionActive();
           setToken(COOKIE_SESSION_MARKER);
         }
@@ -14322,7 +14323,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           document.body.setAttribute('data-theme', updated.store_theme);
         }
 
-        if (data.token) {
+        if (data.authenticated || data.slug_changed) {
           try {
             markClientSessionActive();
           } catch {}
@@ -15961,7 +15962,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       initialOtp={forgotOtpPrefill}
       initialStep={forgotPasswordStep}
       onResetSuccess={(res) => {
-        if (res.token && !res.mfaRequired && !res.mfaSetupRequired) {
+        if (res.authenticated && !res.mfaRequired && !res.mfaSetupRequired) {
           markClientSessionActive();
           setToken(COOKIE_SESSION_MARKER);
         }

@@ -1224,7 +1224,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           onStoreUpdated(payload);
         }
 
-        if (data.token) {
+        if (data.authenticated || data.slug_changed) {
           markClientSessionActive();
           if (onTokenUpdate) onTokenUpdate(COOKIE_SESSION_MARKER);
         }

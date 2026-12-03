@@ -1582,7 +1582,7 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 		"slug_changed": slugChanged,
 	}
 	if refreshedToken != "" {
-		resp["token"] = refreshedToken
+		resp["authenticated"] = true
 	}
 	return c.JSON(resp)
 }
@@ -2507,7 +2507,7 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 	if cfg == nil {
 		cfg = config.LoadConfig()
 	}
-	newToken, rotErr := h.rotateStoreContextSession(c, user, &newStore, cfg)
+	_, rotErr := h.rotateStoreContextSession(c, user, &newStore, cfg)
 	if rotErr != nil {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
 			"success": false,
@@ -2530,10 +2530,10 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 	}
 
 	return c.JSON(fiber.Map{
-		"success":      true,
-		"message":      "Profil katalog baru berhasil dibuat!",
-		"token":        newToken,
-		"user":         buildSwitchUserPayload(user, &newStore),
+		"success":       true,
+		"authenticated": true,
+		"message":       "Profil katalog baru berhasil dibuat!",
+		"user":          buildSwitchUserPayload(user, &newStore),
 		"stores":       storeSummaries,
 		"data":         storeSummaries,
 		"store":        activeStoreSummary,
@@ -2613,7 +2613,7 @@ func (h *StoreHandler) SwitchStore(c *fiber.Ctx) error {
 	if cfg == nil {
 		cfg = config.LoadConfig()
 	}
-	newToken, err := h.rotateStoreContextSession(c, user, &targetStore, cfg)
+	_, err := h.rotateStoreContextSession(c, user, &targetStore, cfg)
 	if err != nil {
 		if errors.Is(err, services.ErrSessionNotFound) {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -2637,10 +2637,10 @@ func (h *StoreHandler) SwitchStore(c *fiber.Ctx) error {
 	storeSummaries, _, _ := buildUserStoreSummaries(h.db, user.ID)
 
 	return c.JSON(fiber.Map{
-		"success": true,
-		"message": "Berhasil beralih profil katalog.",
-		"token":   newToken,
-		"user":    buildSwitchUserPayload(user, &targetStore),
+		"success":       true,
+		"authenticated": true,
+		"message":       "Berhasil beralih profil katalog.",
+		"user":          buildSwitchUserPayload(user, &targetStore),
 		"stores":  storeSummaries,
 		"data":    storeSummaries,
 		"active_store": fiber.Map{
@@ -2908,7 +2908,7 @@ func (h *StoreHandler) rotateStoreContextSession(c *fiber.Ctx, user *models.User
 
 	middleware.RegisterSessionFingerprint(newTokenID, c.IP(), c.Get("User-Agent"))
 	middleware.SetSessionCookie(c, cfg, newToken)
-	c.Set("X-Refreshed-Token", newToken)
+	c.Set("X-Refreshed-Token", "1")
 	return newToken, nil
 }
 
