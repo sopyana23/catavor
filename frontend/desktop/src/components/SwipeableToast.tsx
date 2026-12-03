@@ -119,15 +119,54 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
 }) => {
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [isEntered, setIsEntered] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
   const [exitDirection, setExitDirection] = useState<'left' | 'right' | 'up' | 'down' | null>(null);
 
   const startPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const currentPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const remainingTimeRef = useRef<number>(3800);
   const startTimeRef = useRef<number>(Date.now());
   const toastRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const isExitingRef = useRef(isExiting);
+  isExitingRef.current = isExiting;
+
+  // Trigger dismiss with smooth exit animation and haptic vibration
+  const triggerDismiss = useCallback((dir: 'left' | 'right' | 'up' | 'down') => {
+    if (isExitingRef.current) return;
+    isExitingRef.current = true;
+    setIsDragging(false);
+    setIsExiting(true);
+    setExitDirection(dir);
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (exitTimerRef.current) {
+      clearTimeout(exitTimerRef.current);
+    }
+
+    // Haptic pulse if supported
+    try {
+      if (typeof navigator !== 'undefined' && navigator.vibrate) {
+        navigator.vibrate(10);
+      }
+    } catch {
+      // Ignore vibration error on unsupported browsers
+    }
+
+    exitTimerRef.current = setTimeout(() => {
+      exitTimerRef.current = null;
+      onCloseRef.current();
+      setIsExiting(false);
+      setDragOffset({ x: 0, y: 0 });
+      setExitDirection(null);
+    }, 210);
+  }, []);
 
   // Setup auto-dismiss timer with pause/resume support
   const startTimer = useCallback((duration: number) => {
@@ -138,7 +177,7 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
     timerRef.current = setTimeout(() => {
       triggerDismiss('up');
     }, duration);
-  }, []);
+  }, [triggerDismiss]);
 
   const pauseTimer = useCallback(() => {
     if (timerRef.current) {
@@ -150,48 +189,41 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
   }, []);
 
   const resumeTimer = useCallback(() => {
-    if (!timerRef.current && remainingTimeRef.current > 0) {
+    if (!timerRef.current && !isExitingRef.current && remainingTimeRef.current > 0) {
       startTimeRef.current = Date.now();
       timerRef.current = setTimeout(() => {
         triggerDismiss('up');
       }, remainingTimeRef.current);
     }
-  }, []);
-
-  // Trigger dismiss with smooth exit animation and haptic vibration
-  const triggerDismiss = useCallback((dir: 'left' | 'right' | 'up' | 'down') => {
-    if (isExiting) return;
-    setIsExiting(true);
-    setExitDirection(dir);
-    if (timerRef.current) clearTimeout(timerRef.current);
-
-    // Haptic pulse if supported
-    try {
-      if (typeof navigator !== 'undefined' && navigator.vibrate) {
-        navigator.vibrate(10);
-      }
-    } catch {
-      // Ignore vibration error on unsupported browsers
-    }
-
-    setTimeout(() => {
-      onClose();
-      setIsExiting(false);
-      setDragOffset({ x: 0, y: 0 });
-      setExitDirection(null);
-    }, 220);
-  }, [isExiting, onClose]);
+  }, [triggerDismiss]);
 
   // Reset or initialize when toast changes
   useEffect(() => {
     if (toast) {
+      if (exitTimerRef.current) {
+        clearTimeout(exitTimerRef.current);
+        exitTimerRef.current = null;
+      }
+      isExitingRef.current = false;
       setIsExiting(false);
+      setIsDragging(false);
       setDragOffset({ x: 0, y: 0 });
       setExitDirection(null);
+      setIsEntered(false);
+      const rafId = requestAnimationFrame(() => setIsEntered(true));
       const defaultDuration = toast.actionLabel ? 6000 : 3800;
       startTimer(toast.duration || defaultDuration);
+      return () => {
+        cancelAnimationFrame(rafId);
+        if (timerRef.current) clearTimeout(timerRef.current);
+      };
     } else {
+      setIsEntered(false);
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (exitTimerRef.current) {
+        clearTimeout(exitTimerRef.current);
+        exitTimerRef.current = null;
+      }
     }
 
     return () => {
@@ -201,9 +233,12 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
 
   if (!toast) return null;
 
+  const isInteractiveTarget = (target: EventTarget | null) =>
+    target instanceof Element && Boolean(target.closest('button, a, input, [role="button"]'));
+
   // Touch Handlers
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length !== 1) return;
+    if (e.touches.length !== 1 || isInteractiveTarget(e.target) || isExitingRef.current) return;
     pauseTimer();
     const touch = e.touches[0];
     startPosRef.current = { x: touch.clientX, y: touch.clientY };
@@ -252,7 +287,7 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
 
   // Mouse Handlers
   const handleMouseDown = (e: React.MouseEvent) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || isInteractiveTarget(e.target) || isExitingRef.current) return;
     pauseTimer();
     startPosRef.current = { x: e.clientX, y: e.clientY };
     currentPosRef.current = { x: e.clientX, y: e.clientY };
@@ -297,18 +332,24 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
   };
 
   const getTransform = () => {
+    if (!isEntered && !isExiting) {
+      return position === 'top'
+        ? 'translateX(-50%) translateY(-16px) scale(0.96)'
+        : 'translateX(-50%) translateY(16px) scale(0.96)';
+    }
+
     if (isExiting) {
       switch (exitDirection) {
         case 'right':
-          return 'translateX(120vw) translateY(0) rotate(15deg)';
+          return 'translateX(120vw) translateY(0) rotate(12deg)';
         case 'left':
-          return 'translateX(-120vw) translateY(0) rotate(-15deg)';
+          return 'translateX(-120vw) translateY(0) rotate(-12deg)';
         case 'up':
-          return 'translateX(-50%) translateY(-100px) scale(0.85)';
+          return 'translateX(-50%) translateY(-80px) scale(0.9)';
         case 'down':
-          return 'translateX(-50%) translateY(100px) scale(0.85)';
+          return 'translateX(-50%) translateY(80px) scale(0.9)';
         default:
-          return 'translateX(-50%) translateY(-60px) scale(0.9)';
+          return 'translateX(-50%) translateY(-50px) scale(0.92)';
       }
     }
 
@@ -317,10 +358,11 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
       return `translate(calc(-50% + ${dragOffset.x}px), ${dragOffset.y}px) rotate(${rotation}deg)`;
     }
 
-    return 'translateX(-50%) translateY(0) rotate(0deg)';
+    return 'translateX(-50%) translateY(0) scale(1) rotate(0deg)';
   };
 
   const getOpacity = () => {
+    if (!isEntered && !isExiting) return 0;
     if (isExiting) return 0;
     if (isDragging) {
       const distance = Math.sqrt(dragOffset.x * dragOffset.x + dragOffset.y * dragOffset.y);
@@ -332,23 +374,25 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
   const isSuccess = toast.type === 'success' || !toast.type;
   const isInfo = toast.type === 'info';
 
-  const bgColor = isSuccess
-    ? 'rgba(10, 20, 16, 0.94)'
+  const accentColor = isSuccess ? '#10b981' : isInfo ? '#0ea5e9' : '#ef4444';
+  const accentBg = isSuccess
+    ? 'rgba(16, 185, 129, 0.16)'
     : isInfo
-    ? 'rgba(15, 23, 42, 0.94)'
-    : 'rgba(24, 12, 12, 0.94)';
+    ? 'rgba(14, 165, 233, 0.16)'
+    : 'rgba(239, 68, 68, 0.16)';
+  const bgColor = `color-mix(in srgb, var(--bg-card, #0f172a) 92%, ${accentColor} 8%)`;
 
   const borderColor = isSuccess
-    ? 'rgba(16, 185, 129, 0.35)'
+    ? 'rgba(16, 185, 129, 0.5)'
     : isInfo
-    ? 'rgba(56, 189, 248, 0.35)'
-    : 'rgba(239, 68, 68, 0.35)';
+    ? 'rgba(14, 165, 233, 0.5)'
+    : 'rgba(239, 68, 68, 0.55)';
 
   const glowShadow = isSuccess
-    ? '0 10px 25px -4px rgba(0,0,0,0.5), 0 0 14px rgba(16, 185, 129, 0.25)'
+    ? '0 14px 32px -6px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(16, 185, 129, 0.18)'
     : isInfo
-    ? '0 10px 25px -4px rgba(0,0,0,0.5), 0 0 16px rgba(56, 189, 248, 0.25)'
-    : '0 10px 25px -4px rgba(0,0,0,0.5), 0 0 14px rgba(239, 68, 68, 0.25)';
+    ? '0 14px 32px -6px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(14, 165, 233, 0.18)'
+    : '0 14px 32px -6px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(239, 68, 68, 0.2)';
 
   return (
     <div
@@ -374,38 +418,52 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
         transition: isDragging
           ? 'none'
           : isExiting
-          ? 'transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1)'
-          : 'transform 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s ease',
+          ? 'transform 0.21s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.21s cubic-bezier(0.4, 0, 0.2, 1)'
+          : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease',
         zIndex: 999999,
-        padding: '0.52rem 1.05rem',
-        borderRadius: '999px',
+        padding: '0.52rem 0.65rem 0.52rem 0.72rem',
+        borderRadius: '1rem',
         backgroundColor: bgColor,
-        color: '#f8fafc',
+        color: 'var(--text-primary, #f8fafc)',
         fontSize: '0.8rem',
-        fontWeight: 600,
+        fontWeight: 700,
         boxShadow: glowShadow,
         display: 'inline-flex',
         alignItems: 'center',
         gap: '0.55rem',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
-        border: `1px solid ${borderColor}`,
-        maxWidth: '92%',
+        backdropFilter: 'blur(18px)',
+        WebkitBackdropFilter: 'blur(18px)',
+        border: `1.5px solid ${borderColor}`,
+        maxWidth: 'min(92vw, 480px)',
+        width: 'max-content',
         boxSizing: 'border-box',
         userSelect: 'none',
         WebkitUserSelect: 'none',
         touchAction: 'none',
         cursor: isDragging ? 'grabbing' : 'grab',
-        animation: !isDragging && !isExiting ? 'toast-slide-down 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards' : 'none'
       }}
     >
-      {isSuccess ? (
-        <ShieldCheck size={16} style={{ color: '#10b981', flexShrink: 0 }} />
-      ) : isInfo ? (
-        <MessageSquare size={16} style={{ color: '#38bdf8', flexShrink: 0 }} />
-      ) : (
-        <AlertTriangle size={16} style={{ color: '#ef4444', flexShrink: 0 }} />
-      )}
+      <div
+        style={{
+          width: '28px',
+          height: '28px',
+          borderRadius: '0.6rem',
+          backgroundColor: accentBg,
+          border: `1px solid ${borderColor}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
+        {isSuccess ? (
+          <ShieldCheck size={16} style={{ color: accentColor }} />
+        ) : isInfo ? (
+          <MessageSquare size={16} style={{ color: accentColor }} />
+        ) : (
+          <AlertTriangle size={16} style={{ color: accentColor }} />
+        )}
+      </div>
 
       <span
         style={{
@@ -414,7 +472,8 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
           whiteSpace: 'normal',
           overflowWrap: 'break-word',
           textAlign: 'left',
-          maxWidth: 'min(78vw, 480px)',
+          minWidth: 0,
+          maxWidth: 'min(74vw, 400px)',
         }}
       >
         {compactToastMessage(toast.message)}
@@ -423,25 +482,28 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
       {toast.actionLabel && toast.onAction && (
         <button
           type="button"
+          onTouchStart={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
             toast.onAction?.();
             triggerDismiss('right');
           }}
           style={{
-            background: 'rgba(255, 255, 255, 0.18)',
-            border: 'none',
-            color: '#ffffff',
-            padding: '0.2rem 0.6rem',
-            borderRadius: '999px',
+            background: accentBg,
+            border: `1px solid ${borderColor}`,
+            color: accentColor,
+            padding: '0.26rem 0.65rem',
+            borderRadius: '0.6rem',
             fontSize: '0.72rem',
-            fontWeight: 700,
+            fontWeight: 800,
             cursor: 'pointer',
-            marginLeft: '0.2rem',
+            marginLeft: '0.15rem',
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.25rem',
             flexShrink: 0,
+            minHeight: '30px',
             transition: 'background 0.2s ease',
           }}
         >
@@ -451,6 +513,8 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
 
       <button
         type="button"
+        onTouchStart={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();
           triggerDismiss('right');
@@ -458,23 +522,30 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
         aria-label="Tutup Notifikasi"
         title="Tutup (bisa juga diusap)"
         style={{
-          background: 'none',
-          border: 'none',
-          color: 'rgba(255, 255, 255, 0.55)',
-          padding: '0.1rem',
-          marginLeft: '0.15rem',
+          background: 'rgba(148, 163, 184, 0.14)',
+          border: '1px solid var(--border-light, rgba(148, 163, 184, 0.25))',
+          color: 'var(--text-secondary, #cbd5e1)',
+          padding: 0,
+          width: '30px',
+          height: '30px',
           cursor: 'pointer',
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          borderRadius: '50%',
+          borderRadius: '0.55rem',
           flexShrink: 0,
-          transition: 'color 0.2s ease',
+          transition: 'color 0.15s ease, background-color 0.15s ease',
         }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = '#ffffff')}
-        onMouseLeave={(e) => (e.currentTarget.style.color = 'rgba(255, 255, 255, 0.55)')}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.color = 'var(--text-primary, #ffffff)';
+          e.currentTarget.style.backgroundColor = 'rgba(148, 163, 184, 0.26)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.color = 'var(--text-secondary, #cbd5e1)';
+          e.currentTarget.style.backgroundColor = 'rgba(148, 163, 184, 0.14)';
+        }}
       >
-        <X size={14} />
+        <X size={15} />
       </button>
     </div>
   );

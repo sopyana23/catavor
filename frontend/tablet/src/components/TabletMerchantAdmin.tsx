@@ -827,9 +827,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }
   }, [storeSlug, token, fetch, currentUser, onThemeChange, handleCloseStoreChooserModal]);
 
+  const tabletToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showToast = useCallback((msg: string, type: string = 'success') => {
+    if (tabletToastTimerRef.current) clearTimeout(tabletToastTimerRef.current);
     setToast({ msg, type: type === 'error' ? 'error' : 'success' });
-    setTimeout(() => setToast(null), 3000);
+    tabletToastTimerRef.current = setTimeout(() => {
+      setToast(null);
+      tabletToastTimerRef.current = null;
+    }, 3800);
   }, []);
 
   const tabletFetchQuotaRef = useRef<(() => void) | null>(null);
@@ -4773,27 +4778,77 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       )}
 
       {/* Toast Alert */}
-      {toast && (
-        <div style={{
-          position: 'fixed',
-          top: '20px',
-          right: '20px',
-          zIndex: 9999,
-          padding: '0.75rem 1.25rem',
-          borderRadius: '0.65rem',
-          backgroundColor: toast.type === 'success' ? '#10b981' : '#ef4444',
-          color: '#ffffff',
-          fontWeight: 700,
-          fontSize: '0.88rem',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          boxShadow: '0 10px 25px rgba(0,0,0,0.2)'
-        }}>
-          {toast.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
-          {toast.msg}
+      {toast && (() => {
+        const isSuccess = toast.type === 'success';
+        const accent = isSuccess ? '#10b981' : '#ef4444';
+        const accentBg = isSuccess ? 'rgba(16, 185, 129, 0.16)' : 'rgba(239, 68, 68, 0.16)';
+        const borderCol = isSuccess ? 'rgba(16, 185, 129, 0.5)' : 'rgba(239, 68, 68, 0.55)';
+        return (
+        <div
+          role="alert"
+          style={{
+            position: 'fixed',
+            top: '20px',
+            right: '20px',
+            zIndex: 9999,
+            padding: '0.6rem 0.75rem 0.6rem 0.8rem',
+            borderRadius: '1rem',
+            backgroundColor: `color-mix(in srgb, var(--bg-card, #0f172a) 92%, ${accent} 8%)`,
+            border: `1.5px solid ${borderCol}`,
+            color: 'var(--text-primary, #ffffff)',
+            fontWeight: 700,
+            fontSize: '0.84rem',
+            lineHeight: 1.35,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.6rem',
+            maxWidth: 'min(440px, 90vw)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
+            boxShadow: '0 14px 32px rgba(0, 0, 0, 0.28)'
+          }}
+        >
+          <div style={{
+            width: '28px',
+            height: '28px',
+            borderRadius: '0.55rem',
+            backgroundColor: accentBg,
+            border: `1px solid ${borderCol}`,
+            color: accent,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            {isSuccess ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
+          </div>
+          <span style={{ flex: 1, minWidth: 0, overflowWrap: 'break-word' }}>{toast.msg}</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (tabletToastTimerRef.current) clearTimeout(tabletToastTimerRef.current);
+              setToast(null);
+            }}
+            aria-label="Tutup Notifikasi"
+            style={{
+              width: '32px',
+              height: '32px',
+              borderRadius: '0.55rem',
+              backgroundColor: 'rgba(148, 163, 184, 0.14)',
+              border: '1px solid var(--border-light, rgba(148, 163, 184, 0.25))',
+              color: 'var(--text-secondary, #cbd5e1)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              flexShrink: 0
+            }}
+          >
+            <X size={15} />
+          </button>
         </div>
-      )}
+        );
+      })()}
 
       {/* 1. ADAPTIVE TABLET ICON-RAIL (74px or 250px expanded) */}
       <aside style={{
@@ -10740,6 +10795,24 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   {quota?.days_remaining !== undefined && quota.days_remaining > 0 && (
                     <div style={{ marginTop: '0.75rem', fontSize: '0.78rem', color: quota.days_remaining <= 7 ? '#ef4444' : 'var(--text-secondary)' }}>
                       Masa aktif tersisa: <strong>{quota.days_remaining} hari</strong>
+                    </div>
+                  )}
+                  {quota?.next_plan && (
+                    <div style={{
+                      marginTop: '0.75rem',
+                      padding: '0.5rem 0.7rem',
+                      borderRadius: '0.55rem',
+                      backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                      border: '1px solid rgba(245, 158, 11, 0.35)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      fontSize: '0.76rem',
+                      color: '#d97706',
+                      fontWeight: 700
+                    }}>
+                      <Clock size={14} style={{ flexShrink: 0 }} />
+                      <span>Jadwal siklus berikutnya: {quota.next_plan.name}</span>
                     </div>
                   )}
                 </div>

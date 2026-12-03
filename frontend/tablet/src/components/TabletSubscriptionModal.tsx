@@ -560,6 +560,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
         throw new Error(data.message || 'Gagal membatalkan jadwal downgrade.');
       }
       showToast('Jadwal downgrade berhasil dibatalkan. Langganan Anda tetap berlanjut.', 'success');
+      setCheckoutStep('plan_select');
       if (onSuccessUpgrade) onSuccessUpgrade();
     } catch (err: any) {
       showToast(err.message || 'Gagal membatalkan jadwal downgrade.', 'error');
@@ -1400,28 +1401,132 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                               <CheckCircle2 size={14} style={{ color: 'var(--text-muted)' }} />
                               <span>Status Dasar Otomatis</span>
                             </div>
-                          ) : (isDowngrade && p.code !== 'free') ? (
-                            <div
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedTargetPlan(p);
-                                setCheckoutStep('downgrade_confirm');
-                              }}
-                              style={{
-                                textAlign: 'center',
-                                padding: '0.5rem',
-                                fontSize: '0.78rem',
-                                fontWeight: 700,
-                                borderRadius: '0.5rem',
-                                backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                                color: '#f59e0b',
-                                border: '1px solid rgba(245, 158, 11, 0.4)',
-                                cursor: 'pointer'
-                              }}
-                            >
-                              Pilih untuk Siklus Berikutnya
-                            </div>
-                          ) : (
+                          ) : (isDowngrade && p.code !== 'free') ? (() => {
+                            const scheduledNextCode = String(currentQuota?.next_plan?.code || '').toLowerCase();
+                            const isScheduledNextTarget = Boolean(scheduledNextCode && scheduledNextCode === String(p.code || '').toLowerCase());
+                            if (isScheduledNextTarget && canRenewCurrentPlan) {
+                              return (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', width: '100%' }}>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedPlanCode(p.code);
+                                      setCheckoutStep('payment_detail');
+                                    }}
+                                    style={{
+                                      width: '100%',
+                                      minHeight: '44px',
+                                      textAlign: 'center',
+                                      padding: '0.5rem',
+                                      fontSize: '0.8rem',
+                                      fontWeight: 800,
+                                      borderRadius: '0.5rem',
+                                      backgroundColor: 'var(--primary)',
+                                      color: '#ffffff',
+                                      border: 'none',
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    Bayar &amp; Aktifkan {p.name}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedTargetPlan(p);
+                                      setCheckoutStep('downgrade_confirm');
+                                    }}
+                                    style={{
+                                      width: '100%',
+                                      minHeight: '40px',
+                                      textAlign: 'center',
+                                      padding: '0.45rem',
+                                      fontSize: '0.76rem',
+                                      fontWeight: 700,
+                                      borderRadius: '0.5rem',
+                                      backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                                      color: '#d97706',
+                                      border: '1px solid rgba(245, 158, 11, 0.45)',
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    Kelola / Batalkan Jadwal
+                                  </button>
+                                </div>
+                              );
+                            }
+                            if (isScheduledNextTarget) {
+                              return (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', width: '100%' }}>
+                                  <div style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '0.35rem',
+                                    padding: '0.3rem 0.6rem',
+                                    borderRadius: '0.5rem',
+                                    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                                    border: '1px solid rgba(245, 158, 11, 0.4)',
+                                    color: '#d97706',
+                                    fontSize: '0.72rem',
+                                    fontWeight: 800
+                                  }}>
+                                    <Clock size={13} style={{ flexShrink: 0 }} />
+                                    <span>Terjadwal Siklus Berikutnya</span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedTargetPlan(p);
+                                      setCheckoutStep('downgrade_confirm');
+                                    }}
+                                    style={{
+                                      width: '100%',
+                                      minHeight: '44px',
+                                      textAlign: 'center',
+                                      padding: '0.5rem',
+                                      fontSize: '0.78rem',
+                                      fontWeight: 800,
+                                      borderRadius: '0.5rem',
+                                      backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                                      color: '#d97706',
+                                      border: '1px solid rgba(245, 158, 11, 0.45)',
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    Lihat / Batalkan Jadwal
+                                  </button>
+                                </div>
+                              );
+                            }
+                            return (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedTargetPlan(p);
+                                  setCheckoutStep('downgrade_confirm');
+                                }}
+                                style={{
+                                  width: '100%',
+                                  minHeight: '44px',
+                                  textAlign: 'center',
+                                  padding: '0.5rem',
+                                  fontSize: '0.78rem',
+                                  fontWeight: 700,
+                                  borderRadius: '0.5rem',
+                                  backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                                  color: '#d97706',
+                                  border: '1px solid rgba(245, 158, 11, 0.4)',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                {scheduledNextCode ? `Ganti Jadwal ke ${p.name}` : 'Pilih untuk Siklus Berikutnya'}
+                              </button>
+                            );
+                          })() : (
                             <button
                               type="button"
                               onClick={(e) => {
@@ -1468,6 +1573,13 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
               const expirationDateStr = currentQuota?.plan_expires_at
                 ? new Date(currentQuota.plan_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
                 : 'akhir periode aktif';
+              const scheduledNextCode = String(currentQuota?.next_plan?.code || '').toLowerCase();
+              const isAlreadyScheduledTarget = Boolean(
+                scheduledNextCode && scheduledNextCode === String(selectedTargetPlan.code || '').toLowerCase()
+              );
+              const isSwitchingSchedule = Boolean(
+                scheduledNextCode && scheduledNextCode !== String(selectedTargetPlan.code || '').toLowerCase()
+              );
 
               return (
                 <div style={{ padding: '1rem 0.5rem', maxWidth: '640px', margin: '0 auto' }}>
@@ -1476,25 +1588,56 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                       width: '56px',
                       height: '56px',
                       borderRadius: '50%',
-                      background: 'rgba(37, 99, 235, 0.12)',
-                      border: '2px solid #3b82f6',
+                      background: isAlreadyScheduledTarget ? 'rgba(245, 158, 11, 0.14)' : 'rgba(37, 99, 235, 0.12)',
+                      border: isAlreadyScheduledTarget ? '2px solid #f59e0b' : '2px solid #3b82f6',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       margin: '0 auto 0.75rem',
-                      color: '#3b82f6'
+                      color: isAlreadyScheduledTarget ? '#d97706' : '#3b82f6'
                     }}>
-                      <Calendar size={28} />
+                      {isAlreadyScheduledTarget ? <Clock size={28} /> : <Calendar size={28} />}
                     </div>
 
                     <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.35rem' }}>
-                      Pemesanan Siklus Berikutnya: {selectedTargetPlan.name}
+                      {isAlreadyScheduledTarget
+                        ? `Jadwal Penurunan Aktif: ${selectedTargetPlan.name}`
+                        : isSwitchingSchedule
+                        ? `Ubah Jadwal Siklus ke: ${selectedTargetPlan.name}`
+                        : `Pemesanan Siklus Berikutnya: ${selectedTargetPlan.name}`}
                     </h3>
 
                     <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>
-                      Penyesuaian paket ke <strong>{selectedTargetPlan.name}</strong> akan dijadwalkan dan mulai berlaku saat masa aktif paket Anda saat ini berakhir pada <strong>{expirationDateStr}</strong>.
+                      {isAlreadyScheduledTarget ? (
+                        <>
+                          Perubahan paket ke <strong>{selectedTargetPlan.name}</strong> sudah terjadwal dan akan mulai berlaku otomatis saat masa aktif {currentQuota?.plan?.name} berakhir pada <strong>{expirationDateStr}</strong>.
+                        </>
+                      ) : (
+                        <>
+                          Penyesuaian paket ke <strong>{selectedTargetPlan.name}</strong> akan dijadwalkan dan mulai berlaku saat masa aktif paket Anda saat ini berakhir pada <strong>{expirationDateStr}</strong>.
+                        </>
+                      )}
                     </p>
                   </div>
+
+                  {isSwitchingSchedule && currentQuota?.next_plan && (
+                    <div style={{
+                      background: 'rgba(245, 158, 11, 0.1)',
+                      border: '1px solid rgba(245, 158, 11, 0.38)',
+                      borderRadius: '0.85rem',
+                      padding: '0.9rem 1.05rem',
+                      marginBottom: '1rem',
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '0.6rem',
+                      textAlign: 'left'
+                    }}>
+                      <Clock size={18} style={{ color: '#d97706', flexShrink: 0, marginTop: '2px' }} />
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                        Anda sudah memiliki jadwal peralihan ke <strong>{currentQuota.next_plan.name}</strong>. Mengonfirmasi pilihan ini akan mengganti jadwal sebelumnya ke <strong>{selectedTargetPlan.name}</strong>.
+                      </span>
+                    </div>
+                  )}
 
                   {/* Live Product Quota Impact Calculator Card */}
                   <div style={{
@@ -1557,46 +1700,117 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', gap: '0.75rem' }}>
-                    <button
-                      type="button"
-                      onClick={() => setCheckoutStep('plan_select')}
-                      style={{
-                        flex: 1,
-                        minHeight: '44px',
-                        padding: '0.75rem',
-                        borderRadius: '0.65rem',
-                        fontWeight: 700,
-                        fontSize: '0.84rem',
-                        border: '1px solid var(--border-light)',
-                        backgroundColor: 'transparent',
-                        color: 'var(--text-secondary)',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      Kembali
-                    </button>
-                    <button
-                      type="button"
-                      disabled={internalLoading}
-                      onClick={handleConfirmDowngrade}
-                      style={{
-                        flex: 1.3,
-                        minHeight: '44px',
-                        padding: '0.75rem',
-                        borderRadius: '0.65rem',
-                        fontWeight: 800,
-                        fontSize: '0.84rem',
-                        whiteSpace: 'nowrap',
-                        backgroundColor: 'var(--primary)',
-                        color: '#ffffff',
-                        border: 'none',
-                        cursor: internalLoading ? 'not-allowed' : 'pointer'
-                      }}
-                    >
-                      {internalLoading ? 'Menyimpan...' : 'Konfirmasi Jadwal'}
-                    </button>
-                  </div>
+                  {isAlreadyScheduledTarget ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                      {canRenewCurrentPlan && selectedTargetPlan.code !== 'free' && (
+                        <button
+                          type="button"
+                          disabled={internalLoading}
+                          onClick={() => {
+                            setSelectedPlanCode(selectedTargetPlan.code);
+                            setCheckoutStep('payment_detail');
+                          }}
+                          style={{
+                            width: '100%',
+                            minHeight: '44px',
+                            padding: '0.75rem',
+                            borderRadius: '0.65rem',
+                            fontWeight: 800,
+                            fontSize: '0.84rem',
+                            backgroundColor: 'var(--primary)',
+                            color: '#ffffff',
+                            border: 'none',
+                            cursor: internalLoading ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          Bayar &amp; Aktifkan {selectedTargetPlan.name}
+                        </button>
+                      )}
+                      <div style={{ display: 'flex', gap: '0.75rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => setCheckoutStep('plan_select')}
+                          style={{
+                            flex: 1,
+                            minHeight: '44px',
+                            padding: '0.75rem',
+                            borderRadius: '0.65rem',
+                            fontWeight: 700,
+                            fontSize: '0.84rem',
+                            border: '1px solid var(--border-light)',
+                            backgroundColor: 'transparent',
+                            color: 'var(--text-secondary)',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Kembali
+                        </button>
+                        <button
+                          type="button"
+                          disabled={internalLoading}
+                          onClick={handleCancelDowngradeSchedule}
+                          style={{
+                            flex: 1.35,
+                            minHeight: '44px',
+                            padding: '0.75rem',
+                            borderRadius: '0.65rem',
+                            fontWeight: 800,
+                            fontSize: '0.84rem',
+                            backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                            border: '1.5px solid rgba(239, 68, 68, 0.45)',
+                            color: '#ef4444',
+                            cursor: internalLoading ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          {internalLoading ? 'Membatalkan...' : 'Batalkan Jadwal Penurunan'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', gap: '0.75rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => setCheckoutStep('plan_select')}
+                        style={{
+                          flex: 1,
+                          minHeight: '44px',
+                          padding: '0.75rem',
+                          borderRadius: '0.65rem',
+                          fontWeight: 700,
+                          fontSize: '0.84rem',
+                          border: '1px solid var(--border-light)',
+                          backgroundColor: 'transparent',
+                          color: 'var(--text-secondary)',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Kembali
+                      </button>
+                      <button
+                        type="button"
+                        disabled={internalLoading}
+                        onClick={handleConfirmDowngrade}
+                        style={{
+                          flex: 1.3,
+                          minHeight: '44px',
+                          padding: '0.75rem',
+                          borderRadius: '0.65rem',
+                          fontWeight: 800,
+                          fontSize: '0.84rem',
+                          backgroundColor: 'var(--primary)',
+                          color: '#ffffff',
+                          border: 'none',
+                          cursor: internalLoading ? 'not-allowed' : 'pointer'
+                        }}
+                      >
+                        {internalLoading
+                          ? 'Menyimpan...'
+                          : isSwitchingSchedule
+                          ? `Ganti Jadwal ke ${selectedTargetPlan.name}`
+                          : 'Konfirmasi Jadwal'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })()
