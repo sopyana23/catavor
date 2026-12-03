@@ -100,15 +100,21 @@ export const SharedNotificationDeleteDialog: React.FC<SharedNotificationDeleteDi
     <>
       <style>{`
         dialog.catavor-notif-confirm-dialog {
+          position: fixed;
+          inset: 0;
+          margin: auto;
           padding: 0;
           border: 1px solid var(--border-hover, var(--border-light, rgba(148, 163, 184, 0.28)));
           border-radius: 1rem;
           background: var(--bg-card, #0f172a);
           color: var(--text-primary, #f8fafc);
-          width: min(92vw, 440px);
+          width: min(calc(100vw - 2rem), 440px);
           max-width: 440px;
+          max-height: calc(100dvh - 2rem);
+          overflow-y: auto;
           box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
           overscroll-behavior: contain;
+          box-sizing: border-box;
         }
         dialog.catavor-notif-confirm-dialog::backdrop {
           overflow: hidden;
@@ -209,6 +215,7 @@ export const SharedNotificationDeleteDialog: React.FC<SharedNotificationDeleteDi
                 display: 'flex',
                 justifyContent: 'flex-end',
                 alignItems: 'center',
+                flexWrap: 'wrap',
                 gap: '0.65rem',
                 marginTop: '0.25rem',
               }}
@@ -220,14 +227,15 @@ export const SharedNotificationDeleteDialog: React.FC<SharedNotificationDeleteDi
                 onClick={onCancel}
                 style={{
                   minHeight: btnMinHeight,
-                  padding: '0.55rem 1.15rem',
+                  padding: '0.55rem 1.2rem',
                   borderRadius: '0.65rem',
-                  border: '1px solid var(--border-light)',
-                  backgroundColor: 'var(--bg-deep)',
+                  border: '1px solid var(--border-hover, var(--border-light, #cbd5e1))',
+                  backgroundColor: 'var(--bg-deep, #f8fafc)',
                   color: 'var(--text-primary)',
                   fontSize: '0.84rem',
                   fontWeight: 700,
                   cursor: 'pointer',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 {copy.cancelLabel}
@@ -237,7 +245,7 @@ export const SharedNotificationDeleteDialog: React.FC<SharedNotificationDeleteDi
                 onClick={() => onConfirm(action)}
                 style={{
                   minHeight: btnMinHeight,
-                  padding: '0.55rem 1.2rem',
+                  padding: '0.55rem 1.25rem',
                   borderRadius: '0.65rem',
                   border: '1px solid rgba(239, 68, 68, 0.45)',
                   backgroundColor: '#ef4444',
@@ -248,6 +256,7 @@ export const SharedNotificationDeleteDialog: React.FC<SharedNotificationDeleteDi
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.4rem',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 <Trash2 size={14} />

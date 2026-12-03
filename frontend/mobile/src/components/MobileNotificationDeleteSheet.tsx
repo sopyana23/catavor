@@ -174,6 +174,7 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
         style={{
           position: 'relative',
           width: '100%',
+          maxWidth: '100vw',
           maxHeight: '85dvh',
           backgroundColor: 'var(--bg-card, #0f172a)',
           borderTop: '1px solid var(--border-light)',
@@ -182,6 +183,8 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
           boxShadow: '0 -12px 40px rgba(0, 0, 0, 0.35)',
           display: 'flex',
           flexDirection: 'column',
+          overflowX: 'hidden',
+          boxSizing: 'border-box',
           transform: 'translateY(100%)',
           willChange: 'transform',
           paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)',
@@ -194,9 +197,10 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
           onPointerCancel={handlePointerUp}
           style={{
             touchAction: 'none',
-            padding: '0.65rem 1.25rem 0.75rem 1.25rem',
+            padding: '0.65rem clamp(0.95rem, 4vw, 1.25rem) 0.75rem clamp(0.95rem, 4vw, 1.25rem)',
             borderBottom: '1px solid var(--border-light)',
             cursor: 'grab',
+            boxSizing: 'border-box',
           }}
         >
           <div
@@ -245,10 +249,11 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
             overflowY: 'auto',
             WebkitOverflowScrolling: 'touch',
             overscrollBehavior: 'contain',
-            padding: '1rem 1.25rem',
+            padding: '1rem clamp(0.95rem, 4vw, 1.25rem)',
             display: 'flex',
             flexDirection: 'column',
             gap: '0.85rem',
+            boxSizing: 'border-box',
           }}
         >
           <p
@@ -301,10 +306,11 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
 
         <div
           style={{
-            padding: '0.35rem 1.25rem 0.25rem 1.25rem',
+            padding: '0.35rem clamp(0.95rem, 4vw, 1.25rem) 0.25rem clamp(0.95rem, 4vw, 1.25rem)',
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
-            gap: '0.75rem',
+            gap: '0.65rem',
+            boxSizing: 'border-box',
           }}
         >
           <button
@@ -313,14 +319,18 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
             autoFocus
             onClick={closeWithAnimation}
             style={{
+              width: '100%',
               minHeight: '48px',
+              padding: '0 0.75rem',
               borderRadius: '0.8rem',
-              border: '1px solid var(--border-light)',
+              border: '1px solid var(--border-hover, var(--border-light, #cbd5e1))',
               backgroundColor: 'var(--bg-deep)',
               color: 'var(--text-primary)',
               fontSize: '0.86rem',
               fontWeight: 700,
               cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              boxSizing: 'border-box',
             }}
           >
             {copy.cancelLabel}
@@ -333,7 +343,9 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
               onConfirm(target);
             }}
             style={{
+              width: '100%',
               minHeight: '48px',
+              padding: '0 0.75rem',
               borderRadius: '0.8rem',
               border: '1px solid rgba(239, 68, 68, 0.45)',
               backgroundColor: '#ef4444',
@@ -345,6 +357,8 @@ export const MobileNotificationDeleteSheet: React.FC<MobileNotificationDeleteShe
               alignItems: 'center',
               justifyContent: 'center',
               gap: '0.4rem',
+              whiteSpace: 'nowrap',
+              boxSizing: 'border-box',
             }}
           >
             <Trash2 size={15} />
