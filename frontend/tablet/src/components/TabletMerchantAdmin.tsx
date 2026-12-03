@@ -494,18 +494,41 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       if (tab !== 'profile') {
         url.searchParams.delete('sub');
       }
+      if (tab !== 'settings') {
+        url.searchParams.delete('section');
+      }
       window.history.pushState({ tab }, '', url.toString());
     }
   }, []);
 
   const [profileSubTab, setProfileSubTabState] = useState<'info' | 'devices' | 'audit_logs' | 'danger'>(() => {
     if (typeof window !== 'undefined') {
+      const path = window.location.pathname.toLowerCase();
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get('tab');
-      const sub = params.get('sub');
-      if (tabParam === 'audit_logs' || sub === 'audit_logs' || sub === 'logs') return 'audit_logs';
-      if (sub === 'devices' || sub === 'security') return 'devices';
-      if (sub === 'danger') return 'danger';
+      const sub = (params.get('sub') || '').toLowerCase();
+      if (
+        tabParam === 'audit_logs' ||
+        sub === 'audit_logs' ||
+        sub === 'logs' ||
+        sub === 'audit-logs' ||
+        path.includes('/admin/audit-logs') ||
+        path.includes('/admin/profile/audit-logs')
+      ) {
+        return 'audit_logs';
+      }
+      if (
+        sub === 'devices' ||
+        sub === 'security' ||
+        path.includes('/admin/security') ||
+        path.includes('/admin/profile/security') ||
+        path.includes('/admin/profile/devices')
+      ) {
+        return 'devices';
+      }
+      if (sub === 'danger' || path.includes('/admin/danger') || path.includes('/admin/profile/danger')) {
+        return 'danger';
+      }
     }
     return 'info';
   });

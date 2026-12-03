@@ -850,7 +850,36 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   handleUploadImage,
   isNavExpanded = false
 }) => {
-  const [settingsSubTab, setSettingsSubTab] = useState<TabletSettingsSubTab>('general');
+  const [settingsSubTab, setSettingsSubTab] = useState<TabletSettingsSubTab>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const sec = (params.get('section') || '').toLowerCase().trim();
+      const parts = window.location.pathname.toLowerCase().split('/').filter(Boolean);
+      const pathSec = parts[1] === 'admin' && parts[2] === 'settings' ? (parts[3] || '') : '';
+      const candidate = sec || pathSec;
+      if (['general', 'contact', 'about', 'theme', 'domain'].includes(candidate)) {
+        return candidate as TabletSettingsSubTab;
+      }
+    }
+    return 'general';
+  });
+
+  useEffect(() => {
+    const handlePop = () => {
+      const params = new URLSearchParams(window.location.search);
+      const sec = (params.get('section') || '').toLowerCase().trim();
+      const parts = window.location.pathname.toLowerCase().split('/').filter(Boolean);
+      const pathSec = parts[1] === 'admin' && parts[2] === 'settings' ? (parts[3] || '') : '';
+      const candidate = sec || pathSec;
+      if (['general', 'contact', 'about', 'theme', 'domain'].includes(candidate)) {
+        setSettingsSubTab(candidate as TabletSettingsSubTab);
+      } else {
+        setSettingsSubTab('general');
+      }
+    };
+    window.addEventListener('popstate', handlePop);
+    return () => window.removeEventListener('popstate', handlePop);
+  }, []);
   const [saving, setSaving] = useState(false);
   const [settingsFieldErrors, setSettingsFieldErrors] = useState<FieldErrors<string>>({});
   const [logoUploading, setLogoUploading] = useState(false);
@@ -902,6 +931,12 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
   const handleSelectSubTab = (id: TabletSettingsSubTab) => {
     setSettingsSubTab(id);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', 'settings');
+      url.searchParams.set('section', id);
+      window.history.pushState({ tab: 'settings', section: id }, '', url.toString());
+    }
     const btn = tabButtonsRef.current[id];
     if (btn) {
       btn.scrollIntoView({

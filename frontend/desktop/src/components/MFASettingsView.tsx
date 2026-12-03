@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ShieldCheck, ShieldOff, ShieldAlert, Copy, Check, AlertCircle, Lock } from 'lucide-react';
+import { ShieldCheck, ShieldOff, ShieldAlert, Copy, Check, AlertCircle, Lock, ArrowRight } from 'lucide-react';
 import { broadcastAuthEvent } from '../utils/authSync';
 
 type Props = {
@@ -17,6 +17,8 @@ type MFAStatus = {
   can_manage_staff_policy?: boolean;
   backup_codes_left: number;
   enrolled_at?: string | null;
+  needs_reauth?: boolean;
+  has_password?: boolean;
 };
 
 type Enrollment = {
@@ -100,6 +102,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
   const [activeToken, setActiveToken] = useState(token);
   const [status, setStatus] = useState<MFAStatus | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
+  const [showEnrollReauthStep, setShowEnrollReauthStep] = useState(false);
   const [showDisableForm, setShowDisableForm] = useState(false);
   const [code, setCode] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -177,8 +180,13 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
   const refresh = useCallback(
     async (overrideToken?: string) => {
       try {
-        const json = await requestApi('/auth/mfa/status', 'GET', undefined, overrideToken, () => setNeedsReauth(true));
-        setStatus(json.data);
+        const json = await requestApi('/auth/mfa/status', 'GET', undefined, overrideToken);
+        const nextStatus: MFAStatus | null = json.data || null;
+        setStatus(nextStatus);
+        if (nextStatus) {
+          setNeedsReauth(Boolean(nextStatus.needs_reauth));
+          setNeedsStaffPolicyReauth(Boolean(nextStatus.needs_reauth));
+        }
         setError('');
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Gagal memuat status MFA.');
@@ -191,19 +199,35 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
     void refresh();
   }, [refresh]);
 
-  const start = async () => {
+  const start = async (overridePassword?: string) => {
+    const pwdToUse = (overridePassword !== undefined ? overridePassword : currentPassword).trim();
+    if (status?.needs_reauth && !pwdToUse) {
+      setNeedsReauth(true);
+      setShowEnrollReauthStep(true);
+      setError('');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
-      const payload = currentPassword.trim() ? { current_password: currentPassword } : {};
-      const json = await requestApi('/auth/mfa/enroll', 'POST', payload, undefined, () => setNeedsReauth(true));
+      const payload = pwdToUse ? { current_password: pwdToUse } : {};
+      const json = await requestApi('/auth/mfa/enroll', 'POST', payload, undefined, () => {
+        setNeedsReauth(true);
+        setShowEnrollReauthStep(true);
+      });
       setEnrollment(json.data);
+      setShowEnrollReauthStep(false);
       setShowDisableForm(false);
       setCode('');
       setBackupCodes([]);
-      setNeedsReauth(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal memulai pendaftaran MFA.');
+      if (e instanceof MFARequestError && e.code === 'REAUTH_REQUIRED') {
+        setNeedsReauth(true);
+        setShowEnrollReauthStep(true);
+        setError('');
+      } else {
+        setError(e instanceof Error ? e.message : 'Gagal memulai pendaftaran MFA.');
+      }
     } finally {
       setBusy(false);
     }
@@ -217,13 +241,14 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
       const payload: Record<string, string> = {
         code: code.trim(),
         ...(enrollment?.setup_jti ? { setup_jti: enrollment.setup_jti } : {}),
-        ...(currentPassword.trim() ? { current_password: currentPassword } : {}),
+        ...(currentPassword.trim() ? { current_password: currentPassword.trim() } : {}),
       };
       const json = await requestApi('/auth/mfa/confirm', 'POST', payload, undefined, () => setNeedsReauth(true));
       const nextTok = typeof json.token === 'string' ? json.token : undefined;
       if (nextTok) syncRotatedToken(nextTok);
       setBackupCodes(json.data?.backup_codes || []);
       setEnrollment(null);
+      setShowEnrollReauthStep(false);
       setShowDisableForm(false);
       setCode('');
       setCurrentPassword('');
@@ -231,7 +256,12 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
       await refresh(nextTok);
       showToast('success', 'Verifikasi dua langkah berhasil diaktifkan. Simpan kode cadangan dengan aman.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Kode verifikasi tidak valid.');
+      if (err instanceof MFARequestError && err.code === 'REAUTH_REQUIRED') {
+        setNeedsReauth(true);
+        setError('');
+      } else {
+        setError(err instanceof Error ? err.message : 'Kode verifikasi tidak valid.');
+      }
     } finally {
       setBusy(false);
     }
@@ -244,7 +274,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
     try {
       const payload: Record<string, string> = {
         code: code.trim(),
-        ...(currentPassword.trim() ? { current_password: currentPassword } : {}),
+        ...(currentPassword.trim() ? { current_password: currentPassword.trim() } : {}),
       };
       const json = await requestApi('/auth/mfa/disable', 'POST', payload, undefined, () => setNeedsReauth(true));
       const nextTok = typeof json.token === 'string' ? json.token : undefined;
@@ -257,7 +287,12 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
       await refresh(nextTok);
       showToast('success', 'Verifikasi dua langkah dinonaktifkan.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menonaktifkan MFA.');
+      if (err instanceof MFARequestError && err.code === 'REAUTH_REQUIRED') {
+        setNeedsReauth(true);
+        setError('');
+      } else {
+        setError(err instanceof Error ? err.message : 'Gagal menonaktifkan MFA.');
+      }
     } finally {
       setBusy(false);
     }
@@ -272,7 +307,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
       const payload: Record<string, unknown> = {
         required: pendingStaffPolicy,
         ...(staffPolicyCode.trim() ? { code: staffPolicyCode.trim() } : {}),
-        ...(staffPolicyPassword.trim() ? { current_password: staffPolicyPassword } : {}),
+        ...(staffPolicyPassword.trim() ? { current_password: staffPolicyPassword.trim() } : {}),
       };
       const json = await requestApi(
         '/admin/security/staff-mfa-policy',
@@ -295,7 +330,12 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
       }
       await refresh();
     } catch (err) {
-      setStaffPolicyError(err instanceof Error ? err.message : 'Gagal memperbarui kebijakan MFA staf pengelola.');
+      if (err instanceof MFARequestError && err.code === 'REAUTH_REQUIRED') {
+        setNeedsStaffPolicyReauth(true);
+        setStaffPolicyError('');
+      } else {
+        setStaffPolicyError(err instanceof Error ? err.message : 'Gagal memperbarui kebijakan MFA staf pengelola.');
+      }
     } finally {
       setStaffPolicyBusy(false);
     }
@@ -306,13 +346,21 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
     if (status.enabled && status.enforced) return;
     setError('');
     if (status.enabled) {
-      setShowDisableForm((prev) => !prev);
+      setShowDisableForm((prev) => {
+        const next = !prev;
+        if (next) {
+          setNeedsReauth(Boolean(status.needs_reauth));
+        }
+        return next;
+      });
       setCode('');
       return;
     }
-    if (enrollment) {
+    if (enrollment || showEnrollReauthStep) {
       setEnrollment(null);
+      setShowEnrollReauthStep(false);
       setCode('');
+      setCurrentPassword('');
       return;
     }
     void start();
@@ -349,9 +397,20 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
     background: 'var(--primary, #2563eb)',
     color: '#fff',
   };
+  const subPanel: React.CSSProperties = {
+    marginTop: '0.75rem',
+    padding: '0.95rem 1rem',
+    borderRadius: '0.65rem',
+    border: '1px solid var(--border-light)',
+    background: 'var(--bg-card-hover, rgba(148, 163, 184, 0.05))',
+    display: 'grid',
+    gap: '0.8rem',
+  };
 
-  const personalSwitchOn = Boolean(status?.enabled || enrollment);
+  const personalSwitchOn = Boolean(status?.enabled || enrollment || showEnrollReauthStep);
   const staffPolicyRequired = Boolean(status?.staff_policy_required);
+  const showPasswordRequirementForAccount = Boolean((needsReauth || status?.needs_reauth) && status?.has_password !== false);
+  const oauthStaleSessionNotice = Boolean((needsReauth || status?.needs_reauth) && status?.has_password === false);
 
   return (
     <section aria-label="Verifikasi dua langkah" style={{ display: 'grid', gap: '0.6rem' }}>
@@ -384,7 +443,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
                     setStaffPolicyError('');
                     setStaffPolicyCode('');
                     setStaffPolicyPassword('');
-                    setNeedsStaffPolicyReauth(false);
+                    setNeedsStaffPolicyReauth(Boolean(status.needs_reauth));
                     setPendingStaffPolicy((prev) => (prev === null ? !staffPolicyRequired : null));
                   }}
                 />
@@ -405,7 +464,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
           )}
 
           {pendingStaffPolicy !== null && status.can_manage_staff_policy && (
-            <form onSubmit={submitStaffPolicy} style={{ display: 'grid', gap: '0.75rem', marginTop: '0.85rem', padding: '0.9rem', borderRadius: '0.65rem', border: '1px solid var(--border-light)' }}>
+            <form onSubmit={submitStaffPolicy} style={subPanel}>
               <div
                 style={{
                   padding: '0.65rem 0.8rem',
@@ -422,16 +481,17 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
                   : 'Peringatan keamanan: menonaktifkan kewajiban MFA global menurunkan proteksi login akun pengelola dengan hak akses tinggi.'}
               </div>
 
-              {needsStaffPolicyReauth && (
+              {(needsStaffPolicyReauth || status.needs_reauth) && (
                 <label style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                     <Lock size={14} strokeWidth={1.75} />
-                    Kata Sandi Saat Ini
+                    Konfirmasi Kata Sandi Superadmin (sesi &gt; 10 menit)
                   </span>
                   <input
                     type="password"
                     autoComplete="current-password"
                     placeholder="Masukkan kata sandi Superadmin"
+                    required
                     value={staffPolicyPassword}
                     onChange={(e) => setStaffPolicyPassword(e.target.value)}
                     style={{ ...input, maxWidth: '340px' }}
@@ -457,7 +517,11 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
               <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
                 <button
                   type="submit"
-                  disabled={staffPolicyBusy || (!pendingStaffPolicy && status.enabled && !staffPolicyCode.trim())}
+                  disabled={
+                    staffPolicyBusy ||
+                    (!pendingStaffPolicy && status.enabled && !staffPolicyCode.trim()) ||
+                    (Boolean(needsStaffPolicyReauth || status.needs_reauth) && !staffPolicyPassword.trim())
+                  }
                   style={{ ...button, background: pendingStaffPolicy ? 'var(--primary, #2563eb)' : '#d97706' }}
                 >
                   {staffPolicyBusy
@@ -474,7 +538,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
                     setStaffPolicyError('');
                     setStaffPolicyCode('');
                     setStaffPolicyPassword('');
-                    setNeedsStaffPolicyReauth(false);
+                    setNeedsStaffPolicyReauth(Boolean(status.needs_reauth));
                   }}
                   style={{ ...button, background: 'transparent', color: 'var(--text-secondary)', border: '1px solid var(--border-light)' }}
                 >
@@ -515,7 +579,9 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
                   ? `Aktif${status.enforced ? ' · Wajib' : ''} (${status.backup_codes_left} kode)`
                   : enrollment
                     ? 'Menunggu Verifikasi'
-                    : 'Nonaktif'}
+                    : showEnrollReauthStep
+                      ? 'Konfirmasi Keamanan'
+                      : 'Nonaktif'}
               </span>
               <ToggleSwitch
                 checked={personalSwitchOn}
@@ -533,36 +599,78 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
             : 'Default nonaktif untuk akun merchant. Gunakan saklar di kanan atas untuk mewajibkan kode 6 digit Authenticator saat login.'}
         </p>
 
-        {needsReauth && (
-          <div style={{ marginBottom: '0.85rem' }}>
-            <label style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                <Lock size={14} strokeWidth={1.75} />
-                Konfirmasi Kata Sandi Saat Ini (sesi lebih dari 10 menit)
-              </span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                placeholder="Masukkan kata sandi akun saat ini"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                style={{ ...input, maxWidth: '340px' }}
-              />
-            </label>
-          </div>
-        )}
-
         {status === null && (
           <p role="status" style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
             Memuat status MFA...
           </p>
         )}
 
-        {status && !status.enabled && !enrollment && (
+        {status && !status.enabled && !enrollment && !showEnrollReauthStep && (
           <button type="button" disabled={busy} style={button} onClick={() => void start()}>
             <ShieldCheck size={16} strokeWidth={1.75} />
             {busy ? 'Memproses...' : 'Aktifkan MFA Sekarang'}
           </button>
+        )}
+
+        {showEnrollReauthStep && !enrollment && !status?.enabled && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void start(currentPassword);
+            }}
+            style={subPanel}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem' }}>
+              <Lock size={16} strokeWidth={1.85} style={{ color: 'var(--primary, #2563eb)', marginTop: '2px', flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Konfirmasi Keamanan Sesi
+                </div>
+                <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                  {oauthStaleSessionNotice
+                    ? 'Akun Google Anda masuk lebih dari 10 menit yang lalu tanpa kata sandi lokal. Silakan keluar lalu masuk kembali dengan Google untuk mengaktifkan MFA.'
+                    : 'Sesi Anda sudah aktif lebih dari 10 menit. Masukkan kata sandi saat ini agar dapat melanjutkan ke setup Authenticator.'}
+                </p>
+              </div>
+            </div>
+
+            {!oauthStaleSessionNotice && (
+              <label style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
+                Kata Sandi Akun Saat Ini
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Masukkan kata sandi saat ini"
+                  autoFocus
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  style={{ ...input, maxWidth: '340px' }}
+                />
+              </label>
+            )}
+
+            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+              {!oauthStaleSessionNotice && (
+                <button type="submit" disabled={busy || !currentPassword.trim()} style={button}>
+                  {busy ? 'Memeriksa...' : 'Lanjutkan ke QR Setup'}
+                  <ArrowRight size={15} strokeWidth={1.85} />
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setShowEnrollReauthStep(false);
+                  setCurrentPassword('');
+                  setError('');
+                }}
+                style={{ ...button, background: 'transparent', color: 'var(--text-secondary)', border: '1px solid var(--border-light)' }}
+              >
+                Batal
+              </button>
+            </div>
+          </form>
         )}
 
         {enrollment && (
@@ -610,6 +718,24 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
               </div>
             </div>
 
+            {showPasswordRequirementForAccount && !currentPassword.trim() && (
+              <label style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <Lock size={14} strokeWidth={1.75} />
+                  Konfirmasi Kata Sandi Saat Ini
+                </span>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Masukkan kata sandi akun saat ini"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  style={{ ...input, maxWidth: '340px' }}
+                />
+              </label>
+            )}
+
             <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'grid', gap: '0.35rem' }}>
               Kode 6 Digit dari Aplikasi Authenticator
               <input
@@ -634,6 +760,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
                 disabled={busy}
                 onClick={() => {
                   setEnrollment(null);
+                  setShowEnrollReauthStep(false);
                   setCode('');
                   setError('');
                 }}
@@ -665,6 +792,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
             type="button"
             disabled={busy}
             onClick={() => {
+              setNeedsReauth(Boolean(status.needs_reauth));
               setShowDisableForm(true);
               setCode('');
               setError('');
@@ -677,30 +805,71 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
         )}
 
         {status?.enabled && !status.enforced && showDisableForm && (
-          <form onSubmit={disable} style={{ display: 'grid', gap: '0.65rem', marginTop: '0.5rem' }}>
-            <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'grid', gap: '0.35rem' }}>
-              Kode Authenticator atau Kode Cadangan untuk Menonaktifkan MFA
-              <input
-                autoComplete="one-time-code"
-                inputMode="text"
-                placeholder="6 digit TOTP atau kode cadangan"
-                required
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                style={{ ...input, maxWidth: '320px', letterSpacing: '0.08em' }}
-              />
-            </label>
+          <form onSubmit={disable} style={subPanel}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem' }}>
+              <Lock size={16} strokeWidth={1.85} style={{ color: '#dc2626', marginTop: '2px', flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Konfirmasi Penonaktifan MFA
+                </div>
+                <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                  {oauthStaleSessionNotice
+                    ? 'Sesi Google Anda lebih dari 10 menit. Login ulang dengan Google terlebih dahulu agar dapat menonaktifkan MFA.'
+                    : showPasswordRequirementForAccount
+                      ? 'Karena sesi lebih dari 10 menit, masukkan kata sandi akun beserta kode Authenticator untuk menonaktifkan.'
+                      : 'Masukkan kode 6 digit Authenticator atau salah satu kode cadangan untuk menonaktifkan MFA.'}
+                </p>
+              </div>
+            </div>
+
+            {showPasswordRequirementForAccount && (
+              <label style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', fontWeight: 700 }}>
+                Kata Sandi Akun Saat Ini
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Masukkan kata sandi saat ini"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  style={{ ...input, maxWidth: '340px' }}
+                />
+              </label>
+            )}
+
+            {!oauthStaleSessionNotice && (
+              <label style={{ fontSize: '0.8rem', fontWeight: 700, display: 'grid', gap: '0.35rem' }}>
+                Kode Authenticator atau Kode Cadangan
+                <input
+                  autoComplete="one-time-code"
+                  inputMode="text"
+                  placeholder="6 digit TOTP atau kode cadangan"
+                  required
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  style={{ ...input, maxWidth: '320px', letterSpacing: '0.08em' }}
+                />
+              </label>
+            )}
+
             <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-              <button type="submit" disabled={busy || !code.trim()} style={{ ...button, background: '#dc2626' }}>
-                <ShieldOff size={15} strokeWidth={1.75} />
-                {busy ? 'Memproses...' : 'Konfirmasi Nonaktifkan'}
-              </button>
+              {!oauthStaleSessionNotice && (
+                <button
+                  type="submit"
+                  disabled={busy || !code.trim() || (showPasswordRequirementForAccount && !currentPassword.trim())}
+                  style={{ ...button, background: '#dc2626' }}
+                >
+                  <ShieldOff size={15} strokeWidth={1.75} />
+                  {busy ? 'Memproses...' : 'Konfirmasi Nonaktifkan'}
+                </button>
+              )}
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => {
                   setShowDisableForm(false);
                   setCode('');
+                  setCurrentPassword('');
                   setError('');
                 }}
                 style={{ ...button, background: 'transparent', color: 'var(--text-secondary)', border: '1px solid var(--border-light)' }}

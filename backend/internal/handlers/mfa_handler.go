@@ -897,6 +897,23 @@ func (h *MFAHandler) Status(c *fiber.Ctx) error {
 		}
 	}
 
+	now := time.Now().UTC()
+	needsReauth := true
+	if setupClaims, ok := c.Locals("mfa_setup_claims").(*mfa.SetupClaims); ok && setupClaims != nil {
+		if setupClaims.IssuedAt != nil && now.Sub(setupClaims.IssuedAt.Time) <= mfa.FreshReauthMaxAge &&
+			setupClaims.ExpiresAt != nil && now.Before(setupClaims.ExpiresAt.Time) {
+			needsReauth = false
+		}
+	} else if claims, ok := c.Locals("claims").(*middleware.JWTClaims); ok && claims != nil {
+		authAt := claims.GetAuthTime()
+		if !authAt.IsZero() && now.Sub(authAt) <= mfa.FreshReauthMaxAge {
+			needsReauth = false
+		}
+	}
+	if sseAuth, _ := c.Locals("sse_ticket_auth").(bool); sseAuth {
+		needsReauth = true
+	}
+
 	enforced := mfa.IsMFAMandatoryWithDB(h.db, user)
 	data := fiber.Map{
 		"enabled":            user.TwoFactorEnabled,
@@ -904,6 +921,8 @@ func (h *MFAHandler) Status(c *fiber.Ctx) error {
 		"mandatory_for_role": user.IsPlatformStaff(),
 		"backup_codes_left":  backupCodes,
 		"enrolled_at":        user.TwoFactorEnrolledAt,
+		"needs_reauth":       needsReauth,
+		"has_password":       user.HasCustomPassword || strings.TrimSpace(user.Password) != "",
 	}
 	if user.IsPlatformStaff() {
 		policyRequired, _ := mfa.IsPlatformStaffMFAPolicyRequired(h.db)

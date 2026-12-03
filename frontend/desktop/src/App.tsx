@@ -9727,13 +9727,28 @@ Terima kasih atas perhatian dan kerja samanya.`;
       const tab = (urlParams.get('tab') || '').toLowerCase();
       const sub = (urlParams.get('sub') || '').toLowerCase();
       const path = window.location.pathname.toLowerCase();
-      if (['audit_logs', 'audit', 'logs', 'riwayat'].includes(tab) || ['audit_logs', 'audit', 'logs'].includes(sub) || path.includes('/admin/audit-logs')) {
+      if (
+        ['audit_logs', 'audit', 'logs', 'riwayat'].includes(tab) ||
+        ['audit_logs', 'audit', 'logs', 'audit-logs'].includes(sub) ||
+        path.includes('/admin/audit-logs') ||
+        path.includes('/admin/profile/audit-logs') ||
+        path.includes('/admin/profile/logs')
+      ) {
         return 'logs';
       }
-      if (['security', 'keamanan', 'devices', 'sesi'].includes(sub) || path.includes('/admin/security')) {
+      if (
+        ['security', 'keamanan', 'devices', 'sesi'].includes(sub) ||
+        path.includes('/admin/security') ||
+        path.includes('/admin/profile/security') ||
+        path.includes('/admin/profile/devices')
+      ) {
         return 'security';
       }
-      if (['danger', 'bahaya'].includes(sub) || path.includes('/admin/danger')) {
+      if (
+        ['danger', 'bahaya'].includes(sub) ||
+        path.includes('/admin/danger') ||
+        path.includes('/admin/profile/danger')
+      ) {
         return 'danger';
       }
     }
@@ -10286,8 +10301,26 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 setSettingsSubTab('general');
               }
             }
-          } else if (pageSub === 'profile') setAdminTab('profile');
-          else if (pageSub === 'policies') setAdminTab('policies');
+          } else if (pageSub === 'profile') {
+            const pSub = (subSub || urlParams.get('sub') || '').toLowerCase();
+            if (pSub === 'security' || pSub === 'keamanan' || pSub === 'devices' || pSub === 'sesi') {
+              setProfileSubTab('security');
+            } else if (pSub === 'logs' || pSub === 'audit_logs' || pSub === 'audit-logs' || pSub === 'audit') {
+              setProfileSubTab('logs');
+              fetchActivityLogs(1, false);
+            } else if (pSub === 'danger' || pSub === 'bahaya') {
+              setProfileSubTab('danger');
+            } else {
+              setProfileSubTab('info');
+            }
+            setAdminTab('profile');
+          } else if (pageSub === 'security' || pageSub === 'keamanan') {
+            setProfileSubTab('security');
+            setAdminTab('profile');
+          } else if (pageSub === 'danger' || pageSub === 'bahaya') {
+            setProfileSubTab('danger');
+            setAdminTab('profile');
+          } else if (pageSub === 'policies') setAdminTab('policies');
           else if (pageSub === 'notifications') setAdminTab('notifications');
           else if (pageSub === 'analytics' || pageSub === 'analisis' || pageSub === 'statistik' || pageSub === 'trafik') {
             setAdminTab('analytics');
@@ -10373,8 +10406,26 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 setSettingsSubTab('general');
               }
             }
-          } else if (pageSub === 'profile') setAdminTab('profile');
-          else if (pageSub === 'policies') setAdminTab('policies');
+          } else if (pageSub === 'profile') {
+            const pSub = (urlParams.get('section') || urlParams.get('profile_sub') || '').toLowerCase();
+            if (pSub === 'security' || pSub === 'keamanan' || pSub === 'devices' || pSub === 'sesi') {
+              setProfileSubTab('security');
+            } else if (pSub === 'logs' || pSub === 'audit_logs' || pSub === 'audit-logs' || pSub === 'audit') {
+              setProfileSubTab('logs');
+              fetchActivityLogs(1, false);
+            } else if (pSub === 'danger' || pSub === 'bahaya') {
+              setProfileSubTab('danger');
+            } else {
+              setProfileSubTab('info');
+            }
+            setAdminTab('profile');
+          } else if (pageSub === 'security' || pageSub === 'keamanan') {
+            setProfileSubTab('security');
+            setAdminTab('profile');
+          } else if (pageSub === 'danger' || pageSub === 'bahaya') {
+            setProfileSubTab('danger');
+            setAdminTab('profile');
+          } else if (pageSub === 'policies') setAdminTab('policies');
           else if (pageSub === 'notifications') setAdminTab('notifications');
           else if (pageSub === 'analytics' || pageSub === 'analisis' || pageSub === 'statistik' || pageSub === 'trafik') {
             setAdminTab('analytics');
@@ -10696,17 +10747,36 @@ Terima kasih atas perhatian dan kerja samanya.`;
               let mappedSec = sec ? sec.toLowerCase().trim() : '';
               if (mappedSec === 'social') mappedSec = 'contact';
               if (mappedSec === 'features') mappedSec = 'general';
-              if (['general', 'contact', 'about', 'theme', 'master'].includes(mappedSec)) {
+              if (['general', 'contact', 'about', 'theme', 'master', 'domain'].includes(mappedSec)) {
                 setSettingsSubTab(mappedSec as any);
               } else {
                 const saved = sessionStorage.getItem('catavor_last_settings_subtab');
-                if (saved && ['general', 'contact', 'about', 'theme', 'master'].includes(saved)) {
+                if (saved && ['general', 'contact', 'about', 'theme', 'master', 'domain'].includes(saved)) {
                   setSettingsSubTab(saved as any);
                 } else {
                   setSettingsSubTab('general');
                 }
               }
             } else if (pageSub === 'profile') {
+              const pSub = (subSub || urlParams.get('sub') || '').toLowerCase();
+              if (pSub === 'security' || pSub === 'keamanan' || pSub === 'devices' || pSub === 'sesi') {
+                setProfileSubTab('security');
+              } else if (pSub === 'logs' || pSub === 'audit_logs' || pSub === 'audit-logs' || pSub === 'audit') {
+                setProfileSubTab('logs');
+                fetchActivityLogs(1, false);
+              } else if (pSub === 'danger' || pSub === 'bahaya') {
+                setProfileSubTab('danger');
+              } else {
+                setProfileSubTab('info');
+              }
+              setAdminTab('profile');
+              setView('admin');
+            } else if (pageSub === 'security' || pageSub === 'keamanan') {
+              setProfileSubTab('security');
+              setAdminTab('profile');
+              setView('admin');
+            } else if (pageSub === 'danger' || pageSub === 'bahaya') {
+              setProfileSubTab('danger');
               setAdminTab('profile');
               setView('admin');
             } else if (pageSub === 'policies') {
@@ -10742,6 +10812,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 if (found) setSelectedTicket(found);
               }
             } else if (pageSub === 'audit_logs' || pageSub === 'audit-logs' || pageSub === 'logs' || pageSub === 'riwayat-log' || pageSub === 'riwayat-aktivitas' || pageSub === 'activity-logs') {
+              setProfileSubTab('logs');
               setAdminTab('audit_logs');
               setView('admin');
               fetchActivityLogs(1, false);
@@ -12177,7 +12248,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
         const sec = settingsSubTab || 'general';
         targetPath += `/admin/settings/${sec}`;
       } else if (adminTab === 'profile') {
-        targetPath += `/admin/profile`;
+        if (profileSubTab === 'security') {
+          targetPath += `/admin/profile/security`;
+        } else if (profileSubTab === 'logs') {
+          targetPath += `/admin/profile/audit-logs`;
+        } else if (profileSubTab === 'danger') {
+          targetPath += `/admin/profile/danger`;
+        } else {
+          targetPath += `/admin/profile`;
+        }
       } else if (adminTab === 'policies') {
         targetPath += `/admin`;
       } else if (adminTab === 'notifications') {
@@ -12277,13 +12356,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
       const isUserInitiated = isUserNavRef.current && !isPopStateRef.current && !isInitialLoadRef.current;
       if (isPopStateRef.current || isModalTransition || !isUserInitiated || (samePath && samePrimaryQuery)) {
         window.history.replaceState(
-          { view, adminTab, settingsSubTab, activePublicTab, item: selectedFauna?.id, ticket: selectedTicket?.id, notifId: selectedNotificationDetail?.id },
+          { view, adminTab, settingsSubTab, profileSubTab, activePublicTab, item: selectedFauna?.id, ticket: selectedTicket?.id, notifId: selectedNotificationDetail?.id },
           '',
           fullTarget
         );
       } else {
         window.history.pushState(
-          { view, adminTab, settingsSubTab, activePublicTab, item: selectedFauna?.id, ticket: selectedTicket?.id, notifId: selectedNotificationDetail?.id },
+          { view, adminTab, settingsSubTab, profileSubTab, activePublicTab, item: selectedFauna?.id, ticket: selectedTicket?.id, notifId: selectedNotificationDetail?.id },
           '',
           fullTarget
         );
@@ -12299,7 +12378,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       isInitialLoadRef.current = false;
     }
     isUserNavRef.current = false;
-  }, [view, adminTab, isSuspendedAccount, desktopSuspendedView, settingsSubTab, showQRModal, showCrudModal, crudMode, editId, activePublicTab, isDetailActive, selectedFauna, selectedTicket, selectedNotificationDetail, storeSlug, error, showStoreSwitcherModal]);
+  }, [view, adminTab, isSuspendedAccount, desktopSuspendedView, settingsSubTab, profileSubTab, showQRModal, showCrudModal, crudMode, editId, activePublicTab, isDetailActive, selectedFauna, selectedTicket, selectedNotificationDetail, storeSlug, error, showStoreSwitcherModal]);
 
 
   // Sync Onboarding & Portal State to Industry Standard Clean URLs (/ , /login , /register/step-X)
@@ -24715,7 +24794,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             <button
                               key={tab.id}
                               type="button"
-                              onClick={() => setSettingsSubTab(tab.id as any)}
+                              onClick={() => {
+                                isUserNavRef.current = true;
+                                setSettingsSubTab(tab.id as any);
+                              }}
                               className={`desktop-settings-tab-btn ${isActive ? 'active' : ''}`}
                             >
                               <Icon size={16} strokeWidth={2.2} style={{ flexShrink: 0 }} />
@@ -25642,7 +25724,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       <div style={{ display: 'flex', gap: '0.45rem', backgroundColor: 'var(--bg-deep)', padding: '0.3rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', flexWrap: 'wrap', flexShrink: 0 }}>
                         <button
                           type="button"
-                          onClick={() => setProfileSubTab('info')}
+                          onClick={() => {
+                            isUserNavRef.current = true;
+                            setAdminTab('profile');
+                            setProfileSubTab('info');
+                          }}
                           style={{
                             minHeight: '38px',
                             padding: '0.5rem 1.15rem',
@@ -25669,7 +25755,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
                         <button
                           type="button"
-                          onClick={() => setProfileSubTab('security')}
+                          onClick={() => {
+                            isUserNavRef.current = true;
+                            setAdminTab('profile');
+                            setProfileSubTab('security');
+                          }}
                           style={{
                             minHeight: '38px',
                             padding: '0.5rem 1.15rem',
@@ -25697,6 +25787,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         <button
                           type="button"
                           onClick={() => {
+                            isUserNavRef.current = true;
+                            setAdminTab('profile');
                             setProfileSubTab('logs');
                             fetchActivityLogs(1, false);
                           }}
@@ -25726,7 +25818,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
                         <button
                           type="button"
-                          onClick={() => setProfileSubTab('danger')}
+                          onClick={() => {
+                            isUserNavRef.current = true;
+                            setAdminTab('profile');
+                            setProfileSubTab('danger');
+                          }}
                           style={{
                             minHeight: '38px',
                             padding: '0.5rem 1.15rem',

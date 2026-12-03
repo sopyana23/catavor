@@ -10829,10 +10829,20 @@ Terima kasih atas perhatian dan kerja samanya.`;
             setAdminSubTab(FEATURE_MERCHANT_SPONSORED_ADS_ENABLED ? 'ads' : 'menu');
             setView('tabs');
           } else if (pageSub === 'profile') {
-            const profileSub = urlParams.get('sub') || subSub;
-            if (profileSub === 'logs' || profileSub === 'audit_logs' || profileSub === 'audit-logs') {
-              setAdminSubTab('audit_logs');
+            const profileSub = (subSub || urlParams.get('sub') || '').toLowerCase();
+            if (profileSub === 'security' || profileSub === 'devices' || profileSub === 'keamanan') {
+              setAdminSubTab('settings');
+              setMobileSettingsTab('account');
+              setMobileAccountSubTab('devices');
+            } else if (profileSub === 'logs' || profileSub === 'audit_logs' || profileSub === 'audit-logs') {
+              setAdminSubTab('settings');
+              setMobileSettingsTab('account');
+              setMobileAccountSubTab('audit_logs');
               fetchActivityLogs(1, false);
+            } else if (profileSub === 'danger' || profileSub === 'bahaya') {
+              setAdminSubTab('settings');
+              setMobileSettingsTab('account');
+              setMobileAccountSubTab('danger');
             } else {
               setAdminSubTab('profile');
             }
@@ -11237,10 +11247,20 @@ Terima kasih atas perhatian dan kerja samanya.`;
               setAdminSubTab(FEATURE_MERCHANT_SPONSORED_ADS_ENABLED ? 'ads' : 'menu');
               setView('tabs');
             } else if (pageSub === 'profile') {
-              const profileSub = urlParams.get('sub');
-              if (profileSub === 'logs' || profileSub === 'audit_logs' || profileSub === 'audit-logs') {
-                setAdminSubTab('audit_logs');
+              const profileSub = (subSub || urlParams.get('sub') || '').toLowerCase();
+              if (profileSub === 'security' || profileSub === 'devices' || profileSub === 'keamanan') {
+                setAdminSubTab('settings');
+                setMobileSettingsTab('account');
+                setMobileAccountSubTab('devices');
+              } else if (profileSub === 'logs' || profileSub === 'audit_logs' || profileSub === 'audit-logs') {
+                setAdminSubTab('settings');
+                setMobileSettingsTab('account');
+                setMobileAccountSubTab('audit_logs');
                 fetchActivityLogs(1, false);
+              } else if (profileSub === 'danger' || profileSub === 'bahaya') {
+                setAdminSubTab('settings');
+                setMobileSettingsTab('account');
+                setMobileAccountSubTab('danger');
               } else {
                 setAdminSubTab('profile');
               }

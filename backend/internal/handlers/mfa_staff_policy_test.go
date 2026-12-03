@@ -184,6 +184,9 @@ func TestPlatformStaffMFAPolicyToggle_EndToEnd(t *testing.T) {
 	if mData["enabled"] != false || mData["enforced"] != false {
 		t.Fatalf("merchant MFA default must be disabled and unenforced, got %v", mData)
 	}
+	if mData["needs_reauth"] != false || mData["has_password"] != true {
+		t.Fatalf("fresh merchant login must have needs_reauth=false and has_password=true, got %v", mData)
+	}
 	if _, exists := mData["staff_policy_required"]; exists {
 		t.Fatalf("merchant mfa status must not expose staff_policy_required, got %v", mData)
 	}
