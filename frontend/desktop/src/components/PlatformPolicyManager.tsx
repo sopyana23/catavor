@@ -484,7 +484,7 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
       if (json && json.success) {
         notifyRef.current(
           resetAll
-            ? 'Seluruh 6 dokumen kebijakan berhasil direset ke standar resmi Catavor v2.0.'
+            ? 'Seluruh 7 dokumen kebijakan berhasil direset ke standar resmi Catavor v2.0.'
             : `Dokumen ${POLICY_METADATA[selectedKey].label} berhasil direset ke standar resmi.`,
           'success'
         );
@@ -562,7 +562,7 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
               <span>Kebijakan, Regulasi &amp; Legalitas Platform</span>
             </h2>
             <p style={{ margin: 0, fontSize: '0.76rem', color: theme.textSecondary }}>
-              Kelola 6 pilar kebijakan resmi Catavor, susunan pasal terstruktur, pratinjau publik real-time, dan riwayat audit SOC 2.
+              Kelola 7 pilar kebijakan resmi Catavor, susunan pasal terstruktur, pratinjau publik real-time, dan riwayat audit SOC 2.
             </p>
           </div>
         </div>
@@ -1721,7 +1721,7 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
             </div>
 
             <p style={{ margin: 0, fontSize: '0.8rem', color: theme.textSecondary, lineHeight: 1.55 }}>
-              Pilih apakah Anda ingin mereset <strong>hanya dokumen {POLICY_METADATA[selectedKey].label}</strong> atau <strong>seluruh 6 pilar kebijakan platform</strong>. Tindakan ini dicatat ke dalam log audit SOC 2.
+              Pilih apakah Anda ingin mereset <strong>hanya dokumen {POLICY_METADATA[selectedKey].label}</strong> atau <strong>seluruh 7 pilar kebijakan platform</strong>. Tindakan ini dicatat ke dalam log audit SOC 2.
             </p>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
@@ -1779,7 +1779,7 @@ export const PlatformPolicyManager: React.FC<PlatformPolicyManagerProps> = ({
                   cursor: isResetting ? 'not-allowed' : 'pointer'
                 }}
               >
-                {isResetting ? 'Mereset Semua...' : 'Reset Seluruh 6 Pilar'}
+                {isResetting ? 'Mereset Semua...' : 'Reset Seluruh 7 Pilar'}
               </button>
             </div>
           </div>

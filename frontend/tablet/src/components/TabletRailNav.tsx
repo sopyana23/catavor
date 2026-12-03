@@ -38,6 +38,7 @@ export interface TabletRailNavProps {
   pendingReportsCount?: number;
   urgentTicketsCount?: number;
   actionRequiredTicketsCount?: number;
+  pendingOrdersCount?: number;
 }
 
 export const TabletRailNav: React.FC<TabletRailNavProps> = ({
@@ -50,7 +51,8 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
   onLogout,
   pendingReportsCount = 0,
   urgentTicketsCount = 0,
-  actionRequiredTicketsCount = 0
+  actionRequiredTicketsCount = 0,
+  pendingOrdersCount = 0
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const platformBranding = usePlatformBranding({ syncHead: true });
@@ -109,7 +111,14 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
           badgeColor: '#f59e0b',
           visible: canAccessSupport
         },
-        { key: 'finance', label: 'Keuangan & Billing', icon: CreditCard, visible: canAccessFinance },
+        {
+          key: 'finance',
+          label: 'Keuangan & Billing',
+          icon: CreditCard,
+          badge: pendingOrdersCount > 0 ? pendingOrdersCount : null,
+          badgeColor: '#10b981',
+          visible: canAccessFinance
+        },
         { key: 'broadcast', label: 'Siaran Broadcast', icon: Radio, visible: canAccessBroadcast },
       ]
     },

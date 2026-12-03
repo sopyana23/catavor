@@ -312,7 +312,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
       case 'monetization':
         return { title: 'Monetisasi & Integrasi Google', subtitle: 'Pengaturan Google AdSense, file ads.txt, dan integrasi Google Analytics (GA4)' };
       case 'policies':
-        return { title: 'Kebijakan & Legalitas Platform', subtitle: 'Manajemen 6 pilar regulasi, editor pasal dinamis, banner kepatuhan, dan log audit hukum' };
+        return { title: 'Kebijakan & Legalitas Platform', subtitle: 'Manajemen 7 pilar regulasi, editor pasal dinamis, banner kepatuhan, dan log audit hukum' };
       case 'branding':
         return { title: 'Branding & Logo Platform', subtitle: 'Pengaturan logo header terang/gelap, favicon tab browser, dan header email platform' };
       case 'master_data':

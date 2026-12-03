@@ -424,7 +424,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       case 'monetization':
         return { title: 'Monetisasi & Integrasi Google', subtitle: 'Pengaturan Google AdSense, ads.txt dan GA4' };
       case 'policies':
-        return { title: 'Kebijakan & Legalitas Platform', subtitle: '6 pilar regulasi, editor pasal terstruktur, dan banner legal' };
+        return { title: 'Kebijakan & Legalitas Platform', subtitle: '7 pilar regulasi, editor pasal terstruktur, dan banner legal' };
       case 'branding':
         return { title: 'Branding & Logo Platform', subtitle: 'Logo header terang/gelap, favicon tab browser, dan header email platform' };
       case 'master-data':
@@ -473,6 +473,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const [urgentTicketsCount, setUrgentTicketsCount] = useState(0);
   const [actionRequiredTicketsCount, setActionRequiredTicketsCount] = useState(0);
   const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
+  const [sseStatus, setSseStatus] = useState<'idle' | 'connecting' | 'connected' | 'reconnecting'>('idle');
+  const [automationVitals, setAutomationVitals] = useState<{ healthy: number; total: number; loading: boolean; error: boolean }>({
+    healthy: 0,
+    total: 0,
+    loading: false,
+    error: false
+  });
   const orderPageProvidesTotals = useRef(false);
 
   // Load metrics from backend (guarded by user permissions & auth-transition ref to prevent token-rotation loops)
@@ -481,6 +488,26 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     const activeToken = tokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
     if (!activeToken) return;
     try {
+      // 0. Automation worker health vitals (only if user has automation permission)
+      if (canAccessAutomation) {
+        setAutomationVitals(prev => ({ ...prev, loading: true, error: false }));
+        try {
+          const autoRes = await authFetch('/api/admin/automation/status', {
+            headers: { Authorization: `Bearer ${activeToken}` }
+          });
+          if (autoRes.ok) {
+            const aj = await autoRes.json();
+            const healthy = typeof aj.healthy_workers === 'number' ? aj.healthy_workers : 0;
+            const total = typeof aj.total_workers === 'number' ? aj.total_workers : (Array.isArray(aj.workers) ? aj.workers.length : 0);
+            setAutomationVitals({ healthy, total, loading: false, error: false });
+          } else {
+            setAutomationVitals(prev => ({ ...prev, loading: false, error: true }));
+          }
+        } catch {
+          setAutomationVitals(prev => ({ ...prev, loading: false, error: true }));
+        }
+      }
+
       // 1. Dormancy metrics (only if user has compliance permission)
       if (canAccessCompliance) {
         try {
@@ -564,7 +591,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     } catch {
       // Fail gracefully
     }
-  }, [hasStatsToken, canAccessCompliance, canAccessSupport, canReadOrders, authFetch]);
+  }, [hasStatsToken, canAccessAutomation, canAccessCompliance, canAccessSupport, canReadOrders, authFetch]);
 
   useEffect(() => {
     loadPlatformStats();
@@ -914,15 +941,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     } finally {
       setIsSubmittingModeration(false);
     }
-  };
-
-  const generateReportWhatsAppWarning = (rep: any) => {
-    const storeName = rep.store_title || rep.target_store_name || `Store #${rep.store_id || rep.target_store_id}`;
-    const entityName = rep.target_type === 'item' ? (rep.item_name || 'Item') : storeName;
-    const caseId = rep.report_number || `#RPT-${rep.id}`;
-    const reason = rep.reason_label || rep.reason_category || 'Kepatuhan Etalase';
-    const text = `Halo Pengelola *${storeName}*,\n\nKami dari Tim Kepatuhan Platform Catavor ingin memberitahukan terkait laporan kepatuhan (${caseId}) untuk target *${entityName}* dengan kategori: *${reason}*.\n\nCatatan Investigasi: ${actionReason || rep.description || 'Harap tinjau etalase Anda agar senantiasa sesuai dengan ketentuan platform Catavor.'}\n\nMohon lakukan penyesuaian atau koordinasi melalui Pusat Bantuan di dashboard merchant Anda.\n\nTerima kasih,\nTim Kepatuhan Catavor`;
-    return encodeURIComponent(text);
   };
 
   const handleCopyReportWarning = (rep: any) => {
@@ -1414,7 +1432,10 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
   // Global Real-Time SSE listener for Tablet Admin Console (without reconnect on ticket switch or token rotation)
   useEffect(() => {
-    if (!hasSseToken || !canAccessSupport) return;
+    if (!hasSseToken || !canAccessSupport) {
+      setSseStatus('idle');
+      return;
+    }
     let eventSource: EventSource | null = null;
     let reconnectTimer: any = null;
     let isUnmounted = false;
@@ -1423,6 +1444,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     const scheduleReconnect = () => {
       if (isUnmounted || reconnectTimer) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      setSseStatus('reconnecting');
       const delay = retryDelayMs;
       retryDelayMs = Math.min(60000, Math.round(retryDelayMs * 1.8));
       reconnectTimer = setTimeout(() => {
@@ -1436,6 +1458,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       const currentToken = tokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
       if (!currentToken) return;
+      setSseStatus(prev => (prev === 'connected' ? 'connected' : 'connecting'));
       try {
         const tkRes = await fetch('/api/notifications/ticket', {
           method: 'POST',
@@ -1453,6 +1476,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         eventSource = new EventSource(`/api/notifications/stream?ticket=${encodeURIComponent(streamTicket)}`);
         eventSource.onopen = () => {
           retryDelayMs = 6000;
+          if (!isUnmounted) setSseStatus('connected');
         };
         eventSource.onmessage = (e) => {
           if (!e.data || e.data.trim() === '' || e.data.startsWith(':')) return;
@@ -1516,6 +1540,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       }
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (eventSource) eventSource.close();
+      setSseStatus('idle');
     };
   }, [hasSseToken, canAccessSupport]);
 
@@ -1744,7 +1769,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     ...REKBER_FACTORY_DEFAULTS
   });
   const [isSavingSettings, setIsSavingSettings] = useState(false);
-  const [copiedAdsTxt, setCopiedAdsTxt] = useState(false);
   const savedQrisImageRef = useRef<string>('');
   const [pendingQRISImage, setPendingQRISImage] = useState<StagedImageSelection | null>(null);
   const [pendingRekberLogo, setPendingRekberLogo] = useState<StagedImageSelection | null>(null);
@@ -1759,17 +1783,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       revokePendingBlobUrl(pendingRekberRef.current?.previewUrl);
     };
   }, []);
-
-  const handleCopyAdsTxt = () => {
-    if (!googleSettings.ads_txt_content) return;
-    try {
-      navigator.clipboard.writeText(googleSettings.ads_txt_content);
-      setCopiedAdsTxt(true);
-      setTimeout(() => setCopiedAdsTxt(false), 2000);
-    } catch {
-      showToast('Gagal menyalin konten ads.txt', 'error');
-    }
-  };
 
   const fetchSettings = useCallback(async () => {
     const currentView = activeViewRef.current;
@@ -2420,48 +2433,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     }
   }, [activeView, canAccessMonetization, canAccessMasterData, canManageSystemSettings, fetchSettings]);
 
-  const handleSaveGoogleSettings = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!token || !canAccessMonetization) return;
-    setIsSavingSettings(true);
-    try {
-      const payload = {
-        ads_enabled: googleSettings.ads_enabled ?? '0',
-        ads_client_id: googleSettings.ads_client_id ?? '',
-        ads_auto_enabled: googleSettings.ads_auto_enabled ?? '1',
-        ads_slot_header: googleSettings.ads_slot_header ?? '',
-        ads_slot_infeed: googleSettings.ads_slot_infeed ?? '',
-        ads_slot_product_detail: googleSettings.ads_slot_product_detail ?? '',
-        ads_slot_bottom: googleSettings.ads_slot_bottom ?? '',
-        ads_slot_dashboard: googleSettings.ads_slot_dashboard ?? '',
-        ads_test_mode: googleSettings.ads_test_mode ?? '1',
-        ads_txt_content: googleSettings.ads_txt_content ?? '',
-        ga_enabled: googleSettings.ga_enabled ?? '0',
-        ga_measurement_id: googleSettings.ga_measurement_id ?? '',
-      };
-      const res = await authFetch('/api/admin/monetization/settings', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
-        showToast('Pengaturan Google AdSense & Analytics berhasil disimpan!', 'success');
-        fetchSettings();
-      } else {
-        const errData = await res.json().catch(() => null);
-        showToast(errData?.message || 'Gagal menyimpan pengaturan Google', 'error');
-      }
-    } catch {
-      showToast('Terjadi kesalahan jaringan saat menyimpan', 'error');
-    } finally {
-      setIsSavingSettings(false);
-    }
-  };
-
   // =========================================================================
   // SUB-VIEW: MASTER DATA (Rekber, Domains, CS Templates)
   // =========================================================================
@@ -2840,23 +2811,30 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     }
   };
 
-  const handleDeleteTemplate = async (tmplId: number, tmplTitle: string) => {
-    if (!window.confirm(`Hapus template "${tmplTitle}"? Tindakan ini tidak dapat dibatalkan.`)) return;
-    try {
-      const res = await authFetch(`/api/admin/support/templates/${tmplId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        showToast('Template berhasil dihapus!', 'success');
-        fetchCannedTemplates(templatePage, debouncedTemplateSearch, templateCategoryFilter, templateLimit, true);
-      } else {
-        showToast(data.message || 'Gagal menghapus template', 'error');
+  const handleDeleteTemplate = (tmplId: number, tmplTitle: string) => {
+    setConfirmPortalAction({
+      title: 'Hapus Template Respon CS?',
+      message: `Hapus template "${tmplTitle}"? Tindakan ini tidak dapat dibatalkan.`,
+      confirmLabel: 'Ya, Hapus Template',
+      tone: 'danger',
+      onConfirm: async () => {
+        try {
+          const res = await authFetch(`/api/admin/support/templates/${tmplId}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const data = await res.json();
+          if (res.ok && data.success) {
+            showToast('Template berhasil dihapus!', 'success');
+            fetchCannedTemplates(templatePage, debouncedTemplateSearch, templateCategoryFilter, templateLimit, true);
+          } else {
+            showToast(data.message || 'Gagal menghapus template', 'error');
+          }
+        } catch (err: any) {
+          showToast(err.message || 'Gagal menghubungi server', 'error');
+        }
       }
-    } catch (err: any) {
-      showToast(err.message || 'Gagal menghubungi server', 'error');
-    }
+    });
   };
 
   const handleToggleTemplateActive = async (tmpl: any) => {
@@ -2880,23 +2858,30 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     }
   };
 
-  const handleResetDefaultTemplates = async () => {
-    if (!window.confirm('Pulihkan template bawaan standar Catavor? Template kustom Anda akan direset ke daftar default.')) return;
-    try {
-      const res = await authFetch('/api/admin/support/templates/reset-defaults', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        showToast('Template bawaan berhasil dipulihkan!', 'success');
-        fetchCannedTemplates(1, '', 'all', templateLimit, true);
-      } else {
-        showToast(data.message || 'Gagal memulihkan template', 'error');
+  const handleResetDefaultTemplates = () => {
+    setConfirmPortalAction({
+      title: 'Pulihkan Template Bawaan?',
+      message: 'Pulihkan template bawaan standar Catavor? Template kustom Anda akan direset ke daftar default.',
+      confirmLabel: 'Ya, Pulihkan Default',
+      tone: 'warning',
+      onConfirm: async () => {
+        try {
+          const res = await authFetch('/api/admin/support/templates/reset-defaults', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const data = await res.json();
+          if (res.ok && data.success) {
+            showToast('Template bawaan berhasil dipulihkan!', 'success');
+            fetchCannedTemplates(1, '', 'all', templateLimit, true);
+          } else {
+            showToast(data.message || 'Gagal memulihkan template', 'error');
+          }
+        } catch (err: any) {
+          showToast(err.message || 'Gagal menghubungi server', 'error');
+        }
       }
-    } catch (err: any) {
-      showToast(err.message || 'Gagal menghubungi server', 'error');
-    }
+    });
   };
 
   const handleCopyTemplate = (tmpl: any) => {
@@ -2953,6 +2938,19 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     isOpen: showResetRekberConfirmModal,
     onClose: () => setShowResetRekberConfirmModal(false),
     modalId: 'tablet_reset_rekber_confirm'
+  });
+  const [confirmPortalAction, setConfirmPortalAction] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    tone?: 'danger' | 'warning';
+    onConfirm: () => Promise<void> | void;
+  } | null>(null);
+  const [executingConfirmPortalAction, setExecutingConfirmPortalAction] = useState<boolean>(false);
+  useModalBackHandler({
+    isOpen: confirmPortalAction !== null,
+    onClose: () => { if (!executingConfirmPortalAction) setConfirmPortalAction(null); },
+    modalId: 'tablet_portal_action_confirm'
   });
 
   // Debounce audit search input (350ms)
@@ -3813,6 +3811,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         pendingReportsCount={pendingReportsCount}
         urgentTicketsCount={urgentTicketsCount}
         actionRequiredTicketsCount={actionRequiredTicketsCount}
+        pendingOrdersCount={pendingOrdersCount}
       />
 
       {/* 2. Main Executive Tablet Workspace */}
@@ -4197,17 +4196,53 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                 }}>
                   <div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Status Daemon 24/7</div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#10b981', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <Cpu size={14} />
-                      <span>Sistem Terhubung</span>
-                    </div>
+                    {(() => {
+                      const label = !canAccessAutomation
+                        ? 'Terkunci (Butuh Izin)'
+                        : automationVitals.loading
+                          ? 'Memeriksa Worker...'
+                          : automationVitals.error
+                            ? 'Status Tidak Tersedia'
+                            : automationVitals.total > 0
+                              ? `${automationVitals.healthy}/${automationVitals.total} Worker Sehat`
+                              : 'Siaga (0 Worker)';
+                      const color = !canAccessAutomation
+                        ? 'var(--text-muted)'
+                        : automationVitals.error || (automationVitals.total > 0 && automationVitals.healthy < automationVitals.total)
+                          ? '#f59e0b'
+                          : '#10b981';
+                      return (
+                        <div style={{ fontSize: '0.9rem', fontWeight: 800, color, marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <Cpu size={14} />
+                          <span>{label}</span>
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Realtime Streaming Hub</div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#38bdf8', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <Radio size={14} />
-                      <span>SSE Gateway Siaga</span>
-                    </div>
+                    {(() => {
+                      const label = !canAccessSupport
+                        ? 'Nonaktif (Tanpa Izin CS)'
+                        : sseStatus === 'connected'
+                          ? 'Terhubung (Live SSE)'
+                          : sseStatus === 'reconnecting'
+                            ? 'Menyambung Ulang...'
+                            : 'Menginisialisasi Stream...';
+                      const color = !canAccessSupport
+                        ? 'var(--text-muted)'
+                        : sseStatus === 'connected'
+                          ? '#10b981'
+                          : sseStatus === 'reconnecting'
+                            ? '#f59e0b'
+                            : '#38bdf8';
+                      return (
+                        <div style={{ fontSize: '0.9rem', fontWeight: 800, color, marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <Radio size={14} />
+                          <span>{label}</span>
+                        </div>
+                      );
+                    })()}
                   </div>
                   {(canReadOrders || canAccessCompliance) && (
                     <div>
@@ -4227,63 +4262,114 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   )}
                 </div>
 
-                {/* Quick Nav Module Launcher Grid */}
+                {/* Quick Nav Module Launcher Grid (4 Categorized Groups) */}
                 <div style={{
                   padding: '1.5rem',
                   borderRadius: '1.25rem',
                   backgroundColor: 'var(--bg-card)',
-                  border: '1px solid var(--border-light)'
+                  border: '1px solid var(--border-light)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '1.25rem'
                 }}>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 1rem 0' }}>
-                    Akses Cepat Modul Pengelola
-                  </h3>
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                    gap: '0.85rem'
-                  }}>
-                    {[
-                      { key: 'stores', label: 'Direktori Merchant', desc: 'Audit & kepatuhan katalog', icon: StoreIcon, color: '#3b82f6', visible: canAccessCompliance },
-                      { key: 'reports', label: 'Kepatuhan & Laporan', desc: 'Investigasi komoditas ilegal', icon: AlertOctagon, color: '#ef4444', visible: canAccessCompliance },
-                      { key: 'support', label: 'Bantuan CS', desc: 'Respon tiket merchant', icon: LifeBuoy, color: '#06b6d4', visible: canAccessSupport },
-                      { key: 'finance', label: 'Keuangan & Billing', desc: 'Verifikasi aktivasi paket Pro', icon: CreditCard, color: '#10b981', visible: canAccessFinance },
-                      { key: 'staff', label: 'Staf & Role RBAC', desc: 'Penugasan hak akses tim', icon: ShieldCheck, color: '#8b5cf6', visible: canAccessRBAC },
-                      { key: 'broadcast', label: 'Siaran Broadcast', desc: 'Kirim notifikasi masal', icon: Radio, color: '#ec4899', visible: canAccessBroadcast },
-                      { key: 'automation', label: 'Mesin Otomatisasi', desc: 'Status bot & scheduler', icon: Cpu, color: '#f97316', visible: canAccessAutomation },
-                      { key: 'market_intel', label: 'Riset Pasar B2B', desc: 'Tren Hype & Demand Gap', icon: TrendingUp, color: '#10b981', visible: canAccessMarketIntel },
-                      { key: 'monetization', label: 'Monetisasi & Iklan', desc: 'Google AdSense & GA4', icon: DollarSign, color: '#eab308', visible: canAccessMonetization },
-                      { key: 'policies', label: 'Kebijakan & Legalitas', desc: '6 pilar regulasi & banner legal', icon: Scale, color: '#10b981', visible: canManageSystemSettings },
-                      { key: 'branding', label: 'Branding & Logo Platform', desc: 'Logo header, favicon & email', icon: ImageIcon, color: '#0284c7', visible: canAccessMasterData || canManageSystemSettings },
-                      { key: 'master-data', label: 'Master Data', desc: 'Whitelist domain aman, template CS, dan proteksi rekber', icon: Layers, color: '#10b981', visible: canAccessMasterData },
-                      { key: 'audit', label: 'Audit Trail', desc: 'Log aktivitas forensik sistem', icon: History, color: '#64748b', visible: canAccessAudit },
-                      { key: 'security', label: 'Keamanan & Sesi', desc: 'MFA & perangkat terhubung akun ini', icon: Lock, color: '#0ea5e9', visible: true }
-                    ].filter(mod => (mod as any).visible !== false).map(mod => {
-                      const Icon = mod.icon;
-                      return (
-                        <div
-                          key={mod.key}
-                          onClick={() => handleSwitchView(mod.key)}
-                          style={{
-                            padding: '1rem',
-                            borderRadius: '0.85rem',
-                            backgroundColor: 'var(--bg-deep)',
-                            border: '1px solid var(--border-light)',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '0.35rem',
-                            transition: 'border-color 0.15s ease'
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <Icon size={16} color={mod.color} />
-                            <span style={{ fontSize: '0.85rem', fontWeight: 800 }}>{mod.label}</span>
-                          </div>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{mod.desc}</span>
-                        </div>
-                      );
-                    })}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0 }}>
+                      Akses Cepat Modul Pengelola
+                    </h3>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                      Terstruktur sesuai matriks hak akses tim
+                    </span>
                   </div>
+                  {[
+                    {
+                      id: 'utama',
+                      label: 'Utama & Akses',
+                      items: [
+                        { key: 'staff', label: 'Staf & Role RBAC', desc: 'Penugasan hak akses tim', icon: ShieldCheck, color: '#8b5cf6', visible: canAccessRBAC },
+                        { key: 'stores', label: 'Direktori Merchant', desc: 'Audit & kepatuhan katalog', icon: StoreIcon, color: '#3b82f6', visible: canAccessCompliance },
+                      ]
+                    },
+                    {
+                      id: 'operasional',
+                      label: 'Operasional',
+                      items: [
+                        { key: 'reports', label: 'Kepatuhan & Laporan', desc: 'Investigasi komoditas ilegal', icon: AlertOctagon, color: '#ef4444', visible: canAccessCompliance },
+                        { key: 'support', label: 'Bantuan CS', desc: 'Respon tiket merchant', icon: LifeBuoy, color: '#06b6d4', visible: canAccessSupport },
+                        { key: 'finance', label: 'Keuangan & Billing', desc: 'Verifikasi aktivasi paket Pro', icon: CreditCard, color: '#10b981', visible: canAccessFinance },
+                        { key: 'broadcast', label: 'Siaran Broadcast', desc: 'Kirim notifikasi masal', icon: Radio, color: '#ec4899', visible: canAccessBroadcast },
+                      ]
+                    },
+                    {
+                      id: 'pertumbuhan',
+                      label: 'Pertumbuhan & Mesin',
+                      items: [
+                        { key: 'market_intel', label: 'Riset Pasar B2B', desc: 'Tren Hype & Demand Gap', icon: TrendingUp, color: '#10b981', visible: canAccessMarketIntel },
+                        { key: 'monetization', label: 'Monetisasi & Iklan', desc: 'Google AdSense & GA4', icon: DollarSign, color: '#eab308', visible: canAccessMonetization },
+                        { key: 'automation', label: 'Mesin Otomatisasi', desc: 'Status bot & scheduler', icon: Cpu, color: '#f97316', visible: canAccessAutomation },
+                      ]
+                    },
+                    {
+                      id: 'sistem',
+                      label: 'Master & Keamanan',
+                      items: [
+                        { key: 'master-data', label: 'Master & Konten', desc: 'Profil PT, branding, FAQ, 7 kebijakan, rekber, domain & CS', icon: Layers, color: '#10b981', visible: canAccessMasterData || canManageSystemSettings },
+                        { key: 'audit', label: 'Audit Trail', desc: 'Log aktivitas forensik sistem', icon: History, color: '#64748b', visible: canAccessAudit },
+                        { key: 'security', label: 'Keamanan & Sesi', desc: 'MFA & perangkat terhubung akun ini', icon: Lock, color: '#0ea5e9', visible: true },
+                      ]
+                    }
+                  ].map(group => {
+                    const visibleItems = group.items.filter(mod => mod.visible !== false);
+                    if (visibleItems.length === 0) return null;
+                    return (
+                      <div key={group.id} style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                        <div style={{
+                          fontSize: '0.68rem',
+                          fontWeight: 800,
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.07em',
+                          color: 'var(--text-muted)'
+                        }}>
+                          {group.label}
+                        </div>
+                        <div style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                          gap: '0.75rem'
+                        }}>
+                          {visibleItems.map(mod => {
+                            const Icon = mod.icon;
+                            return (
+                              <button
+                                key={mod.key}
+                                type="button"
+                                onClick={() => handleSwitchView(mod.key)}
+                                style={{
+                                  padding: '0.95rem',
+                                  minHeight: '44px',
+                                  borderRadius: '0.85rem',
+                                  backgroundColor: 'var(--bg-deep)',
+                                  border: '1px solid var(--border-light)',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'flex-start',
+                                  textAlign: 'left',
+                                  gap: '0.35rem',
+                                  transition: 'border-color 0.15s ease'
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                  <Icon size={16} color={mod.color} />
+                                  <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)' }}>{mod.label}</span>
+                                </div>
+                                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>{mod.desc}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -5232,8 +5318,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                       <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center', paddingBottom: '0.5rem' }}>
                         <button
                           type="button"
-                          disabled={isSubmittingModeration}
+                          disabled={isSubmittingModeration || !canManageReports}
+                          title={!canManageReports ? 'Memerlukan izin compliance:reports:manage' : undefined}
                           onClick={() => {
+                            if (!canManageReports) {
+                              showToast('Akun Anda tidak memiliki wewenang penegakan sanksi laporan (compliance:reports:manage)', 'error');
+                              return;
+                            }
                             if (moderationAction === 'item_banned' || moderationAction === 'catalog_banned' || moderationAction === 'account_banned' || moderationStatus === 'banned') {
                               setBannedConfirmModalReport(activeRep);
                               setBannedConfirmAcknowledged(false);
@@ -5253,16 +5344,16 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                             padding: '0 1.35rem',
                             borderRadius: '0.65rem',
                             border: 'none',
-                            backgroundColor: '#f43f5e',
+                            backgroundColor: !canManageReports ? (isDark ? '#334155' : '#94a3b8') : '#f43f5e',
                             color: '#ffffff',
                             fontWeight: 800,
                             fontSize: '0.82rem',
-                            cursor: isSubmittingModeration ? 'not-allowed' : 'pointer',
+                            cursor: (isSubmittingModeration || !canManageReports) ? 'not-allowed' : 'pointer',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.45rem',
-                            boxShadow: '0 3px 12px rgba(244, 63, 94, 0.3)',
-                            opacity: isSubmittingModeration ? 0.7 : 1
+                            boxShadow: !canManageReports ? 'none' : '0 3px 12px rgba(244, 63, 94, 0.3)',
+                            opacity: (isSubmittingModeration || !canManageReports) ? 0.7 : 1
                           }}
                         >
                           {isSubmittingModeration ? (
@@ -5270,7 +5361,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                           ) : (
                             <ShieldCheck size={16} />
                           )}
-                          <span>Terapkan Tindakan Moderasi</span>
+                          <span>{!canManageReports ? 'Mode Hanya Baca' : 'Terapkan Tindakan Moderasi'}</span>
                         </button>
 
                         <button
@@ -8686,9 +8777,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                                         <button
                                           type="button"
                                           onClick={() => {
-                                            if (window.confirm(`Yakin ingin menghapus kupon "${item.code}"?`)) {
-                                              handleDeleteCoupon(item.code);
-                                            }
+                                            setConfirmPortalAction({
+                                              title: 'Hapus Kupon Promosi?',
+                                              message: `Yakin ingin menghapus kupon "${item.code}" secara permanen?`,
+                                              confirmLabel: 'Ya, Hapus Kupon',
+                                              tone: 'danger',
+                                              onConfirm: () => handleDeleteCoupon(item.code)
+                                            });
                                           }}
                                           disabled={deletingCouponCode === item.code}
                                           title="Hapus kupon"
@@ -9362,7 +9457,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                       backgroundColor: 'rgba(16, 185, 129, 0.2)',
                       color: '#10b981'
                     }}>
-                      6 Dokumen
+                      7 Dokumen
                     </span>
                   </button>
                 )}
@@ -9370,7 +9465,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
               {/* Subtab Content Area */}
               <div style={{ flex: 1, overflowY: 'auto' }}>
-                {!canManageSystemSettings && masterSubTab !== 'templates' && (
+                {!canManageSystemSettings && masterSubTab !== 'templates' && masterSubTab !== 'branding' && (
                   <AccessDeniedPanel
                     moduleName="Konfigurasi Master Sistem"
                     roleSlug={currentUser?.platform_role}
@@ -12144,6 +12239,116 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
               >
                 <RotateCcw size={15} />
                 <span>Ya, Reset Default</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {confirmPortalAction && (
+        <div
+          onClick={() => { if (!executingConfirmPortalAction) setConfirmPortalAction(null); }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.72)',
+            backdropFilter: 'blur(6px)',
+            zIndex: 10060,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.5rem'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '460px',
+              backgroundColor: 'var(--bg-card)',
+              border: '1px solid var(--border-light)',
+              borderRadius: '1rem',
+              padding: '1.5rem',
+              boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1rem'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem' }}>
+              <div style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '0.75rem',
+                backgroundColor: confirmPortalAction.tone === 'warning' ? 'rgba(245, 158, 11, 0.14)' : 'rgba(239, 68, 68, 0.14)',
+                color: confirmPortalAction.tone === 'warning' ? '#f59e0b' : '#ef4444',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                {confirmPortalAction.tone === 'warning' ? <AlertTriangle size={20} /> : <Trash2 size={20} />}
+              </div>
+              <div style={{ flex: 1 }}>
+                <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  {confirmPortalAction.title}
+                </h3>
+                <p style={{ margin: '0.4rem 0 0 0', fontSize: '0.84rem', lineHeight: 1.5, color: 'var(--text-muted)' }}>
+                  {confirmPortalAction.message}
+                </p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', paddingTop: '0.65rem', borderTop: '1px solid var(--border-light)' }}>
+              <button
+                type="button"
+                disabled={executingConfirmPortalAction}
+                onClick={() => setConfirmPortalAction(null)}
+                style={{
+                  minHeight: '44px',
+                  minWidth: '44px',
+                  padding: '0.6rem 1.15rem',
+                  borderRadius: '0.65rem',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'transparent',
+                  color: 'var(--text-muted)',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  cursor: executingConfirmPortalAction ? 'not-allowed' : 'pointer'
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={executingConfirmPortalAction}
+                onClick={async () => {
+                  if (!confirmPortalAction) return;
+                  setExecutingConfirmPortalAction(true);
+                  try {
+                    await confirmPortalAction.onConfirm();
+                    setConfirmPortalAction(null);
+                  } finally {
+                    setExecutingConfirmPortalAction(false);
+                  }
+                }}
+                style={{
+                  minHeight: '44px',
+                  minWidth: '44px',
+                  padding: '0.6rem 1.25rem',
+                  borderRadius: '0.65rem',
+                  border: 'none',
+                  backgroundColor: confirmPortalAction.tone === 'warning' ? '#d97706' : '#ef4444',
+                  color: '#ffffff',
+                  fontSize: '0.84rem',
+                  fontWeight: 800,
+                  cursor: executingConfirmPortalAction ? 'not-allowed' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  opacity: executingConfirmPortalAction ? 0.75 : 1
+                }}
+              >
+                {executingConfirmPortalAction && <Loader2 size={14} className="animate-spin" />}
+                <span>{confirmPortalAction.confirmLabel}</span>
               </button>
             </div>
           </div>

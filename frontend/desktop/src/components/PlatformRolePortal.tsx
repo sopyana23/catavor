@@ -1013,24 +1013,30 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   };
 
-  const handleDeleteTemplate = async (tmplId: number, tmplTitle: string) => {
-    if (!window.confirm(`Hapus template "${tmplTitle}"? Tindakan ini tidak dapat dibatalkan.`)) return;
-
-    try {
-      const res = await fetch(`/api/admin/support/templates/${tmplId}`, {
-        method: 'DELETE',
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        showToast('Template berhasil dihapus!', 'success');
-        fetchCannedTemplates(true);
-      } else {
-        showToast(data.message || 'Gagal menghapus template', 'error');
+  const handleDeleteTemplate = (tmplId: number, tmplTitle: string) => {
+    setConfirmPortalAction({
+      title: 'Hapus Template Respon CS?',
+      message: `Hapus template "${tmplTitle}"? Tindakan ini tidak dapat dibatalkan.`,
+      confirmLabel: 'Ya, Hapus Template',
+      tone: 'danger',
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`/api/admin/support/templates/${tmplId}`, {
+            method: 'DELETE',
+            headers: token ? { Authorization: `Bearer ${token}` } : {}
+          });
+          const data = await res.json();
+          if (res.ok && data.success) {
+            showToast('Template berhasil dihapus!', 'success');
+            fetchCannedTemplates(true);
+          } else {
+            showToast(data.message || 'Gagal menghapus template', 'error');
+          }
+        } catch (e: any) {
+          showToast(e.message || 'Gagal menghubungi server', 'error');
+        }
       }
-    } catch (e: any) {
-      showToast(e.message || 'Gagal menghubungi server', 'error');
-    }
+    });
   };
 
   const handleToggleTemplateActive = async (tmpl: any) => {
@@ -1054,24 +1060,30 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     }
   };
 
-  const handleResetDefaultTemplates = async () => {
-    if (!window.confirm('Pulihkan template bawaan standar Catavor? Template kustom Anda akan direset ke daftar default.')) return;
-
-    try {
-      const res = await fetch('/api/admin/support/templates/reset-defaults', {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        showToast('Template bawaan berhasil dipulihkan!', 'success');
-        fetchCannedTemplates(true);
-      } else {
-        showToast(data.message || 'Gagal memulihkan template', 'error');
+  const handleResetDefaultTemplates = () => {
+    setConfirmPortalAction({
+      title: 'Pulihkan Template Bawaan?',
+      message: 'Pulihkan template bawaan standar Catavor? Template kustom Anda akan direset ke daftar default.',
+      confirmLabel: 'Ya, Pulihkan Default',
+      tone: 'warning',
+      onConfirm: async () => {
+        try {
+          const res = await fetch('/api/admin/support/templates/reset-defaults', {
+            method: 'POST',
+            headers: token ? { Authorization: `Bearer ${token}` } : {}
+          });
+          const data = await res.json();
+          if (res.ok && data.success) {
+            showToast('Template bawaan berhasil dipulihkan!', 'success');
+            fetchCannedTemplates(true);
+          } else {
+            showToast(data.message || 'Gagal memulihkan template', 'error');
+          }
+        } catch (e: any) {
+          showToast(e.message || 'Gagal menghubungi server', 'error');
+        }
       }
-    } catch (e: any) {
-      showToast(e.message || 'Gagal menghubungi server', 'error');
-    }
+    });
   };
 
   const handleApplyTemplate = (tmpl: any) => {
@@ -1489,6 +1501,19 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   useModalBackHandler({ isOpen: showCouponModal, onClose: () => setShowCouponModal(false), modalId: 'desktop-finance-coupon' });
   const [showResetRekberConfirmModal, setShowResetRekberConfirmModal] = useState<boolean>(false);
   useModalBackHandler({ isOpen: showResetRekberConfirmModal, onClose: () => setShowResetRekberConfirmModal(false), modalId: 'desktop-reset-rekber-confirm' });
+  const [confirmPortalAction, setConfirmPortalAction] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    tone?: 'danger' | 'warning';
+    onConfirm: () => Promise<void> | void;
+  } | null>(null);
+  const [executingConfirmPortalAction, setExecutingConfirmPortalAction] = useState<boolean>(false);
+  useModalBackHandler({
+    isOpen: confirmPortalAction !== null,
+    onClose: () => { if (!executingConfirmPortalAction) setConfirmPortalAction(null); },
+    modalId: 'desktop-portal-action-confirm'
+  });
   const [editingCoupon, setEditingCoupon] = useState<any | null>(null);
   const [couponForm, setCouponForm] = useState({
     code: '',
@@ -3791,7 +3816,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     : 'Perusahaan, Branding, FAQ, Kebijakan & Data Master')))
     },
     safe_domains: { title: 'Master Domain Aman', subtitle: 'Whitelist URL & Navigasi Bebas Hambatan' },
-    policies: { title: 'Kebijakan & Legalitas Platform', subtitle: '6 Pilar Regulasi & Kontrol Versi' },
+    policies: { title: 'Kebijakan & Legalitas Platform', subtitle: '7 Pilar Regulasi & Kontrol Versi' },
     branding: { title: 'Branding & Logo Platform', subtitle: 'Logo Header, Favicon & Header Email' },
     market_intel: { title: 'Riset Pasar B2B', subtitle: 'Tren Hype, Demand Gap & Benchmark Harga' },
   };
@@ -4974,7 +4999,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                             : (activeView === 'master_data' && masterSubView === 'rekber')
                               ? 'Integrasi Escrow Amanah (rekbersyariah.com)'
                               : (activeView === 'master_data' && masterSubView === 'policies')
-                                ? '6 Pilar Dokumen Hukum & Perlindungan Sistem'
+                                ? '7 Pilar Dokumen Hukum & Perlindungan Sistem'
                                 : (activeView === 'master_data' && masterSubView === 'menu')
                                   ? 'Pusat Entitas & Konfigurasi Master'
                                   : subStatusText}
@@ -6503,8 +6528,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               </button>
               <button
                 type="button"
-                disabled={isSubmittingModeration}
+                disabled={isSubmittingModeration || !canManageReports}
+                title={!canManageReports ? 'Memerlukan izin compliance:reports:manage' : undefined}
                 onClick={() => {
+                  if (!canManageReports) {
+                    showToast('Akun Anda tidak memiliki wewenang penegakan sanksi laporan (compliance:reports:manage)', 'error');
+                    return;
+                  }
                   if (moderationAction === 'item_banned' || moderationAction === 'catalog_banned' || moderationAction === 'account_banned' || moderationStatus === 'banned') {
                     setBannedConfirmModalReport(moderationModalReport);
                     setBannedConfirmAcknowledged(false);
@@ -6524,17 +6554,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   padding: '0.8rem 1.25rem',
                   borderRadius: '0.75rem',
                   border: 'none',
-                  backgroundColor: '#f43f5e',
+                  backgroundColor: !canManageReports ? (isDark ? '#334155' : '#94a3b8') : '#f43f5e',
                   color: '#ffffff',
                   fontSize: '0.84rem',
                   fontWeight: 800,
-                  cursor: isSubmittingModeration ? 'not-allowed' : 'pointer',
+                  cursor: (isSubmittingModeration || !canManageReports) ? 'not-allowed' : 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.5rem',
-                  opacity: isSubmittingModeration ? 0.7 : 1,
-                  boxShadow: '0 4px 16px rgba(244, 63, 94, 0.35)'
+                  opacity: (isSubmittingModeration || !canManageReports) ? 0.7 : 1,
+                  boxShadow: !canManageReports ? 'none' : '0 4px 16px rgba(244, 63, 94, 0.35)'
                 }}
               >
                 {isSubmittingModeration ? (
@@ -6542,7 +6572,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 ) : (
                   <ShieldCheck size={16} />
                 )}
-                <span>Terapkan Tindakan</span>
+                <span>{!canManageReports ? 'Mode Hanya Baca' : 'Terapkan Tindakan'}</span>
               </button>
             </div>
           </div>
@@ -11270,9 +11300,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      if (window.confirm(`Yakin ingin menghapus kupon "${cItem.code}" secara permanen?`)) {
-                                        handleDeleteCoupon(cItem.code);
-                                      }
+                                      setConfirmPortalAction({
+                                        title: 'Hapus Kupon Promosi?',
+                                        message: `Yakin ingin menghapus kupon "${cItem.code}" secara permanen?`,
+                                        confirmLabel: 'Ya, Hapus Kupon',
+                                        tone: 'danger',
+                                        onConfirm: () => handleDeleteCoupon(cItem.code)
+                                      });
                                     }}
                                     disabled={deletingCouponCode === cItem.code}
                                     style={{
@@ -12974,7 +13008,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                           </h4>
                         </div>
                         <span style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 700 }}>
-                          6 Pilar Regulasi &amp; Kontrol Versi
+                          7 Pilar Regulasi &amp; Kontrol Versi
                         </span>
                       </div>
                     </div>
@@ -12989,7 +13023,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       border: '1px solid rgba(16, 185, 129, 0.3)',
                       whiteSpace: 'nowrap'
                     }}>
-                      6 Dokumen Aktif
+                      7 Dokumen Aktif
                     </span>
                   </div>
 
@@ -13027,7 +13061,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   </div>
                 </div>
                 )}
-              </div>
 
                 {/* Master Option 6: Master FAQ & Pertanyaan Umum */}
                 {canManageSystemSettings && (
@@ -13200,6 +13233,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   </div>
                 </div>
                 )}
+              </div>
 
               {/* Extensibility & Scalability Information Card */}
               <div style={{
@@ -13220,7 +13254,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             </div>
           )}
 
-          {!canManageSystemSettings && masterSubView !== 'menu' && masterSubView !== 'templates' && (
+          {!canManageSystemSettings && masterSubView !== 'menu' && masterSubView !== 'templates' && masterSubView !== 'branding' && (
             <AccessDeniedPanel
               moduleName="Pengaturan Master Sistem"
               roleSlug={roleSlug}
@@ -18165,6 +18199,112 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               >
                 <RotateCcw size={15} />
                 <span>Ya, Reset Default</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {confirmPortalAction && (
+        <div
+          onClick={() => { if (!executingConfirmPortalAction) setConfirmPortalAction(null); }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.72)',
+            backdropFilter: 'blur(6px)',
+            zIndex: 10060,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.25rem'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '440px',
+              backgroundColor: theme.surface,
+              border: `1px solid ${theme.border}`,
+              borderRadius: '1rem',
+              padding: '1.5rem',
+              boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1rem'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem' }}>
+              <div style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '0.75rem',
+                backgroundColor: confirmPortalAction.tone === 'warning' ? 'rgba(245, 158, 11, 0.14)' : 'rgba(239, 68, 68, 0.14)',
+                color: confirmPortalAction.tone === 'warning' ? '#f59e0b' : '#ef4444',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                {confirmPortalAction.tone === 'warning' ? <AlertTriangle size={20} /> : <Trash2 size={20} />}
+              </div>
+              <div style={{ flex: 1 }}>
+                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: theme.textPrimary }}>
+                  {confirmPortalAction.title}
+                </h3>
+                <p style={{ margin: '0.4rem 0 0 0', fontSize: '0.84rem', lineHeight: 1.5, color: theme.textSecondary }}>
+                  {confirmPortalAction.message}
+                </p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', paddingTop: '0.5rem', borderTop: `1px solid ${theme.border}` }}>
+              <button
+                type="button"
+                disabled={executingConfirmPortalAction}
+                onClick={() => setConfirmPortalAction(null)}
+                style={{
+                  padding: '0.55rem 1.1rem',
+                  borderRadius: '0.55rem',
+                  border: `1px solid ${theme.border}`,
+                  backgroundColor: 'transparent',
+                  color: theme.textSecondary,
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  cursor: executingConfirmPortalAction ? 'not-allowed' : 'pointer'
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={executingConfirmPortalAction}
+                onClick={async () => {
+                  if (!confirmPortalAction) return;
+                  setExecutingConfirmPortalAction(true);
+                  try {
+                    await confirmPortalAction.onConfirm();
+                    setConfirmPortalAction(null);
+                  } finally {
+                    setExecutingConfirmPortalAction(false);
+                  }
+                }}
+                style={{
+                  padding: '0.55rem 1.2rem',
+                  borderRadius: '0.55rem',
+                  border: 'none',
+                  backgroundColor: confirmPortalAction.tone === 'warning' ? '#d97706' : '#ef4444',
+                  color: '#ffffff',
+                  fontSize: '0.82rem',
+                  fontWeight: 800,
+                  cursor: executingConfirmPortalAction ? 'not-allowed' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  opacity: executingConfirmPortalAction ? 0.75 : 1
+                }}
+              >
+                {executingConfirmPortalAction && <Loader2 size={14} className="animate-spin" />}
+                <span>{confirmPortalAction.confirmLabel}</span>
               </button>
             </div>
           </div>

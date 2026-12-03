@@ -544,7 +544,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
       if (json && json.success) {
         toastRef.current(
           resetAll
-            ? 'Seluruh 6 dokumen kebijakan berhasil direset ke standar resmi Catavor v2.0.'
+            ? 'Seluruh 7 dokumen kebijakan berhasil direset ke standar resmi Catavor v2.0.'
             : `Dokumen ${POLICY_METADATA[selectedKey].label} berhasil direset ke standar resmi.`,
           'success'
         );
@@ -1665,7 +1665,7 @@ export const TabletPolicyManager: React.FC<TabletPolicyManagerProps> = ({
                   cursor: isResetting ? 'not-allowed' : 'pointer'
                 }}
               >
-                {isResetting ? 'Mereset Semua...' : 'Reset Seluruh 6 Pilar'}
+                {isResetting ? 'Mereset Semua...' : 'Reset Seluruh 7 Pilar'}
               </button>
             </div>
           </div>

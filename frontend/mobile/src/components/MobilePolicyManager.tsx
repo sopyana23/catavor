@@ -557,7 +557,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
       if (data && data.success) {
         toastRef.current(
           resetScope === 'all'
-            ? 'Seluruh 6 dokumen kebijakan berhasil direset ke standar resmi Catavor v2.0.'
+            ? 'Seluruh 7 dokumen kebijakan berhasil direset ke standar resmi Catavor v2.0.'
             : `Kebijakan ${POLICY_METADATA[selectedKey].label} berhasil direset ke standar resmi.`,
           'success'
         );
@@ -632,7 +632,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
               <span>Kebijakan &amp; Regulasi</span>
             </h3>
             <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-              Editor 6 pilar hukum &amp; audit SOC 2
+              Editor 7 pilar hukum &amp; audit SOC 2
             </span>
           </div>
         </div>
@@ -803,7 +803,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
         onChange={(val) => setSelectedKey(val as PolicyKey)}
         options={pillarSelectOptions}
         title="Pilih Pilar Kebijakan"
-        subtitle="6 dokumen regulasi resmi platform Catavor"
+        subtitle="7 dokumen regulasi resmi platform Catavor"
         icon={<SelectedIcon size={16} strokeWidth={1.75} />}
       />
 
@@ -1731,7 +1731,7 @@ export const MobilePolicyManager: React.FC<MobilePolicyManagerProps> = ({
                 }}
               >
                 {isResetting ? <RefreshCw size={15} strokeWidth={1.75} className="animate-spin" /> : <RotateCcw size={15} strokeWidth={1.75} />}
-                <span>{isResetting ? 'Mereset...' : resetScope === 'all' ? 'Reset 6 Pilar' : 'Reset Dokumen Ini'}</span>
+                <span>{isResetting ? 'Mereset...' : resetScope === 'all' ? 'Reset 7 Pilar' : 'Reset Dokumen Ini'}</span>
               </button>
             </div>
           </div>

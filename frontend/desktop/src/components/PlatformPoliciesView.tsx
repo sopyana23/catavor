@@ -325,7 +325,7 @@ export const PlatformPoliciesView: React.FC<PlatformPoliciesViewProps> = ({
         >
           <div style={{ padding: '0.5rem 0.75rem 0.35rem 0.75rem', borderBottom: '1px solid var(--border-light)', marginBottom: '0.25rem' }}>
             <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
-              6 Pilar Kebijakan Platform
+              7 Pilar Kebijakan Platform
             </span>
           </div>
 
