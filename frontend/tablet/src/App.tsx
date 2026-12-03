@@ -641,6 +641,13 @@ export const App: React.FC = () => {
             handleUnauthorized();
           }
         } else if (res.status === 401 || res.status === 403) {
+          if (res.status === 401) {
+            const latestStored = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+            if (activeToken && latestStored && latestStored !== activeToken && !isTokenExpired(latestStored)) {
+              setToken(latestStored);
+              return;
+            }
+          }
           handleUnauthorized();
         }
       } catch (err) {
@@ -1333,6 +1340,15 @@ export const App: React.FC = () => {
           }
         }
       } else if (event.type === 'STORE_CHANGED') {
+        const syncedToken = event.token || localStorage.getItem('catavor_token');
+        if (syncedToken && syncedToken !== token) {
+          try { localStorage.setItem('catavor_token', syncedToken); } catch {}
+          setToken(syncedToken);
+        }
+        const rawUser = localStorage.getItem('catavor_user');
+        if (rawUser) {
+          try { setCurrentUser(JSON.parse(rawUser)); } catch {}
+        }
         if (event.slug && event.slug !== activeSlug) {
           setActiveSlug(event.slug);
         }

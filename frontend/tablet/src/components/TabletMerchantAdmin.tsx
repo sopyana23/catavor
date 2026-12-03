@@ -676,11 +676,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     setCreateStoreLoading(true);
     setCreateStoreError(null);
     try {
+      const liveToken = (typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null) || token;
       const res = await fetch('/api/user/stores/create', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
+          ...(liveToken ? { 'Authorization': `Bearer ${liveToken}` } : {}),
           'Accept': 'application/json'
         },
         body: JSON.stringify({
@@ -694,6 +696,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           localStorage.setItem('catavor_token', data.token);
           onTokenUpdate?.(data.token);
         }
+        if (data.user) {
+          try { localStorage.setItem('catavor_user', JSON.stringify(data.user)); } catch {}
+        }
         if (data.stores) {
           localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
           setUserStores(data.stores);
@@ -702,7 +707,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         if (newSlug) {
           try { sessionStorage.setItem('catavor_active_slug_selected', newSlug); } catch {}
           localStorage.setItem('catavor_active_slug', newSlug);
-          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUser?.id || '0', slug: newSlug });
+          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUser?.id || '0', slug: newSlug, token: data.token || liveToken || undefined });
         }
         setShowCreateStoreModal(false);
         setShowStoreChooserModal(false);
@@ -719,11 +724,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   };
 
   const fetchUserStores = useCallback(async () => {
-    if (!token) return;
+    const liveToken = (typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null) || token;
+    if (!liveToken) return;
     try {
       const res = await fetch('/api/user/stores', {
+        credentials: 'include',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${liveToken}`,
           'Accept': 'application/json'
         }
       });
@@ -808,47 +815,106 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       handleCloseStoreChooserModal();
       return;
     }
+    let activeAuthToken = (() => {
+      try {
+        return localStorage.getItem('catavor_token') || localStorage.getItem('token');
+      } catch {
+        return null;
+      }
+    })() || token;
+    if (!activeAuthToken || isTokenExpired(activeAuthToken)) {
+      const refreshed = await trySilentCookieRefresh();
+      if (refreshed) {
+        activeAuthToken = refreshed;
+        onTokenUpdate?.(refreshed);
+      }
+    }
+    if (!activeAuthToken) {
+      onUnauthorized?.('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
+      return;
+    }
+
     setSwitchingSlug(targetStore.slug);
     try {
-      const res = await fetch('/api/user/stores/switch', {
+      const performSwitch = (bearer: string) => window.fetch('/api/user/stores/switch', {
         method: 'POST',
+        credentials: 'include',
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+          'Authorization': `Bearer ${bearer}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         },
-        body: JSON.stringify({ store_slug: targetStore.slug })
+        body: JSON.stringify({ slug: targetStore.slug, store_slug: targetStore.slug })
       });
-      if (res.ok) {
-        const swData = await res.json().catch(() => ({}));
+
+      let res = await performSwitch(activeAuthToken);
+      if (res.status === 401) {
+        const latestStored = (() => {
+          try { return localStorage.getItem('catavor_token'); } catch { return null; }
+        })();
+        if (latestStored && latestStored !== activeAuthToken && !isTokenExpired(latestStored)) {
+          activeAuthToken = latestStored;
+          onTokenUpdate?.(latestStored);
+          res = await performSwitch(latestStored);
+        } else {
+          const refreshed = await trySilentCookieRefresh();
+          if (refreshed) {
+            activeAuthToken = refreshed;
+            onTokenUpdate?.(refreshed);
+            res = await performSwitch(refreshed);
+          }
+        }
+      }
+
+      const swData = await res.json().catch(() => ({}));
+      if (res.ok && swData?.success) {
+        const nextToken = swData?.token || activeAuthToken;
         if (swData?.token) {
           localStorage.setItem('catavor_token', swData.token);
           onTokenUpdate?.(swData.token);
+        }
+        if (swData?.user) {
+          try { localStorage.setItem('catavor_user', JSON.stringify(swData.user)); } catch {}
+        } else if (currentUser) {
+          try {
+            localStorage.setItem('catavor_user', JSON.stringify({
+              ...currentUser,
+              store_slug: swData?.active_store?.slug || targetStore.slug,
+              store_title: swData?.active_store?.store_title || targetStore.store_title || currentUser.store_title,
+              store_theme: swData?.active_store?.store_theme || targetStore.store_theme || currentUser.store_theme,
+              store_plan: swData?.active_store?.plan || targetStore.plan || currentUser.store_plan,
+              payment_status: swData?.active_store?.payment_status || currentUser.payment_status,
+            }));
+          } catch {}
+        }
+        if (Array.isArray(swData?.stores)) {
+          try { localStorage.setItem('catavor_stores', JSON.stringify(swData.stores)); } catch {}
+          setUserStores(swData.stores);
         }
         try { sessionStorage.setItem('catavor_active_slug_selected', targetStore.slug); } catch {}
         localStorage.setItem('catavor_active_slug', targetStore.slug);
         if (targetStore.store_theme && onThemeChange) {
           onThemeChange(targetStore.store_theme);
         }
-        broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUser?.id || '0', slug: targetStore.slug });
+        broadcastAuthEvent({
+          type: 'STORE_CHANGED',
+          userId: swData?.user?.id || currentUser?.id || '0',
+          slug: targetStore.slug,
+          token: nextToken
+        });
         setShowStoreChooserModal(false);
         window.location.href = appendViewParam(`/${targetStore.slug}/admin`);
+      } else if (res.status === 401) {
+        onUnauthorized?.(swData?.message || 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
       } else {
-        try { sessionStorage.setItem('catavor_active_slug_selected', targetStore.slug); } catch {}
-        localStorage.setItem('catavor_active_slug', targetStore.slug);
-        broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUser?.id || '0', slug: targetStore.slug });
-        setShowStoreChooserModal(false);
-        window.location.href = appendViewParam(`/${targetStore.slug}/admin`);
+        showToast(swData?.message || 'Gagal beralih profil katalog.', 'error');
       }
     } catch {
-      try { sessionStorage.setItem('catavor_active_slug_selected', targetStore.slug); } catch {}
-      localStorage.setItem('catavor_active_slug', targetStore.slug);
-      broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUser?.id || '0', slug: targetStore.slug });
-      setShowStoreChooserModal(false);
-      window.location.href = appendViewParam(`/${targetStore.slug}/admin`);
+      showToast('Terjadi kesalahan koneksi saat beralih profil katalog.', 'error');
     } finally {
       setSwitchingSlug(null);
     }
-  }, [storeSlug, token, fetch, currentUser, onThemeChange, handleCloseStoreChooserModal]);
+  }, [storeSlug, token, currentUser, onThemeChange, onTokenUpdate, onUnauthorized, handleCloseStoreChooserModal]);
 
   const tabletToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showToast = useCallback((msg: string, type: string = 'success') => {
@@ -3813,13 +3879,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
     const connectSSE = async () => {
       if (!isMounted) return;
-      const currentToken = token || localStorage.getItem('catavor_token') || localStorage.getItem('token');
+      const currentToken = (typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null) || token;
       if (!currentToken) return;
 
       try {
         let ticket = '';
         try {
-          const tRes = await fetch('/api/notifications/ticket', {
+          const tRes = await window.fetch('/api/notifications/ticket', {
             method: 'POST',
             credentials: 'include',
             headers: {
@@ -3828,8 +3894,21 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             }
           });
           if (tRes.status === 401) {
-            isMounted = false;
-            onUnauthorized?.('Sesi Anda telah dicabut atau berakhir.');
+            const latestStored = typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') : null;
+            if (latestStored && latestStored !== currentToken && !isTokenExpired(latestStored)) {
+              onTokenUpdate?.(latestStored);
+            } else {
+              const refreshed = await trySilentCookieRefresh();
+              if (!refreshed) {
+                isMounted = false;
+                onUnauthorized?.('Sesi Anda telah dicabut atau berakhir.');
+                return;
+              }
+              onTokenUpdate?.(refreshed);
+            }
+            if (isMounted) {
+              reconnectTimer = setTimeout(connectSSE, 300);
+            }
             return;
           }
           if (tRes.ok) {

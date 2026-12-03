@@ -2533,6 +2533,7 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 		"success":      true,
 		"message":      "Profil katalog baru berhasil dibuat!",
 		"token":        newToken,
+		"user":         buildSwitchUserPayload(user, &newStore),
 		"stores":       storeSummaries,
 		"data":         storeSummaries,
 		"store":        activeStoreSummary,
@@ -2639,6 +2640,7 @@ func (h *StoreHandler) SwitchStore(c *fiber.Ctx) error {
 		"success": true,
 		"message": "Berhasil beralih profil katalog.",
 		"token":   newToken,
+		"user":    buildSwitchUserPayload(user, &targetStore),
 		"stores":  storeSummaries,
 		"data":    storeSummaries,
 		"active_store": fiber.Map{
@@ -2826,8 +2828,44 @@ func (h *StoreHandler) DeleteStore(c *fiber.Ctx) error {
 	})
 }
 
+// buildSwitchUserPayload membentuk ringkasan profil user dengan konteks store aktif terbaru
+// agar cache catavor_user di frontend tetap sinkron tanpa login ulang.
+func buildSwitchUserPayload(user *models.User, activeStore *models.Store) fiber.Map {
+	if user == nil {
+		return nil
+	}
+	var storeSlug, storeTitle, storeTheme, storePlan, paymentStatus string
+	if activeStore != nil {
+		storeSlug = activeStore.Slug
+		storeTitle = activeStore.StoreTitle
+		storeTheme = activeStore.StoreTheme
+		if storeTheme == "" {
+			storeTheme = "navy"
+		}
+		storePlan = activeStore.Plan
+		paymentStatus = activeStore.PaymentStatus
+	}
+	return fiber.Map{
+		"id":                  user.ID,
+		"name":                user.Name,
+		"email":               user.Email,
+		"platform_role":       user.PlatformRole,
+		"is_superadmin":       user.IsSuperadmin(),
+		"is_admin":            user.IsPlatformStaff(),
+		"permissions":         services.GetRBACService().GetUserPermissions(user),
+		"is_password_changed": user.IsPasswordChanged,
+		"has_custom_password": user.HasCustomPassword,
+		"store_slug":          storeSlug,
+		"store_title":         storeTitle,
+		"store_theme":         storeTheme,
+		"store_plan":          storePlan,
+		"payment_status":      paymentStatus,
+	}
+}
+
 // rotateStoreContextSession memperbarui klaim store pada JWT sambil mempertahankan
-// status mfa_verified & waktu autentikasi asli, serta merotasi baris UserSession secara sinkron.
+// status mfa_verified & waktu autentikasi asli, serta merotasi baris UserSession secara sinkron
+// dengan grace period 30 detik agar request in-flight pra-rotasi tidak memicu 401 palsu.
 func (h *StoreHandler) rotateStoreContextSession(c *fiber.Ctx, user *models.User, targetStore *models.Store, cfg *config.Config) (string, error) {
 	claims, _ := c.Locals("claims").(*middleware.JWTClaims)
 	var mfaVerified bool
@@ -2851,7 +2889,8 @@ func (h *StoreHandler) rotateStoreContextSession(c *fiber.Ctx, user *models.User
 	}
 
 	if claims != nil && strings.TrimSpace(claims.ID) != "" {
-		if rotErr := services.RotateUserSessionTokenStrict(h.db, user.ID, claims.ID, newTokenID, newExpiresAt, c.IP()); rotErr != nil {
+		const switchGrace = 30 * time.Second
+		if rotErr := services.RotateUserSessionTokenStrictWithGrace(h.db, user.ID, claims.ID, newTokenID, newExpiresAt, c.IP(), switchGrace); rotErr != nil {
 			return "", rotErr
 		}
 		ttl := 72 * time.Hour
@@ -2860,7 +2899,7 @@ func (h *StoreHandler) rotateStoreContextSession(c *fiber.Ctx, user *models.User
 				ttl = remaining
 			}
 		}
-		database.BlacklistTokenWithGracePeriod(claims.ID, 30*time.Second, ttl)
+		database.BlacklistTokenWithGracePeriod(claims.ID, switchGrace, ttl)
 	} else if h.db != nil {
 		if _, sErr := services.CreateDurableUserSession(h.db, user.ID, newTokenID, newExpiresAt, c.IP(), c.Get("User-Agent")); sErr != nil {
 			return "", sErr

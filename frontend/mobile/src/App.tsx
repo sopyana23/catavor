@@ -7182,8 +7182,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         if (adminClassFilter !== 'all') queryParams.set('class', adminClassFilter);
         if (adminActiveFilter !== 'all') queryParams.set('status', adminActiveFilter);
 
-        const curToken = typeof window !== 'undefined' ? (token || localStorage.getItem('catavor_token')) : token;
+        const curToken = typeof window !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token') || token) : token;
         const res = await fetch(`${API_BASE}/u/${slug}/products?${queryParams.toString()}`, {
+          credentials: 'include',
           headers: curToken ? { 'Authorization': `Bearer ${curToken}`, 'Accept': 'application/json' } : { 'Accept': 'application/json' }
         });
         const data = await res.json();
@@ -7433,7 +7434,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   };
 
   const fetchMyStores = async (force: boolean = false) => {
-    const currentToken = token || localStorage.getItem('catavor_token');
+    const currentToken = (typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null) || token;
     if (!currentToken) return;
     const now = Date.now();
     if (!force && now - mobileLastStoresFetchTimeRef.current < 5000) {
@@ -7442,6 +7443,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     mobileLastStoresFetchTimeRef.current = now;
     try {
       const res = await fetch(`${API_BASE}/user/stores`, {
+        credentials: 'include',
         headers: {
           'Authorization': `Bearer ${currentToken}`,
           'Accept': 'application/json'
@@ -7642,14 +7644,26 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   }, [selectedFauna?.id, isStoreOwner]);
 
   const handleSwitchStore = async (targetSlug: string, overrideToken?: string) => {
-    const activeAuthToken = overrideToken || (() => {
+    if (!targetSlug) return;
+    let activeAuthToken = overrideToken || (() => {
       try {
         return localStorage.getItem('catavor_token') || localStorage.getItem('token');
       } catch {
         return null;
       }
     })() || token;
-    if (!activeAuthToken || !targetSlug) return;
+    if (!activeAuthToken || isTokenExpired(activeAuthToken)) {
+      const refreshed = await trySilentCookieRefresh();
+      if (refreshed) {
+        activeAuthToken = refreshed;
+        setToken(refreshed);
+      }
+    }
+    if (!activeAuthToken) {
+      handleUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
+      return;
+    }
+
     setIsFirstTimeLogin(false);
     if (storeSlug && targetSlug.toLowerCase() === storeSlug.toLowerCase() && !isFirstTimeLogin) {
       setShowStoreSwitcherModal(false);
@@ -7658,24 +7672,46 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       if (typeof window !== 'undefined') {
         const path = window.location.pathname.toLowerCase();
         if (isCatalogChooserRoute(path) || path.includes('/catalogs') || !path.startsWith(`/${targetSlug.toLowerCase()}`)) {
-          window.history.pushState({}, '', `/${targetSlug}/admin`);
+          window.history.pushState({}, '', appendViewParam(`/${targetSlug}/admin`));
         }
       }
       return;
     }
     setSwitchingStoreSlug(targetSlug);
     try {
-      const res = await fetch(`${API_BASE}/user/stores/switch`, {
+      const performSwitch = (bearer: string) => fetch(`${API_BASE}/user/stores/switch`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${activeAuthToken}`,
+          'Authorization': `Bearer ${bearer}`,
           'Accept': 'application/json'
         },
         body: JSON.stringify({ slug: targetSlug })
       });
-      const data = await res.json();
+
+      let res = await performSwitch(activeAuthToken);
+      if (res.status === 401) {
+        const latestStored = (() => {
+          try { return localStorage.getItem('catavor_token'); } catch { return null; }
+        })();
+        if (latestStored && latestStored !== activeAuthToken && !isTokenExpired(latestStored)) {
+          activeAuthToken = latestStored;
+          setToken(latestStored);
+          res = await performSwitch(latestStored);
+        } else {
+          const refreshed = await trySilentCookieRefresh();
+          if (refreshed) {
+            activeAuthToken = refreshed;
+            setToken(refreshed);
+            res = await performSwitch(refreshed);
+          }
+        }
+      }
+
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
+        const nextToken = data.token || activeAuthToken;
         if (data.token) {
           localStorage.setItem('catavor_token', data.token);
           setToken(data.token);
@@ -7683,6 +7719,17 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         if (data.user) {
           localStorage.setItem('catavor_user', JSON.stringify(data.user));
           setAdminUser(data.user);
+        } else if (adminUser) {
+          const updatedUser = {
+            ...adminUser,
+            store_slug: data.active_store?.slug || targetSlug,
+            store_title: data.active_store?.store_title || adminUser.store_title,
+            store_theme: data.active_store?.store_theme || adminUser.store_theme,
+            store_plan: data.active_store?.plan || adminUser.store_plan,
+            payment_status: data.active_store?.payment_status || adminUser.payment_status,
+          };
+          localStorage.setItem('catavor_user', JSON.stringify(updatedUser));
+          setAdminUser(updatedUser);
         }
         if (data.stores) {
           localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
@@ -7711,7 +7758,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         const currentUserId = data.user?.id || adminUser?.id;
         if (currentUserId) {
           saveUserActiveSlug(currentUserId, targetSlug);
-          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: targetSlug });
+          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: targetSlug, token: nextToken });
         } else {
           try {
             localStorage.setItem('catavor_active_slug', targetSlug);
@@ -7725,9 +7772,11 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         setActiveTab('admin');
         setAdminSubTab('menu');
         setPortalTab('home');
-        window.history.pushState({}, '', `/${targetSlug}/admin`);
+        window.history.pushState({}, '', appendViewParam(`/${targetSlug}/admin`));
         await loadData(targetSlug);
         showToast(`Beralih ke profil katalog "${data.active_store?.store_title || targetSlug}"`, 'success');
+      } else if (res.status === 401) {
+        handleUnauthorized(data?.message || 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
       } else {
         showToast(data.message || 'Gagal beralih profil katalog', 'error');
       }
@@ -7784,11 +7833,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setCreateStoreLoading(true);
     setCreateStoreError(null);
     try {
+      const liveToken = (typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null) || token;
       const res = await fetch(`${API_BASE}/user/stores/create`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
+          ...(liveToken ? { 'Authorization': `Bearer ${liveToken}` } : {}),
           'Accept': 'application/json'
         },
         body: JSON.stringify({
@@ -7819,7 +7870,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         const currentUserId = data.user?.id || adminUser?.id;
         if (currentUserId && newSlug) {
           saveUserActiveSlug(currentUserId, newSlug);
-          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: newSlug });
+          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: newSlug, token: data.token || liveToken || undefined });
         } else if (newSlug) {
           try {
             localStorage.setItem('catavor_active_slug', newSlug);
@@ -11814,13 +11865,20 @@ Terima kasih atas perhatian dan kerja samanya.`;
   };
   mobileCheckAuthResponseRef.current = checkAuthResponse;
 
-  // Get headers helper
+  // Get headers helper (always reads latest rotated token from localStorage first to avoid stale closure 401s)
   const getAuthHeaders = () => {
     const slug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUser) ? (storeSlug || adminUser?.store_slug) : null);
+    const liveToken = (() => {
+      try {
+        return localStorage.getItem('catavor_token') || localStorage.getItem('token');
+      } catch {
+        return null;
+      }
+    })() || token;
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+      ...(liveToken ? { 'Authorization': `Bearer ${liveToken}` } : {}),
       ...(slug ? { 'X-Store-Slug': slug } : {})
     };
   };
@@ -12510,12 +12568,18 @@ Terima kasih atas perhatian dan kerja samanya.`;
           }
         }
       } else if (event.type === 'STORE_CHANGED') {
+        const syncedToken = event.token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') : null);
+        if (syncedToken && syncedToken !== token) {
+          try { localStorage.setItem('catavor_token', syncedToken); } catch { }
+          setToken(syncedToken);
+        }
         if (event.slug && event.slug !== storeSlug) {
           const rawUser = localStorage.getItem('catavor_user');
           if (rawUser) {
             try {
               const u = JSON.parse(rawUser);
               if (String(u?.id) === String(event.userId)) {
+                setAdminUser(u);
                 setStoreSlug(event.slug);
                 loadData(event.slug);
                 showToast(`Profil katalog disinkronkan ke "${event.slug}" dari tab lain`, 'info');

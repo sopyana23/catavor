@@ -51,11 +51,11 @@ export function createAuthFetch(
   const { getToken, onUnauthorized, defaultHeaders } = options;
 
   return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    let currentToken = getToken
-      ? getToken()
-      : typeof localStorage !== 'undefined'
-      ? localStorage.getItem('catavor_token')
-      : null;
+    const storedToken =
+      typeof localStorage !== 'undefined'
+        ? localStorage.getItem('catavor_token') || localStorage.getItem('token')
+        : null;
+    let currentToken = storedToken || (getToken ? getToken() : null);
 
     // 1. Proactive pre-flight token expiration check with silent refresh fallback
     if (currentToken && isTokenExpired(currentToken)) {
@@ -69,25 +69,29 @@ export function createAuthFetch(
     }
 
     // 2. Prepare request headers cleanly
-    const headers = new Headers(init?.headers || {});
-    if (defaultHeaders) {
-      Object.entries(defaultHeaders).forEach(([key, val]) => {
-        if (!headers.has(key)) {
-          headers.set(key, val);
-        }
-      });
-    }
-    if (currentToken && !headers.has('Authorization')) {
-      headers.set('Authorization', `Bearer ${currentToken}`);
-    }
-    if (!headers.has('Accept')) {
-      headers.set('Accept', 'application/json');
-    }
+    const buildHeaders = (tok: string | null) => {
+      const h = new Headers(init?.headers || {});
+      if (defaultHeaders) {
+        Object.entries(defaultHeaders).forEach(([key, val]) => {
+          if (!h.has(key)) {
+            h.set(key, val);
+          }
+        });
+      }
+      if (tok) {
+        h.set('Authorization', `Bearer ${tok}`);
+      }
+      if (!h.has('Accept')) {
+        h.set('Accept', 'application/json');
+      }
+      return h;
+    };
 
     // 3. Perform network fetch using window.fetch
-    const res = await window.fetch(input, {
+    let res = await window.fetch(input, {
       ...init,
-      headers
+      credentials: init?.credentials || 'include',
+      headers: buildHeaders(currentToken)
     });
 
     const refreshedToken = res.headers.get('X-Refreshed-Token');
@@ -100,6 +104,34 @@ export function createAuthFetch(
 
     // 4. Reactive 401 Unauthorized session interception (403 Forbidden is a permission error, NOT session expiration)
     if (res.status === 401) {
+      const latestToken =
+        typeof localStorage !== 'undefined'
+          ? localStorage.getItem('catavor_token') || localStorage.getItem('token')
+          : null;
+      if (currentToken && latestToken && latestToken !== currentToken && !isTokenExpired(latestToken)) {
+        currentToken = latestToken;
+        res = await window.fetch(input, {
+          ...init,
+          credentials: init?.credentials || 'include',
+          headers: buildHeaders(latestToken)
+        });
+        if (res.ok || res.status !== 401) {
+          return res;
+        }
+      }
+
+      const silentToken = await trySilentCookieRefresh();
+      if (silentToken && silentToken !== currentToken) {
+        res = await window.fetch(input, {
+          ...init,
+          credentials: init?.credentials || 'include',
+          headers: buildHeaders(silentToken)
+        });
+        if (res.ok || res.status !== 401) {
+          return res;
+        }
+      }
+
       let errorMsg = 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.';
       try {
         const clone = res.clone();

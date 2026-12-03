@@ -1,11 +1,15 @@
 package handlers
 
 import (
+	"bytes"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
+	"catavor-backend/internal/database"
 	"catavor-backend/internal/middleware"
 	"catavor-backend/internal/models"
 
@@ -198,5 +202,107 @@ func TestUpdateProfileAndDeleteAccountGuard_A10Security(t *testing.T) {
 	})
 	if delStale.Status != 401 || !strings.Contains(delStale.Raw, "REAUTH_REQUIRED") {
 		t.Fatalf("expected 401 REAUTH_REQUIRED for stale OAuth session, got %d: %s", delStale.Status, delStale.Raw)
+	}
+}
+
+func TestSwitchStore_GracePeriodAllowsInFlightRequestsWithoutReLogin(t *testing.T) {
+	db := newTestDB(t)
+	if err := db.AutoMigrate(&models.BlacklistedSlug{}, &models.UserSession{}); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+	prevDB := database.DB
+	database.DB = db
+	t.Cleanup(func() { database.DB = prevDB })
+
+	u, stA := merchantFixtures(t, db)
+	stB := &models.Store{
+		UserID:     u.ID,
+		Slug:       "tokobudi-cabang",
+		StoreTitle: "Toko Budi Cabang",
+		StoreTheme: "emerald",
+		Plan:       "pro_starter",
+		PlanStatus: "active",
+	}
+	mustCreate(t, db, stB)
+
+	cfg := testCfg()
+	authAt := time.Now().UTC().Add(-25 * time.Minute)
+	oldTok, oldJTI, exp, err := middleware.GenerateTokenWithOptions(u, stA, cfg, middleware.TokenOptions{
+		AuthAt: authAt,
+	})
+	if err != nil {
+		t.Fatalf("generate token: %v", err)
+	}
+	mustCreate(t, db, &models.UserSession{
+		UserID: u.ID, TokenID: oldJTI, IPAddress: "127.0.0.1", ExpiresAt: exp, LastActiveAt: time.Now().UTC(),
+	})
+
+	sh := NewStoreHandler(db, cfg)
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	authGrp := app.Group("/api", middleware.AuthRequired(cfg))
+	authGrp.Post("/user/stores/switch", sh.SwitchStore)
+	authGrp.Get("/ping", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{
+			"success":    true,
+			"store_slug": c.Locals("store_slug"),
+		})
+	})
+
+	// Switch from store A to store B
+	swReq := httptest.NewRequest(http.MethodPost, "/api/user/stores/switch", bytes.NewReader([]byte(`{"slug":"tokobudi-cabang"}`)))
+	swReq.Header.Set("Content-Type", "application/json")
+	swReq.Header.Set("Authorization", "Bearer "+oldTok)
+	swResp, err := app.Test(swReq, 5000)
+	if err != nil {
+		t.Fatalf("switch req: %v", err)
+	}
+	defer swResp.Body.Close()
+	if swResp.StatusCode != 200 {
+		t.Fatalf("switch status = %d, want 200", swResp.StatusCode)
+	}
+
+	var swBody struct {
+		Success bool   `json:"success"`
+		Token   string `json:"token"`
+		User    struct {
+			StoreSlug  string `json:"store_slug"`
+			StoreTitle string `json:"store_title"`
+			StoreTheme string `json:"store_theme"`
+		} `json:"user"`
+	}
+	if err := json.NewDecoder(swResp.Body).Decode(&swBody); err != nil {
+		t.Fatalf("decode switch body: %v", err)
+	}
+	if !swBody.Success || swBody.Token == "" {
+		t.Fatalf("expected rotated token from SwitchStore, got %+v", swBody)
+	}
+	if swBody.User.StoreSlug != "tokobudi-cabang" || swBody.User.StoreTheme != "emerald" {
+		t.Fatalf("expected synced user payload for tokobudi-cabang, got %+v", swBody.User)
+	}
+
+	// 1. New token works immediately and carries target store context
+	newPing := httptest.NewRequest(http.MethodGet, "/api/ping", nil)
+	newPing.Header.Set("Authorization", "Bearer "+swBody.Token)
+	newPingResp, _ := app.Test(newPing, 5000)
+	if newPingResp.StatusCode != 200 {
+		t.Fatalf("new token ping status = %d, want 200", newPingResp.StatusCode)
+	}
+
+	// 2. Concurrent in-flight request with pre-switch token MUST succeed during 30s grace window (no false 401 logout)
+	gracePing := httptest.NewRequest(http.MethodGet, "/api/ping", nil)
+	gracePing.Header.Set("Authorization", "Bearer "+oldTok)
+	gracePingResp, _ := app.Test(gracePing, 5000)
+	if gracePingResp.StatusCode != 200 {
+		t.Fatalf("in-flight pre-switch token during 30s grace period got %d, want 200", gracePingResp.StatusCode)
+	}
+
+	// 3. Once grace period expires, old token MUST be rejected with 401
+	past := time.Now().UTC().Add(-1 * time.Second)
+	db.Model(&models.UserSession{}).Where("user_id = ?", u.ID).Update("prev_token_grace_until", &past)
+	expiredPing := httptest.NewRequest(http.MethodGet, "/api/ping", nil)
+	expiredPing.Header.Set("Authorization", "Bearer "+oldTok)
+	expiredPingResp, _ := app.Test(expiredPing, 5000)
+	if expiredPingResp.StatusCode != 401 {
+		t.Fatalf("expired grace pre-switch token got %d, want 401", expiredPingResp.StatusCode)
 	}
 }
