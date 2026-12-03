@@ -11,7 +11,9 @@ import (
 	"testing"
 	"time"
 
+	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
+	"catavor-backend/internal/middleware"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/storage"
 
@@ -597,5 +599,104 @@ func TestSettingHandler_RekberResetAgreementsAndMonetization(t *testing.T) {
 		if resp.StatusCode != tc.want {
 			t.Fatalf("Store %s status=%d, want %d", tc.name, resp.StatusCode, tc.want)
 		}
+	}
+}
+
+func TestRecordAgreement_StoreOwnershipGuard(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open("file:record_agreement_guard?mode=memory&cache=shared"), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	if err := db.AutoMigrate(&models.User{}, &models.Store{}, &models.UserPolicyAgreement{}); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+
+	cfg := &config.Config{JWTSecret: "test-secret-for-agreement-ownership-123456"}
+	h := NewSettingHandler(db).WithConfig(cfg)
+
+	owner := models.User{Name: "Owner", Email: "owner-agree@catavor.test", Password: "x", PlatformRole: "merchant", TokenVersion: 1}
+	other := models.User{Name: "Other", Email: "other-agree@catavor.test", Password: "x", PlatformRole: "merchant", TokenVersion: 1}
+	if err := db.Create(&owner).Error; err != nil {
+		t.Fatalf("create owner: %v", err)
+	}
+	if err := db.Create(&other).Error; err != nil {
+		t.Fatalf("create other: %v", err)
+	}
+	store := models.Store{UserID: owner.ID, Slug: "owner-agree-store", StoreTitle: "Owner Agree"}
+	if err := db.Create(&store).Error; err != nil {
+		t.Fatalf("create store: %v", err)
+	}
+
+	ownerTok, _, _, err := middleware.GenerateTokenWithID(&owner, &store, cfg)
+	if err != nil {
+		t.Fatalf("generate owner token: %v", err)
+	}
+	otherTok, _, _, err := middleware.GenerateTokenWithID(&other, nil, cfg)
+	if err != nil {
+		t.Fatalf("generate other token: %v", err)
+	}
+
+	app := fiber.New()
+	app.Post("/policies/agree", h.RecordAgreement)
+
+	storePayloadV1, _ := json.Marshal(map[string]any{
+		"store_id":       store.ID,
+		"policy_type":    "terms",
+		"policy_version": "v1",
+		"agreed_context": "checkout",
+	})
+	storePayloadV2, _ := json.Marshal(map[string]any{
+		"store_id":       store.ID,
+		"policy_type":    "terms",
+		"policy_version": "v2",
+		"agreed_context": "checkout",
+	})
+
+	// 1. Anonymous caller without store_id -> 200 OK
+	reqAnonNoStore := httptest.NewRequest(http.MethodPost, "/policies/agree", strings.NewReader(`{"policy_type":"terms","policy_version":"v1","agreed_context":"checkout"}`))
+	reqAnonNoStore.Header.Set("Content-Type", "application/json")
+	respAnonNoStore, _ := app.Test(reqAnonNoStore)
+	_ = respAnonNoStore.Body.Close()
+	if respAnonNoStore.StatusCode != http.StatusOK {
+		t.Fatalf("anon nil store_id status=%d, want 200", respAnonNoStore.StatusCode)
+	}
+
+	// 2. Anonymous caller spoofing store_id -> 401 Unauthorized
+	reqAnonSpoof := httptest.NewRequest(http.MethodPost, "/policies/agree", bytes.NewReader(storePayloadV1))
+	reqAnonSpoof.Header.Set("Content-Type", "application/json")
+	respAnonSpoof, _ := app.Test(reqAnonSpoof)
+	_ = respAnonSpoof.Body.Close()
+	if respAnonSpoof.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("anon spoofed store_id status=%d, want 401", respAnonSpoof.StatusCode)
+	}
+
+	// 3. Other authenticated merchant targeting owner's store_id -> 403 Forbidden
+	reqOther := httptest.NewRequest(http.MethodPost, "/policies/agree", bytes.NewReader(storePayloadV1))
+	reqOther.Header.Set("Content-Type", "application/json")
+	reqOther.Header.Set("Authorization", "Bearer "+otherTok)
+	respOther, _ := app.Test(reqOther)
+	_ = respOther.Body.Close()
+	if respOther.StatusCode != http.StatusForbidden {
+		t.Fatalf("non-owner store_id status=%d, want 403", respOther.StatusCode)
+	}
+
+	// 4. Verified store owner targeting own store_id -> 200 OK and user_id recorded
+	reqOwner := httptest.NewRequest(http.MethodPost, "/policies/agree", bytes.NewReader(storePayloadV2))
+	reqOwner.Header.Set("Content-Type", "application/json")
+	reqOwner.Header.Set("Authorization", "Bearer "+ownerTok)
+	respOwner, _ := app.Test(reqOwner)
+	_ = respOwner.Body.Close()
+	if respOwner.StatusCode != http.StatusOK {
+		t.Fatalf("owner store_id status=%d, want 200", respOwner.StatusCode)
+	}
+
+	var saved models.UserPolicyAgreement
+	if err := db.Where("store_id = ? AND policy_version = ?", store.ID, "v2").First(&saved).Error; err != nil {
+		t.Fatalf("query saved agreement: %v", err)
+	}
+	if saved.UserID == nil || *saved.UserID != owner.ID {
+		t.Fatalf("saved.UserID=%v, want %d", saved.UserID, owner.ID)
 	}
 }

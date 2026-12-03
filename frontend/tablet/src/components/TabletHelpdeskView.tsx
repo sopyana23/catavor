@@ -116,6 +116,7 @@ export interface TabletHelpdeskViewProps {
     message: string;
   } | null;
   onConsumeInitialTicket?: () => void;
+  externalSseManaged?: boolean;
 }
 
 export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
@@ -130,7 +131,8 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
   platformSettings,
   initialSelectedTicketId,
   initialCreateDraft,
-  onConsumeInitialTicket
+  onConsumeInitialTicket,
+  externalSseManaged = false
 }) => {
   // Check dormancy / suspended account mode
   const isSuspendedAccount = settings?.dormancy_status === 'suspended' || settings?.is_suspended;
@@ -537,15 +539,34 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
     fetchTicketDetailsRef.current = fetchTicketDetails;
   }, [fetchTicketDetails]);
 
-  // Background polling (every 45s) + Real-Time SSE listener (without reconnect on ticket switch)
+  // Background polling (every 45s) + Real-Time SSE listener (delegated to parent SSE when externalSseManaged=true)
   useEffect(() => {
     if (!token) return;
     let eventSource: EventSource | null = null;
     let reconnectTimer: any = null;
     let isUnmounted = false;
 
+    const handleTicketEventPayload = (payload: any) => {
+      const ev = payload?.event;
+      const tk = payload?.ticket;
+      if (ev === 'ticket_reply_from_staff' || ev === 'ticket_status_updated') {
+        fetchSupportTicketsRef.current?.(true, ticketPageRef.current);
+        const activeId = selectedTicketIdRef.current;
+        if (activeId && activeId !== 'new' && (!tk?.ticket_id || String(tk.ticket_id) === String(activeId) || tk.ticket_number === activeId)) {
+          fetchTicketDetailsRef.current?.(activeId);
+        }
+      }
+    };
+
+    const onExternalTicketEvent = (evt: Event) => {
+      const customEvt = evt as CustomEvent<any>;
+      if (customEvt?.detail) {
+        handleTicketEventPayload(customEvt.detail);
+      }
+    };
+
     const connectSSE = async () => {
-      if (isUnmounted) return;
+      if (isUnmounted || externalSseManaged) return;
       try {
         const tkRes = await fetch('/api/notifications/ticket', {
           method: 'POST',
@@ -568,16 +589,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
         eventSource.onmessage = (e) => {
           if (!e.data || e.data.trim() === '' || e.data.startsWith(':')) return;
           try {
-            const payload = JSON.parse(e.data);
-            const ev = payload?.event;
-            const tk = payload?.ticket;
-            if (ev === 'ticket_reply_from_staff' || ev === 'ticket_status_updated') {
-              fetchSupportTicketsRef.current?.(true, ticketPageRef.current);
-              const activeId = selectedTicketIdRef.current;
-              if (activeId && activeId !== 'new' && (!tk?.ticket_id || String(tk.ticket_id) === String(activeId) || tk.ticket_number === activeId)) {
-                fetchTicketDetailsRef.current?.(activeId);
-              }
-            }
+            handleTicketEventPayload(JSON.parse(e.data));
           } catch { }
         };
 
@@ -597,7 +609,11 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
       }
     };
 
-    connectSSE();
+    if (externalSseManaged) {
+      window.addEventListener('catavor:tablet-ticket-event', onExternalTicketEvent);
+    } else {
+      connectSSE();
+    }
 
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
@@ -610,11 +626,12 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
 
     return () => {
       isUnmounted = true;
+      window.removeEventListener('catavor:tablet-ticket-event', onExternalTicketEvent);
       clearInterval(interval);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (eventSource) eventSource.close();
     };
-  }, [token, storeSlug]);
+  }, [token, storeSlug, externalSseManaged]);
 
   // 3. Handle File Upload (Screenshots & PDF)
   const handleUploadAttachment = async (files: FileList | null, isReply: boolean = false) => {

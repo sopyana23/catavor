@@ -415,11 +415,14 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     };
   }, [debouncedSearch, selectedProductType, productSort, currentPage, pageSize, analyticsData]);
 
+  const autoRequestedKeyRef = useRef<string>('');
   useEffect(() => {
-    if (!analyticsData && !loading) {
+    const reqKey = `${storeSlug || ''}_${period}`;
+    if (!analyticsData && !loading && autoRequestedKeyRef.current !== reqKey) {
+      autoRequestedKeyRef.current = reqKey;
       onRefresh();
     }
-  }, [analyticsData, loading, onRefresh]);
+  }, [analyticsData, loading, onRefresh, storeSlug, period]);
 
   const formatPrice = (num?: number | string | null) => {
     if (num === undefined || num === null || num === '') return 'Rp 0';

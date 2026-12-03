@@ -297,7 +297,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	paymentHandler := handlers.NewPaymentHandler(db)
 	productHandler := handlers.NewProductHandler(cfg, db, storageService)
 	categoryHandler := handlers.NewCategoryHandler(db, cfg)
-	settingHandler := handlers.NewSettingHandler(db, storageService)
+	settingHandler := handlers.NewSettingHandler(db, storageService).WithConfig(cfg)
 	reportHandler := handlers.NewReportHandler(db)
 	supportHandler := handlers.NewSupportHandler(cfg, storageService, db)
 	analyticsHandler := handlers.NewAnalyticsHandler(cfg, db)

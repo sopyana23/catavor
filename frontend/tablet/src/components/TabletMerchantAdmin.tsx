@@ -91,6 +91,7 @@ import {
 } from 'lucide-react';
 import { setupModalBackInterceptor } from '../utils/navigation';
 import { hasFullProductDetail } from '../../../shared/catalog/catalogMetricsFacets';
+import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';
 import { TabletMasterDetailView } from './TabletMasterDetailView';
 import { TabletSegmentedPagination } from './TabletSegmentedPagination';
@@ -931,7 +932,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const tabletFetchSubscriptionOrdersRef = useRef<(() => void) | null>(null);
   const tabletFetchTicketsRef = useRef<(() => void) | null>(null);
   const tabletFetchTicketDetailsRef = useRef<((ticketId: number) => void) | null>(null);
-  const tabletFetchTicketsPingRef = useRef<(() => void) | null>(null);
+  const tabletFetchTicketsPingRef = useRef<((forceRefresh?: boolean) => void) | null>(null);
   const tabletFetchStoreProfileRef = useRef<(() => void) | null>(null);
   const tabletFetchUserStoresRef = useRef<(() => void) | null>(null);
   const tabletApplyQuotaSnapshotRef = useRef<((quotaData: any) => void) | null>(null);
@@ -3266,11 +3267,27 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     return () => clearTimeout(timer);
   }, [notifSearchQuery]);
 
+  const tabletNotifInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
+  const tabletNotifLastFetchRef = useRef<{ key: string; ts: number } | null>(null);
+
   const fetchNotifications = useCallback(async (
     pageToFetch: number = 1,
     categoryToUse: 'all' | 'unread' | 'read' | 'security' | 'system' = notifFilter,
-    searchToUse: string = notifDebouncedSearch
+    searchToUse: string = notifDebouncedSearch,
+    forceRefresh: boolean = false
   ) => {
+    const reqKey = `${storeSlug.toLowerCase()}:${pageToFetch}:${categoryToUse}:${searchToUse.trim()}`;
+    if (!forceRefresh) {
+      const inFlightNotif = tabletNotifInFlightRef.current;
+      if (inFlightNotif && inFlightNotif.key === reqKey) {
+        return inFlightNotif.promise;
+      }
+      const last = tabletNotifLastFetchRef.current;
+      if (last && last.key === reqKey && Date.now() - last.ts < 2500) {
+        return;
+      }
+    }
+    const runFetch = (async () => {
     try {
       setNotifLoading(true);
       const query = new URLSearchParams({
@@ -3330,11 +3347,18 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           return updated || prev;
         });
       }
+      tabletNotifLastFetchRef.current = { key: reqKey, ts: Date.now() };
     } catch {
       // safe fallback
     } finally {
+      if (tabletNotifInFlightRef.current?.key === reqKey) {
+        tabletNotifInFlightRef.current = null;
+      }
       setNotifLoading(false);
     }
+    })();
+    tabletNotifInFlightRef.current = { key: reqKey, promise: runFetch };
+    return runFetch;
   }, [notifFilter, notifDebouncedSearch, storeSlug, getHeaders]);
 
   // Sync debounced search to backend
@@ -3982,12 +4006,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               if (tabletTicketDebounceRef.current) {
                 clearTimeout(tabletTicketDebounceRef.current);
               }
+              window.dispatchEvent(new CustomEvent('catavor:tablet-ticket-event', { detail: payload }));
               tabletTicketDebounceRef.current = setTimeout(() => {
                 if (typeof tabletActiveTicketIdRef.current === 'number' && tabletFetchTicketDetailsRef.current) {
                   tabletFetchTicketDetailsRef.current(tabletActiveTicketIdRef.current);
                 }
                 if (tabletFetchTicketsRef.current) tabletFetchTicketsRef.current();
-                if (tabletFetchTicketsPingRef.current) tabletFetchTicketsPingRef.current();
+                if (tabletFetchTicketsPingRef.current) tabletFetchTicketsPingRef.current(true);
               }, 350);
             } else if (payload && payload.event === 'ticket_status_updated') {
               const eventSlug = (payload.ticket?.store_slug || payload.ticket?.store?.slug || '').toLowerCase();
@@ -3995,6 +4020,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 return;
               }
               showToast('Status tiket bantuan telah diperbarui', 'success');
+              window.dispatchEvent(new CustomEvent('catavor:tablet-ticket-event', { detail: payload }));
               if (tabletTicketDebounceRef.current) {
                 clearTimeout(tabletTicketDebounceRef.current);
               }
@@ -4003,7 +4029,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   tabletFetchTicketDetailsRef.current(tabletActiveTicketIdRef.current);
                 }
                 if (tabletFetchTicketsRef.current) tabletFetchTicketsRef.current();
-                if (tabletFetchTicketsPingRef.current) tabletFetchTicketsPingRef.current();
+                if (tabletFetchTicketsPingRef.current) tabletFetchTicketsPingRef.current(true);
               }, 350);
             } else if (payload && (
               payload.event === 'store_status_updated' ||
@@ -4189,27 +4215,50 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const [supportUnreadCount, setSupportUnreadCount] = useState<number>(0);
 
-  const fetchTicketsPing = useCallback(async () => {
+  const tabletTicketsPingInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
+  const tabletTicketsPingLastRef = useRef<{ key: string; ts: number } | null>(null);
+
+  const fetchTicketsPing = useCallback(async (forceRefresh: boolean = false) => {
     if (!token) return;
-    try {
-      const queryParams = new URLSearchParams();
-      if (storeSlug) {
-        queryParams.set('store_slug', storeSlug);
+    const reqKey = (storeSlug || '').toLowerCase();
+    if (!forceRefresh) {
+      const inFlightPing = tabletTicketsPingInFlightRef.current;
+      if (inFlightPing && inFlightPing.key === reqKey) {
+        return inFlightPing.promise;
       }
-      const res = await fetch(`/api/support/tickets-ping?${queryParams.toString()}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {}),
-          'Accept': 'application/json'
+      const last = tabletTicketsPingLastRef.current;
+      if (last && last.key === reqKey && Date.now() - last.ts < 2500) {
+        return;
+      }
+    }
+    const runPing = (async () => {
+      try {
+        const queryParams = new URLSearchParams();
+        if (storeSlug) {
+          queryParams.set('store_slug', storeSlug);
         }
-      });
-      if (res.ok) {
-        const d = await res.json();
-        if (d.success && typeof d.unread_count === 'number') {
-          setSupportUnreadCount(d.unread_count);
+        const res = await fetch(`/api/support/tickets-ping?${queryParams.toString()}`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {}),
+            'Accept': 'application/json'
+          }
+        });
+        if (res.ok) {
+          const d = await res.json();
+          if (d.success && typeof d.unread_count === 'number') {
+            setSupportUnreadCount(d.unread_count);
+          }
+          tabletTicketsPingLastRef.current = { key: reqKey, ts: Date.now() };
+        }
+      } catch {} finally {
+        if (tabletTicketsPingInFlightRef.current?.key === reqKey) {
+          tabletTicketsPingInFlightRef.current = null;
         }
       }
-    } catch {}
+    })();
+    tabletTicketsPingInFlightRef.current = { key: reqKey, promise: runPing };
+    return runPing;
   }, [token, storeSlug]);
 
   tabletFetchTicketsRef.current = fetchTickets;
@@ -4600,12 +4649,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   };
 
   const handleAccountDeleted = () => {
-    try {
-      localStorage.removeItem('catavor_token');
-      localStorage.removeItem('catavor_user');
-      localStorage.removeItem('catavor_stores');
-      localStorage.removeItem('catavor_active_slug');
-    } catch {}
+    clearClientAuthStorage(currentUser?.id);
     onLogout();
   };
 
@@ -4701,8 +4745,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   // 5. Periodic Background Ping (Tickets Ping & Notifications Badge Sync every 60s with visibility guard)
   useEffect(() => {
     if (!token) return;
-    fetchTicketsPing();
-    fetchNotifications();
 
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
@@ -14415,6 +14457,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 setHelpInitialTicketId(null);
                 setHelpInitialDraft(null);
               }}
+              externalSseManaged={true}
               isNavExpanded={isNavExpanded}
             />
           </ErrorBoundary>

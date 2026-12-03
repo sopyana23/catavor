@@ -42,6 +42,7 @@ import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage'
 import { SharedPublicAboutContactPage } from '../../shared/platform/SharedPublicAboutContactPage';
 import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCheckoutOnboardingGate';
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute';
+import { clearClientAuthStorage } from '../../shared/auth/authSessionCleanup';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExternalLinkWarningModal } from './components/ExternalLinkWarningModal';
 import { buildPublicStorePath, getCustomDomainMeta } from '../../shared/custom-domain/hostContext';
@@ -803,11 +804,7 @@ export const App: React.FC = () => {
   const handleUnauthorized = (msg = 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.', customRedirectUrl?: string) => {
     const isStaff = isPlatformAdmin(currentUser);
     const targetLoginUrl = customRedirectUrl || (isStaff || isPlatformAdminPath ? '/admin' : (activeSlug ? `/${activeSlug}/admin` : '/login'));
-    localStorage.removeItem('catavor_token');
-    localStorage.removeItem('catavor_user');
-    localStorage.removeItem('catavor_stores');
-    localStorage.removeItem('catavor_active_slug');
-    try { sessionStorage.removeItem('catavor_active_slug_selected'); } catch { }
+    clearClientAuthStorage(currentUser?.id);
     clearUserActiveSlug(currentUser?.id);
     setToken(null);
     setCurrentUser(null);
@@ -830,11 +827,7 @@ export const App: React.FC = () => {
       // Ignore network errors during logout
     }
     broadcastAuthEvent({ type: 'LOGOUT' });
-    localStorage.removeItem('catavor_token');
-    localStorage.removeItem('catavor_user');
-    localStorage.removeItem('catavor_stores');
-    localStorage.removeItem('catavor_active_slug');
-    try { sessionStorage.removeItem('catavor_active_slug_selected'); } catch { }
+    clearClientAuthStorage(currentUser?.id);
     clearUserActiveSlug(currentUser?.id);
     setToken(null);
     setCurrentUser(null);

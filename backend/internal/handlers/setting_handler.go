@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/middleware"
 	"catavor-backend/internal/models"
@@ -31,6 +32,7 @@ import (
 type SettingHandler struct {
 	db      *gorm.DB
 	storage storage.StorageService
+	cfg     *config.Config
 }
 
 func NewSettingHandler(db *gorm.DB, storageService ...storage.StorageService) *SettingHandler {
@@ -39,6 +41,11 @@ func NewSettingHandler(db *gorm.DB, storageService ...storage.StorageService) *S
 		s = storageService[0]
 	}
 	return &SettingHandler{db: db, storage: s}
+}
+
+func (h *SettingHandler) WithConfig(cfg *config.Config) *SettingHandler {
+	h.cfg = cfg
+	return h
 }
 
 var platformBrandingSettingKeys = []string{
@@ -2041,8 +2048,53 @@ func (h *SettingHandler) RecordAgreement(c *fiber.Ctx) error {
 		})
 	}
 
+	var actorUser *models.User
+	if u := h.resolveActor(c); u != nil {
+		actorUser = u
+	} else if h.cfg != nil {
+		if claims := middleware.ExtractVerifiedOptionalClaims(c, h.db, h.cfg); claims != nil && claims.UserID > 0 {
+			var u models.User
+			if err := h.db.Select("id, platform_role, is_blacklisted").First(&u, claims.UserID).Error; err == nil && !u.IsBlacklisted {
+				actorUser = &u
+			}
+		}
+	}
+
+	var verifiedStoreID *uint
+	if req.StoreID != nil {
+		if *req.StoreID == 0 {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"success": false,
+				"message": "ID toko tidak valid.",
+			})
+		}
+		if actorUser == nil {
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+				"success": false,
+				"message": "Autentikasi diperlukan untuk mencatat persetujuan atas nama toko.",
+			})
+		}
+		if !actorUser.IsPlatformStaff() {
+			var storeCount int64
+			if err := h.db.Model(&models.Store{}).Where("id = ? AND user_id = ?", *req.StoreID, actorUser.ID).Count(&storeCount).Error; err != nil || storeCount == 0 {
+				return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+					"success": false,
+					"message": "Anda tidak berhak mencatat persetujuan untuk toko ini.",
+				})
+			}
+		}
+		verifiedStoreID = req.StoreID
+	}
+
+	var verifiedUserID *uint
+	if actorUser != nil && actorUser.ID > 0 {
+		uid := actorUser.ID
+		verifiedUserID = &uid
+	}
+
 	agreement := models.UserPolicyAgreement{
-		StoreID:         req.StoreID,
+		UserID:          verifiedUserID,
+		StoreID:         verifiedStoreID,
 		PolicyType:      security.SanitizePlainText(req.PolicyType, 50),
 		PolicyVersion:   security.SanitizePlainText(req.PolicyVersion, 50),
 		IPAddress:       c.IP(),

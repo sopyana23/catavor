@@ -327,6 +327,7 @@ import {
   clearRegistrationDrafts,
   trySilentCookieRefresh
 } from './utils/authSync'
+import { clearClientAuthStorage } from '../../shared/auth/authSessionCleanup'
 import {
   createInitialTypeDrafts,
   snapshotTypeDraft,
@@ -5000,6 +5001,16 @@ function App() {
 
   // Hook for initial load and SSE real-time stream subscription (Mobile)
   useEffect(() => {
+    const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase().split('?')[0].replace(/\/+$/, '') : '';
+    const isPlatformPortalRoute =
+      curPath === '/admin' ||
+      curPath.startsWith('/admin/') ||
+      curPath === '/platform' ||
+      curPath.startsWith('/platform/') ||
+      curPath === '/ops' ||
+      curPath.startsWith('/ops/');
+    if (isPlatformPortalRoute) return;
+
     const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
     if (!token) return;
 
@@ -6871,29 +6882,51 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const activeMobileDetailRequestIdRef = useRef<number | null>(null);
   const activeMobileEditHydrateIdRef = useRef<number | null>(null);
 
-  const fetchCatalogMetrics = useCallback(async (slugOverride?: string) => {
+  const mobileCatalogMetricsInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
+  const mobileCatalogMetricsLastFetchRef = useRef<{ key: string; ts: number } | null>(null);
+
+  const fetchCatalogMetrics = useCallback(async (slugOverride?: string, forceRefresh: boolean = false) => {
     const slug = slugOverride || storeSlug || getStoreSlug();
     if (!slug || isReservedStoreSlug(slug)) return;
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
-    try {
-      const curToken = typeof window !== 'undefined' ? localStorage.getItem('catavor_token') : null;
-      const isMerchantAdmin = Boolean(curToken && (activeTab === 'admin' || (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('/admin'))));
-      const res = await fetch(`${API_BASE}/u/${slug}/catalog-metrics${isMerchantAdmin ? '?view=merchant' : ''}`, {
-        headers: {
-          'Accept': 'application/json',
-          ...(curToken ? { 'Authorization': `Bearer ${curToken}` } : {}),
-          'X-Store-Slug': slug,
+    const curToken = typeof window !== 'undefined' ? localStorage.getItem('catavor_token') : null;
+    const isMerchantAdmin = Boolean(curToken && (activeTab === 'admin' || (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('/admin'))));
+    const reqKey = `${slug.toLowerCase()}:${isMerchantAdmin ? 'm' : 'p'}`;
+    if (!forceRefresh) {
+      if (mobileCatalogMetricsInFlightRef.current?.key === reqKey) {
+        return mobileCatalogMetricsInFlightRef.current.promise;
+      }
+      const last = mobileCatalogMetricsLastFetchRef.current;
+      if (last && last.key === reqKey && Date.now() - last.ts < 2500) {
+        return;
+      }
+    }
+    const runFetch = (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/u/${slug}/catalog-metrics${isMerchantAdmin ? '?view=merchant' : ''}`, {
+          headers: {
+            'Accept': 'application/json',
+            ...(curToken ? { 'Authorization': `Bearer ${curToken}` } : {}),
+            'X-Store-Slug': slug,
+          }
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.success && json.data) {
+            setCatalogMetrics(json.data);
+            mobileCatalogMetricsLastFetchRef.current = { key: reqKey, ts: Date.now() };
+          }
         }
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json?.success && json.data) {
-          setCatalogMetrics(json.data);
+      } catch (err) {
+        console.warn('Failed to fetch mobile catalog metrics:', err);
+      } finally {
+        if (mobileCatalogMetricsInFlightRef.current?.key === reqKey) {
+          mobileCatalogMetricsInFlightRef.current = null;
         }
       }
-    } catch (err) {
-      console.warn('Failed to fetch mobile catalog metrics:', err);
-    }
+    })();
+    mobileCatalogMetricsInFlightRef.current = { key: reqKey, promise: runFetch };
+    return runFetch;
   }, [storeSlug, activeTab, settings.dormancy_status, settings.is_suspended]);
 
   // Server-Side Public Catalog State (Redis Cached & Server-Side Paginated)
@@ -11806,13 +11839,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         sessionStorage.removeItem('catavor_auth_redirect');
       } catch (e) { }
     }
-    localStorage.removeItem('catavor_token');
-    localStorage.removeItem('catavor_user');
-    localStorage.removeItem('catavor_stores');
-    localStorage.removeItem('catavor_password_changed');
-    localStorage.removeItem('catavor_settings');
-    localStorage.removeItem('catavor_active_slug');
-    sessionStorage.removeItem('catavor_active_slug_selected');
+    clearClientAuthStorage(adminUser?.id);
     clearUserActiveSlug(adminUser?.id);
     document.documentElement.setAttribute('data-theme', 'navy');
     document.body.setAttribute('data-theme', 'navy');
@@ -15742,6 +15769,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         setAdminSubTab('items')
         resetCrudState('physical')
         apiClient.invalidate()
+        mobileCatalogMetricsLastFetchRef.current = null
         setAdminItemsRefreshKey((prev) => prev + 1)
         loadData()
         fetchMyQuota()
@@ -16082,6 +16110,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         if (activeDetailItemIdRef.current === String(id)) {
           activeDetailItemIdRef.current = null;
         }
+        mobileCatalogMetricsLastFetchRef.current = null
         setAdminItemsRefreshKey((prev) => prev + 1)
         loadData()
         fetchMyQuota()

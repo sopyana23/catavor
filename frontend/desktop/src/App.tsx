@@ -325,6 +325,7 @@ import {
   clearRegistrationDrafts,
   trySilentCookieRefresh
 } from './utils/authSync'
+import { clearClientAuthStorage } from '../../shared/auth/authSessionCleanup'
 import {
   createInitialTypeDrafts,
   snapshotTypeDraft,
@@ -4864,6 +4865,16 @@ function App() {
 
   // Hook for initial load and SSE real-time stream subscription (Desktop)
   useEffect(() => {
+    const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase().split('?')[0].replace(/\/+$/, '') : '';
+    const isPlatformPortalRoute =
+      curPath === '/admin' ||
+      curPath.startsWith('/admin/') ||
+      curPath === '/platform' ||
+      curPath.startsWith('/platform/') ||
+      curPath === '/ops' ||
+      curPath.startsWith('/ops/');
+    if (isPlatformPortalRoute) return;
+
     const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
     const hasUserSession = Boolean(token || localStorage.getItem('catavor_user'));
     if (!hasUserSession) return;
@@ -6293,6 +6304,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   // Handle browser Back/Forward navigation for notification details (Desktop)
   useEffect(() => {
     const handlePopState = () => {
+      if (typeof window !== 'undefined' && (window as any).__catavor_is_modal_popping) {
+        return;
+      }
       const path = window.location.pathname.toLowerCase();
       const urlParams = new URLSearchParams(window.location.search);
       const notifId = urlParams.get('id');
@@ -6300,7 +6314,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
 
       if (isNotifPage) {
         if (!notifId) {
-          handleClearSelectedNotification();
+          handleClearSelectedNotification(false);
         } else if (notifId) {
           const found = notifications.find(n => String(n.id) === String(notifId));
           if (found) {
@@ -6891,35 +6905,56 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   const storeWAContacts = useMemo(() => parseWAContacts(settings.whatsapp_number), [settings.whatsapp_number])
   const storefrontWA = useMemo(() => getStorefrontDefaultWA(storeWAContacts, settings.whatsapp_number), [storeWAContacts, settings.whatsapp_number])
 
-  const fetchCatalogMetrics = useCallback(async (slugOverride?: string) => {
+  const desktopCatalogMetricsInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
+  const desktopCatalogMetricsLastFetchRef = useRef<{ key: string; ts: number } | null>(null);
+
+  const fetchCatalogMetrics = useCallback(async (slugOverride?: string, forceRefresh: boolean = false) => {
     if (isSuspendedAccount || settings.dormancy_status === 'suspended' || settings.is_suspended) {
       setCatalogMetricsLoading(false);
       return;
     }
     const slug = slugOverride || storeSlug || getStoreSlug();
     if (!slug || isReservedStoreSlug(slug)) return;
-    setCatalogMetricsLoading(true);
-    try {
-      const curToken = typeof window !== 'undefined' ? localStorage.getItem('catavor_token') : null;
-      const isMerchantAdmin = Boolean(curToken && (view === 'admin' || (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('/admin'))));
-      const res = await fetch(`${API_BASE}/u/${slug}/catalog-metrics${isMerchantAdmin ? '?view=merchant' : ''}`, {
-        headers: {
-          'Accept': 'application/json',
-          ...(curToken ? { 'Authorization': `Bearer ${curToken}` } : {}),
-          'X-Store-Slug': slug
-        }
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data) {
-          setCatalogMetrics(json.data);
-        }
+    const curToken = typeof window !== 'undefined' ? localStorage.getItem('catavor_token') : null;
+    const isMerchantAdmin = Boolean(curToken && (view === 'admin' || (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('/admin'))));
+    const reqKey = `${slug.toLowerCase()}:${isMerchantAdmin ? 'm' : 'p'}`;
+    if (!forceRefresh) {
+      if (desktopCatalogMetricsInFlightRef.current?.key === reqKey) {
+        return desktopCatalogMetricsInFlightRef.current.promise;
       }
-    } catch (err) {
-      console.warn('Failed to fetch catalog metrics from Redis:', err);
-    } finally {
-      setCatalogMetricsLoading(false);
+      const last = desktopCatalogMetricsLastFetchRef.current;
+      if (last && last.key === reqKey && Date.now() - last.ts < 2500) {
+        return;
+      }
     }
+    setCatalogMetricsLoading(true);
+    const runFetch = (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/u/${slug}/catalog-metrics${isMerchantAdmin ? '?view=merchant' : ''}`, {
+          headers: {
+            'Accept': 'application/json',
+            ...(curToken ? { 'Authorization': `Bearer ${curToken}` } : {}),
+            'X-Store-Slug': slug
+          }
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success && json.data) {
+            setCatalogMetrics(json.data);
+            desktopCatalogMetricsLastFetchRef.current = { key: reqKey, ts: Date.now() };
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to fetch catalog metrics from Redis:', err);
+      } finally {
+        if (desktopCatalogMetricsInFlightRef.current?.key === reqKey) {
+          desktopCatalogMetricsInFlightRef.current = null;
+        }
+        setCatalogMetricsLoading(false);
+      }
+    })();
+    desktopCatalogMetricsInFlightRef.current = { key: reqKey, promise: runFetch };
+    return runFetch;
   }, [storeSlug, view, isSuspendedAccount, settings.dormancy_status, settings.is_suspended]);
 
   // Available Admin & Public Facets derived from SQL CatalogMetrics (zero 500-item unpaginated fetch)
@@ -11228,13 +11263,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         sessionStorage.removeItem('catavor_auth_redirect');
       } catch (e) {}
     }
-    localStorage.removeItem('catavor_token');
-    localStorage.removeItem('catavor_user');
-    localStorage.removeItem('catavor_stores');
-    localStorage.removeItem('catavor_password_changed');
-    localStorage.removeItem('catavor_settings');
-    localStorage.removeItem('catavor_active_slug');
-    sessionStorage.removeItem('catavor_active_slug_selected');
+    clearClientAuthStorage(adminUser?.id);
     clearUserActiveSlug(adminUser?.id);
     document.documentElement.setAttribute('data-theme', 'navy');
     document.body.setAttribute('data-theme', 'navy');
@@ -14991,6 +15020,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         }
 
         apiClient.invalidate();
+        desktopCatalogMetricsLastFetchRef.current = null;
         setAdminItemsRefreshKey((prev) => prev + 1);
         loadData();
         fetchMyQuota();
@@ -15299,6 +15329,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       const data = await res.json();
       if (res.ok && data.success) {
         apiClient.invalidate();
+        desktopCatalogMetricsLastFetchRef.current = null;
         setAdminItemsRefreshKey((prev) => prev + 1);
         showToast('Data item berhasil dihapus permanen!');
         setItemToDelete(null);
