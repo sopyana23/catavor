@@ -3,12 +3,9 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowRight,
-  Check,
   CheckCircle2,
   Clock,
-  Copy,
   ExternalLink,
-  FileCode,
   Globe,
   Lock,
   RefreshCw,
@@ -16,6 +13,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
+import { CustomDomainDnsGuide } from './CustomDomainDnsGuide';
 
 export interface CustomDomainQuotaState {
   store_slug?: string;
@@ -707,115 +705,19 @@ export const CustomDomainSettingsPanel: React.FC<CustomDomainSettingsPanelProps>
             </div>
           )}
 
-          {/* Dynamic DNS Setup Guide */}
-          <div
-            style={{
-              padding: isCompact ? '0.95rem' : '1.15rem',
-              borderRadius: '0.75rem',
-              backgroundColor: 'var(--bg-deep)',
-              border: '1px solid var(--border-light)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.8rem',
-            }}
-          >
-            <h4 style={{ margin: 0, fontSize: isCompact ? '0.84rem' : '0.92rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <FileCode size={16} style={{ color: 'var(--primary)' }} />
-              <span>Panduan Pengaturan DNS Registrar</span>
-            </h4>
-            <p style={{ fontSize: isCompact ? '0.72rem' : '0.78rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-              Tambahkan <strong>2 record berikut</strong> di panel DNS domain Anda (Cloudflare, Niagahoster, DomaiNesia, dll) agar kepemilikan terverifikasi dan sertifikat HTTPS dapat diterbitkan otomatis:
-            </p>
-
-            {/* Record 1: Ownership TXT */}
-            {txtValue && (
-              <div
-                style={{
-                  padding: '0.75rem 0.9rem',
-                  borderRadius: '0.55rem',
-                  backgroundColor: 'var(--bg-card)',
-                  border: '1px solid var(--border-light)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.45rem',
-                }}
-              >
-                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--primary)' }}>1. Record TXT Verifikasi Kepemilikan</div>
-                <div style={{ display: 'grid', gridTemplateColumns: isCompact ? '1fr' : '90px 1fr 1.6fr', gap: '0.45rem', fontFamily: 'monospace', fontSize: '0.76rem' }}>
-                  <div><strong style={{ color: 'var(--text-secondary)' }}>Tipe:</strong> TXT</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', wordBreak: 'break-all' }}>
-                    <span><strong style={{ color: 'var(--text-secondary)' }}>Host:</strong> {txtHostLabel}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy('txt_host', txtHostLabel)}
-                      title="Salin Host TXT"
-                      style={{ background: 'none', border: 'none', padding: '2px', cursor: 'pointer', color: 'var(--primary)' }}
-                    >
-                      {copiedField === 'txt_host' ? <Check size={13} /> : <Copy size={13} />}
-                    </button>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', wordBreak: 'break-all' }}>
-                    <span><strong style={{ color: 'var(--text-secondary)' }}>Value:</strong> {txtValue}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy('txt_val', txtValue)}
-                      title="Salin Token TXT"
-                      style={{ background: 'none', border: 'none', padding: '2px', cursor: 'pointer', color: 'var(--primary)' }}
-                    >
-                      {copiedField === 'txt_val' ? <Check size={13} /> : <Copy size={13} />}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Record 2: Routing A or CNAME */}
-            <div
-              style={{
-                padding: '0.75rem 0.9rem',
-                borderRadius: '0.55rem',
-                backgroundColor: 'var(--bg-card)',
-                border: '1px solid var(--border-light)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.45rem',
-              }}
-            >
-              <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--primary)' }}>
-                {txtValue ? '2. ' : ''}Record Pengarah Trafik ({isApex ? 'Domain Root / Apex' : 'Subdomain'})
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: isCompact ? '1fr' : '110px 1fr 1.6fr', gap: '0.45rem', fontFamily: 'monospace', fontSize: '0.76rem' }}>
-                <div>
-                  <strong style={{ color: 'var(--text-secondary)' }}>Tipe:</strong>{' '}
-                  <span style={{ color: 'var(--primary)', fontWeight: 800 }}>
-                    {isApex && edgeIP ? 'A (atau ALIAS)' : 'CNAME'}
-                  </span>
-                </div>
-                <div style={{ wordBreak: 'break-all' }}>
-                  <strong style={{ color: 'var(--text-secondary)' }}>Host:</strong> {routingHostLabel}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', wordBreak: 'break-all' }}>
-                  <span>
-                    <strong style={{ color: 'var(--text-secondary)' }}>Target:</strong>{' '}
-                    {isApex && edgeIP ? edgeIP : cnameTarget}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy('route_target', isApex && edgeIP ? edgeIP : cnameTarget)}
-                    title="Salin Target DNS"
-                    style={{ background: 'none', border: 'none', padding: '2px', cursor: 'pointer', color: 'var(--primary)' }}
-                  >
-                    {copiedField === 'route_target' ? <Check size={13} /> : <Copy size={13} />}
-                  </button>
-                </div>
-              </div>
-              {isApex && !edgeIP && (
-                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
-                  Catatan domain root (<code>@</code>): registrar tradisional tidak selalu mendukung CNAME di <code>@</code>. Gunakan DNS dengan dukungan CNAME Flattening/ALIAS (seperti Cloudflare), atau pakai subdomain (misal <code>katalog.{savedDomain || 'brandanda.com'}</code>).
-                </div>
-              )}
-            </div>
-          </div>
+          {/* Dynamic DNS Setup Guide (Cloudflare & Non-Cloudflare Registrar) */}
+          <CustomDomainDnsGuide
+            variant={variant}
+            savedDomain={savedDomain}
+            isApex={isApex}
+            routingHostLabel={routingHostLabel}
+            txtHostLabel={txtHostLabel}
+            txtValue={txtValue}
+            edgeIP={edgeIP}
+            cnameTarget={cnameTarget}
+            copiedField={copiedField}
+            onCopy={handleCopy}
+          />
         </>
       )}
     </div>
