@@ -2950,9 +2950,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     fontWeight: 700,
                     display: 'block',
                     color: 'var(--text-primary)',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
+                    lineHeight: 1.25,
+                    whiteSpace: 'normal',
+                    overflowWrap: 'break-word'
                   }}>
                     {isService ? `Order di ${link.platform}` : `Beli di ${link.platform}`}
                   </span>
@@ -2960,10 +2960,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     fontSize: '0.75rem',
                     color: 'var(--text-secondary)',
                     display: 'block',
-                    marginTop: '0.1rem',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
+                    marginTop: '0.15rem',
+                    lineHeight: 1.3,
+                    whiteSpace: 'normal',
+                    overflowWrap: 'break-word'
                   }}>
                     {isService
                       ? `Buka profil / lapak jasa resmi kami di ${link.platform}`

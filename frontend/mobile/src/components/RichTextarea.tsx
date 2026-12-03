@@ -3940,18 +3940,21 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       {/* Helper Footer under standard editor */}
       <div style={{
         display: 'flex',
+        flexWrap: 'wrap',
         justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: '0.2rem 0.35rem 0 0.35rem',
+        alignItems: 'flex-start',
+        padding: '0.28rem 0.35rem 0 0.35rem',
         fontSize: '0.68rem',
+        lineHeight: 1.35,
         color: textMuted,
-        gap: '0.5rem'
+        columnGap: '0.5rem',
+        rowGap: '0.2rem'
       }}>
         <span style={{
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          minWidth: 0
+          flex: '1 1 180px',
+          minWidth: 0,
+          whiteSpace: 'normal',
+          overflowWrap: 'break-word'
         }}>
           {editorMode === 'visual'
             ? 'Live WYSIWYG: Teks langsung diformat secara visual tanpa kode mentah'
@@ -3960,6 +3963,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         <span style={{
           whiteSpace: 'nowrap',
           flexShrink: 0,
+          marginLeft: 'auto',
           fontWeight: 600
         }}>
           {wordCount} kata • {charCount} kar

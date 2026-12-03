@@ -392,7 +392,6 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
         border: `1px solid ${borderColor}`,
         maxWidth: '92%',
         boxSizing: 'border-box',
-        whiteSpace: 'nowrap',
         userSelect: 'none',
         WebkitUserSelect: 'none',
         touchAction: 'none',
@@ -411,11 +410,11 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
       <span
         style={{
           letterSpacing: '0.01em',
-          lineHeight: 1.3,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          maxWidth: '75vw',
+          lineHeight: 1.35,
+          whiteSpace: 'normal',
+          overflowWrap: 'break-word',
+          textAlign: 'left',
+          maxWidth: 'min(78vw, 480px)',
         }}
       >
         {compactToastMessage(toast.message)}

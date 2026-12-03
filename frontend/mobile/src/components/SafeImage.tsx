@@ -295,12 +295,12 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           {renderEmptyIcon()}
         </div>
         {canShowLabel && (
-          <div style={{ marginTop: '0.4rem', textAlign: 'center', maxWidth: '85%', overflow: 'hidden' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: emptyTextColor, lineHeight: 1.25, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+          <div style={{ marginTop: '0.4rem', textAlign: 'center', maxWidth: '90%' }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: emptyTextColor, lineHeight: 1.25, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
               {finalEmptyLabel}
             </div>
             {emptySubLabel && (
-              <div style={{ fontSize: '0.66rem', color: emptySubColor, marginTop: '0.15rem', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+              <div style={{ fontSize: '0.66rem', color: emptySubColor, marginTop: '0.15rem', lineHeight: 1.25, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
                 {emptySubLabel}
               </div>
             )}
@@ -329,12 +329,12 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           {renderErrorIcon()}
         </div>
         {canShowLabel && (
-          <div style={{ marginTop: '0.35rem', textAlign: 'center', maxWidth: '85%', overflow: 'hidden' }}>
-            <div style={{ fontSize: '0.74rem', fontWeight: 800, color: errorTextColor, lineHeight: 1.25, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+          <div style={{ marginTop: '0.35rem', textAlign: 'center', maxWidth: '90%' }}>
+            <div style={{ fontSize: '0.74rem', fontWeight: 800, color: errorTextColor, lineHeight: 1.25, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
               {finalErrorLabel}
             </div>
             {errorSubLabel && (
-              <div style={{ fontSize: '0.65rem', color: errorSubColor, marginTop: '0.15rem', lineHeight: 1.2, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+              <div style={{ fontSize: '0.65rem', color: errorSubColor, marginTop: '0.15rem', lineHeight: 1.25, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
                 {errorSubLabel}
               </div>
             )}

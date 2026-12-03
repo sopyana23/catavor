@@ -260,7 +260,7 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
                   <div style={{ fontSize: compact ? '0.73rem' : '0.82rem', fontWeight: 800, color: palette.textPrimary }}>
                     {ch.label}
                   </div>
-                  <div style={{ fontSize: '0.65rem', color: palette.textSecondary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: '0.65rem', color: palette.textSecondary, whiteSpace: 'normal', lineHeight: 1.3, overflowWrap: 'break-word' }}>
                     {ch.desc}
                   </div>
                 </div>

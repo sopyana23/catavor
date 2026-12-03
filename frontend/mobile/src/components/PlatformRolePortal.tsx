@@ -4650,8 +4650,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 99999,
-          padding: '0.52rem 1.05rem',
-          borderRadius: '999px',
+          padding: '0.58rem 1rem',
+          borderRadius: '1.15rem',
           backgroundColor: toastMsg.type === 'success' ? '#10b981' : toastMsg.type === 'error' ? '#ef4444' : '#3b82f6',
           color: '#ffffff',
           fontSize: '0.78rem',
@@ -4660,15 +4660,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           display: 'flex',
           alignItems: 'center',
           gap: '0.45rem',
-          maxWidth: '92%',
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
+          maxWidth: 'min(92vw, 420px)',
+          width: 'max-content',
           backdropFilter: 'blur(8px)',
           animation: 'fadeInDown 0.25s ease-out'
         }}>
           {toastMsg.type === 'success' ? <CheckCircle2 size={15} style={{ flexShrink: 0 }} /> : toastMsg.type === 'error' ? <AlertTriangle size={15} style={{ flexShrink: 0 }} /> : <AlertCircle size={15} style={{ flexShrink: 0 }} />}
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{toastMsg.text}</span>
+          <span style={{ whiteSpace: 'normal', lineHeight: 1.3, overflowWrap: 'break-word', textAlign: 'left' }}>{toastMsg.text}</span>
         </div>
       )}
 
@@ -5490,10 +5488,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       <HelpCircle size={15} />
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '0.78rem', fontWeight: 800, color: theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div style={{ fontSize: '0.78rem', fontWeight: 800, color: theme.textPrimary, lineHeight: 1.25 }}>
                         Helpdesk Tiket Merchant
                       </div>
-                      <div style={{ fontSize: '0.66rem', color: theme.textSecondary }}>
+                      <div style={{ fontSize: '0.66rem', color: theme.textSecondary, lineHeight: 1.3 }}>
                         {actionRequiredTicketsCount || openTicketsCount} tiket butuh respon tim CS
                       </div>
                     </div>
@@ -5535,10 +5533,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       <ShieldAlert size={15} />
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '0.78rem', fontWeight: 800, color: theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div style={{ fontSize: '0.78rem', fontWeight: 800, color: theme.textPrimary, lineHeight: 1.25 }}>
                         Laporan Pelanggaran
                       </div>
-                      <div style={{ fontSize: '0.66rem', color: theme.textSecondary }}>
+                      <div style={{ fontSize: '0.66rem', color: theme.textSecondary, lineHeight: 1.3 }}>
                         {pendingReportsCount} laporan kepatuhan menunggu review
                       </div>
                     </div>
@@ -5580,10 +5578,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       <CreditCard size={15} />
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '0.78rem', fontWeight: 800, color: theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div style={{ fontSize: '0.78rem', fontWeight: 800, color: theme.textPrimary, lineHeight: 1.25 }}>
                         Verifikasi Pembayaran Paket
                       </div>
-                      <div style={{ fontSize: '0.66rem', color: theme.textSecondary }}>
+                      <div style={{ fontSize: '0.66rem', color: theme.textSecondary, lineHeight: 1.3 }}>
                         {pendingOrdersCount} bukti transfer menunggu konfirmasi
                       </div>
                     </div>
@@ -5615,10 +5613,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           {/* Section Heading: Platform & System Management */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 0.15rem', width: '100%', boxSizing: 'border-box' }}>
             <div style={{ minWidth: 0, flex: 1 }}>
-              <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: theme.textPrimary, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: theme.textPrimary, letterSpacing: '-0.01em', lineHeight: 1.25 }}>
                 Kelola Platform & Sistem
               </h3>
-              <span style={{ fontSize: '0.7rem', color: theme.textSecondary, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Konfigurasi lanjutan dan tata kelola platform</span>
+              <span style={{ fontSize: '0.7rem', color: theme.textSecondary, display: 'block', lineHeight: 1.3 }}>Konfigurasi lanjutan dan tata kelola platform</span>
             </div>
             <span style={{
               fontSize: '0.68rem',
@@ -5705,16 +5703,15 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 </div>
 
                 {/* Bottom of Card: Title & Subtitle */}
-                <div style={{ minWidth: 0, width: '100%', overflow: 'hidden' }}>
+                <div style={{ minWidth: 0, width: '100%' }}>
                   <div style={{
                     fontSize: '0.84rem',
                     fontWeight: 800,
                     color: theme.textPrimary,
-                    marginBottom: '0.15rem',
+                    marginBottom: '0.2rem',
                     lineHeight: 1.25,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
+                    whiteSpace: 'normal',
+                    overflowWrap: 'break-word'
                   }}>
                     {item.title}
                   </div>
@@ -5722,10 +5719,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     fontSize: '0.68rem',
                     fontWeight: 500,
                     color: theme.textSecondary,
-                    lineHeight: 1.2,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
+                    lineHeight: 1.3,
+                    whiteSpace: 'normal',
+                    overflowWrap: 'break-word'
                   }}>
                     {item.subtitle}
                   </div>
@@ -6420,12 +6416,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
                           <span style={{
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
                             fontSize: '0.82rem',
                             fontWeight: 700,
-                            color: theme.textPrimary
+                            color: theme.textPrimary,
+                            lineHeight: 1.28,
+                            whiteSpace: 'normal',
+                            overflowWrap: 'break-word'
                           }}>
                             {activeCfg.label}
                           </span>
@@ -6433,9 +6429,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                             fontSize: '0.68rem',
                             color: theme.textMuted,
                             fontWeight: 500,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap'
+                            lineHeight: 1.3,
+                            marginTop: '0.1rem',
+                            whiteSpace: 'normal',
+                            overflowWrap: 'break-word'
                           }}>
                             {activeCfg.desc}
                           </span>

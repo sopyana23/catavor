@@ -381,8 +381,8 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
           ? 'transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1)'
           : 'transform 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s ease',
         zIndex: 999999,
-        padding: '0.52rem 1.05rem',
-        borderRadius: '999px',
+        padding: '0.58rem 1rem',
+        borderRadius: '1.15rem',
         backgroundColor: bgColor,
         color: '#f8fafc',
         fontSize: '0.8rem',
@@ -394,9 +394,9 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
         border: `1px solid ${borderColor}`,
-        maxWidth: '92%',
+        maxWidth: 'min(92vw, 420px)',
+        width: 'max-content',
         boxSizing: 'border-box',
-        whiteSpace: 'nowrap',
         userSelect: 'none',
         WebkitUserSelect: 'none',
         touchAction: 'none',
@@ -417,11 +417,11 @@ export const SwipeableToast: React.FC<SwipeableToastProps> = ({
       <span
         style={{
           letterSpacing: '0.01em',
-          lineHeight: 1.3,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          maxWidth: '78vw',
+          lineHeight: 1.35,
+          whiteSpace: 'normal',
+          overflowWrap: 'break-word',
+          textAlign: 'left',
+          minWidth: 0
         }}
       >
         {compactToastMessage(toast.message)}

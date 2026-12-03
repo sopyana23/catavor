@@ -199,7 +199,7 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
                     </div>
                   )}
                   <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
-                    <span style={{ fontSize: '0.84rem', fontWeight: isSelected ? 800 : 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: '0.84rem', fontWeight: isSelected ? 800 : 600, lineHeight: 1.3, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
                       {opt.label}
                     </span>
                     {opt.description && (
@@ -412,12 +412,12 @@ export const MobileSheetStack: React.FC<MobileSheetStackProps> = ({ children, is
                     >
                       {renderedPicker.icon ? renderedPicker.icon : <Filter size={14} />}
                     </div>
-                    <div style={{ minWidth: 0, textAlign: 'right' }}>
-                      <div style={{ fontSize: '0.88rem', fontWeight: 800, color: primaryText, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ minWidth: 0, flex: 1, textAlign: 'right' }}>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 800, color: primaryText, lineHeight: 1.25, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
                         {renderedPicker.title}
                       </div>
                       {renderedPicker.subtitle && (
-                        <div style={{ fontSize: '0.68rem', color: mutedText, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontSize: '0.68rem', color: mutedText, lineHeight: 1.3, marginTop: '0.1rem', whiteSpace: 'normal', overflowWrap: 'break-word' }}>
                           {renderedPicker.subtitle}
                         </div>
                       )}
@@ -591,7 +591,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
           ...triggerStyle
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0, flex: 1, overflow: 'hidden' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0, flex: 1 }}>
           {icon ? (
             <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0, color: 'var(--primary, #38bdf8)' }}>
               {icon}
@@ -599,7 +599,7 @@ export const MobileCustomSelect: React.FC<MobileCustomSelectProps> = ({
           ) : (
             <Filter size={15} style={{ flexShrink: 0, color: 'var(--primary, #38bdf8)' }} />
           )}
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', minWidth: 0, flex: 1 }}>
             {selectedOption ? selectedOption.label : placeholder}
           </span>
         </div>

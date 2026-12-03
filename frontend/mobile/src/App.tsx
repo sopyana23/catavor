@@ -22185,10 +22185,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                           {selectedFauna.product_type === 'service' ? <Briefcase size={18} /> : <Store size={18} />}
                                         </div>
                                         <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-                                          <span style={{ fontSize: '0.88rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                          <span style={{ fontSize: '0.88rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)', lineHeight: 1.25, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
                                             {selectedFauna.product_type === 'service' ? `Order di ${link.platform}` : `Beli di ${link.platform}`}
                                           </span>
-                                          <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                          <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.15rem', lineHeight: 1.3, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
                                             {selectedFauna.product_type === 'service' ? `Buka profil / lapak jasa resmi kami di ${link.platform}` : `Buka halaman produk resmi di ${link.platform}`}
                                           </span>
                                         </div>
@@ -22779,12 +22779,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       className="form-input"
                       style={{
                         flex: 1,
-                        height: '44px',
-                        padding: '0 0.85rem',
+                        minHeight: '44px',
+                        padding: '0.52rem 0.85rem',
                         fontSize: '0.85rem',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        gap: '0.45rem',
                         cursor: 'pointer',
                         textAlign: 'left',
                         color: 'var(--text-primary)',
@@ -22793,7 +22794,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         ...(!showCustomClassInput ? catalogInvalidInputStyle(crudFieldErrors.category) : undefined)
                       }}
                     >
-                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>
+                      <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                         {showCustomClassInput
                           ? '+ Tambah Kategori Baru...'
                           : ((crudForm.class && getCategoryOptionsForType(crudForm.product_type).includes(crudForm.class))
@@ -22843,12 +22844,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     }}
                     className="form-input"
                     style={{
-                      height: '44px',
-                      padding: '0 0.85rem',
+                      minHeight: '44px',
+                      padding: '0.52rem 0.85rem',
                       fontSize: '0.85rem',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
+                      gap: '0.45rem',
                       cursor: 'pointer',
                       textAlign: 'left',
                       color: 'var(--text-primary)',
@@ -22857,7 +22859,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       ...catalogInvalidInputStyle(crudFieldErrors.conservation_status)
                     }}
                   >
-                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>
+                    <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                       {getAvailabilityStatusOptions(crudForm.product_type).find(o => o.value === (crudForm.conservation_status || getAvailabilityStatusOptions(crudForm.product_type)[0].value))?.label || crudForm.conservation_status}
                     </span>
                     <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -22892,12 +22894,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '44px',
-                            padding: '0 0.85rem',
+                            minHeight: '44px',
+                            padding: '0.52rem 0.85rem',
                             fontSize: '0.85rem',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
+                            gap: '0.45rem',
                             cursor: 'pointer',
                             textAlign: 'left',
                             color: 'var(--text-primary)',
@@ -22906,7 +22909,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             ...catalogInvalidInputStyle(crudFieldErrors.attr_condition)
                           }}
                         >
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>
+                          <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                             {crudForm.attributes.condition || 'Pilih Kondisi'}
                           </span>
                           <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -23013,12 +23016,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         }}
                         className="form-input"
                         style={{
-                          height: '44px',
-                          padding: '0 0.85rem',
+                          minHeight: '44px',
+                          padding: '0.52rem 0.85rem',
                           fontSize: '0.85rem',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
+                          gap: '0.45rem',
                           cursor: 'pointer',
                           textAlign: 'left',
                           color: 'var(--text-primary)',
@@ -23027,7 +23031,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           ...catalogInvalidInputStyle(crudFieldErrors.attr_license_type)
                         }}
                       >
-                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>
+                        <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                           {crudForm.attributes.license_type || 'Lisensi Personal'}
                         </span>
                         <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -23158,12 +23162,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '44px',
-                            padding: '0 0.85rem',
+                            minHeight: '44px',
+                            padding: '0.52rem 0.85rem',
                             fontSize: '0.85rem',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
+                            gap: '0.45rem',
                             cursor: 'pointer',
                             textAlign: 'left',
                             color: 'var(--text-primary)',
@@ -23172,7 +23177,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             ...catalogInvalidInputStyle(crudFieldErrors.attr_service_location)
                           }}
                         >
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>
+                          <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                             {crudForm.attributes.service_location || 'Datang ke Toko'}
                           </span>
                           <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -23224,12 +23229,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '44px',
-                            padding: '0 0.85rem',
+                            minHeight: '44px',
+                            padding: '0.52rem 0.85rem',
                             fontSize: '0.85rem',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
+                            gap: '0.45rem',
                             cursor: 'pointer',
                             textAlign: 'left',
                             color: 'var(--text-primary)',
@@ -23238,7 +23244,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             ...catalogInvalidInputStyle(crudFieldErrors.attr_transaction_type)
                           }}
                         >
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>
+                          <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                             {crudForm.attributes.transaction_type || 'Dijual'}
                           </span>
                           <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -23270,12 +23276,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '44px',
-                            padding: '0 0.85rem',
+                            minHeight: '44px',
+                            padding: '0.52rem 0.85rem',
                             fontSize: '0.85rem',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
+                            gap: '0.45rem',
                             cursor: 'pointer',
                             textAlign: 'left',
                             color: 'var(--text-primary)',
@@ -23284,7 +23291,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             ...catalogInvalidInputStyle(crudFieldErrors.attr_certificate)
                           }}
                         >
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>
+                          <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                             {crudForm.attributes.certificate || 'SHM (Sertifikat Hak Milik)'}
                           </span>
                           <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -23412,12 +23419,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '44px',
-                            padding: '0 0.85rem',
+                            minHeight: '44px',
+                            padding: '0.52rem 0.85rem',
                             fontSize: '0.85rem',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
+                            gap: '0.45rem',
                             cursor: 'pointer',
                             textAlign: 'left',
                             color: 'var(--text-primary)',
@@ -23425,7 +23433,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             border: '1px solid var(--border-light)'
                           }}
                         >
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>
+                          <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                             {crudForm.attributes.furnishing || 'Semi-Furnished'}
                           </span>
                           <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -23456,12 +23464,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '44px',
-                            padding: '0 0.85rem',
+                            minHeight: '44px',
+                            padding: '0.52rem 0.85rem',
                             fontSize: '0.85rem',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
+                            gap: '0.45rem',
                             cursor: 'pointer',
                             textAlign: 'left',
                             color: 'var(--text-primary)',
@@ -23469,7 +23478,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             border: '1px solid var(--border-light)'
                           }}
                         >
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>
+                          <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                             {crudForm.attributes.facing || 'Timur'}
                           </span>
                           <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -23521,12 +23530,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         }}
                         className="form-input"
                         style={{
-                          height: '44px',
-                          padding: '0 0.85rem',
+                          minHeight: '44px',
+                          padding: '0.52rem 0.85rem',
                           fontSize: '0.85rem',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
+                          gap: '0.45rem',
                           cursor: 'pointer',
                           textAlign: 'left',
                           color: 'var(--text-primary)',
@@ -23535,7 +23545,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           ...catalogInvalidInputStyle(crudFieldErrors.attr_halal_status)
                         }}
                       >
-                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>
+                        <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                           {crudForm.attributes.halal_status || 'Bersertifikat Halal Resmi (BPJPH / MUI)'}
                         </span>
                         <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -23596,12 +23606,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         }}
                         className="form-input"
                         style={{
-                          height: '44px',
-                          padding: '0 0.85rem',
+                          minHeight: '44px',
+                          padding: '0.52rem 0.85rem',
                           fontSize: '0.85rem',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
+                          gap: '0.45rem',
                           cursor: 'pointer',
                           textAlign: 'left',
                           color: 'var(--text-primary)',
@@ -23609,7 +23620,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           border: '1px solid var(--border-light)'
                         }}
                       >
-                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>
+                        <span style={{ whiteSpace: 'normal', lineHeight: 1.3, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                           {crudForm.attributes.storage_temp === 'Suhu Ruang (Kering & Sejuk)'
                             ? 'Suhu Ruang (Kering & Sejuk)'
                             : (crudForm.attributes.storage_temp === 'Chiller (2°C - 8°C)'
@@ -23721,12 +23732,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '44px',
-                            padding: '0 0.65rem',
+                            minHeight: '44px',
+                            padding: '0.52rem 0.65rem',
                             fontSize: '0.82rem',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
+                            gap: '0.3rem',
                             cursor: 'pointer',
                             textAlign: 'left',
                             color: 'var(--text-primary)',
@@ -23737,7 +23749,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             ...catalogInvalidInputStyle(crudFieldErrors.attr_sunlight)
                           }}
                         >
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600, minWidth: 0, flex: 1, paddingRight: '0.25rem' }}>
+                          <span style={{ whiteSpace: 'normal', lineHeight: 1.28, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                             {crudForm.attributes.sunlight || 'Partial Sun (Teduh Terang)'}
                           </span>
                           <ChevronDown size={15} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -23771,12 +23783,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '44px',
-                            padding: '0 0.65rem',
+                            minHeight: '44px',
+                            padding: '0.52rem 0.65rem',
                             fontSize: '0.82rem',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
+                            gap: '0.3rem',
                             cursor: 'pointer',
                             textAlign: 'left',
                             color: 'var(--text-primary)',
@@ -23787,7 +23800,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             ...catalogInvalidInputStyle(crudFieldErrors.attr_watering)
                           }}
                         >
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600, minWidth: 0, flex: 1, paddingRight: '0.25rem' }}>
+                          <span style={{ whiteSpace: 'normal', lineHeight: 1.28, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                             {crudForm.attributes.watering || 'Sedang (2-3 Hari Sekali)'}
                           </span>
                           <ChevronDown size={15} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -23816,7 +23829,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         <CatalogFieldError message={crudFieldErrors.attr_planting_medium} />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
-                        <label className="form-label" style={{ marginBottom: '0.3rem', fontSize: '0.78rem', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <label className="form-label" style={{ marginBottom: '0.3rem', fontSize: '0.78rem', fontWeight: 700, lineHeight: 1.25 }}>
                           Ukuran / Tinggi
                         </label>
                         <input
@@ -23833,9 +23846,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     {/* 4. Legalitas & Kondisi Pengiriman (2 Column Grid with minmax(0, 1fr)) */}
                     <div className="form-grid-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem', width: '100%', boxSizing: 'border-box', alignItems: 'start' }}>
                       <div className="form-group" data-field-key="attr_protection_status" style={{ marginBottom: 0, minWidth: 0 }}>
-                        <label className="form-label" style={{ marginBottom: '0.3rem', fontSize: '0.78rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                        <label className="form-label" style={{ marginBottom: '0.3rem', fontSize: '0.78rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem', lineHeight: 1.25 }}>
                           <ShieldCheck size={13} style={{ color: '#10b981', flexShrink: 0 }} />
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Legalitas Bibit *</span>
+                          <span>Legalitas Bibit *</span>
                         </label>
                         <button
                           type="button"
@@ -23857,12 +23870,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '44px',
-                            padding: '0 0.65rem',
+                            minHeight: '44px',
+                            padding: '0.52rem 0.65rem',
                             fontSize: '0.82rem',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
+                            gap: '0.3rem',
                             cursor: 'pointer',
                             textAlign: 'left',
                             color: 'var(--text-primary)',
@@ -23873,7 +23887,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             ...catalogInvalidInputStyle(crudFieldErrors.attr_protection_status)
                           }}
                         >
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600, minWidth: 0, flex: 1, paddingRight: '0.25rem' }}>
+                          <span style={{ whiteSpace: 'normal', lineHeight: 1.28, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                             {crudForm.attributes.protection_status || 'Non-Dilindungi (Aman Diperjualbelikan)'}
                           </span>
                           <ChevronDown size={15} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -23882,9 +23896,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       </div>
 
                       <div className="form-group" data-field-key="attr_delivery_condition" style={{ marginBottom: 0, minWidth: 0 }}>
-                        <label className="form-label" style={{ marginBottom: '0.3rem', fontSize: '0.78rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                        <label className="form-label" style={{ marginBottom: '0.3rem', fontSize: '0.78rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem', lineHeight: 1.25 }}>
                           <Package size={13} style={{ color: '#8b5cf6', flexShrink: 0 }} />
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Kondisi Kirim *</span>
+                          <span>Kondisi Kirim *</span>
                         </label>
                         <button
                           type="button"
@@ -23907,12 +23921,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           }}
                           className="form-input"
                           style={{
-                            height: '44px',
-                            padding: '0 0.65rem',
+                            minHeight: '44px',
+                            padding: '0.52rem 0.65rem',
                             fontSize: '0.82rem',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
+                            gap: '0.3rem',
                             cursor: 'pointer',
                             textAlign: 'left',
                             color: 'var(--text-primary)',
@@ -23923,7 +23938,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             ...catalogInvalidInputStyle(crudFieldErrors.attr_delivery_condition)
                           }}
                         >
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600, minWidth: 0, flex: 1, paddingRight: '0.25rem' }}>
+                          <span style={{ whiteSpace: 'normal', lineHeight: 1.28, textAlign: 'left', overflowWrap: 'break-word', fontWeight: 600, minWidth: 0, flex: 1 }}>
                             {crudForm.attributes.delivery_condition || 'Kirim Bersama Pot & Media Tanam'}
                           </span>
                           <ChevronDown size={15} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -24682,12 +24697,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             }}
                             className="form-input"
                             style={{
-                              height: '44px',
-                              padding: '0 0.85rem',
+                              minHeight: '44px',
+                              padding: '0.52rem 0.85rem',
                               fontSize: '0.82rem',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'space-between',
+                              gap: '0.45rem',
                               cursor: 'pointer',
                               textAlign: 'left',
                               color: 'var(--text-primary)',
@@ -24697,12 +24713,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             }}
                           >
                             <span style={{
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
+                              whiteSpace: 'normal',
+                              lineHeight: 1.3,
+                              textAlign: 'left',
+                              overflowWrap: 'break-word',
                               fontWeight: 600,
                               flex: 1,
-                              paddingRight: '0.5rem'
+                              minWidth: 0
                             }}>
                               {displayTitle}
                             </span>
@@ -33994,7 +34011,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.75rem', alignItems: 'end' }}>
                                                   {/* Kategori Modal Dropdown */}
                                                   <div className="form-group" style={{ marginBottom: 0, minWidth: 0, width: '100%' }}>
-                                                    <label className="form-label" style={{ fontSize: '0.74rem', fontWeight: 700, letterSpacing: '0.02em', color: 'var(--text-secondary)', marginBottom: '0.45rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>
+                                                    <label className="form-label" style={{ fontSize: '0.74rem', fontWeight: 700, letterSpacing: '0.02em', color: 'var(--text-secondary)', marginBottom: '0.45rem', lineHeight: 1.25, display: 'block' }}>
                                                       KATEGORI *
                                                     </label>
                                                     <button
@@ -34019,8 +34036,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                         minWidth: 0,
                                                         maxWidth: '100%',
                                                         boxSizing: 'border-box',
-                                                        height: '44px',
-                                                        padding: '0 0.75rem',
+                                                        minHeight: '44px',
+                                                        padding: '0.5rem 0.75rem',
                                                         fontSize: '0.82rem',
                                                         display: 'flex',
                                                         alignItems: 'center',
@@ -34034,7 +34051,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                         borderRadius: '0.65rem'
                                                       }}
                                                     >
-                                                      <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>
+                                                      <span style={{ flex: 1, minWidth: 0, whiteSpace: 'normal', lineHeight: 1.28, overflowWrap: 'break-word', fontWeight: 600 }}>
                                                         {getTicketCategoryLabel(newTicketForm.category)}
                                                       </span>
                                                       <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -34043,7 +34060,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
                                                   {/* Tingkat Urgensi Modal Dropdown */}
                                                   <div className="form-group" style={{ marginBottom: 0, minWidth: 0, width: '100%' }}>
-                                                    <label className="form-label" style={{ fontSize: '0.74rem', fontWeight: 700, letterSpacing: '0.02em', color: 'var(--text-secondary)', marginBottom: '0.45rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>
+                                                    <label className="form-label" style={{ fontSize: '0.74rem', fontWeight: 700, letterSpacing: '0.02em', color: 'var(--text-secondary)', marginBottom: '0.45rem', lineHeight: 1.25, display: 'block' }}>
                                                       TINGKAT URGENSI *
                                                     </label>
                                                     <button
@@ -34068,8 +34085,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                         minWidth: 0,
                                                         maxWidth: '100%',
                                                         boxSizing: 'border-box',
-                                                        height: '44px',
-                                                        padding: '0 0.75rem',
+                                                        minHeight: '44px',
+                                                        padding: '0.5rem 0.75rem',
                                                         fontSize: '0.82rem',
                                                         display: 'flex',
                                                         alignItems: 'center',
@@ -34083,7 +34100,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                         borderRadius: '0.65rem'
                                                       }}
                                                     >
-                                                      <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }}>
+                                                      <span style={{ flex: 1, minWidth: 0, whiteSpace: 'normal', lineHeight: 1.28, overflowWrap: 'break-word', fontWeight: 600 }}>
                                                         {getTicketPriorityLabel(newTicketForm.priority)}
                                                       </span>
                                                       <ChevronDown size={16} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
@@ -37842,9 +37859,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       fontSize: '0.73rem',
                       color: 'var(--text-secondary)',
                       display: 'block',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis'
+                      lineHeight: 1.35,
+                      whiteSpace: 'normal',
+                      overflowWrap: 'break-word'
                     }}
                   >
                     Unduh daftar produk & inventaris katalog Anda

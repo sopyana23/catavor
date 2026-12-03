@@ -358,12 +358,12 @@ export const TabletCustomSelect: React.FC<TabletCustomSelectProps> = ({
             </span>
           )}
 
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0, flex: 1, overflow: 'hidden', textAlign: 'left' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0, flex: 1, textAlign: 'left' }}>
             <span
               style={{
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
+                ...(variant === 'compact' || variant === 'filter'
+                  ? { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }
+                  : { whiteSpace: 'normal' as const, overflowWrap: 'break-word' as const }),
                 lineHeight: 1.3,
                 fontSize: '0.85rem',
                 fontWeight: selectedOption ? 700 : 500,
@@ -380,11 +380,10 @@ export const TabletCustomSelect: React.FC<TabletCustomSelectProps> = ({
                 style={{
                   fontSize: '0.72rem',
                   color: 'var(--text-muted)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  lineHeight: 1.2,
-                  marginTop: '1px',
+                  whiteSpace: 'normal',
+                  overflowWrap: 'break-word',
+                  lineHeight: 1.25,
+                  marginTop: '2px',
                   width: '100%'
                 }}
               >

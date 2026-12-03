@@ -407,8 +407,8 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 99999,
-          padding: '0.52rem 1.05rem',
-          borderRadius: '999px',
+          padding: '0.58rem 1rem',
+          borderRadius: '1.15rem',
           backgroundColor: toastMsg.type === 'success' ? '#10b981' : toastMsg.type === 'error' ? '#ef4444' : '#3b82f6',
           color: '#ffffff',
           fontSize: '0.78rem',
@@ -417,15 +417,13 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
           display: 'flex',
           alignItems: 'center',
           gap: '0.45rem',
-          maxWidth: '92%',
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
+          maxWidth: 'min(92vw, 480px)',
+          width: 'max-content',
           backdropFilter: 'blur(8px)',
           animation: 'fadeInDown 0.25s ease-out'
         }}>
           {toastMsg.type === 'success' ? <CheckCircle size={15} style={{ flexShrink: 0 }} /> : <AlertCircle size={15} style={{ flexShrink: 0 }} />}
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{toastMsg.text}</span>
+          <span style={{ whiteSpace: 'normal', lineHeight: 1.3, overflowWrap: 'break-word', textAlign: 'left' }}>{toastMsg.text}</span>
         </div>
       )}
 
