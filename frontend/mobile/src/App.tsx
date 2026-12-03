@@ -286,6 +286,14 @@ import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage'
 import { OfficialContactSheet } from './components/OfficialContactSheet'
 import { resolvePlatformIdentity, interpolatePlatformText, type PlatformFaqItem } from '../../shared/platform/companyProfile'
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../shared/subscription/planHelpers'
+import {
+  FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS,
+  FOCUS_QUOTA_SYNC_COOLDOWN_MS,
+  doesQuotaEventMatchActiveSlug,
+  mergeQuotaIntoStoreList,
+  shouldTriggerQuotaRefreshOnFocus,
+  syncQuotaToLocalStorageCaches,
+} from '../../shared/subscription/quotaSync'
 import { PlanPriceDisplay } from '../../shared/subscription/PlanPricingBadge'
 import {
   clearStoredRegistrationToken,
@@ -4949,7 +4957,8 @@ function App() {
   const mobileHandleStoreBannedEvictionRef = useRef<((bannedSlug?: string, customMessage?: string) => void) | null>(null);
   // checkTokenValidity dideklarasikan setelah effect resync, jadi aksesnya via ref
   const mobileCheckTokenValidityRef = useRef<((force?: boolean) => void) | null>(null);
-  const mobileFetchMyQuotaRef = useRef<((force?: boolean) => void) | null>(null);
+  const mobileFetchMyQuotaRef = useRef<((force?: boolean, overrideSlug?: string) => void) | null>(null);
+  const mobileApplyQuotaSnapshotRef = useRef<((quotaData: any) => void) | null>(null);
   const mobileVerifiedTokenRef = useRef<string | null>(null);
   const mobileLastTokenCheckTimeRef = useRef<number>(0);
   const mobileLastQuotaFetchTimeRef = useRef<number>(0);
@@ -4964,6 +4973,8 @@ function App() {
   const mobileTicketReplyDebounceRef = useRef<any>(null);
   const mobileRecentNotifEventsRef = useRef<Set<string>>(new Set());
   const mobileLastStoreStatusToastTimeRef = useRef<number>(0);
+  const [sseAuthEpoch, setSseAuthEpoch] = useState<number>(0);
+  const sseAuthInitRef = useRef<boolean>(false);
 
   // Hook for initial load and SSE real-time stream subscription (Mobile)
   useEffect(() => {
@@ -5215,7 +5226,12 @@ function App() {
               });
             } else if (payload && payload.event === 'quota_updated') {
               if (payload.quota) {
-                setStoreQuota(payload.quota);
+                mobileLastQuotaFetchTimeRef.current = Date.now();
+                if (mobileApplyQuotaSnapshotRef.current) {
+                  mobileApplyQuotaSnapshotRef.current(payload.quota);
+                } else {
+                  setStoreQuota(payload.quota);
+                }
               }
             }
           } catch { }
@@ -5252,7 +5268,7 @@ function App() {
         eventSource.close();
       }
     };
-  }, [storeSlug]);
+  }, [storeSlug, sseAuthEpoch]);
 
   // IntersectionObserver for Notifications Infinite Scroll (Mobile)
   useEffect(() => {
@@ -6111,6 +6127,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   })
   const adminUserRef = useRef(adminUser);
   adminUserRef.current = adminUser;
+  useEffect(() => {
+    if (!sseAuthInitRef.current) {
+      sseAuthInitRef.current = true;
+      return;
+    }
+    setSseAuthEpoch(v => v + 1);
+  }, [token, adminUser?.id]);
   const [isPasswordChanged, setIsPasswordChanged] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     try {
@@ -6542,7 +6565,11 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
             .then(res => res.json())
             .then(data => {
               if (data && data.quota) {
-                setStoreQuota(data.quota)
+                if (mobileApplyQuotaSnapshotRef.current) {
+                  mobileApplyQuotaSnapshotRef.current(data.quota)
+                } else {
+                  setStoreQuota(data.quota)
+                }
               }
               if (mobileFetchMyQuotaRef.current) {
                 mobileFetchMyQuotaRef.current(true)
@@ -11621,6 +11648,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setToken(null);
     setAdminUser(null);
     setUserStores([]);
+    setStoreQuota(null);
     setStoreSlug(null);
     setIsPasswordChanged(true);
     setActiveTab('catalog');
@@ -11666,6 +11694,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setToken(null);
     setAdminUser(null);
     setUserStores([]);
+    setStoreQuota(null);
     setIsPasswordChanged(true);
     setActiveTab('admin');
     setAdminSubTab('menu');
@@ -11757,21 +11786,73 @@ Terima kasih atas perhatian dan kerja samanya.`;
   };
 
   // Subscription Plans & Merchant Quota Fetchers (Mobile)
-  const fetchMyQuota = async (force: boolean = false) => {
+  const applyMobileQuotaSnapshot = (quotaData: any) => {
+    if (!quotaData) return;
+    const activeCtxSlug = storeSlugRef.current || getStoreSlug() || '';
+    const { updatedPlanCode, syncedSlug } = syncQuotaToLocalStorageCaches(
+      typeof localStorage !== 'undefined' ? localStorage : null,
+      quotaData,
+      activeCtxSlug
+    );
+    if (syncedSlug) {
+      apiClient.invalidate(`/u/${syncedSlug}`);
+    }
+    setUserStores(prev => {
+      const { nextStores, changed } = mergeQuotaIntoStoreList(prev, quotaData, syncedSlug);
+      return changed ? nextStores : prev;
+    });
+    if (doesQuotaEventMatchActiveSlug(quotaData, activeCtxSlug)) {
+      setStoreQuota(quotaData);
+      if (updatedPlanCode) {
+        setSettings(prev => (prev.plan === updatedPlanCode ? prev : { ...prev, plan: updatedPlanCode }));
+        setSettingsForm(prev => (prev.plan === updatedPlanCode ? prev : { ...prev, plan: updatedPlanCode }));
+        setAdminUser(prev => {
+          if (!prev) return prev;
+          const userSlug = String(prev.store_slug || '').toLowerCase();
+          if ((!syncedSlug || !userSlug || userSlug === syncedSlug) && prev.store_plan !== updatedPlanCode) {
+            return { ...prev, store_plan: updatedPlanCode };
+          }
+          return prev;
+        });
+      }
+    }
+  };
+  mobileApplyQuotaSnapshotRef.current = applyMobileQuotaSnapshot;
+
+  const fetchMyQuota = async (force: boolean = false, overrideSlug?: string) => {
     const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
     const isPlatformAdminPath = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
-    if (!token || isPlatformAdmin(adminUser) || isPlatformAdminPath || isSuspendedAccountState || checkIsStoreSuspended(storeSlug)) return;
+    if (!token || isPlatformAdmin(adminUser) || isPlatformAdminPath || isSuspendedAccountState) return;
+    const effectiveSlug = (
+      overrideSlug ||
+      storeSlug ||
+      getStoreSlug() ||
+      adminUser?.store_slug ||
+      userStores.find((s: any) => s && s.slug && !isReservedStoreSlug(s.slug))?.slug ||
+      resolveActiveStoreSlug() ||
+      ''
+    ).trim().toLowerCase();
+    if (effectiveSlug && checkIsStoreSuspended(effectiveSlug)) return;
+
     const now = Date.now();
     if (!force && now - mobileLastQuotaFetchTimeRef.current < 30000) return;
     mobileLastQuotaFetchTimeRef.current = now;
     try {
+      const baseHeaders = getAuthHeaders();
+      if (effectiveSlug) {
+        baseHeaders['X-Store-Slug'] = effectiveSlug;
+      }
       const res = await fetch(`${API_BASE}/subscription/my-quota`, {
-        headers: getAuthHeaders()
+        cache: 'no-store',
+        headers: {
+          ...baseHeaders,
+          'Cache-Control': 'no-cache',
+        }
       });
       if (res.status === 403) return;
       const data = await res.json();
       if (data.success && data.data) {
-        setStoreQuota(data.data);
+        applyMobileQuotaSnapshot(data.data);
       }
     } catch (err) {
       console.warn('Failed to fetch quota data:', err);
@@ -11834,39 +11915,39 @@ Terima kasih atas perhatian dan kerja samanya.`;
     const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
     const isPlatformAdminPath = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
     if (token && !isPlatformAdmin(adminUser) && !isPlatformAdminPath && !isSuspendedAccountState) {
-      fetchMyQuota();
+      fetchMyQuota(true);
+      if (activeTab === 'admin') {
+        fetchMyStores(true);
+      }
     }
-  }, [token, adminUser, isSuspendedAccountState]);
+  }, [token, storeSlug, activeTab, adminUser?.id, isSuspendedAccountState]);
 
   // Window Focus & Visibility Passive Revalidation (Mobile)
-  // Dua tingkat: >60 detik segarkan kuota ringan; >5 menit lakukan resync penuh
-  // (validasi token, tiket/support, notifikasi) karena SSE yang putus saat tab
-  // hidden bisa membuat user melihat data basi.
+  // Dua tingkat: >=5 detik segarkan kuota & status toko aktif (anti-stale lintas perangkat);
+  // >5 menit resync penuh (tiket/support & notifikasi) bila SSE putus saat tab idle.
   useEffect(() => {
     let lastFocusSync = Date.now();
-    const IDLE_LIGHT_MS = 60000;
-    const IDLE_DEEP_MS = 5 * 60 * 1000;
 
     const handleVisibilityOrFocus = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       const now = Date.now();
       const away = now - lastFocusSync;
-      if (away <= IDLE_LIGHT_MS) return;
+      if (!shouldTriggerQuotaRefreshOnFocus(lastFocusSync, now, FOCUS_QUOTA_SYNC_COOLDOWN_MS)) return;
       lastFocusSync = now;
 
       const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
       const isPlatformAdminPath = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
-      const canSync = token && !isPlatformAdmin(adminUser) && !isPlatformAdminPath && !isSuspendedAccountState && !checkIsStoreSuspended(storeSlug);
+      const liveToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') : null);
+      const canSync = liveToken && !isPlatformAdmin(adminUser) && !isPlatformAdminPath && !isSuspendedAccountState && !checkIsStoreSuspended(storeSlug);
       if (!canSync) return;
 
-      fetchMyQuota();
+      fetchMyQuota(true);
+      fetchMyStores(true);
 
-      if (away > IDLE_DEEP_MS) {
-        // Resync penuh: token bisa kedaluwarsa selama idle, dan stream SSE
-        // mungkin sudah mati tanpa event yang terlihat.
-        if (typeof mobileCheckTokenValidityRef.current === 'function') {
-          mobileCheckTokenValidityRef.current(true);
-        }
+      if (typeof mobileCheckTokenValidityRef.current === 'function') {
+        mobileCheckTokenValidityRef.current(true);
+      }
+      if (away > FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS) {
         if (adminSubTab === 'help') {
           fetchSupportTickets(true, ticketPage);
         }
@@ -11879,7 +11960,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       window.removeEventListener('focus', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
-  }, [token, isSuspendedAccountState, storeSlug]);
+  }, [token, isSuspendedAccountState, storeSlug, activeTab]);
 
   // Global API Unauthorized session interception
   useEffect(() => {
@@ -12077,7 +12158,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     item_count: st.item_count ?? existing?.item_count ?? 0
                   };
                 });
-                if (prev.length === mapped.length && prev.every((p: any, idx: number) => p.id === mapped[idx].id && p.slug === mapped[idx].slug && p.item_count === mapped[idx].item_count && p.is_suspended === mapped[idx].is_suspended)) {
+                if (prev.length === mapped.length && prev.every((p: any, idx: number) => p.id === mapped[idx].id && p.slug === mapped[idx].slug && p.plan === mapped[idx].plan && p.payment_status === mapped[idx].payment_status && p.item_count === mapped[idx].item_count && p.is_suspended === mapped[idx].is_suspended)) {
                   return prev;
                 }
                 return mapped;
@@ -12107,6 +12188,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   Boolean(prev.is_superadmin) === Boolean(data.user.is_superadmin) &&
                   prevPerms === nextPerms &&
                   prev.store_slug === data.user.store_slug &&
+                  prev.store_plan === data.user.store_plan &&
                   prev.is_password_changed === data.user.is_password_changed
                 ) {
                   return prev;
@@ -12378,6 +12460,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
             showToast('Sesi akun terhubung dari tab lain.', 'success');
           } else if (storedToken !== token) {
             showToast('Sesi akun telah diperbarui di tab lain.', 'info');
+          }
+          const rawToken = localStorage.getItem('catavor_token') || event.token;
+          if (mobileFetchMyQuotaRef.current) {
+            mobileFetchMyQuotaRef.current(true);
+          }
+          if (rawToken) {
+            fetchMyStores(true);
           }
         }
       } else if (event.type === 'STORE_CHANGED') {
@@ -16852,6 +16941,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             setAdminSubTab('menu');
                             window.history.pushState({}, '', `/${activeSlug}/admin`);
                             loadData(activeSlug);
+                            fetchMyQuota(true, activeSlug);
+                            fetchMyStores(true);
                           } else if (isSingleStore) {
                             const singleSlug = storesList[0].slug;
                             try {
@@ -16864,6 +16955,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             setAdminSubTab('menu');
                             window.history.pushState({}, '', `/${singleSlug}/admin`);
                             loadData(singleSlug);
+                            fetchMyQuota(true, singleSlug);
+                            fetchMyStores(true);
                           } else {
                             setShowStoreSwitcherModal(true);
                             window.history.pushState({ chooser: true }, '', '/catalogs');

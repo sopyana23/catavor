@@ -287,6 +287,14 @@ import { resolvePlatformIdentity, interpolatePlatformText, type PlatformFaqItem 
 import { PlatformPoliciesView, type PolicyKey } from './components/PlatformPoliciesView'
 import { DesktopCheckoutView } from './components/DesktopCheckoutView'
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../shared/subscription/planHelpers'
+import {
+  FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS,
+  FOCUS_QUOTA_SYNC_COOLDOWN_MS,
+  doesQuotaEventMatchActiveSlug,
+  mergeQuotaIntoStoreList,
+  shouldTriggerQuotaRefreshOnFocus,
+  syncQuotaToLocalStorageCaches,
+} from '../../shared/subscription/quotaSync'
 import { PlanPriceDisplay } from '../../shared/subscription/PlanPricingBadge'
 import {
   clearStoredRegistrationToken,
@@ -4790,10 +4798,14 @@ function App() {
             .then(res => res.json())
             .then(data => {
               if (data && data.quota) {
-                setStoreQuota(data.quota);
+                if (desktopApplyQuotaSnapshotRef.current) {
+                  desktopApplyQuotaSnapshotRef.current(data.quota);
+                } else {
+                  setStoreQuota(data.quota);
+                }
               }
               if (desktopFetchMyQuotaRef.current) {
-                desktopFetchMyQuotaRef.current();
+                desktopFetchMyQuotaRef.current(true);
               }
             })
             .catch(() => {});
@@ -4806,7 +4818,8 @@ function App() {
     } catch {}
   }, []);
 
-  const desktopFetchMyQuotaRef = useRef<(() => void) | null>(null);
+  const desktopFetchMyQuotaRef = useRef<((force?: boolean, overrideSlug?: string) => void) | null>(null);
+  const desktopApplyQuotaSnapshotRef = useRef<((quotaData: any) => void) | null>(null);
   const desktopActiveTicketRef = useRef<string | number | null>(null);
   const desktopFetchTicketDetailsRef = useRef<((id: string | number) => void) | null>(null);
   const desktopFetchSupportTicketsRef = useRef<((silent?: boolean, page?: number) => void) | null>(null);
@@ -4828,6 +4841,8 @@ function App() {
   const desktopTicketReplyDebounceRef = useRef<any>(null);
   const desktopRecentNotifEventsRef = useRef<Set<string>>(new Set());
   const desktopLastStoreStatusToastTimeRef = useRef<number>(0);
+  const [sseAuthEpoch, setSseAuthEpoch] = useState<number>(0);
+  const sseAuthInitRef = useRef<boolean>(false);
 
   // Hook for initial load and SSE real-time stream subscription (Desktop)
   useEffect(() => {
@@ -5172,7 +5187,12 @@ function App() {
             });
           } else if (payload && payload.event === 'quota_updated') {
             if (payload.quota) {
-              setStoreQuota(payload.quota);
+              desktopLastQuotaFetchTimeRef.current = Date.now();
+              if (desktopApplyQuotaSnapshotRef.current) {
+                desktopApplyQuotaSnapshotRef.current(payload.quota);
+              } else {
+                setStoreQuota(payload.quota);
+              }
             }
           }
         } catch {}
@@ -5207,7 +5227,7 @@ function App() {
       eventSource.close();
     }
   };
-}, [storeSlug, portalTab]);
+}, [storeSlug, portalTab, sseAuthEpoch]);
 
   // IntersectionObserver for Notifications Infinite Scroll (Desktop)
   useEffect(() => {
@@ -6995,6 +7015,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   )
   const adminUserRef = useRef(adminUser);
   adminUserRef.current = adminUser;
+  useEffect(() => {
+    if (!sseAuthInitRef.current) {
+      sseAuthInitRef.current = true;
+      return;
+    }
+    setSseAuthEpoch(v => v + 1);
+  }, [token, adminUser?.id]);
   const [isPasswordChanged, setIsPasswordChanged] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     try {
@@ -10947,6 +10974,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setToken(null);
     setAdminUser(null);
     setUserStores([]);
+    setStoreQuota(null);
     setStoreSlug(null);
     setIsPasswordChanged(true);
     setView('catalog');
@@ -10988,6 +11016,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setToken(null);
     setAdminUser(null);
     setUserStores([]);
+    setStoreQuota(null);
     setIsPasswordChanged(true);
     setView('admin');
     setAdminTab('items');
@@ -11062,19 +11091,62 @@ Terima kasih atas perhatian dan kerja samanya.`;
   };
 
   // Subscription Plans & Merchant Quota Fetchers
-  const fetchMyQuota = async () => {
+  const applyDesktopQuotaSnapshot = (quotaData: any) => {
+    if (!quotaData) return;
+    const activeCtxSlug = storeSlugRef.current || getStoreSlug() || '';
+    const { updatedPlanCode, syncedSlug } = syncQuotaToLocalStorageCaches(
+      typeof localStorage !== 'undefined' ? localStorage : null,
+      quotaData,
+      activeCtxSlug
+    );
+    if (syncedSlug) {
+      apiClient.invalidate(`/u/${syncedSlug}`);
+    }
+    setUserStores(prev => {
+      const { nextStores, changed } = mergeQuotaIntoStoreList(prev, quotaData, syncedSlug);
+      return changed ? nextStores : prev;
+    });
+    if (doesQuotaEventMatchActiveSlug(quotaData, activeCtxSlug)) {
+      setStoreQuota(quotaData);
+      if (updatedPlanCode) {
+        setSettings(prev => (prev.plan === updatedPlanCode ? prev : { ...prev, plan: updatedPlanCode }));
+        setSettingsForm(prev => (prev.plan === updatedPlanCode ? prev : { ...prev, plan: updatedPlanCode }));
+        setAdminUser(prev => {
+          if (!prev) return prev;
+          const userSlug = String(prev.store_slug || '').toLowerCase();
+          if ((!syncedSlug || !userSlug || userSlug === syncedSlug) && prev.store_plan !== updatedPlanCode) {
+            return { ...prev, store_plan: updatedPlanCode };
+          }
+          return prev;
+        });
+      }
+    }
+  };
+  desktopApplyQuotaSnapshotRef.current = applyDesktopQuotaSnapshot;
+
+  const fetchMyQuota = async (force: boolean = false, overrideSlug?: string) => {
     // Only fetch quota when authenticated as active store owner with a valid store slug (NOT in platform admin console)
     const currentPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
     const isPlatformAdminPath = currentPath === '/admin' || (currentPath.startsWith('/admin/') && !isCatalogChooserRoute(currentPath)) || currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/');
-    if (!token || !isStoreOwner || isSuspendedAccount || isPlatformAdminPath || !storeSlug || isReservedStoreSlug(storeSlug)) return;
+    const effectiveSlug = (overrideSlug || storeSlug || getStoreSlug() || '').trim().toLowerCase();
+    if (!token || !isStoreOwner || isSuspendedAccount || isPlatformAdminPath || !effectiveSlug || isReservedStoreSlug(effectiveSlug)) return;
+    const now = Date.now();
+    if (!force && now - desktopLastQuotaFetchTimeRef.current < 30000) return;
+    desktopLastQuotaFetchTimeRef.current = now;
     try {
+      const baseHeaders = getAuthHeaders();
+      baseHeaders['X-Store-Slug'] = effectiveSlug;
       const res = await fetch(`${API_BASE}/subscription/my-quota`, {
-        headers: getAuthHeaders()
+        cache: 'no-store',
+        headers: {
+          ...baseHeaders,
+          'Cache-Control': 'no-cache',
+        }
       });
       if (res.ok) {
         const data = await res.json();
         if (data.success && data.data) {
-          setStoreQuota(data.data);
+          applyDesktopQuotaSnapshot(data.data);
         }
       }
     } catch (err) {
@@ -11138,36 +11210,35 @@ Terima kasih atas perhatian dan kerja samanya.`;
     const currentPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
     const isPlatformAdminPath = currentPath === '/admin' || (currentPath.startsWith('/admin/') && !isCatalogChooserRoute(currentPath)) || currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/');
     if (token && isStoreOwner && view === 'admin' && !isSuspendedAccount && !isPlatformAdminPath && storeSlug && !isReservedStoreSlug(storeSlug)) {
-      fetchMyQuota();
+      fetchMyQuota(true);
+      fetchMyStores();
     }
   }, [token, isStoreOwner, view, isSuspendedAccount, storeSlug]);
 
   // Window Focus & Visibility Passive Revalidation (Industry Best Practice)
-  // Dua tingkat: >60 detik segarkan kuota ringan; >5 menit resync penuh
-  // (validasi token, tiket/support, notifikasi) karena SSE yang putus saat tab
-  // hidden bisa membuat user melihat data basi.
+  // Dua tingkat: >=5 detik segarkan kuota & status toko aktif (anti-stale lintas perangkat);
+  // >5 menit resync penuh (tiket/support & notifikasi) bila SSE putus saat tab idle.
   useEffect(() => {
     let lastFocusSync = Date.now();
-    const IDLE_LIGHT_MS = 60000;
-    const IDLE_DEEP_MS = 5 * 60 * 1000;
 
     const handleWindowFocus = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       const now = Date.now();
       const away = now - lastFocusSync;
-      if (away <= IDLE_LIGHT_MS) return;
+      if (!shouldTriggerQuotaRefreshOnFocus(lastFocusSync, now, FOCUS_QUOTA_SYNC_COOLDOWN_MS)) return;
       lastFocusSync = now;
 
       const currentPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
       const isPlatformAdminPath = currentPath === '/admin' || (currentPath.startsWith('/admin/') && !isCatalogChooserRoute(currentPath)) || currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/');
       if (token && isStoreOwner && view === 'admin' && !isSuspendedAccount && !isPlatformAdminPath && storeSlug && !isReservedStoreSlug(storeSlug)) {
-        fetchMyQuota();
+        fetchMyQuota(true);
+        fetchMyStores();
       }
 
-      if (away > IDLE_DEEP_MS && token && !isSuspendedAccount) {
-        if (typeof desktopCheckTokenValidityRef.current === 'function') {
-          desktopCheckTokenValidityRef.current(true);
-        }
+      if (token && !isSuspendedAccount && typeof desktopCheckTokenValidityRef.current === 'function') {
+        desktopCheckTokenValidityRef.current(true);
+      }
+      if (away > FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS && token && !isSuspendedAccount) {
         if (adminTab === 'help') {
           fetchSupportTickets(true);
         }
@@ -11328,7 +11399,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     item_count: st.item_count ?? existing?.item_count ?? 0
                   };
                 });
-                if (prev.length === mapped.length && prev.every((p: any, idx: number) => p.id === mapped[idx].id && p.slug === mapped[idx].slug && p.item_count === mapped[idx].item_count && p.is_suspended === mapped[idx].is_suspended)) {
+                if (prev.length === mapped.length && prev.every((p: any, idx: number) => p.id === mapped[idx].id && p.slug === mapped[idx].slug && p.plan === mapped[idx].plan && p.payment_status === mapped[idx].payment_status && p.item_count === mapped[idx].item_count && p.is_suspended === mapped[idx].is_suspended)) {
                   return prev;
                 }
                 return mapped;
@@ -11348,6 +11419,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   Boolean(prev.is_superadmin) === Boolean(data.user.is_superadmin) &&
                   prevPerms === nextPerms &&
                   prev.store_slug === data.user.store_slug &&
+                  prev.store_plan === data.user.store_plan &&
                   prev.is_password_changed === data.user.is_password_changed
                 ) {
                   return prev;
@@ -11599,6 +11671,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
           } else if (storedToken !== token) {
             showToast('Sesi akun telah diperbarui di tab lain.', 'info');
           }
+          if (desktopFetchMyQuotaRef.current) {
+            desktopFetchMyQuotaRef.current(true);
+          }
+          fetchMyStores();
         }
       } else if (event.type === 'STORE_CHANGED') {
         if (event.slug && event.slug !== storeSlug) {
@@ -15842,6 +15918,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           setAdminTab('items');
                           window.history.pushState({}, '', `/${activeSlug}/admin/items`);
                           loadData(activeSlug);
+                          fetchMyQuota(true, activeSlug);
+                          fetchMyStores();
                         } else if (isSingleStore) {
                           const singleSlug = storesList[0].slug;
                           try {
@@ -15853,6 +15931,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           setAdminTab('items');
                           window.history.pushState({}, '', `/${singleSlug}/admin/items`);
                           loadData(singleSlug);
+                          fetchMyQuota(true, singleSlug);
+                          fetchMyStores();
                         } else {
                           setShowStoreSwitcherModal(true);
                           window.history.pushState({ chooser: true }, '', '/catalogs');

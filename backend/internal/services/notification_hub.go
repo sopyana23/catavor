@@ -344,7 +344,7 @@ func (h *NotificationHub) StartRedisPubSubBridge(ctx context.Context) {
 					}
 				case "quota_event":
 					if env.TargetStoreID > 0 {
-						h.dispatchLocalQuotaEvent(env.TargetStoreID, env.QuotaData)
+						h.dispatchLocalQuotaEvent(env.TargetStoreID, env.QuotaData, env.TargetUserID)
 					}
 				case "session_revoked":
 					if env.SessionTokenID != "" {
@@ -661,19 +661,26 @@ func (h *NotificationHub) dispatchLocalStoreEvent(eventType string, storeData in
 }
 
 // BroadcastQuotaEvent sends a real-time store quota & storage synchronization event
-// to connected clients for that store and platform administrators (bridged via Redis Pub/Sub).
-func (h *NotificationHub) BroadcastQuotaEvent(targetStoreID uint, quotaData interface{}) {
+// to connected clients for that store, account-level portal sessions of targetUserID,
+// and platform administrators (bridged via Redis Pub/Sub).
+func (h *NotificationHub) BroadcastQuotaEvent(targetStoreID uint, quotaData interface{}, targetUserID ...uint) {
 	if targetStoreID == 0 {
 		return
 	}
 
-	sentCount := h.dispatchLocalQuotaEvent(targetStoreID, quotaData)
+	var uID uint
+	if len(targetUserID) > 0 {
+		uID = targetUserID[0]
+	}
+
+	sentCount := h.dispatchLocalQuotaEvent(targetStoreID, quotaData, uID)
 
 	if database.IsRedisAvailable() {
 		env := hubPubSubEnvelope{
 			OriginNode:    h.nodeID,
 			Kind:          "quota_event",
 			TargetStoreID: targetStoreID,
+			TargetUserID:  uID,
 			QuotaData:     quotaData,
 		}
 		if b, err := json.Marshal(env); err == nil {
@@ -683,16 +690,22 @@ func (h *NotificationHub) BroadcastQuotaEvent(targetStoreID uint, quotaData inte
 
 	log.Info().
 		Uint("target_store", targetStoreID).
+		Uint("target_user", uID).
 		Int("sent_count", sentCount).
 		Msg("Realtime quota broadcast delivered")
 }
 
-func (h *NotificationHub) dispatchLocalQuotaEvent(targetStoreID uint, quotaData interface{}) int {
+func (h *NotificationHub) dispatchLocalQuotaEvent(targetStoreID uint, quotaData interface{}, targetUserID ...uint) int {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 
 	if len(h.clients) == 0 || targetStoreID == 0 {
 		return 0
+	}
+
+	var uID uint
+	if len(targetUserID) > 0 {
+		uID = targetUserID[0]
 	}
 
 	payload, err := json.Marshal(map[string]interface{}{
@@ -710,6 +723,9 @@ func (h *NotificationHub) dispatchLocalQuotaEvent(targetStoreID uint, quotaData 
 	for client := range h.clients {
 		shouldSend := false
 		if client.StoreID == targetStoreID {
+			shouldSend = true
+		} else if uID > 0 && client.UserID == uID && client.StoreID == 0 {
+			// Deliver quota updates to authenticated merchant sessions currently on account/public routes without a scoped slug.
 			shouldSend = true
 		} else if models.IsPlatformStaffRole(client.PlatformRole) {
 			shouldSend = true

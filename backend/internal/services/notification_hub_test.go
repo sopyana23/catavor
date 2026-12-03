@@ -16,9 +16,11 @@ func TestNotificationHub_PrivacyAndTargetedStoreQuotaEvents(t *testing.T) {
 	hub := GetNotificationHub()
 
 	storeClient := hub.Register(101, 501, "free", "merchant")
+	portalClient := hub.Register(101, 0, "free", "merchant")
 	otherStoreClient := hub.Register(102, 502, "free", "merchant")
 	complianceClient := hub.Register(1, 0, "free", "compliance")
 	defer hub.Unregister(storeClient)
+	defer hub.Unregister(portalClient)
 	defer hub.Unregister(otherStoreClient)
 	defer hub.Unregister(complianceClient)
 
@@ -70,14 +72,19 @@ func TestNotificationHub_PrivacyAndTargetedStoreQuotaEvents(t *testing.T) {
 	case <-time.After(200 * time.Millisecond):
 		t.Fatal("complianceClient did not receive BroadcastStoreEvent")
 	}
+	// Drain portalClient (user 101, StoreID==0) from earlier BroadcastStoreEvent
+	select {
+	case <-portalClient.Send:
+	case <-time.After(100 * time.Millisecond):
+	}
 	select {
 	case leaked := <-otherStoreClient.Send:
 		t.Fatalf("otherStoreClient MUST NOT receive BroadcastStoreEvent for store 501: %s", string(leaked))
 	case <-time.After(40 * time.Millisecond):
 	}
 
-	// 3. BroadcastQuotaEvent delivers only to target store + staff
-	hub.BroadcastQuotaEvent(501, map[string]any{"plan": "pro_starter"})
+	// 3. BroadcastQuotaEvent delivers to target store, portal session (StoreID==0) of targetUserID, + staff, without leaking to other user
+	hub.BroadcastQuotaEvent(501, map[string]any{"plan": "pro_starter"}, 101)
 	select {
 	case raw := <-storeClient.Send:
 		if !strings.Contains(string(raw), `"event":"quota_updated"`) {
@@ -85,6 +92,14 @@ func TestNotificationHub_PrivacyAndTargetedStoreQuotaEvents(t *testing.T) {
 		}
 	case <-time.After(200 * time.Millisecond):
 		t.Fatal("storeClient did not receive BroadcastQuotaEvent")
+	}
+	select {
+	case raw := <-portalClient.Send:
+		if !strings.Contains(string(raw), `"event":"quota_updated"`) {
+			t.Fatalf("portalClient unexpected quota event frame: %s", string(raw))
+		}
+	case <-time.After(200 * time.Millisecond):
+		t.Fatal("portalClient (StoreID==0, owner user 101) did not receive BroadcastQuotaEvent")
 	}
 	select {
 	case leaked := <-otherStoreClient.Send:

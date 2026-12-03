@@ -187,6 +187,13 @@ import {
   validateProfileNameField,
   type FieldErrors
 } from '../../../shared/validation/commonFormValidation';
+import {
+  FOCUS_QUOTA_SYNC_COOLDOWN_MS,
+  doesQuotaEventMatchActiveSlug,
+  mergeQuotaIntoStoreList,
+  shouldTriggerQuotaRefreshOnFocus,
+  syncQuotaToLocalStorageCaches,
+} from '../../../shared/subscription/quotaSync';
 
 export type ItemCategoryType = 'physical' | 'food' | 'service' | 'digital' | 'fauna' | 'property' | 'plant';
 
@@ -827,6 +834,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const tabletFetchTicketsPingRef = useRef<(() => void) | null>(null);
   const tabletFetchStoreProfileRef = useRef<(() => void) | null>(null);
   const tabletFetchUserStoresRef = useRef<(() => void) | null>(null);
+  const tabletApplyQuotaSnapshotRef = useRef<((quotaData: any) => void) | null>(null);
   const tabletActiveTicketIdRef = useRef<number | 'new' | null>(null);
   const tabletTicketDebounceRef = useRef<any>(null);
 
@@ -847,7 +855,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             .then(res => res.json())
             .then(data => {
               if (data && data.quota) {
-                setQuota(data.quota);
+                if (tabletApplyQuotaSnapshotRef.current) {
+                  tabletApplyQuotaSnapshotRef.current(data.quota);
+                } else {
+                  setQuota(data.quota);
+                }
               }
               if (tabletFetchQuotaRef.current) tabletFetchQuotaRef.current();
               if (tabletFetchSubscriptionOrdersRef.current) tabletFetchSubscriptionOrdersRef.current();
@@ -3640,23 +3652,46 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }
   }, [selectedTabletOrder, previewTabletProofImg, handleCloseTabletOrder]);
 
+  const applyTabletQuotaSnapshot = useCallback((quotaData: any) => {
+    if (!quotaData) return;
+    const { updatedPlanCode, syncedSlug } = syncQuotaToLocalStorageCaches(
+      typeof localStorage !== 'undefined' ? localStorage : null,
+      quotaData,
+      storeSlug
+    );
+    setUserStores(prev => {
+      const { nextStores, changed } = mergeQuotaIntoStoreList(prev, quotaData, syncedSlug);
+      return changed ? nextStores : prev;
+    });
+    if (doesQuotaEventMatchActiveSlug(quotaData, storeSlug)) {
+      setQuota(quotaData);
+      if (updatedPlanCode) {
+        setStoreSettings(prev => (prev.plan === updatedPlanCode ? prev : { ...prev, plan: updatedPlanCode }));
+      }
+    }
+  }, [storeSlug]);
+
+  tabletApplyQuotaSnapshotRef.current = applyTabletQuotaSnapshot;
+
   const fetchQuota = useCallback(async () => {
     if (!token || isPlatformAdmin(currentUser)) return;
     try {
       const res = await fetch('/api/subscription/my-quota', {
+        cache: 'no-store',
         headers: {
           'Authorization': `Bearer ${token}`,
-          'X-Store-Slug': storeSlug
+          'X-Store-Slug': storeSlug,
+          'Cache-Control': 'no-cache',
         }
       });
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.data) {
-          setQuota(json.data);
+          applyTabletQuotaSnapshot(json.data);
         }
       }
     } catch {}
-  }, [token, storeSlug, currentUser]);
+  }, [token, storeSlug, currentUser, applyTabletQuotaSnapshot]);
 
   const fetchSubscriptionOrders = useCallback(async () => {
     if (!token || isPlatformAdmin(currentUser)) return;
@@ -3712,9 +3747,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       if (res.ok && data.success) {
         showToast(data.message || 'Status pesanan berhasil disinkronkan', 'success');
         if (data.quota) {
-          setQuota(data.quota);
+          applyTabletQuotaSnapshot(data.quota);
         }
         fetchQuota();
+        fetchUserStores();
         fetchSubscriptionOrders();
       } else {
         showToast(data.message || 'Gagal menyinkronkan status pesanan', 'error');
@@ -3913,8 +3949,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               });
             } else if (payload && payload.event === 'quota_updated') {
               if (payload.quota) {
-                setQuota(payload.quota);
+                if (tabletApplyQuotaSnapshotRef.current) {
+                  tabletApplyQuotaSnapshotRef.current(payload.quota);
+                } else {
+                  setQuota(payload.quota);
+                }
               }
+              if (tabletFetchUserStoresRef.current) tabletFetchUserStoresRef.current();
               if (tabletFetchQuotaRef.current) tabletFetchQuotaRef.current();
               if (tabletFetchSubscriptionOrdersRef.current) tabletFetchSubscriptionOrdersRef.current();
             }
@@ -4525,19 +4566,28 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       fetchNotifications();
     }, 60000);
 
-    const handleVisibility = () => {
+    let lastFocusQuotaSync = Date.now();
+    const handleVisibilityOrFocus = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
         fetchTicketsPing();
         fetchNotifications();
+        const now = Date.now();
+        if (shouldTriggerQuotaRefreshOnFocus(lastFocusQuotaSync, now, FOCUS_QUOTA_SYNC_COOLDOWN_MS)) {
+          lastFocusQuotaSync = now;
+          fetchQuota();
+          fetchUserStores();
+        }
       }
     };
-    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
     return () => {
       clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
-  }, [token, fetchTicketsPing, fetchNotifications]);
+  }, [token, fetchTicketsPing, fetchNotifications, fetchQuota, fetchUserStores]);
 
   // Selected Ticket Reference
   const selectedTicket = useMemo(() => {

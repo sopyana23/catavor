@@ -181,6 +181,8 @@ func (h *SubscriptionHandler) AdminUpdatePlan(c *fiber.Ctx) error {
 
 // GetStoreQuota returns current quota usage, limits, and plan details for the logged-in store
 func (h *SubscriptionHandler) GetStoreQuota(c *fiber.Ctx) error {
+	c.Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+	c.Set("Pragma", "no-cache")
 	if h.db == nil {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
 			"success": false,

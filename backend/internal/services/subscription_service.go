@@ -812,10 +812,9 @@ func UpgradeStorePlan(db *gorm.DB, storeID uint, targetPlanCode string, duration
 		Msg("Store subscription successfully updated")
 
 	InvalidateStoreBillingCaches(context.Background(), db, storeID, &store)
-	GetNotificationHub().UpdateStorePlan(storeID, store.Plan)
 	freshQuota, qErr := GetStoreQuotaInfo(db, storeID)
 	if qErr == nil && freshQuota != nil {
-		GetNotificationHub().BroadcastQuotaEvent(storeID, freshQuota)
+		emitStoreQuotaRealtimeSync(db, storeID, freshQuota, store.UserID)
 	}
 	return freshQuota, qErr
 }
@@ -1331,7 +1330,7 @@ func ProcessExpiredPendingOrders(db *gorm.DB) error {
 		ord := expiredOrders[i]
 		database.InvalidateStoreQuotaCache(context.Background(), ord.StoreID)
 		if freshQuota, err := GetStoreQuotaInfo(db, ord.StoreID); err == nil && freshQuota != nil {
-			GetNotificationHub().BroadcastQuotaEvent(ord.StoreID, freshQuota)
+			emitStoreQuotaRealtimeSync(db, ord.StoreID, freshQuota)
 		}
 		DispatchSubscriptionOrderExpired(db, &ord)
 	}
@@ -1689,7 +1688,7 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 		database.InvalidateStoreQuotaCache(context.Background(), storeID)
 		quota, _ = GetStoreQuotaInfo(db, storeID)
 		if quota != nil {
-			GetNotificationHub().BroadcastQuotaEvent(storeID, quota)
+			emitStoreQuotaRealtimeSync(db, storeID, quota)
 		}
 		DispatchSubscriptionOrderPending(db, &order)
 	} else {
@@ -1793,7 +1792,7 @@ func RejectSubscriptionOrder(db *gorm.DB, orderID uint, adminID uint, reason str
 
 	InvalidateStoreBillingCaches(context.Background(), db, order.StoreID)
 	if freshQuota, qErr := GetStoreQuotaInfo(db, order.StoreID); qErr == nil && freshQuota != nil {
-		GetNotificationHub().BroadcastQuotaEvent(order.StoreID, freshQuota)
+		emitStoreQuotaRealtimeSync(db, order.StoreID, freshQuota)
 	}
 	DispatchSubscriptionOrderRejected(db, &order)
 
@@ -1833,7 +1832,7 @@ func ResetSubscriptionOrderToPending(db *gorm.DB, orderID uint, adminID uint) (*
 
 	InvalidateStoreBillingCaches(context.Background(), db, order.StoreID)
 	if freshQuota, qErr := GetStoreQuotaInfo(db, order.StoreID); qErr == nil && freshQuota != nil {
-		GetNotificationHub().BroadcastQuotaEvent(order.StoreID, freshQuota)
+		emitStoreQuotaRealtimeSync(db, order.StoreID, freshQuota)
 	}
 
 	return &order, nil
@@ -2011,7 +2010,7 @@ func CancelPendingSubscriptionOrder(db *gorm.DB, storeID uint, orderID uint) (*m
 	database.InvalidateStoreQuotaCache(context.Background(), storeID)
 	freshQuota, _ := GetStoreQuotaInfo(db, storeID)
 	if freshQuota != nil {
-		GetNotificationHub().BroadcastQuotaEvent(storeID, freshQuota)
+		emitStoreQuotaRealtimeSync(db, storeID, freshQuota)
 	}
 	return &order, freshQuota, nil
 }
@@ -2425,6 +2424,26 @@ func cachedStorageUsageAfterScanError(db *gorm.DB, storeID uint, err error) int6
 	return store.StorageUsedBytes
 }
 
+// emitStoreQuotaRealtimeSync keeps live SSE store plan state and quota listeners synchronized across scoped and portal tabs.
+func emitStoreQuotaRealtimeSync(db *gorm.DB, storeID uint, quota *StoreQuotaInfo, ownerUserID ...uint) {
+	if storeID == 0 || quota == nil {
+		return
+	}
+	if quota.Plan.Code != "" {
+		GetNotificationHub().UpdateStorePlan(storeID, quota.Plan.Code)
+	}
+	var uid uint
+	if len(ownerUserID) > 0 && ownerUserID[0] > 0 {
+		uid = ownerUserID[0]
+	} else if db != nil {
+		var st models.Store
+		if err := db.Select("user_id").First(&st, storeID).Error; err == nil {
+			uid = st.UserID
+		}
+	}
+	GetNotificationHub().BroadcastQuotaEvent(storeID, quota, uid)
+}
+
 // BroadcastStoreQuotaSync calculates fresh StoreQuotaInfo and broadcasts it to connected clients in real-time.
 func BroadcastStoreQuotaSync(db *gorm.DB, storeID uint, strg ...storage.StorageService) {
 	if storeID == 0 {
@@ -2437,5 +2456,5 @@ func BroadcastStoreQuotaSync(db *gorm.DB, storeID uint, strg ...storage.StorageS
 		log.Error().Err(err).Uint("store_id", storeID).Msg("Failed to get fresh store quota for SSE broadcast")
 		return
 	}
-	GetNotificationHub().BroadcastQuotaEvent(storeID, quota)
+	emitStoreQuotaRealtimeSync(db, storeID, quota)
 }

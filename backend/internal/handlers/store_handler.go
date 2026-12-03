@@ -2276,6 +2276,8 @@ func buildUserStoreSummaries(db *gorm.DB, userID uint) ([]fiber.Map, []models.St
 
 // GetMyStores returns all store catalog profiles owned by the logged-in user
 func (h *StoreHandler) GetMyStores(c *fiber.Ctx) error {
+	c.Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+	c.Set("Pragma", "no-cache")
 	if h.db == nil {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
 			"success": false,

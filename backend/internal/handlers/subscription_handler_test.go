@@ -136,12 +136,15 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 			t.Errorf("unauthorized staff inspecting store quota = %d, want 403", rQDeny.StatusCode)
 		}
 
-		// Owner reads own quota -> 200
+		// Owner reads own quota -> 200 + Cache-Control: no-store
 		curUser = &owner
 		rQOwn, _ := app.Test(httptest.NewRequest("GET", "/quota", nil))
 		_ = rQOwn.Body.Close()
 		if rQOwn.StatusCode != 200 {
 			t.Errorf("owner quota = %d, want 200", rQOwn.StatusCode)
+		}
+		if cc := rQOwn.Header.Get("Cache-Control"); !strings.Contains(strings.ToLower(cc), "no-store") {
+			t.Errorf("owner quota Cache-Control = %q, want no-store", cc)
 		}
 
 		// 3. UpgradePlan RBAC guard (merchant forbidden), bad JSON, and superadmin upgrade -> pro_starter

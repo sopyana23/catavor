@@ -2081,6 +2081,8 @@ func verifyGoogleCredential(credentialStr string, expectedClientID string) (emai
 
 // VerifyToken checks token validity, returns fresh user profile & store state
 func (h *AuthHandler) VerifyToken(c *fiber.Ctx) error {
+	c.Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+	c.Set("Pragma", "no-cache")
 	if h.db == nil {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
 			"success": false,
