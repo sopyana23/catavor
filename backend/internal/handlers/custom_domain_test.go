@@ -627,6 +627,55 @@ func TestCheckTLSAskRejectsForwardedHeaders(t *testing.T) {
 	}
 }
 
+func TestCheckTLSAskQuerySecretValidation(t *testing.T) {
+	db := newTestDB(t)
+	seedCustomDomainPlans(t, db)
+	owner := models.User{Name: "Owner", Email: "tls-sec@test.local", Password: "hash", PlatformRole: "merchant"}
+	mustCreate(t, db, &owner)
+	dom := "sec.brand.id"
+	now := db.NowFunc()
+	store := models.Store{
+		UserID:                 owner.ID,
+		Slug:                   "secstore",
+		StoreTitle:             "Sec Store",
+		Plan:                   "pro_business",
+		PlanStatus:             "active",
+		PaymentStatus:          "paid",
+		CustomDomain:           &dom,
+		CustomDomainStatus:     "active",
+		CustomDomainVerifiedAt: &now,
+	}
+	mustCreate(t, db, &store)
+
+	app, _ := newCustomDomainTestApp(db, &stubHandlerDNSResolver{}, "top-secret-tls-ask")
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("net.Listen: %v", err)
+	}
+	go func() { _ = app.Listener(ln) }()
+	defer func() { _ = app.Shutdown() }()
+
+	// Missing/wrong secret -> 403
+	resBad, err := http.Get("http://" + ln.Addr().String() + "/internal/tls-ask?domain=sec.brand.id&secret=wrong")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resBad.Body.Close()
+	if resBad.StatusCode != http.StatusForbidden {
+		t.Fatalf("bad query secret status = %d, want 403", resBad.StatusCode)
+	}
+
+	// Matching Caddy query secret -> 200
+	resOK, err := http.Get("http://" + ln.Addr().String() + "/internal/tls-ask?domain=sec.brand.id&secret=top-secret-tls-ask")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resOK.Body.Close()
+	if resOK.StatusCode != http.StatusOK {
+		t.Fatalf("valid query secret status = %d, want 200", resOK.StatusCode)
+	}
+}
+
 func TestCustomDomainAntiSquattingTakeoverBeforeVerify(t *testing.T) {
 	db := newTestDB(t)
 	seedCustomDomainPlans(t, db)

@@ -172,6 +172,44 @@ func main() {
 	services.StartTrendingCalculatorWorker(database.DB, 2*time.Hour)
 	services.StartProductViewFlusher(context.Background(), database.DB, 15*time.Second)
 
+	// Start Background Custom Domain Periodic DNS Re-Verification Worker (every 6h; rechecks domains > 12h old, revokes after 24h persistent failure)
+	services.SafeGo("custom_domain_reverify_worker", func() {
+		runReverify := func(stage string) {
+			_ = services.GuardCycle("custom_domain_reverify", func() error {
+				stats, err := services.ReverifyActiveCustomDomains(
+					context.Background(),
+					database.DB,
+					cfg,
+					services.DefaultDomainDNSResolver{},
+					12*time.Hour,
+					24*time.Hour,
+					25,
+				)
+				if err != nil {
+					log.Warn().Err(err).Str("stage", stage).Msg("Custom domain periodic re-verification failed")
+					return err
+				}
+				if stats.Checked > 0 || stats.Warned > 0 || stats.Revoked > 0 {
+					log.Info().
+						Str("stage", stage).
+						Int("checked", stats.Checked).
+						Int("healthy", stats.Healthy).
+						Int("warned", stats.Warned).
+						Int("revoked", stats.Revoked).
+						Msg("Custom domain periodic DNS re-verification cycle completed")
+				}
+				return nil
+			})
+		}
+		time.Sleep(5 * time.Minute)
+		runReverify("boot")
+		ticker := time.NewTicker(6 * time.Hour)
+		defer ticker.Stop()
+		for range ticker.C {
+			runReverify("periodic")
+		}
+	})
+
 	// 10. Graceful Shutdown & Server Listen
 	bindHost := strings.TrimSpace(cfg.BindAddr)
 	if bindHost == "" {
@@ -911,7 +949,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	}
 
 	// 9. SPA Wildcard Fallback Router for Desktop & Mobile clients
-	app.Get("/*", spaHandler.ServeSPA)
+	app.Get("/*", middleware.CustomDomainSPARateLimiter(cfg), spaHandler.ServeSPA)
 
 	return app, supportHandler
 }

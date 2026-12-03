@@ -7,7 +7,7 @@
 	email {$ACME_EMAIL:ops@catavor.com}
 	# Akses /internal/tls-ask dikunci ke IP statis Caddy (172.28.10.10) lewat TRUSTED_PROXIES; biarkan CUSTOM_DOMAIN_TLS_ASK_SECRET kosong
 	on_demand_tls {
-		ask http://catavor:8000/internal/tls-ask
+		ask http://catavor:8000/internal/tls-ask?secret={$CUSTOM_DOMAIN_TLS_ASK_SECRET:}
 	}
 	servers {
 		import /etc/caddy/cloudflare-ips.caddy
@@ -95,6 +95,9 @@
 
 	@custom_internal_blocked path /internal /internal/*
 	respond @custom_internal_blocked 403
+
+	@custom_restricted_api path /api/login* /api/auth/* /api/register* /api/logout* /api/forgot-password* /api/reset-password* /api/check-slug* /api/check-email* /api/admin* /api/platform* /api/ops* /api/user* /api/profile* /api/subscription* /api/payments* /api/webhook* /api/webhooks/* /api/notifications* /api/support* /api/help* /api/market-intelligence* /api/stores/* /api/storage* /api/ads/campaigns* /api/ads/orders* /api/ads/slots* /api/catalog/*
+	respond @custom_restricted_api 403
 
 	handle {
 		reverse_proxy catavor:8000 {

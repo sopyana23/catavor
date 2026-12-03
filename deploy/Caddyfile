@@ -5,9 +5,9 @@
 
 {
 	email {$ACME_EMAIL:ops@catavor.com}
-	# Biarkan CUSTOM_DOMAIN_TLS_ASK_SECRET kosong; akses /internal/tls-ask sudah dikunci ke peer loopback (127.0.0.1)
+	# Sinkronkan CUSTOM_DOMAIN_TLS_ASK_SECRET via EnvironmentFile Caddy + .env.production (kosong = nonaktif, fallback header-guard)
 	on_demand_tls {
-		ask http://127.0.0.1:8000/internal/tls-ask
+		ask http://127.0.0.1:8000/internal/tls-ask?secret={$CUSTOM_DOMAIN_TLS_ASK_SECRET:}
 	}
 	servers {
 		import cloudflare-ips.caddy
@@ -107,6 +107,9 @@ catavor.com, www.catavor.com {
 
 	@custom_internal_blocked path /internal /internal/*
 	respond @custom_internal_blocked 403
+
+	@custom_restricted_api path /api/login* /api/auth/* /api/register* /api/logout* /api/forgot-password* /api/reset-password* /api/check-slug* /api/check-email* /api/admin* /api/platform* /api/ops* /api/user* /api/profile* /api/subscription* /api/payments* /api/webhook* /api/webhooks/* /api/notifications* /api/support* /api/help* /api/market-intelligence* /api/stores/* /api/storage* /api/ads/campaigns* /api/ads/orders* /api/ads/slots* /api/catalog/*
+	respond @custom_restricted_api 403
 
 	@custom_stream path /api/notifications/stream* /api/v1/notifications/stream*
 	handle @custom_stream {

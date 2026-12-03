@@ -180,6 +180,10 @@ func TestNormalizeAndValidateCustomDomain(t *testing.T) {
 		"catavor.com",
 		"shop.catavor.com",
 		"www.catavor.com",
+		"catavor-login.com",
+		"pay-catavor.id",
+		"xn--bcher-kva.com",
+		"sub.xn--80ak6aa92e.com",
 		"localhost",
 	}
 	for _, in := range invalidInputs {
@@ -369,5 +373,82 @@ func TestResolveActiveStoreByCustomDomainAndTLSAsk(t *testing.T) {
 	database.InvalidateCustomDomainCache(context.Background(), dActive)
 	if mr.Exists("catavor:tls_ask:" + dActive) {
 		t.Fatalf("expected catavor:tls_ask:%s cleared after InvalidateCustomDomainCache", dActive)
+	}
+}
+
+func TestReverifyActiveCustomDomains_TwoStrikeGraceAndRevocation(t *testing.T) {
+	db := setupCustomDomainServiceTestDB(t)
+	cfg := &config.Config{
+		AppURL:                  "https://catavor.com",
+		PlatformDomains:         []string{"catavor.com"},
+		CustomDomainCNAMETarget: "cname.catavor.com",
+		CustomDomainEdgeIP:      "203.0.113.10",
+	}
+
+	now := time.Now().UTC()
+	staleChecked := now.Add(-20 * time.Hour)
+	dom := "reverify.brand.id"
+	tok := "catavor-verify=tok123"
+	store := models.Store{
+		Slug:                          "reverify-store",
+		StoreTitle:                    "Reverify Store",
+		Plan:                          "pro_business",
+		PlanStatus:                    "active",
+		CustomDomain:                  &dom,
+		CustomDomainStatus:            "active",
+		CustomDomainVerificationToken: tok,
+		CustomDomainVerifiedAt:        &staleChecked,
+		CustomDomainLastCheckedAt:     &staleChecked,
+	}
+	if err := db.Create(&store).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	failingResolver := &mockDomainDNSResolver{}
+	// 1st failure: within grace period -> stays active with [reverify-warn:...]
+	st1, err := ReverifyActiveCustomDomains(context.Background(), db, cfg, failingResolver, 12*time.Hour, 24*time.Hour, 10)
+	if err != nil {
+		t.Fatalf("reverify pass 1 err: %v", err)
+	}
+	if st1.Checked != 1 || st1.Warned != 1 || st1.Revoked != 0 {
+		t.Fatalf("unexpected pass 1 stats: %+v", st1)
+	}
+	var afterWarn models.Store
+	db.First(&afterWarn, store.ID)
+	if afterWarn.CustomDomainStatus != "active" || !strings.HasPrefix(afterWarn.CustomDomainError, "[reverify-warn:") {
+		t.Fatalf("expected active with warn prefix after 1st miss, got status=%q err=%q", afterWarn.CustomDomainStatus, afterWarn.CustomDomainError)
+	}
+
+	// Simulate healthy recovery -> clears warning
+	oldChecked := now.Add(-15 * time.Hour)
+	db.Model(&models.Store{}).Where("id = ?", store.ID).Update("custom_domain_last_checked_at", &oldChecked)
+	okResolver := &mockDomainDNSResolver{
+		txtByHost:   map[string][]string{"_catavor-verify.reverify.brand.id": {tok}},
+		cnameByHost: map[string]string{"reverify.brand.id": "cname.catavor.com"},
+	}
+	stRecover, err := ReverifyActiveCustomDomains(context.Background(), db, cfg, okResolver, 12*time.Hour, 24*time.Hour, 10)
+	if err != nil || stRecover.Healthy != 1 {
+		t.Fatalf("expected healthy recovery stats, got %+v err=%v", stRecover, err)
+	}
+	var afterRecover models.Store
+	db.First(&afterRecover, store.ID)
+	if afterRecover.CustomDomainError != "" || afterRecover.CustomDomainStatus != "active" {
+		t.Fatalf("expected cleared error and active status after recovery, got status=%q err=%q", afterRecover.CustomDomainStatus, afterRecover.CustomDomainError)
+	}
+
+	// Simulate expired warning (> 24h ago) + persistent DNS failure -> revoked to failed
+	oldWarn := fmt.Sprintf("[reverify-warn:%s] Record TXT belum terdeteksi", now.Add(-25*time.Hour).Format(time.RFC3339))
+	db.Model(&models.Store{}).Where("id = ?", store.ID).Updates(map[string]interface{}{
+		"custom_domain_last_checked_at": &staleChecked,
+		"custom_domain_error":           oldWarn,
+	})
+	stRevoke, err := ReverifyActiveCustomDomains(context.Background(), db, cfg, failingResolver, 12*time.Hour, 24*time.Hour, 10)
+	if err != nil || stRevoke.Revoked != 1 {
+		t.Fatalf("expected revocation stats, got %+v err=%v", stRevoke, err)
+	}
+	var afterRevoke models.Store
+	db.First(&afterRevoke, store.ID)
+	if afterRevoke.CustomDomainStatus != "failed" || afterRevoke.CustomDomainVerifiedAt != nil {
+		t.Fatalf("expected revoked store failed with nil verified_at, got status=%q verified_at=%v", afterRevoke.CustomDomainStatus, afterRevoke.CustomDomainVerifiedAt)
 	}
 }

@@ -2,11 +2,14 @@ package middleware
 
 import (
 	"strings"
+	"time"
 
 	"catavor-backend/internal/config"
+	"catavor-backend/internal/database"
 	"catavor-backend/internal/services"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/limiter"
 	"gorm.io/gorm"
 )
 
@@ -123,4 +126,25 @@ func CustomDomainTenantIsolation(db *gorm.DB, cfg *config.Config) fiber.Handler 
 
 		return c.Next()
 	}
+}
+
+// CustomDomainSPARateLimiter membatasi burst traffic non-API (HTML/SPA) yang masuk
+// langsung ke blok :443 custom domain tanpa melewati proteksi WAF Cloudflare.
+func CustomDomainSPARateLimiter(cfg *config.Config) fiber.Handler {
+	return limiter.New(limiter.Config{
+		Storage:    database.GetRateLimiterStorage(),
+		Max:        120,
+		Expiration: 1 * time.Minute,
+		KeyGenerator: func(c *fiber.Ctx) string {
+			host := services.ResolveRequestHost(string(c.Request().Host()), c.Hostname())
+			return canonicalRateLimitIP(c.IP()) + "_cd_spa_" + host
+		},
+		Next: func(c *fiber.Ctx) bool {
+			host := services.ResolveRequestHost(string(c.Request().Host()), c.Hostname())
+			return host == "" || services.IsPlatformHost(host, cfg)
+		},
+		LimitReached: func(c *fiber.Ctx) error {
+			return c.Status(fiber.StatusTooManyRequests).SendString("Terlalu banyak permintaan ke etalase ini. Harap tunggu sebentar.")
+		},
+	})
 }

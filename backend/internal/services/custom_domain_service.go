@@ -184,6 +184,12 @@ func NormalizeAndValidateCustomDomain(raw string, cfg *config.Config) (string, e
 		if !dnsLabelRegex.MatchString(lbl) {
 			return "", fmt.Errorf("bagian domain %q tidak memenuhi standar hostname RFC", lbl)
 		}
+		if strings.HasPrefix(lbl, "xn--") {
+			return "", errors.New("domain punycode/IDN (xn--) tidak diizinkan demi mencegah penipuan domain homograph")
+		}
+		if strings.Contains(lbl, "catavor") {
+			return "", errors.New("nama domain tidak boleh menyerupai atau mengandung merek platform Catavor")
+		}
 	}
 	tld := labels[len(labels)-1]
 	if len(tld) < 2 || reservedTLDs[tld] {
@@ -384,7 +390,9 @@ func queryEligibleStoreByHost(db *gorm.DB, cleanHost string) (*models.Store, boo
 		return nil, false
 	}
 	var store models.Store
-	if err := db.Where("LOWER(custom_domain) = ?", cleanHost).First(&store).Error; err != nil {
+	if err := db.Where("LOWER(custom_domain) = ?", cleanHost).
+		Order("CASE WHEN custom_domain_status = 'active' THEN 0 WHEN custom_domain_status = 'verifying' THEN 1 ELSE 2 END, id ASC").
+		First(&store).Error; err != nil {
 		return nil, false
 	}
 	if store.DormancyStatus == "banned" || store.DormancyStatus == "purged" || store.IsBlacklisted || store.IsSuspended || store.DormancyStatus == "suspended" {
@@ -465,4 +473,151 @@ func IsAllowedForTLSAsk(db *gorm.DB, cfg *config.Config, rawDomain string) bool 
 	}
 	database.SetCustomDomainTLSAskCache(context.Background(), cleanHost, allowed, 0)
 	return allowed
+}
+
+const reverifyWarnPrefix = "[reverify-warn:"
+
+// ReverifyCustomDomainsStats merangkum hasil satu siklus verifikasi ulang DNS domain aktif.
+type ReverifyCustomDomainsStats struct {
+	Checked   int
+	Healthy   int
+	Warned    int
+	Revoked   int
+}
+
+func parseReverifyWarnTimestamp(errMsg string) (time.Time, bool) {
+	if !strings.HasPrefix(errMsg, reverifyWarnPrefix) {
+		return time.Time{}, false
+	}
+	end := strings.IndexByte(errMsg, ']')
+	if end <= len(reverifyWarnPrefix) {
+		return time.Time{}, false
+	}
+	raw := strings.TrimSpace(errMsg[len(reverifyWarnPrefix):end])
+	ts, err := time.Parse(time.RFC3339, raw)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return ts, true
+}
+
+// ReverifyActiveCustomDomains memeriksa ulang record TXT ownership dan routing DNS untuk
+// domain berstatus active secara periodik. Memakai mekanisme two-strike grace period agar
+// gangguan DNS sesaat tidak langsung mematikan etalase sah, namun domain yang benar-benar
+// dilepas/dipindah kepemilikannya otomatis dicabut status aktifnya.
+func ReverifyActiveCustomDomains(
+	ctx context.Context,
+	db *gorm.DB,
+	cfg *config.Config,
+	resolver DomainDNSResolver,
+	recheckInterval time.Duration,
+	failureGracePeriod time.Duration,
+	batchLimit int,
+) (ReverifyCustomDomainsStats, error) {
+	var stats ReverifyCustomDomainsStats
+	if db == nil {
+		return stats, nil
+	}
+	if resolver == nil {
+		resolver = DefaultDomainDNSResolver{}
+	}
+	if recheckInterval <= 0 {
+		recheckInterval = 12 * time.Hour
+	}
+	if failureGracePeriod <= 0 {
+		failureGracePeriod = 24 * time.Hour
+	}
+	if batchLimit <= 0 {
+		batchLimit = 25
+	}
+
+	now := time.Now().UTC()
+	cutoff := now.Add(-recheckInterval)
+
+	var stores []models.Store
+	if err := db.Where(
+		"custom_domain_status = ? AND custom_domain IS NOT NULL AND custom_domain <> '' AND (custom_domain_last_checked_at IS NULL OR custom_domain_last_checked_at < ?)",
+		"active", cutoff,
+	).Order("custom_domain_last_checked_at ASC, id ASC").Limit(batchLimit).Find(&stores).Error; err != nil {
+		return stats, err
+	}
+
+	cnameTarget := "cname.catavor.com"
+	edgeIP := ""
+	if cfg != nil {
+		if t := strings.TrimSpace(cfg.CustomDomainCNAMETarget); t != "" {
+			cnameTarget = t
+		}
+		edgeIP = strings.TrimSpace(cfg.CustomDomainEdgeIP)
+	}
+
+	for i := range stores {
+		st := stores[i]
+		if st.CustomDomain == nil || strings.TrimSpace(*st.CustomDomain) == "" {
+			continue
+		}
+		domain := strings.TrimSpace(*st.CustomDomain)
+		stats.Checked++
+
+		dnsRes := VerifyCustomDomainDNS(ctx, domain, st.CustomDomainVerificationToken, cnameTarget, edgeIP, resolver)
+		checkedAt := time.Now().UTC()
+		if dnsRes.Verified {
+			updates := map[string]interface{}{
+				"custom_domain_last_checked_at": &checkedAt,
+			}
+			if strings.HasPrefix(st.CustomDomainError, reverifyWarnPrefix) {
+				updates["custom_domain_error"] = ""
+			}
+			_ = db.Model(&models.Store{}).Where("id = ?", st.ID).Updates(updates).Error
+			stats.Healthy++
+			continue
+		}
+
+		if firstWarnAt, hasWarn := parseReverifyWarnTimestamp(st.CustomDomainError); hasWarn && checkedAt.Sub(firstWarnAt) >= failureGracePeriod {
+			revokedMsg := dnsRes.ErrorMessage
+			if revokedMsg == "" {
+				revokedMsg = "Verifikasi DNS periodik gagal berulang melewati masa tenggang."
+			}
+			if err := db.Model(&models.Store{}).Where("id = ?", st.ID).Updates(map[string]interface{}{
+				"custom_domain_status":          "failed",
+				"custom_domain_verified_at":     nil,
+				"custom_domain_last_checked_at": &checkedAt,
+				"custom_domain_error":           revokedMsg,
+			}).Error; err == nil {
+				database.InvalidateCustomDomainCache(context.Background(), domain)
+				database.InvalidateStoreQuotaCache(context.Background(), st.ID)
+				RecordActivity(RecordActivityParams{
+					DB:          db,
+					StoreID:     &st.ID,
+					ActorRole:   "system",
+					Action:      "CUSTOM_DOMAIN_AUTO_REVOKED",
+					Category:    "settings",
+					EntityType:  "store",
+					EntityID:    &st.ID,
+					EntityTitle: st.StoreTitle,
+					Description: fmt.Sprintf("Status aktif custom domain %s dicabut otomatis setelah DNS tidak lagi valid.", domain),
+					Changes: map[string]interface{}{
+						"domain": domain,
+						"reason": revokedMsg,
+					},
+				})
+				stats.Revoked++
+			}
+			continue
+		}
+
+		// Peringatan pertama / dalam masa tenggang: pertahankan timestamp peringatan pertama
+		warnStamp := checkedAt.Format(time.RFC3339)
+		if firstWarnAt, hasWarn := parseReverifyWarnTimestamp(st.CustomDomainError); hasWarn {
+			warnStamp = firstWarnAt.UTC().Format(time.RFC3339)
+		}
+		warnMsg := fmt.Sprintf("%s%s] %s", reverifyWarnPrefix, warnStamp, dnsRes.ErrorMessage)
+		_ = db.Model(&models.Store{}).Where("id = ?", st.ID).Updates(map[string]interface{}{
+			"custom_domain_last_checked_at": &checkedAt,
+			"custom_domain_error":           warnMsg,
+		}).Error
+		stats.Warned++
+	}
+
+	return stats, nil
 }
