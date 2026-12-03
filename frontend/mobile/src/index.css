@@ -436,7 +436,7 @@ div[style*="gridTemplateColumns"] > .form-group > .form-label,
   color: var(--text-primary);
   font-size: 0.88rem;
   font-weight: 500;
-  transition: var(--transition-smooth);
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
   box-sizing: border-box;
 }
@@ -527,7 +527,7 @@ input::placeholder, textarea::placeholder, select::placeholder, .form-input::pla
   border: 1px solid var(--border-light);
   border-radius: 1rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-  transition: var(--transition-smooth);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .gradient-text-hero {
@@ -648,12 +648,12 @@ input::placeholder, textarea::placeholder, select::placeholder, .form-input::pla
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.25s ease-in-out;
+  animation: none;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* Luxury Circular Header Back Button (Prevents stretching, smooth elegant micro-interaction) */

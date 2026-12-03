@@ -6560,7 +6560,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     /* =========================================================================
                        STEP 1: PILIH TIPE KATALOG PRODUK (CARD SELECTION GRID)
                        ========================================================================= */
-                    <div style={{
+                    <div
+                      key="tablet-product-step1"
+                      style={{
                       display: 'flex',
                       flexDirection: 'column',
                       flex: '1 1 auto',
@@ -6705,7 +6707,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 alignItems: 'center',
                                 gap: '1rem',
                                 cursor: 'pointer',
-                                transition: 'all 0.15s ease'
+                                transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
                               }}
                             >
                               <div style={{
@@ -6775,6 +6777,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                      STEP 2: FORMULIR INPUT DATA PRODUK LENGKAP
                      ========================================================================= */
                   <form
+                    key="tablet-product-step2"
                     noValidate
                     onSubmit={handleSaveProduct}
                     style={{
@@ -13196,7 +13199,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
               if (modCase.isModeration) {
                 return (
-                  <div className="glass-panel animate-fade-in" style={{ padding: '1.5rem', borderRadius: '1rem', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                  <div key={`tablet-notif-detail-mod-${selectedNotif.id}`} className="glass-panel" style={{ padding: '1.5rem', borderRadius: '1rem', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                     {/* Top Navigation Bar */}
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
                       <button
@@ -13403,7 +13406,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
               // Standard Editorial Notification Article View
               return (
-                <div className="glass-panel animate-fade-in" style={{ padding: '1.5rem', borderRadius: '1rem', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <div key={`tablet-notif-detail-${selectedNotif.id}`} className="glass-panel" style={{ padding: '1.5rem', borderRadius: '1rem', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                   {/* Top Navigation Bar */}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
                     <button
@@ -13618,7 +13621,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               );
             })() : (
               /* Single-Flow Full-Width Notification Center Feed */
-              <div className="glass-panel animate-fade-in" style={{ padding: '1.5rem', borderRadius: '1rem', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div key="tablet-notif-list" className="glass-panel" style={{ padding: '1.5rem', borderRadius: '1rem', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                 {/* Header Bar */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
                   <div>
@@ -13948,7 +13951,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             display: 'flex',
                             flexDirection: 'column',
                             gap: '0.55rem',
-                            transition: 'all 0.15s ease'
+                            transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
                           }}
                         >
                           {/* Top Meta Line: Badge, Read Indicator & Timestamp */}

@@ -7077,7 +7077,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           /* ----------------------------------------------------------------------- */
           /* 4A. TICKET CONVERSATION CHAT ROOM (DETAIL THREAD PERCAKAPAN)             */
           /* ----------------------------------------------------------------------- */
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', paddingTop: '0.25rem', paddingBottom: 0 }}>
+          <div key={`portal-mobile-ticket-detail-${selectedTicket.id}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', paddingTop: '0.25rem', paddingBottom: 0 }}>
             {/* Agent Collision Warning Banner (Fase 5) */}
             {activePresences.filter((p: any) => (p.admin_id ?? p.user_id) !== currentUser?.id).length > 0 && (
               <div style={{
@@ -8266,7 +8266,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           /* ----------------------------------------------------------------------- */
           /* 4B. SUPPORT TICKETS QUEUE                                               */
           /* ----------------------------------------------------------------------- */
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <div key="portal-mobile-ticket-list" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             {/* 1. Instant Search Bar */}
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
               <Search size={15} style={{ position: 'absolute', left: '0.9rem', color: isDark ? '#94a3b8' : '#64748b', pointerEvents: 'none' }} />
@@ -10473,7 +10473,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       {/* MODULE: MARKET INTELLIGENCE & B2B RESEARCH                                */}
       {/* ========================================================================= */}
       {activeView === 'market_intel' && canAccessMarketIntel && (
-        <div style={{ animation: 'fadeIn 0.25s ease-out', paddingBottom: '4.5rem' }}>
+        <div style={{ paddingBottom: '4.5rem' }}>
           <ErrorBoundary sectionName="Riset Pasar B2B">
             <MobileMarketIntelView
               token={token}

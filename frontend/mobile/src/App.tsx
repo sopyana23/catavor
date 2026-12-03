@@ -22430,7 +22430,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           /* ==========================================================
              MOBILE FULL-PAGE UNIVERSAL ITEM EDITOR (PREMIUM FORM VIEW)
              ========================================================== */
-          <div className="animate-fade-in" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-card)', padding: '1rem', paddingTop: '4.5rem', paddingBottom: '5rem', overflowY: 'auto', overflowX: 'hidden', width: '100%', maxWidth: '100vw', boxSizing: 'border-box' }}>
+          <div key="mobile-fauna-editor" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-card)', padding: '1rem', paddingTop: '4.5rem', paddingBottom: '5rem', overflowY: 'auto', overflowX: 'hidden', width: '100%', maxWidth: '100vw', boxSizing: 'border-box' }}>
             {/* Sub-Header / Back Bar (Fixed Top) */}
             <div style={{
               display: 'flex',
@@ -24852,6 +24852,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
            MOBILE FULL-PAGE PRODUCT TYPE SELECTOR (STEP 1 INPUT DATA)
            ========================================================== */
         <div
+          key="mobile-product-type-selector"
           className="ambient-glow-bg"
           style={{
             height: '100dvh',
@@ -24954,7 +24955,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   alignItems: 'center',
                   gap: '1rem',
                   cursor: 'pointer',
-                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
                 }}
                 className="mobile-card-hover"
@@ -25007,7 +25008,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   alignItems: 'center',
                   gap: '1rem',
                   cursor: 'pointer',
-                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
                 }}
                 className="mobile-card-hover"
@@ -25060,7 +25061,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   alignItems: 'center',
                   gap: '1rem',
                   cursor: 'pointer',
-                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
                 }}
                 className="mobile-card-hover"
@@ -25113,7 +25114,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   alignItems: 'center',
                   gap: '1rem',
                   cursor: 'pointer',
-                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
                 }}
                 className="mobile-card-hover"
@@ -25166,7 +25167,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   alignItems: 'center',
                   gap: '1rem',
                   cursor: 'pointer',
-                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
                 }}
                 className="mobile-card-hover"
@@ -25219,7 +25220,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   alignItems: 'center',
                   gap: '1rem',
                   cursor: 'pointer',
-                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
                 }}
                 className="mobile-card-hover"
@@ -25272,7 +25273,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   alignItems: 'center',
                   gap: '1rem',
                   cursor: 'pointer',
-                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
                 }}
                 className="mobile-card-hover"
@@ -29461,7 +29462,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
                                   {mobileSettingsTab === 'menu' ? (
                                     /* Mobile Settings Category List (5 Pillars Structure) */
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                    <div key="mobile-settings-menu" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                                       <div
                                         className="glass-panel"
                                         onClick={() => {
@@ -29662,7 +29663,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                     </div>
                                   ) : (
                                     /* Active Settings Sub-Tab View */
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                    <div key={`mobile-settings-sub-${mobileSettingsTab}`} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                                       {mobileSettingsTab !== 'master' && mobileSettingsTab !== 'domain' && mobileSettingsTab !== 'security' && mobileSettingsTab !== 'danger' && mobileSettingsTab !== 'account' && (
                                         <form noValidate onSubmit={handleSettingsSave} className="glass-panel animate-fade-in" style={{ padding: '1rem', border: '1px solid var(--border-light)' }}>
                                           {/* SUB-TAB 4: TEMA */}
@@ -30825,7 +30826,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                         <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                                           {mobileAccountSubTab === 'menu' ? (
                                             /* Sub-menu Halaman Akun & Keamanan */
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                            <div key="mobile-account-menu" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                                               {/* 1. Profil Pengguna */}
                                               <div
                                                 className="glass-panel"
@@ -30843,7 +30844,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                   alignItems: 'center',
                                                   border: '1px solid var(--border-light)',
                                                   background: 'var(--card-bg-gradient, var(--bg-card))',
-                                                  transition: 'all 0.2s ease'
+                                                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
                                                 }}
                                               >
                                                 <div style={{
@@ -30886,7 +30887,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                   alignItems: 'center',
                                                   border: '1px solid var(--border-light)',
                                                   background: 'var(--card-bg-gradient, var(--bg-card))',
-                                                  transition: 'all 0.2s ease'
+                                                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
                                                 }}
                                               >
                                                 <div style={{
@@ -30933,7 +30934,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                   alignItems: 'center',
                                                   border: '1px solid var(--border-light)',
                                                   background: 'var(--card-bg-gradient, var(--bg-card))',
-                                                  transition: 'all 0.2s ease'
+                                                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
                                                 }}
                                               >
                                                 <div style={{
@@ -30976,7 +30977,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                   alignItems: 'center',
                                                   border: '1px solid var(--border-light)',
                                                   backgroundColor: 'var(--card-bg-gradient, var(--bg-card))',
-                                                  transition: 'all 0.2s ease'
+                                                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
                                                 }}
                                               >
                                                 <div style={{
@@ -31004,7 +31005,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                             </div>
                                           ) : (
                                             /* Sub-views without redundant top tab switcher */
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                                            <div key={`mobile-account-sub-${mobileAccountSubTab}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                                               {/* Active Sub-tab View */}
                                               {mobileAccountSubTab === 'profile' && (
                                                 <div className="animate-fade-in">
@@ -31132,7 +31133,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                     /* ==========================================================
                                        VIEW 1: FULL-PAGE NOTIFICATION DETAIL (PAGE VIEW)
                                        ========================================================== */
-                                    <div id="mobile-notification-detail-view" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingBottom: '2.5rem' }}>
+                                    <div key={`mobile-notif-detail-${selectedNotification.id}`} id="mobile-notification-detail-view" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingBottom: '2.5rem' }}>
                                       {(() => {
                                         const modCase = parseModerationCase(selectedNotification);
                                         if (modCase.isModeration) {
@@ -32194,7 +32195,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                     /* ==========================================================
                                        VIEW 2: NOTIFICATIONS LIST FEED (CLEAN LUXURY LAYOUT)
                                        ========================================================== */
-                                    <>
+                                    <div key="mobile-notif-list-view" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                                       {/* Top Summary & Accumulation Widget (30-Day Window) */}
                                       <div className="glass-panel" style={{
                                         padding: '1rem 1.15rem',
@@ -32601,7 +32602,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                   justifyContent: 'space-between',
                                                   gap: '0.85rem',
                                                   position: 'relative',
-                                                  transition: 'all 0.2s ease',
+                                                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
                                                   WebkitTapHighlightColor: 'transparent',
                                                   touchAction: 'manipulation'
                                                 }}
@@ -32964,7 +32965,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                           )}
                                         </div>
                                       )}
-                                    </>
+                                    </div>
                                   )}
                                 </div>
                               )}
@@ -32975,7 +32976,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
                                   {/* VIEW A: TICKET DETAIL & THREAD */}
                                   {selectedTicket ? (
-                                    <div style={{
+                                    <div key={`mobile-ticket-detail-${selectedTicket.id}`} style={{
                                       display: 'flex',
                                       flexDirection: 'column',
                                       gap: '0.65rem',
@@ -33796,7 +33797,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                       }
 
                                       return (
-                                        <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', paddingBottom: '2rem' }}>
+                                        <div key="mobile-ticket-create" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', paddingBottom: '2rem' }}>
                                           {/* Minimalist Info Card (Icon, Title, Subtitle Only) */}
                                           <div className="glass-panel" style={{
                                             padding: '1rem 1.15rem',
@@ -34366,7 +34367,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                     </div>
                                   ) : (
                                     /* VIEW C: TICKET LIST & HERO STATS */
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                    <div key="mobile-ticket-list" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                                       {/* Hero Header Card */}
                                       <div className="glass-panel" style={{
                                         padding: '1.15rem',
@@ -34630,7 +34631,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                     display: 'flex',
                                                     flexDirection: 'column',
                                                     gap: '0.6rem',
-                                                    transition: 'all 0.2s ease',
+                                                    transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
                                                     WebkitTapHighlightColor: 'transparent',
                                                     boxShadow: isUnread ? '0 4px 20px rgba(2, 132, 199, 0.25)' : 'none',
                                                     position: 'relative',

@@ -681,12 +681,12 @@ input::placeholder, textarea::placeholder, select::placeholder, .form-input::pla
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: none;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* Circular Header Back Button (Matches User Theme Dynamically with High Contrast) */

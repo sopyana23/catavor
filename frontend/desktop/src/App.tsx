@@ -27117,7 +27117,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     const modCase = parseModerationCase(selectedNotificationDetail);
                     if (modCase.isModeration) {
                       return (
-                        <div id="desktop-notification-detail-view" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                        <div key={`desktop-notif-detail-mod-${selectedNotificationDetail.id}`} id="desktop-notification-detail-view" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                           {/* Top Back Navigation Bar */}
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
                             <button
@@ -27874,7 +27874,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     }
 
                     return (
-                      <div id="desktop-notification-detail-view" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                      <div key={`desktop-notif-detail-${selectedNotificationDetail.id}`} id="desktop-notification-detail-view" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                         {/* Top Back Navigation Bar */}
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
                           <button
@@ -28238,7 +28238,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       </div>
                     );
                   })() : (
-                      <>
+                      <div key="desktop-notif-list-view">
                         <div style={{ marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
                           <div>
@@ -28616,7 +28616,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                   boxShadow: item.read 
                                     ? '0 1px 3px rgba(0,0,0,0.04)' 
                                     : `0 4px 18px ${norm.categoryBg}`,
-                                  transition: 'all 0.15s ease'
+                                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
                                 }}
                               >
                                 <div style={{ minWidth: 0, flex: 1 }}>
@@ -28995,7 +28995,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           )}
                         </div>
                       )}
-                    </>
+                    </div>
                   )}
                 </div>
               )}
@@ -29642,7 +29642,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     {/* RIGHT PANEL: TICKET DETAIL & THREAD */}
                     <div className="glass-panel" style={{ padding: '1.25rem', borderRadius: '1.1rem', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, boxSizing: 'border-box', overflow: 'hidden' }}>
                       {selectedTicket ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, gap: '0.75rem', boxSizing: 'border-box' }}>
+                        <div key={`desktop-ticket-detail-${selectedTicket.id}`} style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, gap: '0.75rem', boxSizing: 'border-box' }}>
                           
                           {/* Ticket Details Header */}
                           <div style={{ paddingBottom: '0.85rem', borderBottom: '1px solid var(--border-light)', flexShrink: 0 }}>
@@ -30496,7 +30496,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
                         </div>
                       ) : (
-                        <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '3rem 2rem', color: 'var(--text-muted)' }}>
+                        <div key="desktop-ticket-empty" style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '3rem 2rem', color: 'var(--text-muted)' }}>
                           <HelpCircle size={48} style={{ color: 'var(--primary)', marginBottom: '1rem', opacity: 0.5 }} />
                           <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>Pilih Tiket Support</h3>
                           <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '0 0 1.25rem 0', maxWidth: '360px' }}>

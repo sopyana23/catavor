@@ -1040,7 +1040,7 @@
   background-color: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: 0.75rem;
-  transition: var(--transition-smooth);
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
 }
 
 .mobile-card:active {
