@@ -3,6 +3,8 @@ import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedPr
 import { formatReportStatusLabel, formatReportActionLabel } from '../../../shared/moderation/itemModerationBadge';
 import { paymentChannel, formatGatewayResponse } from '../../../shared/finance/paymentChannel';
 import { FinanceNav, CouponFilters, OrderFilters, PaymentModePicker, financeColors, useFinanceSection } from '../../../shared/finance/FinanceControls';
+import { CouponPlanScopePicker, CouponPlanBadges } from '../../../shared/finance/CouponPlanScopePicker';
+import { fetchDynamicCouponPlanOptions, normalizeCouponPlanCodes, type CouponPlanOption } from '../../../shared/finance/couponPlanScope';
 import { ManualPaymentSettingsPanel } from '../../../shared/finance/ManualPaymentSettingsPanel';
 import { buildPaymentSettingsPayload } from '../../../shared/finance/paymentSettingsHelper';
 import { AutomationConsole } from '../../../shared/automation/AutomationConsole';
@@ -1492,10 +1494,27 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     label: '',
     type: 'discount' as 'free' | 'discount',
     discount: 50000,
+    applicable_plans: [] as string[],
     usage_limit: 0,
     expires_at: '',
     is_active: true
   });
+  const [couponPlanOptions, setCouponPlanOptions] = useState<CouponPlanOption[]>([]);
+  const [loadingCouponPlans, setLoadingCouponPlans] = useState<boolean>(false);
+  const refreshCouponPlanOptions = useCallback(async () => {
+    setLoadingCouponPlans(true);
+    try {
+      const opts = await fetchDynamicCouponPlanOptions(token);
+      if (opts.length > 0) setCouponPlanOptions(opts);
+    } finally {
+      setLoadingCouponPlans(false);
+    }
+  }, [token]);
+  useEffect(() => {
+    if (token) {
+      void refreshCouponPlanOptions();
+    }
+  }, [token, refreshCouponPlanOptions]);
   const [savingCoupon, setSavingCoupon] = useState<boolean>(false);
   const [deletingCouponCode, setDeletingCouponCode] = useState<string | null>(null);
   const [showAulaaSecrets, setShowAulaaSecrets] = useState(false);
@@ -3516,10 +3535,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       label: '',
       type: 'discount',
       discount: 50000,
+      applicable_plans: [],
       usage_limit: 0,
       expires_at: '',
       is_active: true
     });
+    void refreshCouponPlanOptions();
     setShowCouponModal(true);
   };
 
@@ -3530,10 +3551,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       label: cItem.label || '',
       type: cItem.type === 'free' ? 'free' : 'discount',
       discount: cItem.discount || 0,
+      applicable_plans: normalizeCouponPlanCodes(cItem.applicable_plans),
       usage_limit: cItem.usage_limit || 0,
       expires_at: cItem.expires_at ? cItem.expires_at.split('T')[0] : '',
       is_active: cItem.is_active !== false
     });
+    void refreshCouponPlanOptions();
     setShowCouponModal(true);
   };
 
@@ -3556,6 +3579,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         label: couponForm.label.trim() || `Kupon ${cleanCode}`,
         type: couponForm.type,
         discount: couponForm.type === 'free' ? 0 : Number(couponForm.discount),
+        applicable_plans: normalizeCouponPlanCodes(couponForm.applicable_plans),
         usage_limit: Number(couponForm.usage_limit) || 0,
         is_active: couponForm.is_active
       };
@@ -11120,6 +11144,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                                 <div style={{ fontSize: '0.82rem', fontWeight: 700, color: theme.textPrimary }}>
                                   {cItem.label || '-'}
                                 </div>
+                                <div style={{ marginTop: '0.35rem' }}>
+                                  <CouponPlanBadges
+                                    applicablePlans={cItem.applicable_plans}
+                                    plans={couponPlanOptions}
+                                    isDark={isDark}
+                                  />
+                                </div>
                               </td>
 
                               {/* Tipe & Diskon */}
@@ -17948,6 +17979,20 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   </span>
                 </div>
               </div>
+
+              <CouponPlanScopePicker
+                value={couponForm.applicable_plans}
+                onChange={(nextPlans) => setCouponForm(prev => ({ ...prev, applicable_plans: nextPlans }))}
+                plans={couponPlanOptions}
+                loadingPlans={loadingCouponPlans}
+                isDark={isDark}
+                minTouchHeight={40}
+                surfaceColor={theme.surface}
+                cardAltColor={theme.cardAlt}
+                borderColor={theme.border}
+                textPrimaryColor={theme.textPrimary}
+                textSecondaryColor={theme.textSecondary}
+              />
 
               {/* Status Aktif */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', padding: '0.5rem 0' }}>

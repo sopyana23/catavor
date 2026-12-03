@@ -3,6 +3,8 @@ import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedPr
 import { formatReportStatusLabel, formatReportActionLabel } from '../../../shared/moderation/itemModerationBadge';
 import { paymentChannel } from '../../../shared/finance/paymentChannel';
 import { FinanceNav, CouponFilters, OrderFilters, PaymentModePicker, financeColors, useFinanceSection } from '../../../shared/finance/FinanceControls';
+import { CouponPlanScopePicker, CouponPlanBadges } from '../../../shared/finance/CouponPlanScopePicker';
+import { fetchDynamicCouponPlanOptions, normalizeCouponPlanCodes, type CouponPlanOption } from '../../../shared/finance/couponPlanScope';
 import { ManualPaymentSettingsPanel } from '../../../shared/finance/ManualPaymentSettingsPanel';
 import { buildPaymentSettingsPayload } from '../../../shared/finance/paymentSettingsHelper';
 import { AutomationConsole } from '../../../shared/automation/AutomationConsole';
@@ -1566,6 +1568,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     label: string;
     type: 'discount' | 'free';
     discount: number;
+    applicable_plans: string[];
     usage_limit: number;
     expires_at: string;
     is_active: boolean;
@@ -1574,10 +1577,27 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     label: '',
     type: 'discount',
     discount: 50000,
+    applicable_plans: [],
     usage_limit: 0,
     expires_at: '',
     is_active: true
   });
+  const [couponPlanOptions, setCouponPlanOptions] = useState<CouponPlanOption[]>([]);
+  const [loadingCouponPlans, setLoadingCouponPlans] = useState<boolean>(false);
+  const refreshCouponPlanOptions = useCallback(async () => {
+    setLoadingCouponPlans(true);
+    try {
+      const opts = await fetchDynamicCouponPlanOptions(token);
+      if (opts.length > 0) setCouponPlanOptions(opts);
+    } finally {
+      setLoadingCouponPlans(false);
+    }
+  }, [token]);
+  useEffect(() => {
+    if (token) {
+      void refreshCouponPlanOptions();
+    }
+  }, [token, refreshCouponPlanOptions]);
 
   const [broadcastActiveCount, setBroadcastActiveCount] = useState<number>(0);
   const [broadcastSubViewState, setBroadcastSubViewState] = useState<string>('list');
@@ -3552,10 +3572,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       label: '',
       type: 'discount',
       discount: 50000,
+      applicable_plans: [],
       usage_limit: 0,
       expires_at: '',
       is_active: true
     });
+    void refreshCouponPlanOptions();
     setShowCouponModal(true);
   };
 
@@ -3566,10 +3588,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       label: cItem.label || '',
       type: cItem.type === 'free' ? 'free' : 'discount',
       discount: cItem.discount || 0,
+      applicable_plans: normalizeCouponPlanCodes(cItem.applicable_plans),
       usage_limit: cItem.usage_limit || 0,
       expires_at: cItem.expires_at ? cItem.expires_at.split('T')[0] : '',
       is_active: cItem.is_active !== false
     });
+    void refreshCouponPlanOptions();
     setShowCouponModal(true);
   };
 
@@ -3592,6 +3616,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         label: couponForm.label.trim() || `Kupon ${cleanCode}`,
         type: couponForm.type,
         discount: couponForm.type === 'free' ? 0 : Number(couponForm.discount),
+        applicable_plans: normalizeCouponPlanCodes(couponForm.applicable_plans),
         usage_limit: Number(couponForm.usage_limit) || 0,
         is_active: couponForm.is_active
       };
@@ -9925,6 +9950,15 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                             {item.label}
                           </div>
 
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '0.7rem', color: theme.textSecondary }}>Berlaku Paket:</span>
+                            <CouponPlanBadges
+                              applicablePlans={item.applicable_plans}
+                              plans={couponPlanOptions}
+                              isDark={isDark}
+                            />
+                          </div>
+
                           {/* Metadata row */}
                           <div style={{
                             display: 'grid',
@@ -10301,6 +10335,20 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       />
                     </div>
                   </div>
+
+                  <CouponPlanScopePicker
+                    value={couponForm.applicable_plans}
+                    onChange={(nextPlans) => setCouponForm({ ...couponForm, applicable_plans: nextPlans })}
+                    plans={couponPlanOptions}
+                    loadingPlans={loadingCouponPlans}
+                    isDark={isDark}
+                    minTouchHeight={44}
+                    surfaceColor={theme.surface}
+                    cardAltColor={theme.cardAlt}
+                    borderColor={theme.border}
+                    textPrimaryColor={theme.textPrimary}
+                    textSecondaryColor={theme.textSecondary}
+                  />
 
                   {/* Switch is_active */}
                   <label style={{

@@ -1670,6 +1670,7 @@ func (h *SubscriptionHandler) AdminListOrders(c *fiber.Ctx) error {
 type VerifyCouponRequest struct {
 	Code         string `json:"code"`
 	Plan         string `json:"plan"`
+	PlanCode     string `json:"plan_code"`
 	BillingCycle string `json:"billing_cycle"`
 }
 
@@ -1698,7 +1699,11 @@ func (h *SubscriptionHandler) VerifyCoupon(c *fiber.Ctx) error {
 		})
 	}
 
-	planCode, originalAmount := resolvePlanForCheckoutOrRegister(h.db, req.Plan, "pro_starter")
+	rawPlan := strings.TrimSpace(req.Plan)
+	if rawPlan == "" {
+		rawPlan = strings.TrimSpace(req.PlanCode)
+	}
+	planCode, originalAmount := resolvePlanForCheckoutOrRegister(h.db, rawPlan, "pro_starter")
 	if planCode == "free" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
@@ -1708,6 +1713,13 @@ func (h *SubscriptionHandler) VerifyCoupon(c *fiber.Ctx) error {
 
 	coupon, discountAmount, finalAmount, err := services.ValidateCoupon(h.db, cleanCode, planCode, originalAmount)
 	if err != nil {
+		if errors.Is(err, services.ErrCouponPlanMismatch) {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"success": false,
+				"code":    "COUPON_PLAN_MISMATCH",
+				"message": err.Error(),
+			})
+		}
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": "Kode kupon tidak valid atau tidak dapat digunakan.",
@@ -1715,13 +1727,14 @@ func (h *SubscriptionHandler) VerifyCoupon(c *fiber.Ctx) error {
 	}
 
 	couponMap := fiber.Map{
-		"code":           coupon.Code,
-		"label":          coupon.Label,
-		"type":           coupon.Type,
-		"discount":       discountAmount,
-		"final_price":    finalAmount,
-		"original_price": originalAmount,
-		"description":    coupon.Label,
+		"code":             coupon.Code,
+		"label":            coupon.Label,
+		"type":             coupon.Type,
+		"discount":         discountAmount,
+		"final_price":      finalAmount,
+		"original_price":   originalAmount,
+		"description":      coupon.Label,
+		"applicable_plans": coupon.ApplicablePlans,
 	}
 
 	return c.JSON(fiber.Map{
@@ -1758,6 +1771,7 @@ func (h *SubscriptionHandler) AdminCreateCoupon(c *fiber.Ctx) error {
 		Label           string         `json:"label"`
 		Type            string         `json:"type"`
 		Discount        security.Money `json:"discount"`
+		ApplicablePlans []string       `json:"applicable_plans"`
 		UsageLimit      int            `json:"usage_limit"`
 		MaxUsesPerStore *int           `json:"max_uses_per_store"`
 		IsActive        *bool          `json:"is_active"`
@@ -1838,6 +1852,7 @@ func (h *SubscriptionHandler) AdminCreateCoupon(c *fiber.Ctx) error {
 		Label:           label,
 		Type:            typ,
 		Discount:        discVal,
+		ApplicablePlans: req.ApplicablePlans,
 		UsageLimit:      req.UsageLimit,
 		MaxUsesPerStore: maxPerStore,
 		IsActive:        isActive,
@@ -1877,6 +1892,7 @@ func (h *SubscriptionHandler) AdminCreateCoupon(c *fiber.Ctx) error {
 			"label":              created.Label,
 			"type":               created.Type,
 			"discount":           created.Discount,
+			"applicable_plans":   created.ApplicablePlans,
 			"usage_limit":        created.UsageLimit,
 			"max_uses_per_store": created.MaxUsesPerStore,
 			"is_active":          created.IsActive,
@@ -1976,11 +1992,12 @@ func (h *SubscriptionHandler) AdminUpdateCoupon(c *fiber.Ctx) error {
 		EntityTitle: targetCode,
 		Description: fmt.Sprintf("Memperbarui data kupon %s (%s)", targetCode, updated.Label),
 		Changes: map[string]interface{}{
-			"code":      targetCode,
-			"label":     updated.Label,
-			"type":      updated.Type,
-			"discount":  updated.Discount,
-			"is_active": updated.IsActive,
+			"code":             targetCode,
+			"label":            updated.Label,
+			"type":             updated.Type,
+			"discount":         updated.Discount,
+			"applicable_plans": updated.ApplicablePlans,
+			"is_active":        updated.IsActive,
 		},
 		IPAddress: c.IP(),
 		UserAgent: c.Get("User-Agent"),

@@ -9,9 +9,48 @@ import (
 
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
+	"gorm.io/datatypes"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
+
+// ErrCouponPlanMismatch identifies coupon rejection caused solely by an active coupon's plan scope restriction.
+var ErrCouponPlanMismatch = errors.New("kupon tidak berlaku untuk paket yang dipilih")
+
+// CouponPlanMismatchError provides clear user-facing plan names when a restricted coupon is used on another plan.
+type CouponPlanMismatchError struct {
+	Code         string
+	AllowedPlans []string
+	PlanNames    []string
+}
+
+func (e *CouponPlanMismatchError) Error() string {
+	targets := formatPlanListIndonesian(e.PlanNames)
+	if targets == "" {
+		targets = formatPlanListIndonesian(e.AllowedPlans)
+	}
+	if targets == "" {
+		return fmt.Sprintf("Kupon \"%s\" tidak berlaku untuk paket yang dipilih.", e.Code)
+	}
+	return fmt.Sprintf("Kupon \"%s\" hanya berlaku untuk paket %s.", e.Code, targets)
+}
+
+func (e *CouponPlanMismatchError) Is(target error) bool {
+	return target == ErrCouponPlanMismatch
+}
+
+func formatPlanListIndonesian(items []string) string {
+	switch len(items) {
+	case 0:
+		return ""
+	case 1:
+		return items[0]
+	case 2:
+		return items[0] + " atau " + items[1]
+	default:
+		return strings.Join(items[:len(items)-1], ", ") + ", atau " + items[len(items)-1]
+	}
+}
 
 // MasterCoupon represents the API/DTO payload for platform subscription coupons.
 type MasterCoupon struct {
@@ -20,7 +59,8 @@ type MasterCoupon struct {
 	Label           string         `json:"label"`
 	Type            string         `json:"type"` // "free" (100% free) | "discount" (nominal rupiah)
 	Discount        security.Money `json:"discount"`
-	UsageLimit      int            `json:"usage_limit"` // 0 = unlimited global
+	ApplicablePlans []string       `json:"applicable_plans"` // Empty slice = valid for all paid plans
+	UsageLimit      int            `json:"usage_limit"`      // 0 = unlimited global
 	UsedCount       int            `json:"used_count"`
 	MaxUsesPerStore int            `json:"max_uses_per_store"` // 0 = unlimited per store
 	IsActive        bool           `json:"is_active"`
@@ -29,11 +69,12 @@ type MasterCoupon struct {
 	UpdatedAt       time.Time      `json:"updated_at"`
 }
 
-// CouponUpdatePatch holds pointer fields so explicit false or zero values are honored on update.
+// CouponUpdatePatch holds pointer fields so explicit false, zero, or empty plan scope slices are honored on update.
 type CouponUpdatePatch struct {
 	Label           *string         `json:"label"`
 	Type            *string         `json:"type"`
 	Discount        *security.Money `json:"discount"`
+	ApplicablePlans *[]string       `json:"applicable_plans"`
 	UsageLimit      *int            `json:"usage_limit"`
 	MaxUsesPerStore *int            `json:"max_uses_per_store"`
 	IsActive        *bool           `json:"is_active"`
@@ -47,13 +88,15 @@ func GetDefaultCoupons() []MasterCoupon {
 	return []MasterCoupon{}
 }
 
-func couponModelToDTO(c models.Coupon) MasterCoupon {
+// CouponModelToDTO converts a database Coupon row into an API-ready MasterCoupon DTO.
+func CouponModelToDTO(c models.Coupon) MasterCoupon {
 	return MasterCoupon{
 		ID:              fmt.Sprintf("cpn_%d", c.ID),
 		Code:            strings.ToUpper(strings.TrimSpace(c.Code)),
 		Label:           c.Label,
 		Type:            c.Type,
 		Discount:        c.Discount,
+		ApplicablePlans: c.GetApplicablePlans(),
 		UsageLimit:      c.UsageLimit,
 		UsedCount:       c.UsedCount,
 		MaxUsesPerStore: c.MaxUsesPerStore,
@@ -61,6 +104,104 @@ func couponModelToDTO(c models.Coupon) MasterCoupon {
 		ExpiresAt:       c.ExpiresAt,
 		CreatedAt:       c.CreatedAt,
 		UpdatedAt:       c.UpdatedAt,
+	}
+}
+
+func couponModelToDTO(c models.Coupon) MasterCoupon {
+	return CouponModelToDTO(c)
+}
+
+func encodeApplicablePlansJSON(plans []string) datatypes.JSON {
+	if len(plans) == 0 {
+		return datatypes.JSON([]byte("[]"))
+	}
+	raw, err := json.Marshal(plans)
+	if err != nil {
+		return datatypes.JSON([]byte("[]"))
+	}
+	return datatypes.JSON(raw)
+}
+
+func loadSubscriptionPlanCatalog(db *gorm.DB) map[string]models.SubscriptionPlan {
+	out := make(map[string]models.SubscriptionPlan)
+	if db == nil || !db.Migrator().HasTable(&models.SubscriptionPlan{}) {
+		return out
+	}
+	var plans []models.SubscriptionPlan
+	if err := db.Select("code, name, sort_order").Order("sort_order ASC, id ASC").Find(&plans).Error; err != nil {
+		return out
+	}
+	for _, p := range plans {
+		code := strings.ToLower(strings.TrimSpace(p.Code))
+		if code != "" {
+			out[code] = p
+		}
+	}
+	return out
+}
+
+func canonicalPlanCode(planMap map[string]models.SubscriptionPlan, raw string) string {
+	clean := strings.ToLower(strings.TrimSpace(raw))
+	if clean == "" {
+		return ""
+	}
+	if _, exact := planMap[clean]; exact {
+		return clean
+	}
+	switch clean {
+	case "pro":
+		if _, hasStarter := planMap["pro_starter"]; hasStarter || len(planMap) == 0 {
+			return "pro_starter"
+		}
+	case "business":
+		if _, hasBiz := planMap["pro_business"]; hasBiz || len(planMap) == 0 {
+			return "pro_business"
+		}
+	}
+	return clean
+}
+
+func normalizeAndValidateApplicablePlans(db *gorm.DB, raw []string) ([]string, error) {
+	if len(raw) == 0 {
+		return []string{}, nil
+	}
+	planMap := loadSubscriptionPlanCatalog(db)
+	hasCatalog := len(planMap) > 0
+	out := make([]string, 0, len(raw))
+	seen := make(map[string]struct{}, len(raw))
+	for _, item := range raw {
+		code := canonicalPlanCode(planMap, item)
+		if code == "" {
+			continue
+		}
+		if code == "free" {
+			return nil, errors.New("Kupon tidak dapat dibatasi ke paket Gratis.")
+		}
+		if hasCatalog {
+			if _, ok := planMap[code]; !ok {
+				return nil, fmt.Errorf("Paket \"%s\" tidak ditemukan di daftar paket langganan.", code)
+			}
+		}
+		if _, dup := seen[code]; dup {
+			continue
+		}
+		seen[code] = struct{}{}
+		out = append(out, code)
+	}
+	return out, nil
+}
+
+func resolvePlanDisplayName(planMap map[string]models.SubscriptionPlan, code string) string {
+	if p, ok := planMap[code]; ok && strings.TrimSpace(p.Name) != "" {
+		return strings.TrimSpace(p.Name)
+	}
+	switch code {
+	case "pro_starter":
+		return "Pro Starter"
+	case "pro_business":
+		return "Pro Bisnis"
+	default:
+		return strings.ReplaceAll(strings.ToUpper(strings.TrimSpace(code)), "_", " ")
 	}
 }
 
@@ -72,6 +213,8 @@ func ensureCouponTablesAndSyncLegacy(db *gorm.DB) error {
 		if err := db.AutoMigrate(&models.Coupon{}, &models.CouponRedemption{}); err != nil {
 			return err
 		}
+	} else if !db.Migrator().HasColumn(&models.Coupon{}, "applicable_plans") {
+		_ = db.Migrator().AddColumn(&models.Coupon{}, "applicable_plans")
 	}
 	return syncLegacyMasterCouponsSetting(db)
 }
@@ -124,11 +267,13 @@ func syncLegacyMasterCouponsSetting(db *gorm.DB) error {
 		var existing models.Coupon
 		err := db.Where("UPPER(code) = ?", code).First(&existing).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
+			normPlans, _ := normalizeAndValidateApplicablePlans(nil, item.ApplicablePlans)
 			rec := models.Coupon{
 				Code:            code,
 				Label:           label,
 				Type:            typ,
 				Discount:        disc,
+				ApplicablePlans: encodeApplicablePlansJSON(normPlans),
 				UsageLimit:      limit,
 				UsedCount:       used,
 				MaxUsesPerStore: perStore,
@@ -199,12 +344,14 @@ func SaveMasterCoupons(db *gorm.DB, coupons []MasterCoupon) error {
 			}
 			var existing models.Coupon
 			err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("UPPER(code) = ?", code).First(&existing).Error
+			normPlans, _ := normalizeAndValidateApplicablePlans(nil, item.ApplicablePlans)
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				row := models.Coupon{
 					Code:            code,
 					Label:           label,
 					Type:            typ,
 					Discount:        item.Discount.ClampZero(),
+					ApplicablePlans: encodeApplicablePlansJSON(normPlans),
 					UsageLimit:      maxIntZero(item.UsageLimit),
 					UsedCount:       maxIntZero(item.UsedCount),
 					MaxUsesPerStore: perStore,
@@ -222,6 +369,7 @@ func SaveMasterCoupons(db *gorm.DB, coupons []MasterCoupon) error {
 				existing.Label = label
 				existing.Type = typ
 				existing.Discount = item.Discount.ClampZero()
+				existing.ApplicablePlans = encodeApplicablePlansJSON(normPlans)
 				existing.UsageLimit = maxIntZero(item.UsageLimit)
 				existing.UsedCount = maxIntZero(item.UsedCount)
 				existing.MaxUsesPerStore = perStore
@@ -287,11 +435,16 @@ func CreateCoupon(db *gorm.DB, input MasterCoupon) (*MasterCoupon, error) {
 		if typ == "free" {
 			disc = security.ZeroMoney()
 		}
+		normPlans, pErr := normalizeAndValidateApplicablePlans(tx, input.ApplicablePlans)
+		if pErr != nil {
+			return pErr
+		}
 		created = models.Coupon{
 			Code:            code,
 			Label:           strings.TrimSpace(input.Label),
 			Type:            typ,
 			Discount:        disc,
+			ApplicablePlans: encodeApplicablePlansJSON(normPlans),
 			UsageLimit:      maxIntZero(input.UsageLimit),
 			UsedCount:       0,
 			MaxUsesPerStore: perStore,
@@ -334,6 +487,13 @@ func UpdateCoupon(db *gorm.DB, code string, patch CouponUpdatePatch) (*MasterCou
 				return errors.New("VALIDATION:nominal diskon tidak boleh negatif")
 			}
 			updated.Discount = *patch.Discount
+		}
+		if patch.ApplicablePlans != nil {
+			normPlans, pErr := normalizeAndValidateApplicablePlans(tx, *patch.ApplicablePlans)
+			if pErr != nil {
+				return pErr
+			}
+			updated.ApplicablePlans = encodeApplicablePlansJSON(normPlans)
 		}
 		if updated.Type == "free" {
 			updated.Discount = security.ZeroMoney()
@@ -447,8 +607,38 @@ func checkCouponEligibility(db *gorm.DB, c *models.Coupon, storeID uint) error {
 	return nil
 }
 
+func checkCouponPlanEligibility(db *gorm.DB, c *models.Coupon, requestedPlan string) error {
+	allowed := c.GetApplicablePlans()
+	if len(allowed) == 0 {
+		return nil
+	}
+	planMap := loadSubscriptionPlanCatalog(db)
+	reqCode := canonicalPlanCode(planMap, requestedPlan)
+	if reqCode != "" {
+		for _, allowedCode := range allowed {
+			if canonicalPlanCode(planMap, allowedCode) == reqCode || allowedCode == reqCode {
+				return nil
+			}
+		}
+	}
+	planNames := make([]string, 0, len(allowed))
+	for _, code := range allowed {
+		planNames = append(planNames, resolvePlanDisplayName(planMap, canonicalPlanCode(planMap, code)))
+	}
+	return &CouponPlanMismatchError{
+		Code:         strings.ToUpper(strings.TrimSpace(c.Code)),
+		AllowedPlans: allowed,
+		PlanNames:    planNames,
+	}
+}
+
 // ValidateCouponForStore validates a coupon against relational tables including optional per-store cap.
 func ValidateCouponForStore(db *gorm.DB, code string, storeID uint, originalAmount security.Money) (*MasterCoupon, security.Money, security.Money, error) {
+	return ValidateCouponForStoreWithPlan(db, code, storeID, "", originalAmount)
+}
+
+// ValidateCouponForStoreWithPlan validates a coupon including per-store quota and optional plan scope restriction.
+func ValidateCouponForStoreWithPlan(db *gorm.DB, code string, storeID uint, requestedPlan string, originalAmount security.Money) (*MasterCoupon, security.Money, security.Money, error) {
 	clean := strings.ToUpper(strings.TrimSpace(code))
 	if clean == "" {
 		return nil, security.ZeroMoney(), originalAmount, errors.New("kode kupon tidak boleh kosong")
@@ -464,6 +654,9 @@ func ValidateCouponForStore(db *gorm.DB, code string, storeID uint, originalAmou
 	if err := checkCouponEligibility(db, &coupon, storeID); err != nil {
 		return nil, security.ZeroMoney(), originalAmount, err
 	}
+	if err := checkCouponPlanEligibility(db, &coupon, requestedPlan); err != nil {
+		return nil, security.ZeroMoney(), originalAmount, err
+	}
 
 	discountAmount, finalAmount := computeCouponAmounts(&coupon, originalAmount)
 	dto := couponModelToDTO(coupon)
@@ -472,7 +665,7 @@ func ValidateCouponForStore(db *gorm.DB, code string, storeID uint, originalAmou
 
 // ValidateCoupon validates a coupon code without store scoping (used by public preview).
 func ValidateCoupon(db *gorm.DB, code string, requestedPlan string, originalAmount security.Money) (*MasterCoupon, security.Money, security.Money, error) {
-	return ValidateCouponForStore(db, code, 0, originalAmount)
+	return ValidateCouponForStoreWithPlan(db, code, 0, requestedPlan, originalAmount)
 }
 
 // ValidateAndReserveCouponInTx atomically locks the relational coupon row, checks global + per-store limits,
@@ -483,6 +676,20 @@ func ValidateAndReserveCouponInTx(
 	storeID uint,
 	userID uint,
 	orderID *uint,
+	originalAmount security.Money,
+) (*MasterCoupon, security.Money, security.Money, *models.CouponRedemption, error) {
+	return ValidateAndReserveCouponForPlanInTx(tx, code, storeID, userID, orderID, "", originalAmount)
+}
+
+// ValidateAndReserveCouponForPlanInTx atomically locks the coupon row, checks global + per-store limits and plan scope,
+// increments used_count, and writes a CouponRedemption ledger record in the caller transaction.
+func ValidateAndReserveCouponForPlanInTx(
+	tx *gorm.DB,
+	code string,
+	storeID uint,
+	userID uint,
+	orderID *uint,
+	requestedPlan string,
 	originalAmount security.Money,
 ) (*MasterCoupon, security.Money, security.Money, *models.CouponRedemption, error) {
 	clean := strings.ToUpper(strings.TrimSpace(code))
@@ -499,6 +706,9 @@ func ValidateAndReserveCouponInTx(
 		return nil, security.ZeroMoney(), originalAmount, nil, fmt.Errorf("kode kupon \"%s\" tidak ditemukan", clean)
 	}
 	if err := checkCouponEligibility(tx, &coupon, storeID); err != nil {
+		return nil, security.ZeroMoney(), originalAmount, nil, err
+	}
+	if err := checkCouponPlanEligibility(tx, &coupon, requestedPlan); err != nil {
 		return nil, security.ZeroMoney(), originalAmount, nil, err
 	}
 
@@ -539,9 +749,9 @@ func ValidateAndReserveCouponInTx(
 	return &dto, discountAmount, finalAmount, redemption, nil
 }
 
-// ValidateAndConsumeCouponInTx preserves legacy 4-arg signature while routing to relational reservation.
+// ValidateAndConsumeCouponInTx preserves legacy 4-arg signature while forwarding plan validation to relational reservation.
 func ValidateAndConsumeCouponInTx(tx *gorm.DB, code string, requestedPlan string, originalAmount security.Money) (*MasterCoupon, security.Money, security.Money, error) {
-	dto, disc, fin, _, err := ValidateAndReserveCouponInTx(tx, code, 0, 0, nil, originalAmount)
+	dto, disc, fin, _, err := ValidateAndReserveCouponForPlanInTx(tx, code, 0, 0, nil, requestedPlan, originalAmount)
 	return dto, disc, fin, err
 }
 

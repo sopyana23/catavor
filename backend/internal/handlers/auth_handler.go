@@ -967,6 +967,13 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		if cleanCoupon != "" {
 			validCoupon, disc, fin, err := services.ValidateCoupon(h.db, cleanCoupon, requestedPlan, origAmount)
 			if err != nil || validCoupon == nil {
+				if errors.Is(err, services.ErrCouponPlanMismatch) {
+					return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+						"success": false,
+						"code":    "COUPON_PLAN_MISMATCH",
+						"message": err.Error(),
+					})
+				}
 				return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 					"success": false,
 					"message": "Kode kupon tidak valid atau tidak dapat digunakan.",
@@ -1200,8 +1207,11 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 
 		var redemptionID uint
 		if cleanCoupon != "" {
-			validCoupon, disc, fin, redemption, cErr := services.ValidateAndReserveCouponInTx(tx, cleanCoupon, newStore.ID, targetUser.ID, nil, origAmount)
+			validCoupon, disc, fin, redemption, cErr := services.ValidateAndReserveCouponForPlanInTx(tx, cleanCoupon, newStore.ID, targetUser.ID, nil, requestedPlan, origAmount)
 			if cErr != nil || validCoupon == nil {
+				if errors.Is(cErr, services.ErrCouponPlanMismatch) {
+					return fmt.Errorf("COUPON_PLAN_MISMATCH: %s", cErr.Error())
+				}
 				return fmt.Errorf("INVALID_COUPON: Kode kupon tidak valid atau tidak dapat digunakan.")
 			}
 			discountAmount = disc
@@ -1328,6 +1338,12 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
 				"success": false,
 				"message": "Nama pengguna toko sudah terpakai. Silakan pilih nama lain.",
+			})
+		case strings.Contains(msg, "COUPON_PLAN_MISMATCH:"):
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"success": false,
+				"code":    "COUPON_PLAN_MISMATCH",
+				"message": strings.TrimSpace(strings.TrimPrefix(msg, "COUPON_PLAN_MISMATCH:")),
 			})
 		case strings.Contains(msg, "INVALID_COUPON:"):
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{

@@ -3,6 +3,8 @@ import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedPr
 import { formatReportStatusLabel, formatReportActionLabel } from '../../../shared/moderation/itemModerationBadge';
 import { paymentChannel, formatGatewayResponse } from '../../../shared/finance/paymentChannel';
 import { FinanceNav, CouponFilters, OrderFilters, PaymentModePicker, financeColors, useFinanceSection } from '../../../shared/finance/FinanceControls';
+import { CouponPlanScopePicker, CouponPlanBadges } from '../../../shared/finance/CouponPlanScopePicker';
+import { fetchDynamicCouponPlanOptions, normalizeCouponPlanCodes, type CouponPlanOption } from '../../../shared/finance/couponPlanScope';
 import { ManualPaymentSettingsPanel } from '../../../shared/finance/ManualPaymentSettingsPanel';
 import { buildPaymentSettingsPayload } from '../../../shared/finance/paymentSettingsHelper';
 import { AutomationConsole } from '../../../shared/automation/AutomationConsole';
@@ -2048,6 +2050,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     label: string;
     type: 'discount' | 'free';
     discount: number;
+    applicable_plans: string[];
     usage_limit: number;
     expires_at: string;
     is_active: boolean;
@@ -2056,10 +2059,27 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     label: '',
     type: 'discount',
     discount: 50000,
+    applicable_plans: [],
     usage_limit: 0,
     expires_at: '',
     is_active: true
   });
+  const [couponPlanOptions, setCouponPlanOptions] = useState<CouponPlanOption[]>([]);
+  const [loadingCouponPlans, setLoadingCouponPlans] = useState<boolean>(false);
+  const refreshCouponPlanOptions = useCallback(async () => {
+    setLoadingCouponPlans(true);
+    try {
+      const opts = await fetchDynamicCouponPlanOptions(token);
+      if (opts.length > 0) setCouponPlanOptions(opts);
+    } finally {
+      setLoadingCouponPlans(false);
+    }
+  }, [token]);
+  useEffect(() => {
+    if (token) {
+      void refreshCouponPlanOptions();
+    }
+  }, [token, refreshCouponPlanOptions]);
 
   const fetchOrders = orderPage.refresh;
   useEffect(() => {
@@ -2250,10 +2270,12 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       label: '',
       type: 'discount',
       discount: 50000,
+      applicable_plans: [],
       usage_limit: 0,
       expires_at: '',
       is_active: true
     });
+    void refreshCouponPlanOptions();
     setShowCouponModal(true);
   };
 
@@ -2264,10 +2286,12 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       label: cItem.label || '',
       type: cItem.type === 'free' ? 'free' : 'discount',
       discount: cItem.discount || 0,
+      applicable_plans: normalizeCouponPlanCodes(cItem.applicable_plans),
       usage_limit: cItem.usage_limit || 0,
       expires_at: cItem.expires_at ? cItem.expires_at.split('T')[0] : '',
       is_active: cItem.is_active !== false
     });
+    void refreshCouponPlanOptions();
     setShowCouponModal(true);
   };
 
@@ -2290,6 +2314,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         label: couponForm.label.trim() || `Kupon ${cleanCode}`,
         type: couponForm.type,
         discount: couponForm.type === 'free' ? 0 : Number(couponForm.discount),
+        applicable_plans: normalizeCouponPlanCodes(couponForm.applicable_plans),
         usage_limit: Number(couponForm.usage_limit) || 0,
         is_active: couponForm.is_active
       };
@@ -8571,7 +8596,14 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                                     </td>
                                     <td style={{ padding: '0.85rem 1rem', color: 'var(--text-primary)', fontWeight: 600 }}>
                                       <span className="finance-field-label" aria-hidden="true">Deskripsi</span>
-                                      {item.label}
+                                      <div>{item.label}</div>
+                                      <div style={{ marginTop: '0.35rem' }}>
+                                        <CouponPlanBadges
+                                          applicablePlans={item.applicable_plans}
+                                          plans={couponPlanOptions}
+                                          isDark={isDark}
+                                        />
+                                      </div>
                                     </td>
                                     <td style={{ padding: '0.85rem 1rem' }}>
                                       <span className="finance-field-label" aria-hidden="true">Jenis dan diskon</span>
@@ -8960,6 +8992,20 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                       />
                     </div>
                   </div>
+
+                  <CouponPlanScopePicker
+                    value={couponForm.applicable_plans}
+                    onChange={(nextPlans) => setCouponForm({ ...couponForm, applicable_plans: nextPlans })}
+                    plans={couponPlanOptions}
+                    loadingPlans={loadingCouponPlans}
+                    isDark={isDark}
+                    minTouchHeight={44}
+                    surfaceColor="var(--bg-card)"
+                    cardAltColor="var(--bg-deep)"
+                    borderColor="var(--border-light)"
+                    textPrimaryColor="var(--text-primary)"
+                    textSecondaryColor="var(--text-muted)"
+                  />
 
                   {/* Is Active */}
                   <label style={{

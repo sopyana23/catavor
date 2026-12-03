@@ -51,6 +51,11 @@ import { AulaaChannelSelector, ManualMethodSelector } from '../../../shared/fina
 import { ManualPaymentDestinationBox } from '../../../shared/finance/ManualPaymentDestinationBox';
 import { downloadManualQrisPoster } from '../../../shared/finance/qrisPosterDownload';
 import { resolveManualQrisDisplayData } from '../../../shared/finance/qrisPosterTemplate';
+import {
+  formatCouponPlanMismatchNotice,
+  isCouponCompatibleWithPlan,
+  type CouponPlanOption
+} from '../../../shared/finance/couponPlanScope';
 
 export interface SubscriptionPlanData extends DynamicSubscriptionPlan {
   id: number;
@@ -400,6 +405,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
         },
         body: JSON.stringify({
           code: couponCode.trim(),
+          plan: selectedPlan?.code || '',
           plan_code: selectedPlan?.code || '',
           billing_cycle: billingCycle,
           amount: totalPrice
@@ -430,6 +436,15 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     setCouponError(null);
     setCouponSuccessMsg(null);
   };
+
+  useEffect(() => {
+    const activeCode = selectedPlan?.code || selectedPlanCode;
+    if (!appliedCoupon || !activeCode) return;
+    if (isCouponCompatibleWithPlan(appliedCoupon, activeCode)) return;
+    setCouponError(formatCouponPlanMismatchNotice(appliedCoupon, plans as CouponPlanOption[]));
+    setCouponSuccessMsg(null);
+    setAppliedCoupon(null);
+  }, [selectedPlan?.code, selectedPlanCode, appliedCoupon, plans]);
 
   const paymentFamily = normalizeSystemPaymentFamily(platformSettings);
   const isMaintenance = paymentFamily === 'maintenance';

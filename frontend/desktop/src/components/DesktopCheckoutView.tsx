@@ -30,6 +30,11 @@ import { ManualPaymentDestinationBox } from '../../../shared/finance/ManualPayme
 import { downloadManualQrisPoster } from '../../../shared/finance/qrisPosterDownload';
 import { resolveManualQrisDisplayData } from '../../../shared/finance/qrisPosterTemplate';
 import {
+  formatCouponPlanMismatchNotice,
+  isCouponCompatibleWithPlan,
+  type CouponPlanOption
+} from '../../../shared/finance/couponPlanScope';
+import {
   Sparkles,
   ShieldAlert,
   CreditCard,
@@ -329,6 +334,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
     type: 'free' | 'discount';
     discount: number;
     label: string;
+    applicable_plans?: string[];
   } | null>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -339,6 +345,17 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
     return null;
   });
   const [couponMsg, setCouponMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!appliedCoupon) return;
+    if (isCouponCompatibleWithPlan(appliedCoupon, registerPlan)) return;
+    const notice = formatCouponPlanMismatchNotice(appliedCoupon, availablePlans as CouponPlanOption[]);
+    setAppliedCoupon(null);
+    setCouponMsg(registerPlan === 'free' ? null : { type: 'error', text: notice });
+    try {
+      sessionStorage.removeItem('catavor_applied_coupon');
+    } catch {}
+  }, [registerPlan, appliedCoupon, availablePlans]);
 
   // 5. Upload Proof of Payment State
   const [paymentProofPreview, setPaymentProofPreview] = useState<string | null>(null);

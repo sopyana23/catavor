@@ -160,6 +160,11 @@ import {
 } from '../../shared/finance/checkoutPaymentUtils'
 import { AulaaChannelSelector, ManualMethodSelector } from '../../shared/finance/PaymentChannelSelectors'
 import { ManualPaymentDestinationBox } from '../../shared/finance/ManualPaymentDestinationBox'
+import {
+  formatCouponPlanMismatchNotice,
+  isCouponCompatibleWithPlan,
+  type CouponPlanOption
+} from '../../shared/finance/couponPlanScope'
 import { MobileImmersiveLightbox } from './components/MobileImmersiveLightbox'
 import {
   normalizeQuickWANumber,
@@ -5733,7 +5738,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
 
   const [couponInput, setCouponInput] = useState<string>('');
   const [couponValidating, setCouponValidating] = useState<boolean>(false);
-  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string, type: 'free' | 'discount', discount: number, label: string } | null>(initialRegState.coupon || null);
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string, type: 'free' | 'discount', discount: number, label: string, applicable_plans?: string[] } | null>(initialRegState.coupon || null);
   const [couponMsg, setCouponMsg] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   // Registration OTP & Email Verification State (Mobile)
@@ -7061,6 +7066,16 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   // Subscription & Dynamic Quota State (Mobile)
   const [storeQuota, setStoreQuota] = useState<StoreQuotaData | null>(null)
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanData[]>([])
+  useEffect(() => {
+    if (!appliedCoupon) return;
+    if (isCouponCompatibleWithPlan(appliedCoupon, registerPlan)) return;
+    const notice = formatCouponPlanMismatchNotice(appliedCoupon, subscriptionPlans as CouponPlanOption[]);
+    setAppliedCoupon(null);
+    setCouponMsg(registerPlan === 'free' ? null : { type: 'error', text: notice });
+    try {
+      sessionStorage.removeItem('catavor_applied_coupon');
+    } catch {}
+  }, [registerPlan, appliedCoupon, subscriptionPlans]);
   const [dynamicFaqs, setDynamicFaqs] = useState<PlatformFaqItem[]>([])
   const mobileIdentity = resolvePlatformIdentity(platformSettings);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false)

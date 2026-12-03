@@ -1468,8 +1468,11 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 	var discountAmount security.Money
 	cleanCoupon := strings.ToUpper(strings.TrimSpace(req.CouponCode))
 	if cleanCoupon != "" {
-		_, disc, _, err := ValidateCouponForStore(db, cleanCoupon, storeID, netAfterProration)
+		_, disc, _, err := ValidateCouponForStoreWithPlan(db, cleanCoupon, storeID, planCode, netAfterProration)
 		if err != nil {
+			if errors.Is(err, ErrCouponPlanMismatch) {
+				return nil, nil, err
+			}
 			return nil, nil, fmt.Errorf("kupon tidak valid: %w", err)
 		}
 		discountAmount = disc
@@ -1599,7 +1602,7 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 
 		var redemption *models.CouponRedemption
 		if cleanCoupon != "" {
-			_, _, _, red, cErr := ValidateAndReserveCouponInTx(tx, cleanCoupon, storeID, userID, nil, netAfterProration)
+			_, _, _, red, cErr := ValidateAndReserveCouponForPlanInTx(tx, cleanCoupon, storeID, userID, nil, planCode, netAfterProration)
 			if cErr != nil {
 				return cErr
 			}

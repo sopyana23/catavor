@@ -249,20 +249,7 @@ func (h *SubscriptionHandler) financeCouponsPage(c *fiber.Ctx) error {
 			return err
 		}
 		for _, r := range rows {
-			items = append(items, services.MasterCoupon{
-				ID:              "cpn_" + strconv.FormatUint(uint64(r.ID), 10),
-				Code:            strings.ToUpper(strings.TrimSpace(r.Code)),
-				Label:           r.Label,
-				Type:            r.Type,
-				Discount:        r.Discount,
-				UsageLimit:      r.UsageLimit,
-				UsedCount:       r.UsedCount,
-				MaxUsesPerStore: r.MaxUsesPerStore,
-				IsActive:        r.IsActive,
-				ExpiresAt:       r.ExpiresAt,
-				CreatedAt:       r.CreatedAt,
-				UpdatedAt:       r.UpdatedAt,
-			})
+			items = append(items, services.CouponModelToDTO(r))
 		}
 		result.Data = items
 		return nil
