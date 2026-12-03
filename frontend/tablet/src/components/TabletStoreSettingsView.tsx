@@ -44,9 +44,8 @@ import {
 } from 'lucide-react';
 import {
   DEFAULT_TIMEZONE,
-  buildTimezoneSelectOptions,
-  detectBrowserTimezone,
 } from '../../../shared/timezone/timezoneHelpers';
+import { SharedTimezonePicker } from '../../../shared/timezone/SharedTimezonePicker';
 import { RichTextarea } from './RichTextarea';
 import { formatPhoneNumber, parseWAContacts, type WAContactItem } from '../utils/catalogConfig';
 import { useModalBackHandler } from '../utils/navigation';
@@ -1853,31 +1852,17 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
               {/* ZONA WAKTU PELAPORAN TOKO */}
               <div data-field-key="settings_timezone">
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--text-primary)' }}>
+                <label htmlFor="tablet-settings-store-timezone" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--text-primary)' }}>
                   <Globe size={15} style={{ color: 'var(--primary)' }} />
                   <span>Zona Waktu Pelaporan &amp; Analitik Toko</span>
                 </label>
-                <select
+                <SharedTimezonePicker
+                  inputId="tablet-settings-store-timezone"
                   value={settingsForm.timezone || DEFAULT_TIMEZONE}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, timezone: e.target.value })}
-                  style={{
-                    width: '100%',
-                    minHeight: '44px',
-                    padding: '0.7rem 0.75rem',
-                    borderRadius: '0.5rem',
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.86rem',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  {buildTimezoneSelectOptions(settingsForm.timezone, detectBrowserTimezone()).map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setSettingsForm({ ...settingsForm, timezone: val })}
+                  touchFriendly
+                  minTriggerHeight={44}
+                />
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.28rem', lineHeight: 1.45 }}>
                   Menentukan batas ganti hari (00:00), peta kunjungan 24 jam, tanggal ekspor laporan CSV/ZIP, dan waktu notifikasi langganan.
                 </span>

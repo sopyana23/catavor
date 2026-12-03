@@ -289,9 +289,9 @@ import { DesktopCheckoutView } from './components/DesktopCheckoutView'
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../shared/subscription/planHelpers'
 import {
   DEFAULT_TIMEZONE,
-  buildTimezoneSelectOptions,
   detectBrowserTimezone,
 } from '../../shared/timezone/timezoneHelpers'
+import { SharedTimezonePicker } from '../../shared/timezone/SharedTimezonePicker'
 import {
   FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS,
   FOCUS_QUOTA_SYNC_COOLDOWN_MS,
@@ -25025,21 +25025,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           </div>
 
                           <div className="form-group" data-field-key="settings_timezone">
-                            <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                            <label htmlFor="desktop-settings-store-timezone" className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                               <Globe size={15} style={{ color: 'var(--primary)' }} />
                               <span>Zona Waktu Pelaporan &amp; Analitik Toko</span>
                             </label>
-                            <select
-                              className="form-input"
+                            <SharedTimezonePicker
+                              inputId="desktop-settings-store-timezone"
                               value={settingsForm.timezone || DEFAULT_TIMEZONE}
-                              onChange={(e) => setSettingsForm({ ...settingsForm, timezone: e.target.value })}
-                            >
-                              {buildTimezoneSelectOptions(settingsForm.timezone, detectBrowserTimezone()).map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {opt.label}
-                                </option>
-                              ))}
-                            </select>
+                              onChange={(val) => setSettingsForm({ ...settingsForm, timezone: val })}
+                            />
                             <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.25rem', lineHeight: 1.45 }}>
                               Menentukan batas ganti hari (00:00), grafik puncak kunjungan 24 jam, tanggal ekspor CSV/ZIP, dan notifikasi langganan toko Anda.
                             </span>

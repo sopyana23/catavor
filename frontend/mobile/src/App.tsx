@@ -29939,11 +29939,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                   value={settingsForm.timezone || DEFAULT_TIMEZONE}
                                                   onChange={(val) => setSettingsForm({ ...settingsForm, timezone: val })}
                                                   searchable
-                                                  searchPlaceholder="Cari WIB, WITA, WIT, Asia/Tokyo..."
+                                                  searchPlaceholder="Cari kota/zona dunia (mis. Riyadh, WITA, UTC+9)..."
                                                   options={buildTimezoneSelectOptions(settingsForm.timezone, detectBrowserTimezone()).map((opt) => ({
                                                     value: opt.value,
                                                     label: opt.label,
-                                                    description: opt.value,
+                                                    description: `${opt.value} • ${opt.offsetLabel}`,
+                                                    searchText: opt.searchText,
                                                     badge: opt.shortLabel,
                                                   }))}
                                                 />

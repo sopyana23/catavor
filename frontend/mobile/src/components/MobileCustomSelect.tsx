@@ -7,6 +7,7 @@ export interface MobileSelectOption {
   value: string;
   label: string;
   description?: string;
+  searchText?: string;
   count?: number;
   icon?: React.ReactNode;
   badge?: string | number;
@@ -84,7 +85,8 @@ const MobileOptionList: React.FC<MobileOptionListProps> = ({
       (opt) =>
         opt.label.toLowerCase().includes(q) ||
         (opt.value && opt.value.toLowerCase().includes(q)) ||
-        (opt.description && opt.description.toLowerCase().includes(q))
+        (opt.description && opt.description.toLowerCase().includes(q)) ||
+        (opt.searchText && opt.searchText.includes(q))
     );
   }, [options, searchQuery]);
 

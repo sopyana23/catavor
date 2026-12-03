@@ -2,9 +2,12 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildTimezoneSelectOptions,
+  filterTimezoneOptions,
   formatDateStampInTimezone,
   formatDateTimeInTimezone,
+  getAllSupportedIANATimezones,
   normalizeIANATimezone,
+  resolveTimezoneOffset,
   resolveTimezoneShortLabel,
 } from './timezoneHelpers.ts';
 
@@ -29,8 +32,14 @@ describe('timezoneHelpers', () => {
     assert.ok(tokyoLabel === 'JST' || tokyoLabel === 'UTC+9');
   });
 
+  it('resolves exact UTC offset minutes & formatted labels including half-hour zones', () => {
+    const ref = new Date('2026-12-03T10:00:00Z');
+    assert.deepEqual(resolveTimezoneOffset('Asia/Jakarta', ref), { offsetMinutes: 420, offsetLabel: 'UTC+07:00' });
+    assert.deepEqual(resolveTimezoneOffset('Asia/Kolkata', ref), { offsetMinutes: 330, offsetLabel: 'UTC+05:30' });
+    assert.deepEqual(resolveTimezoneOffset('UTC', ref), { offsetMinutes: 0, offsetLabel: 'UTC+00:00' });
+  });
+
   it('rolls calendar date boundaries cleanly per store timezone', () => {
-    // 2026-12-03T16:30:00Z -> 23:30 WIB (Dec 3), 00:30 WITA (Dec 4), 01:30 WIT/JST (Dec 4)
     const utcSample = new Date('2026-12-03T16:30:00Z');
     assert.equal(formatDateStampInTimezone('Asia/Jakarta', utcSample), '2026-12-03');
     assert.equal(formatDateStampInTimezone('Asia/Makassar', utcSample), '2026-12-04');
@@ -44,8 +53,23 @@ describe('timezoneHelpers', () => {
     assert.match(out, /18/);
   });
 
-  it('includes unlisted custom browser timezone into select options', () => {
-    const opts = buildTimezoneSelectOptions('Pacific/Auckland', 'Asia/Jakarta');
+  it('exposes complete worldwide IANA timezones grouped cleanly and pins custom current timezone', () => {
+    const supported = getAllSupportedIANATimezones();
+    assert.ok(supported.length > 200, `expected >200 worldwide zones, got ${supported.length}`);
+
+    const opts = buildTimezoneSelectOptions('Pacific/Auckland', 'Asia/Jakarta', new Date('2026-12-03T10:00:00Z'));
     assert.equal(opts[0].value, 'Pacific/Auckland');
+    assert.equal(opts[0].group, 'popular');
+    assert.ok(opts.some((o) => o.value === 'Asia/Riyadh' && o.group === 'world'));
+    assert.ok(opts.some((o) => o.value === 'Asia/Seoul' && o.group === 'world'));
+  });
+
+  it('filters worldwide options accurately across city names, Indonesian aliases, and UTC offsets', () => {
+    const opts = buildTimezoneSelectOptions('Asia/Jakarta', 'Asia/Jakarta', new Date('2026-12-03T10:00:00Z'));
+    assert.ok(filterTimezoneOptions(opts, 'riyadh').some((o) => o.value === 'Asia/Riyadh'));
+    assert.ok(filterTimezoneOptions(opts, 'wita').some((o) => o.value === 'Asia/Makassar'));
+    assert.ok(filterTimezoneOptions(opts, 'utc+05:30').some((o) => o.value === 'Asia/Calcutta'));
+    assert.ok(filterTimezoneOptions(opts, 'kolkata').some((o) => o.value === 'Asia/Calcutta'));
+    assert.ok(filterTimezoneOptions(opts, 'america los angeles').some((o) => o.value === 'America/Los_Angeles'));
   });
 });
