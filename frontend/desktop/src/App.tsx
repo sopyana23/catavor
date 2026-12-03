@@ -752,6 +752,7 @@ export function isNonEmptyValue(val: any): boolean {
 // Industry-standard JWT expiration validator with clock-skew buffer (5 seconds)
 export function isTokenExpired(token: string | null): boolean {
   if (!token) return true;
+  if (token === COOKIE_SESSION_MARKER) return false;
   try {
     const parts = token.split('.');
     if (parts.length !== 3) return true;
@@ -11611,6 +11612,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       desktopVerifiedTokenRef.current = currentToken;
       try {
         const res = await fetch(`${API_BASE}/auth/verify`, {
+          credentials: 'include',
           headers: {
             'Accept': 'application/json'
           }
