@@ -110,9 +110,6 @@ export async function saveQuickStoreWhatsApp(params: {
     'Accept': 'application/json',
     'Content-Type': 'application/json'
   };
-  if (params.token) {
-    headers['Authorization'] = `Bearer ${params.token}`;
-  }
   if (params.storeSlug) {
     headers['X-Store-Slug'] = params.storeSlug;
   }

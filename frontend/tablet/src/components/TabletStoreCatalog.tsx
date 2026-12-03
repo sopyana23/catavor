@@ -3,6 +3,7 @@ import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
 import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
+import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
 import {
   Store as StoreIcon,
   Search,
@@ -734,8 +735,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   const isCurrentStoreOwner = useCallback((): boolean => {
     if (!slug || typeof window === 'undefined') return false;
     try {
-      const token = localStorage.getItem('catavor_token');
-      if (!token) return false;
+      if (!hasClientSessionMarker()) return false;
       const activeSlug = localStorage.getItem('catavor_active_slug');
       if (activeSlug && activeSlug.toLowerCase() === slug.toLowerCase()) return true;
       const rawStores = localStorage.getItem('catavor_stores');

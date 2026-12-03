@@ -610,7 +610,6 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
       const res = await fetch('/api/storage/upload?category=billing', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
         },
         body: formData
@@ -675,7 +674,6 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
       const res = await fetch('/api/subscription/order', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug,
           'Content-Type': 'application/json'
         },

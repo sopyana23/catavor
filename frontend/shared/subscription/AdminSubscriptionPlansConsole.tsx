@@ -165,9 +165,6 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
     setErrorMsg('');
     try {
       const headers: Record<string, string> = { Accept: 'application/json' };
-      if (token && token !== 'session_cookie') {
-        headers.Authorization = `Bearer ${token}`;
-      }
       const res = await fetch('/api/admin/subscription/plans', {
         credentials: 'include',
         headers,
@@ -266,9 +263,6 @@ export const AdminSubscriptionPlansConsole: React.FC<AdminSubscriptionPlansConso
         Accept: 'application/json',
         'Content-Type': 'application/json',
       };
-      if (token && token !== 'session_cookie') {
-        headers.Authorization = `Bearer ${token}`;
-      }
       const isFree = draft.code === 'free';
       const payload = {
         expected_version: draft.version,

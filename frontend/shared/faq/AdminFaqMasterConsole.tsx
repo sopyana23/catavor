@@ -67,14 +67,14 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
   const accentBtn = isDark ? '#10b981' : '#047857';
 
   const authHeaders = useCallback((): HeadersInit => {
-    const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
-    return authToken ? { Authorization: `Bearer ${authToken}` } : {};
-  }, [token]);
+    return { Accept: 'application/json' };
+  }, []);
 
   const fetchFaqs = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch(`${apiBaseUrl}/admin/faqs`, {
+        credentials: 'include',
         headers: authHeaders(),
         cache: 'no-store',
       });
@@ -92,8 +92,7 @@ export const AdminFaqMasterConsole: React.FC<AdminFaqMasterConsoleProps> = ({
   }, [apiBaseUrl, authHeaders]);
 
   useEffect(() => {
-    const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
-    const sessionKey = `${apiBaseUrl}::${authToken ? 'auth' : 'anon'}`;
+    const sessionKey = `${apiBaseUrl}::${token ? 'auth' : 'anon'}`;
     if (loadedSessionKeyRef.current === sessionKey) return;
     loadedSessionKeyRef.current = sessionKey;
     void fetchFaqs();

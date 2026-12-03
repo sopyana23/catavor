@@ -305,7 +305,6 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     try {
       setIsExportingCsv(true);
       setExportError(null);
-      const token = localStorage.getItem('catavor_token');
       let url = `/api/admin/analytics/export?period=${p}&type=${t}`;
       if (t === 'products' && applyActiveFilters) {
         if (selectedProductType && selectedProductType !== 'all') {
@@ -320,8 +319,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
       }
 
       const res = await fetch(url, {
+        credentials: 'include',
         headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
         }
       });
@@ -380,7 +379,6 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     const fetchServerProducts = async () => {
       try {
         setProductsLoading(true);
-        const token = localStorage.getItem('catavor_token');
         const params = new URLSearchParams({
           page: String(currentPage ?? 1),
           per_page: String(pageSize ?? 10),
@@ -389,8 +387,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
           sort: productSort
         });
         const res = await fetch(`/api/admin/analytics/products?${params.toString()}`, {
+          credentials: 'include',
           headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
             ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
           },
           signal: controller.signal

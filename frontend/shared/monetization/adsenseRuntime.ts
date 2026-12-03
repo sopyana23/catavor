@@ -388,14 +388,10 @@ export function trackEvent(eventName: string, params?: Record<string, any>): voi
   w.gtag('event', eventName, params || {});
 }
 
-export function getAuthHeaders(token?: string | null, storeSlug?: string | null): Record<string, string> {
+export function getAuthHeaders(_token?: string | null, storeSlug?: string | null): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
   };
-  const resolvedToken = token || (typeof window !== 'undefined' ? window.localStorage.getItem('catavor_token') : null);
-  if (resolvedToken && resolvedToken !== 'session_cookie') {
-    headers['Authorization'] = `Bearer ${resolvedToken}`;
-  }
   if (storeSlug) {
     headers['X-Store-Slug'] = storeSlug;
   }

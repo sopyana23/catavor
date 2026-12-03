@@ -35,10 +35,11 @@ export interface Entry {
   target: string
 }
 
-export async function automationAPI<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
+export async function automationAPI<T>(path: string, _token: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch('/api/admin/automation/' + path, {
     ...init,
-    headers: { Authorization: 'Bearer ' + token, ...(init.body ? { 'Content-Type': 'application/json' } : {}) }
+    credentials: 'include',
+    headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}) }
   })
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))

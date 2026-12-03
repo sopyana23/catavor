@@ -28,6 +28,7 @@ import { TabletSegmentedPagination } from './TabletSegmentedPagination';
 import { TabletCustomSelect, type TabletSelectOption } from './TabletCustomSelect';
 import { useModalBackHandler } from '../utils/navigation';
 import { SafeImage } from './SafeImage';
+import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
 
 export interface AdminStoreItem {
   id: number;
@@ -234,8 +235,8 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
 
   // Fetch store list on-demand from server-side endpoint (abortable & resilient against token rotation / parent re-renders)
   const fetchStores = useCallback(async () => {
-    const activeToken = tokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
-    if (!activeToken) return;
+    const hasSession = Boolean(tokenRef.current || hasClientSessionMarker());
+    if (!hasSession) return;
 
     storesAbortRef.current?.abort();
     const controller = new AbortController();
@@ -262,8 +263,8 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
 
       const res = await fetch(`/api/admin/stores?${queryParams.toString()}`, {
         signal: controller.signal,
+        credentials: 'include',
         headers: {
-          Authorization: `Bearer ${activeToken}`,
           'Content-Type': 'application/json'
         }
       });
@@ -317,7 +318,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
   ]);
 
   useEffect(() => {
-    const hasAuth = Boolean(token || (typeof localStorage !== 'undefined' && localStorage.getItem('catavor_token')));
+    const hasAuth = Boolean(token || hasClientSessionMarker());
     if (!hasAuth) {
       lastStoresKeyRef.current = '';
       return;
@@ -376,8 +377,8 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
     setStoreDetail(null);
     try {
       const res = await fetch(`/api/admin/stores/${id}`, {
+        credentials: 'include',
         headers: {
-          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });

@@ -82,17 +82,10 @@ const CHANGE_TYPE_OPTIONS: TabletSelectOption[] = [
   { value: 'major', label: 'MAJOR (Perubahan Substansial)', description: 'Perubahan klausul hukum / kewajiban merchant' }
 ];
 
-async function authFetchJson(url: string, propToken: string, init?: RequestInit) {
-  const activeToken = propToken || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
+async function authFetchJson(url: string, _propToken: string, init?: RequestInit) {
   const headers = new Headers(init?.headers || {});
-  if (activeToken && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${activeToken}`);
-  }
-  const res = await fetch(url, { ...init, headers });
-  const refreshed = res.headers.get('X-Refreshed-Token');
-  if (refreshed && typeof localStorage !== 'undefined') {
-    localStorage.setItem('catavor_token', refreshed);
-  }
+  headers.delete('Authorization');
+  const res = await fetch(url, { ...init, credentials: 'include', headers });
   return res.json();
 }
 

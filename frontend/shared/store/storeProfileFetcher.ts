@@ -4,23 +4,12 @@
  * initial hydration requests into a single network round-trip.
  */
 
+import { hasClientSessionMarker } from '../auth/cookieSession';
+
 const STORE_PROFILE_TTL_MS = 2500;
 
 const inFlightStoreRequests = new Map<string, { promise: Promise<any | null> }>();
 const recentStorePayloads = new Map<string, { ts: number; data: any }>();
-
-function resolveEffectiveToken(explicitToken?: string | null): string {
-  if (explicitToken && explicitToken.trim()) return explicitToken.trim();
-  if (typeof localStorage !== 'undefined') {
-    try {
-      const stored = localStorage.getItem('catavor_token') || localStorage.getItem('token');
-      if (stored && stored.trim()) return stored.trim();
-    } catch {
-      // Ignore storage read error
-    }
-  }
-  return '';
-}
 
 function buildCacheKey(slug: string, hasAuth: boolean): string {
   return `${slug.trim().toLowerCase()}:${hasAuth ? 'auth' : 'anon'}`;
@@ -47,8 +36,8 @@ export async function fetchStoreProfileDeduped(
   const cleanSlug = (slug || '').trim();
   if (!cleanSlug) return null;
 
-  const effectiveToken = resolveEffectiveToken(explicitToken);
-  const cacheKey = buildCacheKey(cleanSlug, Boolean(effectiveToken));
+  const isAuth = Boolean(explicitToken || hasClientSessionMarker());
+  const cacheKey = buildCacheKey(cleanSlug, isAuth);
 
   if (!forceRefresh) {
     const cached = recentStorePayloads.get(cacheKey);
@@ -67,9 +56,6 @@ export async function fetchStoreProfileDeduped(
   entry.promise = (async () => {
     try {
       const headers: Record<string, string> = { Accept: 'application/json' };
-      if (effectiveToken) {
-        headers.Authorization = `Bearer ${effectiveToken}`;
-      }
       const res = await fetch(`/api/u/${encodeURIComponent(cleanSlug)}`, {
         headers,
         credentials: 'include',

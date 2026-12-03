@@ -374,16 +374,13 @@ interface RbacResponseEnvelope<T> {
 
 async function rbacApiRequest<T>(
   url: string,
-  token: string,
+  _token: string,
   init: RequestInit = {},
   fallbackMsg = 'Permintaan RBAC gagal diproses.'
 ): Promise<RbacResponseEnvelope<T>> {
   const headers: Record<string, string> = {
     ...(init.headers as Record<string, string> | undefined),
   };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
   if (init.body && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }

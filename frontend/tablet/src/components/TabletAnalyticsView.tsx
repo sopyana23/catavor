@@ -373,7 +373,6 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
     try {
       const res = await fetch(`/api/admin/analytics?period=${selectedPeriod}`, {
         headers: {
-          'Authorization': `Bearer ${activeToken}`,
           'X-Store-Slug': storeSlug,
           'Accept': 'application/json'
         }
@@ -420,7 +419,6 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
         });
         const res = await fetch(`/api/admin/analytics/products?${params.toString()}`, {
           headers: {
-            'Authorization': `Bearer ${token}`,
             'X-Store-Slug': storeSlug,
             'Accept': 'application/json'
           },
@@ -471,7 +469,6 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
 
       const res = await fetch(url, {
         headers: {
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
         }
       });

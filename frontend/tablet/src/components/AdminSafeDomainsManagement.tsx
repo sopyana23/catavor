@@ -198,7 +198,6 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
 
       const res = await fetch(`/api/admin/safe-domains?${params.toString()}`, {
         headers: {
-          Authorization: `Bearer ${token}`
         }
       });
       if (!res.ok) throw new Error('Gagal memuat data master domain');
@@ -327,7 +326,6 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({ is_active: nextStatus })
       });
@@ -354,7 +352,6 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
         const res = await fetch(`/api/admin/safe-domains/${target.id}`, {
           method: 'DELETE',
           headers: {
-            Authorization: `Bearer ${token}`
           }
         });
         const json = await res.json().catch(() => null);
@@ -367,7 +364,6 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
         const res = await fetch('/api/admin/safe-domains/reset-defaults', {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${token}`
           }
         });
         const json = await res.json().catch(() => null);
@@ -399,7 +395,6 @@ export const AdminSafeDomainsManagement: React.FC<AdminSafeDomainsManagementProp
         method,
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
           domain: clean,

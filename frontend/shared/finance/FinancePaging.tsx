@@ -65,7 +65,7 @@ export function useFinancePage(section: Section, active: boolean, token?: string
   useEffect(() => {
     if (!active || !token) return
     const controller = new AbortController()
-    fetch(path,{signal:controller.signal,headers:{Authorization:'Bearer '+token}})
+    fetch(path,{signal:controller.signal,credentials:'include'})
       .then(async response => {
         if (!response.ok) throw Error('Gagal memuat daftar ('+response.status+')')
         const data: ResponsePage = await response.json()

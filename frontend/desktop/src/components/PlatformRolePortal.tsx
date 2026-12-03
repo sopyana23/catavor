@@ -156,6 +156,7 @@ import { PlatformPolicyManager } from './PlatformPolicyManager';
 import { MFASettingsView } from './MFASettingsView';
 import { ConnectedDevicesView } from './ConnectedDevicesView';
 import { broadcastAuthEvent } from '../utils/authSync';
+import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { ErrorBoundary } from './ErrorBoundary';
 import { RichTextarea, FormattedText } from './RichTextarea';
 import { SafeImage } from './SafeImage';
@@ -873,7 +874,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
       const url = `/api/admin/support/templates?${params.toString()}`;
       const res = await fetch(url, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+        credentials: 'include'
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -993,7 +994,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         method,
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify(templateForm)
       });
@@ -1023,7 +1023,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         try {
           const res = await fetch(`/api/admin/support/templates/${tmplId}`, {
             method: 'DELETE',
-            headers: token ? { Authorization: `Bearer ${token}` } : {}
+            credentials: 'include'
           });
           const data = await res.json();
           if (res.ok && data.success) {
@@ -1046,7 +1046,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({ is_active: nextActive })
       });
@@ -1070,7 +1069,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         try {
           const res = await fetch('/api/admin/support/templates/reset-defaults', {
             method: 'POST',
-            headers: token ? { Authorization: `Bearer ${token}` } : {}
+            credentials: 'include'
           });
           const data = await res.json();
           if (res.ok && data.success) {
@@ -1681,7 +1680,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_name || '') || 
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_url || '');
     const fileName = att.file_name || (isImage ? 'Lampiran_Gambar.jpg' : 'Dokumen.pdf');
-    const authToken = token || localStorage.getItem('catavor_token') || '';
+    const authToken = token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '');
 
     try {
       if (att.blob_url || att.blobUrl) {
@@ -1695,7 +1694,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       }
       const targetUrl = att.id ? `/api/support/attachments/${att.id}?download=1` : (att.file_url || supportAttachmentSrc(att));
       const res = await fetch(targetUrl, {
-        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
+        credentials: 'include'
       });
       if (res.ok) {
         const blob = await res.blob();
@@ -1773,10 +1772,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       try {
         await fetch(`/api/admin/support/tickets/${selectedTicket.id}/presence`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ is_typing: isTyping })
         });
       } catch (err) {
@@ -1788,7 +1784,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       try {
         const res = await fetch(`/api/admin/support/tickets/${selectedTicket.id}/presence`, {
-          headers: { Authorization: `Bearer ${token}` }
+          credentials: 'include'
         });
         if (res.ok) {
           const json = await res.json();
@@ -1837,10 +1833,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       try {
         await fetch(`/api/admin/support/tickets/${selectedTicket.id}/presence`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ is_typing: isTyping })
         });
         prevTypingSentRef.current = isTyping;
@@ -2026,7 +2019,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       }
 
       const res = await fetch(`/api/admin/support/tickets?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         const json = await res.json();
@@ -2212,7 +2205,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     const connectSSE = async () => {
       if (isUnmounted || eventSource) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      const currentToken = sseTokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
+      const currentToken = sseTokenRef.current || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '');
       if (!currentToken) return;
       try {
         // SECURITY (M1/SSE): jangan taruh JWT di URL — tukar sesi cookie
@@ -2222,7 +2215,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${currentToken}`,
           },
         });
         if (tkRes.status === 401) {
@@ -2355,7 +2347,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     try {
       if (canAccessCompliance) {
         fetchReportsList(1);
-        const dormRes = await fetch('/api/admin/dormancy/metrics', { headers: { Authorization: `Bearer ${token}` } });
+        const dormRes = await fetch('/api/admin/dormancy/metrics', { credentials: 'include' });
         if (dormRes.ok) {
           const dormData = await dormRes.json();
           setDormancyMetrics(dormData?.data || dormData || null);
@@ -2370,7 +2362,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           if (financeSubTab === 'coupons' && canManageCoupons) couponPage.refresh();
         }
         if (canReadOrders && !orderPageProvidesTotals) {
-          const res = await fetch('/api/admin/subscription/orders?summary=1', { headers: { Authorization: `Bearer ${token}` } });
+          const res = await fetch('/api/admin/subscription/orders?summary=1', { credentials: 'include' });
           if (res.ok) {
             const data = await res.json();
             if (data.summary) setFinanceSummary(data.summary);
@@ -2391,7 +2383,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       // siaran sudah mengambil daftarnya sendiri saat activeView === 'broadcast'.
       if (canAccessSettingsRead) {
         const setRes = await fetch('/api/admin/settings?exclude=master_coupons', {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
           credentials: 'include',
         });
         if (setRes.ok) {
@@ -2444,7 +2435,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       if (debouncedAuditSearch) params.set('q', debouncedAuditSearch);
 
       const res = await fetch(`/api/admin/audit-logs?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         const j = await res.json();
@@ -2573,7 +2564,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             handleOpenModerationPage(found, false);
           } else if (token && canAccessCompliance) {
             fetch(`/api/admin/reports/${reportParam}`, {
-              headers: { Authorization: `Bearer ${token}` }
+              credentials: 'include'
             })
               .then(res => res.json())
               .then(d => {
@@ -2610,7 +2601,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           }
         } else if (token && canAccessCompliance) {
           fetch(`/api/admin/reports/${reportParam}`, {
-            headers: { Authorization: `Bearer ${token}` }
+            credentials: 'include'
           })
             .then(res => res.json())
             .then(d => {
@@ -2651,7 +2642,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         handleOpenTicketChat(existingInList, false);
       } else {
         fetch(`/api/admin/support/tickets/${ticketParam}`, {
-          headers: { Authorization: `Bearer ${token}` }
+          credentials: 'include'
         })
           .then(res => res.json())
           .then(d => {
@@ -2696,7 +2687,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
     try {
       const res = await fetch(`/api/admin/support/tickets/${rawId}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         const d = await res.json();
@@ -2726,7 +2717,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     try {
       const res = await fetch(`/api/admin/support/tickets/${targetTicketId}/reply`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: replyText.trim(),
           is_internal_note: isInternalNote,
@@ -2788,7 +2779,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         const res = await fetch('/api/admin/support/upload?category=support', {
           method: 'POST',
           credentials: 'include',
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
           body: formData
         });
         const data = await res.json();
@@ -2837,7 +2827,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     try {
       const res = await fetch(`/api/admin/support/tickets/${ticketId}/assign`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
       const json = await res.json();
@@ -2873,7 +2863,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     try {
       const res = await fetch(`/api/admin/support/tickets/${ticketId}/status`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status })
       });
       if (res.ok) {
@@ -2916,7 +2906,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         search: search
       });
       const res = await fetch(`/api/admin/reports?${q.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         const d = await res.json();
@@ -2948,7 +2938,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     try {
       const res = await fetch(`/api/admin/reports/${reportId}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           status, 
           action_taken: actionTaken, 
@@ -3016,7 +3006,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       setIsLoadingReportDetail(true);
       try {
         const res = await fetch(`/api/admin/reports/${report.id}`, {
-          headers: { Authorization: `Bearer ${token}` }
+          credentials: 'include'
         });
         if (res.ok) {
           const d = await res.json();
@@ -3246,7 +3236,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     try {
       const res = await fetch(`/api/admin/subscription/orders/${orderId}/sync`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
+        headers: { 'Content-Type': 'application/json' }
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -3271,7 +3261,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     try {
       const res = await fetch(`/api/admin/subscription/orders/${orderId}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           status,
           reason: reason || undefined,
@@ -3324,7 +3314,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(payload),
       });
@@ -3347,7 +3336,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     if (e) e.preventDefault();
     setSavingSettings(true);
     let uploadedRekberKey = '';
-    const authHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
+    const authHeaders: Record<string, string> | undefined = undefined;
     try {
       const stripIcons = (s?: string) => (s || '').replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').replace(/^[ \t]+/gm, '');
       const resolvedLogo = await resolveOrUploadDeferredImage({
@@ -3367,7 +3356,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           rekber_enabled: googleSettings.rekber_enabled !== undefined ? googleSettings.rekber_enabled : '1',
@@ -3415,7 +3403,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       const res = await fetch('/api/admin/settings/rekber/reset-defaults', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
         },
       });
       if (res.ok) {
@@ -3445,7 +3432,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     if (e) e.preventDefault();
     setSavingSettings(true);
     let uploadedQrisKey = '';
-    const authHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
+    const authHeaders: Record<string, string> | undefined = undefined;
     try {
       const resolvedQris = await resolveOrUploadDeferredImage({
         currentValue: googleSettings.payment_qris_manual_image,
@@ -3465,7 +3452,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(payload),
       });
@@ -3502,7 +3488,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           api_key: googleSettings.aulaa_api_key || '',
@@ -3620,10 +3605,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
       const res = await fetch(url, {
         method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       let data: any = null;
@@ -3653,7 +3635,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     try {
       const res = await fetch(`/api/admin/coupons/${encodeURIComponent(code)}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -3674,7 +3656,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     try {
       const res = await fetch(`/api/admin/coupons/${encodeURIComponent(code)}/toggle`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -11425,8 +11407,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               showToast={(type, msg) => showToast(msg, type)}
               onTokenUpdate={(nextTok) => {
                 try {
-                  localStorage.setItem('catavor_token', nextTok);
-                  broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: nextTok });
+                  markClientSessionActive();
+                  broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
                 } catch {}
               }}
             />
@@ -11436,8 +11418,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               onLogoutCurrent={onLogout}
               onTokenUpdate={(nextTok) => {
                 try {
-                  localStorage.setItem('catavor_token', nextTok);
-                  broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: nextTok });
+                  markClientSessionActive();
+                  broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
                 } catch {}
               }}
               showToast={(type, msg) => showToast(msg, type)}
@@ -14781,7 +14763,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               </div>
               <ErrorBoundary sectionName="Profil Perusahaan & Kontak Resmi">
                 <AdminCompanyProfileConsole
-                  token={token || localStorage.getItem('catavor_token') || ''}
+                  token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                   isDark={isDark}
                   onNotify={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
                 />
@@ -14840,7 +14822,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               </div>
               <ErrorBoundary sectionName="Master FAQ Platform">
                 <AdminFaqMasterConsole
-                  token={token || localStorage.getItem('catavor_token') || ''}
+                  token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                   isDark={isDark}
                   onNotify={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
                 />
@@ -14899,7 +14881,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               </div>
               <ErrorBoundary sectionName="Branding & Logo Platform">
                 <PlatformBrandingConsole
-                  token={token || localStorage.getItem('catavor_token') || ''}
+                  token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                   apiBaseUrl="/api"
                   isDark={isDark}
                   device="desktop"
@@ -14914,7 +14896,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           {canManageSystemSettings && masterSubView === 'policies' && (
             <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
               <PlatformPolicyManager
-                token={token || localStorage.getItem('catavor_token') || ''}
+                token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                 isDark={isDark}
                 theme={theme}
                 backLabel="Kembali ke Master Data"
@@ -14936,7 +14918,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
             <PlatformPolicyManager
-              token={token || localStorage.getItem('catavor_token') || ''}
+              token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
               isDark={isDark}
               theme={theme}
               backLabel="Kembali"
@@ -14957,7 +14939,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <ErrorBoundary sectionName="Branding & Logo Platform">
             <PlatformBrandingConsole
-              token={token || localStorage.getItem('catavor_token') || ''}
+              token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
               apiBaseUrl="/api"
               isDark={isDark}
               device="desktop"
@@ -14973,7 +14955,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         <DocumentPreviewModal
           data={docPreview}
           onClose={() => setDocPreview(null)}
-          token={token || localStorage.getItem('catavor_token') || ''}
+          token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
         />
       )}
 

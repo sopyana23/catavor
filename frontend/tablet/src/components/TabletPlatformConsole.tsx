@@ -157,6 +157,7 @@ import {
 import { AccessDeniedPanel } from '../../../shared/rbac/AccessDeniedPanel';
 import { smartBack, useModalBackHandler } from '../utils/navigation';
 import { broadcastAuthEvent } from '../utils/authSync';
+import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import {
   interpolateCannedTemplate,
   resolveTicketMessageCount,
@@ -450,8 +451,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     const refreshedToken = res.headers.get('X-Refreshed-Token');
     if (refreshedToken) {
       try {
-        localStorage.setItem('catavor_token', refreshedToken);
-        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: refreshedToken });
+        markClientSessionActive();
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
       } catch { }
     }
     if (res.status === 401) {
@@ -485,7 +486,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   // Load metrics from backend (guarded by user permissions & auth-transition ref to prevent token-rotation loops)
   const hasStatsToken = Boolean(token);
   const loadPlatformStats = useCallback(async () => {
-    const activeToken = tokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
+    const activeToken = tokenRef.current || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '');
     if (!activeToken) return;
     try {
       // 0. Automation worker health vitals (only if user has automation permission)
@@ -493,7 +494,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         setAutomationVitals(prev => ({ ...prev, loading: true, error: false }));
         try {
           const autoRes = await authFetch('/api/admin/automation/status', {
-            headers: { Authorization: `Bearer ${activeToken}` }
+            credentials: 'include'
           });
           if (autoRes.ok) {
             const aj = await autoRes.json();
@@ -512,7 +513,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       if (canAccessCompliance) {
         try {
           const dormRes = await fetch('/api/admin/dormancy/metrics', {
-            headers: { Authorization: `Bearer ${activeToken}` }
+            credentials: 'include'
           });
           if (dormRes.ok) {
             const j = await dormRes.json();
@@ -534,7 +535,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       if (canAccessCompliance) {
         try {
           const repRes = await fetch('/api/admin/reports?status=pending&limit=1', {
-            headers: { Authorization: `Bearer ${activeToken}` }
+            credentials: 'include'
           });
           if (repRes.ok) {
             const rj = await repRes.json();
@@ -549,7 +550,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       if (canAccessSupport) {
         try {
           const tckRes = await authFetch('/api/admin/support/tickets?limit=1', {
-            headers: { Authorization: `Bearer ${activeToken}` }
+            credentials: 'include'
           });
           if (tckRes.ok) {
             const tj = await tckRes.json();
@@ -572,7 +573,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       if (canReadOrders && !orderPageProvidesTotals.current) {
         try {
           const ordRes = await fetch('/api/admin/subscription/orders?summary=1', {
-            headers: { Authorization: `Bearer ${activeToken}` }
+            credentials: 'include'
           });
           if (ordRes.ok) {
             const oj = await ordRes.json();
@@ -637,7 +638,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_name || '') ||
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_url || '');
     const fileName = att.file_name || (isImage ? 'Lampiran_Gambar.jpg' : 'Dokumen.pdf');
-    const authToken = token || localStorage.getItem('catavor_token') || '';
+    const authToken = token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '');
 
     try {
       if (att.blob_url || att.blobUrl) {
@@ -651,7 +652,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       }
       const targetUrl = att.id ? `/api/support/attachments/${att.id}?download=1` : (att.file_url || supportAttachmentSrc(att));
       const res = await fetch(targetUrl, {
-        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
+        credentials: 'include'
       });
       if (res.ok) {
         const blob = await res.blob();
@@ -820,7 +821,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         search: search
       });
       const res = await authFetch(`/api/admin/reports?${q.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         const j = await res.json();
@@ -873,7 +874,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       setSelectedReportDetailLoading(true);
       try {
         const res = await authFetch(`/api/admin/reports/${selectedReportId}`, {
-          headers: { Authorization: `Bearer ${token}` }
+          credentials: 'include'
         });
         if (res.ok && !isCancelled) {
           const d = await res.json();
@@ -913,7 +914,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       const res = await authFetch(`/api/admin/reports/${reportId}`, {
         method: 'PUT',
         headers: {
-          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
@@ -1273,7 +1273,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       }
 
       const res = await authFetch(`/api/admin/support/tickets?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         const json = await res.json();
@@ -1312,10 +1312,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       try {
         await authFetch(`/api/admin/support/tickets/${selectedTicketId}/presence`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ is_typing: isTyping })
         });
       } catch { }
@@ -1325,7 +1322,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       try {
         const res = await authFetch(`/api/admin/support/tickets/${selectedTicketId}/presence`, {
-          headers: { Authorization: `Bearer ${token}` }
+          credentials: 'include'
         });
         if (res.ok) {
           const json = await res.json();
@@ -1368,10 +1365,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       try {
         await authFetch(`/api/admin/support/tickets/${selectedTicketId}/presence`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ is_typing: isTyping })
         });
         prevTypingSentRef.current = isTyping;
@@ -1388,7 +1382,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     setTicketDetailsLoading(true);
     try {
       const res = await authFetch(`/api/admin/support/tickets/${id}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         const j = await res.json();
@@ -1402,7 +1396,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         // Fetch collision presences
         try {
           const presRes = await authFetch(`/api/admin/support/tickets/${id}/presence`, {
-            headers: { Authorization: `Bearer ${token}` }
+            credentials: 'include'
           });
           if (presRes.ok) {
             const presJson = await presRes.json();
@@ -1456,7 +1450,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     const connectSSE = async () => {
       if (isUnmounted || eventSource) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      const currentToken = tokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
+      const currentToken = tokenRef.current || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '');
       if (!currentToken) return;
       setSseStatus(prev => (prev === 'connected' ? 'connected' : 'connecting'));
       try {
@@ -1465,7 +1459,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${currentToken}`,
           },
         });
         if (!tkRes.ok) throw new Error(`ticket ${tkRes.status}`);
@@ -1556,7 +1549,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       const res = await authFetch(`/api/admin/support/tickets/${selectedTicketId}/reply`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(payload)
@@ -1599,7 +1591,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         const res = await authFetch('/api/admin/support/upload?category=support', {
           method: 'POST',
           credentials: 'include',
-          headers: { Authorization: `Bearer ${token}` },
           body: formData
         });
         if (res.ok) {
@@ -1652,7 +1643,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       const res = await authFetch(`/api/admin/support/tickets/${ticketId}/assign`, {
         method: 'PUT',
         headers: {
-          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload),
@@ -1691,7 +1681,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       const res = await authFetch(`/api/admin/support/tickets/${selectedTicketId}/status`, {
         method: 'PUT',
         headers: {
-          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ status })
@@ -1716,7 +1705,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       const res = await authFetch(`/api/admin/support/tickets/${ticketId}/status`, {
         method: 'PUT',
         headers: {
-          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ priority })
@@ -1793,7 +1781,6 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     if (!canAccessFinance && currentView === 'finance') return;
     try {
       const res = await authFetch('/api/admin/settings?exclude=master_coupons', {
-        headers: { Authorization: `Bearer ${activeToken}` },
         credentials: 'include',
       });
       if (res.ok) {
@@ -2108,10 +2095,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     try {
       const res = await authFetch(`/api/admin/subscription/orders/${orderId}/sync`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        }
+        headers: { 'Content-Type': 'application/json' }
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -2134,10 +2118,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     try {
       const res = await authFetch(`/api/admin/subscription/orders/${orderId}`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           status,
           reason: notes || undefined,
@@ -2173,7 +2154,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     if (!token || !canManagePaymentSettings) return;
     setIsSavingSettings(true);
     let uploadedQrisKey = '';
-    const authHeaders = { Authorization: `Bearer ${token}` };
+    const authHeaders: Record<string, string> = {};
     try {
       const resolvedQris = await resolveOrUploadDeferredImage({
         currentValue: googleSettings.payment_qris_manual_image,
@@ -2192,10 +2173,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       const payload = buildPaymentSettingsPayload(googleSettings, resolvedQris.finalUrl);
       const res = await authFetch('/api/admin/settings', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       if (res.ok) {
@@ -2226,10 +2204,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     try {
       const res = await fetch('/api/admin/payments/aulaa/test-connection', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           api_key: googleSettings.aulaa_api_key || '',
           base_url: googleSettings.aulaa_base_url || 'https://api.aulaa.co/v1'
@@ -2343,10 +2318,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
       const res = await authFetch(url, {
         method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       let data: any = null;
@@ -2376,7 +2348,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     try {
       const res = await authFetch(`/api/admin/coupons/${encodeURIComponent(code)}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -2398,7 +2370,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     try {
       const res = await authFetch(`/api/admin/coupons/${encodeURIComponent(code)}/toggle`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -2526,7 +2498,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     try {
       const res = await authFetch('/api/admin/settings/rekber/reset-defaults', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         showToast('Konfigurasi Rekber Syariah berhasil direset ke standar resmi rekbersyariah.com!', 'success');
@@ -2554,7 +2526,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     if (e) e.preventDefault();
     setIsSavingSettings(true);
     let uploadedRekberKey = '';
-    const authHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
+    const authHeaders: Record<string, string> | undefined = undefined;
     try {
       const stripIcons = (s?: string) => (s || '').replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').replace(/^[ \t]+/gm, '');
       const resolvedLogo = await resolveOrUploadDeferredImage({
@@ -2587,10 +2559,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       };
       const res = await authFetch('/api/admin/settings', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       if (res.ok) {
@@ -2673,7 +2642,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       if (targetSearch && targetSearch.trim()) params.set('search', targetSearch.trim());
 
       const res = await authFetch(`/api/admin/support/templates?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -2790,10 +2759,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
       const res = await authFetch(url, {
         method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(templateForm)
       });
       const data = await res.json();
@@ -2821,7 +2787,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         try {
           const res = await authFetch(`/api/admin/support/templates/${tmplId}`, {
             method: 'DELETE',
-            headers: { Authorization: `Bearer ${token}` }
+            credentials: 'include'
           });
           const data = await res.json();
           if (res.ok && data.success) {
@@ -2842,10 +2808,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       const nextActive = !tmpl.is_active;
       const res = await authFetch(`/api/admin/support/templates/${tmpl.id}`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ is_active: nextActive })
       });
       const data = await res.json();
@@ -2868,7 +2831,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         try {
           const res = await authFetch('/api/admin/support/templates/reset-defaults', {
             method: 'POST',
-            headers: { Authorization: `Bearer ${token}` }
+            credentials: 'include'
           });
           const data = await res.json();
           if (res.ok && data.success) {
@@ -2975,7 +2938,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       if (debouncedAuditSearch) params.set('q', debouncedAuditSearch);
 
       const res = await authFetch(`/api/admin/audit-logs?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       if (res.ok) {
         const j = await res.json();
@@ -10562,7 +10525,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                     <div style={{ maxWidth: '960px', margin: '0 auto' }}>
                       <ErrorBoundary sectionName="Profil Perusahaan & Kontak Resmi">
                         <AdminCompanyProfileConsole
-                          token={token || localStorage.getItem('catavor_token') || ''}
+                          token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                           isDark={isDark}
                           onNotify={(msg, type) => showToast(msg, type || 'success')}
                         />
@@ -10577,7 +10540,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                     <div style={{ maxWidth: '960px', margin: '0 auto' }}>
                       <ErrorBoundary sectionName="Master FAQ Platform">
                         <AdminFaqMasterConsole
-                          token={token || localStorage.getItem('catavor_token') || ''}
+                          token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                           isDark={isDark}
                           onNotify={(msg, type) => showToast(msg, type || 'success')}
                         />
@@ -10592,7 +10555,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                     <div style={{ maxWidth: '960px', margin: '0 auto' }}>
                       <ErrorBoundary sectionName="Branding & Logo Platform">
                         <PlatformBrandingConsole
-                          token={token || localStorage.getItem('catavor_token') || ''}
+                          token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                           apiBaseUrl="/api"
                           isDark={isDark}
                           device="tablet"
@@ -10608,7 +10571,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                 {canManageSystemSettings && masterSubTab === 'policies' && (
                   <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
                     <TabletPolicyManager
-                      token={token || localStorage.getItem('catavor_token') || ''}
+                      token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                       isDark={isDark}
                       theme={theme}
                       showToast={showToast}
@@ -10637,7 +10600,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
             }}>
               <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
                 <TabletPolicyManager
-                  token={token || localStorage.getItem('catavor_token') || ''}
+                  token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                   isDark={isDark}
                   theme={theme}
                   showToast={showToast}
@@ -10664,7 +10627,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
             }}>
               <ErrorBoundary sectionName="Branding & Logo Platform">
                 <PlatformBrandingConsole
-                  token={token || localStorage.getItem('catavor_token') || ''}
+                  token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                   apiBaseUrl="/api"
                   isDark={isDark}
                   device="tablet"
@@ -11829,8 +11792,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   showToast={(type, message) => showToast(message, type as 'success' | 'error')}
                   onTokenUpdate={(newTok) => {
                     try {
-                      localStorage.setItem('catavor_token', newTok);
-                      broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: newTok });
+                      markClientSessionActive();
+                      broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
                     } catch {}
                   }}
                 />

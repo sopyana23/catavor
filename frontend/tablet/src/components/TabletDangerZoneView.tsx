@@ -92,7 +92,6 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
 
       const res = await fetch(`${apiBase}/catalog/export?${queryParams.toString()}`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
           ...(targetSlug ? { 'X-Store-Slug': targetSlug } : {})
         }
       });
@@ -181,7 +180,6 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           confirm_slug: storeSlugConfirmation.trim(),
@@ -245,7 +243,6 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(payload)
       });

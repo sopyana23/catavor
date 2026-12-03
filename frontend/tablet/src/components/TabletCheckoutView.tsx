@@ -606,9 +606,6 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
         clearStoredRegistrationToken();
         clearRegistrationDrafts();
 
-        if (data.token) {
-          localStorage.setItem('catavor_token', data.token);
-        }
         if (data.user) {
           localStorage.setItem('catavor_user', JSON.stringify(data.user));
           setCreatedUserData(data.user);

@@ -398,7 +398,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
       const res = await fetch(`${apiBase}/subscription/orders`, {
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         }
       });
@@ -425,7 +424,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         method: 'POST',
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         }
       });
@@ -624,7 +622,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         },
         body: JSON.stringify({
@@ -676,7 +673,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
       const res = await fetch(`${apiBase}/storage/upload?category=billing`, {
         method: 'POST',
         headers: {
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         },
         body: formData
@@ -781,7 +777,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         },
         body: JSON.stringify({
@@ -841,7 +836,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         method: 'POST',
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         }
       });
@@ -869,7 +863,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
       const res = await fetch(`${apiBase}/subscription/orders`, {
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         }
       });
@@ -919,7 +912,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         },
         body: JSON.stringify({
@@ -951,7 +943,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         }
       });
@@ -980,7 +971,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
         method: 'POST',
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         }
       });

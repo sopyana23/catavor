@@ -100,7 +100,6 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
     try {
       const res = await fetch('/api/user/sessions', {
         headers: {
-          'Authorization': `Bearer ${activeToken}`,
           'Accept': 'application/json'
         }
       });
@@ -136,7 +135,6 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
       const res = await fetch(`/api/user/sessions/${targetSession.id}/revoke`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });
@@ -166,7 +164,6 @@ export const TabletConnectedDevicesView: React.FC<TabletConnectedDevicesViewProp
       const res = await fetch('/api/user/sessions/revoke-others', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });

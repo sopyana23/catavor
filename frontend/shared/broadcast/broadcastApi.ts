@@ -31,16 +31,9 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlanOption[] = [
   },
 ];
 
-function buildAuthHeaders(token?: string | null, extra?: Record<string, string>): Record<string, string> {
-  const effectiveToken =
-    token ||
-    (typeof window !== 'undefined'
-      ? localStorage.getItem('catavor_token') || localStorage.getItem('token')
-      : null);
-
+function buildAuthHeaders(_token?: string | null, extra?: Record<string, string>): Record<string, string> {
   return {
     Accept: 'application/json',
-    ...(effectiveToken ? { Authorization: `Bearer ${effectiveToken}` } : {}),
     ...extra,
   };
 }

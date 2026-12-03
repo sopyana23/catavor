@@ -9,6 +9,7 @@ import {
   type StagedImageSelection,
 } from '../../../shared/upload/deferredImageUpload';
 import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
+import { COOKIE_SESSION_MARKER, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import {
   Store as StoreIcon,
   MessageCircle,
@@ -994,7 +995,6 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   const loadedStoreKeyRef = useRef('');
 
   const getAuthHeaders = useCallback(() => ({
-    'Authorization': tokenRef.current ? `Bearer ${tokenRef.current}` : '',
     'Content-Type': 'application/json',
     'X-Store-Slug': storeSlug
   }), [storeSlug]);
@@ -1152,7 +1152,6 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     setSaving(true);
     const uploadedKeysToRollback: string[] = [];
     const uploadHeaders: Record<string, string> = {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {}),
     };
     const slugQuery = storeSlug ? `&slug=${encodeURIComponent(storeSlug)}` : '';
@@ -1226,10 +1225,8 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
         }
 
         if (data.token) {
-          try {
-            localStorage.setItem('catavor_token', data.token);
-          } catch {}
-          if (onTokenUpdate) onTokenUpdate(data.token);
+          markClientSessionActive();
+          if (onTokenUpdate) onTokenUpdate(COOKIE_SESSION_MARKER);
         }
 
         if (data.slug_changed && data.new_slug) {
@@ -1630,7 +1627,6 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
             fetch(input, {
               ...init,
               headers: {
-                ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 'X-Store-Slug': storeSlug,
                 ...(init?.headers || {}),
               },

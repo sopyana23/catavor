@@ -26,6 +26,7 @@ import {
   normalizeAdSenseClientId,
 } from './adsenseRuntime';
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from './featureFlags';
+import { hasClientSessionMarker } from '../auth/cookieSession';
 
 export interface AdminMonetizationConsoleProps {
   token?: string | null;
@@ -283,7 +284,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
   );
 
   useEffect(() => {
-    const hasAuth = Boolean(token || (typeof localStorage !== 'undefined' && localStorage.getItem('catavor_token')));
+    const hasAuth = Boolean(token || hasClientSessionMarker());
     const sessionKey = hasAuth ? 'auth' : 'anon';
     if (loadedSessionKeyRef.current === sessionKey) return;
     loadedSessionKeyRef.current = sessionKey;

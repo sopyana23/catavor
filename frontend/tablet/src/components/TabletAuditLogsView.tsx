@@ -130,7 +130,6 @@ export const TabletAuditLogsView: React.FC<TabletAuditLogsViewProps> = ({
 
         const res = await authFetch(`/api/activity-logs?${params.toString()}`, {
           headers: {
-            'Authorization': `Bearer ${token}`,
             'Accept': 'application/json',
             ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
           }

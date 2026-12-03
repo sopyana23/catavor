@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { setupModalBackInterceptor } from '../utils/navigation';
 import { broadcastAuthEvent } from '../utils/authSync';
+import { COOKIE_SESSION_MARKER, markClientSessionActive } from '../../../shared/auth/cookieSession';
 
 export interface UserSessionItem {
   id: number;
@@ -153,16 +154,10 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
   }, [confirmRevokeOthers]);
 
   const authedSessionFetch = useCallback(async (path: string, init: RequestInit = {}): Promise<{ res: Response; data: any }> => {
-    let activeToken = tokenRef.current;
-    try {
-      const stored = localStorage.getItem('catavor_token');
-      if (stored) activeToken = stored;
-    } catch {}
-
     const res = await fetch(`${apiBase}${path}`, {
       ...init,
+      credentials: 'include',
       headers: {
-        ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {}),
         Accept: 'application/json',
         ...(init.headers as Record<string, string> | undefined),
       }
@@ -170,11 +165,9 @@ export const ConnectedDevicesView: React.FC<ConnectedDevicesViewProps> = ({
 
     const refreshed = res.headers.get('X-Refreshed-Token');
     if (refreshed) {
-      try {
-        localStorage.setItem('catavor_token', refreshed);
-        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: refreshed });
-      } catch {}
-      onTokenUpdateRef.current?.(refreshed);
+      markClientSessionActive();
+      broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
+      onTokenUpdateRef.current?.(COOKIE_SESSION_MARKER);
     }
 
     let data: any = {};

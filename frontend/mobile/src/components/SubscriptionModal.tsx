@@ -641,7 +641,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
           const res = await fetch(`${apiBase}/subscription/orders`, {
             headers: {
               'Accept': 'application/json',
-              ...(token ? { 'Authorization': `Bearer ${token}` } : {})
             }
           });
           const data = await res.json();
@@ -675,7 +674,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
         method: 'POST',
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         }
       });
@@ -743,7 +741,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       const res = await fetch(`${apiBase}/subscription/orders`, {
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         }
       });
       const data = await res.json();
@@ -830,7 +827,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       const res = await fetch(`${apiBase}/storage/upload?category=billing`, {
         method: 'POST',
         headers: {
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         },
         body: formData
@@ -866,7 +862,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         },
         body: JSON.stringify({
@@ -971,7 +966,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         },
         body: JSON.stringify({
@@ -1036,7 +1030,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
         method: 'POST',
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         }
       });
@@ -1071,7 +1064,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
-            ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
             ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
           },
           body: JSON.stringify({ target_plan_code: selectedTargetPlan.code })
@@ -1101,7 +1093,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         }
       });
@@ -1130,7 +1121,6 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
         method: 'POST',
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(activeStoreSlug ? { 'X-Store-Slug': activeStoreSlug } : {})
         }
       });

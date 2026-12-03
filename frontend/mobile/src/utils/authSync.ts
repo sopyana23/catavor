@@ -5,6 +5,13 @@
  */
 
 import { isPlatformAdmin } from './rbac';
+import {
+  COOKIE_SESSION_MARKER,
+  CLIENT_SESSION_FLAG_KEY,
+  hasClientSessionMarker,
+  markClientSessionActive,
+  isEphemeralJwtToken,
+} from '../../../shared/auth/cookieSession';
 
 export interface AuthSyncEvent {
   type: 'LOGIN_SUCCESS' | 'LOGOUT' | 'STORE_CHANGED';
@@ -32,6 +39,8 @@ let lastRemoteLogoutTime = 0;
  */
 export function isTokenExpired(token: string | null): boolean {
   if (!token) return true;
+  if (token === COOKIE_SESSION_MARKER) return false;
+  if (!isEphemeralJwtToken(token)) return true;
   try {
     const parts = token.split('.');
     if (parts.length !== 3) return true;
@@ -52,12 +61,10 @@ export function isTokenExpired(token: string | null): boolean {
 }
 
 /**
- * Checks if current browser environment has an active, unexpired session token.
+ * Checks if current browser environment has an active client session marker (HttpOnly cookie carries JWT).
  */
 export function hasValidSessionToken(): boolean {
-  if (typeof localStorage === 'undefined') return false;
-  const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
-  return Boolean(token && !isTokenExpired(token));
+  return hasClientSessionMarker();
 }
 
 /**
@@ -336,9 +343,8 @@ export function subscribeAuthSync(callback: AuthSyncCallback): () => void {
       return;
     }
 
-    if (e.key === 'catavor_token') {
+    if (e.key === CLIENT_SESSION_FLAG_KEY) {
       if (!e.newValue && e.oldValue) {
-        // Debounce: If BroadcastChannel already handled LOGOUT within the last 1500ms, skip duplicate
         if (Date.now() - lastRemoteLogoutTime < 1500) {
           return;
         }
@@ -353,7 +359,7 @@ export function subscribeAuthSync(callback: AuthSyncCallback): () => void {
             userId = parsed.id || '';
           } catch {}
         }
-        listeners.forEach((cb) => cb({ type: 'LOGIN_SUCCESS', userId, token: e.newValue || '', senderTabId: 'storage_event' }));
+        listeners.forEach((cb) => cb({ type: 'LOGIN_SUCCESS', userId, token: COOKIE_SESSION_MARKER, senderTabId: 'storage_event' }));
       }
     }
   };
@@ -369,8 +375,7 @@ export function subscribeAuthSync(callback: AuthSyncCallback): () => void {
 let silentRefreshInFlight: Promise<string | null> | null = null;
 
 /**
- * Attempts a single-flight silent session refresh from the server-side HttpOnly cookie
- * before evicting or logging out an expired client token.
+ * Attempts a single-flight silent session refresh from the server-side HttpOnly cookie.
  */
 export async function trySilentCookieRefresh(): Promise<string | null> {
   if (silentRefreshInFlight) {
@@ -388,14 +393,14 @@ export async function trySilentCookieRefresh(): Promise<string | null> {
       });
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
-        if (data?.token) {
-          localStorage.setItem('catavor_token', data.token);
+        if (data?.success !== false) {
+          markClientSessionActive();
           broadcastAuthEvent({
             type: 'LOGIN_SUCCESS',
-            token: data.token,
+            token: COOKIE_SESSION_MARKER,
             userId: data.user?.id
           });
-          return data.token;
+          return COOKIE_SESSION_MARKER;
         }
       }
       return null;

@@ -1,6 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ShieldCheck, ShieldOff, ShieldAlert, Copy, Check, AlertCircle, Lock, ArrowRight } from 'lucide-react';
 import { broadcastAuthEvent } from '../utils/authSync';
+import {
+  COOKIE_SESSION_MARKER,
+  buildCookieSessionHeaders,
+  clearClientSessionMarker,
+  markClientSessionActive,
+} from '../../../shared/auth/cookieSession';
 
 type Props = {
   token: string;
@@ -136,29 +142,25 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
   const syncRotatedToken = useCallback((nextToken?: string | null) => {
     const cleaned = (nextToken || '').trim();
     if (!cleaned) return;
-    activeTokenRef.current = cleaned;
-    setActiveToken(cleaned);
-    try {
-      localStorage.setItem('catavor_token', cleaned);
-      broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: cleaned });
-    } catch {}
-    onTokenUpdateRef.current?.(cleaned);
+    activeTokenRef.current = COOKIE_SESSION_MARKER;
+    setActiveToken(COOKIE_SESSION_MARKER);
+    markClientSessionActive();
+    broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
+    onTokenUpdateRef.current?.(COOKIE_SESSION_MARKER);
   }, []);
 
   const requestApi = useCallback(
     async (fullPath: string, method = 'GET', body?: object, overrideToken?: string, onReauthRequired?: () => void) => {
-      const bearer =
-        overrideToken ||
-        activeTokenRef.current ||
-        (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
       const res = await fetch(`${apiBase}${fullPath}`, {
         method,
         credentials: 'include',
-        headers: {
-          Accept: 'application/json',
-          ...(body ? { 'Content-Type': 'application/json' } : {}),
-          ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
-        },
+        headers: buildCookieSessionHeaders(
+          {
+            Accept: 'application/json',
+            ...(body ? { 'Content-Type': 'application/json' } : {}),
+          },
+          overrideToken || activeTokenRef.current
+        ),
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
       const headerTok = res.headers.get('X-Refreshed-Token');
@@ -324,9 +326,7 @@ export function MFASettingsView({ token, apiBase, showToast, onTokenUpdate }: Pr
       setNeedsStaffPolicyReauth(false);
       showToast('success', json.message || 'Kebijakan MFA staf pengelola diperbarui.');
       if (json.reauth_setup_required) {
-        try {
-          localStorage.removeItem('catavor_token');
-        } catch {}
+        clearClientSessionMarker();
         window.location.reload();
         return;
       }

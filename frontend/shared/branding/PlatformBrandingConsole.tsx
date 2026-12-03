@@ -177,7 +177,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
     try {
       const endpoint = token ? `${apiBaseUrl}/admin/settings` : `${apiBaseUrl}/settings`;
       const res = await fetch(endpoint, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        credentials: 'include',
       });
       const json = await res.json();
       if (!res.ok || !json?.success) {
@@ -243,9 +243,9 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
 
       const res = await fetch(`${apiBaseUrl}/admin/settings`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(payload),
       });
@@ -280,7 +280,6 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
     setUploadingVariant(spec.variant);
     setFeedback(null);
     let uploadedKey = '';
-    const authHeaders = token ? { Authorization: `Bearer ${token}` } : undefined;
     try {
       const formData = new FormData();
       formData.append('image', file);
@@ -288,7 +287,7 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
         `${apiBaseUrl}/admin/storage/upload?category=platform_branding&variant=${encodeURIComponent(spec.variant)}`,
         {
           method: 'POST',
-          headers: authHeaders,
+          credentials: 'include',
           body: formData,
         },
       );
@@ -307,7 +306,6 @@ export const PlatformBrandingConsole: React.FC<PlatformBrandingConsoleProps> = (
       if (uploadedKey) {
         await rollbackUploadedStorageObject({
           key: uploadedKey,
-          headers: authHeaders,
           apiBase: `${apiBaseUrl}/admin`,
         });
       }

@@ -33,6 +33,7 @@ import {
   Check
 } from 'lucide-react';
 import { useModalBackHandler } from '../utils/navigation';
+import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { DesktopCustomSelect } from './DesktopCustomSelect';
 import { SafeImage } from './SafeImage';
 
@@ -205,8 +206,8 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
 
   // Fetch store list on-demand from server-side endpoint (abortable & resilient against token rotation / parent re-renders)
   const fetchStores = useCallback(async () => {
-    const activeToken = tokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
-    if (!activeToken) return;
+    const hasSession = Boolean(tokenRef.current || hasClientSessionMarker());
+    if (!hasSession) return;
 
     storesAbortRef.current?.abort();
     const controller = new AbortController();
@@ -233,8 +234,8 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
 
       const res = await fetch(`/api/admin/stores?${queryParams.toString()}`, {
         signal: controller.signal,
+        credentials: 'include',
         headers: {
-          Authorization: `Bearer ${activeToken}`,
           'Content-Type': 'application/json'
         }
       });
@@ -286,7 +287,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
   ]);
 
   useEffect(() => {
-    const hasAuth = Boolean(token || (typeof localStorage !== 'undefined' && localStorage.getItem('catavor_token')));
+    const hasAuth = Boolean(token || hasClientSessionMarker());
     if (!hasAuth) {
       lastStoresKeyRef.current = '';
       return;
@@ -346,8 +347,8 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
     setStoreDetail(null);
     try {
       const res = await fetch(`/api/admin/stores/${id}`, {
+        credentials: 'include',
         headers: {
-          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });

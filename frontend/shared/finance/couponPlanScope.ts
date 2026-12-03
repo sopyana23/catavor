@@ -115,8 +115,7 @@ export async function fetchDynamicCouponPlanOptions(token?: string | null): Prom
   try {
     const endpoint = token ? '/api/admin/subscription/plans' : '/api/subscription/plans';
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(endpoint, { headers, cache: 'no-store' });
+    const res = await fetch(endpoint, { credentials: 'include', headers, cache: 'no-store' });
     if (res.ok) {
       const json = await res.json();
       const rows = Array.isArray(json?.plans) ? json.plans : Array.isArray(json?.data) ? json.data : [];

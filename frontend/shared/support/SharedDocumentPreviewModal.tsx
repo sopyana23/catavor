@@ -393,7 +393,6 @@ export const SharedDocumentPreviewModal: React.FC<SharedDocumentPreviewModalProp
       setCurrentPage(1);
       setJumpInput('1');
 
-      const authToken = tokenRef.current || localStorage.getItem('catavor_token') || '';
       let res: Response | null = null;
       let targetUrl = '';
 
@@ -409,9 +408,7 @@ export const SharedDocumentPreviewModal: React.FC<SharedDocumentPreviewModalProp
       if ((!res || !res.ok) && docId) {
         targetUrl = `/api/support/attachments/${docId}`;
         try {
-          const canSendAuth = !!(authToken && isSameOriginUrl(targetUrl));
           res = await fetch(targetUrl, {
-            headers: canSendAuth ? { Authorization: `Bearer ${authToken}` } : {},
             credentials: isSameOriginUrl(targetUrl) ? 'include' : 'omit',
           });
         } catch (e) {
@@ -422,14 +419,7 @@ export const SharedDocumentPreviewModal: React.FC<SharedDocumentPreviewModalProp
       if ((!res || !res.ok) && fileUrl && fileUrl !== targetUrl) {
         targetUrl = fileUrl;
         try {
-          const canSendAuth = !!(
-            authToken &&
-            isSameOriginUrl(targetUrl) &&
-            !targetUrl.startsWith('data:') &&
-            !targetUrl.startsWith('blob:')
-          );
           res = await fetch(targetUrl, {
-            headers: canSendAuth ? { Authorization: `Bearer ${authToken}` } : {},
             credentials: isSameOriginUrl(targetUrl) ? 'include' : 'omit',
           });
         } catch (e) {
@@ -631,7 +621,6 @@ export const SharedDocumentPreviewModal: React.FC<SharedDocumentPreviewModalProp
   }, [isOpen, handlePrevPage, handleNextPage, handleZoomIn, handleZoomOut]);
 
   const handleDownload = async () => {
-    const authToken = tokenRef.current || localStorage.getItem('catavor_token') || '';
     const safeFileName = fileName || 'Dokumen.pdf';
 
     try {
@@ -646,14 +635,7 @@ export const SharedDocumentPreviewModal: React.FC<SharedDocumentPreviewModalProp
       }
 
       const targetUrl = docId ? `/api/support/attachments/${docId}?download=1` : fileUrl || '';
-      const canSendAuth = !!(
-        authToken &&
-        isSameOriginUrl(targetUrl) &&
-        !targetUrl.startsWith('data:') &&
-        !targetUrl.startsWith('blob:')
-      );
       const res = await fetch(targetUrl, {
-        headers: canSendAuth ? { Authorization: `Bearer ${authToken}` } : {},
         credentials: isSameOriginUrl(targetUrl) ? 'include' : 'omit',
       });
 

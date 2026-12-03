@@ -84,9 +84,9 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
   const loadSettings = useCallback(async (force = false) => {
     setLoading(true);
     try {
-      const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
       const res = await fetch(`${apiBaseUrl}/admin/settings`, {
-        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
       });
       const json = await res.json();
       if (res.ok && json?.success && json?.data && (force || !hasEditedRef.current)) {
@@ -114,8 +114,7 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
   }, [apiBaseUrl, token]);
 
   useEffect(() => {
-    const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
-    const sessionKey = `${apiBaseUrl}::${authToken ? 'auth' : 'anon'}`;
+    const sessionKey = `${apiBaseUrl}::${token ? 'auth' : 'anon'}`;
     if (loadedSessionKeyRef.current === sessionKey) return;
     loadedSessionKeyRef.current = sessionKey;
     void loadSettings(false);
@@ -129,7 +128,6 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
     }
     setSaving(true);
     try {
-      const authToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
       const payload: Record<string, string> = {
         store_title: form.store_title.trim(),
         company_name: form.company_name.trim(),
@@ -148,9 +146,9 @@ export const AdminCompanyProfileConsole: React.FC<AdminCompanyProfileConsoleProp
       };
       const res = await fetch(`${apiBaseUrl}/admin/settings`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify(payload),
       });

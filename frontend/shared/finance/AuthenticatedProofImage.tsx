@@ -1,23 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { ImageOff, Loader2 } from 'lucide-react';
 
-function resolveAuthToken(explicitToken?: string | null): string {
-  if (explicitToken && explicitToken.trim() !== '') {
-    return explicitToken.trim();
-  }
-  if (typeof window !== 'undefined' && window.localStorage) {
-    return (
-      window.localStorage.getItem('catavor_token') ||
-      window.localStorage.getItem('token') ||
-      ''
-    );
-  }
-  return '';
-}
-
 export function useAuthenticatedMediaUrl(
   src?: string | null,
-  apiToken?: string | null,
+  _apiToken?: string | null,
   storeSlug?: string | null
 ): { resolvedUrl: string; loading: boolean; error: boolean } {
   const raw = (src || '').trim();
@@ -50,10 +36,6 @@ export function useAuthenticatedMediaUrl(
       setError(false);
       try {
         const headers: Record<string, string> = {};
-        const tok = resolveAuthToken(apiToken);
-        if (tok) {
-          headers['Authorization'] = `Bearer ${tok}`;
-        }
         if (storeSlug && storeSlug.trim() !== '') {
           headers['X-Store-Slug'] = storeSlug.trim();
         }
@@ -90,7 +72,7 @@ export function useAuthenticatedMediaUrl(
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [raw, apiToken, storeSlug]);
+  }, [raw, _apiToken, storeSlug]);
 
   return { resolvedUrl, loading, error };
 }

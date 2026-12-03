@@ -120,6 +120,7 @@ export async function uploadDeferredImageFile(
   const doFetch = opts.fetchImpl || fetch;
   const res = await doFetch(opts.endpoint, {
     method: 'POST',
+    credentials: 'include',
     headers: opts.headers,
     body: formData,
   });
@@ -146,6 +147,7 @@ export async function rollbackUploadedStorageObject(params: {
   try {
     await doFetch(`${base}/storage/file?key=${encodeURIComponent(cleanKey)}`, {
       method: 'DELETE',
+      credentials: 'include',
       headers: params.headers,
     });
   } catch {}

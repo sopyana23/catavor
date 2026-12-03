@@ -280,10 +280,9 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
 
   // Helper: Auth Headers
   const getAuthHeaders = useCallback(() => ({
-    'Authorization': `Bearer ${token}`,
     'Accept': 'application/json',
     ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
-  }), [token, storeSlug]);
+  }), [storeSlug]);
 
   // Support Attachment URL Helper
   const supportAttachmentSrc = (att: any): string => {
@@ -573,7 +572,6 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
           credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify({ slug: storeSlug || '' }),
         });
@@ -659,8 +657,8 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
 
         const res = await fetch('/api/storage/upload?category=support', {
           method: 'POST',
+          credentials: 'include',
           headers: {
-            'Authorization': `Bearer ${token}`,
             ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
           },
           body: formData
@@ -848,12 +846,11 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_name || '') ||
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_url || '');
     const fileName = att.file_name || (isImage ? 'Lampiran_Gambar.jpg' : 'Dokumen.pdf');
-    const authToken = token || localStorage.getItem('catavor_token') || '';
 
     try {
       const targetUrl = att.id ? `/api/support/attachments/${att.id}?download=1` : att.file_url;
       const res = await fetch(targetUrl, {
-        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
+        credentials: 'include'
       });
       if (res.ok) {
         const blob = await res.blob();

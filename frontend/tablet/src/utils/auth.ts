@@ -5,12 +5,21 @@
  */
 
 import { broadcastAuthEvent, trySilentCookieRefresh } from './authSync';
+import {
+  COOKIE_SESSION_MARKER,
+  getClientSessionEpoch,
+  getClientSessionMarker,
+  isEphemeralJwtToken,
+  markClientSessionActive,
+} from '../../../shared/auth/cookieSession';
 
 /**
  * Checks if a JWT token is expired using pure base64 decoding (5-second safety buffer).
  */
 export function isTokenExpired(token: string | null): boolean {
   if (!token) return true;
+  if (token === COOKIE_SESSION_MARKER) return false;
+  if (!isEphemeralJwtToken(token)) return true;
   try {
     const parts = token.split('.');
     if (parts.length !== 3) return true;
@@ -51,25 +60,15 @@ export function createAuthFetch(
   const { getToken, onUnauthorized, defaultHeaders } = options;
 
   return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const storedToken =
-      typeof localStorage !== 'undefined'
-        ? localStorage.getItem('catavor_token') || localStorage.getItem('token')
-        : null;
-    let currentToken = storedToken || (getToken ? getToken() : null);
-
-    // 1. Proactive pre-flight token expiration check with silent refresh fallback
-    if (currentToken && isTokenExpired(currentToken)) {
-      const refreshed = await trySilentCookieRefresh();
-      if (refreshed) {
-        currentToken = refreshed;
-      } else {
-        onUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
-        throw new Error('TOKEN_EXPIRED');
-      }
+    const epochAtRequest = getClientSessionEpoch();
+    const overrideTok = getToken ? getToken() : null;
+    const activeEphemeralTok = isEphemeralJwtToken(overrideTok) ? overrideTok : null;
+    if (!activeEphemeralTok && !getClientSessionMarker()) {
+      // Allow cookie-backed fetch anyway; server will 401 cleanly if no cookie
     }
 
-    // 2. Prepare request headers cleanly
-    const buildHeaders = (tok: string | null) => {
+    // Prepare request headers cleanly (only attach Bearer for genuine ephemeral tokens)
+    const buildHeaders = (ephemeralTok: string | null) => {
       const h = new Headers(init?.headers || {});
       if (defaultHeaders) {
         Object.entries(defaultHeaders).forEach(([key, val]) => {
@@ -78,8 +77,10 @@ export function createAuthFetch(
           }
         });
       }
-      if (tok) {
-        h.set('Authorization', `Bearer ${tok}`);
+      if (isEphemeralJwtToken(ephemeralTok)) {
+        h.set('Authorization', `Bearer ${ephemeralTok}`);
+      } else {
+        h.delete('Authorization');
       }
       if (!h.has('Accept')) {
         h.set('Accept', 'application/json');
@@ -87,45 +88,38 @@ export function createAuthFetch(
       return h;
     };
 
-    // 3. Perform network fetch using window.fetch
+    // Perform network fetch using window.fetch with HttpOnly cookies included
     let res = await window.fetch(input, {
       ...init,
       credentials: init?.credentials || 'include',
-      headers: buildHeaders(currentToken)
+      headers: buildHeaders(activeEphemeralTok)
     });
 
     const refreshedToken = res.headers.get('X-Refreshed-Token');
     if (refreshedToken) {
-      try {
-        localStorage.setItem('catavor_token', refreshedToken);
-        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: refreshedToken });
-      } catch {}
+      markClientSessionActive();
+      broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
     }
 
-    // 4. Reactive 401 Unauthorized session interception (403 Forbidden is a permission error, NOT session expiration)
+    // Reactive 401 Unauthorized session interception
     if (res.status === 401) {
-      const latestToken =
-        typeof localStorage !== 'undefined'
-          ? localStorage.getItem('catavor_token') || localStorage.getItem('token')
-          : null;
-      if (currentToken && latestToken && latestToken !== currentToken && !isTokenExpired(latestToken)) {
-        currentToken = latestToken;
+      if (getClientSessionEpoch() !== epochAtRequest) {
         res = await window.fetch(input, {
           ...init,
           credentials: init?.credentials || 'include',
-          headers: buildHeaders(latestToken)
+          headers: buildHeaders(activeEphemeralTok)
         });
         if (res.ok || res.status !== 401) {
           return res;
         }
       }
 
-      const silentToken = await trySilentCookieRefresh();
-      if (silentToken && silentToken !== currentToken) {
+      const silentSession = await trySilentCookieRefresh();
+      if (silentSession) {
         res = await window.fetch(input, {
           ...init,
           credentials: init?.credentials || 'include',
-          headers: buildHeaders(silentToken)
+          headers: buildHeaders(null)
         });
         if (res.ok || res.status !== 401) {
           return res;

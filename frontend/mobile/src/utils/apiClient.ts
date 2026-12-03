@@ -8,7 +8,14 @@
  * 5. Safe AbortController integration
  */
 
-import { broadcastAuthEvent, isTokenExpired, trySilentCookieRefresh } from './authSync';
+import { broadcastAuthEvent, trySilentCookieRefresh } from './authSync';
+import {
+  COOKIE_SESSION_MARKER,
+  getClientSessionEpoch,
+  getClientSessionMarker,
+  hasClientSessionMarker,
+  markClientSessionActive,
+} from '../../../shared/auth/cookieSession';
 
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -102,13 +109,9 @@ export function notifyStoreBanned(payload: StoreBannedPayload) {
   });
 }
 
-// Helper to get active JWT token safely
+// Helper to get active session marker (HttpOnly cookie carries real JWT)
 export function getStoredToken(): string | null {
-  try {
-    return localStorage.getItem('catavor_token');
-  } catch {
-    return null;
-  }
+  return getClientSessionMarker();
 }
 
 // Helper to get active store slug safely
@@ -160,17 +163,10 @@ export async function request<T = any>(
     ? endpoint 
     : `${API_BASE}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
-  let token = !skipAuth ? getStoredToken() : null;
-  if (!skipAuth && token && isTokenExpired(token)) {
-    const refreshed = await trySilentCookieRefresh();
-    if (refreshed) {
-      token = refreshed;
-    }
-  }
+  const epochAtStart = getClientSessionEpoch();
 
   const headers: Record<string, string> = {
     'Accept': 'application/json',
-    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
     ...(slug ? { 'X-Store-Slug': slug } : {}),
     ...(customHeaders as Record<string, string>)
   };
@@ -189,6 +185,7 @@ export async function request<T = any>(
   try {
     const res = await fetch(url, {
       ...customOptions,
+      credentials: customOptions.credentials || 'include',
       headers,
       signal: customOptions.signal || controller.signal
     });
@@ -197,19 +194,30 @@ export async function request<T = any>(
 
     const refreshedToken = res.headers.get('X-Refreshed-Token');
     if (refreshedToken) {
-      try {
-        localStorage.setItem('catavor_token', refreshedToken);
-        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: refreshedToken });
-      } catch {}
+      markClientSessionActive();
+      broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
     }
 
     // Global 401 Unauthorized Interception
     if (res.status === 401) {
-      const latestToken = getStoredToken();
-      if (token && latestToken && latestToken !== token) {
-        // The token has already been refreshed or renewed in localStorage!
-        // A stale request from a previous token must NOT invalidate the current active session.
+      if (getClientSessionEpoch() !== epochAtStart) {
         throw new ApiError('Sesi akun telah diperbarui.', 401, 'STALE_SESSION');
+      }
+      if (!skipAuth && !isAuthOrStepUpEndpoint(url)) {
+        const refreshed = await trySilentCookieRefresh();
+        if (refreshed) {
+          const retryRes = await fetch(url, {
+            ...customOptions,
+            credentials: customOptions.credentials || 'include',
+            headers,
+            signal: customOptions.signal
+          });
+          if (retryRes.ok) {
+            const ct = retryRes.headers.get('content-type') || '';
+            if (ct.includes('application/json')) return await retryRes.json();
+            return (await retryRes.text()) as unknown as T;
+          }
+        }
       }
       let data: any = {};
       try { data = await res.json(); } catch {}
@@ -552,7 +560,13 @@ export function setupGlobalAuthInterceptor() {
 
   const originalFetch = window.fetch;
   window.fetch = async function (input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+    const epochAtRequest = getClientSessionEpoch();
     const res = await originalFetch.apply(this, arguments as any);
+
+    if (res.headers.get('X-Refreshed-Token')) {
+      markClientSessionActive();
+      broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
+    }
 
     if (res.status === 401) {
       const urlStr = typeof input === 'string'
@@ -562,27 +576,24 @@ export function setupGlobalAuthInterceptor() {
         : (input as Request)?.url || '';
 
       const isAuthAttempt = isAuthOrStepUpEndpoint(urlStr);
-      const hasToken = typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('catavor_token'));
+      const hasSession = hasClientSessionMarker();
 
-      if (!isAuthAttempt && hasToken) {
-        const tokenAtRequest = localStorage.getItem('catavor_token');
+      if (!isAuthAttempt && hasSession) {
         try {
           const clone = res.clone();
           clone.json().then(data => {
-            const currentToken = localStorage.getItem('catavor_token');
-            if (tokenAtRequest && currentToken && tokenAtRequest !== currentToken) {
-              return; // Token rotated/renewed, ignore stale 401
+            if (getClientSessionEpoch() !== epochAtRequest) {
+              return;
             }
             if (NON_SESSION_EVICTING_401_CODES.has(String(data?.code || ''))) {
-              return; // Inline re-auth or wrong MFA step-up code must NOT destroy active session
+              return;
             }
             const msg = data?.code === 'TOKEN_EXPIRED'
               ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
               : (data?.message || 'Sesi login tidak valid. Silakan login kembali.');
             notifyUnauthorized(msg);
           }).catch(() => {
-            const currentToken = localStorage.getItem('catavor_token');
-            if (tokenAtRequest && currentToken && tokenAtRequest !== currentToken) {
+            if (getClientSessionEpoch() !== epochAtRequest) {
               return;
             }
             notifyUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');

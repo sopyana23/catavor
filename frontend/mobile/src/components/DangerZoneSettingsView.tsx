@@ -84,7 +84,6 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       if (activeSlug) queryParams.set('slug', activeSlug);
       const res = await fetch(`${apiBase}/catalog/export?${queryParams.toString()}`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
           ...(activeSlug ? { 'X-Store-Slug': activeSlug } : {})
         }
       });
@@ -237,7 +236,6 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           confirm_slug: storeSlugConfirmation.trim(),
@@ -302,7 +300,6 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(payload)
       });

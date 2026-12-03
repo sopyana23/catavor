@@ -4,6 +4,8 @@
  * logout, 401 expiration, or account deletion.
  */
 const EXACT_LOCAL_AUTH_KEYS = [
+  'catavor_session_active',
+  'catavor_session_epoch',
   'catavor_token',
   'token',
   'catavor_user',

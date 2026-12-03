@@ -90,7 +90,6 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       if (activeSlug) queryParams.set('slug', activeSlug);
       const res = await fetch(`${apiBase}/catalog/export?${queryParams.toString()}`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
           ...(activeSlug ? { 'X-Store-Slug': activeSlug } : {})
         }
       });
@@ -176,7 +175,6 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           confirm_slug: storeSlugConfirmation.trim(),
@@ -202,7 +200,6 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       if (data.new_token && Array.isArray(remaining) && remaining.length > 0 && remaining[0]?.slug) {
         const nextSlug = remaining[0].slug;
         try {
-          localStorage.setItem('catavor_token', data.new_token);
           localStorage.setItem('catavor_stores', JSON.stringify(remaining));
           localStorage.removeItem(`catavor_store_${expectedStoreSlug.toLowerCase()}`);
           const rawUser = localStorage.getItem('catavor_user');
@@ -268,7 +265,6 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(payload)
       });

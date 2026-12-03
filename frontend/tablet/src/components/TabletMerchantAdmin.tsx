@@ -92,6 +92,7 @@ import {
 import { setupModalBackInterceptor } from '../utils/navigation';
 import { hasFullProductDetail } from '../../../shared/catalog/catalogMetricsFacets';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
+import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';
 import { TabletMasterDetailView } from './TabletMasterDetailView';
@@ -406,7 +407,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   // Proactive token expiration verification on mount and on idle focus/heartbeat
   useEffect(() => {
     const checkToken = async () => {
-      const curToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') : null);
+      const curToken = token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : null);
       if (!curToken || isTokenExpired(curToken)) {
         const refreshed = await trySilentCookieRefresh();
         if (refreshed) {
@@ -643,7 +644,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/user/stores/check-slug?slug=${encodeURIComponent(clean)}`, {
-          headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' }
+          headers: { 'Accept': 'application/json' }
         });
         const data = await res.json().catch(() => ({}));
         setCreateStoreSlugStatus({
@@ -679,13 +680,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     setCreateStoreLoading(true);
     setCreateStoreError(null);
     try {
-      const liveToken = (typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null) || token;
+      const liveToken = (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : null) || token;
       const res = await fetch('/api/user/stores/create', {
         method: 'POST',
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          ...(liveToken ? { 'Authorization': `Bearer ${liveToken}` } : {}),
           'Accept': 'application/json'
         },
         body: JSON.stringify({
@@ -696,8 +696,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         if (data.token && !data.mfa_required && !data.mfa_setup_required) {
-          localStorage.setItem('catavor_token', data.token);
-          onTokenUpdate?.(data.token);
+          markClientSessionActive();
+          onTokenUpdate?.(COOKIE_SESSION_MARKER);
         }
         if (data.user) {
           try { localStorage.setItem('catavor_user', JSON.stringify(data.user)); } catch {}
@@ -730,7 +730,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const tabletUserStoresLastFetchRef = useRef<{ key: string; ts: number } | null>(null);
 
   const fetchUserStores = useCallback(async (forceRefresh: boolean = false) => {
-    const liveToken = (typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null) || token;
+    const liveToken = (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : null) || token;
     if (!liveToken) return;
     const reqKey = storeSlug.toLowerCase();
     if (!forceRefresh) {
@@ -748,7 +748,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const res = await fetch('/api/user/stores', {
         credentials: 'include',
         headers: {
-          'Authorization': `Bearer ${liveToken}`,
           'Accept': 'application/json'
         }
       });
@@ -841,13 +840,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       handleCloseStoreChooserModal();
       return;
     }
-    let activeAuthToken = (() => {
-      try {
-        return localStorage.getItem('catavor_token') || localStorage.getItem('token');
-      } catch {
-        return null;
-      }
-    })() || token;
+    let activeAuthToken = (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : null) || token;
     if (!activeAuthToken || isTokenExpired(activeAuthToken)) {
       const refreshed = await trySilentCookieRefresh();
       if (refreshed) {
@@ -862,42 +855,31 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
     setSwitchingSlug(targetStore.slug);
     try {
-      const performSwitch = (bearer: string) => window.fetch('/api/user/stores/switch', {
+      const performSwitch = () => window.fetch('/api/user/stores/switch', {
         method: 'POST',
         credentials: 'include',
         headers: {
-          'Authorization': `Bearer ${bearer}`,
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
         body: JSON.stringify({ slug: targetStore.slug, store_slug: targetStore.slug })
       });
 
-      let res = await performSwitch(activeAuthToken);
+      let res = await performSwitch();
       if (res.status === 401) {
-        const latestStored = (() => {
-          try { return localStorage.getItem('catavor_token'); } catch { return null; }
-        })();
-        if (latestStored && latestStored !== activeAuthToken && !isTokenExpired(latestStored)) {
-          activeAuthToken = latestStored;
-          onTokenUpdate?.(latestStored);
-          res = await performSwitch(latestStored);
-        } else {
-          const refreshed = await trySilentCookieRefresh();
-          if (refreshed) {
-            activeAuthToken = refreshed;
-            onTokenUpdate?.(refreshed);
-            res = await performSwitch(refreshed);
-          }
+        const refreshed = await trySilentCookieRefresh();
+        if (refreshed) {
+          activeAuthToken = refreshed;
+          onTokenUpdate?.(refreshed);
+          res = await performSwitch();
         }
       }
 
       const swData = await res.json().catch(() => ({}));
       if (res.ok && swData?.success) {
-        const nextToken = swData?.token || activeAuthToken;
         if (swData?.token) {
-          localStorage.setItem('catavor_token', swData.token);
-          onTokenUpdate?.(swData.token);
+          markClientSessionActive();
+          onTokenUpdate?.(COOKIE_SESSION_MARKER);
         }
         if (swData?.user) {
           try { localStorage.setItem('catavor_user', JSON.stringify(swData.user)); } catch {}
@@ -926,7 +908,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           type: 'STORE_CHANGED',
           userId: swData?.user?.id || currentUser?.id || '0',
           slug: targetStore.slug,
-          token: nextToken
+          token: COOKIE_SESSION_MARKER
         });
         setShowStoreChooserModal(false);
         window.location.href = appendViewParam(`/${targetStore.slug}/admin`);
@@ -974,7 +956,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             method: 'POST',
             headers: {
               'Accept': 'application/json',
-              ...(token ? { 'Authorization': `Bearer ${token}` } : {})
             }
           })
             .then(res => res.json())
@@ -1000,7 +981,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   }, [token]);
 
   const getHeaders = useCallback(() => ({
-    'Authorization': `Bearer ${token}`,
     'Content-Type': 'application/json'
   }), [token]);
 
@@ -1030,7 +1010,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const res = await fetch('/api/storage/upload', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug
         },
         body: formData
@@ -1215,7 +1194,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         method: 'POST',
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
         }
       });
@@ -1353,7 +1331,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
       const res = await fetch(`/api/products/export?${queryParams.toString()}`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
           ...(activeSlug ? { 'X-Store-Slug': activeSlug } : {})
         }
       });
@@ -2135,7 +2112,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
       const res = await fetch(endpoint, {
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug,
           'Accept': 'application/json'
         }
@@ -2162,7 +2138,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             try {
               const singleRes = await fetch(`/api/products/${targetId}`, {
                 headers: {
-                  'Authorization': `Bearer ${token}`,
                   'X-Store-Slug': storeSlug,
                   'Accept': 'application/json'
                 }
@@ -2190,7 +2165,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     try {
       const res = await fetch(`/api/u/${encodeURIComponent(storeSlug)}/catalog-metrics?view=merchant`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug,
           'Accept': 'application/json'
         }
@@ -2217,7 +2191,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       activeHydratingProductIdRef.current = targetId;
       fetch(`/api/products/${targetId}${storeSlug ? `?slug=${encodeURIComponent(storeSlug)}` : ''}`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug,
           'Accept': 'application/json'
         }
@@ -2654,7 +2627,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     setSaving(true);
     const uploadedKeysToRollback: string[] = [];
     const uploadHeaders: Record<string, string> = {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {}),
     };
     const slugQuery = storeSlug ? `&slug=${encodeURIComponent(storeSlug)}` : '';
@@ -2699,7 +2671,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             fetch('/api/stores/add-master-option', {
               method: 'POST',
               headers: {
-                'Authorization': `Bearer ${token}`,
                 'X-Store-Slug': storeSlug,
                 'Content-Type': 'application/json'
               },
@@ -2815,7 +2786,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const res = await fetch(url, {
         method,
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug,
           'Content-Type': 'application/json'
         },
@@ -2869,7 +2839,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const res = await fetch(`/api/products/${id}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug
         }
       });
@@ -3070,7 +3039,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const res = await fetch('/api/stores/add-master-option', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug,
           'Content-Type': 'application/json'
         },
@@ -3141,7 +3109,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const res = await fetch('/api/stores/rename-master-option', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug,
           'Content-Type': 'application/json'
         },
@@ -3217,7 +3184,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const res = await fetch('/api/stores/delete-master-option', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug,
           'Content-Type': 'application/json'
         },
@@ -3713,11 +3679,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       } else if (orderParam && proofParam) {
         (async () => {
           try {
-            const effectiveToken = token || localStorage.getItem('catavor_token') || localStorage.getItem('token');
+            const effectiveToken = token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : null);
             const res = await fetch('/api/subscription/orders', {
               headers: {
                 'Accept': 'application/json',
-                ...(effectiveToken ? { 'Authorization': `Bearer ${effectiveToken}` } : {})
               }
             });
             const data = await res.json();
@@ -3868,7 +3833,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         const res = await fetch('/api/subscription/my-quota', {
           cache: 'no-store',
           headers: {
-            'Authorization': `Bearer ${token}`,
             'X-Store-Slug': storeSlug,
             'Cache-Control': 'no-cache',
           }
@@ -3895,7 +3859,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     try {
       const res = await fetch('/api/subscription/orders', {
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug
         }
       });
@@ -3936,8 +3899,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const res = await fetch(`/api/subscription/orders/${encodeURIComponent(String(orderId))}/sync`, {
         method: 'POST',
         headers: {
-          'Accept': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Accept': 'application/json'
         }
       });
       const data = await res.json();
@@ -3970,7 +3932,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
     const connectSSE = async () => {
       if (!isMounted) return;
-      const currentToken = (typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null) || token;
+      const currentToken = (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : null) || token;
       if (!currentToken) return;
 
       try {
@@ -3980,23 +3942,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             method: 'POST',
             credentials: 'include',
             headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${currentToken}`
+              'Content-Type': 'application/json'
             }
           });
           if (tRes.status === 401) {
-            const latestStored = typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') : null;
-            if (latestStored && latestStored !== currentToken && !isTokenExpired(latestStored)) {
-              onTokenUpdate?.(latestStored);
-            } else {
-              const refreshed = await trySilentCookieRefresh();
-              if (!refreshed) {
-                isMounted = false;
-                onUnauthorized?.('Sesi Anda telah dicabut atau berakhir.');
-                return;
-              }
-              onTokenUpdate?.(refreshed);
+            const refreshed = await trySilentCookieRefresh();
+            if (!refreshed) {
+              isMounted = false;
+              onUnauthorized?.('Sesi Anda telah dicabut atau berakhir.');
+              return;
             }
+            onTokenUpdate?.(refreshed);
             if (isMounted) {
               reconnectTimer = setTimeout(connectSSE, 300);
             }
@@ -4215,7 +4171,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     try {
       const res = await fetch('/api/support/tickets', {
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug
         }
       });
@@ -4238,7 +4193,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     try {
       const res = await fetch(`/api/support/tickets/${ticketId}`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug
         }
       });
@@ -4281,7 +4235,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         }
         const res = await fetch(`/api/support/tickets-ping?${queryParams.toString()}`, {
           headers: {
-            'Authorization': `Bearer ${token}`,
             ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {}),
             'Accept': 'application/json'
           }
@@ -4321,7 +4274,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const res = await fetch('/api/support/tickets', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug,
           'Content-Type': 'application/json'
         },
@@ -4352,7 +4304,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       const res = await fetch(`/api/support/tickets/${selectedTicketId}/reply`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'X-Store-Slug': storeSlug,
           'Content-Type': 'application/json'
         },
@@ -4529,8 +4480,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       }
       const applyTabletPasswordSuccess = (data: any) => {
         if (data.token) {
-          localStorage.setItem('catavor_token', data.token);
-          onTokenUpdate?.(data.token);
+          markClientSessionActive();
+          onTokenUpdate?.(COOKIE_SESSION_MARKER);
         }
         try {
           const saved = localStorage.getItem('catavor_user');
@@ -4669,9 +4620,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const handleStoreDeleted = (_deletedSlug: string, remainingStores: any[], newToken?: string) => {
     if (newToken) {
       try {
-        localStorage.setItem('catavor_token', newToken);
+        markClientSessionActive();
       } catch {}
-      onTokenUpdate?.(newToken);
+      onTokenUpdate?.(COOKIE_SESSION_MARKER);
     }
     setUserStores(remainingStores);
     try {
@@ -13386,8 +13337,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   apiBase="/api"
                   showToast={(type, message) => showToast(message, type as 'success' | 'error')}
                   onTokenUpdate={(newTok) => {
-                    localStorage.setItem('catavor_token', newTok);
-                    onTokenUpdate?.(newTok);
+                    markClientSessionActive();
+                    onTokenUpdate?.(COOKIE_SESSION_MARKER);
                   }}
                 />
                 <TabletConnectedDevicesView

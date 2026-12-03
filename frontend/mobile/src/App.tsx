@@ -328,6 +328,7 @@ import {
   trySilentCookieRefresh
 } from './utils/authSync'
 import { clearClientAuthStorage } from '../../shared/auth/authSessionCleanup'
+import { COOKIE_SESSION_MARKER, clearClientSessionMarker, getClientSessionEpoch, getClientSessionMarker, hasClientSessionMarker, markClientSessionActive } from '../../shared/auth/cookieSession'
 import {
   createInitialTypeDrafts,
   snapshotTypeDraft,
@@ -4329,7 +4330,7 @@ function App() {
       let pathTab: 'home' | 'login' | 'register' | 'checkout' | 'terms' | 'privacy' | 'acceptable_use' | 'prohibited' | 'subscription' | 'transactions' | 'moderation' | 'help' | 'about' | 'contact' = 'home';
       let pathStep: 1 | 2 | 3 = 1;
 
-      const curToken = typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null;
+      const curToken = getClientSessionMarker();
       const isAuthenticated = Boolean(curToken && !isTokenExpired(curToken));
 
       if (isAuthenticated) {
@@ -4337,7 +4338,7 @@ function App() {
       }
 
       if (path === '/dashboard') {
-        const savedToken = localStorage.getItem('catavor_token');
+        const savedToken = getClientSessionMarker();
         const savedUserStr = localStorage.getItem('catavor_user');
         const savedStoresStr = localStorage.getItem('catavor_stores');
         let targetSlug = '';
@@ -4648,7 +4649,7 @@ function App() {
     searchToUse: string = notifDebouncedSearch
   ) => {
     try {
-      const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+      const token = getClientSessionMarker();
       if (!token) {
         setNotifInitialLoading(false);
         setNotifLoadingMore(false);
@@ -4668,7 +4669,6 @@ function App() {
         credentials: 'include',
         headers: {
           'Accept': 'application/json',
-          'Authorization': `Bearer ${token}`,
           ...(slug ? { 'X-Store-Slug': slug } : {})
         }
       });
@@ -4752,14 +4752,13 @@ function App() {
       setNotifUnreadCount(prev => Math.max(0, prev - 1));
     }
     try {
-      const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+      const token = getClientSessionMarker();
       const slug = storeSlug || getStoreSlug() || '';
       const res = await fetch(`/api/notifications/${encodeURIComponent(notifId)}/read`, {
         method: 'POST',
         credentials: 'include',
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(slug ? { 'X-Store-Slug': slug } : {})
         }
       });
@@ -4774,14 +4773,13 @@ function App() {
 
   const handleTrackNotifClick = useCallback(async (notifId: string | number) => {
     try {
-      const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+      const token = getClientSessionMarker();
       const slug = storeSlug || getStoreSlug() || '';
       await fetch(`/api/notifications/${encodeURIComponent(notifId)}/click`, {
         method: 'POST',
         credentials: 'include',
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(slug ? { 'X-Store-Slug': slug } : {})
         }
       });
@@ -4803,14 +4801,13 @@ function App() {
     });
     setSelectedNotification(prev => (prev && String(prev.id) === targetId ? null : prev));
     try {
-      const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+      const token = getClientSessionMarker();
       const slug = storeSlug || getStoreSlug() || '';
       const res = await fetch(`/api/notifications/${encodeURIComponent(notifId)}/dismiss`, {
         method: 'POST',
         credentials: 'include',
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(slug ? { 'X-Store-Slug': slug } : {})
         }
       });
@@ -4836,14 +4833,13 @@ function App() {
     });
     setNotifUnreadCount(0);
     try {
-      const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+      const token = getClientSessionMarker();
       const slug = storeSlug || getStoreSlug() || '';
       const res = await fetch('/api/notifications/read-all', {
         method: 'POST',
         credentials: 'include',
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(slug ? { 'X-Store-Slug': slug } : {})
         }
       });
@@ -4864,14 +4860,13 @@ function App() {
       return prev.filter(n => !n.read);
     });
     try {
-      const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+      const token = getClientSessionMarker();
       const slug = storeSlug || getStoreSlug() || '';
       const res = await fetch('/api/notifications/clear-read', {
         method: 'POST',
         credentials: 'include',
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(slug ? { 'X-Store-Slug': slug } : {})
         }
       });
@@ -4915,7 +4910,7 @@ function App() {
         }
         return;
       }
-      const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+      const token = getClientSessionMarker();
       if (!token) {
         if (reqSeq === activityRequestSeqRef.current) {
           setActivityLoading(false);
@@ -4936,7 +4931,6 @@ function App() {
       const res = await fetch(`${endpoint}?${queryParams.toString()}`, {
         headers: {
           'Accept': 'application/json',
-          'Authorization': `Bearer ${token}`,
           ...(slug ? { 'X-Store-Slug': slug } : {})
         }
       });
@@ -5011,7 +5005,7 @@ function App() {
       curPath.startsWith('/ops/');
     if (isPlatformPortalRoute) return;
 
-    const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+    const token = getClientSessionMarker();
     if (!token) return;
 
     fetchNotificationsFromBackend(1, false);
@@ -5026,7 +5020,7 @@ function App() {
 
     const connectSSE = async () => {
       if (!isMounted) return;
-      const currentToken = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+      const currentToken = getClientSessionMarker();
       if (!currentToken) return;
 
       try {
@@ -5039,7 +5033,6 @@ function App() {
             credentials: 'include',
             headers: {
               'Content-Type': 'application/json',
-              ...(currentToken ? { 'Authorization': `Bearer ${currentToken}` } : {})
             },
           });
           if (tRes.ok) {
@@ -5277,7 +5270,7 @@ function App() {
             try { eventSource.close(); } catch { }
             eventSource = null;
           }
-          const liveToken = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+          const liveToken = getClientSessionMarker();
           if (!liveToken && !adminUser) return;
           const delay = Math.min(1000 * Math.pow(2, retryCount), 30000);
           retryCount++;
@@ -5816,7 +5809,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     if (typeof window === 'undefined') {
       return { isRecoveryRoute: false, initialStep: 1 as const, prefillEmail: '', prefillOtp: '' };
     }
-    const curToken = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+    const curToken = getClientSessionMarker();
     if (curToken && !isTokenExpired(curToken)) {
       return { isRecoveryRoute: false, initialStep: 1 as const, prefillEmail: '', prefillOtp: '' };
     }
@@ -6147,7 +6140,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   // Authentication & Multi-Store State (Declared early for suspended guards)
   const [token, setToken] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
-    return localStorage.getItem('catavor_token');
+    return getClientSessionMarker();
   })
   const [adminUser, setAdminUser] = useState<{ id?: number, name: string, email: string, payment_status?: string, store_slug?: string, store_title?: string, store_theme?: string, store_plan?: string, platform_role?: string, is_superadmin?: boolean, is_admin?: boolean, permissions?: string[], has_custom_password?: boolean, is_password_changed?: boolean } | null>(() => {
     if (typeof window === 'undefined') return null;
@@ -6364,14 +6357,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
           setSelectedNotification(found);
         } else {
           // If not in first batch of state, attempt to fetch directly from backend API
-          const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+          const token = getClientSessionMarker();
           if (!token) return;
           const slug = storeSlug || getStoreSlug() || '';
           fetch(`/api/notifications/${encodeURIComponent(notifId)}`, {
             credentials: 'include',
             headers: {
               'Accept': 'application/json',
-              'Authorization': `Bearer ${token}`,
               ...(slug ? { 'X-Store-Slug': slug } : {})
             }
           })
@@ -6524,13 +6516,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const handleExtendStoreActivity = useCallback(async () => {
     try {
       setExtendingActivity(true)
-      const token = localStorage.getItem('catavor_token') || localStorage.getItem('token')
+      const token = getClientSessionMarker()
       const slug = storeSlug || getStoreSlug() || ''
       const res = await fetch('/api/stores/extend-activity', {
         method: 'POST',
         headers: {
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           ...(slug ? { 'X-Store-Slug': slug } : {})
         }
       })
@@ -6587,12 +6578,11 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         const ord = params.get('order_number')
         showToast(ord ? `Pembayaran Anda (${ord}) berhasil diverifikasi! Paket toko telah aktif.` : 'Pembayaran Anda berhasil diverifikasi! Paket toko telah aktif.', 'success')
         if (ord) {
-          const liveToken = localStorage.getItem('catavor_token') || localStorage.getItem('token') || token
+          const liveToken = getClientSessionMarker() || token
           fetch(`/api/subscription/orders/${encodeURIComponent(ord)}/sync`, {
             method: 'POST',
             headers: {
               'Accept': 'application/json',
-              ...(liveToken ? { 'Authorization': `Bearer ${liveToken}` } : {})
             }
           })
             .then(res => res.json())
@@ -6889,7 +6879,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     const slug = slugOverride || storeSlug || getStoreSlug();
     if (!slug || isReservedStoreSlug(slug)) return;
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
-    const curToken = typeof window !== 'undefined' ? localStorage.getItem('catavor_token') : null;
+    const curToken = getClientSessionMarker();
     const isMerchantAdmin = Boolean(curToken && (activeTab === 'admin' || (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('/admin'))));
     const reqKey = `${slug.toLowerCase()}:${isMerchantAdmin ? 'm' : 'p'}`;
     if (!forceRefresh) {
@@ -6906,7 +6896,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         const res = await fetch(`${API_BASE}/u/${slug}/catalog-metrics${isMerchantAdmin ? '?view=merchant' : ''}`, {
           headers: {
             'Accept': 'application/json',
-            ...(curToken ? { 'Authorization': `Bearer ${curToken}` } : {}),
             'X-Store-Slug': slug,
           }
         });
@@ -7219,10 +7208,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         if (adminClassFilter !== 'all') queryParams.set('class', adminClassFilter);
         if (adminActiveFilter !== 'all') queryParams.set('status', adminActiveFilter);
 
-        const curToken = typeof window !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token') || token) : token;
+        const curToken = getClientSessionMarker() || token;
         const res = await fetch(`${API_BASE}/u/${slug}/products?${queryParams.toString()}`, {
-          credentials: 'include',
-          headers: curToken ? { 'Authorization': `Bearer ${curToken}`, 'Accept': 'application/json' } : { 'Accept': 'application/json' }
+          credentials: 'include', headers: { 'Accept': 'application/json' }
         });
         const data = await res.json();
         if (data && data.success && Array.isArray(data.data)) {
@@ -7270,7 +7258,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   });
   const [showStoreSwitcherModal, setShowStoreSwitcherModal] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    const curToken = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+    const curToken = getClientSessionMarker();
     if (!curToken || isTokenExpired(curToken)) return false;
     return isCatalogChooserRoute(window.location.pathname);
   });
@@ -7326,7 +7314,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       setAnalyticsLoading(false);
       return;
     }
-    const currentToken = token || localStorage.getItem('catavor_token');
+    const currentToken = token || getClientSessionMarker();
     const slug = storeSlug || getStoreSlug();
     if (!currentToken || !slug) return;
 
@@ -7344,7 +7332,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       setAnalyticsLoading(true);
       const res = await fetch(`${API_BASE}/admin/analytics?period=${period}`, {
         headers: {
-          'Authorization': `Bearer ${currentToken}`,
           'X-Store-Slug': slug,
           'Accept': 'application/json'
         }
@@ -7471,7 +7458,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   };
 
   const fetchMyStores = async (force: boolean = false) => {
-    const currentToken = (typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null) || token;
+    const currentToken = (getClientSessionMarker()) || token;
     if (!currentToken) return;
     const now = Date.now();
     if (!force && now - mobileLastStoresFetchTimeRef.current < 5000) {
@@ -7482,7 +7469,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       const res = await fetch(`${API_BASE}/user/stores`, {
         credentials: 'include',
         headers: {
-          'Authorization': `Bearer ${currentToken}`,
           'Accept': 'application/json'
         }
       });
@@ -7556,7 +7542,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     const handleRouteSync = () => {
       const path = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
       if (isCatalogChooserRoute(path)) {
-        const curToken = token || localStorage.getItem('catavor_token');
+        const curToken = token || getClientSessionMarker();
         if (!curToken || isTokenExpired(curToken)) {
           setShowStoreSwitcherModal(false);
           setStoreChooserComplianceAlert(null);
@@ -7684,7 +7670,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     if (!targetSlug) return;
     let activeAuthToken = overrideToken || (() => {
       try {
-        return localStorage.getItem('catavor_token') || localStorage.getItem('token');
+        return getClientSessionMarker();
       } catch {
         return null;
       }
@@ -7693,7 +7679,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       const refreshed = await trySilentCookieRefresh();
       if (refreshed) {
         activeAuthToken = refreshed;
-        setToken(refreshed);
+        setToken(COOKIE_SESSION_MARKER);
       }
     }
     if (!activeAuthToken) {
@@ -7721,7 +7707,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${bearer}`,
           'Accept': 'application/json'
         },
         body: JSON.stringify({ slug: targetSlug })
@@ -7730,7 +7715,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       let res = await performSwitch(activeAuthToken);
       if (res.status === 401) {
         const latestStored = (() => {
-          try { return localStorage.getItem('catavor_token'); } catch { return null; }
+          try { return getClientSessionMarker(); } catch { return null; }
         })();
         if (latestStored && latestStored !== activeAuthToken && !isTokenExpired(latestStored)) {
           activeAuthToken = latestStored;
@@ -7740,7 +7725,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
           const refreshed = await trySilentCookieRefresh();
           if (refreshed) {
             activeAuthToken = refreshed;
-            setToken(refreshed);
+            setToken(COOKIE_SESSION_MARKER);
             res = await performSwitch(refreshed);
           }
         }
@@ -7750,8 +7735,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       if (res.ok && data.success) {
         const nextToken = data.token || activeAuthToken;
         if (data.token) {
-          localStorage.setItem('catavor_token', data.token);
-          setToken(data.token);
+          markClientSessionActive();
+          setToken(COOKIE_SESSION_MARKER);
         }
         if (data.user) {
           localStorage.setItem('catavor_user', JSON.stringify(data.user));
@@ -7870,13 +7855,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setCreateStoreLoading(true);
     setCreateStoreError(null);
     try {
-      const liveToken = (typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null) || token;
+      const liveToken = (getClientSessionMarker()) || token;
       const res = await fetch(`${API_BASE}/user/stores/create`, {
         method: 'POST',
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          ...(liveToken ? { 'Authorization': `Bearer ${liveToken}` } : {}),
           'Accept': 'application/json'
         },
         body: JSON.stringify({
@@ -7887,8 +7871,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       const data = await res.json();
       if (res.ok && data.success) {
         if (data.token) {
-          localStorage.setItem('catavor_token', data.token);
-          setToken(data.token);
+          markClientSessionActive();
+          setToken(COOKIE_SESSION_MARKER);
         }
         if (data.user) {
           localStorage.setItem('catavor_user', JSON.stringify(data.user));
@@ -8249,12 +8233,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_name || '') ||
       /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_url || '');
     const fileName = att.file_name || (isImage ? 'Lampiran_Gambar.jpg' : 'Dokumen.pdf');
-    const authToken = token || localStorage.getItem('catavor_token') || '';
+    const authToken = token || getClientSessionMarker() || '';
 
     try {
       const targetUrl = att.id ? `/api/support/attachments/${att.id}?download=1` : att.file_url;
       const res = await fetch(targetUrl, {
-        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
+        credentials: 'include'
       });
       if (res.ok) {
         const blob = await res.blob();
@@ -9365,7 +9349,6 @@ Mohon bantuan peninjauan ulang (re-evaluation) agar status visibilitas dapat seg
         const res = await fetch(`${API_BASE}/storage/upload?category=support`, {
           method: 'POST',
           headers: {
-            ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
             ...(currentSlug ? { 'X-Store-Slug': currentSlug } : {})
           },
           body: formData
@@ -10106,7 +10089,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
       if (slug) queryParams.set('slug', slug);
       const res = await fetch(`${API_BASE}/products/export?${queryParams.toString()}`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
           ...(slug ? { 'X-Store-Slug': slug } : {})
         }
       });
@@ -10232,7 +10214,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
         body: JSON.stringify({ custom_domain: customDomainInput })
       });
@@ -10413,7 +10394,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
 
     if (isCatalogChooserRoute(path)) {
-      const savedToken = token || localStorage.getItem('catavor_token');
+      const savedToken = token || getClientSessionMarker();
       if (!savedToken || isTokenExpired(savedToken)) {
         setShowStoreSwitcherModal(false);
         setStoreChooserComplianceAlert(null);
@@ -10469,7 +10450,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
 
     if (path === '/login') {
-      const savedToken = token || localStorage.getItem('catavor_token');
+      const savedToken = token || getClientSessionMarker();
       if (savedToken) {
         const savedUserStr = localStorage.getItem('catavor_user');
         let u: any = adminUser;
@@ -10502,7 +10483,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
 
     if (path === '/checkout' || path.startsWith('/checkout/') || path.startsWith('/checkout?')) {
-      const savedToken = token || localStorage.getItem('catavor_token');
+      const savedToken = token || getClientSessionMarker();
       const urlParams = new URLSearchParams(window.location.search);
       const urlPlan = urlParams.get('plan');
       const urlBilling = urlParams.get('billing');
@@ -10557,7 +10538,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
 
     if (path === '/register' || path.startsWith('/register/') || path.startsWith('/register?')) {
-      const savedToken = token || localStorage.getItem('catavor_token');
+      const savedToken = token || getClientSessionMarker();
       if (savedToken && !isTokenExpired(savedToken)) {
         clearRegistrationDrafts();
         const urlParams = new URLSearchParams(window.location.search);
@@ -10675,7 +10656,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
     const isLoginRoute = path === '/login' || (path.split('/').filter(Boolean).length === 2 && path.endsWith('/login') && !isReservedStoreSlug(path.split('/').filter(Boolean)[0]));
     if (isLoginRoute) {
-      const savedToken = token || localStorage.getItem('catavor_token');
+      const savedToken = token || getClientSessionMarker();
       if (savedToken && !isTokenExpired(savedToken)) {
         const savedUserStr = localStorage.getItem('catavor_user');
         let u: any = adminUser;
@@ -10786,7 +10767,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       }
     }
 
-    const savedToken = token || localStorage.getItem('catavor_token');
+    const savedToken = token || getClientSessionMarker();
     const savedUserStr = localStorage.getItem('catavor_user');
     const savedStoresRaw = localStorage.getItem('catavor_stores');
     let parsedStores: any[] = [];
@@ -11477,7 +11458,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       // Non-store platform routes
       const urlPlan = urlParams.get('plan');
       if (isCatalogChooserRoute(path)) {
-        const curToken = token || localStorage.getItem('catavor_token');
+        const curToken = token || getClientSessionMarker();
         if (!curToken || isTokenExpired(curToken)) {
           setShowStoreSwitcherModal(false);
           setStoreChooserComplianceAlert(null);
@@ -11519,7 +11500,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         fetchMyStores();
         setShowStoreSwitcherModal(true);
       } else if (path === '/login' || path === '/forgot-password' || path === '/reset-password') {
-        const curToken = token || localStorage.getItem('catavor_token');
+        const curToken = token || getClientSessionMarker();
         if (curToken && !isTokenExpired(curToken)) {
           const rawUser = localStorage.getItem('catavor_user');
           let u: any = adminUser;
@@ -11608,7 +11589,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           setActiveTab('admin');
         }
       } else if (path === '/register' || path === '/register/step-1' || path === '/register/step-2' || path === '/register/step-3' || path === '/checkout') {
-        const curToken = typeof localStorage !== 'undefined' ? (localStorage.getItem('catavor_token') || localStorage.getItem('token')) : null;
+        const curToken = getClientSessionMarker();
         if (curToken && !isTokenExpired(curToken)) {
           clearRegistrationDrafts();
           const rawUser = localStorage.getItem('catavor_user');
@@ -11785,7 +11766,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   // Dedicated Permanent Account Ban Force Logout Handler (Wipes all auth & redirects cleanly without redirect-loop)
   const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonaktifkan secara permanen oleh platform karena pelanggaran kepatuhan. Sesi login telah dicabut.') => {
     try {
-      localStorage.removeItem('catavor_token');
+      clearClientSessionMarker();
       localStorage.removeItem('catavor_user');
       localStorage.removeItem('catavor_stores');
       localStorage.removeItem('catavor_password_changed');
@@ -11931,7 +11912,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     const slug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUser) ? (storeSlug || adminUser?.store_slug) : null);
     const liveToken = (() => {
       try {
-        return localStorage.getItem('catavor_token') || localStorage.getItem('token');
+        return getClientSessionMarker();
       } catch {
         return null;
       }
@@ -11939,7 +11920,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-      ...(liveToken ? { 'Authorization': `Bearer ${liveToken}` } : {}),
       ...(slug ? { 'X-Store-Slug': slug } : {})
     };
   };
@@ -12096,7 +12076,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
       const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
       const isPlatformAdminPath = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
-      const liveToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') : null);
+      const liveToken = token || (getClientSessionMarker());
       const canSync = liveToken && !isPlatformAdmin(adminUser) && !isPlatformAdminPath && !isSuspendedAccountState && !checkIsStoreSuspended(storeSlug);
       if (!canSync) return;
 
@@ -12139,12 +12119,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
   // Industry-standard centralized authFetch wrapper with pre-flight check and 401 interception
   const authFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    let currentToken = localStorage.getItem('catavor_token');
+    const epochAtRequest = getClientSessionEpoch();
+    let currentToken = getClientSessionMarker();
     if (!currentToken || isTokenExpired(currentToken)) {
       const refreshed = await trySilentCookieRefresh();
       if (refreshed) {
         currentToken = refreshed;
-        setToken(refreshed);
+        setToken(COOKIE_SESSION_MARKER);
       } else {
         handleUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
         throw new Error('TOKEN_EXPIRED');
@@ -12152,9 +12133,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
 
     const headers = new Headers(init?.headers || {});
-    if (!headers.has('Authorization')) {
-      headers.set('Authorization', `Bearer ${currentToken}`);
-    }
+    headers.delete('Authorization');
     if (!headers.has('Accept')) {
       headers.set('Accept', 'application/json');
     }
@@ -12165,16 +12144,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
     const response = await fetch(input, {
       ...init,
+      credentials: init?.credentials || 'include',
       headers
     });
 
     const refreshedToken = response.headers.get('X-Refreshed-Token');
     if (refreshedToken) {
-      try {
-        localStorage.setItem('catavor_token', refreshedToken);
-        setToken(refreshedToken);
-        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: refreshedToken });
-      } catch {}
+      markClientSessionActive();
+      setToken(COOKIE_SESSION_MARKER);
+      broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
     }
 
     if (response.status === 403) {
@@ -12194,9 +12172,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
 
     if (response.status === 401) {
-      const activeToken = localStorage.getItem('catavor_token');
-      if (currentToken && activeToken && activeToken !== currentToken) {
-        setToken(activeToken);
+      if (getClientSessionEpoch() !== epochAtRequest) {
+        setToken(COOKIE_SESSION_MARKER);
         return response;
       }
       try {
@@ -12251,7 +12228,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
       const now = Date.now();
       if (!force && now - mobileLastTokenCheckTimeRef.current < THROTTLE_MS) return;
 
-      let currentToken = localStorage.getItem('catavor_token') || token;
+      const epochAtVerify = getClientSessionEpoch();
+      let currentToken = getClientSessionMarker() || token;
       if (!currentToken) return;
 
       // Anti-loop safeguard: Hindari verifikasi berulang pada token yang sama jika baru diverifikasi < THROTTLE_MS
@@ -12266,7 +12244,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           return;
         }
         currentToken = refreshed;
-        setToken(refreshed);
+        setToken(COOKIE_SESSION_MARKER);
       }
 
       mobileLastTokenCheckTimeRef.current = now;
@@ -12274,18 +12252,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
       try {
         const res = await fetch(`${API_BASE}/auth/verify`, {
           headers: {
-            'Authorization': `Bearer ${currentToken}`,
             'Accept': 'application/json'
           }
         });
 
         const refreshedToken = res.headers.get('X-Refreshed-Token');
         if (refreshedToken) {
-          try {
-            localStorage.setItem('catavor_token', refreshedToken);
-            setToken(refreshedToken);
-            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: refreshedToken });
-          } catch {}
+          markClientSessionActive();
+          setToken(COOKIE_SESSION_MARKER);
+          broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
         }
 
         if (res.status === 403) {
@@ -12295,9 +12270,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
             return;
           }
         } else if (res.status === 401) {
-          const activeToken = localStorage.getItem('catavor_token');
-          if (currentToken && activeToken && activeToken !== currentToken) {
-            setToken(activeToken);
+          if (getClientSessionEpoch() !== epochAtVerify) {
+            setToken(COOKIE_SESSION_MARKER);
             return;
           }
           const data = await res.json().catch(() => ({}));
@@ -12384,10 +12358,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
-        const storedToken = localStorage.getItem('catavor_token');
+        const storedToken = getClientSessionMarker();
         if (storedToken && !isTokenExpired(storedToken)) {
           if (storedToken !== token) {
-            setToken(storedToken);
+            setToken(COOKIE_SESSION_MARKER);
             const rawUser = localStorage.getItem('catavor_user');
             let parsedUser: any = null;
             try { parsedUser = rawUser ? JSON.parse(rawUser) : null; } catch { }
@@ -12512,10 +12486,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
           handleUnauthorized('Sesi akun telah keluar dari tab lain.', false, false);
         }
       } else if (event.type === 'LOGIN_SUCCESS') {
-        const storedToken = localStorage.getItem('catavor_token') || event.token;
+        const storedToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
         if (storedToken) {
           if (storedToken !== token) {
-            setToken(storedToken);
+            setToken(COOKIE_SESSION_MARKER);
             const rawUser = localStorage.getItem('catavor_user');
             let parsedUser: any = null;
             try { parsedUser = rawUser ? JSON.parse(rawUser) : null; } catch { }
@@ -12620,7 +12594,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           } else if (storedToken !== token) {
             showToast('Sesi akun telah diperbarui di tab lain.', 'info');
           }
-          const rawToken = localStorage.getItem('catavor_token') || event.token;
+          const rawToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
           if (mobileFetchMyQuotaRef.current) {
             mobileFetchMyQuotaRef.current(true);
           }
@@ -12629,10 +12603,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
           }
         }
       } else if (event.type === 'STORE_CHANGED') {
-        const syncedToken = event.token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') : null);
-        if (syncedToken && syncedToken !== token) {
-          try { localStorage.setItem('catavor_token', syncedToken); } catch { }
-          setToken(syncedToken);
+        if ((event.token || hasClientSessionMarker()) && !token) {
+          markClientSessionActive();
+          setToken(COOKIE_SESSION_MARKER);
         }
         if (event.slug && event.slug !== storeSlug) {
           const rawUser = localStorage.getItem('catavor_user');
@@ -12908,7 +12881,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
               try {
                 const verifyRes = await fetch(`${API_BASE}/auth/verify`, {
                   headers: {
-                    'Authorization': `Bearer ${token}`,
                     'Accept': 'application/json'
                   }
                 });
@@ -12980,11 +12952,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
         const proofParam = urlParams.get('proof');
         if (orderParam && proofParam) {
           try {
-            const effectiveToken = token || localStorage.getItem('catavor_token') || localStorage.getItem('token');
+            const effectiveToken = token || getClientSessionMarker();
             const res = await fetch(`${API_BASE}/subscription/orders`, {
               headers: {
                 'Accept': 'application/json',
-                ...(effectiveToken ? { 'Authorization': `Bearer ${effectiveToken}` } : {})
               }
             });
             const data = await res.json();
@@ -13560,7 +13531,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           // Existing User with complete store -> Immediate Auto Login to Admin Dashboard
           mobileLastTokenCheckTimeRef.current = Date.now();
           mobileVerifiedTokenRef.current = data.token;
-          localStorage.setItem('catavor_token', data.token);
+          markClientSessionActive();
           localStorage.setItem('catavor_user', JSON.stringify(data.user));
           if (data.stores && Array.isArray(data.stores)) {
             localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
@@ -13586,7 +13557,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           const userTheme = data.active_store?.store_theme || data.user.store_theme || 'navy';
           document.documentElement.setAttribute('data-theme', userTheme);
           document.body.setAttribute('data-theme', userTheme);
-          setToken(data.token);
+          setToken(COOKIE_SESSION_MARKER);
           setAdminUser(data.user);
           setIsPasswordChanged(true);
 
@@ -13655,9 +13626,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
         } else {
           // New User OR User without completed store_slug -> Redirect to Store Setup Screen (Step 2)
           if (data.token && data.user) {
-            localStorage.setItem('catavor_token', data.token);
+            markClientSessionActive();
             localStorage.setItem('catavor_user', JSON.stringify(data.user));
-            setToken(data.token);
+            setToken(COOKIE_SESSION_MARKER);
             setAdminUser(data.user);
           }
           const userEmail = data.google_data?.email || data.user?.email || googleUser.email;
@@ -14045,7 +14016,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       if (res.ok && data.success) {
         setVerificationToken(null);
         clearRegistrationDrafts();
-        localStorage.setItem('catavor_token', data.token);
+        markClientSessionActive();
         localStorage.setItem('catavor_user', JSON.stringify(data.user));
         if (data.stores && Array.isArray(data.stores)) {
           localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
@@ -14058,7 +14029,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         document.body.setAttribute('data-theme', initialTheme);
         setSettingsForm(prev => ({ ...prev, store_theme: initialTheme }));
 
-        setToken(data.token);
+        setToken(COOKIE_SESSION_MARKER);
         setAdminUser(data.user);
         setIsPasswordChanged(true);
         setRegisterForm({ name: '', email: '', password: '', store_name: '', store_slug: '' });
@@ -14182,7 +14153,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         setVerificationToken(null);
         clearStoredRegistrationToken();
         clearRegistrationDrafts();
-        localStorage.setItem('catavor_token', data.token);
+        markClientSessionActive();
         localStorage.setItem('catavor_user', JSON.stringify(data.user));
         if (data.stores && Array.isArray(data.stores)) {
           localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
@@ -14217,7 +14188,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           window.location.href = appendViewParam(`/${data.user.store_slug}/admin`);
           return;
         }
-        setToken(data.token);
+        setToken(COOKIE_SESSION_MARKER);
         setAdminUser(data.user);
         setIsPasswordChanged(true);
         fetchMyQuota(true);
@@ -14356,8 +14327,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
       }
       const applyMobilePwdSuccess = (data: any) => {
         if (data.token) {
-          localStorage.setItem('catavor_token', data.token);
-          setToken(data.token);
+          markClientSessionActive();
+          setToken(COOKIE_SESSION_MARKER);
         }
         const successMsg = isUpdating ? 'Kata sandi akun berhasil diperbarui!' : 'Kata sandi akun cadangan berhasil disimpan!';
         setBackupPasswordSuccess(successMsg);
@@ -14545,7 +14516,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const finalizeLogin = (data: any, currentRequestedSlug: string | null) => {
       mobileLastTokenCheckTimeRef.current = Date.now();
       mobileVerifiedTokenRef.current = data.token;
-      localStorage.setItem('catavor_token', data.token)
+      markClientSessionActive()
       localStorage.setItem('catavor_user', JSON.stringify(data.user))
       if (data.stores && Array.isArray(data.stores)) {
         localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
@@ -14579,7 +14550,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       document.body.setAttribute('data-theme', loginTheme);
       setSettingsForm(prev => ({ ...prev, store_theme: loginTheme }));
 
-      setToken(data.token)
+      setToken(COOKIE_SESSION_MARKER)
       setAdminUser(data.user)
       setIsPasswordChanged(isPassChanged)
       setLoginForm({ email: '', password: '' })
@@ -14753,8 +14724,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
     const applyMobileFirstPwdSuccess = (resData: any) => {
       if (resData.token) {
-        localStorage.setItem('catavor_token', resData.token)
-        setToken(resData.token)
+        markClientSessionActive()
+        setToken(COOKIE_SESSION_MARKER)
       }
       localStorage.setItem('catavor_user', JSON.stringify(resData.user))
       localStorage.setItem('catavor_password_changed', 'true')
@@ -14768,8 +14739,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Accept': 'application/json'
         },
         body: JSON.stringify(firstPayload)
       })
@@ -14785,8 +14755,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'Authorization': `Bearer ${token}`
+                'Accept': 'application/json'
               },
               body: JSON.stringify({ ...firstPayload, mfa_code: mfaCode, factor_type: factorType })
             })
@@ -14925,8 +14894,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
     const applyMobileProfileSuccess = (resData: any) => {
       if (resData.token) {
-        localStorage.setItem('catavor_token', resData.token)
-        setToken(resData.token)
+        markClientSessionActive()
+        setToken(COOKIE_SESSION_MARKER)
       }
       localStorage.setItem('catavor_user', JSON.stringify(resData.user))
       localStorage.setItem('catavor_password_changed', 'true')
@@ -15048,7 +15017,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
     const currentLogoSlug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUser) ? (storeSlug || adminUser?.store_slug) : storeSlug) || '';
     const logoUploadHeaders: Record<string, string> = {
       Accept: 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(currentLogoSlug ? { 'X-Store-Slug': currentLogoSlug } : {}),
     };
     try {
@@ -15124,9 +15092,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
           const newSlug = data.new_slug;
           if (data.token) {
             try {
-              localStorage.setItem('catavor_token', data.token);
+              markClientSessionActive();
             } catch { }
-            setToken(data.token);
+            setToken(COOKIE_SESSION_MARKER);
           }
           setStoreSlug(newSlug);
           const updatedStores = (userStores || []).map(s => s.id === store.id ? { ...s, slug: newSlug } : s);
@@ -15656,7 +15624,6 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             method: 'POST',
             headers: {
               'Accept': 'application/json',
-              ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
               ...(currentSlug ? { 'X-Store-Slug': currentSlug } : {})
             },
             body: formData
@@ -16525,7 +16492,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
   // Dedicated Pre-flight check for /login when user has a valid active session token
   const isLoginRoute = portalTab === 'login' || currentPath === '/login' || currentPath.endsWith('/login');
   if (isLoginRoute) {
-    const curToken = token || (typeof window !== 'undefined' ? localStorage.getItem('catavor_token') : null);
+    const curToken = token || (getClientSessionMarker());
     if (curToken && !isTokenExpired(curToken)) {
       const redirectUrl = resolveAuthenticatedRedirect(adminUser, storeSlug);
       window.location.replace(redirectUrl);
@@ -16967,8 +16934,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
       initialStep={forgotPasswordStep}
       onResetSuccess={(res) => {
         if (res.token && !res.mfaRequired && !res.mfaSetupRequired) {
-          localStorage.setItem('catavor_token', res.token);
-          setToken(res.token);
+          markClientSessionActive();
+          setToken(COOKIE_SESSION_MARKER);
         }
         setLoginForm({ email: res.email, password: res.newPassword });
         showToast('Kata sandi berhasil diperbarui! Silakan login.');
@@ -20746,7 +20713,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             type="button"
             disabled={isExportingActivity}
             onClick={async () => {
-              const token = localStorage.getItem('catavor_token') || localStorage.getItem('token');
+              const token = getClientSessionMarker();
               if (!token) return;
               setIsExportingActivity(true);
               try {
@@ -30725,7 +30692,6 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                               ...init,
                                               headers: {
                                                 Accept: 'application/json',
-                                                ...(token ? { Authorization: `Bearer ${token}` } : {}),
                                                 ...(init?.headers || {}),
                                               },
                                             })
@@ -30976,8 +30942,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                             apiBase={API_BASE}
                                             showToast={(type, msg) => showToast(msg, type)}
                                             onTokenUpdate={(nextTok) => {
-                                              localStorage.setItem('catavor_token', nextTok);
-                                              setToken(nextTok);
+                                              markClientSessionActive();
+                                              setToken(COOKIE_SESSION_MARKER);
                                             }}
                                           />
                                           <ConnectedDevicesView
@@ -31005,9 +30971,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                             onStoreDeleted={(_deletedSlug, remainingStores, newToken) => {
                                               if (newToken) {
                                                 try {
-                                                  localStorage.setItem('catavor_token', newToken);
+                                                  markClientSessionActive();
                                                 } catch { }
-                                                setToken(newToken);
+                                                setToken(COOKIE_SESSION_MARKER);
                                               }
                                               setUserStores(remainingStores);
                                               try {
@@ -31241,8 +31207,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                             apiBase={API_BASE}
                                             showToast={(type, msg) => showToast(msg, type)}
                                             onTokenUpdate={(nextTok) => {
-                                              localStorage.setItem('catavor_token', nextTok);
-                                              setToken(nextTok);
+                                              markClientSessionActive();
+                                              setToken(COOKIE_SESSION_MARKER);
                                             }}
                                           />
                                                   <ConnectedDevicesView
@@ -31275,9 +31241,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                     onStoreDeleted={(_deletedSlug, remainingStores, newToken) => {
                                                       if (newToken) {
                                                         try {
-                                                          localStorage.setItem('catavor_token', newToken);
+                                                          markClientSessionActive();
                                                         } catch { }
-                                                        setToken(newToken);
+                                                        setToken(COOKIE_SESSION_MARKER);
                                                       }
                                                       setUserStores(remainingStores);
                                                       try {
@@ -35568,7 +35534,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
       <DocumentPreviewModal
         data={docPreview}
         onClose={() => setDocPreview(null)}
-        token={token || localStorage.getItem('catavor_token') || ''}
+        token={token || getClientSessionMarker() || ''}
       />
 
       {/* IMMERSIVE SUPPORT TICKET ATTACHMENTS GALLERY LIGHTBOX */}

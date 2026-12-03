@@ -71,13 +71,13 @@ export function formatAuditShortDateTimeWIB(dateStr?: string): string {
 }
 
 export async function verifyAuditChainApi(
-  token: string,
+  _token: string,
   fetcher: typeof fetch = window.fetch.bind(window)
 ): Promise<AuditChainVerifyReport> {
   const res = await fetcher('/api/admin/audit-logs/verify', {
+    credentials: 'include',
     headers: {
       Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
     },
   });
   const json = await res.json().catch(() => null);
@@ -101,7 +101,6 @@ export interface ExportAuditLogsOptions {
 
 export async function exportAuditLogsFile({
   endpoint,
-  token,
   format = 'csv',
   category = 'all',
   role = 'all',
@@ -117,14 +116,13 @@ export async function exportAuditLogsFile({
   if (q && q.trim()) params.set('q', q.trim());
 
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
     'X-Timezone': viewerTz,
   };
   if (storeSlug) {
     headers['X-Store-Slug'] = storeSlug;
   }
 
-  const res = await fetcher(`${endpoint}?${params.toString()}`, { headers });
+  const res = await fetcher(`${endpoint}?${params.toString()}`, { credentials: 'include', headers });
   if (!res.ok) {
     const errJson = await res.json().catch(() => null);
     throw new Error(errJson?.message || `Gagal mengekspor audit log (HTTP ${res.status})`);

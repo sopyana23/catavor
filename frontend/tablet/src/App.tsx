@@ -43,6 +43,7 @@ import { SharedPublicAboutContactPage } from '../../shared/platform/SharedPublic
 import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCheckoutOnboardingGate';
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute';
 import { clearClientAuthStorage } from '../../shared/auth/authSessionCleanup';
+import { COOKIE_SESSION_MARKER, getClientSessionMarker, hasClientSessionMarker, markClientSessionActive } from '../../shared/auth/cookieSession';
 import { fetchStoreProfileDeduped, invalidateStoreProfileCache } from '../../shared/store/storeProfileFetcher';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExternalLinkWarningModal } from './components/ExternalLinkWarningModal';
@@ -231,7 +232,7 @@ const getThemeGateStyles = (themeName?: string, isPortalMode: boolean = false) =
 };
 
 export const App: React.FC = () => {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('catavor_token') || localStorage.getItem('token') || '');
+  const [token, setToken] = useState<string | null>(() => getClientSessionMarker() || '');
   const [currentUser, setCurrentUser] = useState<UserRBACInfo | null>(() => {
     try {
       const saved = localStorage.getItem('catavor_user');
@@ -314,7 +315,7 @@ export const App: React.FC = () => {
     if (typeof window === 'undefined') {
       return { isRecoveryRoute: false, initialStep: 1 as const, prefillEmail: '', prefillOtp: '' };
     }
-    const curToken = localStorage.getItem('catavor_token');
+    const curToken = getClientSessionMarker();
     if (curToken && !isTokenExpired(curToken)) {
       return { isRecoveryRoute: false, initialStep: 1 as const, prefillEmail: '', prefillOtp: '' };
     }
@@ -359,11 +360,11 @@ export const App: React.FC = () => {
         const proofParam = urlParams.get('proof');
         if (orderParam && proofParam) {
           try {
-            const effectiveToken = token || localStorage.getItem('catavor_token') || localStorage.getItem('token');
+            const effectiveToken = token || getClientSessionMarker();
             const res = await fetch('/api/subscription/orders', {
               headers: {
                 'Accept': 'application/json',
-                ...(effectiveToken ? { 'Authorization': `Bearer ${effectiveToken}` } : {})
+                
               }
             });
             const data = await res.json();
@@ -594,8 +595,8 @@ export const App: React.FC = () => {
       }
       try {
         const res = await fetch('/api/auth/verify', {
+          credentials: 'include',
           headers: {
-            Authorization: `Bearer ${activeToken}`,
             'Content-Type': 'application/json'
           }
         });
@@ -604,9 +605,9 @@ export const App: React.FC = () => {
         const refreshedToken = res.headers.get('X-Refreshed-Token');
         if (refreshedToken) {
           try {
-            localStorage.setItem('catavor_token', refreshedToken);
-            setToken(refreshedToken);
-            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: refreshedToken });
+            markClientSessionActive();
+            setToken(COOKIE_SESSION_MARKER);
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
           } catch {}
         }
         if (res.ok) {
@@ -640,10 +641,9 @@ export const App: React.FC = () => {
           }
         } else if (res.status === 401 || res.status === 403) {
           if (res.status === 401) {
-            const latestStored = localStorage.getItem('catavor_token') || localStorage.getItem('token');
-            if (activeToken && latestStored && latestStored !== activeToken && !isTokenExpired(latestStored)) {
-              setToken(latestStored);
-              return;
+            if (hasClientSessionMarker()) {
+              const refreshed = await trySilentCookieRefresh();
+              if (refreshed) { setToken(COOKIE_SESSION_MARKER); return; }
             }
           }
           handleUnauthorized();
@@ -687,7 +687,7 @@ export const App: React.FC = () => {
         setActiveSlug(null);
       }
 
-      const curToken = localStorage.getItem('catavor_token') || token;
+      const curToken = getClientSessionMarker() || token;
       if (curToken && !isTokenExpired(curToken)) {
         const rawUser = localStorage.getItem('catavor_user');
         let u: any = currentUser;
@@ -739,7 +739,7 @@ export const App: React.FC = () => {
   // Initial mount route check: if at /login, /admin (non-staff), /checkout, /register, or /catalogs with active token, immediately redirect to admin dashboard
   useEffect(() => {
     const pathname = window.location.pathname.toLowerCase();
-    const curToken = localStorage.getItem('catavor_token') || token;
+    const curToken = getClientSessionMarker() || token;
     if (curToken && !isTokenExpired(curToken)) {
       const rawUser = localStorage.getItem('catavor_user');
       let u: any = currentUser;
@@ -818,7 +818,7 @@ export const App: React.FC = () => {
     try {
       await fetch('/api/logout', {
         method: 'POST',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        headers: { Accept: 'application/json' },
         credentials: 'include',
       });
     } catch {
@@ -849,7 +849,7 @@ export const App: React.FC = () => {
           handleUnauthorized('Sesi akun telah keluar dari tab lain.');
         }
       } else if (event.type === 'LOGIN_SUCCESS') {
-        const storedToken = localStorage.getItem('catavor_token') || event.token;
+        const storedToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
         if (storedToken) {
           setToken(storedToken);
           const rawUser = localStorage.getItem('catavor_user');
@@ -919,13 +919,13 @@ export const App: React.FC = () => {
         return;
       }
       if (res.ok && json.token) {
-        localStorage.setItem('catavor_token', json.token);
+        markClientSessionActive();
         localStorage.setItem('catavor_user', JSON.stringify(json.user || {}));
         const rawStoresList = Array.isArray(json.stores) ? json.stores : [];
         const availableStores = rawStoresList.filter((s: any) => s && s.slug && !RESERVED_SLUGS.includes(s.slug.toLowerCase()) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
         localStorage.setItem('catavor_stores', JSON.stringify(availableStores));
 
-        setToken(json.token);
+        setToken(COOKIE_SESSION_MARKER);
         setCurrentUser(json.user);
         if (json.active_store?.store_theme || json.user?.store_theme) {
           setStoreTheme(json.active_store?.store_theme || json.user?.store_theme);
@@ -946,7 +946,7 @@ export const App: React.FC = () => {
         setLoginEmail('');
         setLoginPassword('');
         const destination = resolveAuthenticatedRedirect(json.user, targetSlug);
-        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: json.user?.id || '0', token: json.token });
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: json.user?.id || '0', token: COOKIE_SESSION_MARKER });
         navigateTo(destination);
       } else {
         setLoginError(json.message || 'Email atau password tidak sesuai.');
@@ -971,11 +971,11 @@ export const App: React.FC = () => {
       setLoginError('Respons verifikasi tidak lengkap. Silakan login ulang.');
       return;
     }
-    localStorage.setItem('catavor_token', json.token);
+    markClientSessionActive();
     localStorage.setItem('catavor_user', JSON.stringify(json.user));
     const stores = Array.isArray(json.stores) ? json.stores.filter((s: any) => s && s.slug && !RESERVED_SLUGS.includes(s.slug.toLowerCase()) && s.dormancy_status !== 'banned' && !s.is_blacklisted) : [];
     localStorage.setItem('catavor_stores', JSON.stringify(stores));
-    setToken(json.token);
+    setToken(COOKIE_SESSION_MARKER);
     setCurrentUser(json.user);
     if (json.active_store?.store_theme || json.user?.store_theme) setStoreTheme(json.active_store?.store_theme || json.user?.store_theme);
     const targetSlug = pending.slug || (stores.length === 1 ? stores[0].slug : null);
@@ -990,7 +990,7 @@ export const App: React.FC = () => {
     setLoginEmail('');
     setLoginPassword('');
     const destination = resolveAuthenticatedRedirect(json.user, targetSlug);
-    broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: json.user?.id || '0', token: json.token });
+    broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: json.user?.id || '0', token: COOKIE_SESSION_MARKER });
     navigateTo(destination);
   };
 
@@ -1051,7 +1051,7 @@ export const App: React.FC = () => {
         return;
       }
       if (data.success && data.token) {
-        localStorage.setItem('catavor_token', data.token);
+        markClientSessionActive();
         if (data.user) {
           localStorage.setItem('catavor_user', JSON.stringify(data.user));
           setCurrentUser(data.user);
@@ -1060,7 +1060,7 @@ export const App: React.FC = () => {
         const availableStores = rawStoresList.filter((s: any) => s && s.slug && !RESERVED_SLUGS.includes(s.slug.toLowerCase()) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
         localStorage.setItem('catavor_stores', JSON.stringify(availableStores));
 
-        setToken(data.token);
+        setToken(COOKIE_SESSION_MARKER);
         if (data.active_store?.store_theme || data.user?.store_theme) {
           setStoreTheme(data.active_store?.store_theme || data.user?.store_theme);
         }
@@ -1077,7 +1077,7 @@ export const App: React.FC = () => {
         }
 
         const destination = resolveAuthenticatedRedirect(data.user, targetSlug);
-        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user?.id || '0', token: data.token });
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user?.id || '0', token: COOKIE_SESSION_MARKER });
         navigateTo(destination);
       } else if (data.success && (data.requires_store_info || data.is_new_user || !data.token)) {
         const userEmail = (data.google_data?.email || data.user?.email || googleUser.email || '').toLowerCase().trim();
@@ -1292,7 +1292,7 @@ export const App: React.FC = () => {
           handleLogout(isStaff ? '/admin' : '/login');
         }
       } else if (event.type === 'LOGIN_SUCCESS') {
-        const storedToken = localStorage.getItem('catavor_token') || event.token;
+        const storedToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
         if (storedToken) {
           if (storedToken !== token) {
             setToken(storedToken);
@@ -1332,10 +1332,9 @@ export const App: React.FC = () => {
           }
         }
       } else if (event.type === 'STORE_CHANGED') {
-        const syncedToken = event.token || localStorage.getItem('catavor_token');
-        if (syncedToken && syncedToken !== token) {
-          try { localStorage.setItem('catavor_token', syncedToken); } catch {}
-          setToken(syncedToken);
+        if ((event.token || hasClientSessionMarker()) && !token) {
+          markClientSessionActive();
+          setToken(COOKIE_SESSION_MARKER);
         }
         const rawUser = localStorage.getItem('catavor_user');
         if (rawUser) {
@@ -1349,10 +1348,10 @@ export const App: React.FC = () => {
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
-        const storedToken = localStorage.getItem('catavor_token');
+        const storedToken = getClientSessionMarker();
         if (storedToken && !isTokenExpired(storedToken)) {
           if (storedToken !== token) {
-            setToken(storedToken);
+            setToken(COOKIE_SESSION_MARKER);
             const rawUser = localStorage.getItem('catavor_user');
             let parsedUser: any = null;
             try { parsedUser = rawUser ? JSON.parse(rawUser) : null; } catch { }
@@ -2196,8 +2195,8 @@ export const App: React.FC = () => {
         onLogout={() => handleLogout('/login')}
         onUnauthorized={(msg) => handleUnauthorized(msg, '/login')}
         onTokenUpdate={(newTok) => {
-          localStorage.setItem('catavor_token', newTok);
-          setToken(newTok);
+          markClientSessionActive();
+          setToken(COOKIE_SESSION_MARKER);
         }}
         onViewPublicCatalog={() => navigateTo(activeSlug ? buildPublicStorePath(activeSlug) : '/')}
         onThemeChange={handleThemeChange}
@@ -2257,7 +2256,7 @@ export const App: React.FC = () => {
           navigateTo('/');
         }}
         onSuccess={(regUser) => {
-          const savedToken = localStorage.getItem('catavor_token') || '';
+          const savedToken = getClientSessionMarker() || '';
           if (savedToken) setToken(savedToken);
           if (regUser) setCurrentUser(regUser);
           setStoreTheme(regUser?.store_theme || 'navy');
@@ -2312,7 +2311,7 @@ export const App: React.FC = () => {
           navigateTo('/login');
         }}
         onSuccess={(regUser) => {
-          const savedToken = localStorage.getItem('catavor_token') || '';
+          const savedToken = getClientSessionMarker() || '';
           if (savedToken) setToken(savedToken);
           if (regUser) setCurrentUser(regUser);
           setStoreTheme(regUser?.store_theme || 'navy');
@@ -2560,7 +2559,7 @@ export const App: React.FC = () => {
 
   // 4. GENERAL LOGIN ROUTE (/login)
   if (isLoginRoute) {
-    const curToken = token || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') : null);
+    const curToken = token || getClientSessionMarker();
     if (curToken && !isTokenExpired(curToken)) {
       const destination = resolveAuthenticatedRedirect(currentUser);
       navigateTo(destination);
@@ -3069,8 +3068,8 @@ export const App: React.FC = () => {
           setLoginPassword(res.newPassword);
           setLoginError(null);
           if (res.token && !res.mfaRequired && !res.mfaSetupRequired) {
-            localStorage.setItem('catavor_token', res.token);
-            setToken(res.token);
+            markClientSessionActive();
+            setToken(COOKIE_SESSION_MARKER);
           }
         }}
       />
@@ -3096,17 +3095,17 @@ export const App: React.FC = () => {
               setLoginError('Respons aktivasi MFA tidak lengkap. Silakan login ulang.');
               return;
             }
-            localStorage.setItem('catavor_token', verifiedJson.token);
+            markClientSessionActive();
             localStorage.setItem('catavor_user', JSON.stringify(verifiedJson.user));
             const stores = Array.isArray(verifiedJson.stores)
               ? verifiedJson.stores.filter((s: any) => s && s.slug && !RESERVED_SLUGS.includes(s.slug.toLowerCase()) && s.dormancy_status !== 'banned' && !s.is_blacklisted)
               : [];
             localStorage.setItem('catavor_stores', JSON.stringify(stores));
-            setToken(verifiedJson.token);
+            setToken(COOKIE_SESSION_MARKER);
             setCurrentUser(verifiedJson.user);
             const targetSlug = pending?.slug || (stores.length === 1 ? stores[0].slug : null);
             const destination = resolveAuthenticatedRedirect(verifiedJson.user, targetSlug);
-            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: verifiedJson.user?.id || '0', token: verifiedJson.token });
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: verifiedJson.user?.id || '0', token: COOKIE_SESSION_MARKER });
             navigateTo(destination);
           }}
         />
