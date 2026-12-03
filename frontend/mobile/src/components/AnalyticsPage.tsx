@@ -54,7 +54,8 @@ import { MarketIntelligenceModal } from './MarketIntelligenceModal';
 import { useModalBackHandler } from '../utils/navigation';
 import { MobileDimensionSheet } from './MobileDimensionSheet';
 import { aggregateTopNDimensions, computeHourlyTimeBands, type DimensionalMetric } from '../utils/telemetryHelpers';
-import { extractDownloadFilename, getWibDateStamp, triggerBlobDownload } from '../../../shared/marketIntel/model';
+import { extractDownloadFilename, getStoreDateStamp, triggerBlobDownload } from '../../../shared/marketIntel/model';
+import { resolveTimezoneShortLabel } from '../../../shared/timezone/timezoneHelpers';
 
 export interface AnalyticsTrendPoint {
   date: string;
@@ -167,6 +168,9 @@ export interface RecentVisitorItem {
 export interface DetailedAnalyticsData {
   period: '7d' | '30d' | '90d';
   days: number;
+  timezone?: string;
+  timezone_label?: string;
+  timezone_offset?: string;
   total_store_views: number;
   total_unique_visitors?: number;
   total_product_views: number;
@@ -307,7 +311,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         throw new Error(errJson.message || 'Gagal mengekspor data analitika');
       }
 
-      const fallbackName = `catavor-analytics-${storeSlug || 'store'}-${t}-${p}-${getWibDateStamp()}.${t === 'package' ? 'zip' : 'csv'}`;
+      const fallbackName = `catavor-analytics-${storeSlug || 'store'}-${t}-${p}-${getStoreDateStamp(analyticsData?.timezone)}.${t === 'package' ? 'zip' : 'csv'}`;
       const filename = extractDownloadFilename(res.headers.get('content-disposition'), fallbackName);
       const blob = await res.blob();
       triggerBlobDownload(blob, filename);
@@ -2477,7 +2481,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     <Clock size={14} style={{ color: '#8b5cf6' }} />
-                    <span>Puncak Kunjungan (WIB)</span>
+                    <span>Puncak Kunjungan ({analyticsData?.timezone_label || resolveTimezoneShortLabel(analyticsData?.timezone || 'Asia/Jakarta')})</span>
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', backgroundColor: 'var(--bg-card)', padding: '2px', borderRadius: '5px', border: '1px solid var(--border-light)' }}>
                     <button
@@ -2529,10 +2533,11 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         const maxHViews = Math.max(1, ...hourlyHeatmap.map(p => p.views));
                         const heightPercent = Math.max(8, Math.min(100, (hPoint.views / maxHViews) * 100));
                         const isPeakHour = hPoint.views === maxHViews && hPoint.views > 0;
+                        const tzLbl = analyticsData?.timezone_label || resolveTimezoneShortLabel(analyticsData?.timezone || 'Asia/Jakarta');
                         return (
                           <div
                             key={hPoint.hour}
-                            title={`Jam ${hPoint.hour}:00 WIB - ${hPoint.views} tayangan`}
+                            title={`Jam ${hPoint.hour}:00 ${tzLbl} - ${hPoint.views} tayangan`}
                             style={{
                               flex: 1,
                               height: `${heightPercent}%`,

@@ -731,8 +731,12 @@ func (h *AnalyticsHandler) GetStoreAnalytics(c *fiber.Ctx) error {
 		period = "7d"
 	}
 
-	nowWib := services.AnalyticsNow()
-	startDate := nowWib.AddDate(0, 0, -(days - 1)).Format("2006-01-02")
+	nowStore := services.StoreNow(store)
+	_, storeTz := services.ResolveStoreLocation(store)
+	storeTzLabel := services.TimezoneShortLabel(storeTz, nowStore)
+	_, offsetSec := nowStore.Zone()
+	storeTzOffset := services.FormatUTCOffset(offsetSec)
+	startDate := nowStore.AddDate(0, 0, -(days - 1)).Format("2006-01-02")
 	db := h.db
 
 	// Flush any pending in-memory telemetry buffers before querying SQL for 100% read-after-write consistency
@@ -792,7 +796,7 @@ func (h *AnalyticsHandler) GetStoreAnalytics(c *fiber.Ctx) error {
 	peakDate := ""
 
 	for i := days - 1; i >= 0; i-- {
-		dt := nowWib.AddDate(0, 0, -i).Format("2006-01-02")
+		dt := nowStore.AddDate(0, 0, -i).Format("2006-01-02")
 		if rec, exists := recordMap[dt]; exists {
 			directWa := rec.DirectWaClicks
 			if directWa == 0 && rec.WaClicks > 0 {
@@ -1103,8 +1107,8 @@ func (h *AnalyticsHandler) GetStoreAnalytics(c *fiber.Ctx) error {
 	}
 
 	// Period-over-period growth calculation
-	prevStartDate := nowWib.AddDate(0, 0, -(days*2 - 1)).Format("2006-01-02")
-	prevEndDate := nowWib.AddDate(0, 0, -days).Format("2006-01-02")
+	prevStartDate := nowStore.AddDate(0, 0, -(days*2 - 1)).Format("2006-01-02")
+	prevEndDate := nowStore.AddDate(0, 0, -days).Format("2006-01-02")
 	var prevDailyRecords []models.StoreDailyAnalytics
 	_ = db.Where("store_id = ? AND date >= ? AND date <= ?", store.ID, prevStartDate, prevEndDate).Find(&prevDailyRecords).Error
 	prevStoreViews := 0
@@ -1257,6 +1261,9 @@ func (h *AnalyticsHandler) GetStoreAnalytics(c *fiber.Ctx) error {
 		"data": fiber.Map{
 			"period":                   period,
 			"days":                     days,
+			"timezone":                 storeTz,
+			"timezone_label":           storeTzLabel,
+			"timezone_offset":          storeTzOffset,
 			"total_store_views":        totalStoreViews,
 			"total_unique_visitors":    totalUniqueVisitors,
 			"total_product_views":      totalProductViews,

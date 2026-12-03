@@ -286,6 +286,12 @@ import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage'
 import { OfficialContactSheet } from './components/OfficialContactSheet'
 import { resolvePlatformIdentity, interpolatePlatformText, type PlatformFaqItem } from '../../shared/platform/companyProfile'
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../shared/subscription/planHelpers'
+import { MobileCustomSelect } from './components/MobileCustomSelect'
+import {
+  DEFAULT_TIMEZONE,
+  buildTimezoneSelectOptions,
+  detectBrowserTimezone,
+} from '../../shared/timezone/timezoneHelpers'
 import {
   FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS,
   FOCUS_QUOTA_SYNC_COOLDOWN_MS,
@@ -824,6 +830,7 @@ interface ShopSettings {
   store_title?: string
   store_logo_url?: string
   store_theme?: string
+  timezone?: string
   last_activity_at?: string
   dormancy_status?: string
   suspension_reason?: string
@@ -2555,6 +2562,8 @@ interface ShopSettings {
   official_website?: string
   store_title?: string
   store_logo_url?: string
+  store_theme?: string
+  timezone?: string
   last_activity_at?: string
   dormancy_status?: string
   suspension_reason?: string
@@ -7774,7 +7783,10 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json'
         },
-        body: JSON.stringify(createStoreForm)
+        body: JSON.stringify({
+          ...createStoreForm,
+          timezone: detectBrowserTimezone(),
+        })
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -12597,6 +12609,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 store_title: store.store_title || 'Catavor',
                 store_logo_url: store.store_logo_url || '',
                 store_theme: store.store_theme || 'navy',
+                timezone: store.timezone || DEFAULT_TIMEZONE,
                 dormancy_status: store.dormancy_status || (isSuspended ? 'suspended' : 'active'),
                 is_suspended: isSuspended,
                 suspension_reason: store.suspension_reason || 'none',
@@ -12650,6 +12663,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             store_title: store.store_title || 'Catavor',
             store_logo_url: store.store_logo_url || '',
             store_theme: store.store_theme || 'navy',
+            timezone: store.timezone || DEFAULT_TIMEZONE,
             dormancy_status: store.dormancy_status || (isSuspended ? 'suspended' : 'active'),
             is_suspended: isSuspended,
             suspension_reason: store.suspension_reason || 'none',
@@ -13365,7 +13379,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
           credential: googleUser.credential || '',
           portal: authPortal,
           store_slug: currentRequestedSlug || '',
-          plan: registerPlan
+          plan: registerPlan,
+          timezone: detectBrowserTimezone()
         })
       });
 
@@ -14932,7 +14947,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
           official_website: store.official_website || '',
           store_title: store.store_title || 'Catavor',
           store_logo_url: store.store_logo_url || '',
-          store_theme: store.store_theme || settingsForm.store_theme || 'navy'
+          store_theme: store.store_theme || settingsForm.store_theme || 'navy',
+          timezone: store.timezone || settingsForm.timezone || DEFAULT_TIMEZONE,
         }
         setSettings(updated)
         setSettingsForm(updated)
@@ -29909,6 +29925,31 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                   style={catalogInvalidInputStyle(settingsFieldErrors.settings_store_slogan)}
                                                 />
                                                 <CatalogFieldError message={settingsFieldErrors.settings_store_slogan} />
+                                              </div>
+
+                                              <div className="form-group" data-field-key="settings_timezone">
+                                                <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                                  <Globe size={14} style={{ color: 'var(--primary)' }} />
+                                                  <span>Zona Waktu Pelaporan &amp; Analitik</span>
+                                                </label>
+                                                <MobileCustomSelect
+                                                  title="Zona Waktu Toko"
+                                                  subtitle="Dipakai untuk grafik kunjungan 24 jam, batas ganti hari, & ekspor laporan"
+                                                  icon={<Globe size={18} style={{ color: 'var(--primary)' }} />}
+                                                  value={settingsForm.timezone || DEFAULT_TIMEZONE}
+                                                  onChange={(val) => setSettingsForm({ ...settingsForm, timezone: val })}
+                                                  searchable
+                                                  searchPlaceholder="Cari WIB, WITA, WIT, Asia/Tokyo..."
+                                                  options={buildTimezoneSelectOptions(settingsForm.timezone, detectBrowserTimezone()).map((opt) => ({
+                                                    value: opt.value,
+                                                    label: opt.label,
+                                                    description: opt.value,
+                                                    badge: opt.shortLabel,
+                                                  }))}
+                                                />
+                                                <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.25rem', lineHeight: 1.45 }}>
+                                                  Menentukan batas hari (00:00), jam sibuk analitik, tanggal ekspor CSV/ZIP, dan notifikasi langganan.
+                                                </span>
                                               </div>
 
 

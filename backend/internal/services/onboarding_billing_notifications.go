@@ -415,9 +415,10 @@ func DispatchSubscriptionOrderActivated(db *gorm.DB, order *models.SubscriptionO
 		plan, _ = GetPlanByCode(db, order.PlanCode)
 	}
 	planName := resolveFriendlyPlanName(db, order.PlanCode)
+	_, storeTz := ResolveStoreLocation(store)
 	validUntil := "30 hari ke depan"
 	if expiresAt != nil {
-		validUntil = expiresAt.In(time.FixedZone("WIB", 7*3600)).Format("02 January 2006")
+		validUntil = FormatTimestampInTimezone(*expiresAt, storeTz, "02 January 2006 15:04")
 	}
 
 	linkTab := "subscription"
@@ -450,7 +451,7 @@ func DispatchSubscriptionOrderActivated(db *gorm.DB, order *models.SubscriptionO
 	}, true)
 
 	if user != nil && strings.TrimSpace(user.Email) != "" {
-		subj, body := BuildSubscriptionActivatedEmail(user.Name, store.StoreTitle, store.Slug, order, plan, expiresAt)
+		subj, body := BuildSubscriptionActivatedEmail(user.Name, store.StoreTitle, store.Slug, order, plan, expiresAt, storeTz)
 		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_activated", fmt.Sprintf("sub_active_%d", order.ID))
 	}
 	NotifyTelegramSubscriptionPaid(db, order, "subscription_activated")

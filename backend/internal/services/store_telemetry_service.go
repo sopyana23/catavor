@@ -176,6 +176,7 @@ type StoreTelemetryService struct {
 	prodMetaMu     sync.RWMutex
 	prodMetaCache  map[uint]productMetaEntry
 	storeTypeCache map[uint]string
+	storeTzCache   map[uint]string
 }
 
 type productMetaEntry struct {
@@ -214,6 +215,7 @@ func InitStoreTelemetryService(db *gorm.DB) *StoreTelemetryService {
 			engagedSet:     make(map[string]int64),
 			prodMetaCache:  make(map[uint]productMetaEntry),
 			storeTypeCache: make(map[uint]string),
+			storeTzCache:   make(map[uint]string),
 		}
 
 		// Preload initial recent visitors from database if available
@@ -421,13 +423,58 @@ func (s *StoreTelemetryService) resolveStorePrimaryType(storeID uint) string {
 	return pType
 }
 
+// resolveStoreLocation looks up and caches the store's configured reporting *time.Location.
+func (s *StoreTelemetryService) resolveStoreLocation(storeID uint) *time.Location {
+	if storeID == 0 || s == nil || s.db == nil {
+		return analyticsWibLoc
+	}
+	s.prodMetaMu.RLock()
+	cachedTz, ok := s.storeTzCache[storeID]
+	s.prodMetaMu.RUnlock()
+	if ok && cachedTz != "" {
+		loc, _ := ResolveLocationByIANA(cachedTz)
+		return loc
+	}
+
+	var st models.Store
+	if err := s.db.Select("id, timezone, registration_timezone").Where("id = ?", storeID).First(&st).Error; err != nil {
+		return analyticsWibLoc
+	}
+	loc, normTz := ResolveStoreLocation(&st)
+	s.prodMetaMu.Lock()
+	if s.storeTzCache == nil {
+		s.storeTzCache = make(map[uint]string)
+	}
+	if len(s.storeTzCache) > 2000 {
+		s.storeTzCache = make(map[uint]string)
+	}
+	s.storeTzCache[storeID] = normTz
+	s.prodMetaMu.Unlock()
+	return loc
+}
+
+// InvalidateStoreTimezone clears cached timezone for storeID after store settings change.
+func (s *StoreTelemetryService) InvalidateStoreTimezone(storeID uint) {
+	if s == nil || storeID == 0 {
+		return
+	}
+	s.prodMetaMu.Lock()
+	delete(s.storeTzCache, storeID)
+	s.prodMetaMu.Unlock()
+}
+
 func (s *StoreTelemetryService) processEvent(ev StoreTelemetryEvent) {
 	if ev.StoreID == 0 {
 		return
 	}
+	storeLoc := s.resolveStoreLocation(ev.StoreID)
+	storeTime := ev.Timestamp.In(storeLoc)
+	date := storeTime.Format("2006-01-02")
+	storeHourStr := storeTime.Format("15") // "00" .. "23" in store reporting timezone
+
 	wibTime := ev.Timestamp.In(analyticsWibLoc)
-	date := wibTime.Format("2006-01-02")
-	hourStr := wibTime.Format("15") // "00" .. "23" (WIB)
+	wibDate := wibTime.Format("2006-01-02")
+	wibHourStr := wibTime.Format("15") // "00" .. "23" (WIB) for platform macro benchmarks
 
 	isMicroEvent := (ev.Event == "filter_intent" || ev.Event == "search_click" || ev.Event == "share_action" || ev.Event == "gallery_swipe")
 
@@ -583,14 +630,14 @@ func (s *StoreTelemetryService) processEvent(ev StoreTelemetryEvent) {
 		tAcc.UniqueVisitors += uniqueIncrement
 	}
 
-	// C. Audience Dimension Metrics (store-level and global aggregate store_id=0, reconciled 1:1 with StoreViews)
-	recordAudience := func(stID uint, dimType, dimVal string) {
+	// C. Audience Dimension Metrics (store-level in store timezone and global macro aggregate store_id=0 in WIB)
+	recordAudience := func(stID uint, bucketDate, dimType, dimVal string) {
 		if strings.TrimSpace(dimVal) == "" {
 			return
 		}
 		aKey := audienceKey{
 			StoreID:        stID,
-			Date:           date,
+			Date:           bucketDate,
 			DimensionType:  dimType,
 			DimensionValue: dimVal,
 		}
@@ -616,7 +663,7 @@ func (s *StoreTelemetryService) processEvent(ev StoreTelemetryEvent) {
 		}
 		aKey := audienceKey{
 			StoreID:        0,
-			Date:           date,
+			Date:           wibDate,
 			DimensionType:  dimType,
 			DimensionValue: dimVal,
 		}
@@ -634,16 +681,24 @@ func (s *StoreTelemetryService) processEvent(ev StoreTelemetryEvent) {
 	}
 
 	if !isMicroEvent {
-		for _, targetStoreID := range []uint{ev.StoreID, 0} {
-			recordAudience(targetStoreID, "device", deviceType)
-			recordAudience(targetStoreID, "os", osName)
-			recordAudience(targetStoreID, "browser", browserName)
-			recordAudience(targetStoreID, "city", city)
-			recordAudience(targetStoreID, "country", country)
-			recordAudience(targetStoreID, "hour", hourStr)
-			if cleanCampaign != "" {
-				recordAudience(targetStoreID, "campaign", cleanCampaign)
-			}
+		recordAudience(ev.StoreID, date, "device", deviceType)
+		recordAudience(ev.StoreID, date, "os", osName)
+		recordAudience(ev.StoreID, date, "browser", browserName)
+		recordAudience(ev.StoreID, date, "city", city)
+		recordAudience(ev.StoreID, date, "country", country)
+		recordAudience(ev.StoreID, date, "hour", storeHourStr)
+		if cleanCampaign != "" {
+			recordAudience(ev.StoreID, date, "campaign", cleanCampaign)
+		}
+
+		recordAudience(0, wibDate, "device", deviceType)
+		recordAudience(0, wibDate, "os", osName)
+		recordAudience(0, wibDate, "browser", browserName)
+		recordAudience(0, wibDate, "city", city)
+		recordAudience(0, wibDate, "country", country)
+		recordAudience(0, wibDate, "hour", wibHourStr)
+		if cleanCampaign != "" {
+			recordAudience(0, wibDate, "campaign", cleanCampaign)
 		}
 
 		// Platform Macro Cross-Dimensional Cube (store_id = 0)
@@ -651,7 +706,7 @@ func (s *StoreTelemetryService) processEvent(ev StoreTelemetryEvent) {
 			pType := strings.ToLower(ev.ProductType)
 			recordMacroCube("geo_type", fmt.Sprintf("%s|%s", city, pType))
 			recordMacroCube("device_type", fmt.Sprintf("%s|%s", osName, pType))
-			recordMacroCube("hour_type", fmt.Sprintf("%s|%s", hourStr, pType))
+			recordMacroCube("hour_type", fmt.Sprintf("%s|%s", wibHourStr, pType))
 
 			// Price-Bracket Elasticity
 			if ev.Price > 0 {
@@ -682,17 +737,17 @@ func (s *StoreTelemetryService) processEvent(ev StoreTelemetryEvent) {
 		// Non-intrusive micro-event recording to macro audience dimensions
 		switch ev.Event {
 		case "filter_intent":
-			recordAudience(0, "buyer_intent", fmt.Sprintf("filter|%s", normSource))
+			recordAudience(0, wibDate, "buyer_intent", fmt.Sprintf("filter|%s", normSource))
 		case "search_click":
 			pType := ev.ProductType
 			if pType == "" {
 				pType = "all"
 			}
-			recordAudience(0, "buyer_intent", fmt.Sprintf("search_click|%s", pType))
+			recordAudience(0, wibDate, "buyer_intent", fmt.Sprintf("search_click|%s", pType))
 		case "share_action":
-			recordAudience(0, "micro_engage", fmt.Sprintf("share|%s", normSource))
+			recordAudience(0, wibDate, "micro_engage", fmt.Sprintf("share|%s", normSource))
 		case "gallery_swipe":
-			recordAudience(0, "micro_engage", "gallery|swipe")
+			recordAudience(0, wibDate, "micro_engage", "gallery|swipe")
 		}
 	}
 

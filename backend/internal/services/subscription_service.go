@@ -41,6 +41,8 @@ type StoreQuotaInfo struct {
 	StoreID                       uint                             `json:"store_id"`
 	StoreSlug                     string                           `json:"store_slug"`
 	StoreTitle                    string                           `json:"store_title"`
+	Timezone                      string                           `json:"timezone"`
+	TimezoneLabel                 string                           `json:"timezone_label"`
 	Plan                          models.SubscriptionPlan          `json:"plan"`
 	NextPlan                      *models.SubscriptionPlan         `json:"next_plan,omitempty"`
 	PendingOrder                  *PendingSubscriptionOrderSummary `json:"pending_order,omitempty"`
@@ -573,10 +575,15 @@ func GetStoreQuotaInfo(db *gorm.DB, storeID uint, strg ...storage.StorageService
 		}
 	}
 
+	_, storeTz := ResolveStoreLocation(&store)
+	storeTzLabel := TimezoneShortLabel(storeTz, now)
+
 	quota := &StoreQuotaInfo{
 		StoreID:                       store.ID,
 		StoreSlug:                     store.Slug,
 		StoreTitle:                    store.StoreTitle,
+		Timezone:                      storeTz,
+		TimezoneLabel:                 storeTzLabel,
 		Plan:                          *plan,
 		NextPlan:                      nextPlan,
 		PendingOrder:                  pendingSummary,

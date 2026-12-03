@@ -135,7 +135,7 @@ func ExportDailyMetricsCSV(w io.Writer, store *models.Store, period string, days
 
 	query := db.Where("store_id = ?", store.ID)
 	if !isAllTime && days > 0 {
-		startDate := AnalyticsNow().AddDate(0, 0, -(days - 1)).Format("2006-01-02")
+		startDate := StoreNow(store).AddDate(0, 0, -(days - 1)).Format("2006-01-02")
 		query = query.Where("date >= ?", startDate)
 	}
 
@@ -318,7 +318,7 @@ func ExportProductsPerformanceCSVWithPeriod(w io.Writer, store *models.Store, pe
 	}
 
 	if usePeriodScope {
-		startDate := AnalyticsNow().AddDate(0, 0, -(days - 1)).Format("2006-01-02")
+		startDate := StoreNow(store).AddDate(0, 0, -(days - 1)).Format("2006-01-02")
 		type prodAggRow struct {
 			ProductID         uint  `gorm:"column:product_id"`
 			Views             int64 `gorm:"column:views"`
@@ -478,7 +478,7 @@ func ExportTrafficSourcesCSV(w io.Writer, store *models.Store, period string, da
 
 	query := db.Where("store_id = ?", store.ID)
 	if !isAllTime && days > 0 {
-		startDate := AnalyticsNow().AddDate(0, 0, -(days - 1)).Format("2006-01-02")
+		startDate := StoreNow(store).AddDate(0, 0, -(days - 1)).Format("2006-01-02")
 		query = query.Where("date >= ?", startDate)
 	}
 
@@ -620,7 +620,7 @@ func ExportAudienceDimensionsCSV(w io.Writer, store *models.Store, period string
 		Where("store_id = ?", store.ID)
 
 	if !isAllTime && days > 0 {
-		startDate := AnalyticsNow().AddDate(0, 0, -(days - 1)).Format("2006-01-02")
+		startDate := StoreNow(store).AddDate(0, 0, -(days - 1)).Format("2006-01-02")
 		query = query.Where("date >= ?", startDate)
 	}
 
@@ -697,8 +697,12 @@ func ExportHourlyHeatmapCSV(w io.Writer, store *models.Store, period string, day
 	csvWriter := csv.NewWriter(w)
 	defer csvWriter.Flush()
 
+	_, storeTz := ResolveStoreLocation(store)
+	storeNow := StoreNow(store)
+	tzLabel := TimezoneShortLabel(storeTz, storeNow)
+
 	headers := []string{
-		"Jam (Format 24 Jam)",
+		fmt.Sprintf("Jam (%s - Format 24 Jam)", tzLabel),
 		"Total Kunjungan",
 		"Pangsa Kunjungan (%)",
 	}
@@ -717,7 +721,7 @@ func ExportHourlyHeatmapCSV(w io.Writer, store *models.Store, period string, day
 		Where("store_id = ? AND dimension_type = 'hour'", store.ID)
 
 	if !isAllTime && days > 0 {
-		startDate := AnalyticsNow().AddDate(0, 0, -(days - 1)).Format("2006-01-02")
+		startDate := storeNow.AddDate(0, 0, -(days - 1)).Format("2006-01-02")
 		query = query.Where("date >= ?", startDate)
 	}
 
@@ -765,6 +769,10 @@ func ExportFullAnalyticsZip(w io.Writer, store *models.Store, period string, day
 
 	_, _, periodLabel := parseExportPeriod(period)
 
+	_, storeTz := ResolveStoreLocation(store)
+	storeNow := StoreNow(store)
+	tzLabel := TimezoneShortLabel(storeTz, storeNow)
+
 	// 1. Executive Summary Readme file
 	metaWriter, err := zipWriter.Create("00_RINGKASAN_EKSEKUTIF.txt")
 	if err == nil {
@@ -777,7 +785,7 @@ func ExportFullAnalyticsZip(w io.Writer, store *models.Store, period string, day
 		var totalViews, totalActions, totalUniques int
 		dailyQ := db.Model(&models.StoreDailyAnalytics{}).Where("store_id = ?", store.ID)
 		if !isAllTime && days > 0 {
-			startDate := AnalyticsNow().AddDate(0, 0, -(days - 1)).Format("2006-01-02")
+			startDate := storeNow.AddDate(0, 0, -(days - 1)).Format("2006-01-02")
 			dailyQ = dailyQ.Where("date >= ?", startDate)
 		}
 		type sumRow struct {
@@ -805,8 +813,9 @@ func ExportFullAnalyticsZip(w io.Writer, store *models.Store, period string, day
 LAPORAN RESMI ANALITIKA & PERFORMA KATALOG CATAVOR
 ========================================================================
 Nama Toko         : %s (Slug: %s)
+Zona Waktu Toko   : %s (%s)
 Periode Laporan   : %s
-Tanggal Cetak     : %s (WIB)
+Tanggal Cetak     : %s (%s)
 Status Profil     : Aktif
 
 ------------------------------------------------------------------------
@@ -829,7 +838,7 @@ DAFTAR BERKAS DATA CSV DALAM PAKET INI
 4. 04_demografi_dan_teknologi_audiens.csv
    -> Distribusi perangkat, sistem operasi, browser, kota, dan kampanye.
 5. 05_distribusi_jam_ramai_24_jam.csv
-   -> Peta waktu kunjungan 24 jam untuk perencanaan promosi terukur.
+   -> Peta waktu kunjungan 24 jam (%s) untuk perencanaan promosi terukur.
 
 Semua berkas CSV menggunakan standar UTF-8 BOM dan RFC 4180 sehingga
 100%% kompatibel saat dibuka langsung di Microsoft Excel, Google Sheets,
@@ -837,12 +846,16 @@ atau diproses otomatis menggunakan Python/Pandas dan tools BI.
 ========================================================================`,
 			storeTitle,
 			store.Slug,
+			storeTz,
+			tzLabel,
 			periodLabel,
-			AnalyticsNow().Format("2006-01-02 15:04:05"),
+			storeNow.Format("2006-01-02 15:04:05"),
+			tzLabel,
 			totalViews,
 			totalUniques,
 			totalActions,
 			cr,
+			tzLabel,
 		)
 		_, _ = metaWriter.Write([]byte(summaryContent))
 	}
@@ -903,7 +916,7 @@ func GetAnalyticsExportMetadata(store *models.Store, reportType string, period s
 	if store != nil {
 		safeSlug = sanitizeExportSlug(store.Slug)
 	}
-	dateStr := AnalyticsNow().Format("20060102")
+	dateStr := StoreNow(store).Format("20060102")
 
 	switch strings.ToLower(strings.TrimSpace(reportType)) {
 	case "daily":

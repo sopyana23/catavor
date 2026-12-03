@@ -658,7 +658,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json'
         },
-        body: JSON.stringify(createStoreForm)
+        body: JSON.stringify({
+          ...createStoreForm,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta',
+        })
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {

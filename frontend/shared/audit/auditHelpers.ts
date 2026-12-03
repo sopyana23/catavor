@@ -1,3 +1,8 @@
+import {
+  detectBrowserTimezone,
+  formatDateTimeInTimezone,
+} from '../timezone/timezoneHelpers';
+
 export interface AuditCategoryOption {
   key: string;
   label: string;
@@ -49,30 +54,20 @@ export interface AuditChainVerifyReport {
   reason: string;
 }
 
+export function formatAuditDateTimeLocal(dateStr?: string, tz?: string): string {
+  return formatDateTimeInTimezone(dateStr, tz, { includeSeconds: true });
+}
+
+export function formatAuditShortDateTimeLocal(dateStr?: string, tz?: string): string {
+  return formatDateTimeInTimezone(dateStr, tz, { shortDateOnly: true });
+}
+
 export function formatAuditDateTimeWIB(dateStr?: string): string {
-  if (!dateStr) return '-';
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return dateStr;
-  return d.toLocaleString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
+  return formatAuditDateTimeLocal(dateStr);
 }
 
 export function formatAuditShortDateTimeWIB(dateStr?: string): string {
-  if (!dateStr) return '-';
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return dateStr;
-  return d.toLocaleString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatAuditShortDateTimeLocal(dateStr);
 }
 
 export async function verifyAuditChainApi(
@@ -100,6 +95,7 @@ export interface ExportAuditLogsOptions {
   role?: string;
   q?: string;
   storeSlug?: string;
+  timezone?: string;
   fetcher?: typeof fetch;
 }
 
@@ -111,15 +107,18 @@ export async function exportAuditLogsFile({
   role = 'all',
   q = '',
   storeSlug = '',
+  timezone,
   fetcher = window.fetch.bind(window),
 }: ExportAuditLogsOptions): Promise<string> {
-  const params = new URLSearchParams({ format });
+  const viewerTz = timezone || detectBrowserTimezone();
+  const params = new URLSearchParams({ format, tz: viewerTz });
   if (category && category !== 'all') params.set('category', category);
   if (role && role !== 'all') params.set('role', role);
   if (q && q.trim()) params.set('q', q.trim());
 
   const headers: Record<string, string> = {
     Authorization: `Bearer ${token}`,
+    'X-Timezone': viewerTz,
   };
   if (storeSlug) {
     headers['X-Store-Slug'] = storeSlug;

@@ -361,7 +361,8 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
           plan: 'free',
           billing_cycle: 'monthly',
           duration_months: 1,
-          payment_status: 'none'
+          payment_status: 'none',
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta'
         })
       });
 

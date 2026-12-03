@@ -1,3 +1,5 @@
+import { formatDateStampInTimezone } from '../timezone/timezoneHelpers';
+
 export type TelemetryPeriod = '7d' | '30d' | '90d';
 
 export interface TelemetryDimensionItem {
@@ -550,8 +552,12 @@ export async function triggerMarketIntelAggregationBot(token: string): Promise<s
     : 'Bot Agregasi Riset Pasar berhasil dipicu di latar belakang.';
 }
 
+export function getStoreDateStamp(tz?: string | null): string {
+  return formatDateStampInTimezone(tz);
+}
+
 export function getWibDateStamp(): string {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+  return formatDateStampInTimezone('Asia/Jakarta');
 }
 
 export function extractDownloadFilename(disposition: string | null, fallback: string): string {

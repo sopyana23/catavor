@@ -288,6 +288,11 @@ import { PlatformPoliciesView, type PolicyKey } from './components/PlatformPolic
 import { DesktopCheckoutView } from './components/DesktopCheckoutView'
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../shared/subscription/planHelpers'
 import {
+  DEFAULT_TIMEZONE,
+  buildTimezoneSelectOptions,
+  detectBrowserTimezone,
+} from '../../shared/timezone/timezoneHelpers'
+import {
   FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS,
   FOCUS_QUOTA_SYNC_COOLDOWN_MS,
   doesQuotaEventMatchActiveSlug,
@@ -2527,6 +2532,7 @@ interface ShopSettings {
   store_title?: string
   store_logo_url?: string
   store_theme?: string
+  timezone?: string
   last_activity_at?: string
   dormancy_status?: string
   suspension_reason?: string
@@ -7616,7 +7622,10 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json'
         },
-        body: JSON.stringify(createStoreForm)
+        body: JSON.stringify({
+          ...createStoreForm,
+          timezone: detectBrowserTimezone(),
+        })
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -11805,6 +11814,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 store_title: store.store_title || 'Catavor',
                 store_logo_url: store.store_logo_url || '',
                 store_theme: store.store_theme || 'navy',
+                timezone: store.timezone || DEFAULT_TIMEZONE,
                 default_is_comments_enabled: '0',
                 default_require_comment_approval: '0',
                 default_require_comment_email: '0',
@@ -11854,6 +11864,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             store_title: store.store_title || 'Catavor',
             store_logo_url: store.store_logo_url || '',
             store_theme: store.store_theme || 'navy',
+            timezone: store.timezone || DEFAULT_TIMEZONE,
             default_is_comments_enabled: '0',
             default_require_comment_approval: '0',
             default_require_comment_email: '0',
@@ -12450,7 +12461,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
           credential: googleUser.credential || '',
           portal: authPortal,
           store_slug: currentRequestedSlug || '',
-          plan: registerPlan
+          plan: registerPlan,
+          timezone: detectBrowserTimezone()
         })
       });
 
@@ -14037,7 +14049,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
           official_website: store.official_website || '',
           store_title: store.store_title || 'Catavor',
           store_logo_url: store.store_logo_url || '',
-          store_theme: store.store_theme || settingsForm.store_theme || 'navy'
+          store_theme: store.store_theme || settingsForm.store_theme || 'navy',
+          timezone: store.timezone || settingsForm.timezone || DEFAULT_TIMEZONE,
         }
         setSettings(updated)
         setSettingsForm(updated)
@@ -25009,6 +25022,27 @@ Terima kasih atas perhatian dan kerja samanya.`;
                               style={catalogInvalidInputStyle(settingsFieldErrors.settings_store_slogan)}
                             />
                             <CatalogFieldError message={settingsFieldErrors.settings_store_slogan} />
+                          </div>
+
+                          <div className="form-group" data-field-key="settings_timezone">
+                            <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                              <Globe size={15} style={{ color: 'var(--primary)' }} />
+                              <span>Zona Waktu Pelaporan &amp; Analitik Toko</span>
+                            </label>
+                            <select
+                              className="form-input"
+                              value={settingsForm.timezone || DEFAULT_TIMEZONE}
+                              onChange={(e) => setSettingsForm({ ...settingsForm, timezone: e.target.value })}
+                            >
+                              {buildTimezoneSelectOptions(settingsForm.timezone, detectBrowserTimezone()).map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                            <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.25rem', lineHeight: 1.45 }}>
+                              Menentukan batas ganti hari (00:00), grafik puncak kunjungan 24 jam, tanggal ekspor CSV/ZIP, dan notifikasi langganan toko Anda.
+                            </span>
                           </div>
 
                         </div>

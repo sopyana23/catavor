@@ -46,6 +46,7 @@ type Store struct {
 	PaymentStatus            string         `gorm:"size:50;default:'free_active'" json:"payment_status"`
 	EnableWADirect           bool           `gorm:"default:true" json:"enable_wa_direct"`
 	EnableWARekber           bool           `gorm:"default:true" json:"enable_wa_rekber"`
+	Timezone                 string         `gorm:"size:64;default:'Asia/Jakarta'" json:"timezone"`
 	RegistrationTimezone     string         `gorm:"size:50;default:'Asia/Jakarta'" json:"registration_timezone"`
 	MasterCategories         datatypes.JSON `gorm:"type:jsonb" json:"master_categories"`
 	MasterClasses            datatypes.JSON `gorm:"type:jsonb" json:"master_classes"`

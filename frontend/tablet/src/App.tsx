@@ -1017,7 +1017,8 @@ export const App: React.FC = () => {
           token: googleUser.token || '',
           credential: googleUser.credential || '',
           portal: authPortal,
-          store_slug: activeSlug || ''
+          store_slug: activeSlug || '',
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta'
         })
       });
 

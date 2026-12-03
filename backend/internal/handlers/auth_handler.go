@@ -146,6 +146,7 @@ type StoreSummary struct {
 	Plan             string `json:"plan"`
 	PaymentStatus    string `json:"payment_status"`
 	WhatsappNumber   string `json:"whatsapp_number"`
+	Timezone         string `json:"timezone"`
 	ItemCount        int64  `json:"item_count"`
 	DormancyStatus   string `json:"dormancy_status,omitempty"`
 	SuspensionReason string `json:"suspension_reason,omitempty"`
@@ -193,6 +194,7 @@ func buildStoreSummaries(db *gorm.DB, stores []models.Store, singleStore *models
 		}
 		var itemCount int64
 		db.Model(&models.Product{}).Where("store_id = ?", s.ID).Count(&itemCount)
+		_, sTz := services.ResolveStoreLocation(&s)
 
 		list = append(list, StoreSummary{
 			ID:               s.ID,
@@ -204,6 +206,7 @@ func buildStoreSummaries(db *gorm.DB, stores []models.Store, singleStore *models
 			Plan:             s.Plan,
 			PaymentStatus:    s.PaymentStatus,
 			WhatsappNumber:   s.WhatsappNumber,
+			Timezone:         sTz,
 			ItemCount:        itemCount,
 			DormancyStatus:   s.DormancyStatus,
 			SuspensionReason: s.SuspensionReason,
@@ -218,6 +221,7 @@ func buildStoreSummaries(db *gorm.DB, stores []models.Store, singleStore *models
 		}
 		var itemCount int64
 		db.Model(&models.Product{}).Where("store_id = ?", singleStore.ID).Count(&itemCount)
+		_, sTz := services.ResolveStoreLocation(singleStore)
 
 		summary := StoreSummary{
 			ID:               singleStore.ID,
@@ -229,6 +233,7 @@ func buildStoreSummaries(db *gorm.DB, stores []models.Store, singleStore *models
 			Plan:             singleStore.Plan,
 			PaymentStatus:    singleStore.PaymentStatus,
 			WhatsappNumber:   singleStore.WhatsappNumber,
+			Timezone:         sTz,
 			ItemCount:        itemCount,
 			DormancyStatus:   singleStore.DormancyStatus,
 			SuspensionReason: singleStore.SuspensionReason,
@@ -1138,10 +1143,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		storeTitle = req.Name + " Store"
 	}
 
-	tz := strings.TrimSpace(req.RegistrationTimezone)
-	if tz == "" {
-		tz = "Asia/Jakarta"
-	}
+	tz := services.NormalizeIANATimezone(req.RegistrationTimezone)
 
 	// Universal Default Master Data
 	defaultClasses, _ := json.Marshal([]string{"Pakaian & Busana", "Aksesoris & Fashion", "Gadget & Elektronik", "Kebutuhan Rumah Tangga", "Kerajinan Tangan"})
@@ -1160,6 +1162,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		CustomDomainStatus:      customDomainStatus,
 		PaymentStatus:           paymentStatus,
 		StoreTheme:              "navy",
+		Timezone:                tz,
 		RegistrationTimezone:    tz,
 		EnableWADirect:          true,
 		EnableWARekber:          true,
@@ -1834,10 +1837,7 @@ func (h *AuthHandler) GoogleAuth(c *fiber.Ctx) error {
 	}
 	_ = newUser.SetPassword("G_SSO_" + googleID + "_" + uuid.New().String()[:8])
 
-	clientTimezone := strings.TrimSpace(req.Timezone)
-	if clientTimezone == "" {
-		clientTimezone = "Asia/Jakarta"
-	}
+	clientTimezone := services.NormalizeIANATimezone(req.Timezone)
 
 	// N-13: paket berbayar TIDAK boleh aktif dari parameter request. Semua
 	// registrasi lewat Google wajib mulai dari paket gratis; upgrade hanya
@@ -1867,6 +1867,7 @@ func (h *AuthHandler) GoogleAuth(c *fiber.Ctx) error {
 		CustomDomainStatus:      customDomainStatus,
 		PaymentStatus:           paymentStatus,
 		StoreTheme:              "navy",
+		Timezone:                clientTimezone,
 		RegistrationTimezone:    clientTimezone,
 		EnableWADirect:          true,
 		EnableWARekber:          true,

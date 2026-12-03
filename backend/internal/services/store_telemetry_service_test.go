@@ -57,6 +57,7 @@ func newIsolatedStoreTelemetry(db *gorm.DB) *StoreTelemetryService {
 		globalRing:     make([]RecentVisitorDTO, 0, 100),
 		prodMetaCache:  make(map[uint]productMetaEntry),
 		storeTypeCache: make(map[uint]string),
+		storeTzCache:   make(map[uint]string),
 	}
 }
 
@@ -191,5 +192,51 @@ func TestStoreTelemetryService_ProcessFlushWarmupAndRecentVisitors(t *testing.T)
 		formatRelativeTime(ref, ref.Add(-5*time.Minute)) != "5 mnt lalu" ||
 		formatRelativeTime(ref, ref.Add(-2*time.Hour)) != "2 jam lalu" {
 		t.Errorf("formatRelativeTime unexpected label")
+	}
+}
+
+func TestStoreTelemetryService_PerStoreTimezoneBucketing(t *testing.T) {
+	db := openStoreTelemetryTestDB(t)
+	u := models.User{Name: "Tokyo Owner", Email: "tokyo-tz@example.invalid"}
+	db.Create(&u)
+	st := models.Store{
+		UserID:   u.ID,
+		Slug:     "tokyo-store-tz",
+		StoreTitle: "Tokyo Store",
+		Timezone: "Asia/Tokyo", // UTC+9
+	}
+	db.Create(&st)
+
+	svc := newIsolatedStoreTelemetry(db)
+	// 2026-12-03 16:30 UTC -> 2026-12-03 23:30 WIB (platform macro), 2026-12-04 01:30 JST (store local)
+	evTime := time.Date(2026, 12, 3, 16, 30, 0, 0, time.UTC)
+	svc.processEvent(StoreTelemetryEvent{
+		StoreID:   st.ID,
+		StoreSlug: st.Slug,
+		Event:     "store_view",
+		ClientIP:  "203.0.113.55",
+		SessionID: "tokyo-sess-1",
+		UserAgent: "Mozilla/5.0 Chrome/121.0.0.0",
+		Timestamp: evTime,
+	})
+	svc.FlushNow()
+	svc.Stop()
+
+	var storeDaily models.StoreDailyAnalytics
+	if err := db.Where("store_id = ? AND date = ?", st.ID, "2026-12-04").First(&storeDaily).Error; err != nil {
+		t.Fatalf("expected Tokyo store daily metric bucketed on 2026-12-04: %v", err)
+	}
+	if storeDaily.StoreViews != 1 {
+		t.Fatalf("storeDaily views = %d, want 1", storeDaily.StoreViews)
+	}
+
+	var storeHourMetric models.StoreDailyAudienceMetric
+	if err := db.Where("store_id = ? AND date = ? AND dimension_type = 'hour' AND dimension_value = ?", st.ID, "2026-12-04", "01").First(&storeHourMetric).Error; err != nil {
+		t.Fatalf("expected Tokyo hour=01 on 2026-12-04: %v", err)
+	}
+
+	var globalHourMetric models.StoreDailyAudienceMetric
+	if err := db.Where("store_id = 0 AND date = ? AND dimension_type = 'hour' AND dimension_value = ?", "2026-12-03", "23").First(&globalHourMetric).Error; err != nil {
+		t.Fatalf("expected global macro hour=23 WIB on 2026-12-03: %v", err)
 	}
 }

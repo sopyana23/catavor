@@ -42,6 +42,11 @@ import {
   Truck,
   Star
 } from 'lucide-react';
+import {
+  DEFAULT_TIMEZONE,
+  buildTimezoneSelectOptions,
+  detectBrowserTimezone,
+} from '../../../shared/timezone/timezoneHelpers';
 import { RichTextarea } from './RichTextarea';
 import { formatPhoneNumber, parseWAContacts, type WAContactItem } from '../utils/catalogConfig';
 import { useModalBackHandler } from '../utils/navigation';
@@ -915,6 +920,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     store_logo_url: '',
     promo_banner: '',
     store_theme: 'navy',
+    timezone: DEFAULT_TIMEZONE,
     whatsapp_number: '',
     official_website: '',
     about_location: '',
@@ -977,6 +983,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           store_logo_url: data.store_logo_url || data.logo_url || '',
           promo_banner: data.promo_banner || data.banner_url || '',
           store_theme: currentTheme,
+          timezone: data.timezone || DEFAULT_TIMEZONE,
           whatsapp_number: data.whatsapp_number || data.phone || '',
           official_website: data.official_website || '',
           about_location: data.about_location || data.address || '',
@@ -1842,6 +1849,38 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                   }}
                 />
                 <CatalogFieldError message={settingsFieldErrors.settings_store_slogan} />
+              </div>
+
+              {/* ZONA WAKTU PELAPORAN TOKO */}
+              <div data-field-key="settings_timezone">
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--text-primary)' }}>
+                  <Globe size={15} style={{ color: 'var(--primary)' }} />
+                  <span>Zona Waktu Pelaporan &amp; Analitik Toko</span>
+                </label>
+                <select
+                  value={settingsForm.timezone || DEFAULT_TIMEZONE}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, timezone: e.target.value })}
+                  style={{
+                    width: '100%',
+                    minHeight: '44px',
+                    padding: '0.7rem 0.75rem',
+                    borderRadius: '0.5rem',
+                    backgroundColor: 'var(--bg-deep)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.86rem',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  {buildTimezoneSelectOptions(settingsForm.timezone, detectBrowserTimezone()).map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.28rem', lineHeight: 1.45 }}>
+                  Menentukan batas ganti hari (00:00), peta kunjungan 24 jam, tanggal ekspor laporan CSV/ZIP, dan waktu notifikasi langganan.
+                </span>
               </div>
 
               {/* BANNER SAMPUL */}

@@ -68,6 +68,7 @@ type PublicStoreDTO struct {
 	CustomDomainStatus      string         `json:"custom_domain_status,omitempty"`
 	EnableWADirect          bool           `json:"enable_wa_direct"`
 	EnableWARekber          bool           `json:"enable_wa_rekber"`
+	Timezone                string         `json:"timezone"`
 	MasterCategories        datatypes.JSON `json:"master_categories"`
 	MasterClasses           datatypes.JSON `json:"master_classes"`
 	MasterHabitats          datatypes.JSON `json:"master_habitats"`
@@ -355,6 +356,8 @@ func (h *StoreHandler) ShowStore(c *fiber.Ctx) error {
 		publicCustomDomainStatus = "active"
 	}
 
+	_, storeTz := services.ResolveStoreLocation(&store)
+
 	publicStore := PublicStoreDTO{
 		ID:                      store.ID,
 		Slug:                    store.Slug,
@@ -378,6 +381,7 @@ func (h *StoreHandler) ShowStore(c *fiber.Ctx) error {
 		CustomDomainStatus:      publicCustomDomainStatus,
 		EnableWADirect:          store.EnableWADirect,
 		EnableWARekber:          store.EnableWARekber,
+		Timezone:                storeTz,
 		MasterCategories:        store.MasterCategories,
 		MasterClasses:           store.MasterClasses,
 		MasterHabitats:          store.MasterHabitats,
@@ -1403,6 +1407,23 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 	if val, ok := payload["enable_wa_rekber"].(bool); ok {
 		store.EnableWARekber = val
 	}
+	tzChanged := false
+	if rawTz, ok := payload["timezone"].(string); ok {
+		cleanTz := strings.TrimSpace(rawTz)
+		if cleanTz != "" {
+			if !services.IsValidIANATimezone(cleanTz) {
+				return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+					"success": false,
+					"message": "Zona waktu IANA tidak valid. Pilih zona waktu resmi yang didukung (contoh: Asia/Jakarta, Asia/Makassar, Asia/Jayapura, Asia/Tokyo).",
+				})
+			}
+			normTz := services.NormalizeIANATimezone(cleanTz)
+			if store.Timezone != normTz {
+				store.Timezone = normTz
+				tzChanged = true
+			}
+		}
+	}
 
 	// JSON fields
 	if cards, ok := payload["about_cards"]; ok {
@@ -1517,6 +1538,12 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 	}
 	InvalidateStoreProductsCache(store.ID)
 	database.InvalidateFeaturedStoresCache(context.Background())
+	if tzChanged {
+		database.InvalidateStoreQuotaCache(context.Background(), store.ID)
+		if telemetrySvc := services.GetStoreTelemetryService(); telemetrySvc != nil {
+			telemetrySvc.InvalidateStoreTimezone(store.ID)
+		}
+	}
 	if store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" {
 		database.InvalidateCustomDomainCache(context.Background(), *store.CustomDomain)
 	}
@@ -2253,6 +2280,7 @@ func buildUserStoreSummaries(db *gorm.DB, userID uint) ([]fiber.Map, []models.St
 		}
 		var itemCount int64
 		db.Model(&models.Product{}).Where("store_id = ?", s.ID).Count(&itemCount)
+		_, storeTz := services.ResolveStoreLocation(&s)
 		result = append(result, fiber.Map{
 			"id":                s.ID,
 			"slug":              s.Slug,
@@ -2263,6 +2291,7 @@ func buildUserStoreSummaries(db *gorm.DB, userID uint) ([]fiber.Map, []models.St
 			"plan":              s.Plan,
 			"payment_status":    s.PaymentStatus,
 			"whatsapp_number":   s.WhatsappNumber,
+			"timezone":          storeTz,
 			"item_count":        itemCount,
 			"dormancy_status":   s.DormancyStatus,
 			"is_suspended":      s.IsSuspended || s.DormancyStatus == "suspended",
@@ -2315,13 +2344,15 @@ func (h *StoreHandler) GetMyStores(c *fiber.Ctx) error {
 }
 
 type CreateStoreRequest struct {
-	StoreTitle     string `json:"store_title"`
-	StoreName      string `json:"store_name"`
-	StoreSlug      string `json:"store_slug"`
-	Slug           string `json:"slug"`
-	StoreSlogan    string `json:"store_slogan"`
-	WhatsappNumber string `json:"whatsapp_number"`
-	StoreTheme     string `json:"store_theme"`
+	StoreTitle           string `json:"store_title"`
+	StoreName            string `json:"store_name"`
+	StoreSlug            string `json:"store_slug"`
+	Slug                 string `json:"slug"`
+	StoreSlogan          string `json:"store_slogan"`
+	WhatsappNumber       string `json:"whatsapp_number"`
+	StoreTheme           string `json:"store_theme"`
+	Timezone             string `json:"timezone"`
+	RegistrationTimezone string `json:"registration_timezone"`
 }
 
 // CreateStore creates a new store profile under the logged-in user
@@ -2408,6 +2439,12 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 	bDefCats, _ := json.Marshal(GetMasterCategories(h.db))
 	defaultMasterCategories := datatypes.JSON(bDefCats)
 
+	rawTz := strings.TrimSpace(req.Timezone)
+	if rawTz == "" {
+		rawTz = req.RegistrationTimezone
+	}
+	storeTz := services.NormalizeIANATimezone(rawTz)
+
 	newStore := models.Store{
 		UserID:               user.ID,
 		Slug:                 req.StoreSlug,
@@ -2420,7 +2457,8 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 		PaymentStatus:        "free_active",
 		EnableWADirect:       true,
 		EnableWARekber:       true,
-		RegistrationTimezone: "Asia/Jakarta",
+		Timezone:             storeTz,
+		RegistrationTimezone: storeTz,
 		MasterCategories:     defaultMasterCategories,
 	}
 

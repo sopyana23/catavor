@@ -57,7 +57,8 @@ import { MarketIntelligenceModal } from './MarketIntelligenceModal';
 import { AnalyticsDimensionModal } from './AnalyticsDimensionModal';
 import { aggregateTopNDimensions, type DimensionalMetric } from '../utils/telemetryHelpers';
 import { useModalBackHandler } from '../utils/navigation';
-import { extractDownloadFilename, getWibDateStamp, triggerBlobDownload } from '../../../shared/marketIntel/model';
+import { extractDownloadFilename, getStoreDateStamp, triggerBlobDownload } from '../../../shared/marketIntel/model';
+import { resolveTimezoneShortLabel } from '../../../shared/timezone/timezoneHelpers';
 
 export interface AnalyticsTrendPoint {
   date: string;
@@ -170,6 +171,9 @@ export interface RecentVisitorItem {
 export interface DetailedAnalyticsData {
   period: '7d' | '30d' | '90d';
   days: number;
+  timezone?: string;
+  timezone_label?: string;
+  timezone_offset?: string;
   total_store_views: number;
   total_unique_visitors?: number;
   total_product_views: number;
@@ -326,7 +330,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         throw new Error(errJson.message || 'Gagal mengekspor data analitika');
       }
 
-      const fallbackName = `catavor-analytics-${storeSlug || 'store'}-${t}-${p}-${getWibDateStamp()}.${t === 'package' ? 'zip' : 'csv'}`;
+      const fallbackName = `catavor-analytics-${storeSlug || 'store'}-${t}-${p}-${getStoreDateStamp(analyticsData?.timezone)}.${t === 'package' ? 'zip' : 'csv'}`;
       const filename = extractDownloadFilename(res.headers.get('content-disposition'), fallbackName);
       const blob = await res.blob();
       triggerBlobDownload(blob, filename);
@@ -2531,7 +2535,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                     <span>Puncak Kunjungan 24-Jam</span>
                   </span>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
-                    Waktu Server (WIB)
+                    Zona Toko ({analyticsData?.timezone_label || resolveTimezoneShortLabel(analyticsData?.timezone || 'Asia/Jakarta')})
                   </span>
                 </div>
 
@@ -2543,10 +2547,11 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         const maxHViews = Math.max(1, ...hourlyHeatmap.map(p => p.views));
                         const heightPercent = Math.max(8, Math.min(100, (hPoint.views / maxHViews) * 100));
                         const isPeakHour = hPoint.views === maxHViews && hPoint.views > 0;
+                        const tzLbl = analyticsData?.timezone_label || resolveTimezoneShortLabel(analyticsData?.timezone || 'Asia/Jakarta');
                         return (
                           <div
                             key={hPoint.hour}
-                            title={`Jam ${hPoint.hour}:00 WIB - ${hPoint.views} tayangan`}
+                            title={`Jam ${hPoint.hour}:00 ${tzLbl} - ${hPoint.views} tayangan`}
                             style={{
                               flex: 1,
                               height: `${heightPercent}%`,

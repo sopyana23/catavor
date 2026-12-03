@@ -591,16 +591,22 @@ func StartActivityLogCleaner(ctx context.Context, db *gorm.DB, interval time.Dur
 }
 
 // ExportActivityLogsCSV writes audit log entries as UTF-8 BOM Excel-safe CSV with formula neutralization.
-func ExportActivityLogsCSV(w io.Writer, logs []models.ActivityLog) error {
+func ExportActivityLogsCSV(w io.Writer, logs []models.ActivityLog, tz ...string) error {
 	if _, err := w.Write([]byte{0xEF, 0xBB, 0xBF}); err != nil {
 		return err
 	}
 	cw := csv.NewWriter(w)
 	defer cw.Flush()
 
-	wib := time.FixedZone("WIB", 7*3600)
+	targetTz := DefaultStoreTimezone
+	if len(tz) > 0 && strings.TrimSpace(tz[0]) != "" {
+		targetTz = tz[0]
+	}
+	loc, normTz := ResolveLocationByIANA(targetTz)
+	tzLabel := TimezoneShortLabel(normTz)
+
 	header := []string{
-		"ID", "ChainSeq", "Waktu_WIB", "Waktu_UTC", "Kategori", "Aksi",
+		"ID", "ChainSeq", fmt.Sprintf("Waktu_Lokal (%s)", tzLabel), "Waktu_UTC", "Kategori", "Aksi",
 		"Peran_Aktor", "Nama_Aktor", "Email_Aktor", "Store_ID",
 		"Entitas", "ID_Entitas", "Judul_Entitas", "Deskripsi",
 		"IP_Address", "User_Agent", "Prev_Hash", "Entry_Hash",
@@ -613,7 +619,7 @@ func ExportActivityLogsCSV(w io.Writer, logs []models.ActivityLog) error {
 		row := []string{
 			fmt.Sprintf("%d", l.ID),
 			fmt.Sprintf("%d", l.ChainSeq),
-			SanitizeCSVField(l.CreatedAt.In(wib).Format("2006-01-02 15:04:05 WIB")),
+			SanitizeCSVField(FormatTimestampInTimezone(l.CreatedAt, loc.String(), "2006-01-02 15:04:05")),
 			SanitizeCSVField(l.CreatedAt.UTC().Format(time.RFC3339)),
 			SanitizeCSVField(l.Category),
 			SanitizeCSVField(l.Action),

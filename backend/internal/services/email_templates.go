@@ -1593,7 +1593,7 @@ func BuildSubscriptionOrderPendingEmail(ownerName, storeTitle, storeSlug string,
 }
 
 // BuildSubscriptionActivatedEmail notifies a merchant when payment is confirmed and a paid plan becomes active.
-func BuildSubscriptionActivatedEmail(ownerName, storeTitle, storeSlug string, order *models.SubscriptionOrder, plan *models.SubscriptionPlan, expiresAt *time.Time) (subject string, bodyHTML string) {
+func BuildSubscriptionActivatedEmail(ownerName, storeTitle, storeSlug string, order *models.SubscriptionOrder, plan *models.SubscriptionPlan, expiresAt *time.Time, tz ...string) (subject string, bodyHTML string) {
 	safeOwner := strings.TrimSpace(ownerName)
 	if safeOwner == "" {
 		safeOwner = "Pengelola Toko"
@@ -1619,9 +1619,13 @@ func BuildSubscriptionActivatedEmail(ownerName, storeTitle, storeSlug string, or
 		planName = order.PlanCode
 	}
 
+	targetTz := DefaultStoreTimezone
+	if len(tz) > 0 && strings.TrimSpace(tz[0]) != "" {
+		targetTz = tz[0]
+	}
 	validUntil := "30 hari ke depan"
 	if expiresAt != nil {
-		validUntil = expiresAt.In(time.FixedZone("WIB", 7*3600)).Format("02 January 2006")
+		validUntil = FormatTimestampInTimezone(*expiresAt, targetTz, "02 January 2006 15:04")
 	}
 
 	orderNum := "-"

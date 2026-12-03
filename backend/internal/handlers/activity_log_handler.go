@@ -37,7 +37,22 @@ type activityLogFilterParams struct {
 	ToTime      *time.Time
 }
 
-func parseFlexibleAuditDate(raw string, isEnd bool) *time.Time {
+func resolveAuditViewerTimezone(c *fiber.Ctx) (*time.Location, string) {
+	if c != nil {
+		if qTz := strings.TrimSpace(c.Query("tz")); qTz != "" && services.IsValidIANATimezone(qTz) {
+			return services.ResolveLocationByIANA(qTz)
+		}
+		if hTz := strings.TrimSpace(c.Get("X-Timezone")); hTz != "" && services.IsValidIANATimezone(hTz) {
+			return services.ResolveLocationByIANA(hTz)
+		}
+		if s, ok := c.Locals("store").(*models.Store); ok && s != nil {
+			return services.ResolveStoreLocation(s)
+		}
+	}
+	return services.ResolveLocationByIANA(services.DefaultStoreTimezone)
+}
+
+func parseFlexibleAuditDate(raw string, isEnd bool, loc *time.Location) *time.Time {
 	s := strings.TrimSpace(raw)
 	if s == "" {
 		return nil
@@ -46,8 +61,10 @@ func parseFlexibleAuditDate(raw string, isEnd bool) *time.Time {
 		u := t.UTC()
 		return &u
 	}
-	wib := time.FixedZone("WIB", 7*3600)
-	if d, err := time.ParseInLocation("2006-01-02", s, wib); err == nil {
+	if loc == nil {
+		loc, _ = services.ResolveLocationByIANA(services.DefaultStoreTimezone)
+	}
+	if d, err := time.ParseInLocation("2006-01-02", s, loc); err == nil {
 		if isEnd {
 			d = d.Add(24*time.Hour - time.Nanosecond)
 		}
@@ -102,13 +119,14 @@ func resolveMerchantAuditStore(db *gorm.DB, c *fiber.Ctx, user *models.User, isS
 }
 
 func parseActivityLogFilters(c *fiber.Ctx, includeGlobal bool) activityLogFilterParams {
+	viewerLoc, _ := resolveAuditViewerTimezone(c)
 	p := activityLogFilterParams{
 		Category:    strings.TrimSpace(strings.ToLower(c.Query("category", "all"))),
 		Action:      strings.TrimSpace(c.Query("action", "")),
 		EntityType:  strings.TrimSpace(strings.ToLower(c.Query("entity_type", ""))),
 		SearchQuery: strings.TrimSpace(c.Query("q", "")),
-		FromTime:    parseFlexibleAuditDate(c.Query("from", ""), false),
-		ToTime:      parseFlexibleAuditDate(c.Query("to", ""), true),
+		FromTime:    parseFlexibleAuditDate(c.Query("from", ""), false, viewerLoc),
+		ToTime:      parseFlexibleAuditDate(c.Query("to", ""), true, viewerLoc),
 	}
 	if includeGlobal {
 		p.Role = strings.TrimSpace(strings.ToLower(c.Query("role", "all")))
@@ -229,13 +247,14 @@ func writeAuditExportResponse(c *fiber.Ctx, db *gorm.DB, user *models.User, stor
 		UserAgent: c.Get("User-Agent"),
 	})
 
-	wib := time.FixedZone("WIB", 7*3600)
-	dateStr := time.Now().In(wib).Format("20060102-1504")
+	viewerLoc, viewerTz := resolveAuditViewerTimezone(c)
+	dateStr := time.Now().In(viewerLoc).Format("20060102-1504")
 	c.Set("Cache-Control", "no-store, no-cache, must-revalidate")
 
 	if format == "json" {
 		payload, err := json.MarshalIndent(fiber.Map{
 			"exported_at_utc": time.Now().UTC().Format(time.RFC3339),
+			"timezone":        viewerTz,
 			"total_exported":  len(logs),
 			"data":            logs,
 		}, "", "  ")
@@ -251,7 +270,7 @@ func writeAuditExportResponse(c *fiber.Ctx, db *gorm.DB, user *models.User, stor
 	}
 
 	var buf bytes.Buffer
-	if err := services.ExportActivityLogsCSV(&buf, logs); err != nil {
+	if err := services.ExportActivityLogsCSV(&buf, logs, viewerTz); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
 			"message": "Gagal membuat berkas CSV audit trail.",

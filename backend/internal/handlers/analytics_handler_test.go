@@ -768,3 +768,50 @@ func TestAnalyticsHandler_StoreProductsSortCTR_DisposablePostgres(t *testing.T) 
 		t.Fatalf("export sort=ctr status=%d body=%s", expRes.StatusCode, string(rawCSV))
 	}
 }
+
+func TestGetStoreAnalytics_ReturnsStoreReportingTimezone(t *testing.T) {
+	_, db := setupTestAnalyticsApp(t)
+	h := NewAnalyticsHandler(&config.Config{AppEnv: "testing"}, db)
+
+	owner := models.User{Name: "WIT Merchant", Email: "wit-tz@example.invalid", PlatformRole: "merchant"}
+	mustCreate(t, db, &owner)
+	st := models.Store{
+		UserID:     owner.ID,
+		Slug:       "wit-store-tz",
+		StoreTitle: "Toko Papua WIT",
+		Timezone:   "Asia/Jayapura",
+	}
+	mustCreate(t, db, &st)
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(func(c *fiber.Ctx) error {
+		c.Locals("store", &st)
+		c.Locals("user", &owner)
+		return c.Next()
+	})
+	app.Get("/analytics", h.GetStoreAnalytics)
+
+	res, err := app.Test(httptest.NewRequest(http.MethodGet, "/analytics?period=7d", nil), -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+
+	var body struct {
+		Success bool `json:"success"`
+		Data    struct {
+			Timezone       string `json:"timezone"`
+			TimezoneLabel  string `json:"timezone_label"`
+			TimezoneOffset string `json:"timezone_offset"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+	if res.StatusCode != 200 || !body.Success {
+		t.Fatalf("status=%d success=%v", res.StatusCode, body.Success)
+	}
+	if body.Data.Timezone != "Asia/Jayapura" || body.Data.TimezoneLabel != "WIT" || body.Data.TimezoneOffset != "UTC+09:00" {
+		t.Fatalf("unexpected analytics timezone payload: %+v", body.Data)
+	}
+}
