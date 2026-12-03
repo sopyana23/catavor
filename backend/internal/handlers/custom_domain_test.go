@@ -454,3 +454,72 @@ func TestCustomDomain_CrossAccountIDORIsolation(t *testing.T) {
 		t.Fatalf("storeA custom domain mutated by IDOR attempt: domain=%v status=%s", refreshedA.CustomDomain, refreshedA.CustomDomainStatus)
 	}
 }
+
+func TestServeSPA_CustomDomainAboutPreservesStorefrontRoute(t *testing.T) {
+	db := newTestDB(t)
+	seedCustomDomainPlans(t, db)
+	tmpDir := t.TempDir()
+	mustWrite := func(rel, content string) {
+		full := filepath.Join(tmpDir, rel)
+		if err := os.MkdirAll(filepath.Dir(full), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mustWrite("desktop/index.html", "<!doctype html><html><head><title>Catavor</title></head><body>OK</body></html>")
+
+	cfg := testCfg()
+	cfg.AppURL = "https://catavor.com"
+	cfg.PlatformDomains = []string{"catavor.com", "www.catavor.com"}
+	cfg.CustomDomainCNAMETarget = "cname.catavor.com"
+	cfg.DesktopDistDir = filepath.Join(tmpDir, "desktop")
+	cfg.TabletDistDir = filepath.Join(tmpDir, "desktop")
+	cfg.MobileDistDir = filepath.Join(tmpDir, "desktop")
+
+	spa := NewSPAHandler(cfg, db)
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(spa.ServeSPA)
+
+	owner := models.User{Name: "Tokren Owner", Email: "tokren@test.local", Password: "hash", PlatformRole: "merchant"}
+	if err := db.Create(&owner).Error; err != nil {
+		t.Fatal(err)
+	}
+	dom := "tokren.web.id"
+	store := models.Store{
+		UserID:             owner.ID,
+		Slug:               "yuok",
+		StoreTitle:         "Yuok Store",
+		Plan:               "pro_business",
+		PlanStatus:         "active",
+		PaymentStatus:      "paid",
+		CustomDomain:       &dom,
+		CustomDomainStatus: "active",
+	}
+	if err := db.Create(&store).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	// Custom domain /about must serve storefront SPA (200) rather than 301 redirecting to /tentang-kami
+	req := httptest.NewRequest(http.MethodGet, "/about", nil)
+	req.Host = "tokren.web.id"
+	res, err := app.Test(req, -1)
+	if err != nil {
+		t.Fatalf("custom domain /about test failed: %v", err)
+	}
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("custom domain /about status = %d, want 200", res.StatusCode)
+	}
+
+	// Canonical platform host /about must still 301 redirect to /tentang-kami
+	platReq := httptest.NewRequest(http.MethodGet, "/about", nil)
+	platReq.Host = "catavor.com"
+	platRes, err := app.Test(platReq, -1)
+	if err != nil {
+		t.Fatalf("platform /about test failed: %v", err)
+	}
+	if platRes.StatusCode != http.StatusMovedPermanently || platRes.Header.Get("Location") != "/tentang-kami" {
+		t.Fatalf("platform /about = (%d, %q), want (301, /tentang-kami)", platRes.StatusCode, platRes.Header.Get("Location"))
+	}
+}

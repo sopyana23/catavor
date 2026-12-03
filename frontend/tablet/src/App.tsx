@@ -44,7 +44,7 @@ import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCh
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExternalLinkWarningModal } from './components/ExternalLinkWarningModal';
-import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext';
+import { buildPublicStorePath, getCustomDomainMeta } from '../../shared/custom-domain/hostContext';
 import {
   usePlatformBranding,
   resolveBrandingAssetSrc,
@@ -79,6 +79,10 @@ export const extractSlugFromPath = (pathname: string): string | null => {
   if (!pathname) return getCustomDomainMeta().slug;
   const parts = pathname.split('?')[0].split('/').filter(Boolean);
   if (parts.length === 0) return getCustomDomainMeta().slug;
+  const customSlug = getCustomDomainMeta().slug;
+  if (customSlug && (parts[0].toLowerCase() === 'about' || parts[0].toLowerCase() === 'sightings' || parts[0].toLowerCase() === 'share')) {
+    return customSlug;
+  }
   // Format /u/:slug atau /login/:slug atau /login/:slug/admin
   if ((parts[0].toLowerCase() === 'u' || parts[0].toLowerCase() === 'login') && parts.length > 1 && !RESERVED_SLUGS.includes(parts[1].toLowerCase())) {
     return parts[1].toLowerCase();
@@ -2129,7 +2133,7 @@ export const App: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => navigateTo(activeSlug ? `/${activeSlug}` : '/')}
+                onClick={() => navigateTo(activeSlug ? buildPublicStorePath(activeSlug) : '/')}
                 style={{
                   width: '100%',
                   minHeight: '40px',
@@ -2188,7 +2192,7 @@ export const App: React.FC = () => {
           localStorage.setItem('catavor_token', newTok);
           setToken(newTok);
         }}
-        onViewPublicCatalog={() => navigateTo(activeSlug ? `/${activeSlug}` : '/')}
+        onViewPublicCatalog={() => navigateTo(activeSlug ? buildPublicStorePath(activeSlug) : '/')}
         onThemeChange={handleThemeChange}
         initialProofUrl={initialProofUrl}
         initialOrders={initialSubscriptionOrders}

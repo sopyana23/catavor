@@ -203,7 +203,12 @@ import {
 import { SharedForgotPasswordModal } from '../../shared/auth/SharedForgotPasswordModal'
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword'
 import { CustomDomainSettingsPanel } from '../../shared/custom-domain/CustomDomainSettingsPanel'
-import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext'
+import {
+  buildPublicStorePath,
+  getCustomDomainMeta,
+  getPublicStorePathPrefix,
+  parsePublicStoreSubroute,
+} from '../../shared/custom-domain/hostContext'
 import {
   usePlatformBranding,
   resolveBrandingAssetSrc,
@@ -4255,7 +4260,11 @@ function App() {
         p === '/' || p === ''
       ) {
         const customSlug = getCustomDomainMeta().slug;
-        if ((p === '/' || p === '') && customSlug && !isReservedStoreSlug(customSlug)) {
+        if (
+          customSlug &&
+          !isReservedStoreSlug(customSlug) &&
+          (p === '/' || p === '' || p === '/about' || p === '/about/share' || p === '/sightings' || p === '/share' || p === '/qrcode' || p === '/qr')
+        ) {
           return customSlug;
         }
         return null;
@@ -10697,8 +10706,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
       const parts = path.split('/').filter(Boolean);
       const urlParams = new URLSearchParams(window.location.search);
 
-      if (parts.length >= 2 || path.includes('/admin')) {
-        const sub = (parts.length >= 2 ? parts[1] : '') || (path.includes('/admin') ? 'admin' : '');
+      if (parts.length >= 2 || path.includes('/admin') || Boolean(getCustomDomainMeta().slug)) {
+        const cleanSlugLower = slug.toLowerCase();
+        const isPrefixedSlug = parts.length >= 2 && parts[0] === cleanSlugLower;
+        const parsedPub = parsePublicStoreSubroute(path, slug);
+        const sub = (isPrefixedSlug ? parts[1] : parsedPub.sub) || (path.includes('/admin') ? 'admin' : '');
+        const subArg = isPrefixedSlug ? parts[2] : parsedPub.subSub;
         if (sub === 'admin') {
           setActiveTab('admin');
           const rawTabParam = (urlParams.get('tab') || '').toLowerCase();
@@ -10839,8 +10852,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           }
         } else if (sub === 'about') {
           setActiveTab('about');
-          const subSub = parts[2];
-          if (subSub === 'share' || subSub === 'qrcode' || subSub === 'qr' || urlParams.get('sub') === 'share' || urlParams.get('sub') === 'qrcode') {
+          if (subArg === 'share' || subArg === 'qrcode' || subArg === 'qr' || urlParams.get('sub') === 'share' || urlParams.get('sub') === 'qrcode') {
             setAboutSubView('qrcode');
           } else {
             setAboutSubView('main');
@@ -11105,8 +11117,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
           handleCloseDetailSheet();
         }
 
-        if (parts.length >= 2) {
-          const sub = parts[1];
+        if (parts.length >= 2 || Boolean(getCustomDomainMeta().slug)) {
+          const parsedPub = parsePublicStoreSubroute(path, slug);
+          const sub = (parts.length >= 2 && parts[0] === slug.toLowerCase()) ? parts[1] : (parsedPub.sub || '');
           if (sub === 'admin' || sub === 'login' || parts[0] === 'login') {
             setActiveTab('admin');
             const rawTabParam = (urlParams.get('tab') || '').toLowerCase();
@@ -12814,7 +12827,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
     if (path === '/admin' || path.startsWith('/admin/') || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/')) return;
     if (isPlatformAdmin(adminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
 
-    let targetPath = `/${storeSlug}`;
+    const isAdminFlow = view === 'product-type-selector' || view === 'fauna-editor' || activeTab === 'admin';
+    let targetPath = isAdminFlow ? `/${storeSlug}` : getPublicStorePathPrefix(storeSlug);
     const params = new URLSearchParams();
 
     if (view === 'product-type-selector') {
@@ -12922,6 +12936,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
       }
     } else if (activeTab === 'sightings') {
       targetPath += `/sightings`;
+    }
+    if (!isAdminFlow && !targetPath) {
+      targetPath = '/';
     }
 
     const activeItemId = (selectedFauna && selectedFauna.id !== undefined && selectedFauna.id !== null)
@@ -14572,14 +14589,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
     closeAllTransientOverlays()
     setActiveTab('catalog')
     const slug = storeSlug || getStoreSlug() || resolveActiveStoreSlug();
-    if (slug) window.history.pushState({}, '', appendViewParam(`/${slug}`));
+    if (slug) window.history.pushState({}, '', appendViewParam(buildPublicStorePath(slug)));
   }
 
   const goToAbout = () => {
     closeAllTransientOverlays()
     setActiveTab('about')
     const slug = storeSlug || getStoreSlug() || resolveActiveStoreSlug();
-    if (slug) window.history.pushState({}, '', appendViewParam(`/${slug}/about`));
+    if (slug) window.history.pushState({}, '', appendViewParam(buildPublicStorePath(slug, '/about')));
   }
 
 
@@ -20874,7 +20891,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   handleCloseDetailSheet();
                   const slug = storeSlug || getStoreSlug() || '';
                   if (slug) {
-                    window.history.replaceState({}, '', '/' + slug);
+                    window.history.replaceState({}, '', buildPublicStorePath(slug));
                   }
                 })}
                 className="btn-back-circle"
@@ -21676,7 +21693,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       handleCloseDetailSheet();
                       const slug = storeSlug || getStoreSlug() || '';
                       if (slug) {
-                        window.history.replaceState({}, '', '/' + slug);
+                        window.history.replaceState({}, '', buildPublicStorePath(slug));
                       }
                     })}
                     style={{ flex: 1, height: '44px', fontSize: '0.85rem', borderRadius: '0.35rem' }}
@@ -35029,7 +35046,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         closeAllTransientOverlays();
                         setActiveTab('catalog');
                         const slug = storeSlug || getStoreSlug() || resolveActiveStoreSlug();
-                        if (slug) window.history.pushState({}, '', appendViewParam(`/${slug}`));
+                        if (slug) window.history.pushState({}, '', appendViewParam(buildPublicStorePath(slug)));
                       }}
                     >
                       <ExternalLink size={20} />

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
 import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
+import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
 import {
   Store as StoreIcon,
   Search,
@@ -1292,7 +1293,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     const s = slug || settings?.store_slug;
     if (s && typeof window !== 'undefined') {
       const currentTab = activePublicTab === 'about' ? '?tab=about&sub=share' : '?sub=share';
-      window.history.pushState(null, '', `/${s}${currentTab}`);
+      window.history.pushState(null, '', `${buildPublicStorePath(s)}${currentTab}`);
     }
   };
 
@@ -1301,12 +1302,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     const s = slug || settings?.store_slug;
     if (s && typeof window !== 'undefined') {
       const currentTab = activePublicTab === 'about' ? '?tab=about' : '';
-      window.history.replaceState(null, '', `/${s}${currentTab}`);
+      window.history.replaceState(null, '', `${buildPublicStorePath(s)}${currentTab}`);
     }
   };
 
   const handleShareItem = (item: any) => {
-    const itemUrl = `${window.location.origin}/${slug}?item=${item.id}`;
+    const itemUrl = `${window.location.origin}${buildPublicStorePath(slug)}?item=${item.id}`;
     if (navigator.share) {
       navigator.share({
         title: item.name,
@@ -4091,7 +4092,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       setActivePublicTab('catalog');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                       if (currentSlug) {
-                        window.history.replaceState({}, '', `/${currentSlug}`);
+                        window.history.replaceState({}, '', buildPublicStorePath(currentSlug));
                       }
                     });
                   }}

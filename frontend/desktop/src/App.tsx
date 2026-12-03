@@ -190,7 +190,12 @@ import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCh
 import { ResponsiveImageLightbox } from '../../shared/media/ResponsiveImageLightbox'
 export { getCatalogReportReasons }
 import { CustomDomainSettingsPanel } from '../../shared/custom-domain/CustomDomainSettingsPanel'
-import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext'
+import {
+  buildPublicStorePath,
+  getCustomDomainMeta,
+  getPublicStorePathPrefix,
+  parsePublicStoreSubroute,
+} from '../../shared/custom-domain/hostContext'
 import {
   usePlatformBranding,
   resolveBrandingAssetSrc,
@@ -4150,7 +4155,11 @@ function App() {
         p === '/' || p === ''
       ) {
         const customSlug = getCustomDomainMeta().slug;
-        if ((p === '/' || p === '') && customSlug && !isReservedStoreSlug(customSlug)) {
+        if (
+          customSlug &&
+          !isReservedStoreSlug(customSlug) &&
+          (p === '/' || p === '' || p === '/about' || p === '/about/share' || p === '/sightings' || p === '/share' || p === '/qrcode' || p === '/qr')
+        ) {
           return customSlug;
         }
         return null;
@@ -10168,8 +10177,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
       const parts = path.split('/').filter(Boolean);
       const urlParams = new URLSearchParams(window.location.search);
 
-      if (parts.length >= 2 || path.includes('/admin')) {
-        const sub = (parts.length >= 2 ? parts[1] : '') || (path.includes('/admin') ? 'admin' : '');
+      if (parts.length >= 2 || path.includes('/admin') || Boolean(getCustomDomainMeta().slug)) {
+        const cleanSlugLower = slug.toLowerCase();
+        const isPrefixedSlug = parts.length >= 2 && parts[0] === cleanSlugLower;
+        const parsedPub = parsePublicStoreSubroute(path, slug);
+        const sub = (isPrefixedSlug ? parts[1] : parsedPub.sub) || (path.includes('/admin') ? 'admin' : '');
+        const subArg = isPrefixedSlug ? parts[2] : parsedPub.subSub;
         if (sub === 'admin') {
           setView('admin');
           const rawTabParam = (urlParams.get('tab') || '').toLowerCase();
@@ -10276,8 +10289,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         } else if (sub === 'about') {
           setView('catalog');
           setActivePublicTab('about');
-          const subSub = parts[2];
-          if (subSub === 'share' || subSub === 'qrcode' || subSub === 'qr' || urlParams.get('sub') === 'share' || urlParams.get('sub') === 'qrcode') {
+          if (subArg === 'share' || subArg === 'qrcode' || subArg === 'qr' || urlParams.get('sub') === 'share' || urlParams.get('sub') === 'qrcode') {
             setShowQRModal(true);
           } else {
             setShowQRModal(false);
@@ -10587,8 +10599,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
           handleCloseDetail();
         }
 
-        if (parts.length >= 2) {
-          const sub = parts[1];
+        if (parts.length >= 2 || Boolean(getCustomDomainMeta().slug)) {
+          const parsedPub = parsePublicStoreSubroute(path, slug);
+          const sub = (parts.length >= 2 && parts[0] === slug.toLowerCase()) ? parts[1] : (parsedPub.sub || '');
           if (sub === 'admin' || sub === 'login' || parts[0] === 'login') {
             setView('admin');
             const pageSub = parts[2] || urlParams.get('sub');
@@ -11968,7 +11981,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setShowQRModal(true);
     const slug = storeSlug || getStoreSlug();
     if (slug) {
-      window.history.pushState({}, '', view === 'admin' ? `/${slug}/admin/share` : `/${slug}/about/share`);
+      window.history.pushState({}, '', view === 'admin' ? `/${slug}/admin/share` : buildPublicStorePath(slug, '/about/share'));
     }
   };
 
@@ -11983,7 +11996,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
   // Share specific fauna item link
   const handleShareItem = (item: any) => {
-    const itemUrl = `${window.location.origin}/${storeSlug}?item=${item.id}`;
+    const itemUrl = `${window.location.origin}${buildPublicStorePath(storeSlug)}?item=${item.id}`;
     navigator.clipboard.writeText(itemUrl).then(() => {
       showToast('Tautan produk berhasil disalin ke papan klip!');
     }).catch(err => {
@@ -12023,7 +12036,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     if (path === '/admin' || path.startsWith('/admin/') || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/')) return;
     if (isPlatformAdmin(adminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
 
-    let targetPath = `/${storeSlug}`;
+    let targetPath = view === 'admin' ? `/${storeSlug}` : getPublicStorePathPrefix(storeSlug);
     const params = new URLSearchParams();
 
     if (view === 'admin') {
@@ -12118,6 +12131,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
         }
       } else if (activePublicTab === 'sightings') {
         targetPath += `/sightings`;
+      }
+      if (!targetPath) {
+        targetPath = '/';
       }
     }
 
@@ -18526,7 +18542,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         if (slug) window.history.replaceState({}, '', `/${slug}/admin/items`);
                         else window.history.replaceState({}, '', '/admin');
                       } else {
-                        if (slug) window.history.replaceState({}, '', `/${slug}`);
+                        if (slug) window.history.replaceState({}, '', buildPublicStorePath(slug));
                         else window.history.replaceState({}, '', '/');
                       }
                     });
@@ -18561,7 +18577,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           if (slug) window.history.replaceState({}, '', `/${slug}/admin/items`);
                           else window.history.replaceState({}, '', '/admin');
                         } else {
-                          if (slug) window.history.replaceState({}, '', `/${slug}`);
+                          if (slug) window.history.replaceState({}, '', buildPublicStorePath(slug));
                           else window.history.replaceState({}, '', '/');
                         }
                       });
@@ -19834,7 +19850,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           if (slug) window.history.replaceState({}, '', `/${slug}/admin/items`);
                           else window.history.replaceState({}, '', '/admin');
                         } else {
-                          if (slug) window.history.replaceState({}, '', `/${slug}`);
+                          if (slug) window.history.replaceState({}, '', buildPublicStorePath(slug));
                           else window.history.replaceState({}, '', '/');
                         }
                       });
@@ -20893,7 +20909,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             setActivePublicTab('catalog');
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                             if (slug) {
-                              window.history.replaceState({}, '', `/${slug}`);
+                              window.history.replaceState({}, '', buildPublicStorePath(slug));
                             }
                           });
                         }}
@@ -35453,7 +35469,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             if (view === 'admin') {
               window.history.pushState({}, '', `/${slug}/admin`);
             } else {
-              window.history.pushState({}, '', `/${slug}/about`);
+              window.history.pushState({}, '', buildPublicStorePath(slug, '/about'));
             }
           }
         }} 

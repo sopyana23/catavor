@@ -238,24 +238,30 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		})
 	}
 
-	// Consolidate duplicate legal URL aliases onto one canonical URL per document with HTTP 301.
-	if canonicalPath, isAlias := resolveCanonicalLegalRedirect(path); isAlias {
-		targetURL := canonicalPath
-		if rawQuery := strings.TrimSpace(string(c.Request().URI().QueryString())); rawQuery != "" {
-			targetURL = canonicalPath + "?" + rawQuery
-		}
-		return c.Redirect(targetURL, fiber.StatusMovedPermanently)
-	}
-
 	host := c.Hostname()
 	isCustomHost := h.cfg != nil && !services.IsPlatformHost(host, h.cfg)
 	var customResolved *services.ResolvedCustomDomain
+	if isCustomHost {
+		if h.db != nil {
+			customResolved, _ = services.ResolveActiveStoreByCustomDomain(h.db, h.cfg, host)
+		}
+	}
+	// Consolidate duplicate legal URL aliases onto one canonical URL per document with HTTP 301
+	// when NOT serving an active verified custom storefront (so /about on custom domains renders Store About).
+	if customResolved == nil {
+		if canonicalPath, isAlias := resolveCanonicalLegalRedirect(path); isAlias {
+			targetURL := canonicalPath
+			if rawQuery := strings.TrimSpace(string(c.Request().URI().QueryString())); rawQuery != "" {
+				targetURL = canonicalPath + "?" + rawQuery
+			}
+			return c.Redirect(targetURL, fiber.StatusMovedPermanently)
+		}
+	}
 	if isCustomHost {
 		lowerPath := strings.ToLower(strings.TrimRight(path, "/"))
 		if lowerPath == "" {
 			lowerPath = "/"
 		}
-		customResolved, _ = services.ResolveActiveStoreByCustomDomain(h.db, h.cfg, host)
 		canonicalBase := strings.TrimRight(h.cfg.AppURL, "/")
 		if canonicalBase != "" && (lowerPath == "/admin" || strings.HasPrefix(lowerPath, "/admin/") ||
 			lowerPath == "/login" || strings.HasPrefix(lowerPath, "/login/") ||
