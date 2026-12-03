@@ -20824,23 +20824,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         <h1 className="desktop-store-title" style={{ margin: 0 }}>
                           {settings.store_title || 'Katalog Resmi'}
                         </h1>
-                        {(settings.has_verified_badge || settings.plan === 'pro_business' || settings.plan === 'pro_starter') && (
-                          <span style={{
-                            fontSize: '0.72rem',
-                            fontWeight: 800,
-                            padding: '0.15rem 0.55rem',
-                            borderRadius: '6px',
-                            backgroundColor: settings.plan === 'pro_business' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(2, 132, 199, 0.15)',
-                            color: settings.plan === 'pro_business' ? '#f59e0b' : '#0284c7',
-                            border: settings.plan === 'pro_business' ? '1px solid rgba(245, 158, 11, 0.3)' : '1px solid rgba(2, 132, 199, 0.3)',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.3rem'
-                          }}>
-                            <ShieldCheck size={12} />
-                            <span>{settings.plan === 'pro_business' ? 'TERVERIFIKASI PRO BISNIS' : 'TERVERIFIKASI PRO'}</span>
-                          </span>
-                        )}
                       </div>
                       <p className="desktop-store-slogan">
                         {settings.store_slogan || settings.about_slogan || 'Koleksi produk dan layanan unggulan dengan kualitas terbaik dan pemesanan mudah via WhatsApp.'}
