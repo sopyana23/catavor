@@ -79,7 +79,9 @@ function ensurePopstateListener() {
     if (pendingProgrammaticPops > 0) {
       pendingProgrammaticPops--;
       if (pendingProgrammaticPops === 0) {
-        window.__catavor_is_modal_popping = false;
+        setTimeout(() => {
+          window.__catavor_is_modal_popping = false;
+        }, 30);
       }
       return;
     }

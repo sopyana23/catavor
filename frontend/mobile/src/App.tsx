@@ -16072,6 +16072,16 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
       const data = await res.json()
       if (res.ok && data.success) {
         apiClient.invalidate()
+        setFaunas(prev => {
+          const next = prev.filter(f => f.id !== id);
+          faunasRef.current = next;
+          return next;
+        });
+        setServerAdminItems(prev => (prev ? prev.filter(f => f.id !== id) : prev));
+        setServerCatalogItems(prev => prev.filter(f => f.id !== id));
+        if (activeDetailItemIdRef.current === String(id)) {
+          activeDetailItemIdRef.current = null;
+        }
         setAdminItemsRefreshKey((prev) => prev + 1)
         loadData()
         fetchMyQuota()
@@ -22161,8 +22171,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       onClick={async () => {
                         const deleted = await handleFaunaDelete(faunaToDelete.id)
                         if (deleted) {
-                          setIsDetailActive(false);
-                          setSelectedFauna(null);
+                          handleCloseDetailSheet();
+                          if (typeof window !== 'undefined' && window.location.search.includes('item=')) {
+                            const url = new URL(window.location.href);
+                            url.searchParams.delete('item');
+                            window.history.replaceState({}, '', url.pathname + url.search);
+                          }
                         }
                         setFaunaToDelete(null)
                       }}
@@ -35157,7 +35171,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           </div>
 
           {/* PREMIUM CONFIRMATION DIALOG FOR FAUNA DELETION */}
-          {activeTab === 'admin' && faunaToDelete && (
+          {activeTab === 'admin' && !isDetailActive && faunaToDelete && (
             <div className="bottom-sheet-confirm-overlay" onClick={() => setFaunaToDelete(null)}>
               <div
                 className="bottom-sheet-confirm"
@@ -35211,8 +35225,12 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     onClick={async () => {
                       const deleted = await handleFaunaDelete(faunaToDelete.id)
                       if (deleted) {
-                        setIsDetailActive(false);
-                        setSelectedFauna(null);
+                        handleCloseDetailSheet();
+                        if (typeof window !== 'undefined' && window.location.search.includes('item=')) {
+                          const url = new URL(window.location.href);
+                          url.searchParams.delete('item');
+                          window.history.replaceState({}, '', url.pathname + url.search);
+                        }
                       }
                       setFaunaToDelete(null)
                     }}
