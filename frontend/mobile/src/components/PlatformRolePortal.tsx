@@ -10596,9 +10596,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                             <button
                               type="button"
                               onClick={() => {
-                                if (window.confirm(`Yakin ingin menghapus kupon "${item.code}"?`)) {
-                                  handleDeleteCoupon(item.code);
-                                }
+                                setConfirmPortalAction({
+                                  title: 'Hapus Kupon Diskon?',
+                                  subtitle: `Kode kupon ${item.code}`,
+                                  message: `Kupon "${item.code}" akan dihapus permanen dan tidak lagi dapat dipakai oleh merchant saat checkout langganan.`,
+                                  confirmLabel: 'Hapus Kupon',
+                                  tone: 'danger',
+                                  onConfirm: () => handleDeleteCoupon(item.code)
+                                });
                               }}
                               disabled={deletingCouponCode === item.code}
                               style={{

@@ -13737,7 +13737,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     const popup = window.open(authUrl, 'google_oauth_popup', `width=${width},height=${height},left=${left},top=${top}`);
 
     if (!popup) {
-      alert('Popup diblokir oleh browser Anda. Silakan izinkan popup untuk login dengan Google.');
+      showToast('Popup diblokir oleh browser Anda. Silakan izinkan popup untuk login dengan Google.', 'error');
       return;
     }
 
@@ -15172,17 +15172,17 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
         const resData = await res.json();
         if (res.ok && resData.success) {
-          showToast(`✨ Tema "${themeName}" berhasil diterapkan & disimpan!`, 'success');
+          showToast(`Tema "${themeName}" berhasil diterapkan & disimpan!`, 'success');
         } else {
           console.warn('API store_theme update response:', resData);
-          showToast(`✨ Tema "${themeName}" diterapkan!`, 'success');
+          showToast(`Tema "${themeName}" diterapkan!`, 'success');
         }
       } catch (e) {
         console.error(e);
-        showToast(`✨ Tema "${themeName}" diterapkan secara lokal!`, 'info');
+        showToast(`Tema "${themeName}" diterapkan secara lokal!`, 'info');
       }
     } else {
-      showToast(`✨ Tema "${themeName}" diterapkan!`, 'success');
+      showToast(`Tema "${themeName}" diterapkan!`, 'success');
     }
   };
 
@@ -15338,7 +15338,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
   // Open Edit Form with Anti-Cheat Protection + On-Demand Single-Item Hydration
   const openEditSheet = async (rawItem: Fauna) => {
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
-      alert('Toko Anda sedang dibekukan sementara sehubungan dengan peninjauan kepatuhan platform. Pengeditan produk dinonaktifkan.');
+      showToast('Toko Anda sedang dibekukan sementara sehubungan dengan peninjauan kepatuhan platform. Pengeditan produk dinonaktifkan.', 'error');
       return;
     }
     const itemModMeta = getItemModerationMeta((rawItem as any).moderation_status);
@@ -15843,7 +15843,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
       setCrudImageFiles(combinedPairs.map(p => p.file))
     }
 
-    showToast(`✨ ${filesToUpload.length} foto dipilih (preview instan, siap disimpan saat Anda klik Simpan Item)!`, 'info')
+    showToast(`${filesToUpload.length} foto dipilih (preview instan, siap disimpan saat Anda klik Simpan Item)!`, 'info')
   }
 
   // Formatter helper for Rupiah with dots thousands separator
@@ -20078,8 +20078,18 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         catavor.com/<strong>{createStoreForm.store_slug || 'nama-katalog'}</strong>
                       </span>
                       {createStoreSlugChecking && <span style={{ color: 'var(--text-secondary)' }}>Mengecek...</span>}
-                      {!createStoreSlugChecking && createStoreSlugStatus?.available === true && <span style={{ color: 'var(--primary)', fontWeight: 700 }}>✓ Tersedia</span>}
-                      {!createStoreSlugChecking && createStoreSlugStatus?.available === false && <span style={{ color: 'var(--danger)', fontWeight: 700 }}>✕ Sudah dipakai</span>}
+                      {!createStoreSlugChecking && createStoreSlugStatus?.available === true && (
+                        <span style={{ color: 'var(--primary)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                          <Check size={11} />
+                          <span>Tersedia</span>
+                        </span>
+                      )}
+                      {!createStoreSlugChecking && createStoreSlugStatus?.available === false && (
+                        <span style={{ color: 'var(--danger)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                          <X size={11} />
+                          <span>Sudah dipakai</span>
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -22070,7 +22080,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             const message = `Halo *${settings.store_title || 'Catavor'}*, saya tertarik dengan listing properti berikut:\n*${selectedFauna.name}* (${selectedFauna.attributes?.transaction_type || 'Dijual'} - Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon info detail mengenai kelengkapan dokumen/legalitas serta ketersediaan jadwal untuk survey lokasi langsung. Terima kasih.`;
                             window.open(buildWALink(itemWA.cleanNumber, message), '_blank', 'noopener,noreferrer');
                           } else {
-                            alert('Nomor WhatsApp admin/agen belum dikonfigurasi di pengaturan katalog.');
+                            showToast('Nomor WhatsApp admin/agen belum dikonfigurasi di pengaturan katalog.', 'error');
                           }
                           return;
                         }
@@ -24200,7 +24210,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             <div style={{ minWidth: '50px', textAlign: 'center', flexShrink: 0 }}>
                               {index === 0 ? (
                                 <span style={{
-                                  display: 'inline-block',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.2rem',
                                   fontSize: '0.58rem',
                                   fontWeight: 800,
                                   color: 'var(--primary)',
@@ -24210,7 +24222,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                   borderRadius: '0.3rem',
                                   whiteSpace: 'nowrap'
                                 }}>
-                                  ★ Sampul
+                                  <Star size={9} fill="currentColor" />
+                                  <span>Sampul</span>
                                 </span>
                               ) : (
                                 <span style={{
@@ -24614,8 +24627,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           </div>
                           <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem', lineHeight: 1.3 }}>
                             {platformSettings.rekber_enabled === '0' ? (
-                              <span style={{ color: '#eab308', fontWeight: 600 }}>
-                                ⚠️ Fitur Rekber Syariah sedang dinonaktifkan secara global oleh Pengelola Platform.
+                              <span style={{ color: '#eab308', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                                <AlertTriangle size={12} style={{ flexShrink: 0 }} />
+                                <span>Fitur Rekber Syariah sedang dinonaktifkan secara global oleh Pengelola Platform.</span>
                               </span>
                             ) : crudForm.product_type === 'service'
                               ? `Dana ditahan aman di escrow ${platformSettings.rekber_partner_name || 'Rekber Syariah'} (${getCleanDomain(platformSettings.rekber_website_url)}) sampai pengerjaan tuntas & terverifikasi oleh klien.`
@@ -29135,10 +29149,14 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                             backgroundColor: adminActiveFilter === 'active' ? '#10b981' : 'var(--bg-deep)',
                                             color: adminActiveFilter === 'active' ? '#ffffff' : 'var(--text-secondary)',
                                             boxShadow: adminActiveFilter === 'active' ? '0 2px 8px rgba(16, 185, 129, 0.25)' : 'none',
-                                            transition: 'all 0.2s ease'
+                                            transition: 'all 0.2s ease',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '0.28rem'
                                           }}
                                         >
-                                          ✓ Aktif ({catalogMetrics?.active_items ?? 0})
+                                          <Check size={11} />
+                                          <span>Aktif ({catalogMetrics?.active_items ?? 0})</span>
                                         </button>
                                         <button
                                           type="button"
@@ -32029,9 +32047,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                 backgroundColor: 'var(--primary-glow)',
                                                 padding: '0.2rem 0.55rem',
                                                 borderRadius: '999px',
-                                                border: '1px solid var(--border-light)'
+                                                border: '1px solid var(--border-light)',
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: '0.25rem'
                                               }}>
-                                                ✓ Terbaca
+                                                <Check size={11} />
+                                                <span>Terbaca</span>
                                               </span>
                                             </div>
 
@@ -34864,9 +34886,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                       flexShrink: 0,
                                                       backgroundColor: isResolved ? 'rgba(16, 185, 129, 0.15)' : (isUnread ? 'rgba(2, 132, 199, 0.2)' : isInProgress ? 'rgba(245, 158, 11, 0.15)' : 'rgba(59, 130, 246, 0.15)'),
                                                       color: isResolved ? '#10b981' : (isUnread ? '#38bdf8' : isInProgress ? '#f59e0b' : '#3b82f6'),
-                                                      border: `1px solid ${isResolved ? 'rgba(16, 185, 129, 0.3)' : (isUnread ? 'rgba(2, 132, 199, 0.4)' : isInProgress ? 'rgba(245, 158, 11, 0.3)' : 'rgba(59, 130, 246, 0.3)')}`
+                                                      border: `1px solid ${isResolved ? 'rgba(16, 185, 129, 0.3)' : (isUnread ? 'rgba(2, 132, 199, 0.4)' : isInProgress ? 'rgba(245, 158, 11, 0.3)' : 'rgba(59, 130, 246, 0.3)')}`,
+                                                      display: 'inline-flex',
+                                                      alignItems: 'center',
+                                                      gap: '0.25rem'
                                                     }}>
-                                                      {isResolved ? '✓ Selesai' : (isUnread ? '● Perlu Dibaca' : isInProgress ? '● Proses' : '● Open')}
+                                                      {isResolved ? <Check size={10} /> : <span style={{ width: '6px', height: '6px', borderRadius: '999px', backgroundColor: 'currentColor' }} />}
+                                                      <span>{isResolved ? 'Selesai' : (isUnread ? 'Perlu Dibaca' : isInProgress ? 'Proses' : 'Open')}</span>
                                                     </span>
                                                   </div>
 
@@ -37568,8 +37594,18 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       catavor.com/<strong>{createStoreForm.store_slug || 'nama-katalog'}</strong>
                     </span>
                     {createStoreSlugChecking && <span style={{ color: 'var(--text-secondary)' }}>Mengecek...</span>}
-                    {!createStoreSlugChecking && createStoreSlugStatus?.available === true && <span style={{ color: 'var(--primary)', fontWeight: 700 }}>✓ Tersedia</span>}
-                    {!createStoreSlugChecking && createStoreSlugStatus?.available === false && <span style={{ color: 'var(--danger)', fontWeight: 700 }}>✕ Sudah dipakai</span>}
+                    {!createStoreSlugChecking && createStoreSlugStatus?.available === true && (
+                      <span style={{ color: 'var(--primary)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                        <Check size={11} />
+                        <span>Tersedia</span>
+                      </span>
+                    )}
+                    {!createStoreSlugChecking && createStoreSlugStatus?.available === false && (
+                      <span style={{ color: 'var(--danger)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                        <X size={11} />
+                        <span>Sudah dipakai</span>
+                      </span>
+                    )}
                   </div>
                 </div>
 
