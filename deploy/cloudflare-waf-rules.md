@@ -106,3 +106,37 @@ Skrip `deploy/update-cloudflare-ips.sh` dan `deploy/update-cloudflare-ips.ps1` m
   ```powershell
   powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\update-cloudflare-ips.ps1 -ProxyType none
   ```
+
+---
+
+## 6. Hardening Edge VPS Direct `:443` untuk Custom Domain (Opsi 2 — Aktif Saat Ini)
+
+Selama merchant mengarahkan `A`/`CNAME` domain langsung ke IP edge VPS tanpa proxy Cloudflare, traffic `:443` tidak melewati Cloudflare WAF. Lapisan pertahanan host berikut aktif di VPS untuk menahan flood per-IP, scanner kerentanan, dan penyalahgunaan API:
+
+1. **Caddy `:443` Edge Guards ([Caddyfile](file:///c:/MyProject/DFauna/deploy/Caddyfile))**:
+   - `handle @custom_scanner_probe { abort }`: memutus langsung koneksi TCP untuk pemindai path umum (`/.env*`, `/.git*`, `/wp-*`, `/xmlrpc.php`, `/phpmyadmin*`, `/cgi-bin/*`, `/.aws/*`, `/.ssh/*`) sebelum menyentuh backend Go.
+   - `handle @custom_restricted_api { respond 403 }`: menolak akses API login, auth, admin, platform ops, subscription, webhook, dan storage di host custom domain langsung di lapisan Caddy.
+   - Log terpisah `/var/log/caddy/custom-domain-access.log` berformat JSON ISO8601 (`roll_size 20mb`, `roll_keep 5`; pastikan pemilik file selalu `caddy:caddy` jika `caddy validate` sempat dijalankan sebagai `root`).
+2. **Fail2ban `caddy-custom-domain` (`/etc/fail2ban/filter.d/caddy-custom-domain.conf` & `/etc/fail2ban/jail.d/catavor-custom-domain.conf`)**:
+   - Memantau status `0` (`abort`), `403`, dan `429` dengan ambang `maxretry = 20` dalam `findtime = 60` -> ban kernel `nftables` `3600s`.
+   - Seluruh subnet Cloudflare IPv4/IPv6 terdaftar di `ignoreip` agar IP proxy Cloudflare tidak pernah terblokir.
+3. **Kernel Sysctl & UFW `CATAVOR-EDGE-GUARD` (`/etc/sysctl.d/99-catavor-edge.conf`, `/etc/ufw/before.rules`, `/etc/ufw/before6.rules`)**:
+   - `tcp_syncookies = 1`, `tcp_max_syn_backlog = 4096`, `somaxconn = 4096`, `tcp_fin_timeout = 15`, `rp_filter = 1`.
+   - Rantai `CATAVOR-EDGE-GUARD` melewati subnet resmi Cloudflare (`-j RETURN`), lalu membatasi IP non-Cloudflare pada TCP port `443` maksimal `48` koneksi paralel (`connlimit`) dan burst `40/sec` (`hashlimit`).
+
+---
+
+## 7. Catatan Roadmap Lanjutan: Migrasi ke Cloudflare for SaaS (Opsi 1)
+
+Saat skala pengguna Pro Bisnis Custom Domain semakin besar atau muncul kebutuhan menyembunyikan IP origin VPS (`168.110.196.231`) sepenuhnya dari DNS publik:
+
+1. **Arsitektur Target**:
+   - Merchant mengarahkan `CNAME` domain kustom ke host fallback ber-proxy Cloudflare (awan oranye), bukan ke IP origin langsung.
+   - Backend Go memanggil **Cloudflare Custom Hostnames API** secara otomatis saat merchant menyimpan/memverifikasi domain, termasuk pembersihan hostname saat domain dihapus/kedaluwarsa.
+2. **Keuntungan Penuh**:
+   - Seluruh traffic custom domain otomatis melewati **Cloudflare WAF, Managed Ruleset, Bot Management, dan mitigasi DDoS L3/L4/L7 edge**.
+   - Aturan publik `80/tcp`, `443/tcp`, `443/udp Anywhere` pada UFW VPS dapat **ditutup total**, menyisakan hanya allowlist resmi Cloudflare sehingga IP VPS tidak dapat diserang langsung.
+3. **Prasyarat & Estimasi Biaya**:
+   - Cloudflare for SaaS gratis hingga **100 Custom Hostnames** pertama (di atas itu ~\$0.10/hostname/bulan sesuai tarif Cloudflare).
+   - Untuk domain apex (`brand.com`), merchant perlu registrar yang mendukung CNAME flattening/ALIAS atau redirect dari apex ke subdomain `www`/`katalog`.
+
