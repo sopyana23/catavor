@@ -86,7 +86,8 @@ import {
   Loader,
   ZoomIn,
   ZoomOut,
-  Megaphone
+  Megaphone,
+  Star
 } from 'lucide-react';
 import { setupModalBackInterceptor } from '../utils/navigation';
 import { hasFullProductDetail } from '../../../shared/catalog/catalogMetricsFacets';
@@ -2471,6 +2472,22 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     modalId: 'tablet_notif_delete_confirm'
   });
 
+  const [confirmDeleteProduct, setConfirmDeleteProduct] = useState<{ id: number; name?: string } | null>(null);
+  const [isDeletingProduct, setIsDeletingProduct] = useState<boolean>(false);
+  useModalBackHandler({
+    isOpen: Boolean(confirmDeleteProduct),
+    onClose: () => { if (!isDeletingProduct) setConfirmDeleteProduct(null); },
+    modalId: 'tablet_product_delete_confirm'
+  });
+
+  const [helpInitialTicketId, setHelpInitialTicketId] = useState<string | number | null>(null);
+  const [helpInitialDraft, setHelpInitialDraft] = useState<{
+    subject: string;
+    category: string;
+    priority: string;
+    message: string;
+  } | null>(null);
+
   // Comprehensive browser history listener (activeTab + sub-view query state)
   useEffect(() => {
     const handlePopState = () => {
@@ -2827,8 +2844,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }
   };
 
-  const handleDeleteProduct = async (id: number) => {
-    if (!confirm('Yakin ingin menghapus item ini dari katalog?')) return;
+  const executeDeleteProduct = async (id: number) => {
+    setIsDeletingProduct(true);
     try {
       const res = await fetch(`/api/products/${id}`, {
         method: 'DELETE',
@@ -2839,6 +2856,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       });
       if (res.ok) {
         showToast('Item berhasil dihapus');
+        setConfirmDeleteProduct(null);
         setSelectedProductId(null);
         await fetchProducts(
           1,
@@ -2856,7 +2874,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       }
     } catch {
       showToast('Terjadi kesalahan jaringan', 'error');
+    } finally {
+      setIsDeletingProduct(false);
     }
+  };
+
+  const handleDeleteProduct = (id: number, name?: string) => {
+    const matched = products.find((p) => Number(p.id) === Number(id));
+    setConfirmDeleteProduct({ id, name: name || matched?.name });
   };
 
   const openArchiveConfirmModal = (item: any, targetActive: boolean) => {
@@ -3536,12 +3561,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     const modCase = parseModerationCase(item);
     setActiveTab('help');
     setSelectedTicketId('new');
-    setTicketForm({
+    const draft = {
       subject: modCase.targetName ? `Banding Kepatuhan: ${modCase.targetName}` : 'Banding Kepatuhan Item Katalog',
       category: 'compliance',
       message: `Kepada Tim Kepatuhan Catavor,\n\nSaya mengajukan permohonan banding kepatuhan resmi atas evaluasi nomor laporan #${modCase.reportNumber || '-'}${modCase.targetName ? ` terkait item "${modCase.targetName}"` : ''}.\n\nAlasan & Klarifikasi:\n`,
       priority: 'high'
-    });
+    };
+    setTicketForm(draft);
+    setHelpInitialDraft(draft);
     showToast('Beralih ke formulir pengajuan banding kepatuhan');
   };
 
@@ -3551,11 +3578,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     setActiveTab('help');
     if (ticketRef) {
       const matched = tickets.find(t => String(t.ticket_number || t.id) === ticketRef);
-      if (matched) {
-        setSelectedTicketId(matched.id);
-      } else {
-        setSelectedTicketId(null);
-      }
+      const resolvedId = matched ? matched.id : ticketRef;
+      setSelectedTicketId(matched ? matched.id : null);
+      setHelpInitialTicketId(resolvedId);
     }
   };
 
@@ -5361,7 +5386,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   type="button"
                   onClick={() => setShowExportModal(true)}
                   style={{
-                    minHeight: '40px',
+                    minHeight: '44px',
                     padding: '0.5rem 1rem',
                     borderRadius: '0.6rem',
                     backgroundColor: 'var(--bg-card)',
@@ -5387,7 +5412,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   type="button"
                   onClick={() => handleCancelToProductTypeSelection()}
                   style={{
-                    minHeight: '40px',
+                    minHeight: '44px',
                     padding: '0.5rem 1.15rem',
                     borderRadius: '0.6rem',
                     backgroundColor: 'var(--primary)',
@@ -5566,25 +5591,25 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                         setProductSearch('');
                         setProductPage(1);
                       }}
+                      aria-label="Hapus pencarian"
                       style={{
                         position: 'absolute',
-                        right: '0.65rem',
+                        right: '0.45rem',
                         top: '50%',
                         transform: 'translateY(-50%)',
                         background: 'var(--border-light)',
                         border: 'none',
                         color: 'var(--text-secondary)',
                         cursor: 'pointer',
-                        fontSize: '0.75rem',
                         borderRadius: '50%',
-                        width: '22px',
-                        height: '22px',
+                        width: '32px',
+                        height: '32px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center'
                       }}
                     >
-                      ✕
+                      <X size={14} />
                     </button>
                   )}
                 </div>
@@ -5708,7 +5733,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                         onClick={() => { setProductStatusFilter('all'); setProductPage(1); }}
                         style={{
                           padding: '0.35rem 0.75rem',
-                          minHeight: '34px',
+                          minHeight: '44px',
                           borderRadius: '6px',
                           fontSize: '0.76rem',
                           fontWeight: 700,
@@ -5726,7 +5751,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                         onClick={() => { setProductStatusFilter('active'); setProductPage(1); }}
                         style={{
                           padding: '0.35rem 0.75rem',
-                          minHeight: '34px',
+                          minHeight: '44px',
                           borderRadius: '6px',
                           fontSize: '0.76rem',
                           fontWeight: 700,
@@ -5734,10 +5759,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           backgroundColor: productStatusFilter === 'active' ? '#10b981' : 'transparent',
                           color: productStatusFilter === 'active' ? '#ffffff' : 'var(--text-secondary)',
                           cursor: 'pointer',
-                          transition: 'all 0.15s ease'
+                          transition: 'all 0.15s ease',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem'
                         }}
                       >
-                        ✓ Aktif ({catalogMetrics?.active_items ?? (products.filter(p => p.is_active !== false).length)})
+                        <Check size={13} strokeWidth={2.5} />
+                        <span>Aktif ({catalogMetrics?.active_items ?? (products.filter(p => p.is_active !== false).length)})</span>
                       </button>
                       <button
                         type="button"
@@ -5764,29 +5793,55 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     </div>
                   </div>
 
-                  {/* Reset filter button */}
-                  {(productSearch || productTypeFilter !== 'all' || productCategoryFilter !== 'all' || productStatusFilter !== 'all' || productSortFilter !== 'newest' || productStockFilter !== 'all') && (
+                  {/* Filter Sheet Trigger & Reset Action */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <button
                       type="button"
-                      onClick={handleResetAllFilters}
+                      data-testid="btn-tablet-product-filter-sheet"
+                      onClick={() => setIsProductFilterOpen(true)}
                       style={{
-                        background: 'none',
-                        border: 'none',
-                        color: 'var(--primary)',
+                        minHeight: '44px',
+                        padding: '0.4rem 0.85rem',
+                        borderRadius: '8px',
+                        border: '1px solid var(--border-light)',
+                        backgroundColor: 'var(--bg-deep)',
+                        color: 'var(--text-primary)',
                         fontWeight: 700,
                         fontSize: '0.76rem',
                         cursor: 'pointer',
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: '0.35rem',
-                        padding: '0.25rem 0.5rem',
-                        borderRadius: '6px'
+                        gap: '0.4rem'
                       }}
                     >
-                      <RotateCcw size={13} />
-                      <span>Reset Filter</span>
+                      <SlidersHorizontal size={14} style={{ color: 'var(--primary)' }} />
+                      <span>Filter Lanjutan</span>
                     </button>
-                  )}
+
+                    {(productSearch || productTypeFilter !== 'all' || productCategoryFilter !== 'all' || productStatusFilter !== 'all' || productSortFilter !== 'newest' || productStockFilter !== 'all') && (
+                      <button
+                        type="button"
+                        onClick={handleResetAllFilters}
+                        style={{
+                          minHeight: '44px',
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--primary)',
+                          fontWeight: 700,
+                          fontSize: '0.76rem',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          padding: '0.35rem 0.65rem',
+                          borderRadius: '6px'
+                        }}
+                      >
+                        <RotateCcw size={13} />
+                        <span>Reset Filter</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Row 2: Product Type Chips Carousel / Pills (when isHybridStore) */}
@@ -5821,8 +5876,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       type="button"
                       onClick={() => { setProductTypeFilter('all'); setProductCategoryFilter('all'); setProductPage(1); }}
                       style={{
-                        minHeight: '34px',
-                        padding: '0.35rem 0.85rem',
+                        minHeight: '44px',
+                        padding: '0.4rem 0.9rem',
                         borderRadius: '20px',
                         fontSize: '0.76rem',
                         fontWeight: 700,
@@ -5866,8 +5921,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           type="button"
                           onClick={() => { setProductTypeFilter(opt.id); setProductCategoryFilter('all'); setProductPage(1); }}
                           style={{
-                            minHeight: '34px',
-                            padding: '0.35rem 0.85rem',
+                            minHeight: '44px',
+                            padding: '0.4rem 0.9rem',
                             borderRadius: '20px',
                             fontSize: '0.76rem',
                             fontWeight: 700,
@@ -6193,25 +6248,25 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                             </div>
                             <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
                               {itemType === 'food' && (
-                                <span>{rawAttrs.portion_size ? `Porsi: ${rawAttrs.portion_size}` : 'Fresh Daily'}{rawAttrs.prep_time ? ` • PO: ${rawAttrs.prep_time}` : ''}</span>
+                                <span>{rawAttrs.portion_size ? `Porsi: ${rawAttrs.portion_size}` : 'Fresh Daily'}{rawAttrs.prep_time ? ` â€¢ PO: ${rawAttrs.prep_time}` : ''}</span>
                               )}
                               {itemType === 'physical' && (
-                                <span>{rawAttrs.condition || 'Baru'}{rawAttrs.weight ? ` • ${rawAttrs.weight}g` : ''}{rawAttrs.brand ? ` • ${rawAttrs.brand}` : ''}</span>
+                                <span>{rawAttrs.condition || 'Baru'}{rawAttrs.weight ? ` â€¢ ${rawAttrs.weight}g` : ''}{rawAttrs.brand ? ` â€¢ ${rawAttrs.brand}` : ''}</span>
                               )}
                               {itemType === 'service' && (
-                                <span>{rawAttrs.duration || '1 Sesi'}{rawAttrs.service_location ? ` • ${rawAttrs.service_location}` : ''}{rawAttrs.service_area ? ` • Area: ${rawAttrs.service_area}` : ''}</span>
+                                <span>{rawAttrs.duration || '1 Sesi'}{rawAttrs.service_location ? ` â€¢ ${rawAttrs.service_location}` : ''}{rawAttrs.service_area ? ` â€¢ Area: ${rawAttrs.service_area}` : ''}</span>
                               )}
                               {itemType === 'digital' && (
-                                <span>{rawAttrs.file_format || 'File'}{rawAttrs.file_size ? ` • ${rawAttrs.file_size}` : ''}</span>
+                                <span>{rawAttrs.file_format || 'File'}{rawAttrs.file_size ? ` â€¢ ${rawAttrs.file_size}` : ''}</span>
                               )}
                               {itemType === 'property' && (
-                                <span>{rawAttrs.transaction_type || 'Properti'}{rawAttrs.building_area ? ` • LB: ${rawAttrs.building_area}m²` : ''}{rawAttrs.land_area ? ` • LT: ${rawAttrs.land_area}m²` : ''}</span>
+                                <span>{rawAttrs.transaction_type || 'Properti'}{rawAttrs.building_area ? ` â€¢ LB: ${rawAttrs.building_area}mÂ²` : ''}{rawAttrs.land_area ? ` â€¢ LT: ${rawAttrs.land_area}mÂ²` : ''}</span>
                               )}
                               {itemType === 'fauna' && (
                                 <span>{item.scientific_name ? <i>{item.scientific_name}</i> : (item.habitat || 'General')}</span>
                               )}
                               {itemType === 'plant' && (
-                                <span>{item.scientific_name ? <i>{item.scientific_name}</i> : (rawAttrs.sunlight || 'Tanaman Segar')}{rawAttrs.plant_size ? ` • ${rawAttrs.plant_size}` : ''}</span>
+                                <span>{item.scientific_name ? <i>{item.scientific_name}</i> : (rawAttrs.sunlight || 'Tanaman Segar')}{rawAttrs.plant_size ? ` â€¢ ${rawAttrs.plant_size}` : ''}</span>
                               )}
                             </div>
                           </td>
@@ -7683,8 +7738,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                               onChange={(val) => updateProductAttribute('storage_temp', val)}
                               options={[
                                 { value: 'Suhu Ruang', label: 'Suhu Ruang (Kering & Sejuk)' },
-                                { value: 'Chiller (2°C - 8°C)', label: 'Dingin (Kulkas / Chiller 2-8°C)' },
-                                { value: 'Freezer (-18°C)', label: 'Beku (Freezer -18°C)' },
+                                { value: 'Chiller (2Â°C - 8Â°C)', label: 'Dingin (Kulkas / Chiller 2-8Â°C)' },
+                                { value: 'Freezer (-18Â°C)', label: 'Beku (Freezer -18Â°C)' },
                                 { value: 'Hangat', label: 'Hangat (Warmer / Siap Santap)' }
                               ]}
                             />
@@ -8104,7 +8159,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
                           <div data-field-key="attr_land_area">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Luas Tanah (m²) *
+                              Luas Tanah (mÂ²) *
                             </label>
                             <input
                               type="text"
@@ -8121,7 +8176,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
                           <div>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Luas Bangunan (m²)
+                              Luas Bangunan (mÂ²)
                             </label>
                             <input
                               type="text"
@@ -8384,7 +8439,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           <div style={{ minWidth: '76px', textAlign: 'center', flexShrink: 0 }}>
                             {index === 0 ? (
                               <span style={{
-                                display: 'inline-block',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.25rem',
                                 fontSize: '0.68rem',
                                 fontWeight: 800,
                                 color: 'var(--primary)',
@@ -8394,7 +8451,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 borderRadius: '0.35rem',
                                 whiteSpace: 'nowrap'
                               }}>
-                                ★ Sampul
+                                <Star size={11} />
+                                <span>Sampul</span>
                               </span>
                             ) : (
                               <span style={{
@@ -9247,8 +9305,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   {renderSpecRow('Tipe Transaksi', attrs.transaction_type || 'Dijual', true)}
                   {renderSpecRow('Tipe Properti', prod.class || attrs.property_type)}
                   {renderSpecRow('Sertifikat / Legalitas', attrs.certificate)}
-                  {attrs.land_area && renderSpecRow('Luas Tanah (LT)', `${attrs.land_area} m²`)}
-                  {attrs.building_area && renderSpecRow('Luas Bangunan (LB)', `${attrs.building_area} m²`)}
+                  {attrs.land_area && renderSpecRow('Luas Tanah (LT)', `${attrs.land_area} mÂ²`)}
+                  {attrs.building_area && renderSpecRow('Luas Bangunan (LB)', `${attrs.building_area} mÂ²`)}
                   {attrs.bedrooms && renderSpecRow('Kamar Tidur (KT)', `${attrs.bedrooms}`)}
                   {attrs.bathrooms && renderSpecRow('Kamar Mandi (KM)', `${attrs.bathrooms}`)}
                   {attrs.floors && renderSpecRow('Jumlah Lantai', attrs.floors)}
@@ -10126,8 +10184,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  width: '30px',
-                  height: '30px',
+                  width: '44px',
+                  height: '44px',
                   borderRadius: '50%'
                 }}
               >
@@ -10195,7 +10253,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   type="button"
                   onClick={() => setArchiveConfirmModal(null)}
                   style={{
-                    minHeight: '40px',
+                    minHeight: '44px',
                     padding: '0.5rem 1.15rem',
                     borderRadius: '0.55rem',
                     border: '1px solid var(--border-light)',
@@ -10217,7 +10275,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       setIsSubModalOpen(true);
                     }}
                     style={{
-                      minHeight: '40px',
+                      minHeight: '44px',
                       padding: '0.5rem 1.25rem',
                       borderRadius: '0.55rem',
                       border: 'none',
@@ -10239,7 +10297,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     type="button"
                     onClick={handleConfirmArchiveToggle}
                     style={{
-                      minHeight: '40px',
+                      minHeight: '44px',
                       padding: '0.5rem 1.25rem',
                       borderRadius: '0.55rem',
                       border: 'none',
@@ -10780,11 +10838,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         )}
 
         {FEATURE_MERCHANT_SPONSORED_ADS_ENABLED && activeTab === 'ads' && (
-          <div style={{ padding: isNarrowScreen ? '1.15rem' : '2rem', maxWidth: '1040px', margin: '0 auto', width: '100%', boxSizing: 'border-box', overflowY: 'auto', height: '100vh' }}>
+          <div style={{ padding: isNarrowScreen ? '1.15rem' : '2rem', maxWidth: '1040px', margin: '0 auto', width: '100%', boxSizing: 'border-box', overflowY: 'auto', flex: 1, minHeight: 0 }}>
             <MerchantAdsView
               device="tablet"
               compact={isNarrowScreen || isNavExpanded}
-              isDark={storeSettings.store_theme === 'dark'}
+              isDark={storeSettings.store_theme !== 'pastel'}
               token={token}
               storeSlug={storeSlug}
               settings={storeSettings}
@@ -10797,7 +10855,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             TAB 4: PAKET & KUOTA (Subscription)
             =================================================================== */}
         {activeTab === 'subscription' && (
-          <div style={{ padding: '2rem', maxWidth: '960px', margin: '0 auto', width: '100%', boxSizing: 'border-box', overflowY: 'auto', height: '100vh' }}>
+          <div style={{ padding: '2rem', maxWidth: '960px', margin: '0 auto', width: '100%', boxSizing: 'border-box', overflowY: 'auto', flex: 1, minHeight: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
               <div>
                 <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 0.35rem 0' }}>
@@ -13282,6 +13340,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   token={token}
                   onStoreDeleted={handleStoreDeleted}
                   onAccountDeleted={handleAccountDeleted}
+                  onExportCatalog={handleExportCatalog}
+                  onExportCatalogJSON={handleExportCatalogJSON}
                   showToast={showToast}
                 />
               </div>
@@ -14349,6 +14409,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               userStores={userStores}
               showToast={showToast}
               onUpdateUnreadCount={setSupportUnreadCount}
+              initialSelectedTicketId={helpInitialTicketId}
+              initialCreateDraft={helpInitialDraft}
+              onConsumeInitialTicket={() => {
+                setHelpInitialTicketId(null);
+                setHelpInitialDraft(null);
+              }}
               isNavExpanded={isNavExpanded}
             />
           </ErrorBoundary>
@@ -15314,6 +15380,139 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           onCancel={() => setMfaStepUpAction(null)}
           onStepUpVerify={mfaStepUpAction.execute}
         />
+      )}
+      {confirmDeleteProduct && (
+        <div
+          onClick={() => {
+            if (!isDeletingProduct) setConfirmDeleteProduct(null);
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.72)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 10050,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.5rem'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '460px',
+              backgroundColor: 'var(--bg-card)',
+              borderRadius: '1rem',
+              border: '1px solid var(--border-light)',
+              boxShadow: 'var(--shadow-premium, 0 20px 40px rgba(0,0,0,0.35))',
+              overflow: 'hidden'
+            }}
+          >
+            <div style={{
+              padding: '1.15rem 1.35rem',
+              borderBottom: '1px solid var(--border-light)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <div style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '10px',
+                  backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                  color: '#ef4444',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <Trash2 size={19} />
+                </div>
+                <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  Hapus Item Katalog?
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={isDeletingProduct}
+                onClick={() => setConfirmDeleteProduct(null)}
+                aria-label="Tutup dialog konfirmasi hapus"
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-deep)',
+                  color: 'var(--text-secondary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: isDeletingProduct ? 'not-allowed' : 'pointer'
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div style={{ padding: '1.25rem 1.35rem', fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+              Anda akan menghapus permanen <strong style={{ color: 'var(--text-primary)' }}>"{confirmDeleteProduct.name || `#${confirmDeleteProduct.id}`}"</strong> beserta seluruh media foto terkait. Tindakan ini tidak dapat dibatalkan.
+            </div>
+            <div style={{
+              padding: '0.95rem 1.35rem',
+              borderTop: '1px solid var(--border-light)',
+              backgroundColor: 'var(--bg-deep)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: '0.65rem'
+            }}>
+              <button
+                type="button"
+                disabled={isDeletingProduct}
+                onClick={() => setConfirmDeleteProduct(null)}
+                style={{
+                  minHeight: '44px',
+                  padding: '0 1.15rem',
+                  borderRadius: '0.6rem',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-card)',
+                  color: 'var(--text-primary)',
+                  fontWeight: 600,
+                  fontSize: '0.85rem',
+                  cursor: isDeletingProduct ? 'not-allowed' : 'pointer'
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingProduct}
+                onClick={() => executeDeleteProduct(confirmDeleteProduct.id)}
+                style={{
+                  minHeight: '44px',
+                  padding: '0 1.25rem',
+                  borderRadius: '0.6rem',
+                  border: 'none',
+                  backgroundColor: '#ef4444',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  cursor: isDeletingProduct ? 'not-allowed' : 'pointer',
+                  opacity: isDeletingProduct ? 0.7 : 1
+                }}
+              >
+                <Trash2 size={15} />
+                <span>{isDeletingProduct ? 'Menghapus...' : 'Hapus Permanen'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
       <SharedNotificationDeleteDialog
         action={pendingNotifDelete}

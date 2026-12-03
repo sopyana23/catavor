@@ -512,7 +512,7 @@ export const DesktopShareCatalogView: React.FC<DesktopShareCatalogViewProps> = (
                   Stiker Kemasan Produk
                 </span>
                 <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
-                  Tempelkan pada box paket pengiriman, paper bag, atau kartu ucapan terima kasih (*Thank You Card*).
+                  Tempelkan pada box paket pengiriman, paper bag, atau kartu ucapan terima kasih (Thank You Card).
                 </span>
               </div>
 

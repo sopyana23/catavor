@@ -728,23 +728,32 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
   };
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: 'rgba(15, 23, 42, 0.75)',
-      backdropFilter: 'blur(8px)',
-      zIndex: 9999,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '1.5rem',
-      boxSizing: 'border-box'
-    }}>
-      <div style={{
-        backgroundColor: 'var(--bg-card)',
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submittingOrder && !isUploadingProof) {
+          onClose();
+        }
+      }}
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: 'rgba(15, 23, 42, 0.75)',
+        backdropFilter: 'blur(8px)',
+        zIndex: 9999,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '1.5rem',
+        boxSizing: 'border-box'
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          backgroundColor: 'var(--bg-card)',
         borderRadius: '1.25rem',
         border: '1px solid var(--border-light)',
         width: '100%',
@@ -1997,7 +2006,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                 </div>
               ) : (
                 /* Payment Method Selection & Summary */
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1.5rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
                   {/* Left: Summary */}
                   <div style={{
                     padding: '1.5rem',
@@ -2555,14 +2564,18 @@ export const TabletQuotaWidget: React.FC<{
                 style={{
                   fontSize: '0.62rem',
                   fontWeight: 800,
-                  padding: '1px 5px',
+                  padding: '2px 6px',
                   borderRadius: '4px',
                   background: '#3b82f6',
                   color: '#fff',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '3px',
                   flexShrink: 0
                 }}
               >
-                {isNavExpanded ? '✓' : '✓ Resmi'}
+                <Check size={10} strokeWidth={3} />
+                {!isNavExpanded && <span>Resmi</span>}
               </span>
             )}
             {!isFree && quota?.days_remaining !== undefined && quota.days_remaining > 0 && (
@@ -2590,8 +2603,8 @@ export const TabletQuotaWidget: React.FC<{
           onClick={onOpenUpgrade}
           title={hasPendingOrder ? 'Lihat Status Tagihan Langganan' : (isFree ? 'Upgrade ke Paket Pro' : 'Kelola Paket Langganan')}
           style={{
-            minHeight: '34px',
-            padding: '0.35rem 0.75rem',
+            minHeight: '44px',
+            padding: '0.45rem 0.85rem',
             borderRadius: '0.5rem',
             border: hasPendingOrder ? '1px solid rgba(217,119,6,0.45)' : (isFree ? 'none' : '1px solid var(--border-light)'),
             backgroundColor: hasPendingOrder ? 'rgba(217,119,6,0.12)' : (isFree ? 'var(--primary)' : 'var(--bg-deep)'),

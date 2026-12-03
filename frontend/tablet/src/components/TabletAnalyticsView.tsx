@@ -58,6 +58,7 @@ import { resolveTimezoneShortLabel } from '../../../shared/timezone/timezoneHelp
 import { useModalBackHandler } from '../utils/navigation';
 import { MarketIntelligenceModal } from './MarketIntelligenceModal';
 import { TabletDimensionSheet } from './TabletDimensionSheet';
+import { TabletCustomSelect } from './TabletCustomSelect';
 import { aggregateTopNDimensions, type DimensionalMetric } from '../utils/telemetryHelpers';
 
 export interface AnalyticsTrendPoint {
@@ -954,7 +955,8 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
         width: '100%',
         boxSizing: 'border-box',
         overflowY: 'auto',
-        height: '100vh',
+        flex: 1,
+        minHeight: 0,
         color: 'var(--text-primary)',
         display: 'flex',
         flexDirection: 'column',
@@ -3255,26 +3257,22 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
               </span>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                 <span>Tampilkan:</span>
-                <select
-                  value={pageSize}
-                  onChange={e => setPageSize(Number(e.target.value))}
-                  style={{
-                    minHeight: '44px',
-                    padding: '0.2rem 0.65rem',
-                    fontSize: '0.78rem',
-                    borderRadius: '0.45rem',
-                    border: '1px solid var(--border-light)',
-                    backgroundColor: 'var(--bg-deep)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <option value={5}>5 / hal</option>
-                  <option value={10}>10 / hal</option>
-                  <option value={20}>20 / hal</option>
-                  <option value={50}>50 / hal</option>
-                </select>
+                <div style={{ minWidth: '108px' }}>
+                  <TabletCustomSelect
+                    value={String(pageSize)}
+                    onChange={(val) => setPageSize(Number(val))}
+                    options={[
+                      { value: '5', label: '5 / hal' },
+                      { value: '10', label: '10 / hal' },
+                      { value: '20', label: '20 / hal' },
+                      { value: '50', label: '50 / hal' }
+                    ]}
+                    ariaLabel="Jumlah baris per halaman"
+                    variant="compact"
+                    interceptBack={true}
+                    menuWidth={128}
+                  />
+                </div>
               </div>
             </div>
 

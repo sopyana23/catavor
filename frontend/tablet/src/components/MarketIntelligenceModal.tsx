@@ -273,6 +273,8 @@ export const MarketIntelligenceModal: React.FC<MarketIntelligenceModalProps> = (
               border: 'none',
               color: 'var(--text-secondary)',
               cursor: 'pointer',
+              minWidth: '44px',
+              minHeight: '44px',
               padding: '0.4rem',
               borderRadius: '0.5rem',
               display: 'flex',

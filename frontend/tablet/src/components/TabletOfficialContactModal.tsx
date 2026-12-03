@@ -205,8 +205,8 @@ export const TabletOfficialContactModal: React.FC<TabletOfficialContactModalProp
             type="button"
             onClick={onClose}
             style={{
-              width: '36px',
-              height: '36px',
+              minWidth: '44px',
+              minHeight: '44px',
               borderRadius: '0.5rem',
               border: 'none',
               backgroundColor: 'var(--bg-deep, rgba(255, 255, 255, 0.05))',

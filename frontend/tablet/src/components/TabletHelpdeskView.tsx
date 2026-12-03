@@ -108,6 +108,14 @@ export interface TabletHelpdeskViewProps {
   onUpdateUnreadCount?: (count: number) => void;
   isNavExpanded?: boolean;
   platformSettings?: Record<string, string>;
+  initialSelectedTicketId?: string | number | null;
+  initialCreateDraft?: {
+    subject: string;
+    category: string;
+    priority: string;
+    message: string;
+  } | null;
+  onConsumeInitialTicket?: () => void;
 }
 
 export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
@@ -119,7 +127,10 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
   showToast,
   onUpdateUnreadCount,
   isNavExpanded = false,
-  platformSettings
+  platformSettings,
+  initialSelectedTicketId,
+  initialCreateDraft,
+  onConsumeInitialTicket
 }) => {
   // Check dormancy / suspended account mode
   const isSuspendedAccount = settings?.dormancy_status === 'suspended' || settings?.is_suspended;
@@ -218,6 +229,26 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
   useEffect(() => {
     ticketPageRef.current = ticketPage;
   }, [ticketPage]);
+
+  useEffect(() => {
+    if (initialCreateDraft) {
+      setSelectedTicketId('new');
+      setNewTicketForm({
+        subject: initialCreateDraft.subject,
+        category: initialCreateDraft.category,
+        priority: initialCreateDraft.priority,
+        message: initialCreateDraft.message
+      });
+      onConsumeInitialTicket?.();
+    } else if (initialSelectedTicketId !== undefined && initialSelectedTicketId !== null) {
+      setSelectedTicketId(initialSelectedTicketId);
+      if (initialSelectedTicketId !== 'new') {
+        fetchTicketDetailsRef.current?.(initialSelectedTicketId);
+        syncTicketUrlParam(initialSelectedTicketId);
+      }
+      onConsumeInitialTicket?.();
+    }
+  }, [initialSelectedTicketId, initialCreateDraft, onConsumeInitialTicket, syncTicketUrlParam]);
   useEffect(() => {
     showToastRef.current = showToast;
   }, [showToast]);
@@ -947,7 +978,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
       case 'closed':
         return {
           label: 'Selesai',
-          icon: '✓',
+          isDone: true,
           color: '#10b981',
           bg: 'rgba(16, 185, 129, 0.12)',
           border: 'rgba(16, 185, 129, 0.28)'
@@ -955,7 +986,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
       case 'in_progress':
         return {
           label: 'Sedang Diproses',
-          icon: '●',
+          isDone: false,
           color: '#f59e0b',
           bg: 'rgba(245, 158, 11, 0.12)',
           border: 'rgba(245, 158, 11, 0.28)'
@@ -963,7 +994,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
       case 'waiting_agent':
         return {
           label: 'Menunggu CS',
-          icon: '●',
+          isDone: false,
           color: '#8b5cf6',
           bg: 'rgba(139, 92, 246, 0.12)',
           border: 'rgba(139, 92, 246, 0.28)'
@@ -971,7 +1002,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
       case 'waiting_user':
         return {
           label: 'Menunggu Balasan Anda',
-          icon: '●',
+          isDone: false,
           color: '#ec4899',
           bg: 'rgba(236, 72, 153, 0.12)',
           border: 'rgba(236, 72, 153, 0.28)'
@@ -980,7 +1011,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
       default:
         return {
           label: 'Tiket Terbuka',
-          icon: '●',
+          isDone: false,
           color: '#0284c7',
           bg: 'rgba(2, 132, 199, 0.12)',
           border: 'rgba(2, 132, 199, 0.28)'
@@ -1199,7 +1230,8 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                   onChange={(e) => setTicketSearch(e.target.value)}
                   style={{
                     width: '100%',
-                    height: '38px',
+                    height: '44px',
+                    minHeight: '44px',
                     paddingLeft: '2.25rem',
                     paddingRight: ticketSearch ? '2rem' : '0.75rem',
                     borderRadius: '0.6rem',
@@ -1216,9 +1248,10 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setTicketSearch('')}
-                    style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '0.75rem' }}
+                    aria-label="Hapus pencarian tiket"
+                    style={{ position: 'absolute', right: '0.35rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '36px', minHeight: '36px' }}
                   >
-                    ✕
+                    <X size={14} />
                   </button>
                 )}
               </div>
@@ -1667,8 +1700,8 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                         type="button"
                         onClick={() => setShowOfficialContactModal(true)}
                         style={{
-                          minHeight: '34px',
-                          padding: '0.35rem 0.75rem',
+                          minHeight: '44px',
+                          padding: '0.4rem 0.85rem',
                           borderRadius: '999px',
                           backgroundColor: 'var(--bg-deep)',
                           border: '1px solid var(--border-light)',
@@ -1722,9 +1755,13 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                             border: `1px solid ${sMeta.border}`,
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '0.3rem'
+                            gap: '0.35rem'
                           }}>
-                            <span>{sMeta.icon}</span>
+                            {sMeta.isDone ? (
+                              <Check size={12} strokeWidth={2.5} />
+                            ) : (
+                              <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: sMeta.color }} />
+                            )}
                             {sMeta.label}
                           </span>
                         );
@@ -2127,8 +2164,8 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                             onChange={(e) => setCsatComment(e.target.value)}
                             style={{
                               flex: 1,
-                              minHeight: '38px',
-                              padding: '0.45rem 0.75rem',
+                              minHeight: '44px',
+                              padding: '0.5rem 0.75rem',
                               borderRadius: '0.5rem',
                               border: '1px solid var(--border-light)',
                               backgroundColor: 'var(--bg-card)',
@@ -2142,7 +2179,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                             disabled={isSubmittingCSAT}
                             onClick={handleRatingSubmit}
                             style={{
-                              minHeight: '38px',
+                              minHeight: '44px',
                               padding: '0 1rem',
                               borderRadius: '0.5rem',
                               backgroundColor: '#f59e0b',
@@ -2239,8 +2276,8 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                             disabled={isUploadingAttachment || ticketReplyAttachments.length >= 5}
                             onClick={() => document.getElementById('tablet-reply-attachment-input')?.click()}
                             style={{
-                              minHeight: '38px',
-                              padding: '0.4rem 0.85rem',
+                              minHeight: '44px',
+                              padding: '0.45rem 0.9rem',
                               borderRadius: '0.55rem',
                               border: '1px solid var(--border-light)',
                               backgroundColor: 'var(--bg-deep)',
@@ -2262,7 +2299,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                           type="submit"
                           disabled={isSubmittingReply || (!ticketReplyText.trim() && ticketReplyAttachments.length === 0)}
                           style={{
-                            minHeight: '40px',
+                            minHeight: '44px',
                             padding: '0 1.25rem',
                             borderRadius: '0.55rem',
                             backgroundColor: 'var(--primary)',

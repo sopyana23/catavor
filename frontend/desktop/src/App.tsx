@@ -9510,6 +9510,63 @@ Terima kasih atas perhatian dan kerja samanya.`;
   });
 
   useModalBackHandler({
+    isOpen: showCreateStoreModal,
+    onClose: () => setShowCreateStoreModal(false),
+    modalId: 'desktop-create-store-modal'
+  });
+
+  useModalBackHandler({
+    isOpen: Boolean(deleteMasterModalData),
+    onClose: () => setDeleteMasterModalData(null),
+    modalId: 'desktop-delete-master-modal'
+  });
+
+  useModalBackHandler({
+    isOpen: Boolean(renameMasterModalData),
+    onClose: () => setRenameMasterModalData(null),
+    modalId: 'desktop-rename-master-modal'
+  });
+
+  useModalBackHandler({
+    isOpen: Boolean(docPreview?.isOpen),
+    onClose: () => setDocPreview(null),
+    modalId: 'desktop-doc-preview-modal'
+  });
+
+  useModalBackHandler({
+    isOpen: Boolean(externalUrlWarning),
+    onClose: () => setExternalUrlWarning(null),
+    modalId: 'desktop-external-url-warning'
+  });
+
+  useModalBackHandler({
+    isOpen: Boolean(mfaStepUpAction),
+    onClose: () => setMfaStepUpAction(null),
+    modalId: 'desktop-mfa-step-up-modal'
+  });
+
+  useModalBackHandler({
+    isOpen: showPurchaseOptions,
+    onClose: () => {
+      setShowPurchaseOptions(false);
+      setShowMarketplacesSubMenu(false);
+    },
+    modalId: 'desktop-purchase-options-modal'
+  });
+
+  useModalBackHandler({
+    isOpen: showRekberExplainerModal,
+    onClose: () => setShowRekberExplainerModal(false),
+    modalId: 'desktop-rekber-explainer-modal'
+  });
+
+  useModalBackHandler({
+    isOpen: showQRModal,
+    onClose: () => setShowQRModal(false),
+    modalId: 'desktop-qr-code-modal'
+  });
+
+  useModalBackHandler({
     isOpen: Boolean(attachmentLightbox?.isOpen),
     onClose: closeAttachmentLightbox,
     modalId: 'desktop-attachment-lightbox'
@@ -9647,7 +9704,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   }))
   const [settingsLoading, setSettingsLoading] = useState<boolean>(false)
   const [settingsSuccess, setSettingsSuccess] = useState<string | null>(null)
-  const [settingsSubTab, setSettingsSubTabState] = useState<'general' | 'contact' | 'about' | 'theme' | 'master' | 'domain' | 'security' | 'danger'>('general')
+  const [settingsSubTab, setSettingsSubTabState] = useState<'general' | 'contact' | 'about' | 'theme' | 'domain'>('general')
 
   // Live Slug Settings State & Verification
   const [settingsSlug, setSettingsSlug] = useState<string>(() => ((settings as any)?.slug || storeSlug || '').toLowerCase());
@@ -9718,7 +9775,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     return () => clearTimeout(timer);
   }, [settingsSlug, storeSlug, (settings as any)?.slug]);
 
-  const setSettingsSubTab = (sub: 'general' | 'contact' | 'about' | 'theme' | 'master' | 'domain' | 'security' | 'danger') => {
+  const setSettingsSubTab = (sub: 'general' | 'contact' | 'about' | 'theme' | 'domain') => {
     setSettingsSubTabState(sub);
     try { sessionStorage.setItem('catavor_last_settings_subtab', sub); } catch (e) {}
   };
@@ -9790,6 +9847,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
         ['audit_logs', 'audit', 'logs', 'riwayat'].includes(tab) ||
         ['audit_logs', 'audit', 'logs', 'audit-logs'].includes(sub) ||
         path.includes('/admin/audit-logs') ||
+        path.includes('/admin/audit_logs') ||
+        path.endsWith('/admin/logs') ||
+        path.includes('/admin/riwayat-log') ||
+        path.includes('/admin/riwayat-aktivitas') ||
+        path.includes('/admin/activity-logs') ||
         path.includes('/admin/profile/audit-logs') ||
         path.includes('/admin/profile/logs')
       ) {
@@ -10345,19 +10407,23 @@ Terima kasih atas perhatian dan kerja samanya.`;
               setMasterCategoryContextTab(subSub as any);
             }
           } else if (pageSub === 'settings') {
-            setAdminTab('settings');
             const sec = subSub || urlParams.get('section');
             let mappedSec = sec ? sec.toLowerCase().trim() : '';
             if (mappedSec === 'social') mappedSec = 'contact';
             if (mappedSec === 'features') mappedSec = 'general';
-            if (['general', 'contact', 'about', 'theme', 'master', 'domain'].includes(mappedSec)) {
-              setSettingsSubTab(mappedSec as any);
+            if (mappedSec === 'master') {
+              setAdminTab('categories');
             } else {
-              const saved = sessionStorage.getItem('catavor_last_settings_subtab');
-              if (saved && ['general', 'contact', 'about', 'theme', 'master', 'domain'].includes(saved)) {
-                setSettingsSubTab(saved as any);
+              setAdminTab('settings');
+              if (['general', 'contact', 'about', 'theme', 'domain'].includes(mappedSec)) {
+                setSettingsSubTab(mappedSec as any);
               } else {
-                setSettingsSubTab('general');
+                const saved = sessionStorage.getItem('catavor_last_settings_subtab');
+                if (saved && ['general', 'contact', 'about', 'theme', 'domain'].includes(saved)) {
+                  setSettingsSubTab(saved as any);
+                } else {
+                  setSettingsSubTab('general');
+                }
               }
             }
           } else if (pageSub === 'profile') {
@@ -10450,19 +10516,23 @@ Terima kasih atas perhatian dan kerja samanya.`;
           if (pageSub === 'items') setAdminTab('items');
           else if (pageSub === 'categories' || pageSub === 'kategori' || pageSub === 'master') setAdminTab('categories');
           else if (pageSub === 'settings') {
-            setAdminTab('settings');
             const sec = urlParams.get('section');
             let mappedSec = sec ? sec.toLowerCase().trim() : '';
             if (mappedSec === 'social') mappedSec = 'contact';
             if (mappedSec === 'features') mappedSec = 'general';
-            if (['general', 'contact', 'about', 'theme', 'master', 'domain'].includes(mappedSec)) {
-              setSettingsSubTab(mappedSec as any);
+            if (mappedSec === 'master') {
+              setAdminTab('categories');
             } else {
-              const saved = sessionStorage.getItem('catavor_last_settings_subtab');
-              if (saved && ['general', 'contact', 'about', 'theme', 'master', 'domain'].includes(saved)) {
-                setSettingsSubTab(saved as any);
+              setAdminTab('settings');
+              if (['general', 'contact', 'about', 'theme', 'domain'].includes(mappedSec)) {
+                setSettingsSubTab(mappedSec as any);
               } else {
-                setSettingsSubTab('general');
+                const saved = sessionStorage.getItem('catavor_last_settings_subtab');
+                if (saved && ['general', 'contact', 'about', 'theme', 'domain'].includes(saved)) {
+                  setSettingsSubTab(saved as any);
+                } else {
+                  setSettingsSubTab('general');
+                }
               }
             }
           } else if (pageSub === 'profile') {
@@ -10800,20 +10870,24 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 setShowCrudModal(false);
               }
             } else if (pageSub === 'settings') {
-              setAdminTab('settings');
               setView('admin');
               const sec = subSub || urlParams.get('section');
               let mappedSec = sec ? sec.toLowerCase().trim() : '';
               if (mappedSec === 'social') mappedSec = 'contact';
               if (mappedSec === 'features') mappedSec = 'general';
-              if (['general', 'contact', 'about', 'theme', 'master', 'domain'].includes(mappedSec)) {
-                setSettingsSubTab(mappedSec as any);
+              if (mappedSec === 'master') {
+                setAdminTab('categories');
               } else {
-                const saved = sessionStorage.getItem('catavor_last_settings_subtab');
-                if (saved && ['general', 'contact', 'about', 'theme', 'master', 'domain'].includes(saved)) {
-                  setSettingsSubTab(saved as any);
+                setAdminTab('settings');
+                if (['general', 'contact', 'about', 'theme', 'domain'].includes(mappedSec)) {
+                  setSettingsSubTab(mappedSec as any);
                 } else {
-                  setSettingsSubTab('general');
+                  const saved = sessionStorage.getItem('catavor_last_settings_subtab');
+                  if (saved && ['general', 'contact', 'about', 'theme', 'domain'].includes(saved)) {
+                    setSettingsSubTab(saved as any);
+                  } else {
+                    setSettingsSubTab('general');
+                  }
                 }
               }
             } else if (pageSub === 'profile') {
@@ -12340,7 +12414,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
           targetPath += `/admin/profile`;
         }
       } else if (adminTab === 'policies') {
-        targetPath += `/admin`;
+        targetPath += `/admin/policies`;
+      } else if (adminTab === 'rbac') {
+        targetPath += `/admin/rbac`;
+      } else if (adminTab === 'portal') {
+        targetPath += `/admin/portal`;
       } else if (adminTab === 'notifications') {
         targetPath += `/admin/notifications`;
         const activeNotifId = selectedNotificationDetail?.id ?? (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('id') : null) ?? (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('catavor_active_desktop_notification_id') : null);
@@ -14320,17 +14398,17 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
         const resData = await res.json();
         if (res.ok && resData.success) {
-          showToast(`✨ Tema "${themeName}" berhasil diterapkan & disimpan!`, 'success');
+          showToast(`Tema "${themeName}" berhasil diterapkan & disimpan!`, 'success');
         } else {
           console.warn('API store_theme update response:', resData);
-          showToast(`✨ Tema "${themeName}" diterapkan!`, 'success');
+          showToast(`Tema "${themeName}" diterapkan!`, 'success');
         }
       } catch (e) {
         console.error(e);
-        showToast(`✨ Tema "${themeName}" diterapkan secara lokal!`, 'info');
+        showToast(`Tema "${themeName}" diterapkan secara lokal!`, 'info');
       }
     } else {
-      showToast(`✨ Tema "${themeName}" diterapkan!`, 'success');
+      showToast(`Tema "${themeName}" diterapkan!`, 'success');
     }
   };
 
@@ -14913,6 +14991,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         }
 
         apiClient.invalidate();
+        setAdminItemsRefreshKey((prev) => prev + 1);
         loadData();
         fetchMyQuota();
         showToast(crudMode === 'create' ? 'Item katalog berhasil ditambahkan!' : 'Item katalog berhasil diperbarui!');
@@ -14920,9 +14999,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
           sessionStorage.setItem('catavor_desktop_view', 'admin');
           sessionStorage.setItem('catavor_desktop_admin_tab', adminTab || 'items');
         }
-        setTimeout(() => {
-          window.location.reload();
-        }, 500);
       } else {
         if (res.status === 401) {
           handleUnauthorized()
@@ -15223,6 +15299,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       const data = await res.json();
       if (res.ok && data.success) {
         apiClient.invalidate();
+        setAdminItemsRefreshKey((prev) => prev + 1);
         showToast('Data item berhasil dihapus permanen!');
         setItemToDelete(null);
         handleCloseDetail();
@@ -15232,9 +15309,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
           sessionStorage.setItem('catavor_desktop_view', 'admin');
           sessionStorage.setItem('catavor_desktop_admin_tab', adminTab || 'items');
         }
-        setTimeout(() => {
-          window.location.reload();
-        }, 500);
       } else {
         if (res.status === 401) {
           handleUnauthorized();
@@ -18562,7 +18636,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               {systemCategories.map((c) => {
-                const count = faunas.filter(f => (f.product_type || 'physical') === masterCategoryContextTab && f.class === c).length;
+                const count = Number(catalogMetrics?.categories_by_type?.[masterCategoryContextTab]?.[c] ?? faunas.filter(f => (f.product_type || 'physical') === masterCategoryContextTab && f.class === c).length);
                 return (
                   <div
                     key={c}
@@ -18641,7 +18715,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             ) : (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                 {customCategories.map((c) => {
-                  const count = faunas.filter(f => (f.product_type || 'physical') === masterCategoryContextTab && f.class === c).length;
+                  const count = Number(catalogMetrics?.categories_by_type?.[masterCategoryContextTab]?.[c] ?? faunas.filter(f => (f.product_type || 'physical') === masterCategoryContextTab && f.class === c).length);
                   return (
                     <div
                       key={c}
@@ -23942,12 +24016,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
                 <>
 
               {/* Pending Pro Payment Verification Banner */}
-              {adminUser?.payment_status === 'pending_approval' && (
+              {!storeQuota?.pending_order && adminUser?.payment_status === 'pending_approval' && (
                 <div style={{ padding: '1rem 1.25rem', borderRadius: '0.85rem', background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.25) 100%)', border: '1px solid rgba(245, 158, 11, 0.4)', color: '#fef3c7', fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '1.5rem', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.15)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <Clock size={24} style={{ color: '#f59e0b', flexShrink: 0 }} />
                     <div>
-                      <strong style={{ color: '#ffffff', display: 'block', fontSize: '0.9rem', marginBottom: '0.15rem' }}>🕒 Pembayaran Plan Pro Dalam Verifikasi (Est. 1x24 Jam)</strong>
+                      <strong style={{ color: '#ffffff', display: 'block', fontSize: '0.9rem', marginBottom: '0.15rem' }}>Pembayaran Plan Pro Dalam Verifikasi (Est. 1x24 Jam)</strong>
                       <span>Bukti transaksi pembayaran Paket Pro Anda telah diterima. Akun Anda dapat digunakan dengan fitur Plan Free sementara sampai diverifikasi oleh Tim Admin.</span>
                     </div>
                   </div>
@@ -24204,10 +24278,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                     backgroundColor: adminActiveFilter === 'active' ? '#10b981' : 'transparent',
                                     color: adminActiveFilter === 'active' ? '#ffffff' : 'var(--text-secondary)',
                                     cursor: 'pointer',
-                                    transition: 'all 0.15s ease'
+                                    transition: 'all 0.15s ease',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.3rem'
                                   }}
                                 >
-                                  ✓ Aktif ({catalogMetrics?.active_items ?? 0})
+                                  <Check size={12} />
+                                  <span>Aktif ({catalogMetrics?.active_items ?? 0})</span>
                                 </button>
                                 <button
                                   type="button"
@@ -24221,10 +24299,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                     backgroundColor: adminActiveFilter === 'archived' ? '#ef4444' : 'transparent',
                                     color: adminActiveFilter === 'archived' ? '#ffffff' : 'var(--text-secondary)',
                                     cursor: 'pointer',
-                                    transition: 'all 0.15s ease'
+                                    transition: 'all 0.15s ease',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.3rem'
                                   }}
                                 >
-                                  🔒 Diarsipkan ({catalogMetrics?.archived_items ?? 0})
+                                  <Lock size={12} />
+                                  <span>Diarsipkan ({catalogMetrics?.archived_items ?? 0})</span>
                                 </button>
                               </div>
                             </div>
@@ -25376,20 +25458,21 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                               <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', flexShrink: 0 }}>
                                                 {renderSocialIcon(link.platform || 'Instagram', 18)}
                                               </div>
-                                              <select
-                                                className="form-input"
+                                              <DesktopCustomSelect
                                                 value={link.platform || 'Instagram'}
-                                                onChange={(e) => {
+                                                onChange={(val) => {
                                                   const newLinks = [...currentLinks];
-                                                  newLinks[index].platform = e.target.value;
+                                                  newLinks[index].platform = val;
                                                   setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
                                                 }}
-                                                style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem', height: 'auto', backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-light)', flex: 1 }}
-                                              >
-                                                {SOCIAL_MEDIA_OPTIONS.map((opt) => (
-                                                  <option key={opt.key} value={opt.key}>{opt.label}</option>
-                                                ))}
-                                              </select>
+                                                options={SOCIAL_MEDIA_OPTIONS.map((opt) => ({
+                                                  value: opt.key,
+                                                  label: opt.label
+                                                }))}
+                                                ariaLabel="Pilih Platform Sosial Media"
+                                                style={{ flex: 1 }}
+                                                triggerStyle={{ fontSize: '0.8rem', padding: '0.4rem 0.65rem', minHeight: '36px' }}
+                                              />
                                             </div>
                                           </div>
 
@@ -25539,20 +25622,20 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                       
                                       <div className="form-group" style={{ marginBottom: '0.75rem', width: '90%' }}>
                                         <label className="form-label" style={{ fontSize: '0.75rem' }}>Pilih Ikon Kartu *</label>
-                                        <select
-                                          className="form-input"
+                                        <DesktopCustomSelect
                                           value={card.icon || 'shield'}
-                                          onChange={(e) => {
+                                          onChange={(val) => {
                                             const newCards = [...currentCards];
-                                            newCards[index].icon = e.target.value;
+                                            newCards[index].icon = val;
                                             setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
                                           }}
-                                          style={{ fontSize: '0.8rem', padding: '0.4rem 0.6rem', height: 'auto', backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-light)' }}
-                                        >
-                                          {ABOUT_ICONS_OPTIONS.map((opt) => (
-                                            <option key={opt.key} value={opt.key}>{opt.label}</option>
-                                          ))}
-                                        </select>
+                                          options={ABOUT_ICONS_OPTIONS.map((opt) => ({
+                                            value: opt.key,
+                                            label: opt.label
+                                          }))}
+                                          ariaLabel="Pilih Ikon Kartu"
+                                          triggerStyle={{ fontSize: '0.8rem', padding: '0.4rem 0.65rem', minHeight: '36px' }}
+                                        />
                                       </div>
 
                                       <div className="form-group" style={{ marginBottom: '0.75rem' }} data-field-key={`settings_about_card_title_${index}`}>
@@ -25691,8 +25774,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           lineHeight: 1.6,
                           color: '#fca5a5'
                         }}>
-                          <p style={{ margin: '0 0 0.5rem 0', fontWeight: 700, color: '#f87171' }}>
-                            ⚠️ Peringatan Tautan Lama & Kode QR:
+                          <p style={{ margin: '0 0 0.5rem 0', fontWeight: 700, color: '#f87171', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                            <AlertTriangle size={14} style={{ flexShrink: 0 }} />
+                            <span>Peringatan Tautan Lama &amp; Kode QR:</span>
                           </p>
                           <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
                             <li>Tautan lama <strong>catavor.com/{storeSlug || 'katalog-lama'}</strong> akan langsung dinonaktifkan.</li>
@@ -27083,30 +27167,108 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                     />
                                   </div>
 
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
                                     <button
                                       type="button"
                                       disabled={activityPage <= 1 || activityLoading}
-                                      onClick={() => fetchActivityLogs(activityPage - 1, false, activityCategory, activitySearch, activityLimit)}
-                                      className="btn-secondary"
-                                      style={{ padding: '0.35rem 0.65rem', fontSize: '0.74rem', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', opacity: activityPage <= 1 ? 0.5 : 1, cursor: activityPage <= 1 ? 'not-allowed' : 'pointer' }}
+                                      onClick={() => fetchActivityLogs(1, false, activityCategory, activitySearch, activityLimit)}
+                                      className="desktop-pagination-btn"
+                                      title="Halaman Pertama"
+                                    >
+                                      Awal
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={activityPage <= 1 || activityLoading}
+                                      onClick={() => fetchActivityLogs(Math.max(1, activityPage - 1), false, activityCategory, activitySearch, activityLimit)}
+                                      className="desktop-pagination-btn"
+                                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                                      title="Halaman Sebelumnya"
                                     >
                                       <ChevronLeft size={14} />
                                       <span>Sebelumnya</span>
                                     </button>
-                                    <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--text-primary)', padding: '0 0.55rem' }}>
-                                      Hal {activityPage} / {totalPages}
-                                    </span>
+                                    {Array.from({ length: totalPages }).map((_, idx) => {
+                                      const pageNum = idx + 1;
+                                      if (
+                                        totalPages > 7 &&
+                                        pageNum !== 1 &&
+                                        pageNum !== totalPages &&
+                                        Math.abs(pageNum - activityPage) > 2
+                                      ) {
+                                        if (pageNum === 2 && activityPage > 4) {
+                                          return <span key={pageNum} style={{ color: 'var(--text-muted)', padding: '0 0.25rem' }}>...</span>;
+                                        }
+                                        if (pageNum === totalPages - 1 && activityPage < totalPages - 3) {
+                                          return <span key={pageNum} style={{ color: 'var(--text-muted)', padding: '0 0.25rem' }}>...</span>;
+                                        }
+                                        return null;
+                                      }
+                                      return (
+                                        <button
+                                          type="button"
+                                          key={pageNum}
+                                          disabled={activityLoading}
+                                          onClick={() => fetchActivityLogs(pageNum, false, activityCategory, activitySearch, activityLimit)}
+                                          className={`desktop-pagination-btn ${pageNum === activityPage ? 'active' : ''}`}
+                                        >
+                                          {pageNum}
+                                        </button>
+                                      );
+                                    })}
                                     <button
                                       type="button"
                                       disabled={activityPage >= totalPages || !activityHasMore || activityLoading}
-                                      onClick={() => fetchActivityLogs(activityPage + 1, false, activityCategory, activitySearch, activityLimit)}
-                                      className="btn-secondary"
-                                      style={{ padding: '0.35rem 0.65rem', fontSize: '0.74rem', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', opacity: activityPage >= totalPages ? 0.5 : 1, cursor: activityPage >= totalPages ? 'not-allowed' : 'pointer' }}
+                                      onClick={() => fetchActivityLogs(Math.min(totalPages, activityPage + 1), false, activityCategory, activitySearch, activityLimit)}
+                                      className="desktop-pagination-btn"
+                                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                                      title="Halaman Berikutnya"
                                     >
                                       <span>Selanjutnya</span>
                                       <ChevronRight size={14} />
                                     </button>
+                                    <button
+                                      type="button"
+                                      disabled={activityPage >= totalPages || !activityHasMore || activityLoading}
+                                      onClick={() => fetchActivityLogs(totalPages, false, activityCategory, activitySearch, activityLimit)}
+                                      className="desktop-pagination-btn"
+                                      title="Halaman Terakhir"
+                                    >
+                                      Akhir
+                                    </button>
+                                    <form
+                                      onSubmit={(ev) => {
+                                        ev.preventDefault();
+                                        const input = ev.currentTarget.elements.namedItem('auditQuickJumpPage') as HTMLInputElement | null;
+                                        const raw = parseInt(input?.value || '', 10);
+                                        if (!Number.isNaN(raw)) {
+                                          const targetPage = Math.min(totalPages, Math.max(1, raw));
+                                          fetchActivityLogs(targetPage, false, activityCategory, activitySearch, activityLimit);
+                                          if (input) input.value = '';
+                                        }
+                                      }}
+                                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginLeft: '0.35rem' }}
+                                    >
+                                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Ke hal:</span>
+                                      <input
+                                        name="auditQuickJumpPage"
+                                        type="number"
+                                        min={1}
+                                        max={totalPages}
+                                        placeholder={String(activityPage)}
+                                        aria-label="Lompat ke halaman riwayat aktivitas"
+                                        style={{
+                                          width: '54px',
+                                          height: '30px',
+                                          padding: '0 0.4rem',
+                                          fontSize: '0.78rem',
+                                          borderRadius: '6px',
+                                          border: '1px solid var(--border-light)',
+                                          backgroundColor: 'var(--bg-card)',
+                                          color: 'var(--text-primary)'
+                                        }}
+                                      />
+                                    </form>
                                   </div>
                                 </div>
                               );
@@ -27271,6 +27433,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       onAccountDeleted={() => {
                         handleLogout();
                       }}
+                      onExportCatalog={handleExportCatalog}
                       showToast={(type, msg) => showToast(msg, type)}
                     />
                   )}
@@ -32960,7 +33123,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             <div style={{ minWidth: '78px', textAlign: 'center', flexShrink: 0 }}>
                               {index === 0 ? (
                                 <span style={{
-                                  display: 'inline-block',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.25rem',
                                   fontSize: '0.65rem',
                                   fontWeight: 800,
                                   color: 'var(--primary)',
@@ -32970,7 +33135,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
                                   borderRadius: '0.35rem',
                                   whiteSpace: 'nowrap'
                                 }}>
-                                  ★ Sampul
+                                  <Star size={10} fill="currentColor" />
+                                  <span>Sampul</span>
                                 </span>
                               ) : (
                                 <span style={{
@@ -33308,8 +33474,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
                           </div>
                           <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.15rem', lineHeight: 1.35 }}>
                             {platformSettings.rekber_enabled === '0' ? (
-                              <span style={{ color: '#eab308', fontWeight: 600 }}>
-                                ⚠️ Fitur Rekber Syariah sedang dinonaktifkan secara global oleh Pengelola Platform.
+                              <span style={{ color: '#eab308', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                <AlertTriangle size={13} style={{ flexShrink: 0 }} />
+                                <span>Fitur Rekber Syariah sedang dinonaktifkan secara global oleh Pengelola Platform.</span>
                               </span>
                             ) : crudForm.product_type === 'service'
                               ? `Dana ditahan aman di escrow ${platformSettings.rekber_partner_name || 'Rekber Syariah'} hingga pengerjaan tuntas & diverifikasi klien.`
@@ -35748,9 +35915,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
           const slug = storeSlug || getStoreSlug();
           if (slug) {
             if (view === 'admin') {
-              window.history.pushState({}, '', `/${slug}/admin`);
+              const suffix = adminTab === 'share' ? '/admin/share' : '/admin/items';
+              window.history.replaceState({}, '', `/${slug}${suffix}`);
             } else {
-              window.history.pushState({}, '', buildPublicStorePath(slug, '/about'));
+              window.history.replaceState({}, '', buildPublicStorePath(slug, '/about'));
             }
           }
         }} 

@@ -59,6 +59,7 @@ import { aggregateTopNDimensions, type DimensionalMetric } from '../utils/teleme
 import { useModalBackHandler } from '../utils/navigation';
 import { extractDownloadFilename, getStoreDateStamp, triggerBlobDownload } from '../../../shared/marketIntel/model';
 import { resolveTimezoneShortLabel } from '../../../shared/timezone/timezoneHelpers';
+import { DesktopCustomSelect } from './DesktopCustomSelect';
 
 export interface AnalyticsTrendPoint {
   date: string;
@@ -3255,28 +3256,23 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               <span>
                 Menampilkan <strong style={{ color: 'var(--text-primary)' }}>{(safePage - 1) * pageSize + 1}</strong> - <strong style={{ color: 'var(--text-primary)' }}>{Math.min(safePage * pageSize, totalItems)}</strong> dari <strong style={{ color: 'var(--text-primary)' }}>{totalItems}</strong> item
               </span>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                 <span>Tampilkan:</span>
-                <select
-                  value={pageSize}
-                  onChange={e => setPageSize(Number(e.target.value))}
-                  style={{
-                    padding: '0.2rem 0.45rem',
-                    fontSize: '0.75rem',
-                    borderRadius: '0.4rem',
-                    border: '1px solid var(--border-light)',
-                    backgroundColor: 'var(--bg-deep)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <option value={5}>5 / hal</option>
-                  <option value={6}>6 / hal</option>
-                  <option value={10}>10 / hal</option>
-                  <option value={20}>20 / hal</option>
-                  <option value={50}>50 / hal</option>
-                </select>
+                <DesktopCustomSelect
+                  value={String(pageSize)}
+                  onChange={(val) => setPageSize(Number(val))}
+                  options={[
+                    { value: '5', label: '5 / hal' },
+                    { value: '6', label: '6 / hal' },
+                    { value: '10', label: '10 / hal' },
+                    { value: '20', label: '20 / hal' },
+                    { value: '50', label: '50 / hal' },
+                  ]}
+                  ariaLabel="Baris per halaman"
+                  direction="up"
+                  style={{ width: 'auto', minWidth: '92px' }}
+                  triggerStyle={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem', borderRadius: '0.45rem', minHeight: '28px', height: '28px' }}
+                />
               </div>
             </div>
 
@@ -3406,6 +3402,38 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 >
                   <ChevronsRight size={14} />
                 </button>
+                <form
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    const input = ev.currentTarget.elements.namedItem('topProductsQuickJump') as HTMLInputElement | null;
+                    const raw = parseInt(input?.value || '', 10);
+                    if (!Number.isNaN(raw)) {
+                      setCurrentPage(Math.min(totalPages, Math.max(1, raw)));
+                      if (input) input.value = '';
+                    }
+                  }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginLeft: '0.35rem' }}
+                >
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Ke hal:</span>
+                  <input
+                    name="topProductsQuickJump"
+                    type="number"
+                    min={1}
+                    max={totalPages}
+                    placeholder={String(safePage)}
+                    aria-label="Lompat ke halaman produk terpopuler"
+                    style={{
+                      width: '50px',
+                      height: '28px',
+                      padding: '0 0.35rem',
+                      fontSize: '0.75rem',
+                      borderRadius: '6px',
+                      border: '1px solid var(--border-light)',
+                      backgroundColor: 'var(--bg-deep)',
+                      color: 'var(--text-primary)'
+                    }}
+                  />
+                </form>
               </div>
             )}
           </div>

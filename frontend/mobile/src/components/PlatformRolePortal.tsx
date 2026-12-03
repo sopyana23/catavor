@@ -2277,7 +2277,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       const currentToken = sseTokenRef.current || (typeof localStorage !== 'undefined' ? localStorage.getItem('catavor_token') || '' : '');
       if (!currentToken) return;
       try {
-        // SECURITY (M1/SSE): jangan taruh JWT di URL — tukar sesi cookie
+        // SECURITY (M1/SSE): jangan taruh JWT di URL â€” tukar sesi cookie
         // dengan tiket sekali pakai (30 detik) sebelum membuka stream.
         const tkRes = await fetch('/api/notifications/ticket', {
           method: 'POST',
@@ -2441,7 +2441,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       }
       // Daftar siaran TIDAK diambil di sini. Sebelumnya blok ini memanggil
       // /api/admin/notifications tanpa parameter (server memberi default 15
-      // baris) lalu menimpanya ke `broadcasts` — state yang juga diisi halaman
+      // baris) lalu menimpanya ke `broadcasts` â€” state yang juga diisi halaman
       // siaran dengan parameter page/limit/status/q. Dua penulis pada satu
       // state membuat siaran yang sedang difilter bisa tertimpa daftar tanpa
       // filter, dan server menerima dua request ke endpoint yang sama.
@@ -3270,7 +3270,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           if (parsed.id || parsed.reference_id) parts.push(`ID: ${parsed.id || parsed.reference_id}`);
           if (parsed.status) parts.push(`Status: ${String(parsed.status).toUpperCase()}`);
           if (parsed.payment_method || parsed.channel) parts.push(`Kanal: ${String(parsed.payment_method || parsed.channel).toUpperCase()}`);
-          gatewayRawSummary = parts.join(' • ');
+          gatewayRawSummary = parts.join(' â€¢ ');
         }
       } catch {
         gatewayRawSummary = '';
@@ -4343,7 +4343,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         return {
           showMenu: true,
           title: `Tiket #${selectedTicket.ticket_number || ('TCK-' + selectedTicket.id)}`,
-          subtitle: `${getStoreDisplayName(selectedTicket)} • Status: ${String(selectedTicket.status || 'open').toUpperCase()}`,
+          subtitle: `${getStoreDisplayName(selectedTicket)} â€¢ Status: ${String(selectedTicket.status || 'open').toUpperCase()}`,
           items: [
             ...(selectedTicket.status !== 'resolved' && selectedTicket.status !== 'closed' && canReplySupport ? [{
               id: 'resolve_ticket',
@@ -4454,7 +4454,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         return {
           showMenu: true,
           title: `Pesanan #${selectedProofOrder.order_number || selectedProofOrder.id}`,
-          subtitle: `${storeTitle} • Rp ${finalAmt.toLocaleString('id-ID')}`,
+          subtitle: `${storeTitle} â€¢ Rp ${finalAmt.toLocaleString('id-ID')}`,
           items: [
             ...(isPending && canManageFinance ? [
               {
@@ -4616,7 +4616,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         return {
           showMenu: true,
           title: `Laporan #${moderationModalReport.report_number || moderationModalReport.id}`,
-          subtitle: `${moderationModalReport.target_type === 'catalog' ? 'Katalog Merchant' : 'Item Produk'} • ${moderationModalReport.store_title || moderationModalReport.store_slug || 'Katalog'}`,
+          subtitle: `${moderationModalReport.target_type === 'catalog' ? 'Katalog Merchant' : 'Item Produk'} â€¢ ${moderationModalReport.store_title || moderationModalReport.store_slug || 'Katalog'}`,
           items: [
             {
               id: 'copy_report_num',
@@ -6504,7 +6504,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ fontWeight: 700, color: theme.textPrimary }}>
-                            {ph.report_number || `#RPT-${ph.id}`} • Status: <strong style={{ color: ph.status === 'dismissed' ? '#94a3b8' : (ph.status === 'action_taken' ? '#f43f5e' : '#10b981') }}>{formatReportStatusLabel(ph.status)}</strong>
+                            {ph.report_number || `#RPT-${ph.id}`} â€¢ Status: <strong style={{ color: ph.status === 'dismissed' ? '#94a3b8' : (ph.status === 'action_taken' ? '#f43f5e' : '#10b981') }}>{formatReportStatusLabel(ph.status)}</strong>
                           </span>
                           <span style={{ fontSize: '0.65rem', color: theme.textMuted }}>
                             {ph.reviewed_at ? new Date(ph.reviewed_at).toLocaleDateString('id-ID') : '-'}
@@ -7303,7 +7303,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                           )}
 
                           <span style={{ fontSize: '0.66rem', color: theme.textMuted }}>
-                            • {r.created_at ? new Date(r.created_at).toLocaleDateString('id-ID') : 'Baru'}
+                            â€¢ {r.created_at ? new Date(r.created_at).toLocaleDateString('id-ID') : 'Baru'}
                           </span>
                         </div>
 
@@ -7821,7 +7821,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     <Clock size={12} /> Target Respon Pertama:
                   </span>
                   <span>
-                    {selectedTicket.sla_breached ? 'Melewati SLA' : (selectedTicket.first_response_at ? '✓ Terpenuhi Tepat Waktu' : 'Sedang Berjalan')}
+                    {selectedTicket.sla_breached ? 'Melewati SLA' : (selectedTicket.first_response_at ? 'âœ“ Terpenuhi Tepat Waktu' : 'Sedang Berjalan')}
                   </span>
                 </div>
               )}
@@ -8254,7 +8254,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                                                 overflow: 'hidden',
                                                 textOverflow: 'ellipsis'
                                               }}>
-                                                {isPDF ? 'Dokumen PDF' : isImage ? 'Lampiran Gambar' : 'Berkas Lampiran'} {att.file_size ? `• ${(att.file_size / 1024).toFixed(0)} KB` : ''}
+                                                {isPDF ? 'Dokumen PDF' : isImage ? 'Lampiran Gambar' : 'Berkas Lampiran'} {att.file_size ? `â€¢ ${(att.file_size / 1024).toFixed(0)} KB` : ''}
                                               </div>
                                             </div>
                                           </div>
@@ -8518,7 +8518,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                                 padding: 0
                               }}
                             >
-                              ✕
+                              âœ•
                             </button>
                           </div>
                         ))}
@@ -8767,7 +8767,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     padding: '0.2rem'
                   }}
                 >
-                  ✕
+                  âœ•
                 </button>
               )}
             </div>
@@ -9484,7 +9484,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
                         {d.isFreeCoupon && (
                           <div style={{ color: theme.textSecondary, fontSize: '0.69rem' }}>
-                            Kode Promo: <strong style={{ color: theme.textPrimary }}>{d.couponCode || 'FREE'}</strong> • Diskon: <strong style={{ color: '#10b981' }}>-Rp {d.discountAmount.toLocaleString('id-ID')}</strong>
+                            Kode Promo: <strong style={{ color: theme.textPrimary }}>{d.couponCode || 'FREE'}</strong> â€¢ Diskon: <strong style={{ color: '#10b981' }}>-Rp {d.discountAmount.toLocaleString('id-ID')}</strong>
                           </div>
                         )}
 
@@ -10315,7 +10315,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               <div className="finance-save-bar">
                 <button type="button" className="finance-action" onClick={handleSavePaymentSettings} disabled={savingSettings}>
                   {savingSettings ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
-                  {savingSettings ? 'Menyimpan…' : 'Simpan pengaturan'}
+                  {savingSettings ? 'Menyimpanâ€¦' : 'Simpan pengaturan'}
                 </button>
               </div>
             </div>
@@ -10585,4 +10585,6479 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                                 backgroundColor: theme.surface,
                                 color: theme.textPrimary,
                                 fontSize: '0.72rem',
-... [truncated for diff preview]
+                                fontWeight: 700,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              <Edit2 size={13} />
+                              <span>Edit</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (window.confirm(`Yakin ingin menghapus kupon "${item.code}"?`)) {
+                                  handleDeleteCoupon(item.code);
+                                }
+                              }}
+                              disabled={deletingCouponCode === item.code}
+                              style={{
+                                width: '44px',
+                                minHeight: '44px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                borderRadius: '0.45rem',
+                                border: `1px solid ${theme.border}`,
+                                backgroundColor: 'transparent',
+                                color: '#ef4444',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+              <FinancePager list={couponPage} device="mobile" />
+            </div>
+          )}
+
+          {/* Modal Bottom Sheet Add/Edit Coupon (Mobile) */}
+          {showCouponModal && (() => {
+            const onCouponTouchStart = (e: React.TouchEvent) => {
+              couponTouchStartYRef.current = e.touches[0].clientY;
+              couponDragYRef.current = 0;
+              setIsDraggingCoupon(true);
+            };
+            const onCouponTouchMove = (e: React.TouchEvent) => {
+              if (couponTouchStartYRef.current === null) return;
+              const rawDelta = e.touches[0].clientY - couponTouchStartYRef.current;
+              const damped = rawDelta < 0 ? rawDelta * 0.18 : rawDelta;
+              couponDragYRef.current = damped;
+              setCouponDragY(damped);
+            };
+            const onCouponTouchEnd = () => {
+              const delta = couponDragYRef.current;
+              couponTouchStartYRef.current = null;
+              couponDragYRef.current = 0;
+              setIsDraggingCoupon(false);
+              if (delta >= 70) {
+                setCouponDragY(520);
+                setTimeout(() => {
+                  setCouponDragY(0);
+                  setShowCouponModal(false);
+                }, 220);
+              } else {
+                setCouponDragY(0);
+              }
+            };
+            return (
+            <div
+              style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                backgroundColor: 'rgba(0, 0, 0, 0.65)',
+                backdropFilter: 'blur(4px)',
+                zIndex: 9999,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'flex-end',
+                animation: 'fadeIn 0.2s ease'
+              }}
+              onClick={() => { setCouponDragY(0); setShowCouponModal(false); }}
+            >
+              <div
+                style={{
+                  backgroundColor: theme.surface,
+                  borderTopLeftRadius: '1.25rem',
+                  borderTopRightRadius: '1.25rem',
+                  maxHeight: '90vh',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  boxShadow: '0 -10px 40px rgba(0, 0, 0, 0.3)',
+                  overflow: 'hidden',
+                  transform: `translateY(${couponDragY}px)`,
+                  transition: isDraggingCoupon ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Drag Handle Bar + Clean Header (Anti-Stiff touchAction: none, no X button) */}
+                <div
+                  onTouchStart={onCouponTouchStart}
+                  onTouchMove={onCouponTouchMove}
+                  onTouchEnd={onCouponTouchEnd}
+                  style={{ touchAction: 'none', userSelect: 'none' }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'center', padding: '0.75rem 0 0.35rem 0' }}>
+                    <div style={{ width: '38px', height: '4px', borderRadius: '999px', backgroundColor: theme.border }} />
+                  </div>
+
+                  {/* Clean Header (Haram tombol close 'X' di header per standard mobile) */}
+                  <div style={{ padding: '0.5rem 1.25rem 0.85rem 1.25rem', borderBottom: `1px solid ${theme.border}`, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <Tag size={18} color="#10b981" />
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: theme.textPrimary }}>
+                        {editingCoupon ? `Edit Kupon ${editingCoupon.code}` : 'Tambah Kupon Baru'}
+                      </h3>
+                      <p style={{ margin: 0, fontSize: '0.72rem', color: theme.textSecondary }}>
+                        Konfigurasi aturan pemotongan biaya pendaftaran &amp; paket.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Body Form */}
+                <form onSubmit={handleSaveCoupon} style={{ padding: '1rem 1.25rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                  <div>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textPrimary, display: 'block', marginBottom: '0.35rem' }}>
+                      Kode Kupon (Wajib Huruf Besar/Angka) *
+                    </label>
+                    <input
+                      {...buildCouponInputProps(
+                        (val) => setCouponForm((prev) => ({ ...prev, code: val })),
+                        { stripInvalidChars: true },
+                      )}
+                      required
+                      placeholder="CONTOH: PROMOHEMAT"
+                      value={couponForm.code}
+                      style={{
+                        width: '100%',
+                        minHeight: '44px',
+                        padding: '0.6rem 0.85rem',
+                        borderRadius: '0.55rem',
+                        backgroundColor: theme.cardAlt,
+                        border: `1px solid ${theme.border}`,
+                        color: theme.textPrimary,
+                        fontSize: '0.82rem',
+                        textTransform: 'uppercase',
+                        fontWeight: 700,
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textPrimary, display: 'block', marginBottom: '0.35rem' }}>
+                      Deskripsi / Label Kupon *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Contoh: Diskon Grand Opening 50%"
+                      value={couponForm.label}
+                      onChange={(e) => setCouponForm({ ...couponForm, label: e.target.value })}
+                      style={{
+                        width: '100%',
+                        minHeight: '44px',
+                        padding: '0.6rem 0.85rem',
+                        borderRadius: '0.55rem',
+                        backgroundColor: theme.cardAlt,
+                        border: `1px solid ${theme.border}`,
+                        color: theme.textPrimary,
+                        fontSize: '0.82rem',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  {/* Tipe Kupon Segmented Switcher */}
+                  <div>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textPrimary, display: 'block', marginBottom: '0.35rem' }}>
+                      Tipe Kupon
+                    </label>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => setCouponForm({ ...couponForm, type: 'discount' })}
+                        style={{
+                          minHeight: '44px',
+                          borderRadius: '0.55rem',
+                          border: couponForm.type === 'discount' ? '2px solid #10b981' : `1px solid ${theme.border}`,
+                          backgroundColor: couponForm.type === 'discount' ? 'rgba(16, 185, 129, 0.12)' : theme.cardAlt,
+                          color: couponForm.type === 'discount' ? '#10b981' : theme.textSecondary,
+                          fontWeight: 700,
+                          fontSize: '0.76rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <Percent size={14} />
+                        <span>Potongan Nominal</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setCouponForm({ ...couponForm, type: 'free', discount: 0 })}
+                        style={{
+                          minHeight: '44px',
+                          borderRadius: '0.55rem',
+                          border: couponForm.type === 'free' ? '2px solid #10b981' : `1px solid ${theme.border}`,
+                          backgroundColor: couponForm.type === 'free' ? 'rgba(16, 185, 129, 0.12)' : theme.cardAlt,
+                          color: couponForm.type === 'free' ? '#10b981' : theme.textSecondary,
+                          fontWeight: 700,
+                          fontSize: '0.76rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <Sparkles size={14} />
+                        <span>Gratis 100% (Free)</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {couponForm.type === 'discount' && (
+                    <div>
+                      <label style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textPrimary, display: 'block', marginBottom: '0.35rem' }}>
+                        Nominal Potongan (Rp) *
+                      </label>
+                      <input
+                        type="number"
+                        min="1000"
+                        step="1000"
+                        required
+                        value={couponForm.discount}
+                        onChange={(e) => setCouponForm({ ...couponForm, discount: Number(e.target.value) })}
+                        style={{
+                          width: '100%',
+                          minHeight: '44px',
+                          padding: '0.6rem 0.85rem',
+                          borderRadius: '0.55rem',
+                          backgroundColor: theme.cardAlt,
+                          border: `1px solid ${theme.border}`,
+                          color: theme.textPrimary,
+                          fontSize: '0.82rem',
+                          outline: 'none',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                    <div>
+                      <label style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textPrimary, display: 'block', marginBottom: '0.35rem' }}>
+                        Batas Pakai (0 = Bebas)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={couponForm.usage_limit}
+                        onChange={(e) => setCouponForm({ ...couponForm, usage_limit: Number(e.target.value) })}
+                        style={{
+                          width: '100%',
+                          minHeight: '44px',
+                          padding: '0.6rem 0.85rem',
+                          borderRadius: '0.55rem',
+                          backgroundColor: theme.cardAlt,
+                          border: `1px solid ${theme.border}`,
+                          color: theme.textPrimary,
+                          fontSize: '0.82rem',
+                          outline: 'none',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <label style={{ fontSize: '0.75rem', fontWeight: 700, color: theme.textPrimary, display: 'block', marginBottom: '0.35rem' }}>
+                        Tanggal Kedaluwarsa
+                      </label>
+                      <input
+                        type="date"
+                        value={couponForm.expires_at}
+                        onChange={(e) => setCouponForm({ ...couponForm, expires_at: e.target.value })}
+                        style={{
+                          width: '100%',
+                          minHeight: '44px',
+                          padding: '0.6rem 0.85rem',
+                          borderRadius: '0.55rem',
+                          backgroundColor: theme.cardAlt,
+                          border: `1px solid ${theme.border}`,
+                          color: theme.textPrimary,
+                          fontSize: '0.82rem',
+                          outline: 'none',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <CouponPlanScopePicker
+                    value={couponForm.applicable_plans}
+                    onChange={(nextPlans) => setCouponForm({ ...couponForm, applicable_plans: nextPlans })}
+                    plans={couponPlanOptions}
+                    loadingPlans={loadingCouponPlans}
+                    isDark={isDark}
+                    minTouchHeight={44}
+                    surfaceColor={theme.surface}
+                    cardAltColor={theme.cardAlt}
+                    borderColor={theme.border}
+                    textPrimaryColor={theme.textPrimary}
+                    textSecondaryColor={theme.textSecondary}
+                  />
+
+                  {/* Switch is_active */}
+                  <label style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.65rem',
+                    cursor: 'pointer',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.55rem',
+                    backgroundColor: theme.cardAlt,
+                    border: `1px solid ${theme.border}`
+                  }}>
+                    <input
+                      type="checkbox"
+                      checked={couponForm.is_active}
+                      onChange={(e) => setCouponForm({ ...couponForm, is_active: e.target.checked })}
+                      style={{ width: '18px', height: '18px', accentColor: '#10b981' }}
+                    />
+                    <div>
+                      <strong style={{ fontSize: '0.78rem', color: theme.textPrimary, display: 'block' }}>Kupon Aktif</strong>
+                      <span style={{ fontSize: '0.68rem', color: theme.textSecondary }}>Pengguna dapat langsung menerapkan kupon ini saat checkout.</span>
+                    </div>
+                  </label>
+
+                  {/* Footer Action Buttons */}
+                  <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => setShowCouponModal(false)}
+                      style={{
+                        flex: 1,
+                        minHeight: '44px',
+                        padding: '0.65rem',
+                        borderRadius: '0.55rem',
+                        border: `1px solid ${theme.border}`,
+                        backgroundColor: 'transparent',
+                        color: theme.textSecondary,
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingCoupon}
+                      style={{
+                        flex: 1.5,
+                        minHeight: '44px',
+                        padding: '0.65rem',
+                        borderRadius: '0.55rem',
+                        border: 'none',
+                        backgroundColor: '#10b981',
+                        color: '#ffffff',
+                        fontSize: '0.8rem',
+                        fontWeight: 800,
+                        cursor: savingCoupon ? 'not-allowed' : 'pointer'
+                      }}
+                    >
+                      {savingCoupon ? 'Menyimpan...' : (editingCoupon ? 'Simpan Perubahan' : 'Buat Kupon')}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+            );
+          })()}
+
+          {financeSubTab === 'plans' && canManagePlans && (
+            <AdminSubscriptionPlansConsole
+              device="mobile"
+              token={token}
+              isDark={isDark}
+              theme={theme as any}
+              onToast={(msg, type) => showToast(msg, type || 'success')}
+            />
+          )}
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 4. MODULE 6: MONETISASI & INTEGRASI GOOGLE (ADSENSE & ANALYTICS)          */}
+      {/* ========================================================================= */}
+      {activeView === 'monetization' && canAccessMonetization && (
+        <AdminMonetizationConsole
+          device="mobile"
+          token={token}
+          isDark={isDark}
+          theme={theme as any}
+          onToast={(msg, type) => showToast(msg, type || 'success')}
+        />
+      )}
+
+      {/* ========================================================================= */}
+      {/* ========================================================================= */}
+      {/* 4. MODULE 7: SIARAN BROADCAST                                             */}
+      {/* ========================================================================= */}
+      {activeView === 'broadcast' && canAccessBroadcast && (
+        <ErrorBoundary sectionName="Siaran Broadcast">
+          <AdminBroadcastConsole
+            device="mobile"
+            token={token}
+            isDark={isDark}
+            theme={theme}
+            refreshRevision={broadcastRefreshRev}
+            onToast={(msg, type) => showToast(msg, type || 'info')}
+            SelectComponent={MobileCustomSelect}
+            RichTextareaComponent={RichTextarea}
+            FormattedTextComponent={FormattedText}
+            checkUrlSecurity={checkUrlSecurity}
+            cleanDomainString={cleanDomainString}
+            useModalBackHandlerHook={useModalBackHandler}
+            onSummaryChange={(count, sub) => {
+              setBroadcastActiveCount(count);
+              setBroadcastSubViewState(sub);
+            }}
+          />
+        </ErrorBoundary>
+      )}
+
+      {/* MODULE: MARKET INTELLIGENCE & B2B RESEARCH                                */}
+      {/* ========================================================================= */}
+      {activeView === 'market_intel' && canAccessMarketIntel && (
+        <div style={{ paddingBottom: '4.5rem' }}>
+          <ErrorBoundary sectionName="Riset Pasar B2B">
+            <MobileMarketIntelView
+              token={token}
+              themeMode={isDark ? 'dark' : 'light'}
+              showToast={showToast}
+              canTriggerBot={isSuperAdmin(currentUser) || hasPermission(currentUser, 'system:automation:manage')}
+              revision={marketIntelRevision}
+            />
+          </ErrorBoundary>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 4. MODULE 7B: DEDICATED AUTOMATION ENGINE PORTAL                          */}
+      {/* ========================================================================= */}
+      {activeView === 'automation' && canAccessAutomation && (
+        <ErrorBoundary sectionName="Mesin otomasi">
+          <AutomationConsole token={token} canManage={hasPermission(currentUser, 'system:automation:manage') || isSuperAdmin(currentUser)}
+            device="mobile" theme={theme} isDark={isDark} revision={automationRevision} Catalog={AutomationCatalog} />
+        </ErrorBoundary>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 4. MODULE: KEAMANAN AKUN, MFA & PERANGKAT TERHUBUNG STAF                  */}
+      {/* ========================================================================= */}
+      {activeView === 'security' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <ErrorBoundary sectionName="Keamanan & Sesi Staf">
+            <MFASettingsView
+              token={token}
+              apiBase="/api"
+              showToast={(type, msg) => showToast(msg, type)}
+              onTokenUpdate={(nextTok) => {
+                try {
+                  localStorage.setItem('catavor_token', nextTok);
+                  broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: nextTok });
+                } catch {}
+              }}
+            />
+            <ConnectedDevicesView
+              token={token}
+              apiBase="/api"
+              onLogoutCurrent={onLogout}
+              onTokenUpdate={(nextTok) => {
+                try {
+                  localStorage.setItem('catavor_token', nextTok);
+                  broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: nextTok });
+                } catch {}
+              }}
+              showToast={(type, msg) => showToast(msg, type)}
+            />
+          </ErrorBoundary>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 4. MODULE 8: AUDIT TRAIL LOGS                                             */}
+      {/* ========================================================================= */}
+      {activeView === 'audit' && canAccessAudit && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          {/* Audit Header Bar & Compliance Actions */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', padding: '0.25rem 0.2rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ minWidth: 0 }}>
+                <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 800, color: theme.textPrimary, letterSpacing: '-0.01em' }}>
+                  System-Wide Audit Trail
+                </h4>
+                <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.7rem', color: theme.textSecondary }}>
+                  Jejak forensik &amp; kepatuhan seluruh tindakan administratif
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isLoadingAudit}
+                onClick={() => fetchAuditLogs(1, false)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  minHeight: '44px',
+                  padding: '0.45rem 0.75rem',
+                  borderRadius: '0.65rem',
+                  border: `1px solid ${theme.border}`,
+                  backgroundColor: theme.surface,
+                  color: theme.textPrimary,
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  opacity: isLoadingAudit ? 0.6 : 1,
+                  boxShadow: theme.cardShadow,
+                  flexShrink: 0
+                }}
+              >
+                <RefreshCw size={13} className={isLoadingAudit ? 'animate-spin' : ''} color="#3b82f6" />
+                <span>Segarkan</span>
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                disabled={isVerifyingAudit}
+                onClick={async () => {
+                  if (!token) return;
+                  setIsVerifyingAudit(true);
+                  try {
+                    const report = await verifyAuditChainApi(token);
+                    setAuditVerifyReport(report);
+                    showToast(
+                      report.intact
+                        ? `Rantai hash utuh (${report.chained_count} entri terverifikasi)`
+                        : `Peringatan integritas rantai: ${report.reason}`,
+                      report.intact ? 'success' : 'error'
+                    );
+                  } catch (err: any) {
+                    showToast(err?.message || 'Gagal memverifikasi rantai audit', 'error');
+                  } finally {
+                    setIsVerifyingAudit(false);
+                  }
+                }}
+                style={{
+                  flex: 1,
+                  minHeight: '44px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.35rem',
+                  padding: '0.45rem 0.75rem',
+                  borderRadius: '0.75rem',
+                  border: `1px solid ${auditVerifyReport ? (auditVerifyReport.intact ? '#10b981' : '#ef4444') : theme.border}`,
+                  backgroundColor: theme.surface,
+                  color: theme.textPrimary,
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  cursor: isVerifyingAudit ? 'not-allowed' : 'pointer',
+                  opacity: isVerifyingAudit ? 0.6 : 1,
+                  boxShadow: theme.cardShadow
+                }}
+              >
+                <ShieldCheck size={14} color={auditVerifyReport?.intact === false ? '#ef4444' : '#10b981'} />
+                <span>{isVerifyingAudit ? 'Verifikasi...' : 'Verifikasi Rantai'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={isExportingAudit}
+                onClick={async () => {
+                  if (!token) return;
+                  setIsExportingAudit(true);
+                  try {
+                    const filename = await exportAuditLogsFile({
+                      endpoint: '/api/admin/audit-logs/export',
+                      token,
+                      format: 'csv',
+                      category: auditCategoryFilter,
+                      role: auditRoleFilter,
+                      q: debouncedAuditSearch,
+                    });
+                    showToast(`Berhasil mengekspor ${filename}`, 'success');
+                  } catch (err: any) {
+                    showToast(err?.message || 'Gagal mengekspor CSV audit', 'error');
+                  } finally {
+                    setIsExportingAudit(false);
+                  }
+                }}
+                style={{
+                  flex: 1,
+                  minHeight: '44px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.35rem',
+                  padding: '0.45rem 0.75rem',
+                  borderRadius: '0.75rem',
+                  border: `1px solid ${theme.border}`,
+                  backgroundColor: theme.surface,
+                  color: theme.textPrimary,
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  cursor: isExportingAudit ? 'not-allowed' : 'pointer',
+                  opacity: isExportingAudit ? 0.6 : 1,
+                  boxShadow: theme.cardShadow
+                }}
+              >
+                <Download size={14} color="#3b82f6" />
+                <span>{isExportingAudit ? 'Ekspor...' : 'Ekspor CSV'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Hash Chain Verification Banner */}
+          {auditVerifyReport && (
+            <div style={{
+              padding: '0.65rem 0.85rem',
+              borderRadius: '0.75rem',
+              border: `1px solid ${auditVerifyReport.intact ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.4)'}`,
+              backgroundColor: auditVerifyReport.intact
+                ? (isDark ? 'rgba(16, 185, 129, 0.12)' : '#ecfdf5')
+                : (isDark ? 'rgba(239, 68, 68, 0.14)' : '#fef2f2'),
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.5rem'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
+                {auditVerifyReport.intact
+                  ? <CheckCircle2 size={15} color="#10b981" style={{ flexShrink: 0 }} />
+                  : <AlertTriangle size={15} color="#ef4444" style={{ flexShrink: 0 }} />}
+                <div style={{ fontSize: '0.7rem', color: theme.textPrimary, lineHeight: 1.35 }}>
+                  <strong style={{ color: auditVerifyReport.intact ? '#10b981' : '#ef4444' }}>
+                    {auditVerifyReport.intact ? 'Rantai Utuh' : 'Rantai Bermasalah'}
+                  </strong>
+                  {' · '}
+                  {auditVerifyReport.chained_count} entri terverifikasi (seq #{auditVerifyReport.last_chain_seq})
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuditVerifyReport(null)}
+                style={{ background: 'none', border: 'none', color: theme.textMuted, cursor: 'pointer', padding: '0.2rem', display: 'flex', flexShrink: 0 }}
+                aria-label="Tutup banner verifikasi"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
+
+          {/* Search Bar Input */}
+          <div style={{ position: 'relative' }}>
+            <Search size={15} color={theme.textMuted} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }} />
+            <input
+              type="text"
+              value={auditSearchInput}
+              onChange={(e) => setAuditSearchInput(e.target.value)}
+              placeholder="Cari aksi, deskripsi, atau email aktor..."
+              style={{
+                width: '100%',
+                padding: '0.55rem 2.2rem 0.55rem 2.25rem',
+                borderRadius: '0.75rem',
+                border: `1px solid ${theme.border}`,
+                backgroundColor: theme.surface,
+                color: theme.textPrimary,
+                fontSize: '0.78rem',
+                boxSizing: 'border-box',
+                outline: 'none',
+                boxShadow: theme.cardShadow
+              }}
+            />
+            {auditSearchInput && (
+              <button
+                type="button"
+                onClick={() => setAuditSearchInput('')}
+                style={{
+                  position: 'absolute',
+                  right: '0.65rem',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  padding: '0.2rem',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  color: theme.textMuted
+                }}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          {/* Horizontal Scrollable Category Filter Pills */}
+          <div style={{
+            display: 'flex',
+            gap: '0.35rem',
+            overflowX: 'auto',
+            paddingBottom: '0.25rem',
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none'
+          }}>
+            {PLATFORM_AUDIT_CATEGORIES.map((cat) => {
+              const iconMap: Record<string, any> = {
+                all: History,
+                security: Shield,
+                catalog: ShoppingBag,
+                store: Store,
+                billing: CreditCard,
+                moderation: AlertTriangle,
+                superadmin: ShieldAlert,
+                market_intel: TrendingUp,
+                system: Server
+              };
+              const isActive = auditCategoryFilter === cat.key;
+              const IconComp = iconMap[cat.key] || Activity;
+              return (
+                <button
+                  key={cat.key}
+                  type="button"
+                  onClick={() => setAuditCategoryFilter(cat.key)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: '0.4rem 0.75rem',
+                    borderRadius: '999px',
+                    border: `1.5px solid ${isActive ? '#3b82f6' : theme.border}`,
+                    backgroundColor: isActive ? (isDark ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)') : theme.surface,
+                    color: isActive ? '#3b82f6' : theme.textSecondary,
+                    fontSize: '0.72rem',
+                    fontWeight: isActive ? 800 : 600,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  <IconComp size={13} color={isActive ? '#3b82f6' : theme.textMuted} />
+                  <span>{cat.shortLabel || cat.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Role Filter Pills */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            overflowX: 'auto',
+            paddingBottom: '0.15rem'
+          }}>
+            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: theme.textMuted, marginRight: '0.2rem', whiteSpace: 'nowrap' }}>
+              Aktor:
+            </span>
+            {PLATFORM_AUDIT_ROLES.map((r) => {
+              const isActive = auditRoleFilter === r.value;
+              return (
+                <button
+                  key={r.value}
+                  type="button"
+                  onClick={() => setAuditRoleFilter(r.value)}
+                  style={{
+                    padding: '0.25rem 0.6rem',
+                    borderRadius: '0.5rem',
+                    border: `1px solid ${isActive ? (isDark ? '#60a5fa' : '#3b82f6') : theme.border}`,
+                    backgroundColor: isActive ? (isDark ? 'rgba(59, 130, 246, 0.25)' : 'rgba(59, 130, 246, 0.12)') : 'transparent',
+                    color: isActive ? (isDark ? '#93c5fd' : '#2563eb') : theme.textMuted,
+                    fontSize: '0.68rem',
+                    fontWeight: isActive ? 800 : 600,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0
+                  }}
+                >
+                  {r.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Audit Card List Stream */}
+          {isLoadingAudit && auditLogs.length === 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', padding: '1rem 0' }}>
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  style={{
+                    padding: '1rem',
+                    borderRadius: '0.95rem',
+                    backgroundColor: theme.surface,
+                    border: `1px solid ${theme.border}`,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.5rem',
+                    opacity: 0.6
+                  }}
+                >
+                  <div style={{ height: '14px', width: '40%', backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)', borderRadius: '4px' }} />
+                  <div style={{ height: '12px', width: '85%', backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)', borderRadius: '4px' }} />
+                  <div style={{ height: '12px', width: '60%', backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)', borderRadius: '4px' }} />
+                </div>
+              ))}
+            </div>
+          ) : auditLogs.length === 0 ? (
+            <div style={{ padding: '3rem 1.5rem', textAlign: 'center', backgroundColor: theme.surface, borderRadius: '1.15rem', border: `1px solid ${theme.border}`, boxShadow: theme.cardShadow }}>
+              <History size={38} color="#94a3b8" style={{ margin: '0 auto 0.75rem' }} />
+              <div style={{ fontSize: '0.86rem', fontWeight: 800, color: theme.textPrimary, marginBottom: '0.25rem' }}>
+                Tidak ada rekaman audit
+              </div>
+              <p style={{ margin: 0, color: theme.textSecondary, fontSize: '0.74rem', lineHeight: 1.4 }}>
+                {debouncedAuditSearch || auditCategoryFilter !== 'all' || auditRoleFilter !== 'all'
+                  ? 'Tidak ada log aktivitas yang sesuai dengan kriteria filter saat ini.'
+                  : 'Belum ada log audit keamanan atau aktivitas staf yang tercatat.'}
+              </p>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              {auditLogs.map((log) => {
+                const cat = (log.category || '').toLowerCase();
+                let catColor = '#64748b';
+                let catBg = isDark ? 'rgba(100, 116, 139, 0.15)' : '#f1f5f9';
+                let catIcon = Activity;
+                let catLabel = 'Aktivitas';
+
+                if (cat === 'security') {
+                  catColor = '#f59e0b';
+                  catBg = isDark ? 'rgba(245, 158, 11, 0.18)' : '#fef3c7';
+                  catIcon = Shield;
+                  catLabel = 'Keamanan';
+                } else if (cat === 'catalog') {
+                  catColor = '#10b981';
+                  catBg = isDark ? 'rgba(16, 185, 129, 0.18)' : '#d1fae5';
+                  catIcon = ShoppingBag;
+                  catLabel = 'Katalog';
+                } else if (cat === 'store') {
+                  catColor = '#3b82f6';
+                  catBg = isDark ? 'rgba(59, 130, 246, 0.18)' : '#dbeafe';
+                  catIcon = Store;
+                  catLabel = 'Toko';
+                } else if (cat === 'billing') {
+                  catColor = '#8b5cf6';
+                  catBg = isDark ? 'rgba(139, 92, 246, 0.18)' : '#ede9fe';
+                  catIcon = CreditCard;
+                  catLabel = 'Finansial';
+                } else if (cat === 'moderation') {
+                  catColor = '#ef4444';
+                  catBg = isDark ? 'rgba(239, 68, 68, 0.18)' : '#fee2e2';
+                  catIcon = AlertTriangle;
+                  catLabel = 'Moderasi';
+                } else if (cat === 'superadmin') {
+                  catColor = '#dc2626';
+                  catBg = isDark ? 'rgba(220, 38, 38, 0.18)' : '#fee2e2';
+                  catIcon = ShieldAlert;
+                  catLabel = 'Superadmin';
+                } else if (cat === 'market_intel') {
+                  catColor = '#0284c7';
+                  catBg = isDark ? 'rgba(2, 132, 199, 0.18)' : '#e0f2fe';
+                  catIcon = TrendingUp;
+                  catLabel = 'Riset Pasar';
+                } else if (cat === 'system') {
+                  catColor = '#06b6d4';
+                  catBg = isDark ? 'rgba(6, 182, 212, 0.18)' : '#cffafe';
+                  catIcon = Server;
+                  catLabel = 'Sistem';
+                }
+                const CatIconComp = catIcon;
+
+                return (
+                  <div
+                    key={log.id || log.created_at}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      setSelectedAuditLog(log);
+                      setShowAuditDetailSheet(true);
+                    }}
+                    style={{
+                      padding: '0.95rem',
+                      borderRadius: '1rem',
+                      backgroundColor: theme.surface,
+                      border: `1px solid ${theme.border}`,
+                      boxShadow: theme.cardShadow,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.45rem',
+                      cursor: 'pointer',
+                      transition: 'transform 0.15s ease, border-color 0.15s ease'
+                    }}
+                  >
+                    {/* Card Header: Category Badge, Action, Timestamp */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <span style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.25rem',
+                          padding: '0.15rem 0.5rem',
+                          borderRadius: '999px',
+                          fontSize: '0.66rem',
+                          fontWeight: 800,
+                          backgroundColor: catBg,
+                          color: catColor
+                        }}>
+                          <CatIconComp size={11} color={catColor} />
+                          <span>{catLabel}</span>
+                        </span>
+                        <span style={{
+                          fontSize: '0.74rem',
+                          fontWeight: 800,
+                          color: '#3b82f6',
+                          fontFamily: 'monospace'
+                        }}>
+                          {log.action || 'system.activity'}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: '0.66rem', color: theme.textMuted, whiteSpace: 'nowrap', fontFamily: 'monospace' }}>
+                        {log.created_at ? new Date(log.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}
+                      </span>
+                    </div>
+
+                    {/* Card Body: Description */}
+                    <div style={{ fontSize: '0.76rem', color: theme.textPrimary, lineHeight: 1.45, fontWeight: 500 }}>
+                      {log.description || log.entity_title || 'Tindakan operasional sistem'}
+                    </div>
+
+                    {/* Entity Snapshot (if present) */}
+                    {(log.entity_title || log.entity_type) && (
+                      <div style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                        padding: '0.2rem 0.55rem',
+                        borderRadius: '0.5rem',
+                        backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
+                        fontSize: '0.68rem',
+                        color: theme.textSecondary,
+                        width: 'fit-content'
+                      }}>
+                        <span style={{ fontWeight: 700, color: theme.textMuted }}>Target:</span>
+                        <span style={{ fontWeight: 600 }}>{log.entity_title || log.entity_type}</span>
+                        {log.entity_id ? <span style={{ color: theme.textMuted }}>#{log.entity_id}</span> : null}
+                      </div>
+                    )}
+
+                    {/* Card Footer: Actor, Role, IP */}
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginTop: '0.2rem',
+                      paddingTop: '0.45rem',
+                      borderTop: `1px solid ${isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'}`,
+                      fontSize: '0.68rem',
+                      color: theme.textMuted
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', minWidth: 0, overflow: 'hidden' }}>
+                        <User size={12} color={theme.textMuted} />
+                        <span style={{ fontWeight: 700, color: theme.textSecondary, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                          {log.actor_name || log.actor_email || log.user_email || 'Sistem'}
+                        </span>
+                        <span style={{
+                          padding: '0.05rem 0.35rem',
+                          borderRadius: '4px',
+                          fontSize: '0.6rem',
+                          fontWeight: 800,
+                          backgroundColor: log.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.12)' : 'rgba(59, 130, 246, 0.12)',
+                          color: log.actor_role === 'superadmin' ? '#ef4444' : '#3b82f6'
+                        }}>
+                          {log.actor_role || 'staf'}
+                        </span>
+                      </div>
+                      {log.ip_address && (
+                        <span style={{ fontFamily: 'monospace', fontSize: '0.64rem', color: theme.textMuted }}>
+                          {log.ip_address}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Progressive Load More Action Bar */}
+              <div style={{ padding: '0.5rem 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.45rem' }}>
+                <span style={{ fontSize: '0.7rem', color: theme.textMuted }}>
+                  Menampilkan {auditLogs.length} dari {auditTotal || auditLogs.length} rekaman audit
+                </span>
+                {auditHasMore ? (
+                  <button
+                    type="button"
+                    disabled={isLoadingMoreAudit}
+                    onClick={() => fetchAuditLogs(auditPage + 1, true)}
+                    style={{
+                      width: '100%',
+                      padding: '0.7rem 1rem',
+                      borderRadius: '0.85rem',
+                      border: `1.5px solid ${theme.border}`,
+                      backgroundColor: theme.surface,
+                      color: '#3b82f6',
+                      fontSize: '0.78rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.45rem',
+                      boxShadow: theme.cardShadow
+                    }}
+                  >
+                    {isLoadingMoreAudit ? (
+                      <>
+                        <Loader2 size={15} className="animate-spin" color="#3b82f6" />
+                        <span>Memuat Rekaman Berikutnya...</span>
+                      </>
+                    ) : (
+                      <>
+                        <ArrowDown size={15} color="#3b82f6" />
+                        <span>Muat 15 Log Berikutnya</span>
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <div style={{
+                    padding: '0.4rem 0.85rem',
+                    borderRadius: '999px',
+                    backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
+                    color: theme.textMuted,
+                    fontSize: '0.68rem',
+                    fontWeight: 600
+                  }}>
+                    Seluruh rekaman audit telah dimuat
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* SLIDE-UP FORENSIC BOTTOM SHEET (DETAIL INSPECTOR) */}
+          {showAuditDetailSheet && selectedAuditLog && (
+            <div
+              style={{
+                position: 'fixed',
+                inset: 0,
+                backgroundColor: 'rgba(0, 0, 0, 0.65)',
+                backdropFilter: 'blur(4px)',
+                zIndex: 99999,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'flex-end',
+                animation: 'fadeIn 0.2s ease-out'
+              }}
+              onClick={() => setShowAuditDetailSheet(false)}
+            >
+              <div
+                style={{
+                  backgroundColor: theme.surface,
+                  borderTopLeftRadius: '1.35rem',
+                  borderTopRightRadius: '1.35rem',
+                  border: `1px solid ${theme.border}`,
+                  borderBottom: 'none',
+                  maxHeight: '88vh',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'hidden',
+                  boxShadow: '0 -10px 40px rgba(0,0,0,0.4)',
+                  animation: 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Drag Handle Bar (Touch Action Isolation) */}
+                <div
+                  style={{
+                    padding: '0.65rem 0 0.35rem',
+                    display: 'flex',
+                    justifyContent: 'center',
+                    touchAction: 'none'
+                  }}
+                >
+                  <div style={{ width: '40px', height: '4px', borderRadius: '999px', backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)' }} />
+                </div>
+
+                {/* Sheet Header */}
+                <div style={{
+                  padding: '0.65rem 1.15rem 0.85rem',
+                  borderBottom: `1px solid ${theme.border}`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem'
+                }}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                      <span style={{
+                        fontSize: '0.85rem',
+                        fontWeight: 800,
+                        color: '#3b82f6',
+                        fontFamily: 'monospace'
+                      }}>
+                        [{selectedAuditLog.action || 'system.log'}]
+                      </span>
+                      <span style={{
+                        fontSize: '0.64rem',
+                        fontWeight: 800,
+                        padding: '0.1rem 0.45rem',
+                        borderRadius: '999px',
+                        backgroundColor: isDark ? 'rgba(59,130,246,0.18)' : '#dbeafe',
+                        color: '#3b82f6'
+                      }}>
+                        ID #{selectedAuditLog.id}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.68rem', color: theme.textMuted, marginTop: '0.15rem', fontFamily: 'monospace' }}>
+                      {selectedAuditLog.created_at ? new Date(selectedAuditLog.created_at).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'medium' }) : '-'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sheet Body (Scrollable Container) */}
+                <div style={{
+                  padding: '1.15rem',
+                  overflowY: 'auto',
+                  WebkitOverflowScrolling: 'touch',
+                  overscrollBehavior: 'contain',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '1rem'
+                }}>
+                  {/* Section 1: Narrative Description */}
+                  <div style={{
+                    padding: '0.85rem',
+                    borderRadius: '0.85rem',
+                    backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
+                    border: `1px solid ${theme.border}`
+                  }}>
+                    <div style={{ fontSize: '0.68rem', fontWeight: 700, color: theme.textMuted, marginBottom: '0.25rem' }}>
+                      Deskripsi Rekaman:
+                    </div>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 600, color: theme.textPrimary, lineHeight: 1.5 }}>
+                      {selectedAuditLog.description || selectedAuditLog.target || 'Tindakan operasional sistem'}
+                    </div>
+                  </div>
+
+                  {/* Section 2: Actor & Network Grid */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.65rem' }}>
+                    <div style={{
+                      padding: '0.75rem',
+                      borderRadius: '0.75rem',
+                      backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
+                      border: `1px solid ${theme.border}`
+                    }}>
+                      <div style={{ fontSize: '0.64rem', color: theme.textMuted, fontWeight: 700 }}>Aktor Pelaksana</div>
+                      <div style={{ fontSize: '0.76rem', fontWeight: 800, color: theme.textPrimary, marginTop: '0.2rem' }}>
+                        {selectedAuditLog.actor_name || selectedAuditLog.actor_email || 'Sistem'}
+                      </div>
+                      <div style={{ fontSize: '0.66rem', color: theme.textSecondary, textOverflow: 'ellipsis', overflow: 'hidden' }}>
+                        {selectedAuditLog.actor_email || '-'}
+                      </div>
+                      <div style={{ marginTop: '0.3rem' }}>
+                        <span style={{
+                          padding: '0.1rem 0.4rem',
+                          borderRadius: '4px',
+                          fontSize: '0.6rem',
+                          fontWeight: 800,
+                          backgroundColor: selectedAuditLog.actor_role === 'superadmin' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
+                          color: selectedAuditLog.actor_role === 'superadmin' ? '#ef4444' : '#3b82f6'
+                        }}>
+                          {selectedAuditLog.actor_role || 'staf'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={{
+                      padding: '0.75rem',
+                      borderRadius: '0.75rem',
+                      backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
+                      border: `1px solid ${theme.border}`
+                    }}>
+                      <div style={{ fontSize: '0.64rem', color: theme.textMuted, fontWeight: 700 }}>Alamat IP & Jaringan</div>
+                      <div style={{ fontSize: '0.76rem', fontWeight: 800, color: theme.textPrimary, fontFamily: 'monospace', marginTop: '0.2rem' }}>
+                        {selectedAuditLog.ip_address || '127.0.0.1'}
+                      </div>
+                      <div style={{ fontSize: '0.62rem', color: theme.textMuted, marginTop: '0.25rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {selectedAuditLog.user_agent ? 'Browser Client' : 'Internal Service'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section 3: Entity Snapshot */}
+                  {(selectedAuditLog.entity_type || selectedAuditLog.entity_title || selectedAuditLog.entity_id) && (
+                    <div style={{
+                      padding: '0.75rem',
+                      borderRadius: '0.75rem',
+                      backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
+                      border: `1px solid ${theme.border}`
+                    }}>
+                      <div style={{ fontSize: '0.64rem', color: theme.textMuted, fontWeight: 700, marginBottom: '0.35rem' }}>
+                        Entitas Sasaran (Target)
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <span style={{
+                          padding: '0.15rem 0.5rem',
+                          borderRadius: '6px',
+                          fontSize: '0.68rem',
+                          fontWeight: 800,
+                          backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#d1fae5',
+                          color: '#10b981'
+                        }}>
+                          {selectedAuditLog.entity_type || 'Entity'}
+                        </span>
+                        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: theme.textPrimary }}>
+                          {selectedAuditLog.entity_title || `ID #${selectedAuditLog.entity_id}`}
+                        </span>
+                        {selectedAuditLog.entity_id && (
+                          <span style={{ fontSize: '0.68rem', color: theme.textMuted, fontFamily: 'monospace' }}>
+                            (ID: {selectedAuditLog.entity_id})
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Section 4: User Agent (if present) */}
+                  {selectedAuditLog.user_agent && (
+                    <div>
+                      <div style={{ fontSize: '0.66rem', color: theme.textMuted, fontWeight: 700, marginBottom: '0.25rem' }}>
+                        Client User-Agent:
+                      </div>
+                      <div style={{
+                        padding: '0.55rem 0.75rem',
+                        borderRadius: '0.5rem',
+                        backgroundColor: isDark ? 'rgba(0,0,0,0.3)' : '#f8fafc',
+                        border: `1px solid ${theme.border}`,
+                        fontSize: '0.66rem',
+                        color: theme.textSecondary,
+                        fontFamily: 'monospace',
+                        wordBreak: 'break-all'
+                      }}>
+                        {selectedAuditLog.user_agent}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Section 5: Payload / Changes Data Forensik */}
+                  {(selectedAuditLog.changes || selectedAuditLog.payload) && (
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                        <div style={{ fontSize: '0.7rem', fontWeight: 800, color: theme.textPrimary }}>
+                          Data Perubahan / Payload Forensik:
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const raw = selectedAuditLog.changes || selectedAuditLog.payload;
+                            const text = typeof raw === 'string' ? raw : JSON.stringify(raw, null, 2);
+                            navigator.clipboard.writeText(text);
+                            setCopiedAuditPayload(true);
+                            showToast('Payload audit disalin ke clipboard');
+                            setTimeout(() => setCopiedAuditPayload(false), 2000);
+                          }}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: '#3b82f6',
+                            fontSize: '0.7rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.25rem'
+                          }}
+                        >
+                          {copiedAuditPayload ? <Check size={12} color="#10b981" /> : <Copy size={12} />}
+                          <span>{copiedAuditPayload ? 'Tersalin' : 'Salin JSON'}</span>
+                        </button>
+                      </div>
+                      <pre style={{
+                        margin: 0,
+                        padding: '0.85rem',
+                        borderRadius: '0.65rem',
+                        backgroundColor: isDark ? 'rgba(0,0,0,0.45)' : '#0f172a',
+                        color: '#38bdf8',
+                        border: `1px solid ${theme.border}`,
+                        fontSize: '0.7rem',
+                        fontFamily: 'monospace',
+                        overflowX: 'auto',
+                        maxHeight: '220px'
+                      }}>
+                        {typeof (selectedAuditLog.changes || selectedAuditLog.payload) === 'string'
+                          ? (selectedAuditLog.changes || selectedAuditLog.payload)
+                          : JSON.stringify(selectedAuditLog.changes || selectedAuditLog.payload, null, 2)}
+                      </pre>
+                    </div>
+                  )}
+                </div>
+
+                {/* Sheet Footer: Dismiss Button */}
+                <div style={{
+                  padding: '0.85rem 1.15rem',
+                  borderTop: `1px solid ${theme.border}`,
+                  backgroundColor: theme.surface
+                }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowAuditDetailSheet(false)}
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem',
+                      borderRadius: '0.85rem',
+                      border: `1px solid ${theme.border}`,
+                      backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
+                      color: theme.textPrimary,
+                      fontSize: '0.78rem',
+                      fontWeight: 800,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Tutup Detail Forensik
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 4. MODULE: DATA MASTER PLATFORM (DOMAIN WHITELIST & TEMPLATE CS)           */}
+      {/* ========================================================================= */}
+      {activeView === 'master_data' && canAccessMasterData && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
+          {/* 1. MASTER HUB: MENU PILIHAN MASTER PLATFORM */}
+          {masterSubView === 'menu' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {/* Header Hero Banner */}
+              <div style={{
+                padding: '1rem',
+                borderRadius: '1rem',
+                background: isDark
+                  ? 'linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(16, 185, 129, 0.08) 100%)'
+                  : 'linear-gradient(135deg, rgba(2, 132, 199, 0.08) 0%, rgba(16, 185, 129, 0.06) 100%)',
+                border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(2, 132, 199, 0.2)'}`,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.85rem',
+                boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.25)' : '0 2px 10px rgba(0,0,0,0.03)'
+              }}>
+                <div style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '0.85rem',
+                  background: isDark
+                    ? 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)'
+                    : 'linear-gradient(135deg, #38bdf8 0%, #0284c7 100%)',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 4px 12px rgba(2, 132, 199, 0.35)',
+                  flexShrink: 0
+                }}>
+                  <Database size={22} />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                    <h4 style={{
+                      margin: 0,
+                      fontSize: '0.92rem',
+                      fontWeight: 800,
+                      color: theme.textPrimary,
+                      letterSpacing: '-0.01em'
+                    }}>
+                      Data Master
+                    </h4>
+                    <span style={{
+                      fontSize: '0.62rem',
+                      padding: '0.1rem 0.45rem',
+                      borderRadius: '999px',
+                      fontWeight: 700,
+                      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.2)' : 'rgba(2, 132, 199, 0.12)',
+                      color: isDark ? '#38bdf8' : '#0284c7',
+                      border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(2, 132, 199, 0.2)'}`
+                    }}>
+                      Pilihan Master
+                    </span>
+                  </div>
+                  <p style={{
+                    margin: '0.2rem 0 0 0',
+                    fontSize: '0.72rem',
+                    color: theme.textSecondary,
+                    lineHeight: 1.35
+                  }}>
+                    Pilih entitas data acuan atau konfigurasi master di bawah ini untuk dikelola.
+                  </p>
+                </div>
+              </div>
+
+              {/* Grid / List of Master Cards */}
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                gap: '0.75rem'
+              }}>
+                {/* Master Option 1: Master Domain Aman */}
+                {canManageSystemSettings && (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    setMasterSubView('domains');
+                    updatePlatformUrl('master_data', null, 'domains');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setMasterSubView('domains');
+                      updatePlatformUrl('master_data', null, 'domains');
+                    }
+                  }}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    padding: '1rem',
+                    borderRadius: '1rem',
+                    backgroundColor: theme.card,
+                    border: `1.5px solid ${isDark ? 'rgba(16, 185, 129, 0.28)' : 'rgba(16, 185, 129, 0.2)'}`,
+                    cursor: 'pointer',
+                    transition: 'all 0.18s ease',
+                    boxShadow: isDark ? '0 4px 14px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.03)',
+                    position: 'relative',
+                    overflow: 'hidden'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = '#10b981';
+                    e.currentTarget.style.transform = 'translateY(-2px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = isDark ? 'rgba(16, 185, 129, 0.28)' : 'rgba(16, 185, 129, 0.2)';
+                    e.currentTarget.style.transform = 'translateY(0)';
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <div style={{
+                        width: '42px',
+                        height: '42px',
+                        borderRadius: '0.85rem',
+                        backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)',
+                        border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.35)' : 'rgba(16, 185, 129, 0.25)'}`,
+                        color: '#10b981',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}>
+                        <Globe size={21} />
+                      </div>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: theme.textPrimary }}>
+                            Master Domain Aman
+                          </h4>
+                        </div>
+                        <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 700 }}>
+                          Whitelist URL & Ekosistem
+                        </span>
+                      </div>
+                    </div>
+
+                    <span style={{
+                      fontSize: '0.64rem',
+                      fontWeight: 700,
+                      padding: '0.15rem 0.5rem',
+                      borderRadius: '999px',
+                      backgroundColor: isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)',
+                      color: '#10b981',
+                      border: '1px solid rgba(16, 185, 129, 0.3)',
+                      whiteSpace: 'nowrap'
+                    }}>
+                      Proteksi Keamanan
+                    </span>
+                  </div>
+
+                  <p style={{
+                    margin: '0 0 0.85rem 0',
+                    fontSize: '0.73rem',
+                    color: theme.textSecondary,
+                    lineHeight: 1.45
+                  }}>
+                    Kelola daftar whitelist URL domain mitra resmi, verifikasi akses keluar bebas hambatan, dan proteksi phishing ekosistem.
+                  </p>
+
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingTop: '0.65rem',
+                    borderTop: `1px solid ${theme.border}`,
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    color: '#10b981'
+                  }}>
+                    <span>Buka Master Domain</span>
+                    <div style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '0.5rem',
+                      backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.1)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <ChevronRight size={15} />
+                    </div>
+                  </div>
+                </div>
+                )}
+
+                {/* Master Option 2: Template Pesan Cepat CS */}
+                {canManageSupportTemplates && (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    setMasterSubView('templates');
+                    updatePlatformUrl('master_data', null, 'templates');
+                    fetchCannedTemplates(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setMasterSubView('templates');
+                      updatePlatformUrl('master_data', null, 'templates');
+                      fetchCannedTemplates(true);
+                    }
+                  }}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    padding: '1rem',
+                    borderRadius: '1rem',
+                    backgroundColor: theme.card,
+                    border: `1.5px solid ${isDark ? 'rgba(56, 189, 248, 0.28)' : 'rgba(2, 132, 199, 0.2)'}`,
+                    cursor: 'pointer',
+                    transition: 'all 0.18s ease',
+                    boxShadow: isDark ? '0 4px 14px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.03)',
+                    position: 'relative',
+                    overflow: 'hidden'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = isDark ? '#38bdf8' : '#0284c7';
+                    e.currentTarget.style.transform = 'translateY(-2px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = isDark ? 'rgba(56, 189, 248, 0.28)' : 'rgba(2, 132, 199, 0.2)';
+                    e.currentTarget.style.transform = 'translateY(0)';
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <div style={{
+                        width: '42px',
+                        height: '42px',
+                        borderRadius: '0.85rem',
+                        backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.1)',
+                        border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(2, 132, 199, 0.25)'}`,
+                        color: isDark ? '#38bdf8' : '#0284c7',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}>
+                        <Zap size={21} />
+                      </div>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: theme.textPrimary }}>
+                            Template Pesan Cepat CS
+                          </h4>
+                        </div>
+                        <span style={{ fontSize: '0.7rem', color: isDark ? '#38bdf8' : '#0284c7', fontWeight: 700 }}>
+                          Canned Responses & Makro Tiket
+                        </span>
+                      </div>
+                    </div>
+
+                    <span style={{
+                      fontSize: '0.64rem',
+                      fontWeight: 700,
+                      padding: '0.15rem 0.5rem',
+                      borderRadius: '999px',
+                      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.2)' : 'rgba(2, 132, 199, 0.1)',
+                      color: isDark ? '#38bdf8' : '#0284c7',
+                      border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(2, 132, 199, 0.2)'}`,
+                      whiteSpace: 'nowrap'
+                    }}>
+                      {cannedTemplates.length} Template
+                    </span>
+                  </div>
+
+                  <p style={{
+                    margin: '0 0 0.85rem 0',
+                    fontSize: '0.73rem',
+                    color: theme.textSecondary,
+                    lineHeight: 1.45
+                  }}>
+                    Kumpulan template jawaban live chat, makro penanganan masalah, dan standarisasi respon operasional staf CS platform.
+                  </p>
+
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingTop: '0.65rem',
+                    borderTop: `1px solid ${theme.border}`,
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    color: isDark ? '#38bdf8' : '#0284c7'
+                  }}>
+                    <span>Buka Template CS</span>
+                    <div style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '0.5rem',
+                      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(2, 132, 199, 0.1)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <ChevronRight size={15} />
+                    </div>
+                  </div>
+                </div>
+                )}
+
+                {/* Master Option 3: Mitra Rekber Syariah (rekbersyariah.com) */}
+                {canManageSystemSettings && (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    setMasterSubView('rekber');
+                    updatePlatformUrl('master_data', null, 'rekber');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setMasterSubView('rekber');
+                      updatePlatformUrl('master_data', null, 'rekber');
+                    }
+                  }}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    padding: '1rem',
+                    borderRadius: '1rem',
+                    backgroundColor: theme.card,
+                    border: `1.5px solid ${isDark ? 'rgba(16, 185, 129, 0.35)' : 'rgba(16, 185, 129, 0.25)'}`,
+                    cursor: 'pointer',
+                    transition: 'all 0.18s ease',
+                    boxShadow: isDark ? '0 4px 14px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.03)',
+                    position: 'relative',
+                    overflow: 'hidden'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                      <div style={{
+                        width: '42px',
+                        height: '42px',
+                        borderRadius: '0.8rem',
+                        backgroundColor: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)',
+                        border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.4)' : 'rgba(16, 185, 129, 0.25)'}`,
+                        color: '#10b981',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}>
+                        <ShieldCheck size={20} />
+                      </div>
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary }}>
+                          Mitra Rekber Syariah
+                        </h4>
+                        <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 700 }}>
+                          Integrasi Escrow Amanah
+                        </span>
+                      </div>
+                    </div>
+
+                    <span style={{
+                      fontSize: '0.65rem',
+                      fontWeight: 700,
+                      padding: '0.15rem 0.5rem',
+                      borderRadius: '999px',
+                      backgroundColor: googleSettings.rekber_enabled !== '0'
+                        ? (isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)')
+                        : (isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.1)'),
+                      color: googleSettings.rekber_enabled !== '0' ? '#10b981' : '#ef4444',
+                      border: `1px solid ${googleSettings.rekber_enabled !== '0' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+                      whiteSpace: 'nowrap'
+                    }}>
+                      {googleSettings.rekber_enabled !== '0' ? '● Aktif' : '○ Nonaktif'}
+                    </span>
+                  </div>
+
+                  <p style={{
+                    margin: '0 0 0.85rem 0',
+                    fontSize: '0.73rem',
+                    color: theme.textSecondary,
+                    lineHeight: 1.45
+                  }}>
+                    Kelola URL website resmi rekbersyariah.com, kontak WhatsApp resmi admin rekber, dan kustomisasi template pesan WhatsApp transaksi aman.
+                  </p>
+
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingTop: '0.65rem',
+                    borderTop: `1px solid ${theme.border}`,
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    color: '#10b981'
+                  }}>
+                    <span>Buka Pengaturan Rekber</span>
+                    <div style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '0.5rem',
+                      backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.1)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <ChevronRight size={15} />
+                    </div>
+                  </div>
+                </div>
+                )}
+
+                {/* Master Option 4: Kontak Resmi Platform (WhatsApp & Email Bantuan) */}
+                {canManageSystemSettings && (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    setMasterSubView('company');
+                    updatePlatformUrl('master_data', null, 'company');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setMasterSubView('company');
+                      updatePlatformUrl('master_data', null, 'company');
+                    }
+                  }}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    padding: '1rem',
+                    borderRadius: '1rem',
+                    backgroundColor: theme.card,
+                    border: `1.5px solid ${isDark ? 'rgba(37, 99, 235, 0.35)' : 'rgba(37, 99, 235, 0.25)'}`,
+                    cursor: 'pointer',
+                    transition: 'all 0.18s ease',
+                    boxShadow: isDark ? '0 4px 14px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.03)',
+                    position: 'relative',
+                    overflow: 'hidden'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                      <div style={{
+                        width: '42px',
+                        height: '42px',
+                        borderRadius: '0.8rem',
+                        backgroundColor: isDark ? 'rgba(37, 99, 235, 0.18)' : 'rgba(37, 99, 235, 0.12)',
+                        border: `1px solid ${isDark ? 'rgba(37, 99, 235, 0.4)' : 'rgba(37, 99, 235, 0.25)'}`,
+                        color: '#2563eb',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}>
+                        <Building2 size={20} />
+                      </div>
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary }}>
+                          Profil Perusahaan &amp; Kontak
+                        </h4>
+                        <span style={{ fontSize: '0.7rem', color: '#2563eb', fontWeight: 700 }}>
+                          PT, Alamat, Telp, WA &amp; Copyright
+                        </span>
+                      </div>
+                    </div>
+
+                    <span style={{
+                      fontSize: '0.65rem',
+                      fontWeight: 700,
+                      padding: '0.15rem 0.5rem',
+                      borderRadius: '999px',
+                      backgroundColor: isDark ? 'rgba(37, 99, 235, 0.2)' : 'rgba(37, 99, 235, 0.1)',
+                      color: '#2563eb',
+                      border: '1px solid rgba(37, 99, 235, 0.3)',
+                      whiteSpace: 'nowrap'
+                    }}>
+                      Identitas Pusat
+                    </span>
+                  </div>
+
+                  <p style={{
+                    fontSize: '0.74rem',
+                    color: theme.textSecondary,
+                    lineHeight: 1.45,
+                    margin: '0 0 0.85rem 0'
+                  }}>
+                    Atur nama brand, PT, alamat kantor, telepon, WhatsApp, email, jam operasional, dan hak cipta footer secara dinamis.
+                  </p>
+
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingTop: '0.65rem',
+                    borderTop: `1px solid ${theme.border}`,
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    color: '#2563eb'
+                  }}>
+                    <span>Kelola Profil &amp; Kontak</span>
+                    <div style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '0.5rem',
+                      backgroundColor: isDark ? 'rgba(37, 99, 235, 0.15)' : 'rgba(37, 99, 235, 0.1)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <ChevronRight size={15} />
+                    </div>
+                  </div>
+                </div>
+                )}
+
+                {/* 5. Kebijakan & Legalitas Platform Card */}
+                {canManageSystemSettings && (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    setMasterSubView('policies');
+                    updatePlatformUrl('master_data', null, 'policies');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setMasterSubView('policies');
+                      updatePlatformUrl('master_data', null, 'policies');
+                    }
+                  }}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    padding: '1rem',
+                    borderRadius: '1rem',
+                    backgroundColor: theme.card,
+                    border: `1.5px solid ${isDark ? 'rgba(16, 185, 129, 0.35)' : 'rgba(16, 185, 129, 0.25)'}`,
+                    cursor: 'pointer',
+                    transition: 'all 0.18s ease',
+                    boxShadow: isDark ? '0 4px 14px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.03)',
+                    position: 'relative',
+                    overflow: 'hidden'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                      <div style={{
+                        width: '42px',
+                        height: '42px',
+                        borderRadius: '0.8rem',
+                        backgroundColor: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)',
+                        border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.4)' : 'rgba(16, 185, 129, 0.25)'}`,
+                        color: '#10b981',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}>
+                        <Scale size={20} />
+                      </div>
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary }}>
+                          Kebijakan &amp; Legalitas Platform
+                        </h4>
+                        <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 700 }}>
+                          6 Pilar Regulasi &amp; Kontrol Versi
+                        </span>
+                      </div>
+                    </div>
+
+                    <span style={{
+                      fontSize: '0.65rem',
+                      fontWeight: 700,
+                      padding: '0.15rem 0.5rem',
+                      borderRadius: '999px',
+                      backgroundColor: isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.1)',
+                      color: '#10b981',
+                      border: '1px solid rgba(16, 185, 129, 0.3)',
+                      whiteSpace: 'nowrap'
+                    }}>
+                      6 Dokumen
+                    </span>
+                  </div>
+
+                  <p style={{
+                    fontSize: '0.74rem',
+                    color: theme.textSecondary,
+                    lineHeight: 1.45,
+                    margin: '0 0 0.85rem 0'
+                  }}>
+                    Kelola Syarat Layanan, Komoditas Terlarang, Privasi &amp; Telemetri B2B (UU PDP), Moderasi 4 Tingkat, Transaksi Rekber, dan Langganan Merchant.
+                  </p>
+
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingTop: '0.65rem',
+                    borderTop: `1px solid ${theme.border}`,
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    color: '#10b981'
+                  }}>
+                    <span>Buka Pengaturan Kebijakan</span>
+                    <div style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '0.5rem',
+                      backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.1)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <ChevronRight size={15} />
+                    </div>
+                  </div>
+                </div>
+                )}
+              </div>
+
+                {/* 6. Master FAQ & Pertanyaan Umum Card */}
+                {canManageSystemSettings && (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    setMasterSubView('faq');
+                    updatePlatformUrl('master_data', null, 'faq');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setMasterSubView('faq');
+                      updatePlatformUrl('master_data', null, 'faq');
+                    }
+                  }}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    padding: '1rem',
+                    borderRadius: '1rem',
+                    backgroundColor: theme.card,
+                    border: `1.5px solid ${isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.25)'}`,
+                    cursor: 'pointer',
+                    transition: 'all 0.18s ease',
+                    boxShadow: isDark ? '0 4px 14px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.03)',
+                    position: 'relative',
+                    overflow: 'hidden'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                      <div style={{
+                        width: '42px',
+                        height: '42px',
+                        borderRadius: '0.8rem',
+                        backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : 'rgba(245, 158, 11, 0.12)',
+                        border: `1px solid ${isDark ? 'rgba(245, 158, 11, 0.4)' : 'rgba(245, 158, 11, 0.25)'}`,
+                        color: '#d97706',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}>
+                        <HelpCircle size={20} />
+                      </div>
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary }}>
+                          Master FAQ &amp; Tanya Jawab
+                        </h4>
+                        <span style={{ fontSize: '0.7rem', color: '#d97706', fontWeight: 700 }}>
+                          Pertanyaan Umum Landing Page
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <p style={{ fontSize: '0.74rem', color: theme.textSecondary, lineHeight: 1.45, margin: '0 0 0.85rem 0' }}>
+                    Kelola, urutkan, dan aktifkan daftar tanya jawab umum yang tampil di halaman depan semua perangkat.
+                  </p>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingTop: '0.65rem',
+                    borderTop: `1px solid ${theme.border}`,
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    color: '#d97706'
+                  }}>
+                    <span>Buka Master FAQ</span>
+                    <div style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '0.5rem',
+                      backgroundColor: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.1)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <ChevronRight size={15} />
+                    </div>
+                  </div>
+                </div>
+                )}
+
+                {/* 7. Branding & Logo Platform Card */}
+                {(canManageSystemSettings || canAccessMasterData) && (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    setMasterSubView('branding');
+                    updatePlatformUrl('master_data', null, 'branding');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setMasterSubView('branding');
+                      updatePlatformUrl('master_data', null, 'branding');
+                    }
+                  }}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    padding: '1rem',
+                    borderRadius: '1rem',
+                    backgroundColor: theme.card,
+                    border: `1.5px solid ${isDark ? 'rgba(14, 165, 233, 0.35)' : 'rgba(14, 165, 233, 0.25)'}`,
+                    cursor: 'pointer',
+                    transition: 'all 0.18s ease',
+                    boxShadow: isDark ? '0 4px 14px rgba(0,0,0,0.2)' : '0 2px 8px rgba(0,0,0,0.03)',
+                    position: 'relative',
+                    overflow: 'hidden'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                      <div style={{
+                        width: '42px',
+                        height: '42px',
+                        borderRadius: '0.8rem',
+                        backgroundColor: isDark ? 'rgba(14, 165, 233, 0.18)' : 'rgba(14, 165, 233, 0.12)',
+                        border: `1px solid ${isDark ? 'rgba(14, 165, 233, 0.4)' : 'rgba(14, 165, 233, 0.25)'}`,
+                        color: '#0284c7',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}>
+                        <ImageIcon size={20} />
+                      </div>
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: theme.textPrimary }}>
+                          Branding &amp; Logo Platform
+                        </h4>
+                        <span style={{ fontSize: '0.7rem', color: '#0284c7', fontWeight: 700 }}>
+                          Logo Header, Favicon &amp; Email
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <p style={{ fontSize: '0.74rem', color: theme.textSecondary, lineHeight: 1.45, margin: '0 0 0.85rem 0' }}>
+                    Unggah logo terang/gelap, favicon browser, dan identitas visual untuk email resmi platform.
+                  </p>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingTop: '0.65rem',
+                    borderTop: `1px solid ${theme.border}`,
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    color: '#0284c7'
+                  }}>
+                    <span>Buka Branding &amp; Logo</span>
+                    <div style={{
+                      width: '24px',
+                      height: '24px',
+                      borderRadius: '0.5rem',
+                      backgroundColor: isDark ? 'rgba(14, 165, 233, 0.15)' : 'rgba(14, 165, 233, 0.1)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <ChevronRight size={15} />
+                    </div>
+                  </div>
+                </div>
+                )}
+
+              {/* Extensibility & Scalability Information Card */}
+              <div style={{
+                padding: '0.75rem 0.9rem',
+                borderRadius: '0.85rem',
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
+                border: `1px dashed ${theme.border}`,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.65rem'
+              }}>
+                <Layers size={17} style={{ color: theme.textMuted, flexShrink: 0 }} />
+                <div style={{ fontSize: '0.68rem', color: theme.textSecondary, lineHeight: 1.35 }}>
+                  <span style={{ fontWeight: 700, color: theme.textPrimary }}>Arsitektur Master Modular: </span>
+                  Data master baru seperti Master Kategori, Alasan Laporan, dan Pengaturan Sistem dapat ditambahkan langsung ke menu ini tanpa merombak navigasi tab.
+                </div>
+              </div>
+            </div>
+          )}
+
+          {!canManageSystemSettings && masterSubView !== 'menu' && masterSubView !== 'templates' && (
+            <AccessDeniedPanel
+              moduleName="Pengaturan Master Sistem"
+              roleSlug={roleSlug}
+              isDark={isDark}
+              onBack={() => {
+                setMasterSubView('menu');
+                updatePlatformUrl('master_data', null, null);
+              }}
+              backLabel="Kembali ke Data Master"
+            />
+          )}
+
+          {/* SUB-VIEW 1: DOMAIN WHITELIST */}
+          {canManageSystemSettings && masterSubView === 'domains' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+              <AdminSafeDomainsManagement
+                token={token}
+                themeMode={themeMode}
+                onClose={() => {
+                  setMasterSubView('menu');
+                  updatePlatformUrl('master_data', null, null);
+                }}
+              />
+            </div>
+          )}
+
+          {/* SUB-VIEW 2: MASTER CANNED RESPONSES (TEMPLATE CS) */}
+          {canManageSupportTemplates && masterSubView === 'templates' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {/* Search Bar & Action Buttons */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <Search size={15} style={{ position: 'absolute', left: '0.9rem', color: isDark ? '#94a3b8' : '#64748b', pointerEvents: 'none' }} />
+                  <input
+                    type="text"
+                    className={`search-input ${isDark ? 'dark-input' : 'light-input'}`}
+                    value={templateSearchQuery}
+                    onChange={(e) => setTemplateSearchQuery(e.target.value)}
+                    placeholder="Cari judul, shortcut (/salam), atau isi..."
+                    style={{
+                      width: '100%',
+                      padding: '0.65rem 2.2rem 0.65rem 2.5rem',
+                      borderRadius: '0.85rem',
+                      backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                      border: `1.5px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.12)'}`,
+                      color: isDark ? '#f8fafc' : '#0f172a',
+                      fontSize: '0.82rem',
+                      fontWeight: 500,
+                      outline: 'none',
+                      boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.04)',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                  {templateSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setTemplateSearchQuery('')}
+                      style={{
+                        position: 'absolute',
+                        right: '0.75rem',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'none',
+                        border: 'none',
+                        color: isDark ? '#94a3b8' : '#64748b',
+                        cursor: 'pointer',
+                        fontSize: '0.8rem',
+                        padding: '0.2rem'
+                      }}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
+                {/* Mobile Dropdown: Option Picker Bottom Sheet Modal */}
+                <div>
+                  <MobileCustomSelect
+                    value={templateCategoryFilter}
+                    onChange={(val) => {
+                      setTemplateCategoryFilter(val);
+                      setTemplatePage(1);
+                    }}
+                    options={mobileTemplateCategoryOptions}
+                    title="Kategori Template CS"
+                    subtitle="Menampilkan kategori template balasan yang tersedia"
+                    placeholder="Pilih Kategori..."
+                    icon={<Filter size={15} />}
+                  />
+                </div>
+              </div>
+
+              {/* Template Cards List */}
+              {loadingTemplates ? (
+                <div style={{ padding: '3rem', textAlign: 'center', color: theme.textSecondary }}>
+                  <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 0.5rem', display: 'block', color: isDark ? '#38bdf8' : '#0284c7' }} />
+                  <span style={{ fontSize: '0.8rem' }}>Memuat master template...</span>
+                </div>
+              ) : cannedTemplates.length === 0 ? (
+                <div style={{
+                  padding: '2.5rem 1rem',
+                  textAlign: 'center',
+                  backgroundColor: theme.surface,
+                  borderRadius: '1rem',
+                  border: `1px dashed ${theme.border}`,
+                  color: theme.textMuted
+                }}>
+                  <Zap size={32} style={{ margin: '0 auto 0.5rem', display: 'block', opacity: 0.3 }} />
+                  <strong style={{ fontSize: '0.88rem', display: 'block', marginBottom: '0.25rem', color: theme.textPrimary }}>
+                    Tidak Ada Template
+                  </strong>
+                  <p style={{ fontSize: '0.76rem', margin: '0 0 0.85rem', color: theme.textSecondary }}>
+                    Belum ada template pada kategori atau kata kunci ini.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleOpenCreateTemplate}
+                    style={{
+                      padding: '0.45rem 0.9rem',
+                      borderRadius: '0.5rem',
+                      backgroundColor: isDark ? '#38bdf8' : '#0284c7',
+                      border: 'none',
+                      color: '#fff',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    + Tambah Template
+                  </button>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  {cannedTemplates.map(tmpl => {
+                    const catColors: Record<string, { bg: string; text: string; label: string }> = {
+                      general: { bg: 'rgba(56, 189, 248, 0.15)', text: isDark ? '#38bdf8' : '#0284c7', label: 'Umum' },
+                      billing: { bg: 'rgba(16, 185, 129, 0.15)', text: isDark ? '#34d399' : '#059669', label: 'Keuangan' },
+                      technical: { bg: 'rgba(245, 158, 11, 0.15)', text: isDark ? '#fbbf24' : '#d97706', label: 'Teknis' },
+                      closing: { bg: 'rgba(168, 85, 247, 0.15)', text: isDark ? '#c084fc' : '#9333ea', label: 'Penutupan' },
+                      account: { bg: 'rgba(244, 63, 94, 0.15)', text: isDark ? '#fb7185' : '#e11d48', label: 'Akun' }
+                    };
+                    const catInfo = catColors[tmpl.category] || { bg: 'rgba(148, 163, 184, 0.15)', text: '#94a3b8', label: tmpl.category };
+
+                    return (
+                      <div
+                        key={tmpl.id}
+                        style={{
+                          backgroundColor: theme.surface,
+                          border: `1px solid ${tmpl.is_active !== false ? theme.border : 'rgba(148, 163, 184, 0.2)'}`,
+                          borderRadius: '0.95rem',
+                          padding: '0.95rem',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.65rem',
+                          opacity: tmpl.is_active !== false ? 1 : 0.65,
+                          boxShadow: theme.cardShadow
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.4rem' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', minWidth: 0, flex: 1 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                              <span style={{
+                                fontSize: '0.62rem',
+                                fontWeight: 800,
+                                padding: '0.1rem 0.45rem',
+                                borderRadius: '999px',
+                                backgroundColor: catInfo.bg,
+                                color: catInfo.text
+                              }}>
+                                {catInfo.label}
+                              </span>
+
+                              {tmpl.shortcut && (
+                                <span style={{
+                                  fontSize: '0.62rem',
+                                  fontWeight: 800,
+                                  padding: '0.1rem 0.4rem',
+                                  borderRadius: '0.35rem',
+                                  backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(2, 132, 199, 0.1)',
+                                  color: isDark ? '#38bdf8' : '#0284c7'
+                                }}>
+                                  /{tmpl.shortcut}
+                                </span>
+                              )}
+
+                              <span style={{
+                                fontSize: '0.58rem',
+                                fontWeight: 700,
+                                padding: '0.08rem 0.35rem',
+                                borderRadius: '0.3rem',
+                                backgroundColor: tmpl.is_active !== false ? 'rgba(16, 185, 129, 0.12)' : 'rgba(148, 163, 184, 0.12)',
+                                color: tmpl.is_active !== false ? (isDark ? '#34d399' : '#059669') : '#94a3b8'
+                              }}>
+                                {tmpl.is_active !== false ? 'Aktif' : 'Nonaktif'}
+                              </span>
+                            </div>
+
+                            <strong style={{ fontSize: '0.86rem', color: theme.textPrimary, fontWeight: 800, marginTop: '0.15rem' }}>
+                              {tmpl.title}
+                            </strong>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleTemplateActive(tmpl)}
+                              style={{
+                                padding: '0.35rem',
+                                borderRadius: '0.4rem',
+                                backgroundColor: theme.cardAlt,
+                                border: `1px solid ${theme.border}`,
+                                color: tmpl.is_active !== false ? '#10b981' : '#94a3b8',
+                                cursor: 'pointer'
+                              }}
+                              title={tmpl.is_active !== false ? 'Nonaktifkan' : 'Aktifkan'}
+                            >
+                              {tmpl.is_active !== false ? <Check size={12} /> : <X size={12} />}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditTemplate(tmpl)}
+                              style={{
+                                padding: '0.35rem',
+                                borderRadius: '0.4rem',
+                                backgroundColor: theme.cardAlt,
+                                border: `1px solid ${theme.border}`,
+                                color: isDark ? '#38bdf8' : '#0284c7',
+                                cursor: 'pointer'
+                              }}
+                              title="Edit Template"
+                            >
+                              <Sliders size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteTemplate(tmpl.id, tmpl.title)}
+                              style={{
+                                padding: '0.35rem',
+                                borderRadius: '0.4rem',
+                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                border: '1px solid rgba(239, 68, 68, 0.25)',
+                                color: '#ef4444',
+                                cursor: 'pointer'
+                              }}
+                              title="Hapus Template"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Template Content Box */}
+                        <div style={{
+                          padding: '0.65rem 0.75rem',
+                          borderRadius: '0.65rem',
+                          backgroundColor: theme.cardAlt,
+                          border: `1px solid ${theme.border}`,
+                          fontSize: '0.78rem',
+                          color: theme.textSecondary,
+                          lineHeight: 1.45,
+                          whiteSpace: 'pre-wrap',
+                          wordBreak: 'break-word',
+                          maxHeight: '120px',
+                          overflowY: 'auto'
+                        }}>
+                          {tmpl.content}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Server-Side Pagination Controls for Template CS */}
+              {templatePagination.total_pages > 1 && (
+                <div style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.65rem',
+                  padding: '0.95rem 1rem',
+                  marginTop: '0.75rem',
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.02)',
+                  borderRadius: '0.95rem',
+                  border: `1px solid ${theme.border}`,
+                  boxSizing: 'border-box',
+                  width: '100%'
+                }}>
+                  {/* Row 1: Pagination Buttons */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', justifyContent: 'center' }}>
+                    <button
+                      type="button"
+                      disabled={templatePage <= 1 || loadingTemplates}
+                      onClick={() => {
+                        setTemplatePage(p => Math.max(1, p - 1));
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                        padding: '0.45rem 0.85rem',
+                        borderRadius: '0.65rem',
+                        border: `1px solid ${theme.border}`,
+                        backgroundColor: theme.cardAlt,
+                        color: templatePage <= 1 ? theme.textMuted : theme.textPrimary,
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        cursor: templatePage <= 1 ? 'not-allowed' : 'pointer',
+                        opacity: templatePage <= 1 ? 0.45 : 1,
+                        transition: 'all 0.15s ease',
+                        boxShadow: isDark ? '0 1px 4px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.05)'
+                      }}
+                    >
+                      <ChevronLeft size={15} />
+                      <span>Sebelumnya</span>
+                    </button>
+
+                    <div style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      minWidth: '58px',
+                      padding: '0.45rem 0.75rem',
+                      borderRadius: '0.65rem',
+                      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.1)',
+                      border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(2, 132, 199, 0.25)'}`,
+                      color: isDark ? '#38bdf8' : '#0284c7',
+                      fontSize: '0.78rem',
+                      fontWeight: 800,
+                      letterSpacing: '0.02em'
+                    }}>
+                      <span>{templatePage}</span>
+                      <span style={{ opacity: 0.5, margin: '0 0.25rem' }}>/</span>
+                      <span>{templatePagination.total_pages}</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={templatePage >= templatePagination.total_pages || loadingTemplates}
+                      onClick={() => {
+                        setTemplatePage(p => Math.min(templatePagination.total_pages, p + 1));
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                        padding: '0.45rem 0.85rem',
+                        borderRadius: '0.65rem',
+                        border: `1px solid ${theme.border}`,
+                        backgroundColor: theme.cardAlt,
+                        color: templatePage >= templatePagination.total_pages ? theme.textMuted : theme.textPrimary,
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        cursor: templatePage >= templatePagination.total_pages ? 'not-allowed' : 'pointer',
+                        opacity: templatePage >= templatePagination.total_pages ? 0.45 : 1,
+                        transition: 'all 0.15s ease',
+                        boxShadow: isDark ? '0 1px 4px rgba(0,0,0,0.3)' : '0 1px 3px rgba(0,0,0,0.05)'
+                      }}
+                    >
+                      <span>Berikutnya</span>
+                      <ChevronRight size={15} />
+                    </button>
+                  </div>
+
+                  {/* Row 2: Clean Info Row */}
+                  <div style={{
+                    fontSize: '0.74rem',
+                    color: theme.textMuted,
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.35rem'
+                  }}>
+                    {(() => {
+                      const totalCount = Number(templatePagination.total ?? cannedTemplates.length);
+                      const startIdx = totalCount > 0 ? ((templatePage - 1) * templateLimit) + 1 : 0;
+                      const endIdx = Math.min(templatePage * templateLimit, totalCount);
+                      return (
+                        <span>
+                          Menampilkan <strong style={{ color: theme.textPrimary, fontWeight: 700 }}>{startIdx} - {endIdx}</strong> dari <strong style={{ color: theme.textPrimary, fontWeight: 700 }}>{totalCount}</strong> template
+                        </span>
+                      );
+                    })()}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* SUB-VIEW 3: MASTER REKBER SYARIAH (INTEGRASI ESCROW RESMI) */}
+          {canManageSystemSettings && masterSubView === 'rekber' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {/* Security Advisory Callout */}
+              <div style={{
+                padding: '0.85rem 1rem',
+                borderRadius: '0.85rem',
+                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.06)',
+                border: '1px solid rgba(16, 185, 129, 0.25)',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '0.65rem'
+              }}>
+                <div style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '0.6rem',
+                  backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                  color: '#10b981',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <Lock size={15} />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                  <strong style={{ fontSize: '0.78rem', color: '#10b981' }}>
+                    Otoritas Terpusat Platform
+                  </strong>
+                  <p style={{ margin: 0, fontSize: '0.72rem', color: theme.textSecondary, lineHeight: 1.4 }}>
+                    Platform Catavor bermitra resmi eksklusif dengan <strong>rekbersyariah.com</strong>. Layanan Rekber Syariah aktif untuk 6 tipe katalog: <strong>Barang Fisik, Menu Kuliner, Item Digital, Jasa & Layanan, Tanaman, dan Satwa/Hewan</strong> (Properti otomatis dikecualikan via Notaris/PPAT).
+                  </p>
+                </div>
+              </div>
+
+              {/* Main Configuration Form */}
+              <form onSubmit={handleSaveRekberSettings} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                {/* 1. MASTER TOGGLE & CREDENTIALS CARD */}
+                <div style={{
+                  padding: '1rem',
+                  borderRadius: '1rem',
+                  backgroundColor: theme.surface,
+                  border: `1px solid ${theme.border}`,
+                  boxShadow: theme.cardShadow,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.95rem'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '0.75rem', borderBottom: `1px solid ${theme.border}` }}>
+                    <div>
+                      <h4 style={{ margin: 0, fontSize: '0.85rem', fontWeight: 800, color: theme.textPrimary }}>
+                        Status Master Layanan Rekber
+                      </h4>
+                      <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.7rem', color: theme.textSecondary }}>
+                        Kontrol global izin transaksi Rekber Syariah
+                      </p>
+                    </div>
+
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <span style={{
+                        fontSize: '0.7rem',
+                        fontWeight: 700,
+                        padding: '0.15rem 0.5rem',
+                        borderRadius: '999px',
+                        backgroundColor: googleSettings.rekber_enabled !== '0'
+                          ? (isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.12)')
+                          : (isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.12)'),
+                        color: googleSettings.rekber_enabled !== '0' ? '#10b981' : '#ef4444',
+                        border: `1px solid ${googleSettings.rekber_enabled !== '0' ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)'}`
+                      }}>
+                        {googleSettings.rekber_enabled !== '0' ? 'Aktif' : 'Nonaktif'}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={googleSettings.rekber_enabled !== '0'}
+                        onChange={(e) => setGoogleSettings(prev => ({
+                          ...prev,
+                          rekber_enabled: e.target.checked ? '1' : '0'
+                        }))}
+                        style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#10b981' }}
+                      />
+                    </label>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                    {/* Partner Name */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                      <label style={{ fontSize: '0.74rem', fontWeight: 700, color: theme.textPrimary }}>
+                        Nama Layanan Mitra
+                      </label>
+                      <input
+                        type="text"
+                        value={googleSettings.rekber_partner_name || 'Rekber Syariah'}
+                        onChange={(e) => setGoogleSettings(prev => ({
+                          ...prev,
+                          rekber_partner_name: e.target.value
+                        }))}
+                        placeholder="Contoh: Rekber Syariah"
+                        className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
+                        style={{
+                          width: '100%',
+                          padding: '0.6rem 0.75rem',
+                          borderRadius: '0.65rem',
+                          border: `1px solid ${theme.border}`,
+                          backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : '#ffffff',
+                          color: theme.textPrimary,
+                          fontSize: '0.78rem',
+                          outline: 'none',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    </div>
+
+                    {/* Official Website URL */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <label style={{ fontSize: '0.74rem', fontWeight: 700, color: theme.textPrimary }}>
+                          Alamat Website Resmi Mitra
+                        </label>
+                        {googleSettings.rekber_website_url && (
+                          <a
+                            href={googleSettings.rekber_website_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.2rem',
+                              fontSize: '0.68rem',
+                              color: '#10b981',
+                              fontWeight: 700,
+                              textDecoration: 'none'
+                            }}
+                          >
+                            <span>Tes Buka</span>
+                            <ExternalLink size={10} />
+                          </a>
+                        )}
+                      </div>
+                      <input
+                        type="url"
+                        value={googleSettings.rekber_website_url !== undefined ? googleSettings.rekber_website_url : 'https://rekbersyariah.com'}
+                        onChange={(e) => setGoogleSettings(prev => ({
+                          ...prev,
+                          rekber_website_url: e.target.value
+                        }))}
+                        placeholder="https://rekbersyariah.com"
+                        className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
+                        style={{
+                          width: '100%',
+                          padding: '0.6rem 0.75rem',
+                          borderRadius: '0.65rem',
+                          border: `1px solid ${theme.border}`,
+                          backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : '#ffffff',
+                          color: theme.textPrimary,
+                          fontSize: '0.78rem',
+                          outline: 'none',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    </div>
+
+                    {/* Official Admin WhatsApp Number */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                      <label style={{ fontSize: '0.74rem', fontWeight: 700, color: theme.textPrimary }}>
+                        Nomor WhatsApp Resmi Admin Rekber
+                      </label>
+                      <input
+                        type="text"
+                        value={googleSettings.rekber_wa_number || ''}
+                        onChange={(e) => setGoogleSettings(prev => ({
+                          ...prev,
+                          rekber_wa_number: e.target.value.replace(/[^0-9]/g, '')
+                        }))}
+                        placeholder="Contoh: 62811220227 (Default resmi)"
+                        className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
+                        style={{
+                          width: '100%',
+                          padding: '0.6rem 0.75rem',
+                          borderRadius: '0.65rem',
+                          border: `1px solid ${theme.border}`,
+                          backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : '#ffffff',
+                          color: theme.textPrimary,
+                          fontSize: '0.78rem',
+                          outline: 'none',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                      <span style={{ fontSize: '0.67rem', color: theme.textMuted }}>
+                        Format angka internasional (contoh: 628123456789).
+                      </span>
+                    </div>
+
+                    {/* Partner Logo / Icon */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                      <label style={{ fontSize: '0.74rem', fontWeight: 700, color: theme.textPrimary, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <ImageIcon size={14} style={{ color: '#10b981' }} />
+                        <span>Logo / Ikon Resmi Partner Rekber</span>
+                      </label>
+
+                      <div style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.75rem',
+                        padding: '0.75rem',
+                        borderRadius: '0.75rem',
+                        backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : '#f8fafc',
+                        border: `1px dashed ${theme.border}`
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                          {/* Live Preview Box */}
+                          <div style={{
+                            width: '56px',
+                            height: '56px',
+                            borderRadius: '0.65rem',
+                            overflow: 'hidden',
+                            flexShrink: 0
+                          }}>
+                            <SafeImage
+                              src={googleSettings.rekber_logo_url}
+                              alt="Logo Partner"
+                              emptyLabel="Logo Belum Diunggah"
+                              emptySubLabel="Pilih berkas PNG/SVG"
+                              errorLabel="Logo Rusak"
+                              errorSubLabel="Tidak terbaca"
+                              compact={true}
+                              objectFit="contain"
+                              isDark={isDark}
+                              title={googleSettings.rekber_logo_url ? "Logo Partner Rekber" : "Logo mitra belum diunggah"}
+                            />
+                          </div>
+
+                          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                            <input
+                              type="file"
+                              ref={rekberLogoInputRef}
+                              accept="image/*"
+                              style={{ display: 'none' }}
+                              onChange={(e) => {
+                                if (e.target.files && e.target.files[0]) {
+                                  handleUploadRekberLogo(e.target.files[0]);
+                                  e.target.value = '';
+                                }
+                              }}
+                            />
+                            <div style={{ display: 'flex', gap: '0.4rem' }}>
+                              <button
+                                type="button"
+                                onClick={() => rekberLogoInputRef.current?.click()}
+                                disabled={isUploadingRekberLogo}
+                                className="btn-portal-secondary"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem',
+                                  padding: '0.4rem 0.75rem',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  borderRadius: '0.5rem',
+                                  cursor: isUploadingRekberLogo ? 'not-allowed' : 'pointer'
+                                }}
+                              >
+                                {isUploadingRekberLogo ? (
+                                  <>
+                                    <Loader2 size={12} className="animate-spin" />
+                                    <span>Mengunggah...</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Upload size={12} />
+                                    <span>Pilih Gambar</span>
+                                  </>
+                                )}
+                              </button>
+
+                              {googleSettings.rekber_logo_url && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    revokePendingBlobUrl(pendingRekberLogo?.previewUrl);
+                                    setPendingRekberLogo(null);
+                                    setGoogleSettings(prev => ({ ...prev, rekber_logo_url: '' }));
+                                  }}
+                                  className="btn-portal-secondary"
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.3rem',
+                                    padding: '0.4rem 0.65rem',
+                                    fontSize: '0.72rem',
+                                    color: '#ef4444',
+                                    borderRadius: '0.5rem',
+                                    border: '1px solid rgba(239, 68, 68, 0.3)'
+                                  }}
+                                >
+                                  <Trash2 size={12} />
+                                  <span>Hapus</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <input
+                          type="text"
+                          value={visibleImageUrlValue(googleSettings.rekber_logo_url)}
+                          onChange={(e) => {
+                            revokePendingBlobUrl(pendingRekberLogo?.previewUrl);
+                            setPendingRekberLogo(null);
+                            setGoogleSettings(prev => ({ ...prev, rekber_logo_url: e.target.value }));
+                          }}
+                          placeholder="Atau tempel URL gambar (https://...)"
+                          className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
+                          style={{
+                            width: '100%',
+                            padding: '0.45rem 0.75rem',
+                            borderRadius: '0.5rem',
+                            border: `1px solid ${theme.border}`,
+                            backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : '#ffffff',
+                            color: theme.textPrimary,
+                            fontSize: '0.73rem',
+                            outline: 'none',
+                            boxSizing: 'border-box'
+                          }}
+                        />
+
+                        <span style={{ fontSize: '0.65rem', color: theme.textMuted }}>
+                          Tampil di Landing Page platform (section Transaksi Aman) dan modal info rekber.
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. DYNAMIC MESSAGE TEMPLATES CARD */}
+                <div style={{
+                  padding: '1rem',
+                  borderRadius: '1rem',
+                  backgroundColor: theme.surface,
+                  border: `1px solid ${theme.border}`,
+                  boxShadow: theme.cardShadow,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.85rem'
+                }}>
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: '0.85rem', fontWeight: 800, color: theme.textPrimary }}>
+                      Format Template Pesan WhatsApp
+                    </h4>
+                    <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.7rem', color: theme.textSecondary }}>
+                      Template teks pesan yang otomatis terisi saat pembeli mengklik transaksi Rekber
+                    </p>
+                  </div>
+
+                  {/* Variables Reference */}
+                  <div style={{
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.65rem',
+                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
+                    border: `1px dashed ${theme.border}`,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.35rem'
+                  }}>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: theme.textPrimary, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <Tag size={12} style={{ color: '#0284c7' }} />
+                      <span>Variabel Dinamis:</span>
+                    </span>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
+                      {[
+                        { code: '{item_name}', icon: <ShoppingBag size={10} /> },
+                        { code: '{item_price}', icon: <DollarSign size={10} /> },
+                        { code: '{item_type_label}', icon: <Layers size={10} /> },
+                        { code: '{store_title}', icon: <Store size={10} /> },
+                        { code: '{rekber_website_url}', icon: <Globe size={10} /> },
+                        { code: '{rekber_website_domain}', icon: <LinkIcon size={10} /> },
+                        { code: '{rekber_wa_number}', icon: <PhoneCall size={10} /> },
+                        { code: '{rekber_wa_section}', icon: <ShieldCheck size={10} /> },
+                      ].map((item, idx) => (
+                        <span
+                          key={idx}
+                          style={{
+                            fontSize: '0.64rem',
+                            fontWeight: 600,
+                            padding: '0.15rem 0.4rem',
+                            borderRadius: '0.35rem',
+                            backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(2, 132, 199, 0.08)',
+                            color: isDark ? '#38bdf8' : '#0284c7',
+                            border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(2, 132, 199, 0.2)'}`,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem'
+                          }}
+                        >
+                          <span style={{ opacity: 0.85, display: 'flex', alignItems: 'center' }}>{item.icon}</span>
+                          <code>{item.code}</code>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Template Tabs: 6 Allowed Types */}
+                  <div style={{ display: 'flex', gap: '0.35rem', borderBottom: `1px solid ${theme.border}`, paddingBottom: '0.4rem', overflowX: 'auto' }}>
+                    {[
+                      { key: 'physical', label: 'Fisik', icon: <Package size={13} /> },
+                      { key: 'food', label: 'Kuliner', icon: <Utensils size={13} /> },
+                      { key: 'digital', label: 'Digital', icon: <FileCode size={13} /> },
+                      { key: 'service', label: 'Jasa', icon: <Briefcase size={13} /> },
+                      { key: 'plant', label: 'Tanaman', icon: <Sprout size={13} /> },
+                      { key: 'fauna', label: 'Hewan', icon: <PawPrint size={13} /> },
+                    ].map((tab) => (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setRekberActiveTemplateTab(tab.key as any)}
+                        style={{
+                          padding: '0.35rem 0.65rem',
+                          borderRadius: '0.5rem',
+                          border: 'none',
+                          backgroundColor: rekberActiveTemplateTab === tab.key
+                            ? (isDark ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.12)')
+                            : 'transparent',
+                          color: rekberActiveTemplateTab === tab.key ? '#10b981' : theme.textSecondary,
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem'
+                        }}
+                      >
+                        <span style={{ display: 'flex', alignItems: 'center' }}>{tab.icon}</span>
+                        <span>{tab.label}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Active Textarea per Catalog Type */}
+                  <div>
+                    {rekberActiveTemplateTab === 'physical' && (
+                      <textarea
+                        rows={5}
+                        value={googleSettings.rekber_template_physical || googleSettings.rekber_template_general || ''}
+                        onChange={(e) => setGoogleSettings(prev => ({
+                          ...prev,
+                          rekber_template_physical: e.target.value,
+                          rekber_template_general: e.target.value,
+                        }))}
+                        placeholder={REKBER_FACTORY_DEFAULTS.rekber_template_physical}
+                        className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
+                        style={{
+                          width: '100%',
+                          padding: '0.65rem',
+                          borderRadius: '0.65rem',
+                          border: `1px solid ${theme.border}`,
+                          backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : '#ffffff',
+                          color: theme.textPrimary,
+                          fontSize: '0.74rem',
+                          fontFamily: 'monospace',
+                          lineHeight: 1.4,
+                          outline: 'none',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    )}
+
+                    {rekberActiveTemplateTab === 'food' && (
+                      <textarea
+                        rows={5}
+                        value={googleSettings.rekber_template_food || ''}
+                        onChange={(e) => setGoogleSettings(prev => ({
+                          ...prev,
+                          rekber_template_food: e.target.value
+                        }))}
+                        placeholder={REKBER_FACTORY_DEFAULTS.rekber_template_food}
+                        className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
+                        style={{
+                          width: '100%',
+                          padding: '0.65rem',
+                          borderRadius: '0.65rem',
+                          border: `1px solid ${theme.border}`,
+                          backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : '#ffffff',
+                          color: theme.textPrimary,
+                          fontSize: '0.74rem',
+                          fontFamily: 'monospace',
+                          lineHeight: 1.4,
+                          outline: 'none',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    )}
+
+                    {rekberActiveTemplateTab === 'digital' && (
+                      <textarea
+                        rows={5}
+                        value={googleSettings.rekber_template_digital || ''}
+                        onChange={(e) => setGoogleSettings(prev => ({
+                          ...prev,
+                          rekber_template_digital: e.target.value
+                        }))}
+                        placeholder={REKBER_FACTORY_DEFAULTS.rekber_template_digital}
+                        className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
+                        style={{
+                          width: '100%',
+                          padding: '0.65rem',
+                          borderRadius: '0.65rem',
+                          border: `1px solid ${theme.border}`,
+                          backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : '#ffffff',
+                          color: theme.textPrimary,
+                          fontSize: '0.74rem',
+                          fontFamily: 'monospace',
+                          lineHeight: 1.4,
+                          outline: 'none',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    )}
+
+                    {rekberActiveTemplateTab === 'service' && (
+                      <textarea
+                        rows={5}
+                        value={googleSettings.rekber_template_service || ''}
+                        onChange={(e) => setGoogleSettings(prev => ({
+                          ...prev,
+                          rekber_template_service: e.target.value
+                        }))}
+                        placeholder={REKBER_FACTORY_DEFAULTS.rekber_template_service}
+                        className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
+                        style={{
+                          width: '100%',
+                          padding: '0.65rem',
+                          borderRadius: '0.65rem',
+                          border: `1px solid ${theme.border}`,
+                          backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : '#ffffff',
+                          color: theme.textPrimary,
+                          fontSize: '0.74rem',
+                          fontFamily: 'monospace',
+                          lineHeight: 1.4,
+                          outline: 'none',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    )}
+
+                    {rekberActiveTemplateTab === 'plant' && (
+                      <textarea
+                        rows={5}
+                        value={googleSettings.rekber_template_plant || ''}
+                        onChange={(e) => setGoogleSettings(prev => ({
+                          ...prev,
+                          rekber_template_plant: e.target.value
+                        }))}
+                        placeholder={REKBER_FACTORY_DEFAULTS.rekber_template_plant}
+                        className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
+                        style={{
+                          width: '100%',
+                          padding: '0.65rem',
+                          borderRadius: '0.65rem',
+                          border: `1px solid ${theme.border}`,
+                          backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : '#ffffff',
+                          color: theme.textPrimary,
+                          fontSize: '0.74rem',
+                          fontFamily: 'monospace',
+                          lineHeight: 1.4,
+                          outline: 'none',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    )}
+
+                    {rekberActiveTemplateTab === 'fauna' && (
+                      <textarea
+                        rows={5}
+                        value={googleSettings.rekber_template_fauna || ''}
+                        onChange={(e) => setGoogleSettings(prev => ({
+                          ...prev,
+                          rekber_template_fauna: e.target.value
+                        }))}
+                        placeholder={REKBER_FACTORY_DEFAULTS.rekber_template_fauna}
+                        className={`text-input ${isDark ? 'dark-input' : 'light-input'}`}
+                        style={{
+                          width: '100%',
+                          padding: '0.65rem',
+                          borderRadius: '0.65rem',
+                          border: `1px solid ${theme.border}`,
+                          backgroundColor: isDark ? 'rgba(0,0,0,0.25)' : '#ffffff',
+                          color: theme.textPrimary,
+                          fontSize: '0.74rem',
+                          fontFamily: 'monospace',
+                          lineHeight: 1.4,
+                          outline: 'none',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+                    )}
+                  </div>
+
+                  {/* Live Simulation Preview */}
+                  <div style={{
+                    padding: '0.75rem',
+                    borderRadius: '0.75rem',
+                    backgroundColor: isDark ? '#064e3b' : '#dcfce7',
+                    color: isDark ? '#ecfdf5' : '#14532d',
+                    fontSize: '0.72rem',
+                    lineHeight: 1.45,
+                    whiteSpace: 'pre-wrap',
+                    border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.3)' : 'rgba(16, 185, 129, 0.2)'}`
+                  }}>
+                    {(() => {
+                      const websiteUrl = googleSettings.rekber_website_url || 'https://rekbersyariah.com';
+                      let websiteDomain = 'rekbersyariah.com';
+                      try {
+                        websiteDomain = new URL(websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`).hostname || 'rekbersyariah.com';
+                      } catch { }
+                      const waNumber = (googleSettings.rekber_wa_number || '62811220227').trim();
+                      const cleanWANum = waNumber.replace(/\D/g, '') || '62811220227';
+                      const waLink = `https://wa.me/${cleanWANum}`;
+                      const waSection = ` atau hubungi WhatsApp Admin Rekber Syariah di *+${cleanWANum}* agar dapat dibuatkan grup transaksi bersama`;
+
+                      let tmpl = '';
+                      let sampleName = 'Sepatu Sneakers Vintage Original';
+                      let samplePrice = 'Rp 450.000';
+                      let typeLabel = 'Barang Fisik';
+
+                      if (rekberActiveTemplateTab === 'food') {
+                        tmpl = googleSettings.rekber_template_food || REKBER_FACTORY_DEFAULTS.rekber_template_food;
+                        sampleName = 'Paket Nasi Kebuli Kambing Spesial';
+                        samplePrice = 'Rp 85.000';
+                        typeLabel = 'Menu Kuliner';
+                      } else if (rekberActiveTemplateTab === 'digital') {
+                        tmpl = googleSettings.rekber_template_digital || REKBER_FACTORY_DEFAULTS.rekber_template_digital;
+                        sampleName = 'Preset Lightroom Pro & Lisensi E-Book';
+                        samplePrice = 'Rp 120.000';
+                        typeLabel = 'Item Digital';
+                      } else if (rekberActiveTemplateTab === 'service') {
+                        tmpl = googleSettings.rekber_template_service || REKBER_FACTORY_DEFAULTS.rekber_template_service;
+                        sampleName = 'Jasa Desain Arsitektur & Denah 3D';
+                        samplePrice = 'Rp 1.500.000';
+                        typeLabel = 'Layanan Jasa';
+                      } else if (rekberActiveTemplateTab === 'plant') {
+                        tmpl = googleSettings.rekber_template_plant || REKBER_FACTORY_DEFAULTS.rekber_template_plant;
+                        sampleName = 'Tanaman Hias Monstera Variegata Albo';
+                        samplePrice = 'Rp 650.000';
+                        typeLabel = 'Tanaman';
+                      } else if (rekberActiveTemplateTab === 'fauna') {
+                        tmpl = googleSettings.rekber_template_fauna || REKBER_FACTORY_DEFAULTS.rekber_template_fauna;
+                        sampleName = 'Kucing British Shorthair Pedigree';
+                        samplePrice = 'Rp 4.500.000';
+                        typeLabel = 'Satwa / Hewan';
+                      } else {
+                        tmpl = googleSettings.rekber_template_physical || googleSettings.rekber_template_general || REKBER_FACTORY_DEFAULTS.rekber_template_physical;
+                      }
+
+                      return tmpl
+                        .replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '')
+                        .replace(/{store_title}/g, 'Catavor Demo Store')
+                        .replace(/{item_name}/g, sampleName)
+                        .replace(/{product_name}/g, sampleName)
+                        .replace(/{item_price}/g, samplePrice)
+                        .replace(/{product_price}/g, samplePrice)
+                        .replace(/{item_type_label}/g, typeLabel)
+                        .replace(/{rekber_website_url}/g, websiteUrl)
+                        .replace(/{rekber_website_domain}/g, websiteDomain)
+                        .replace(/{rekber_wa_number}/g, cleanWANum)
+                        .replace(/{rekber_wa_link}/g, waLink)
+                        .replace(/{rekber_wa_section}/g, waSection);
+                    })()}
+                  </div>
+                </div>
+
+                {/* Bottom Actions */}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.5rem', paddingTop: '0.25rem' }}>
+                  <button
+                    type="button"
+                    onClick={handleResetRekberDefaults}
+                    disabled={savingSettings}
+                    style={{
+                      padding: '0.6rem 0.95rem',
+                      borderRadius: '0.65rem',
+                      border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.35)' : 'rgba(239, 68, 68, 0.25)'}`,
+                      backgroundColor: 'transparent',
+                      color: '#ef4444',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      cursor: savingSettings ? 'not-allowed' : 'pointer'
+                    }}
+                  >
+                    Reset Default
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={savingSettings}
+                    style={{
+                      padding: '0.6rem 1.25rem',
+                      borderRadius: '0.65rem',
+                      border: 'none',
+                      background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                      color: '#ffffff',
+                      fontSize: '0.76rem',
+                      fontWeight: 800,
+                      cursor: savingSettings ? 'not-allowed' : 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.4rem',
+                      boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)'
+                    }}
+                  >
+                    {savingSettings ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
+                    <span>{savingSettings ? 'Menyimpan...' : 'Simpan Konfigurasi'}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* SUB-VIEW 4: PROFIL PERUSAHAAN & KONTAK RESMI PLATFORM */}
+          {canManageSystemSettings && masterSubView === 'company' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMasterSubView('menu');
+                    updatePlatformUrl('master_data', null, null);
+                  }}
+                  className="btn-portal-secondary"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: '0.45rem 0.75rem',
+                    borderRadius: '0.65rem',
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    minHeight: '44px'
+                  }}
+                >
+                  <ArrowLeft size={14} />
+                  <span>Kembali ke Master</span>
+                </button>
+              </div>
+              <ErrorBoundary sectionName="Profil Perusahaan & Kontak Resmi">
+                <AdminCompanyProfileConsole
+                  token={token || localStorage.getItem('catavor_token') || ''}
+                  isDark={isDark}
+                  onNotify={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
+                />
+              </ErrorBoundary>
+            </div>
+          )}
+
+          {/* SUB-VIEW 6: MASTER FAQ & PERTANYAAN UMUM */}
+          {canManageSystemSettings && masterSubView === 'faq' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMasterSubView('menu');
+                    updatePlatformUrl('master_data', null, null);
+                  }}
+                  className="btn-portal-secondary"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: '0.45rem 0.75rem',
+                    borderRadius: '0.65rem',
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    minHeight: '44px'
+                  }}
+                >
+                  <ArrowLeft size={14} />
+                  <span>Kembali ke Master</span>
+                </button>
+              </div>
+              <ErrorBoundary sectionName="Master FAQ Platform">
+                <AdminFaqMasterConsole
+                  token={token || localStorage.getItem('catavor_token') || ''}
+                  isDark={isDark}
+                  onNotify={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
+                />
+              </ErrorBoundary>
+            </div>
+          )}
+
+          {/* SUB-VIEW 7: BRANDING & LOGO PLATFORM */}
+          {(canManageSystemSettings || canAccessMasterData) && masterSubView === 'branding' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMasterSubView('menu');
+                    updatePlatformUrl('master_data', null, null);
+                  }}
+                  className="btn-portal-secondary"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: '0.45rem 0.75rem',
+                    borderRadius: '0.65rem',
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    minHeight: '44px'
+                  }}
+                >
+                  <ArrowLeft size={14} />
+                  <span>Kembali ke Master</span>
+                </button>
+              </div>
+              <ErrorBoundary sectionName="Branding & Logo Platform">
+                <PlatformBrandingConsole
+                  token={token || localStorage.getItem('catavor_token') || ''}
+                  apiBaseUrl="/api"
+                  isDark={isDark}
+                  device="mobile"
+                  canEdit={canManageSystemSettings}
+                  showToast={(_type, msg) => setToastMsg({ text: msg, type: _type === 'error' ? 'error' : 'success' })}
+                />
+              </ErrorBoundary>
+            </div>
+          )}
+
+          {/* SUB-VIEW 5: MASTER KEBIJAKAN & LEGALITAS PLATFORM */}
+          {canManageSystemSettings && masterSubView === 'policies' && (
+            <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
+              <MobilePolicyManager
+                token={token || localStorage.getItem('catavor_token') || ''}
+                isDark={isDark}
+                theme={theme}
+                showToast={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
+              />
+            </ErrorBoundary>
+          )}
+        </div>
+      )}
+
+      {/* DIRECT TOP-LEVEL VIEW: KEBIJAKAN & LEGALITAS PLATFORM */}
+      {activeView === 'policies' && canManageSystemSettings && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
+            <MobilePolicyManager
+              token={token || localStorage.getItem('catavor_token') || ''}
+              isDark={isDark}
+              theme={theme}
+              showToast={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
+            />
+          </ErrorBoundary>
+        </div>
+      )}
+
+      {/* DIRECT TOP-LEVEL VIEW: BRANDING & LOGO PLATFORM */}
+      {activeView === 'branding' && (canManageSystemSettings || canAccessMasterData) && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <ErrorBoundary sectionName="Branding & Logo Platform">
+            <PlatformBrandingConsole
+              token={token || localStorage.getItem('catavor_token') || ''}
+              apiBaseUrl="/api"
+              isDark={isDark}
+              device="mobile"
+              canEdit={canManageSystemSettings}
+              showToast={(_type, msg) => setToastMsg({ text: msg, type: _type === 'error' ? 'error' : 'success' })}
+            />
+          </ErrorBoundary>
+        </div>
+      )}
+
+      {/* DOCUMENT & IMAGE PREVIEW MODAL (IN-APP VIEWER & DIRECT DOWNLOAD) */}
+      {docPreview && docPreview.isOpen && (
+        <DocumentPreviewModal
+          data={docPreview}
+          onClose={() => setDocPreview(null)}
+          token={token || localStorage.getItem('catavor_token') || ''}
+        />
+      )}
+
+
+      {/* LUXURY MOBILE BOTTOM SHEET: CRUD FORM DROPDOWN PICKER */}
+      {crudDropdownPicker && (
+        <div
+          className="bottom-sheet-backdrop"
+          style={{
+            zIndex: 11000,
+            backgroundColor: isDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.5)',
+            backdropFilter: 'blur(4px)'
+          }}
+          onClick={() => setCrudDropdownPicker(null)}
+        >
+          <div
+            className={`bottom-sheet-content ${isDropdownDragging ? 'is-dragging' : ''}`}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+              color: theme.textPrimary,
+              transform: `translateY(${Math.max(0, dropdownDragY)}px)`,
+              transition: isDropdownDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+            }}
+          >
+            {/* Smooth Drag Handle Bar */}
+            <div
+              className="bottom-sheet-handle-bar"
+              style={{ touchAction: 'none' }}
+              onTouchStart={(e) => handleDropdownDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleDropdownDragMove(e.touches[0].clientY)}
+              onTouchEnd={handleDropdownDragEnd}
+              onMouseDown={(e) => handleDropdownDragStart(e.clientY)}
+              onMouseMove={(e) => handleDropdownDragMove(e.clientY)}
+              onMouseUp={handleDropdownDragEnd}
+            >
+              <div className="bottom-sheet-handle" style={{ backgroundColor: theme.borderStrong }} />
+            </div>
+
+            {/* Header (No Close X button as per design spec - dismiss by drag, click outside, or selection) */}
+            <div
+              className="bottom-sheet-header"
+              onTouchStart={(e) => handleDropdownDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleDropdownDragMove(e.touches[0].clientY)}
+              onTouchEnd={handleDropdownDragEnd}
+              onMouseDown={(e) => handleDropdownDragStart(e.clientY)}
+              onMouseMove={(e) => handleDropdownDragMove(e.clientY)}
+              onMouseUp={handleDropdownDragEnd}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${theme.border}`, padding: '0.5rem 1rem 0.75rem', touchAction: 'none' }}
+            >
+              <div className="bottom-sheet-title-box">
+                {crudDropdownPicker.icon ? (
+                  <crudDropdownPicker.icon size={18} style={{ color: 'var(--primary, #f59e0b)', flexShrink: 0 }} />
+                ) : (
+                  <Layers size={18} style={{ color: 'var(--primary, #f59e0b)', flexShrink: 0 }} />
+                )}
+                <div>
+                  <h3 className="bottom-sheet-title" style={{ color: theme.textPrimary }}>{crudDropdownPicker.title}</h3>
+                  {crudDropdownPicker.subtitle && (
+                    <span style={{ fontSize: '0.68rem', color: theme.textSecondary, fontWeight: 500 }}>
+                      {crudDropdownPicker.subtitle}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Scrollable Body */}
+            <div className="bottom-sheet-scrollable-body" style={{ maxHeight: '60vh', padding: '0.5rem 1rem 1.25rem' }}>
+              {crudDropdownPicker.options.map((opt) => {
+                const isSelected = crudDropdownPicker.selectedValue === opt.value;
+                return (
+                  <button
+                    key={String(opt.value)}
+                    type="button"
+                    className={`bottom-sheet-item ${isSelected ? 'active' : ''}`}
+                    style={{
+                      backgroundColor: isSelected
+                        ? (isDark ? 'rgba(245, 158, 11, 0.14)' : 'rgba(245, 158, 11, 0.08)')
+                        : opt.isAction
+                          ? (isDark ? 'rgba(245, 158, 11, 0.08)' : 'rgba(245, 158, 11, 0.04)')
+                          : (isDark ? 'rgba(255,255,255,0.02)' : '#ffffff'),
+                      borderColor: isSelected
+                        ? 'var(--primary, #f59e0b)'
+                        : opt.isAction
+                          ? 'var(--primary, #f59e0b)'
+                          : theme.border,
+                      borderStyle: opt.isAction ? 'dashed' : 'solid',
+                      color: theme.textPrimary,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                      width: '100%',
+                      textAlign: 'left',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.85rem',
+                      padding: '0.85rem 1rem',
+                      borderRadius: '0.85rem',
+                      marginBottom: '0.6rem'
+                    }}
+                    onClick={() => {
+                      crudDropdownPicker.onSelect(opt.value);
+                      setCrudDropdownPicker(null);
+                    }}
+                  >
+                    <div className="bottom-sheet-item-left" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: 0 }}>
+                      {opt.icon && (
+                        <div style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '0.6rem',
+                          backgroundColor: isSelected ? 'rgba(245, 158, 11, 0.2)' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'),
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: isSelected ? '#f59e0b' : theme.textSecondary,
+                          flexShrink: 0
+                        }}>
+                          <opt.icon size={16} />
+                        </div>
+                      )}
+                      <div className="bottom-sheet-item-col" style={{ display: 'flex', flexDirection: 'column', textAlign: 'left', flex: 1, minWidth: 0, gap: '0.2rem' }}>
+                        <span className="bottom-sheet-item-name" style={{
+                          color: opt.isAction ? 'var(--primary, #f59e0b)' : (isSelected ? 'var(--primary, #f59e0b)' : theme.textPrimary),
+                          fontWeight: isSelected || opt.isAction ? 800 : 700,
+                          fontSize: '0.88rem',
+                          lineHeight: 1.35,
+                          whiteSpace: 'normal',
+                          overflow: 'visible',
+                          textOverflow: 'clip',
+                          wordBreak: 'break-word'
+                        }}>
+                          {opt.label}
+                        </span>
+                        {opt.desc && (
+                          <span className="bottom-sheet-item-desc" style={{
+                            color: theme.textSecondary,
+                            fontSize: '0.74rem',
+                            lineHeight: 1.4,
+                            whiteSpace: 'normal',
+                            wordBreak: 'break-word'
+                          }}>
+                            {opt.desc}
+                          </span>
+                        )}
+                      </div>
+                      {opt.badge && (
+                        <span
+                          className="bottom-sheet-item-badge"
+                          style={{
+                            backgroundColor: opt.badgeColor ? `${opt.badgeColor}22` : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)'),
+                            color: opt.badgeColor || theme.textSecondary,
+                            border: `1px solid ${opt.badgeColor ? `${opt.badgeColor}44` : theme.border}`,
+                            fontSize: '0.65rem',
+                            padding: '0.12rem 0.45rem',
+                            borderRadius: '999px',
+                            fontWeight: 700,
+                            flexShrink: 0
+                          }}
+                        >
+                          {opt.badge}
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className={`bottom-sheet-radio ${isSelected ? 'selected' : ''}`}
+                      style={{
+                        width: '20px',
+                        height: '20px',
+                        borderRadius: '50%',
+                        border: `2px solid ${isSelected ? 'var(--primary, #f59e0b)' : theme.borderStrong}`,
+                        backgroundColor: isSelected ? 'var(--primary, #f59e0b)' : 'transparent',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}
+                    >
+                      {isSelected && (
+                        <Check size={12} strokeWidth={3.5} style={{ color: '#ffffff' }} />
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+
+
+      {/* Bottom Sheet: Detail Transaksi & Verifikasi Sistem Pembayaran */}
+      {selectedProofOrder && (() => {
+        const d = describeSubscriptionOrder(selectedProofOrder);
+        const statusColor = d.isPaid ? (isDark ? '#34d399' : '#059669') : d.isPending ? (isDark ? '#facc15' : '#d97706') : '#ef4444';
+        const statusBg = d.isPaid ? 'rgba(16, 185, 129, 0.14)' : d.isPending ? 'rgba(245, 158, 11, 0.14)' : 'rgba(239, 68, 68, 0.14)';
+        const configAccent = d.isAulaaGateway ? '#10b981' : d.isManualQRIS ? '#0284c7' : d.isFreeCoupon ? '#a855f7' : '#3b82f6';
+        const cleanWaPhone = d.senderPhone.replace(/[^0-9]/g, '').replace(/^0/, '62');
+
+        return (
+          <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            backgroundColor: theme.modalOverlay,
+            backdropFilter: 'blur(8px)',
+            zIndex: 99999,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'flex-end'
+          }} onClick={() => setSelectedProofOrder(null)}>
+            <div
+              onClick={e => e.stopPropagation()}
+              style={{
+                maxWidth: '520px',
+                width: '100%',
+                maxHeight: '90vh',
+                backgroundColor: theme.modalBg,
+                borderTopLeftRadius: '1.5rem',
+                borderTopRightRadius: '1.5rem',
+                border: `1px solid ${theme.borderStrong}`,
+                borderBottom: 'none',
+                boxShadow: theme.shadow,
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                transform: `translateY(${Math.max(0, proofSheetDragY)}px)`,
+                transition: isProofSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+              }}
+            >
+              {/* Drag Handle & Clean Header (No X button per Mobile Native Standard) */}
+              <div
+                style={{
+                  padding: '0.65rem 1.25rem 0.85rem',
+                  borderBottom: `1px solid ${theme.border}`,
+                  cursor: 'grab',
+                  touchAction: 'none',
+                  flexShrink: 0
+                }}
+                onTouchStart={(e) => handleProofSheetDragStart(e.touches[0].clientY)}
+                onTouchMove={(e) => handleProofSheetDragMove(e.touches[0].clientY)}
+                onTouchEnd={handleProofSheetDragEnd}
+                onMouseDown={(e) => handleProofSheetDragStart(e.clientY)}
+                onMouseMove={(e) => handleProofSheetDragMove(e.clientY)}
+                onMouseUp={handleProofSheetDragEnd}
+              >
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.6rem' }}>
+                  <div style={{ width: '44px', height: '5px', borderRadius: '3px', backgroundColor: isDark ? 'rgba(255,255,255,0.25)' : '#cbd5e1' }} />
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.65rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                    <div style={{
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '0.65rem',
+                      backgroundColor: `${configAccent}20`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: configAccent,
+                      flexShrink: 0
+                    }}>
+                      {d.isAulaaGateway ? <Zap size={18} /> : d.isManualQRIS ? <QrCode size={18} /> : d.isFreeCoupon ? <Tag size={18} /> : <CreditCard size={18} />}
+                    </div>
+                    <div>
+                      <h4 style={{ margin: 0, color: theme.textPrimary, fontSize: '0.94rem', fontWeight: 800 }}>
+                        Detail Transaksi #{d.orderNumber}
+                      </h4>
+                      <span style={{ fontSize: '0.7rem', color: theme.textSecondary }}>
+                        {d.configBadgeLabel} &bull; {d.orderTypeLabel}
+                      </span>
+                    </div>
+                  </div>
+                  <span style={{
+                    fontSize: '0.66rem',
+                    fontWeight: 800,
+                    padding: '0.2rem 0.6rem',
+                    borderRadius: '999px',
+                    backgroundColor: statusBg,
+                    color: statusColor,
+                    whiteSpace: 'nowrap'
+                  }}>
+                    {d.statusLabel}
+                  </span>
+                </div>
+              </div>
+
+              {/* Scrollable Body Content (5 Structured Parity Sections) */}
+              <div style={{
+                flex: 1,
+                overflowY: 'auto',
+                WebkitOverflowScrolling: 'touch',
+                overscrollBehavior: 'contain',
+                padding: '1rem 1.25rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.95rem'
+              }}>
+                {/* Rejected Reason Alert */}
+                {d.isRejected && d.rejectionReason && (
+                  <div style={{
+                    padding: '0.75rem 0.9rem',
+                    borderRadius: '0.75rem',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    border: '1px solid rgba(239, 68, 68, 0.35)',
+                    fontSize: '0.75rem',
+                    color: '#f87171',
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '0.5rem'
+                  }}>
+                    <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
+                    <div>
+                      <strong style={{ display: 'block', marginBottom: '0.15rem' }}>Alasan Penolakan:</strong>
+                      <span>{d.rejectionReason}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* SECTION 1: Identitas Invoice & Paket Langganan */}
+                <div style={{
+                  padding: '0.85rem',
+                  borderRadius: '0.85rem',
+                  backgroundColor: theme.cardAlt,
+                  border: `1px solid ${theme.border}`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.5rem',
+                  fontSize: '0.74rem'
+                }}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: 800, color: theme.textMuted, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    1. Identitas Invoice &amp; Paket
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.55rem' }}>
+                    <div>
+                      <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Nomor Invoice</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <strong style={{ color: theme.textPrimary, fontFamily: 'monospace' }}>#{d.orderNumber}</strong>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(d.orderNumber);
+                            showToast('Nomor invoice disalin', 'success');
+                          }}
+                          style={{ background: 'none', border: 'none', color: '#10b981', cursor: 'pointer', padding: '2px' }}
+                        >
+                          <Copy size={12} />
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Paket &amp; Siklus</span>
+                      <strong style={{ color: '#10b981' }}>{d.planLabel} ({d.billingCycle})</strong>
+                    </div>
+                    <div>
+                      <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Jenis Transaksi</span>
+                      <strong style={{ color: theme.textPrimary }}>{d.orderTypeLabel}</strong>
+                    </div>
+                    <div>
+                      <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Waktu Pesanan</span>
+                      <strong style={{ color: theme.textPrimary }}>{d.createdAt ? new Date(d.createdAt).toLocaleString('id-ID') : '-'}</strong>
+                    </div>
+                    {d.paidAt && (
+                      <div>
+                        <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Waktu Lunas</span>
+                        <strong style={{ color: '#10b981' }}>{new Date(d.paidAt).toLocaleString('id-ID')}</strong>
+                      </div>
+                    )}
+                    <div>
+                      <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Diverifikasi Oleh</span>
+                      <strong style={{ color: theme.textPrimary }}>{d.approvedByLabel}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECTION 2: Informasi Pelanggan & Katalog Merchant */}
+                <div style={{
+                  padding: '0.85rem',
+                  borderRadius: '0.85rem',
+                  backgroundColor: theme.cardAlt,
+                  border: `1px solid ${theme.border}`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.55rem',
+                  fontSize: '0.74rem'
+                }}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: 800, color: theme.textMuted, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    2. Informasi Pelanggan &amp; Toko
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.55rem' }}>
+                    <div>
+                      <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Nama Toko Katalog</span>
+                      <strong style={{ color: theme.textPrimary }}>{d.storeTitle}</strong>
+                      {d.storeSlug && <span style={{ display: 'block', fontSize: '0.66rem', color: theme.textMuted }}>/@{d.storeSlug} (Paket Aktif: {d.storeCurrentPlan})</span>}
+                    </div>
+                    <div>
+                      <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Pemilik / Pelanggan</span>
+                      <strong style={{ color: theme.textPrimary }}>{d.customerName}</strong>
+                      <span style={{ display: 'block', fontSize: '0.66rem', color: theme.textMuted }}>{d.customerEmail}</span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', paddingTop: '0.2rem' }}>
+                    {cleanWaPhone && (
+                      <a
+                        href={`https://wa.me/${cleanWaPhone}?text=${encodeURIComponent(`Halo ${d.customerName} (${d.storeTitle}), terkait transaksi langganan #${d.orderNumber} paket ${d.planLabel} senilai Rp ${d.finalAmount.toLocaleString('id-ID')}:`)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          minHeight: '38px',
+                          padding: '0.35rem 0.75rem',
+                          borderRadius: '0.55rem',
+                          backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                          border: '1px solid rgba(16, 185, 129, 0.35)',
+                          color: '#10b981',
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem'
+                        }}
+                      >
+                        <MessageSquare size={13} />
+                        <span>Hubungi WA ({d.senderPhone})</span>
+                      </a>
+                    )}
+                    {d.storeSlug && (
+                      <a
+                        href={`/${d.storeSlug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          minHeight: '38px',
+                          padding: '0.35rem 0.75rem',
+                          borderRadius: '0.55rem',
+                          backgroundColor: theme.surface,
+                          border: `1px solid ${theme.border}`,
+                          color: theme.textPrimary,
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem'
+                        }}
+                      >
+                        <Store size={13} />
+                        <span>Buka Katalog</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                {/* SECTION 3: Konfigurasi Sistem Pembayaran Spesifik Transaksi */}
+                <div style={{
+                  padding: '0.85rem',
+                  borderRadius: '0.85rem',
+                  backgroundColor: `${configAccent}0D`,
+                  border: `1.5px solid ${configAccent}40`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.6rem',
+                  fontSize: '0.74rem'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.7rem', fontWeight: 800, color: configAccent, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      3. Rincian Sistem Pembayaran ({d.configBadgeLabel})
+                    </span>
+                  </div>
+
+                  {/* AULAA PAYMENT GATEWAY DETAILS */}
+                  {d.isAulaaGateway && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                        <div>
+                          <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Provider Gateway</span>
+                          <strong style={{ color: theme.textPrimary }}>Aulaa.co ({d.gatewayProvider.toUpperCase()})</strong>
+                        </div>
+                        <div>
+                          <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Sub-Kanal Pembayaran</span>
+                          <strong style={{ color: configAccent }}>{d.configChannelLabel}</strong>
+                        </div>
+                        <div>
+                          <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>ID Referensi Aulaa</span>
+                          <strong style={{ color: theme.textPrimary, fontFamily: 'monospace' }}>{d.gatewayReference || 'Belum diterbitkan'}</strong>
+                        </div>
+                        <div>
+                          <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Status Sesi / Webhook</span>
+                          <strong style={{ color: d.isPaid ? '#10b981' : '#f59e0b' }}>
+                            {d.isPaid ? 'Webhook Terverifikasi Lunas' : 'Menunggu Pembayaran / Callback'}
+                          </strong>
+                        </div>
+                      </div>
+                      {d.gatewayRawSummary && (
+                        <div style={{ padding: '0.5rem 0.65rem', borderRadius: '0.5rem', backgroundColor: theme.surface, border: `1px solid ${theme.border}`, fontSize: '0.68rem', color: theme.textSecondary }}>
+                          <strong>Payload Aulaa:</strong> {d.gatewayRawSummary}
+                        </div>
+                      )}
+                      <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        {d.gatewayPaymentLink && (
+                          <a
+                            href={d.gatewayPaymentLink}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{
+                              minHeight: '38px',
+                              padding: '0.4rem 0.75rem',
+                              borderRadius: '0.55rem',
+                              backgroundColor: theme.surface,
+                              border: `1px solid ${theme.border}`,
+                              color: configAccent,
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              textDecoration: 'none',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.35rem'
+                            }}
+                          >
+                            <ExternalLink size={13} />
+                            <span>Buka Link Checkout Aulaa</span>
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          disabled={syncingOrderId === selectedProofOrder.id}
+                          onClick={() => handleSyncOrderWithAulaa(selectedProofOrder.id)}
+                          style={{
+                            minHeight: '38px',
+                            padding: '0.4rem 0.75rem',
+                            borderRadius: '0.55rem',
+                            backgroundColor: '#10b981',
+                            color: '#ffffff',
+                            border: 'none',
+                            fontSize: '0.7rem',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem'
+                          }}
+                        >
+                          <RefreshCw size={13} className={syncingOrderId === selectedProofOrder.id ? 'animate-spin' : ''} />
+                          <span>{syncingOrderId === selectedProofOrder.id ? 'Menyinkronkan...' : 'Cek Status Aulaa'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* MANUAL QRIS MERCHANT DETAILS */}
+                  {d.isManualQRIS && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                        <div>
+                          <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Merchant QRIS Tujuan</span>
+                          <strong style={{ color: theme.textPrimary }}>{d.targetQrisMerchant}</strong>
+                        </div>
+                        <div>
+                          <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Kebijakan Tagihan QRIS</span>
+                          <strong style={{ color: configAccent }}>Nominal Pas (Tanpa Kode Unik)</strong>
+                        </div>
+                        <div>
+                          <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Nama Akun / E-Wallet Pengirim</span>
+                          <strong style={{ color: theme.textPrimary }}>{d.senderAccountName}</strong>
+                        </div>
+                        <div>
+                          <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Nomor WhatsApp Pengirim</span>
+                          <strong style={{ color: theme.textPrimary }}>{d.senderPhone || '-'}</strong>
+                        </div>
+                      </div>
+                      {d.notes && (
+                        <div style={{ fontSize: '0.7rem', color: theme.textSecondary }}>
+                          Catatan Pengirim: <strong style={{ color: theme.textPrimary }}>{d.notes}</strong>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* MANUAL BANK TRANSFER DETAILS */}
+                  {d.isManualBank && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                        <div>
+                          <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Bank &amp; Rekening Tujuan</span>
+                          <strong style={{ color: theme.textPrimary }}>{d.targetBankName} ({d.targetBankAccount})</strong>
+                          <span style={{ display: 'block', fontSize: '0.64rem', color: theme.textMuted }}>a.n. {d.targetBankHolder}</span>
+                        </div>
+                        <div>
+                          <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Kode Unik Mutasi 3-Digit</span>
+                          <strong style={{ color: configAccent }}>{d.uniqueCode > 0 ? `+Rp ${d.uniqueCode.toLocaleString('id-ID')}` : 'Tanpa Kode Unik'}</strong>
+                        </div>
+                        <div>
+                          <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Nama Rekening Pengirim</span>
+                          <strong style={{ color: theme.textPrimary }}>{d.senderAccountName}</strong>
+                        </div>
+                        <div>
+                          <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Nomor WhatsApp Pengirim</span>
+                          <strong style={{ color: theme.textPrimary }}>{d.senderPhone || '-'}</strong>
+                        </div>
+                      </div>
+                      {d.notes && (
+                        <div style={{ fontSize: '0.7rem', color: theme.textSecondary }}>
+                          Catatan Transfer: <strong style={{ color: theme.textPrimary }}>{d.notes}</strong>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* COUPON FREE 100% DETAILS */}
+                  {d.isFreeCoupon && (
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                      <div>
+                        <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Kode Kupon Digunakan</span>
+                        <strong style={{ color: configAccent }}>{d.couponCode || 'FREE100'}</strong>
+                      </div>
+                      <div>
+                        <span style={{ color: theme.textSecondary, display: 'block', fontSize: '0.68rem' }}>Potongan Diskon</span>
+                        <strong style={{ color: '#10b981' }}>100% (-Rp {d.discountAmount.toLocaleString('id-ID')})</strong>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Payment Proof Image (Shown for Manual QRIS / Manual Bank or whenever proofUrl exists) */}
+                  {(d.isManualQRIS || d.isManualBank || d.proofUrl) && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginTop: '0.25rem' }}>
+                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: theme.textSecondary }}>
+                        Lampiran Bukti {d.isManualQRIS ? 'Scan QRIS' : 'Transfer Bank'}:
+                      </span>
+                      <div style={{ width: '100%', minHeight: '150px', maxHeight: '260px', overflow: 'hidden', borderRadius: '0.75rem', backgroundColor: isDark ? 'rgba(0,0,0,0.3)' : '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <AuthenticatedProofImage
+                          src={d.proofUrl}
+                          alt="Bukti Pembayaran"
+                          apiToken={token}
+                          fallbackText="Berkas bukti tidak dapat ditampilkan"
+                          onClick={(resolvedSrc) => {
+                            if (resolvedSrc || d.proofUrl) {
+                              openAttachmentLightbox([{ file_url: resolvedSrc || d.proofUrl, file_name: `Bukti_Bayar_${d.orderNumber}.jpg` }]);
+                            }
+                          }}
+                          style={{ maxWidth: '100%', maxHeight: '260px', objectFit: 'contain' }}
+                        />
+                      </div>
+                      {d.proofUrl && (
+                        <button
+                          type="button"
+                          onClick={() => openAttachmentLightbox([{ file_url: d.proofUrl, file_name: `Bukti_Bayar_${d.orderNumber}.jpg` }])}
+                          style={{
+                            minHeight: '38px',
+                            padding: '0.35rem 0.75rem',
+                            borderRadius: '0.55rem',
+                            backgroundColor: theme.surface,
+                            border: `1px solid ${theme.border}`,
+                            color: theme.textPrimary,
+                            fontSize: '0.7rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '0.35rem'
+                          }}
+                        >
+                          <Eye size={13} />
+                          <span>Perbesar Bukti</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* SECTION 4: Rincian Kalkulasi Tagihan */}
+                <div style={{
+                  padding: '0.85rem',
+                  borderRadius: '0.85rem',
+                  backgroundColor: theme.cardAlt,
+                  border: `1px solid ${theme.border}`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.4rem',
+                  fontSize: '0.74rem'
+                }}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: 800, color: theme.textMuted, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    4. Rincian Kalkulasi Tagihan
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: theme.textSecondary }}>
+                    <span>Harga Dasar Paket ({d.planLabel})</span>
+                    <strong style={{ color: theme.textPrimary }}>Rp {d.originalAmount.toLocaleString('id-ID')}</strong>
+                  </div>
+                  {d.discountAmount > 0 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#10b981' }}>
+                      <span>Potongan Kupon {d.couponCode ? `(${d.couponCode})` : ''}</span>
+                      <strong>-Rp {d.discountAmount.toLocaleString('id-ID')}</strong>
+                    </div>
+                  )}
+                  {d.isManualBank && d.uniqueCode > 0 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: isDark ? '#38bdf8' : '#0284c7' }}>
+                      <span>Kode Unik Mutasi Rekening (3-Digit)</span>
+                      <strong>+Rp {d.uniqueCode.toLocaleString('id-ID')}</strong>
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '0.4rem', borderTop: `1px dashed ${theme.border}`, fontSize: '0.84rem' }}>
+                    <strong style={{ color: theme.textPrimary }}>Total Tagihan Akhir</strong>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <strong style={{ fontSize: '0.96rem', fontWeight: 900, color: '#10b981' }}>
+                        Rp {d.finalAmount.toLocaleString('id-ID')}
+                      </strong>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(String(d.finalAmount));
+                          showToast('Nominal tagihan disalin', 'success');
+                        }}
+                        style={{ background: 'none', border: 'none', color: '#10b981', cursor: 'pointer', padding: '2px' }}
+                      >
+                        <Copy size={13} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* SECTION 5: Sticky Action Triggers Footer */}
+              <div style={{
+                padding: '0.75rem 1.25rem 1.25rem',
+                borderTop: `1px solid ${theme.border}`,
+                backgroundColor: theme.surface,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.5rem',
+                flexShrink: 0
+              }}>
+                {canManageFinance && (
+                  d.isPending ? (
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.25fr', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRejectingOrder(selectedProofOrder);
+                          setRejectReasonInput(d.isManualQRIS ? 'Dana scan QRIS belum masuk ke mutasi merchant' : d.isAulaaGateway ? 'Pembayaran gateway melewati batas waktu / dibatalkan' : 'Dana transfer belum masuk ke mutasi rekening bank');
+                        }}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.6rem',
+                          borderRadius: '0.65rem',
+                          backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                          border: '1px solid rgba(239, 68, 68, 0.35)',
+                          color: '#f87171',
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        <XCircle size={15} />
+                        <span>Tolak</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateOrderStatus(selectedProofOrder.id, 'active')}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.6rem',
+                          borderRadius: '0.65rem',
+                          backgroundColor: '#10b981',
+                          color: '#ffffff',
+                          border: 'none',
+                          fontSize: '0.78rem',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        <CheckCircle2 size={15} />
+                        <span>Terima &amp; Aktifkan</span>
+                      </button>
+                    </div>
+                  ) : d.isPaid ? (
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateOrderStatus(selectedProofOrder.id, 'pending_verification')}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.6rem',
+                          borderRadius: '0.65rem',
+                          backgroundColor: theme.cardAlt,
+                          border: `1px solid ${theme.border}`,
+                          color: theme.textSecondary,
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        <RotateCcw size={14} />
+                        <span>Set Pending</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRejectingOrder(selectedProofOrder);
+                          setRejectReasonInput('Pembatalan verifikasi oleh admin keuangan');
+                        }}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.6rem',
+                          borderRadius: '0.65rem',
+                          backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                          border: '1px solid rgba(239, 68, 68, 0.35)',
+                          color: '#f87171',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        <XCircle size={14} />
+                        <span>Batalkan</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateOrderStatus(selectedProofOrder.id, 'pending_verification')}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.6rem',
+                          borderRadius: '0.65rem',
+                          backgroundColor: theme.cardAlt,
+                          border: `1px solid ${theme.border}`,
+                          color: theme.textSecondary,
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        <RotateCcw size={14} />
+                        <span>Set Pending</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateOrderStatus(selectedProofOrder.id, 'active')}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.6rem',
+                          borderRadius: '0.65rem',
+                          backgroundColor: '#10b981',
+                          color: '#ffffff',
+                          border: 'none',
+                          fontSize: '0.78rem',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        <CheckCircle2 size={15} />
+                        <span>Aktifkan Ulang</span>
+                      </button>
+                    </div>
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedProofOrder(null)}
+                  style={{
+                    minHeight: '44px',
+                    padding: '0.65rem',
+                    borderRadius: '0.65rem',
+                    border: `1px solid ${theme.border}`,
+                    backgroundColor: theme.cardAlt,
+                    color: theme.textSecondary,
+                    fontWeight: 700,
+                    fontSize: '0.8rem',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Tutup Rincian
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Bottom Sheet: Konfirmasi Alasan Penolakan Pesanan */}
+      {rejectingOrder && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: theme.modalOverlay,
+            backdropFilter: 'blur(8px)',
+            zIndex: 100000,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'flex-end'
+          }}
+          onClick={() => setRejectingOrder(null)}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              maxWidth: '500px',
+              width: '100%',
+              backgroundColor: theme.modalBg,
+              borderTopLeftRadius: '1.5rem',
+              borderTopRightRadius: '1.5rem',
+              border: `1px solid ${theme.borderStrong}`,
+              borderBottom: 'none',
+              padding: '0.85rem 1.25rem 1.5rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.85rem'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'center', touchAction: 'none' }}>
+              <div style={{ width: '44px', height: '5px', borderRadius: '3px', backgroundColor: isDark ? 'rgba(255,255,255,0.25)' : '#cbd5e1' }} />
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <div style={{ width: '36px', height: '36px', borderRadius: '0.65rem', backgroundColor: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <AlertTriangle size={18} />
+              </div>
+              <div>
+                <h4 style={{ margin: 0, fontSize: '0.94rem', fontWeight: 800, color: theme.textPrimary }}>
+                  Tolak / Batalkan Pesanan #{rejectingOrder.order_number || rejectingOrder.id}
+                </h4>
+                <span style={{ fontSize: '0.72rem', color: theme.textSecondary }}>
+                  Pilih atau tulis alasan penolakan untuk diinformasikan ke merchant
+                </span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              {[
+                'Dana belum masuk ke mutasi rekening / QRIS platform',
+                'Nominal pembayaran tidak sesuai tagihan invoice',
+                'Foto bukti pembayaran buram, terpotong, atau tidak valid',
+                'Batas waktu pembayaran telah kedaluwarsa'
+              ].map(preset => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setRejectReasonInput(preset)}
+                  style={{
+                    minHeight: '42px',
+                    padding: '0.5rem 0.75rem',
+                    borderRadius: '0.6rem',
+                    backgroundColor: rejectReasonInput === preset ? 'rgba(239, 68, 68, 0.12)' : theme.cardAlt,
+                    border: `1px solid ${rejectReasonInput === preset ? '#ef4444' : theme.border}`,
+                    color: rejectReasonInput === preset ? '#f87171' : theme.textSecondary,
+                    fontSize: '0.73rem',
+                    fontWeight: 600,
+                    textAlign: 'left',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              rows={3}
+              value={rejectReasonInput}
+              onChange={e => setRejectReasonInput(e.target.value)}
+              placeholder="Tulis alasan penolakan..."
+              style={{
+                width: '100%',
+                padding: '0.65rem 0.85rem',
+                borderRadius: '0.65rem',
+                backgroundColor: theme.surface,
+                border: `1px solid ${theme.border}`,
+                color: theme.textPrimary,
+                fontSize: '0.78rem',
+                boxSizing: 'border-box',
+                resize: 'vertical'
+              }}
+            />
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: '0.5rem' }}>
+              <button
+                type="button"
+                onClick={() => setRejectingOrder(null)}
+                style={{
+                  minHeight: '44px',
+                  padding: '0.6rem',
+                  borderRadius: '0.65rem',
+                  backgroundColor: theme.cardAlt,
+                  border: `1px solid ${theme.border}`,
+                  color: theme.textSecondary,
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => handleUpdateOrderStatus(rejectingOrder.id, 'rejected', rejectReasonInput)}
+                style={{
+                  minHeight: '44px',
+                  padding: '0.6rem',
+                  borderRadius: '0.65rem',
+                  backgroundColor: '#ef4444',
+                  border: 'none',
+                  color: '#ffffff',
+                  fontSize: '0.78rem',
+                  fontWeight: 800,
+                  cursor: 'pointer'
+                }}
+              >
+                Konfirmasi Tolak
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 4. PERSISTENT EXECUTIVE FOOTER NAVIGATION (Only on Main 4 Platform Tabs)  */}
+      {/* ========================================================================= */}
+      {!isSubPage && (
+        <nav style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          zIndex: 9998,
+          height: '60px',
+          backgroundColor: isDark ? 'rgba(15, 23, 42, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+          borderTop: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(0, 0, 0, 0.08)'}`,
+          boxShadow: isDark ? '0 -4px 25px rgba(0, 0, 0, 0.65)' : '0 -4px 20px rgba(0, 0, 0, 0.06)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-around',
+          padding: '0 0.35rem',
+          maxWidth: '100vw',
+          boxSizing: 'border-box'
+        }}>
+          {footerNavTabs.map((tab) => {
+            const isActive = activeView === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => handleSwitchView(tab.id)}
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.2rem',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  padding: '0.35rem 0',
+                  color: isActive ? (isDark ? '#38bdf8' : '#0284c7') : theme.textMuted,
+                  transition: 'all 0.2s ease',
+                  position: 'relative'
+                }}
+              >
+                {/* Active Pill Indicator at Top of Tab */}
+                {isActive && (
+                  <span style={{
+                    position: 'absolute',
+                    top: '0.1rem',
+                    width: '20px',
+                    height: '2.5px',
+                    borderRadius: '999px',
+                    backgroundColor: isDark ? '#38bdf8' : '#0284c7',
+                    boxShadow: isDark ? '0 0 8px #38bdf8' : '0 0 6px #0284c7'
+                  }} />
+                )}
+
+                {/* Tab Icon with Badge */}
+                <div style={{
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transform: isActive ? 'scale(1.1)' : 'scale(1)',
+                  transition: 'transform 0.2s ease'
+                }}>
+                  {tab.icon}
+                  {tab.badge > 0 && (
+                    <span style={{
+                      position: 'absolute',
+                      top: '-4px',
+                      right: '-7px',
+                      minWidth: '15px',
+                      height: '15px',
+                      borderRadius: '999px',
+                      backgroundColor: '#ef4444',
+                      color: '#ffffff',
+                      fontSize: '0.55rem',
+                      fontWeight: 900,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '0 2px',
+                      border: `1.5px solid ${isDark ? '#0f172a' : '#ffffff'}`,
+                      boxShadow: '0 0 6px rgba(239, 68, 68, 0.6)'
+                    }}>
+                      {tab.badge}
+                    </span>
+                  )}
+                </div>
+
+                {/* Tab Label */}
+                <span style={{
+                  fontSize: '0.65rem',
+                  fontWeight: isActive ? 800 : 600,
+                  letterSpacing: '-0.01em'
+                }}>
+                  {tab.label}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
+      {/* MOBILE BOTTOM SHEET MODAL: HELPDESK CATEGORY & PRIORITY FILTER */}
+      {activeFilterModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 12000,
+            backgroundColor: isDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.45)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+            animation: 'fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+          }}
+          onClick={() => setActiveFilterModal(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              transform: `translateY(${Math.max(0, filterSheetDragY)}px)`,
+              transition: isFilterSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+              maxHeight: '78vh',
+              display: 'flex',
+              flexDirection: 'column',
+              padding: '0.65rem 0 0 0',
+              backgroundColor: theme.surface,
+              borderTop: `1px solid ${theme.borderStrong}`,
+              borderTopLeftRadius: '1.6rem',
+              borderTopRightRadius: '1.6rem',
+              boxShadow: isDark ? '0 -12px 48px rgba(0, 0, 0, 0.6)' : '0 -10px 35px rgba(0, 0, 0, 0.12)',
+              color: theme.textPrimary,
+              boxSizing: 'border-box',
+              width: '100%',
+              overflow: 'hidden'
+            }}
+          >
+            {/* Smooth Drag Handle Area (Clean Touch & Mouse Dismiss) */}
+            <div
+              style={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'center',
+                padding: '0.35rem 0 0.75rem',
+                flexShrink: 0,
+                cursor: isFilterSheetDragging ? 'grabbing' : 'grab',
+                touchAction: 'none',
+                userSelect: 'none'
+              }}
+              onTouchStart={(e) => handleFilterSheetDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleFilterSheetDragMove(e.touches[0].clientY)}
+              onTouchEnd={handleFilterSheetDragEnd}
+              onMouseDown={(e) => handleFilterSheetDragStart(e.clientY)}
+              onMouseMove={(e) => handleFilterSheetDragMove(e.clientY)}
+              onMouseUp={handleFilterSheetDragEnd}
+            >
+              <div style={{
+                width: '44px',
+                height: '5px',
+                borderRadius: '999px',
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.18)'
+              }} />
+            </div>
+
+            {/* Header (Clean without X icon, dismissible via drag handle, backdrop, or footer actions) */}
+            <div
+              style={{
+                padding: '0.15rem 1.25rem 0.75rem',
+                borderBottom: `1px solid ${theme.border}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                width: '100%',
+                boxSizing: 'border-box',
+                flexShrink: 0
+              }}
+              onTouchStart={(e) => handleFilterSheetDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleFilterSheetDragMove(e.touches[0].clientY)}
+              onTouchEnd={handleFilterSheetDragEnd}
+              onMouseDown={(e) => handleFilterSheetDragStart(e.clientY)}
+              onMouseMove={(e) => handleFilterSheetDragMove(e.clientY)}
+              onMouseUp={handleFilterSheetDragEnd}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: 1, minWidth: 0 }}>
+                {activeFilterModal === 'category' ? (
+                  <Tag size={18} style={{ color: 'var(--primary, #10b981)', flexShrink: 0 }} />
+                ) : (
+                  <AlertCircle size={18} style={{ color: 'var(--primary, #10b981)', flexShrink: 0 }} />
+                )}
+                <h3 style={{
+                  fontSize: '0.98rem',
+                  fontWeight: 800,
+                  color: theme.textPrimary,
+                  margin: 0,
+                  letterSpacing: '-0.01em',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }}>
+                  {activeFilterModal === 'category' ? 'Pilih Kategori Tiket' : 'Pilih Tingkat Prioritas'}
+                </h3>
+              </div>
+            </div>
+
+            {/* Search Bar for Category if availableCategories > 4 */}
+            {activeFilterModal === 'category' && availableCategories.length > 4 && (
+              <div style={{ padding: '0.65rem 1.25rem 0.25rem', flexShrink: 0 }}>
+                <div style={{ position: 'relative', width: '100%' }}>
+                  <Search size={14} style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: isDark ? '#94a3b8' : '#64748b', pointerEvents: 'none' }} />
+                  <input
+                    type="text"
+                    className={`filter-search-input ${isDark ? 'dark-input' : 'light-input'}`}
+                    placeholder="Cari kategori tiket..."
+                    value={filterSearchQuery}
+                    onChange={(e) => setFilterSearchQuery(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '0.6rem 2rem 0.6rem 2.25rem',
+                      borderRadius: '0.75rem',
+                      border: `1.5px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.12)'}`,
+                      backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : '#ffffff',
+                      color: theme.textPrimary,
+                      fontSize: '0.8rem',
+                      fontWeight: 600,
+                      outline: 'none',
+                      boxSizing: 'border-box',
+                      boxShadow: isDark ? 'inset 0 1px 3px rgba(0,0,0,0.5)' : 'inset 0 1px 2px rgba(0,0,0,0.04)'
+                    }}
+                  />
+                  {filterSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setFilterSearchQuery('')}
+                      style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: isDark ? '#94a3b8' : '#64748b', cursor: 'pointer', fontSize: '0.75rem' }}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Scrollable Body */}
+            <div style={{
+              overflowY: 'auto',
+              overscrollBehavior: 'contain',
+              maxHeight: '52vh',
+              padding: '0.65rem 1.25rem 0.85rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.45rem',
+              flex: 1,
+              minHeight: 0
+            }}>
+              {activeFilterModal === 'category' ? (
+                <>
+                  {/* Option: Semua Kategori */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTicketCategoryFilter('all');
+                      setActiveFilterModal(null);
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '0.8rem 0.95rem',
+                      borderRadius: '0.75rem',
+                      backgroundColor: ticketCategoryFilter === 'all'
+                        ? (isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)')
+                        : theme.cardAlt,
+                      border: ticketCategoryFilter === 'all'
+                        ? '1.5px solid var(--primary, #10b981)'
+                        : `1px solid ${theme.border}`,
+                      color: ticketCategoryFilter === 'all' ? 'var(--primary, #10b981)' : theme.textPrimary,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.75rem',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      fontFamily: 'inherit',
+                      boxSizing: 'border-box',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: 1, minWidth: 0 }}>
+                      <span style={{ fontSize: '0.86rem', fontWeight: ticketCategoryFilter === 'all' ? 800 : 600, color: ticketCategoryFilter === 'all' ? 'var(--primary, #10b981)' : theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        Semua Kategori
+                      </span>
+                      <span style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        padding: '0.12rem 0.45rem',
+                        borderRadius: '999px',
+                        backgroundColor: ticketCategoryFilter === 'all' ? (isDark ? 'rgba(0,0,0,0.3)' : 'rgba(16, 185, 129, 0.15)') : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'),
+                        color: ticketCategoryFilter === 'all' ? 'var(--primary, #10b981)' : theme.textSecondary,
+                        flexShrink: 0
+                      }}>
+                        {tickets.length} tiket
+                      </span>
+                    </div>
+                    <div style={{
+                      width: '22px',
+                      height: '22px',
+                      borderRadius: '50%',
+                      border: ticketCategoryFilter === 'all' ? '1.5px solid var(--primary, #10b981)' : `1.5px solid ${theme.borderStrong}`,
+                      backgroundColor: ticketCategoryFilter === 'all' ? 'var(--primary, #10b981)' : 'transparent',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                      boxShadow: ticketCategoryFilter === 'all' ? '0 0 10px var(--primary-glow, rgba(16, 185, 129, 0.35))' : 'none'
+                    }}>
+                      {ticketCategoryFilter === 'all' && (
+                        <Check size={12} strokeWidth={3.5} color="#ffffff" />
+                      )}
+                    </div>
+                  </button>
+
+                  {/* Category Items */}
+                  {availableCategories
+                    .filter(cat => !filterSearchQuery.trim() || cat.label.toLowerCase().includes(filterSearchQuery.toLowerCase()))
+                    .map((cat) => {
+                      const isSelected = ticketCategoryFilter === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => {
+                            setTicketCategoryFilter(cat.id);
+                            setActiveFilterModal(null);
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '0.8rem 0.95rem',
+                            borderRadius: '0.75rem',
+                            backgroundColor: isSelected
+                              ? (isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)')
+                              : theme.cardAlt,
+                            border: isSelected
+                              ? '1.5px solid var(--primary, #10b981)'
+                              : `1px solid ${theme.border}`,
+                            color: isSelected ? 'var(--primary, #10b981)' : theme.textPrimary,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '0.75rem',
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            fontFamily: 'inherit',
+                            boxSizing: 'border-box',
+                            transition: 'all 0.15s ease'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: 1, minWidth: 0 }}>
+                            <span style={{ fontSize: '0.86rem', fontWeight: isSelected ? 800 : 600, color: isSelected ? 'var(--primary, #10b981)' : theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {cat.label}
+                            </span>
+                            <span style={{
+                              fontSize: '0.68rem',
+                              fontWeight: 700,
+                              padding: '0.12rem 0.45rem',
+                              borderRadius: '999px',
+                              backgroundColor: isSelected ? (isDark ? 'rgba(0,0,0,0.3)' : 'rgba(16, 185, 129, 0.15)') : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'),
+                              color: isSelected ? 'var(--primary, #10b981)' : theme.textSecondary,
+                              flexShrink: 0
+                            }}>
+                              {cat.count} tiket
+                            </span>
+                          </div>
+                          <div style={{
+                            width: '22px',
+                            height: '22px',
+                            borderRadius: '50%',
+                            border: isSelected ? '1.5px solid var(--primary, #10b981)' : `1.5px solid ${theme.borderStrong}`,
+                            backgroundColor: isSelected ? 'var(--primary, #10b981)' : 'transparent',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            boxShadow: isSelected ? '0 0 10px var(--primary-glow, rgba(16, 185, 129, 0.35))' : 'none'
+                          }}>
+                            {isSelected && (
+                              <Check size={12} strokeWidth={3.5} color="#ffffff" />
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                </>
+              ) : (
+                <>
+                  {/* Option: Semua Prioritas */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTicketPriorityFilter('all');
+                      setActiveFilterModal(null);
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '0.8rem 0.95rem',
+                      borderRadius: '0.75rem',
+                      backgroundColor: ticketPriorityFilter === 'all'
+                        ? (isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)')
+                        : theme.cardAlt,
+                      border: ticketPriorityFilter === 'all'
+                        ? '1.5px solid var(--primary, #10b981)'
+                        : `1px solid ${theme.border}`,
+                      color: ticketPriorityFilter === 'all' ? 'var(--primary, #10b981)' : theme.textPrimary,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.75rem',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      fontFamily: 'inherit',
+                      boxSizing: 'border-box',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: 1, minWidth: 0 }}>
+                      <span style={{ fontSize: '0.86rem', fontWeight: ticketPriorityFilter === 'all' ? 800 : 600, color: ticketPriorityFilter === 'all' ? 'var(--primary, #10b981)' : theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        Semua Tingkat Prioritas
+                      </span>
+                      <span style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        padding: '0.12rem 0.45rem',
+                        borderRadius: '999px',
+                        backgroundColor: ticketPriorityFilter === 'all' ? (isDark ? 'rgba(0,0,0,0.3)' : 'rgba(16, 185, 129, 0.15)') : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'),
+                        color: ticketPriorityFilter === 'all' ? 'var(--primary, #10b981)' : theme.textSecondary,
+                        flexShrink: 0
+                      }}>
+                        {tickets.length} tiket
+                      </span>
+                    </div>
+                    <div style={{
+                      width: '22px',
+                      height: '22px',
+                      borderRadius: '50%',
+                      border: ticketPriorityFilter === 'all' ? '1.5px solid var(--primary, #10b981)' : `1.5px solid ${theme.borderStrong}`,
+                      backgroundColor: ticketPriorityFilter === 'all' ? 'var(--primary, #10b981)' : 'transparent',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                      boxShadow: ticketPriorityFilter === 'all' ? '0 0 10px var(--primary-glow, rgba(16, 185, 129, 0.35))' : 'none'
+                    }}>
+                      {ticketPriorityFilter === 'all' && (
+                        <Check size={12} strokeWidth={3.5} color="#ffffff" />
+                      )}
+                    </div>
+                  </button>
+
+                  {/* Priority Items */}
+                  {availablePriorities.map((prio) => {
+                    const isSelected = ticketPriorityFilter === prio.id;
+                    return (
+                      <button
+                        key={prio.id}
+                        type="button"
+                        onClick={() => {
+                          setTicketPriorityFilter(prio.id);
+                          setActiveFilterModal(null);
+                        }}
+                        style={{
+                          width: '100%',
+                          padding: '0.8rem 0.95rem',
+                          borderRadius: '0.75rem',
+                          backgroundColor: isSelected
+                            ? (isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)')
+                            : theme.cardAlt,
+                          border: isSelected
+                            ? '1.5px solid var(--primary, #10b981)'
+                            : `1px solid ${theme.border}`,
+                          color: isSelected ? 'var(--primary, #10b981)' : theme.textPrimary,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '0.75rem',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          fontFamily: 'inherit',
+                          boxSizing: 'border-box',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: 1, minWidth: 0 }}>
+                          <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: prio.color, flexShrink: 0 }} />
+                          <span style={{ fontSize: '0.86rem', fontWeight: isSelected ? 800 : 600, color: isSelected ? 'var(--primary, #10b981)' : theme.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {prio.label}
+                          </span>
+                          <span style={{
+                            fontSize: '0.68rem',
+                            fontWeight: 700,
+                            padding: '0.12rem 0.45rem',
+                            borderRadius: '999px',
+                            backgroundColor: isSelected ? (isDark ? 'rgba(0,0,0,0.3)' : 'rgba(16, 185, 129, 0.15)') : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'),
+                            color: isSelected ? 'var(--primary, #10b981)' : theme.textSecondary,
+                            flexShrink: 0
+                          }}>
+                            {prio.count} tiket
+                          </span>
+                        </div>
+                        <div style={{
+                          width: '22px',
+                          height: '22px',
+                          borderRadius: '50%',
+                          border: isSelected ? '1.5px solid var(--primary, #10b981)' : `1.5px solid ${theme.borderStrong}`,
+                          backgroundColor: isSelected ? 'var(--primary, #10b981)' : 'transparent',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                          boxShadow: isSelected ? '0 0 10px var(--primary-glow, rgba(16, 185, 129, 0.35))' : 'none'
+                        }}>
+                          {isSelected && (
+                            <Check size={12} strokeWidth={3.5} color="#ffffff" />
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+
+            {/* Sticky Footer */}
+            <div style={{
+              padding: '0.75rem 1.25rem max(1.15rem, env(safe-area-inset-bottom))',
+              borderTop: `1px solid ${theme.border}`,
+              backgroundColor: theme.surface,
+              display: 'flex',
+              gap: '0.65rem',
+              width: '100%',
+              boxSizing: 'border-box',
+              flexShrink: 0,
+              marginTop: 'auto'
+            }}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeFilterModal === 'category') {
+                    setTicketCategoryFilter('all');
+                  } else {
+                    setTicketPriorityFilter('all');
+                  }
+                  setActiveFilterModal(null);
+                }}
+                style={{
+                  flex: 1,
+                  padding: '0.75rem',
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  borderRadius: '0.75rem',
+                  backgroundColor: theme.cardAlt,
+                  border: `1px solid ${theme.border}`,
+                  color: theme.textPrimary,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveFilterModal(null)}
+                style={{
+                  flex: 2,
+                  padding: '0.75rem',
+                  fontSize: '0.84rem',
+                  fontWeight: 800,
+                  borderRadius: '0.75rem',
+                  backgroundColor: 'var(--primary, #10b981)',
+                  color: '#ffffff',
+                  border: 'none',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 14px var(--primary-glow, rgba(16, 185, 129, 0.35))',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. STANDARD MOBILE BOTTOM SHEET MODAL: STATUS PENGERJAAN TIKET */}
+      {showFooterStatusMenu && selectedTicket && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 13500,
+            backgroundColor: isDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.55)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+            animation: 'fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+          }}
+          onClick={() => {
+            setShowFooterStatusMenu(false);
+            setStatusSheetDragY(0);
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              transform: `translateY(${Math.max(0, statusSheetDragY)}px)`,
+              transition: isStatusSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+              maxHeight: '82vh',
+              display: 'flex',
+              flexDirection: 'column',
+              padding: '0.65rem 0 0 0',
+              backgroundColor: theme.surface,
+              borderTop: `1px solid ${theme.borderStrong}`,
+              borderTopLeftRadius: '1.6rem',
+              borderTopRightRadius: '1.6rem',
+              boxShadow: isDark ? '0 -12px 48px rgba(0, 0, 0, 0.6)' : '0 -10px 35px rgba(0, 0, 0, 0.12)',
+              color: theme.textPrimary,
+              boxSizing: 'border-box',
+              width: '100%',
+              overflow: 'hidden'
+            }}
+          >
+            {/* Smooth Drag Handle Area (Touch & Mouse Drag to Dismiss) */}
+            <div
+              style={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'center',
+                padding: '0.35rem 0 0.75rem',
+                flexShrink: 0,
+                cursor: isStatusSheetDragging ? 'grabbing' : 'grab',
+                touchAction: 'none',
+                userSelect: 'none'
+              }}
+              onTouchStart={(e) => handleStatusSheetDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleStatusSheetDragMove(e.touches[0].clientY)}
+              onTouchEnd={handleStatusSheetDragEnd}
+              onMouseDown={(e) => handleStatusSheetDragStart(e.clientY)}
+              onMouseMove={(e) => handleStatusSheetDragMove(e.clientY)}
+              onMouseUp={handleStatusSheetDragEnd}
+            >
+              <div style={{
+                width: '44px',
+                height: '5px',
+                borderRadius: '999px',
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.18)'
+              }} />
+            </div>
+
+            {/* Header (Clean, draggable, WITHOUT X icon, matching platform standard) */}
+            <div
+              style={{
+                padding: '0.15rem 1.25rem 0.85rem',
+                borderBottom: `1px solid ${theme.border}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexShrink: 0,
+                cursor: isStatusSheetDragging ? 'grabbing' : 'grab',
+                touchAction: 'none',
+                userSelect: 'none'
+              }}
+              onTouchStart={(e) => handleStatusSheetDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleStatusSheetDragMove(e.touches[0].clientY)}
+              onTouchEnd={handleStatusSheetDragEnd}
+              onMouseDown={(e) => handleStatusSheetDragStart(e.clientY)}
+              onMouseMove={(e) => handleStatusSheetDragMove(e.clientY)}
+              onMouseUp={handleStatusSheetDragEnd}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Activity size={18} style={{ color: isDark ? '#38bdf8' : '#0284c7' }} />
+                  <h3 style={{
+                    fontSize: '1.02rem',
+                    fontWeight: 800,
+                    color: theme.textPrimary,
+                    letterSpacing: '-0.02em',
+                    margin: 0
+                  }}>
+                    Status Pengerjaan Tiket
+                  </h3>
+                </div>
+                <span style={{ fontSize: '0.73rem', color: theme.textSecondary }}>
+                  Pilih status terbaru untuk tiket #{selectedTicket.ticket_number || selectedTicket.id}
+                </span>
+              </div>
+            </div>
+
+            {/* Scrollable Body: Standard Selection List */}
+            <div style={{ padding: '1rem 1.15rem 1.75rem', display: 'flex', flexDirection: 'column', gap: '0.65rem', overflowY: 'auto' }}>
+              {[
+                { id: 'open', label: 'Open (Baru)', desc: 'Tiket baru masuk dari merchant, menunggu respons pertama tim CS.', color: '#06b6d4' },
+                { id: 'waiting_agent', label: 'Butuh Respon CS', desc: 'Merchant telah membalas, menunggu tanggapan staf CS.', color: isDark ? '#38bdf8' : '#0284c7' },
+                { id: 'in_progress', label: 'Proses (In Progress)', desc: 'Sedang dalam penanganan / investigasi aktif oleh staf CS.', color: isDark ? '#fbbf24' : '#d97706' },
+                { id: 'waiting_user', label: 'Tunggu User (Pending)', desc: 'CS telah membalas, menunggu tanggapan merchant (Otomatis saat membalas).', color: isDark ? '#c084fc' : '#9333ea' },
+                { id: 'resolved', label: 'Selesai (Resolved)', desc: 'Kendala tuntas diselesaikan. Tiket masuk masa sanggah 7 hari sebelum ditutup.', color: isDark ? '#34d399' : '#059669' },
+                { id: 'closed', label: 'Tutup (Closed)', desc: 'Tiket ditutup permanen dan diarsipkan secara Read-Only.', color: '#94a3b8' }
+              ].map(st => {
+                const isSelected = selectedTicket.status === st.id;
+                return (
+                  <div
+                    key={st.id}
+                    onClick={async () => {
+                      setShowFooterStatusMenu(false);
+                      setStatusSheetDragY(0);
+                      await handleUpdateTicketStatus(selectedTicket.id, st.id);
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '0.85rem 1rem',
+                      borderRadius: '0.95rem',
+                      backgroundColor: isSelected
+                        ? (isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.07)')
+                        : (isDark ? 'rgba(255, 255, 255, 0.03)' : '#f8fafc'),
+                      border: isSelected
+                        ? `1.5px solid ${isDark ? '#38bdf8' : '#0284c7'}`
+                        : `1px solid ${theme.border}`,
+                      cursor: 'pointer',
+                      transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
+                      gap: '0.75rem'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1 }}>
+                      <span style={{
+                        width: '12px',
+                        height: '12px',
+                        borderRadius: '50%',
+                        backgroundColor: st.color,
+                        flexShrink: 0,
+                        boxShadow: `0 0 10px ${st.color}55`
+                      }} />
+                      <div style={{ flex: 1 }}>
+                        <div style={{
+                          fontSize: '0.86rem',
+                          fontWeight: isSelected ? 800 : 700,
+                          color: isSelected ? (isDark ? '#38bdf8' : '#0284c7') : theme.textPrimary,
+                          marginBottom: '0.15rem'
+                        }}>
+                          {st.label}
+                        </div>
+                        <div style={{ fontSize: '0.71rem', color: theme.textSecondary, lineHeight: 1.4 }}>
+                          {st.desc}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Radio / Check Indicator */}
+                    <div style={{
+                      width: '22px',
+                      height: '22px',
+                      borderRadius: '50%',
+                      border: isSelected ? `2px solid ${isDark ? '#38bdf8' : '#0284c7'}` : `2px solid ${theme.borderStrong}`,
+                      backgroundColor: isSelected ? (isDark ? '#38bdf8' : '#0284c7') : 'transparent',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}>
+                      {isSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MOBILE BOTTOM SHEET MODAL: CANNED RESPONSES / QUICK REPLY TEMPLATES */}
+      {showTemplateModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 13000,
+            backgroundColor: isDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.5)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+            animation: 'fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+          }}
+          onClick={() => {
+            setShowTemplateModal(false);
+            setTemplateSheetDragY(0);
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              transform: `translateY(${Math.max(0, templateSheetDragY)}px)`,
+              transition: isTemplateSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+              maxHeight: '82vh',
+              display: 'flex',
+              flexDirection: 'column',
+              padding: '0.65rem 0 0 0',
+              backgroundColor: theme.surface,
+              borderTop: `1px solid ${theme.borderStrong}`,
+              borderTopLeftRadius: '1.6rem',
+              borderTopRightRadius: '1.6rem',
+              boxShadow: isDark ? '0 -12px 48px rgba(0, 0, 0, 0.6)' : '0 -10px 35px rgba(0, 0, 0, 0.12)',
+              color: theme.textPrimary,
+              boxSizing: 'border-box',
+              width: '100%',
+              overflow: 'hidden'
+            }}
+          >
+            {/* Smooth Drag Handle Area (Touch & Mouse Drag to Dismiss) */}
+            <div
+              style={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'center',
+                padding: '0.35rem 0 0.75rem',
+                flexShrink: 0,
+                cursor: isTemplateSheetDragging ? 'grabbing' : 'grab',
+                touchAction: 'none',
+                userSelect: 'none'
+              }}
+              onTouchStart={(e) => handleTemplateSheetDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleTemplateSheetDragMove(e.touches[0].clientY)}
+              onTouchEnd={handleTemplateSheetDragEnd}
+              onMouseDown={(e) => handleTemplateSheetDragStart(e.clientY)}
+              onMouseMove={(e) => handleTemplateSheetDragMove(e.clientY)}
+              onMouseUp={handleTemplateSheetDragEnd}
+            >
+              <div style={{
+                width: '44px',
+                height: '5px',
+                borderRadius: '999px',
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.18)'
+              }} />
+            </div>
+
+            {/* Header (Clean, draggable, without X icon, sleek & elegant styling) */}
+            <div
+              style={{
+                padding: '0.15rem 1.25rem 0.85rem',
+                borderBottom: `1px solid ${theme.border}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexShrink: 0,
+                cursor: isTemplateSheetDragging ? 'grabbing' : 'grab',
+                touchAction: 'none',
+                userSelect: 'none'
+              }}
+              onTouchStart={(e) => handleTemplateSheetDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleTemplateSheetDragMove(e.touches[0].clientY)}
+              onTouchEnd={handleTemplateSheetDragEnd}
+              onMouseDown={(e) => handleTemplateSheetDragStart(e.clientY)}
+              onMouseMove={(e) => handleTemplateSheetDragMove(e.clientY)}
+              onMouseUp={handleTemplateSheetDragEnd}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+                <h3 style={{
+                  fontSize: '1rem',
+                  fontWeight: 800,
+                  color: theme.textPrimary,
+                  letterSpacing: '-0.02em',
+                  margin: 0
+                }}>
+                  Template Balasan Cepat
+                </h3>
+                <span style={{ fontSize: '0.72rem', color: theme.textMuted }}>
+                  Pilih template untuk mengisi balasan otomatis
+                </span>
+              </div>
+
+              {/* Kelola Master Button (Premium Pill, NO crude emoji, NO X icon) */}
+              <button
+                type="button"
+                onClick={handleNavigateToTemplatesMaster}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  padding: '0.42rem 0.85rem',
+                  borderRadius: '999px',
+                  backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)',
+                  color: isDark ? '#38bdf8' : '#0284c7',
+                  border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.28)' : 'rgba(2, 132, 199, 0.22)'}`,
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                  transition: 'all 0.15s ease',
+                  flexShrink: 0
+                }}
+                title="Buka Pengaturan Master Template"
+              >
+                <SlidersHorizontal size={13} strokeWidth={2.2} />
+                <span>Kelola Master</span>
+              </button>
+            </div>
+
+            {/* Search Bar */}
+            <div style={{ padding: '0.75rem 1.25rem 0.35rem', flexShrink: 0 }}>
+              <div style={{ position: 'relative', width: '100%' }}>
+                <Search size={14} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: isDark ? '#94a3b8' : '#64748b', pointerEvents: 'none' }} />
+                <input
+                  type="text"
+                  className={`filter-search-input ${isDark ? 'dark-input' : 'light-input'}`}
+                  placeholder="Cari judul, shortcut (/salam), atau isi..."
+                  value={templateSearchQuery}
+                  onChange={(e) => setTemplateSearchQuery(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '0.55rem 2rem 0.55rem 2.3rem',
+                    borderRadius: '0.75rem',
+                    backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                    border: `1px solid ${theme.border}`,
+                    color: theme.textPrimary,
+                    fontSize: '0.82rem',
+                    outline: 'none',
+                    boxSizing: 'border-box'
+                  }}
+                />
+                {templateSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setTemplateSearchQuery('')}
+                    style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: isDark ? '#94a3b8' : '#64748b', cursor: 'pointer', fontSize: '0.75rem' }}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Category Filter Pills */}
+            <div style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto', padding: '0.4rem 1.25rem', flexShrink: 0 }}>
+              {[
+                { id: 'all', label: 'Semua' },
+                { id: 'general', label: 'Umum' },
+                { id: 'billing', label: 'Keuangan' },
+                { id: 'technical', label: 'Teknis' },
+                { id: 'closing', label: 'Penutupan' },
+                { id: 'account', label: 'Akun' }
+              ].map(cat => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setTemplateCategoryFilter(cat.id)}
+                  style={{
+                    padding: '0.3rem 0.7rem',
+                    borderRadius: '999px',
+                    fontSize: '0.72rem',
+                    fontWeight: templateCategoryFilter === cat.id ? 800 : 600,
+                    backgroundColor: templateCategoryFilter === cat.id
+                      ? (isDark ? '#38bdf8' : '#0284c7')
+                      : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'),
+                    color: templateCategoryFilter === cat.id ? '#ffffff' : theme.textSecondary,
+                    border: 'none',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0
+                  }}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Templates List */}
+            <div style={{
+              flex: 1,
+              overflowY: 'auto',
+              padding: '0.5rem 1.25rem 1.5rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.65rem',
+              boxSizing: 'border-box'
+            }}>
+              {loadingTemplates ? (
+                <div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.8rem' }}>
+                  <RefreshCw size={18} className="animate-spin" style={{ margin: '0 auto 0.4rem', display: 'block', color: '#0284c7' }} />
+                  Memuat template balasan...
+                </div>
+              ) : cannedTemplates.filter(t => {
+                if (t.is_active === false) return false;
+                if (templateCategoryFilter !== 'all' && t.category !== templateCategoryFilter) return false;
+                if (templateSearchQuery.trim()) {
+                  const q = templateSearchQuery.toLowerCase();
+                  return t.title?.toLowerCase().includes(q) || t.shortcut?.toLowerCase().includes(q) || t.content?.toLowerCase().includes(q);
+                }
+                return true;
+              }).length === 0 ? (
+                <div style={{ padding: '2rem', textAlign: 'center', color: theme.textMuted, fontSize: '0.8rem' }}>
+                  Tidak ada template yang cocok.
+                </div>
+              ) : (
+                cannedTemplates
+                  .filter(t => {
+                    if (t.is_active === false) return false;
+                    if (templateCategoryFilter !== 'all' && t.category !== templateCategoryFilter) return false;
+                    if (templateSearchQuery.trim()) {
+                      const q = templateSearchQuery.toLowerCase();
+                      return t.title?.toLowerCase().includes(q) || t.shortcut?.toLowerCase().includes(q) || t.content?.toLowerCase().includes(q);
+                    }
+                    return true;
+                  })
+                  .map(tmpl => (
+                    <div
+                      key={tmpl.id}
+                      onClick={() => handleApplyTemplate(tmpl)}
+                      style={{
+                        padding: '0.85rem 1rem',
+                        borderRadius: '0.85rem',
+                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#ffffff',
+                        border: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)'}`,
+                        boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.2)' : '0 2px 6px rgba(0,0,0,0.03)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.4rem',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <strong style={{ fontSize: '0.84rem', color: isDark ? '#f8fafc' : '#0f172a', fontWeight: 800 }}>
+                            {tmpl.title}
+                          </strong>
+                          {tmpl.shortcut && (
+                            <span style={{
+                              fontSize: '0.62rem',
+                              fontWeight: 800,
+                              padding: '0.1rem 0.4rem',
+                              borderRadius: '0.4rem',
+                              backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(2, 132, 199, 0.1)',
+                              color: isDark ? '#38bdf8' : '#0284c7'
+                            }}>
+                              /{tmpl.shortcut}
+                            </span>
+                          )}
+                        </div>
+                        <span style={{
+                          fontSize: '0.62rem',
+                          textTransform: 'uppercase',
+                          fontWeight: 700,
+                          color: theme.textMuted
+                        }}>
+                          {tmpl.category}
+                        </span>
+                      </div>
+                      <p style={{
+                        margin: 0,
+                        fontSize: '0.76rem',
+                        color: theme.textSecondary,
+                        lineHeight: 1.45,
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden'
+                      }}>
+                        {tmpl.content}
+                      </p>
+                    </div>
+                  ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MOBILE BOTTOM SHEET: TAMBAH / EDIT MASTER TEMPLATE */}
+      {showTemplateFormModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 14000,
+            backgroundColor: isDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(15, 23, 42, 0.55)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+            animation: 'fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+          }}
+          onClick={() => {
+            setShowTemplateFormModal(false);
+            setTemplateFormDragY(0);
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              transform: `translateY(${Math.max(0, templateFormDragY)}px)`,
+              transition: isTemplateFormDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+              maxHeight: '90vh',
+              display: 'flex',
+              flexDirection: 'column',
+              padding: '0.65rem 0 0 0',
+              backgroundColor: theme.surface,
+              borderTop: `1px solid ${theme.borderStrong}`,
+              borderTopLeftRadius: '1.6rem',
+              borderTopRightRadius: '1.6rem',
+              boxShadow: isDark ? '0 -12px 48px rgba(0, 0, 0, 0.6)' : '0 -10px 35px rgba(0, 0, 0, 0.12)',
+              color: theme.textPrimary,
+              boxSizing: 'border-box',
+              width: '100%',
+              overflow: 'hidden'
+            }}
+          >
+            {/* Smooth Drag Handle Area (Touch & Mouse Drag to Dismiss) */}
+            <div
+              style={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'center',
+                padding: '0.35rem 0 0.75rem',
+                flexShrink: 0,
+                cursor: isTemplateFormDragging ? 'grabbing' : 'grab',
+                touchAction: 'none',
+                userSelect: 'none'
+              }}
+              onTouchStart={(e) => handleTemplateFormDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleTemplateFormDragMove(e.touches[0].clientY)}
+              onTouchEnd={handleTemplateFormDragEnd}
+              onMouseDown={(e) => handleTemplateFormDragStart(e.clientY)}
+              onMouseMove={(e) => handleTemplateFormDragMove(e.clientY)}
+              onMouseUp={handleTemplateFormDragEnd}
+            >
+              <div style={{
+                width: '44px',
+                height: '5px',
+                borderRadius: '999px',
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.18)'
+              }} />
+            </div>
+
+            {/* Header (Clean, draggable, without X icon) */}
+            <div
+              style={{
+                padding: '0.15rem 1.25rem 0.85rem',
+                borderBottom: `1px solid ${theme.border}`,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.15rem',
+                flexShrink: 0,
+                cursor: isTemplateFormDragging ? 'grabbing' : 'grab',
+                touchAction: 'none',
+                userSelect: 'none'
+              }}
+              onTouchStart={(e) => handleTemplateFormDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleTemplateFormDragMove(e.touches[0].clientY)}
+              onTouchEnd={handleTemplateFormDragEnd}
+              onMouseDown={(e) => handleTemplateFormDragStart(e.clientY)}
+              onMouseMove={(e) => handleTemplateFormDragMove(e.clientY)}
+              onMouseUp={handleTemplateFormDragEnd}
+            >
+              <h3 style={{
+                fontSize: '1rem',
+                fontWeight: 800,
+                color: theme.textPrimary,
+                letterSpacing: '-0.02em',
+                margin: 0
+              }}>
+                {editingTemplate ? 'Edit Template Balasan' : 'Tambah Template Balasan'}
+              </h3>
+              <span style={{ fontSize: '0.72rem', color: theme.textMuted }}>
+                Konfigurasi pesan standar balasan cepat CS
+              </span>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleSaveTemplate} style={{ padding: '1rem 1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', overflowY: 'auto' }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+                  <label style={{ fontSize: '0.74rem', fontWeight: 800, color: theme.textSecondary }}>
+                    Judul Template <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  <span style={{ fontSize: '0.68rem', color: theme.textMuted }}>
+                    {templateForm.title.length}/60
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  maxLength={60}
+                  value={templateForm.title}
+                  onChange={e => setTemplateForm({ ...templateForm, title: e.target.value })}
+                  placeholder="Contoh: Salam & Permintaan Screenshot Bukti"
+                  required
+                  style={{
+                    width: '100%',
+                    padding: '0.55rem 0.8rem',
+                    borderRadius: '0.65rem',
+                    backgroundColor: theme.cardAlt,
+                    border: `1px solid ${theme.border}`,
+                    color: theme.textPrimary,
+                    fontSize: '0.82rem',
+                    outline: 'none',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
+                <div>
+                  <label style={{ fontSize: '0.74rem', fontWeight: 800, color: theme.textSecondary, display: 'block', marginBottom: '0.3rem' }}>
+                    Shortcut
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <span style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: isDark ? '#38bdf8' : '#0284c7', fontWeight: 800, fontSize: '0.82rem' }}>
+                      /
+                    </span>
+                    <input
+                      type="text"
+                      value={templateForm.shortcut}
+                      onChange={e => setTemplateForm({ ...templateForm, shortcut: e.target.value.replace(/^\//, '').toLowerCase() })}
+                      placeholder="salam"
+                      style={{
+                        width: '100%',
+                        padding: '0.55rem 0.75rem 0.55rem 1.4rem',
+                        borderRadius: '0.65rem',
+                        backgroundColor: theme.cardAlt,
+                        border: `1px solid ${theme.border}`,
+                        color: theme.textPrimary,
+                        fontSize: '0.82rem',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.74rem', fontWeight: 800, color: theme.textSecondary, display: 'block', marginBottom: '0.3rem' }}>
+                    Kategori
+                  </label>
+                  <MobileCustomSelect
+                    value={templateForm.category}
+                    onChange={(val) => setTemplateForm({ ...templateForm, category: val })}
+                    options={SUPPORT_TEMPLATE_CATEGORIES.map((opt) => ({ value: opt.value, label: opt.label }))}
+                    title="Pilih Kategori Template"
+                    triggerStyle={{ minHeight: '44px' }}
+                    ariaLabel="Kategori Template"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+                  <label style={{ fontSize: '0.74rem', fontWeight: 800, color: theme.textSecondary }}>
+                    Isi Template Pesan <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  <span style={{ fontSize: '0.65rem', color: theme.textMuted }}>
+                    Klik tag di bawah untuk sisipkan
+                  </span>
+                </div>
+
+                {/* Variable Tag Inserters */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginBottom: '0.45rem' }}>
+                  {[
+                    { tag: '{{merchant_name}}', label: 'Merchant' },
+                    { tag: '{{store_name}}', label: 'Toko' },
+                    { tag: '{{ticket_number}}', label: 'No Tiket' },
+                    { tag: '{{agent_name}}', label: 'Staf CS' }
+                  ].map(v => (
+                    <button
+                      key={v.tag}
+                      type="button"
+                      onClick={() => setTemplateForm(prev => ({ ...prev, content: prev.content + v.tag }))}
+                      style={{
+                        padding: '0.2rem 0.45rem',
+                        borderRadius: '0.35rem',
+                        fontSize: '0.65rem',
+                        fontWeight: 700,
+                        backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)',
+                        border: `1px dashed ${isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(2, 132, 199, 0.35)'}`,
+                        color: isDark ? '#38bdf8' : '#0284c7',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      + {v.tag}
+                    </button>
+                  ))}
+                </div>
+
+                <textarea
+                  value={templateForm.content}
+                  onChange={e => setTemplateForm({ ...templateForm, content: e.target.value })}
+                  placeholder="Tulis draf pesan template di sini..."
+                  rows={4}
+                  required
+                  style={{
+                    width: '100%',
+                    padding: '0.65rem',
+                    borderRadius: '0.65rem',
+                    backgroundColor: theme.cardAlt,
+                    border: `1px solid ${theme.border}`,
+                    color: theme.textPrimary,
+                    fontSize: '0.82rem',
+                    lineHeight: 1.45,
+                    outline: 'none',
+                    resize: 'vertical',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              {/* Live Preview Box */}
+              {templateForm.content.trim() && (
+                <div style={{
+                  padding: '0.65rem 0.8rem',
+                  borderRadius: '0.65rem',
+                  backgroundColor: isDark ? 'rgba(56, 189, 248, 0.08)' : 'rgba(2, 132, 199, 0.05)',
+                  border: `1px solid ${isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(2, 132, 199, 0.2)'}`
+                }}>
+                  <span style={{ fontSize: '0.68rem', fontWeight: 800, color: isDark ? '#38bdf8' : '#0284c7', display: 'block', marginBottom: '0.2rem' }}>
+                    Pratinjau Teks (Variabel Terisi):
+                  </span>
+                  <p style={{
+                    margin: 0,
+                    fontSize: '0.74rem',
+                    color: theme.textPrimary,
+                    lineHeight: 1.4,
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-word'
+                  }}>
+                    {templateForm.content
+                      .replace(/\{\{merchant_name\}\}/gi, 'Budi Santoso')
+                      .replace(/\{\{store_name\}\}/gi, 'Fauna Paradise')
+                      .replace(/\{\{ticket_number\}\}/gi, '#TCK-20260915-0812')
+                      .replace(/\{\{agent_name\}\}/gi, currentUser?.name || 'Staf CS')}
+                  </p>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.4rem', borderTop: `1px solid ${theme.border}` }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.76rem', color: theme.textPrimary, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={templateForm.is_active}
+                    onChange={e => setTemplateForm({ ...templateForm, is_active: e.target.checked })}
+                  />
+                  <span>Template Aktif</span>
+                </label>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowTemplateFormModal(false)}
+                    style={{
+                      padding: '0.45rem 0.85rem',
+                      borderRadius: '0.55rem',
+                      backgroundColor: 'transparent',
+                      border: `1px solid ${theme.border}`,
+                      color: theme.textSecondary,
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingTemplate}
+                    style={{
+                      padding: '0.45rem 1.15rem',
+                      borderRadius: '0.55rem',
+                      backgroundColor: isDark ? '#38bdf8' : '#0284c7',
+                      border: 'none',
+                      color: '#ffffff',
+                      fontSize: '0.76rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      opacity: savingTemplate ? 0.6 : 1
+                    }}
+                  >
+                    {savingTemplate && <RefreshCw size={13} className="animate-spin" />}
+                    <span>{editingTemplate ? 'Simpan' : 'Tambah'}</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+
+
+      {/* ========================================================================= */}
+      {/* MODAL KONFIRMASI AKSI BANNED PERMANEN (Standard Mobile Bottom Sheet)       */}
+      {/* ========================================================================= */}
+      {showModerationConfirmModal && (
+        <div
+          className="animate-fade-in"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10000,
+            backgroundColor: 'rgba(0, 0, 0, 0.78)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+            animation: 'fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isSubmittingModeration) {
+              handleDismissBannedConfirmModal();
+            }
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxHeight: '90vh',
+              transform: `translateY(${Math.max(0, bannedConfirmDragY)}px)`,
+              transition: isBannedConfirmDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+              borderTopLeftRadius: '1.6rem',
+              borderTopRightRadius: '1.6rem',
+              backgroundColor: isDark ? '#0f172a' : '#ffffff',
+              borderTop: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.45)' : 'rgba(239, 68, 68, 0.25)'}`,
+              boxShadow: isDark
+                ? '0 -14px 48px rgba(0, 0, 0, 0.65), 0 -4px 20px rgba(239, 68, 68, 0.2)'
+                : '0 -10px 40px rgba(0, 0, 0, 0.16)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              boxSizing: 'border-box'
+            }}
+          >
+            {/* Smooth Drag Handle Area (Touch & Mouse Drag to Dismiss) */}
+            <div
+              style={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'center',
+                padding: '0.55rem 0 0.35rem',
+                flexShrink: 0,
+                cursor: isBannedConfirmDragging ? 'grabbing' : 'grab',
+                touchAction: 'none',
+                userSelect: 'none'
+              }}
+              onTouchStart={(e) => handleBannedConfirmDragStart(e.touches[0].clientY)}
+              onTouchMove={(e) => handleBannedConfirmDragMove(e.touches[0].clientY)}
+              onTouchEnd={handleBannedConfirmDragEnd}
+              onMouseDown={(e) => handleBannedConfirmDragStart(e.clientY)}
+              onMouseMove={(e) => handleBannedConfirmDragMove(e.clientY)}
+              onMouseUp={handleBannedConfirmDragEnd}
+            >
+              <div style={{
+                width: '38px',
+                height: '4px',
+                borderRadius: '999px',
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 0, 0, 0.16)'
+              }} />
+            </div>
+
+            {/* Modal Header Bar (Professional & Elegant Enterprise Grade) */}
+            <div
+              style={{
+                padding: '0.65rem 1.25rem 0.9rem',
+                background: isDark
+                  ? 'linear-gradient(180deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.95) 100%)'
+                  : 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
+                borderBottom: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(226, 232, 240, 0.9)'}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                flexShrink: 0,
+                position: 'relative'
+              }}
+            >
+              {(() => {
+                const isItemConfirm = (bannedConfirmModalReport?.target_type === 'item') || (moderationModalReport?.target_type === 'item') || (moderationAction === 'item_banned');
+                return (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flex: 1, minWidth: 0 }}>
+                    <div style={{
+                      width: '42px',
+                      height: '42px',
+                      borderRadius: '0.85rem',
+                      background: isDark
+                        ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(185, 28, 28, 0.15) 100%)'
+                        : 'linear-gradient(135deg, #fee2e2 0%, #fecaca 100%)',
+                      border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.4)' : 'rgba(239, 68, 68, 0.3)'}`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#ef4444',
+                      boxShadow: isDark
+                        ? '0 4px 14px rgba(239, 68, 68, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1)'
+                        : '0 4px 12px rgba(239, 68, 68, 0.15)',
+                      flexShrink: 0
+                    }}>
+                      <ShieldAlert size={22} style={{ filter: 'drop-shadow(0 2px 4px rgba(239, 68, 68, 0.3))' }} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.15rem' }}>
+                        <h3 style={{
+                          margin: 0,
+                          fontSize: '0.98rem',
+                          fontWeight: 800,
+                          color: theme.textPrimary,
+                          letterSpacing: '-0.02em',
+                          lineHeight: 1.25
+                        }}>
+                          {isItemConfirm ? 'Konfirmasi Banned Item' : 'Konfirmasi Banned Katalog'}
+                        </h3>
+                        <span style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '0.12rem 0.5rem',
+                          borderRadius: '999px',
+                          backgroundColor: isDark ? 'rgba(239, 68, 68, 0.22)' : 'rgba(239, 68, 68, 0.12)',
+                          border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.4)' : 'rgba(239, 68, 68, 0.25)'}`,
+                          color: '#ef4444',
+                          fontSize: '0.65rem',
+                          fontWeight: 800,
+                          letterSpacing: '0.02em',
+                          textTransform: 'uppercase',
+                          whiteSpace: 'nowrap'
+                        }}>
+                          <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#ef4444' }} />
+                          Permanen
+                        </span>
+                      </div>
+                      <p style={{
+                        margin: 0,
+                        fontSize: '0.72rem',
+                        color: theme.textSecondary,
+                        lineHeight: 1.3,
+                        fontWeight: 500
+                      }}>
+                        {isItemConfirm
+                          ? 'Penghapusan seketika & brankas forensik 90 hari (tanpa banding)'
+                          : 'Tindakan sanksi fatal, tidak dapat dibatalkan kembali'}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Modal Content Body (Scrollable) */}
+            {(() => {
+              const isItemConfirm = (bannedConfirmModalReport?.target_type === 'item') || (moderationModalReport?.target_type === 'item') || (moderationAction === 'item_banned');
+              const itemName = bannedConfirmModalReport?.item_name || bannedConfirmModalReport?.target_title || moderationModalReport?.item_name || moderationModalReport?.target_title;
+              const storeTitle = bannedConfirmModalReport?.store_title || moderationModalReport?.store_title || 'Toko Katalog';
+              const storeSlug = bannedConfirmModalReport?.store_slug || moderationModalReport?.store_slug;
+
+              return (
+                <div style={{
+                  padding: '1.15rem 1.25rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '1rem',
+                  overflowY: 'auto',
+                  flex: 1
+                }}>
+                  {/* Target Metadata Card */}
+                  <div style={{
+                    padding: '0.9rem 1rem',
+                    borderRadius: '0.85rem',
+                    backgroundColor: isDark ? 'rgba(30, 41, 59, 0.6)' : 'rgba(254, 242, 242, 0.65)',
+                    border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.25)' : 'rgba(239, 68, 68, 0.22)'}`,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.55rem'
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                      <span style={{ fontSize: '0.7rem', color: theme.textMuted, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        {isItemConfirm ? 'Profil Item Terlapor' : 'Profil Katalog Terlapor'}
+                      </span>
+                      <span style={{
+                        fontSize: '0.68rem',
+                        padding: '0.15rem 0.5rem',
+                        borderRadius: '0.35rem',
+                        backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                        color: '#ef4444',
+                        fontWeight: 800,
+                        letterSpacing: '0.02em',
+                        fontFamily: 'monospace',
+                        flexShrink: 0
+                      }}>
+                        #{bannedConfirmModalReport?.report_number || moderationModalReport?.report_number || '-'}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem' }}>
+                      <div style={{
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: '0.6rem',
+                        backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                        border: '1px solid rgba(239, 68, 68, 0.25)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#ef4444',
+                        flexShrink: 0,
+                        marginTop: '2px'
+                      }}>
+                        {isItemConfirm ? <Package size={17} /> : <Store size={17} />}
+                      </div>
+
+                      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                        <div style={{
+                          fontSize: '0.94rem',
+                          fontWeight: 800,
+                          color: theme.textPrimary,
+                          lineHeight: 1.35,
+                          wordBreak: 'break-word',
+                          overflowWrap: 'break-word',
+                          letterSpacing: '-0.01em'
+                        }}>
+                          {isItemConfirm ? (itemName || ('Item ID: ' + (bannedConfirmModalReport?.target_id || moderationModalReport?.target_id || '-'))) : storeTitle}
+                        </div>
+
+                        {isItemConfirm ? (
+                          <div style={{ fontSize: '0.72rem', color: theme.textSecondary, lineHeight: 1.3 }}>
+                            Dari Toko: <strong>{storeTitle}</strong> {storeSlug && <span style={{ fontFamily: 'monospace' }}>({storeSlug})</span>}
+                          </div>
+                        ) : storeSlug && (
+                          <div style={{
+                            fontSize: '0.74rem',
+                            color: theme.textSecondary,
+                            fontFamily: 'monospace',
+                            wordBreak: 'break-all',
+                            lineHeight: 1.3
+                          }}>
+                            catavor.com/{storeSlug}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Warning List */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                    <span style={{ fontSize: '0.76rem', fontWeight: 800, color: theme.textPrimary }}>
+                      Dampak langsung dari eksekusi sanksi banned ini:
+                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                      {isItemConfirm ? (
+                        <>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.76rem', color: theme.textSecondary, lineHeight: 1.4 }}>
+                            <Trash2 size={14} style={{ color: '#ef4444', flexShrink: 0, marginTop: '2px' }} />
+                            <span><strong>Soft-Delete &amp; Lenyap dari Inventaris Toko:</strong> Item langsung dinonaktifkan dan dihapus dari etalase publik serta dashboard merchant (tidak akan tampil di tab Semua, Aktif, maupun Diarsipkan).</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.76rem', color: theme.textSecondary, lineHeight: 1.4 }}>
+                            <CheckCircle2 size={14} style={{ color: '#10b981', flexShrink: 0, marginTop: '2px' }} />
+                            <span><strong>Pemulihan Kuota &amp; Storage Seketika:</strong> Kuota item toko langsung kembali tersedia dan kapasitas storage dibebaskan (0 byte terhitung untuk merchant) sehingga toko tidak dirugikan.</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.76rem', color: theme.textSecondary, lineHeight: 1.4 }}>
+                            <Database size={14} style={{ color: '#38bdf8', flexShrink: 0, marginTop: '2px' }} />
+                            <span><strong>Vault Forensik Kepatuhan 90 Hari (UU ITE &amp; PP 71/2019):</strong> Berkas bukti digital dan media fisik item diamankan di brankas forensik selama 90 hari sebelum pemusnahan permanen (hard-purge).</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.76rem', color: theme.textSecondary, lineHeight: 1.4 }}>
+                            <Lock size={14} style={{ color: '#f59e0b', flexShrink: 0, marginTop: '2px' }} />
+                            <span><strong>Keputusan Final Tanpa Banding:</strong> Pemilik toko menerima notifikasi penetapan sanksi fatal tanpa hak pengajuan banding (<em>No Right to Appeal</em>).</span>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.76rem', color: theme.textSecondary, lineHeight: 1.4 }}>
+                            <Trash2 size={14} style={{ color: '#ef4444', flexShrink: 0, marginTop: '2px' }} />
+                            <span><strong>Purge Data Profil &amp; Produk:</strong> Seluruh data produk, etalase, galeri foto, dan media fisik katalog akan dihapus/dibersihkan dari platform.</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.76rem', color: theme.textSecondary, lineHeight: 1.4 }}>
+                            <Lock size={14} style={{ color: '#ef4444', flexShrink: 0, marginTop: '2px' }} />
+                            <span><strong>Penguncian Slug Permanen:</strong> Slug <code style={{ wordBreak: 'break-all' }}>{storeSlug}</code> didaftarkan ke tabel <em>blacklisted_slugs</em> dan tidak dapat didaftarkan ulang.</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.76rem', color: theme.textSecondary, lineHeight: 1.4 }}>
+                            <Globe size={14} style={{ color: '#ef4444', flexShrink: 0, marginTop: '2px' }} />
+                            <span><strong>Respons 404 Server Publik:</strong> Pengunjung yang membuka alamat URL ini akan menerima tampilan Error 404 Default Platform.</span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Acknowledgment Checkbox */}
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '0.6rem',
+                      padding: '0.7rem 0.85rem',
+                      borderRadius: '0.75rem',
+                      backgroundColor: isDark ? 'rgba(239, 68, 68, 0.08)' : 'rgba(254, 242, 242, 0.8)',
+                      border: '1px solid rgba(239, 68, 68, 0.3)',
+                      cursor: 'pointer',
+                      userSelect: 'none'
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={bannedConfirmAcknowledged}
+                      onChange={(e) => setBannedConfirmAcknowledged(e.target.checked)}
+                      style={{ marginTop: '3px', accentColor: '#ef4444', cursor: 'pointer' }}
+                    />
+                    <span style={{ fontSize: '0.73rem', fontWeight: 700, color: theme.textPrimary, lineHeight: 1.4 }}>
+                      {isItemConfirm
+                        ? 'Saya telah memeriksa bukti investigasi dan mengonfirmasi tindakan Banned Permanen pada item ini.'
+                        : 'Saya telah memeriksa bukti investigasi dan mengonfirmasi tindakan Banned Permanen katalog ini.'}
+                    </span>
+                  </label>
+                </div>
+              );
+            })()}
+
+            {/* Modal Bottom Buttons (Clean footer without X icon on top) */}
+            <div style={{
+              display: 'flex',
+              gap: '0.65rem',
+              padding: '0.85rem 1.25rem calc(0.85rem + env(safe-area-inset-bottom, 0px))',
+              borderTop: `1px solid ${theme.border}`,
+              backgroundColor: isDark ? 'rgba(15, 23, 42, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+              flexShrink: 0
+            }}>
+              <button
+                type="button"
+                disabled={isSubmittingModeration}
+                onClick={handleDismissBannedConfirmModal}
+                style={{
+                  flex: 1,
+                  padding: '0.78rem 1rem',
+                  borderRadius: '0.75rem',
+                  border: `1px solid ${theme.border}`,
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#f1f5f9',
+                  color: theme.textSecondary,
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  cursor: isSubmittingModeration ? 'not-allowed' : 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={!bannedConfirmAcknowledged || isSubmittingModeration}
+                onClick={() => {
+                  if (!bannedConfirmAcknowledged || isSubmittingModeration) return;
+                  const reportId = moderationModalReport?.id;
+                  handleDismissBannedConfirmModal();
+                  if (reportId) {
+                    handleUpdateReportStatus(
+                      reportId,
+                      moderationStatus,
+                      moderationAction,
+                      moderationNotes,
+                      true
+                    );
+                  }
+                }}
+                style={{
+                  flex: 1.25,
+                  padding: '0.78rem 1rem',
+                  borderRadius: '0.75rem',
+                  border: 'none',
+                  backgroundColor: bannedConfirmAcknowledged ? '#ef4444' : (isDark ? '#334155' : '#cbd5e1'),
+                  color: bannedConfirmAcknowledged ? '#ffffff' : (isDark ? '#94a3b8' : '#64748b'),
+                  fontSize: '0.82rem',
+                  fontWeight: 800,
+                  cursor: (!bannedConfirmAcknowledged || isSubmittingModeration) ? 'not-allowed' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.45rem',
+                  whiteSpace: 'nowrap',
+                  boxShadow: bannedConfirmAcknowledged ? '0 4px 16px rgba(239, 68, 68, 0.35)' : 'none',
+                  transition: 'all 0.18s ease'
+                }}
+              >
+                {isSubmittingModeration ? (
+                  <RefreshCw size={14} className="animate-spin" />
+                ) : (
+                  <ShieldAlert size={14} />
+                )}
+                <span>{((bannedConfirmModalReport?.target_type === 'item') || (moderationModalReport?.target_type === 'item') || (moderationAction === 'item_banned')) ? 'Ya, Banned & Hapus Item' : 'Ya, Banned Katalog'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Scroll to Top Button (Intent-Based: Hanya muncul saat intensi scroll ke atas, sembunyi saat scroll ke bawah) */}
+      {showScrollTop && !isAnyOverlayActive && !selectedTicket && activeView !== 'master_data' && !(activeView === 'broadcast' && (broadcastSubViewState === 'create' || broadcastSubViewState === 'edit')) && (
+        <button
+          type="button"
+          onClick={scrollToTop}
+          style={{
+            position: 'fixed',
+            right: '16px',
+            bottom: !isSubPage
+              ? 'calc(72px + env(safe-area-inset-bottom, 0px))'
+              : activeView === 'rbac'
+                ? 'calc(80px + env(safe-area-inset-bottom, 0px))'
+                : 'calc(20px + env(safe-area-inset-bottom, 0px))',
+            zIndex: 40,
+            width: '42px',
+            height: '42px',
+            borderRadius: '50%',
+            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.94)' : 'rgba(255, 255, 255, 0.95)',
+            color: isDark ? '#38bdf8' : '#0284c7',
+            border: `1.5px solid ${isDark ? 'rgba(56, 189, 248, 0.45)' : 'rgba(2, 132, 199, 0.35)'}`,
+            boxShadow: '0 6px 20px rgba(0, 0, 0, 0.28)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            animation: 'scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
+            transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+          }}
+          title="Kembali ke Atas"
+        >
+          <ArrowUp size={20} strokeWidth={2.5} />
+        </button>
+      )}
+      {/* Confirm Reset Rekber Defaults Bottom Sheet */}
+      {showResetRekberConfirmModal && (
+        <div
+          onClick={() => {
+            setShowResetRekberConfirmModal(false);
+            setResetRekberSheetDragY(0);
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.72)',
+            backdropFilter: 'blur(6px)',
+            zIndex: 10050,
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'center'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              backgroundColor: theme.surface,
+              borderTop: `1px solid ${theme.border}`,
+              borderTopLeftRadius: '1.25rem',
+              borderTopRightRadius: '1.25rem',
+              paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+              transform: `translateY(${Math.max(0, resetRekberSheetDragY)}px)`,
+              transition: isResetRekberDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+              boxShadow: '0 -12px 36px rgba(0,0,0,0.35)'
+            }}
+          >
+            {/* Drag Handle & Header (Clean, No X button) */}
+            <div
+              onTouchStart={(e) => {
+                resetRekberStartYRef.current = e.touches[0].clientY;
+                setIsResetRekberDragging(true);
+              }}
+              onTouchMove={(e) => {
+                if (!isResetRekberDragging) return;
+                const delta = e.touches[0].clientY - resetRekberStartYRef.current;
+                setResetRekberSheetDragY(delta > 0 ? delta : 0);
+              }}
+              onTouchEnd={() => {
+                if (!isResetRekberDragging) return;
+                setIsResetRekberDragging(false);
+                if (resetRekberSheetDragY > 70) {
+                  setShowResetRekberConfirmModal(false);
+                }
+                setResetRekberSheetDragY(0);
+              }}
+              style={{
+                touchAction: 'none',
+                padding: '0.65rem 1.25rem 0.9rem 1.25rem',
+                borderBottom: `1px solid ${theme.border}`
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
+                <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : '#cbd5e1' }} />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div style={{ width: '38px', height: '38px', borderRadius: '0.7rem', backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <AlertTriangle size={19} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: theme.textPrimary }}>
+                    Reset Konfigurasi Rekber Syariah?
+                  </h3>
+                  <div style={{ fontSize: '0.72rem', color: theme.textMuted }}>
+                    Kembalikan seluruh template ke standar pabrik
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ padding: '1rem 1.25rem', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
+              <p style={{ margin: 0, fontSize: '0.84rem', lineHeight: 1.55, color: theme.textSecondary }}>
+                Nomor WA partner, nama partner, URL resmi, logo, serta ke-7 template pesan per kategori akan dikembalikan ke standar resmi rekbersyariah.com.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.75rem', padding: '0 1.25rem' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowResetRekberConfirmModal(false);
+                  setResetRekberSheetDragY(0);
+                }}
+                style={{
+                  flex: 1,
+                  minHeight: '44px',
+                  borderRadius: '0.7rem',
+                  border: `1px solid ${theme.border}`,
+                  backgroundColor: 'transparent',
+                  color: theme.textSecondary,
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={executeResetRekberDefaults}
+                disabled={savingSettings}
+                style={{
+                  flex: 1,
+                  minHeight: '44px',
+                  borderRadius: '0.7rem',
+                  border: 'none',
+                  backgroundColor: '#d97706',
+                  color: '#ffffff',
+                  fontSize: '0.85rem',
+                  fontWeight: 800,
+                  cursor: savingSettings ? 'not-allowed' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.4rem'
+                }}
+              >
+                <RotateCcw size={15} />
+                <span>Ya, Reset Default</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

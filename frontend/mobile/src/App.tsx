@@ -231,7 +231,7 @@ import {
   downloadInternalQrAsPng
 } from '../../shared/custom-domain/catalogShare'
 import { VideoPlayerEmbed, VideoPreviewInput } from './components/VideoEmbed'
-import { SubscriptionPage, SubscriptionModal, MobileQuotaWidget, resolveProofImageUrl, type StoreQuotaData, type SubscriptionPlanData } from './components/SubscriptionModal'
+import { SubscriptionPage, MobileQuotaWidget, resolveProofImageUrl, type StoreQuotaData, type SubscriptionPlanData } from './components/SubscriptionModal'
 import { AnalyticsPage, type DetailedAnalyticsData } from './components/AnalyticsPage'
 import { AdSenseUnit } from './components/AdSenseUnit'
 import { AdminRBACManagement } from './components/AdminRBACManagement'
@@ -287,7 +287,7 @@ import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage'
 import { OfficialContactSheet } from './components/OfficialContactSheet'
 import { resolvePlatformIdentity, interpolatePlatformText, type PlatformFaqItem } from '../../shared/platform/companyProfile'
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../shared/subscription/planHelpers'
-import { MobileCustomSelect } from './components/MobileCustomSelect'
+import { MobileCustomSelect, MobileSheetStack } from './components/MobileCustomSelect'
 import {
   DEFAULT_TIMEZONE,
   buildTimezoneSelectOptions,
@@ -4053,18 +4053,23 @@ export function OperationalHoursBuilder({
                 Jam Operasional (7 Hari)
               </span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Zona:</span>
-              <select
-                className="form-input"
-                style={{ width: 'auto', padding: '0.15rem 0.35rem', fontSize: '0.72rem', height: 'auto', borderRadius: '0.35rem', fontWeight: 700 }}
-                value={timezone}
-                onChange={(e) => handleTzChange(e.target.value)}
-              >
-                <option value="WIB">WIB (UTC+7)</option>
-                <option value="WITA">WITA (UTC+8)</option>
-                <option value="WIT">WIT (UTC+9)</option>
-              </select>
+              <div style={{ minWidth: '132px' }}>
+                <MobileCustomSelect
+                  value={timezone}
+                  onChange={(val) => handleTzChange(val)}
+                  title="Pilih Zona Waktu"
+                  subtitle="Menentukan standar jam buka & tutup toko"
+                  options={[
+                    { value: 'WIB', label: 'WIB (UTC+7)' },
+                    { value: 'WITA', label: 'WITA (UTC+8)' },
+                    { value: 'WIT', label: 'WIT (UTC+9)' },
+                  ]}
+                  ariaLabel="Zona Waktu Jam Operasional"
+                  triggerStyle={{ minHeight: '44px', padding: '0.3rem 0.65rem', fontSize: '0.74rem' }}
+                />
+              </div>
             </div>
           </div>
 
@@ -7131,7 +7136,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   }, [registerPlan, appliedCoupon, subscriptionPlans]);
   const [dynamicFaqs, setDynamicFaqs] = useState<PlatformFaqItem[]>([])
   const mobileIdentity = resolvePlatformIdentity(platformSettings);
-  const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false)
   const [initialSubscriptionOrders, setInitialSubscriptionOrders] = useState<any[] | null>(null);
   const [initialProofOrder, setInitialProofOrder] = useState<any | null>(null);
   const [initialProofUrl, setInitialProofUrl] = useState<string | null>(null);
@@ -9907,6 +9911,34 @@ Terima kasih atas perhatian dan kerja samanya.`;
   useModalBackHandler({ isOpen: Boolean(reportModalData), onClose: () => setReportModalData(null), modalId: 'report-modal' });
   useModalBackHandler({ isOpen: showRekberExplainerModal, onClose: () => setShowRekberExplainerModal(false), modalId: 'rekber-explainer' });
   useModalBackHandler({ isOpen: Boolean(crudDropdownPicker), onClose: () => setCrudDropdownPicker(null), modalId: 'crud-dropdown-picker' });
+  useModalBackHandler({ isOpen: Boolean(faunaToDelete), onClose: () => setFaunaToDelete(null), modalId: 'mobile-fauna-delete-confirm' });
+  useModalBackHandler({ isOpen: Boolean(deleteMasterModalData), onClose: () => setDeleteMasterModalData(null), modalId: 'mobile-master-delete-confirm' });
+  useModalBackHandler({ isOpen: Boolean(renameMasterModalData), onClose: () => setRenameMasterModalData(null), modalId: 'mobile-master-rename-sheet' });
+  useModalBackHandler({ isOpen: Boolean(presetModalData), onClose: () => setPresetModalData(null), modalId: 'mobile-master-preset-sheet' });
+
+  // Shared Mobile Bottom Sheet Drag State for Admin Confirmation Sheets
+  const [adminSheetDragY, setAdminSheetDragY] = useState(0);
+  const [isAdminSheetDragging, setIsAdminSheetDragging] = useState(false);
+  const adminSheetStartYRef = useRef(0);
+  const createAdminSheetDragHandlers = (onDismiss: () => void) => ({
+    onTouchStart: (e: React.TouchEvent) => {
+      adminSheetStartYRef.current = e.touches[0].clientY;
+      setIsAdminSheetDragging(true);
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      if (!isAdminSheetDragging) return;
+      const delta = e.touches[0].clientY - adminSheetStartYRef.current;
+      setAdminSheetDragY(delta);
+    },
+    onTouchEnd: () => {
+      if (!isAdminSheetDragging) return;
+      setIsAdminSheetDragging(false);
+      if (adminSheetDragY > 70) {
+        onDismiss();
+      }
+      setAdminSheetDragY(0);
+    }
+  });
 
   // Mobile Discard Confirmation Sheet State
   const [showDiscardConfirmSheet, setShowDiscardConfirmSheet] = useState<boolean>(false);
@@ -10262,6 +10294,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const [slugCheckStatus, setSlugCheckStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'current'>('idle');
   const [slugCheckMessage, setSlugCheckMessage] = useState<string>('');
   const [showSlugConfirmModal, setShowSlugConfirmModal] = useState<boolean>(false);
+
+  useModalBackHandler({ isOpen: showSlugConfirmModal, onClose: () => setShowSlugConfirmModal(false), modalId: 'mobile-slug-confirm-sheet' });
 
   useEffect(() => {
     const initialSlug = (settings as any)?.slug || storeSlug || '';
@@ -15181,7 +15215,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   // Open Create Form with Dynamic Quota Guard
   const openCreateSheet = () => {
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
-      alert('Toko Anda sedang dibekukan sementara sehubungan dengan peninjauan kepatuhan platform. Penambahan produk baru dinonaktifkan.');
+      showToast('Toko Anda sedang dibekukan sementara sehubungan dengan peninjauan kepatuhan platform. Penambahan produk baru dinonaktifkan.', 'error');
       return;
     }
     const maxActive = storeQuota?.max_items ?? (settings.plan === 'free' ? 15 : -1);
@@ -15704,15 +15738,16 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
       if (res.ok && data.success) {
         setShowCrudSheet(false)
         setView('tabs')
+        setActiveTab('admin')
+        setAdminSubTab('items')
         resetCrudState('physical')
+        apiClient.invalidate()
+        setAdminItemsRefreshKey((prev) => prev + 1)
         loadData()
         fetchMyQuota()
         showToast(crudMode === 'create' ? 'Item katalog berhasil ditambahkan!' : 'Item katalog berhasil diperbarui!')
-        sessionStorage.setItem('catavor_mobile_active_tab', 'admin')
-        sessionStorage.setItem('catavor_mobile_admin_subtab', 'items')
-        setTimeout(() => {
-          window.location.reload()
-        }, 500)
+        const activeSlugVal = getStoreSlug()
+        if (activeSlugVal) window.history.replaceState({}, '', appendViewParam(`/${activeSlugVal}/admin/items`))
       } else {
         if (res.status === 401) {
           handleUnauthorized()
@@ -16026,7 +16061,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
   // Delete Item
   const handleFaunaDelete = async (id: number): Promise<boolean> => {
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
-      alert('Toko Anda sedang dibekukan sementara sehubungan dengan peninjauan kepatuhan platform. Penghapusan produk dinonaktifkan.');
+      showToast('Toko Anda sedang dibekukan sementara sehubungan dengan peninjauan kepatuhan platform. Penghapusan produk dinonaktifkan.', 'error');
       return false;
     }
     try {
@@ -16036,16 +16071,11 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
       })
       const data = await res.json()
       if (res.ok && data.success) {
+        apiClient.invalidate()
+        setAdminItemsRefreshKey((prev) => prev + 1)
         loadData()
         fetchMyQuota()
         showToast('Data produk berhasil dihapus!')
-        if (activeTab === 'admin') {
-          sessionStorage.setItem('catavor_mobile_active_tab', 'admin')
-          sessionStorage.setItem('catavor_mobile_admin_subtab', adminSubTab || 'items')
-        }
-        setTimeout(() => {
-          window.location.reload()
-        }, 500)
         return true
       } else {
         if (res.status === 401) {
@@ -22079,24 +22109,36 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
             {/* RENDER IN-DETAIL FAUNA DELETE MODAL CONFIRMATION */}
             {faunaToDelete && (
               <div className="bottom-sheet-confirm-overlay" onClick={() => setFaunaToDelete(null)}>
-                <div className="bottom-sheet-confirm" onClick={(e) => e.stopPropagation()}>
-                  <div className="sheet-handle" style={{ marginTop: 0, marginBottom: '1.25rem' }}></div>
-                  <div style={{
-                    width: '48px',
-                    height: '48px',
-                    borderRadius: '50%',
-                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    margin: '0 auto 1rem auto',
-                    border: '1px solid rgba(239, 68, 68, 0.2)'
-                  }}>
-                    <AlertTriangle size={24} style={{ color: '#f87171' }} />
+                <div
+                  className="bottom-sheet-confirm"
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    transform: `translateY(${adminSheetDragY < 0 ? adminSheetDragY * 0.16 : adminSheetDragY}px)`,
+                    transition: isAdminSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+                  }}
+                >
+                  <div
+                    {...createAdminSheetDragHandlers(() => setFaunaToDelete(null))}
+                    style={{ touchAction: 'none', paddingTop: '0.2rem', paddingBottom: '0.75rem', cursor: isAdminSheetDragging ? 'grabbing' : 'grab', userSelect: 'none' }}
+                  >
+                    <div className="sheet-handle" style={{ marginTop: 0, marginBottom: '0.9rem' }}></div>
+                    <div style={{
+                      width: '48px',
+                      height: '48px',
+                      borderRadius: '50%',
+                      backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      margin: '0 auto 0.85rem auto',
+                      border: '1px solid rgba(239, 68, 68, 0.2)'
+                    }}>
+                      <AlertTriangle size={24} style={{ color: '#f87171' }} />
+                    </div>
+                    <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--text-primary)', textAlign: 'center' }}>
+                      Hapus Postingan?
+                    </h3>
                   </div>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--text-primary)', textAlign: 'center' }}>
-                    Hapus Postingan?
-                  </h3>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '1.5rem', lineHeight: '1.45', textAlign: 'center' }}>
                     Apakah Anda yakin ingin menghapus postingan fauna <strong>"{faunaToDelete.name}"</strong>? Tindakan ini tidak dapat dibatalkan.
                   </p>
@@ -22104,16 +22146,18 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
                     <button
                       type="button"
+                      data-back="true"
+                      aria-label="Kembali"
                       className="btn-secondary"
                       onClick={() => setFaunaToDelete(null)}
-                      style={{ flex: 1, fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.35rem', cursor: 'pointer' }}
+                      style={{ flex: 1, minHeight: '44px', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.55rem', cursor: 'pointer' }}
                     >
                       Batal
                     </button>
                     <button
                       type="button"
                       className="btn-primary"
-                      style={{ flex: 1, backgroundColor: '#ef4444', borderColor: '#ef4444', color: '#fff', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.35rem', fontWeight: 'bold', cursor: 'pointer' }}
+                      style={{ flex: 1, minHeight: '44px', backgroundColor: '#ef4444', borderColor: '#ef4444', color: '#fff', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.55rem', fontWeight: 'bold', cursor: 'pointer' }}
                       onClick={async () => {
                         const deleted = await handleFaunaDelete(faunaToDelete.id)
                         if (deleted) {
@@ -29000,8 +29044,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                               type="button"
                                               onClick={() => { setAdminSearch(''); setItemsPage(1); }}
                                               className="search-clear-btn"
+                                              aria-label="Hapus pencarian"
                                             >
-                                              ✕
+                                              <X size={14} />
                                             </button>
                                           )}
                                         </div>
@@ -30230,23 +30275,24 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                               <div className="form-group" style={{ marginBottom: '0.5rem', width: '90%' }}>
                                                                 <label className="form-label" style={{ fontSize: '0.7rem' }}>Platform *</label>
                                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                                                  <div style={{ width: '32px', height: '32px', borderRadius: '6px', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', flexShrink: 0 }}>
+                                                                  <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', flexShrink: 0 }}>
                                                                     {renderSocialIcon(link.platform || 'Instagram', 16)}
                                                                   </div>
-                                                                  <select
-                                                                    className="form-input"
-                                                                    value={link.platform || 'Instagram'}
-                                                                    onChange={(e) => {
-                                                                      const newLinks = [...currentLinks];
-                                                                      newLinks[index].platform = e.target.value;
-                                                                      setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
-                                                                    }}
-                                                                    style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', height: 'auto', backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-light)', flex: 1 }}
-                                                                  >
-                                                                    {SOCIAL_MEDIA_OPTIONS.map((opt) => (
-                                                                      <option key={opt.key} value={opt.key}>{opt.label}</option>
-                                                                    ))}
-                                                                  </select>
+                                                                  <div style={{ flex: 1, minWidth: 0 }}>
+                                                                    <MobileCustomSelect
+                                                                      value={link.platform || 'Instagram'}
+                                                                      onChange={(val) => {
+                                                                        const newLinks = [...currentLinks];
+                                                                        newLinks[index].platform = val;
+                                                                        setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
+                                                                      }}
+                                                                      title="Pilih Platform Sosial Media"
+                                                                      subtitle="Pilih saluran media sosial resmi toko"
+                                                                      options={SOCIAL_MEDIA_OPTIONS.map((opt) => ({ value: opt.key, label: opt.label }))}
+                                                                      ariaLabel="Platform Sosial Media"
+                                                                      triggerStyle={{ minHeight: '44px', padding: '0.35rem 0.65rem', fontSize: '0.78rem' }}
+                                                                    />
+                                                                  </div>
                                                                 </div>
                                                               </div>
 
@@ -30388,20 +30434,19 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
 
                                                           <div className="form-group" style={{ marginBottom: '0.5rem', width: '90%' }}>
                                                             <label className="form-label" style={{ fontSize: '0.7rem' }}>Ikon Kartu *</label>
-                                                            <select
-                                                              className="form-input"
+                                                            <MobileCustomSelect
                                                               value={card.icon || 'shield'}
-                                                              onChange={(e) => {
+                                                              onChange={(val) => {
                                                                 const newCards = [...currentCards];
-                                                                newCards[index].icon = e.target.value;
+                                                                newCards[index].icon = val;
                                                                 setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
                                                               }}
-                                                              style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', height: 'auto', backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-light)' }}
-                                                            >
-                                                              {ABOUT_ICONS_OPTIONS.map((opt) => (
-                                                                <option key={opt.key} value={opt.key}>{opt.label}</option>
-                                                              ))}
-                                                            </select>
+                                                              title="Pilih Ikon Kartu"
+                                                              subtitle="Pilih ikon vektor untuk kartu komitmen"
+                                                              options={ABOUT_ICONS_OPTIONS.map((opt) => ({ value: opt.key, label: opt.label }))}
+                                                              ariaLabel="Pilih Ikon Kartu"
+                                                              triggerStyle={{ minHeight: '44px', padding: '0.35rem 0.65rem', fontSize: '0.78rem' }}
+                                                            />
                                                           </div>
 
                                                           <div className="form-group" style={{ marginBottom: '0.5rem', width: '90%' }} data-field-key={`settings_about_card_title_${index}`}>
@@ -30474,109 +30519,134 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                         </form>
                                       )}
 
-                                      {/* Modal Konfirmasi Penggantian Tautan / Slug Toko di Mobile */}
+                                      {/* Modal Konfirmasi Penggantian Tautan / Slug Toko di Mobile (Slide-Up Bottom Sheet) */}
                                       {showSlugConfirmModal && (
-                                        <div style={{
-                                          position: 'fixed',
-                                          inset: 0,
-                                          zIndex: 9999,
-                                          backgroundColor: 'rgba(0, 0, 0, 0.82)',
-                                          backdropFilter: 'blur(8px)',
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          justifyContent: 'center',
-                                          padding: '1rem'
-                                        }}>
-                                          <div className="glass-panel animate-scale-up" style={{
-                                            maxWidth: '420px',
-                                            width: '100%',
-                                            padding: '1.35rem',
-                                            borderRadius: '1rem',
-                                            border: '1px solid rgba(239, 68, 68, 0.4)',
-                                            background: 'linear-gradient(180deg, rgba(24, 24, 27, 0.98) 0%, rgba(9, 9, 11, 0.99) 100%)',
-                                            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.85)'
-                                          }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
+                                        <div
+                                          onClick={() => {
+                                            if (!settingsLoading) {
+                                              setShowSlugConfirmModal(false);
+                                              setAdminSheetDragY(0);
+                                            }
+                                          }}
+                                          style={{
+                                            position: 'fixed',
+                                            inset: 0,
+                                            zIndex: 9999,
+                                            backgroundColor: 'rgba(15, 23, 42, 0.78)',
+                                            backdropFilter: 'blur(8px)',
+                                            display: 'flex',
+                                            alignItems: 'flex-end',
+                                            justifyContent: 'center'
+                                          }}
+                                        >
+                                          <div
+                                            onClick={(e) => e.stopPropagation()}
+                                            style={{
+                                              width: '100%',
+                                              maxWidth: '480px',
+                                              borderTopLeftRadius: '1.35rem',
+                                              borderTopRightRadius: '1.35rem',
+                                              borderTop: '1px solid rgba(239, 68, 68, 0.4)',
+                                              background: 'linear-gradient(180deg, rgba(24, 24, 27, 0.98) 0%, rgba(9, 9, 11, 0.99) 100%)',
+                                              boxShadow: '0 -14px 40px rgba(0, 0, 0, 0.75)',
+                                              paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+                                              transform: `translateY(${adminSheetDragY < 0 ? adminSheetDragY * 0.16 : adminSheetDragY}px)`,
+                                              transition: isAdminSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+                                            }}
+                                          >
+                                            <div
+                                              {...createAdminSheetDragHandlers(() => !settingsLoading && setShowSlugConfirmModal(false))}
+                                              style={{ touchAction: 'none', padding: '0.65rem 1.25rem 0.9rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.08)', userSelect: 'none' }}
+                                            >
+                                              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
+                                                <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: 'rgba(255,255,255,0.22)' }} />
+                                              </div>
+                                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                                <div style={{
+                                                  width: '38px',
+                                                  height: '38px',
+                                                  borderRadius: '9px',
+                                                  backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                                                  border: '1px solid rgba(239, 68, 68, 0.4)',
+                                                  display: 'flex',
+                                                  alignItems: 'center',
+                                                  justifyContent: 'center',
+                                                  color: '#ef4444',
+                                                  flexShrink: 0
+                                                }}>
+                                                  <AlertTriangle size={20} />
+                                                </div>
+                                                <div>
+                                                  <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: '#ffffff' }}>
+                                                    Ubah Tautan Toko?
+                                                  </h3>
+                                                  <p style={{ margin: 0, fontSize: '0.72rem', color: '#94a3b8' }}>
+                                                    Tautan lama akan langsung dinonaktifkan
+                                                  </p>
+                                                </div>
+                                              </div>
+                                            </div>
+
+                                            <div style={{ padding: '1rem 1.25rem 0 1.25rem' }}>
                                               <div style={{
-                                                width: '38px',
-                                                height: '38px',
-                                                borderRadius: '9px',
-                                                backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                                                border: '1px solid rgba(239, 68, 68, 0.4)',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                color: '#ef4444',
-                                                flexShrink: 0
+                                                backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                                                border: '1px solid rgba(239, 68, 68, 0.25)',
+                                                borderRadius: '0.65rem',
+                                                padding: '0.85rem',
+                                                marginBottom: '1rem',
+                                                fontSize: '0.76rem',
+                                                lineHeight: 1.5,
+                                                color: '#fca5a5'
                                               }}>
-                                                <AlertTriangle size={20} />
-                                              </div>
-                                              <div>
-                                                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
-                                                  Ubah Tautan Toko?
-                                                </h3>
-                                                <p style={{ margin: 0, fontSize: '0.72rem', color: '#94a3b8' }}>
-                                                  Tautan lama akan langsung dinonaktifkan
+                                                <p style={{ margin: '0 0 0.4rem 0', fontWeight: 700, color: '#f87171', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                                                  <AlertTriangle size={14} />
+                                                  <span>Dampak Pergantian Tautan:</span>
                                                 </p>
+                                                <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
+                                                  <li>Tautan lama <strong>catavor.com/{storeSlug || 'toko-lama'}</strong> tidak bisa diakses lagi.</li>
+                                                  <li>Kode QR atau brosur cetak lama tidak akan berfungsi.</li>
+                                                  <li>Link di medsos atau chat pelanggan akan menjadi tidak aktif.</li>
+                                                </ul>
                                               </div>
-                                            </div>
 
-                                            <div style={{
-                                              backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                                              border: '1px solid rgba(239, 68, 68, 0.25)',
-                                              borderRadius: '0.65rem',
-                                              padding: '0.85rem',
-                                              marginBottom: '1rem',
-                                              fontSize: '0.76rem',
-                                              lineHeight: 1.5,
-                                              color: '#fca5a5'
-                                            }}>
-                                              <p style={{ margin: '0 0 0.4rem 0', fontWeight: 700, color: '#f87171' }}>
-                                                ⚠️ Dampak Pergantian Tautan:
-                                              </p>
-                                              <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
-                                                <li>Tautan lama <strong>catavor.com/{storeSlug || 'toko-lama'}</strong> tidak bisa diakses lagi.</li>
-                                                <li>Kode QR atau brosur cetak lama tidak akan berfungsi.</li>
-                                                <li>Link di medsos atau chat pelanggan akan menjadi tidak aktif.</li>
-                                              </ul>
-                                            </div>
-
-                                            <div style={{
-                                              marginBottom: '1.25rem',
-                                              padding: '0.75rem 0.85rem',
-                                              background: 'rgba(255,255,255,0.03)',
-                                              borderRadius: '0.55rem',
-                                              border: '1px solid var(--border-light)'
-                                            }}>
-                                              <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginBottom: '0.25rem' }}>
-                                                Tautan Baru Anda:
+                                              <div style={{
+                                                marginBottom: '1.25rem',
+                                                padding: '0.75rem 0.85rem',
+                                                background: 'rgba(255,255,255,0.03)',
+                                                borderRadius: '0.55rem',
+                                                border: '1px solid var(--border-light)'
+                                              }}>
+                                                <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginBottom: '0.25rem' }}>
+                                                  Tautan Baru Anda:
+                                                </div>
+                                                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#38bdf8', fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                                                  https://catavor.com/{settingsSlug.trim().toLowerCase()}
+                                                </div>
                                               </div>
-                                              <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#38bdf8', fontFamily: 'monospace', wordBreak: 'break-all' }}>
-                                                https://catavor.com/{settingsSlug.trim().toLowerCase()}
-                                              </div>
-                                            </div>
 
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                                              <button
-                                                type="button"
-                                                onClick={() => {
-                                                  setShowSlugConfirmModal(false);
-                                                  handleSettingsSave(undefined, true);
-                                                }}
-                                                className="btn-danger btn-full"
-                                                disabled={settingsLoading}
-                                                style={{ padding: '0.65rem', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}
-                                              >
-                                                {settingsLoading ? 'Memproses...' : 'Ya, Saya Paham & Ubah Tautan'}
-                                              </button>
-                                              <button
-                                                type="button"
-                                                onClick={() => setShowSlugConfirmModal(false)}
-                                                className="btn-secondary btn-full"
-                                                style={{ padding: '0.6rem', fontSize: '0.8rem', cursor: 'pointer' }}
-                                              >
-                                                Batalkan
-                                              </button>
+                                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setShowSlugConfirmModal(false);
+                                                    handleSettingsSave(undefined, true);
+                                                  }}
+                                                  className="btn-danger btn-full"
+                                                  disabled={settingsLoading}
+                                                  style={{ minHeight: '44px', padding: '0.65rem', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer' }}
+                                                >
+                                                  {settingsLoading ? 'Memproses...' : 'Ya, Saya Paham & Ubah Tautan'}
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setShowSlugConfirmModal(false)}
+                                                  className="btn-secondary btn-full"
+                                                  disabled={settingsLoading}
+                                                  style={{ minHeight: '44px', padding: '0.6rem', fontSize: '0.82rem', cursor: 'pointer' }}
+                                                >
+                                                  Batalkan
+                                                </button>
+                                              </div>
                                             </div>
                                           </div>
                                         </div>
@@ -30601,7 +30671,13 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                           }
                                           showToast={showToast}
                                           onRefreshQuota={fetchMyQuota}
-                                          onOpenUpgrade={() => setShowSubscriptionModal(true)}
+                                          onOpenUpgrade={() => {
+                                            setActiveTab('admin');
+                                            setAdminSubTab('subscription');
+                                            setMobileSubPageView('plans');
+                                            const slug = getStoreSlug();
+                                            if (slug) window.history.pushState({}, '', appendViewParam(`/${slug}/admin/subscription`));
+                                          }}
                                         />
                                       )}
 
@@ -35083,24 +35159,36 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           {/* PREMIUM CONFIRMATION DIALOG FOR FAUNA DELETION */}
           {activeTab === 'admin' && faunaToDelete && (
             <div className="bottom-sheet-confirm-overlay" onClick={() => setFaunaToDelete(null)}>
-              <div className="bottom-sheet-confirm" onClick={(e) => e.stopPropagation()}>
-                <div className="sheet-handle" style={{ marginTop: 0, marginBottom: '1.25rem' }}></div>
-                <div style={{
-                  width: '48px',
-                  height: '48px',
-                  borderRadius: '50%',
-                  backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  margin: '0 auto 1rem auto',
-                  border: '1px solid rgba(239, 68, 68, 0.2)'
-                }}>
-                  <AlertTriangle size={24} style={{ color: '#f87171' }} />
+              <div
+                className="bottom-sheet-confirm"
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  transform: `translateY(${adminSheetDragY < 0 ? adminSheetDragY * 0.16 : adminSheetDragY}px)`,
+                  transition: isAdminSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+                }}
+              >
+                <div
+                  {...createAdminSheetDragHandlers(() => setFaunaToDelete(null))}
+                  style={{ touchAction: 'none', paddingTop: '0.2rem', paddingBottom: '0.75rem', cursor: isAdminSheetDragging ? 'grabbing' : 'grab', userSelect: 'none' }}
+                >
+                  <div className="sheet-handle" style={{ marginTop: 0, marginBottom: '0.9rem' }}></div>
+                  <div style={{
+                    width: '48px',
+                    height: '48px',
+                    borderRadius: '50%',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    margin: '0 auto 0.85rem auto',
+                    border: '1px solid rgba(239, 68, 68, 0.2)'
+                  }}>
+                    <AlertTriangle size={24} style={{ color: '#f87171' }} />
+                  </div>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--text-primary)', textAlign: 'center' }}>
+                    Hapus Item Katalog?
+                  </h3>
                 </div>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--text-primary)', textAlign: 'center' }}>
-                  Hapus Item Katalog?
-                </h3>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '1.5rem', lineHeight: '1.45', textAlign: 'center' }}>
                   Apakah Anda yakin ingin menghapus item <strong>"{faunaToDelete.name}"</strong>? Tindakan ini tidak dapat dibatalkan.
                 </p>
@@ -35112,14 +35200,14 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     aria-label="Kembali"
                     className="btn-secondary"
                     onClick={() => setFaunaToDelete(null)}
-                    style={{ flex: 1, fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.35rem', cursor: 'pointer' }}
+                    style={{ flex: 1, minHeight: '44px', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.55rem', cursor: 'pointer' }}
                   >
                     Batal
                   </button>
                   <button
                     type="button"
                     className="btn-primary"
-                    style={{ flex: 1, backgroundColor: '#ef4444', borderColor: '#ef4444', color: '#fff', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.35rem', fontWeight: 'bold', cursor: 'pointer' }}
+                    style={{ flex: 1, minHeight: '44px', backgroundColor: '#ef4444', borderColor: '#ef4444', color: '#fff', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.55rem', fontWeight: 'bold', cursor: 'pointer' }}
                     onClick={async () => {
                       const deleted = await handleFaunaDelete(faunaToDelete.id)
                       if (deleted) {
@@ -35139,48 +35227,62 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           {/* CUSTOM CONFIRMATION DIALOG FOR MASTER OPTION DELETION */}
           {activeTab === 'admin' && deleteMasterModalData && (
             <div className="bottom-sheet-confirm-overlay" onClick={() => setDeleteMasterModalData(null)}>
-              <div className="bottom-sheet-confirm" onClick={(e) => e.stopPropagation()}>
-                <div className="sheet-handle" style={{ marginTop: 0, marginBottom: '1.25rem' }}></div>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '0.5rem', color: 'var(--danger)', textAlign: 'center' }}>
-                  Konfirmasi Hapus
-                </h3>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '1.25rem', lineHeight: '1.45', textAlign: 'center' }}>
-                  Anda yakin ingin menghapus <strong>"{deleteMasterModalData.value}"</strong>?
-                  Semua postingan fauna yang menggunakan opsi ini akan dialihkan ke opsi pengganti di bawah ini.
-                </p>
-
-                <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-                  <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600 }}>Pilih Opsi Pengganti *</label>
-                  <select
-                    className="form-select"
-                    value={deleteMasterModalData.selectedReplacement}
-                    onChange={(e) => setDeleteMasterModalData({
-                      ...deleteMasterModalData,
-                      selectedReplacement: e.target.value
-                    })}
-                    style={{ width: '100%', padding: '0.5rem 0.65rem', borderRadius: '0.4rem', backgroundColor: 'var(--bg-input)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.8rem' }}
-                  >
-                    {deleteMasterModalData.replacementOptions.map(opt => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
+              <div
+                className="bottom-sheet-confirm"
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  overflow: 'hidden',
+                  transform: `translateY(${adminSheetDragY < 0 ? adminSheetDragY * 0.16 : adminSheetDragY}px)`,
+                  transition: isAdminSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+                }}
+              >
+                <div
+                  {...createAdminSheetDragHandlers(() => setDeleteMasterModalData(null))}
+                  style={{ touchAction: 'none', paddingTop: '0.2rem', paddingBottom: '0.5rem', cursor: isAdminSheetDragging ? 'grabbing' : 'grab', userSelect: 'none' }}
+                >
+                  <div className="sheet-handle" style={{ marginTop: 0, marginBottom: '0.9rem' }}></div>
+                  <h3 style={{ fontSize: '1.12rem', fontWeight: 800, marginBottom: '0.35rem', color: 'var(--danger)', textAlign: 'center' }}>
+                    Konfirmasi Hapus
+                  </h3>
                 </div>
+                <MobileSheetStack isDark={settings.store_theme !== 'pastel'}>
+                  <div>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '1.15rem', lineHeight: '1.45', textAlign: 'center' }}>
+                      Anda yakin ingin menghapus <strong>"{deleteMasterModalData.value}"</strong>?
+                      Semua item yang menggunakan opsi ini akan dialihkan ke opsi pengganti di bawah ini.
+                    </p>
 
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button
-                    type="button"
-                    data-back="true"
-                    aria-label="Kembali"
-                    className="btn-secondary"
-                    onClick={() => setDeleteMasterModalData(null)}
-                    style={{ flex: 1, fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.35rem', cursor: 'pointer' }}
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    style={{ flex: 1, backgroundColor: 'var(--danger)', borderColor: 'var(--danger)', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.35rem', fontWeight: 'bold', cursor: 'pointer' }}
+                    <div className="form-group" style={{ marginBottom: '1.35rem' }}>
+                      <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600 }}>Pilih Opsi Pengganti *</label>
+                      <MobileCustomSelect
+                        value={deleteMasterModalData.selectedReplacement}
+                        onChange={(val) => setDeleteMasterModalData({
+                          ...deleteMasterModalData,
+                          selectedReplacement: val
+                        })}
+                        title="Pilih Opsi Pengganti"
+                        subtitle="Item dengan kategori terhapus akan dipindahkan ke sini"
+                        options={deleteMasterModalData.replacementOptions.map(opt => ({ value: opt, label: opt }))}
+                        ariaLabel="Pilih Opsi Pengganti"
+                        triggerStyle={{ minHeight: '44px' }}
+                      />
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        data-back="true"
+                        aria-label="Kembali"
+                        className="btn-secondary"
+                        onClick={() => setDeleteMasterModalData(null)}
+                        style={{ flex: 1, minHeight: '44px', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.55rem', cursor: 'pointer' }}
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        style={{ flex: 1, minHeight: '44px', backgroundColor: 'var(--danger)', borderColor: 'var(--danger)', fontSize: '0.85rem', padding: '0.65rem', borderRadius: '0.55rem', fontWeight: 'bold', cursor: 'pointer' }}
                     onClick={async () => {
                       const { field, value, selectedReplacement } = deleteMasterModalData;
                       setDeleteMasterModalData(null); // Close modal
@@ -35213,6 +35315,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                     Hapus & Alihkan
                   </button>
                 </div>
+                </div>
+                </MobileSheetStack>
               </div>
             </div>
           )}
@@ -35573,124 +35677,182 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         </div>
       )}
 
-      {/* RENAME MASTER OPTION MODAL (MOBILE) */}
+      {/* RENAME MASTER OPTION BOTTOM SHEET (MOBILE) */}
       {renameMasterModalData && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setRenameMasterModalData(null)}>
-          <div className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '420px', padding: '1.25rem', borderRadius: '1rem', border: '1px solid rgba(255,255,255,0.15)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 20px 50px rgba(0, 0, 0, 0.8)' }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.1)', marginBottom: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+        <div
+          onClick={() => {
+            if (!crudLoading) {
+              setRenameMasterModalData(null);
+              setAdminSheetDragY(0);
+            }
+          }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.78)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '480px',
+              borderTopLeftRadius: '1.35rem',
+              borderTopRightRadius: '1.35rem',
+              borderTop: '1px solid rgba(255,255,255,0.15)',
+              background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)',
+              boxShadow: '0 -14px 40px rgba(0, 0, 0, 0.75)',
+              paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+              transform: `translateY(${adminSheetDragY < 0 ? adminSheetDragY * 0.16 : adminSheetDragY}px)`,
+              transition: isAdminSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+            }}
+          >
+            <div
+              {...createAdminSheetDragHandlers(() => !crudLoading && setRenameMasterModalData(null))}
+              style={{ touchAction: 'none', padding: '0.65rem 1.25rem 0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.1)', userSelect: 'none' }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.7rem' }}>
+                <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: 'rgba(255,255,255,0.22)' }} />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Edit3 size={18} style={{ color: 'var(--primary)' }} />
                 <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#ffffff' }}>
                   Ubah Nama {renameMasterModalData.fieldLabel}
                 </span>
               </div>
-              <button type="button" onClick={() => setRenameMasterModalData(null)} style={{ background: 'none', border: 'none', color: '#9ca3af', fontSize: '1.1rem', cursor: 'pointer' }}>✕</button>
             </div>
 
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: '0.3rem' }}>
-                Nama Saat Ini:
-              </label>
-              <div style={{ padding: '0.45rem 0.65rem', borderRadius: '0.45rem', backgroundColor: 'rgba(255,255,255,0.05)', color: '#e2e8f0', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.85rem', border: '1px solid rgba(255,255,255,0.08)' }}>
-                {renameMasterModalData.oldValue}
+            <div style={{ padding: '1rem 1.25rem 0 1.25rem' }}>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: '0.3rem' }}>
+                  Nama Saat Ini:
+                </label>
+                <div style={{ padding: '0.45rem 0.65rem', borderRadius: '0.45rem', backgroundColor: 'rgba(255,255,255,0.05)', color: '#e2e8f0', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.85rem', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  {renameMasterModalData.oldValue}
+                </div>
+
+                <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#ffffff', display: 'block', marginBottom: '0.3rem' }}>
+                  Nama Baru:
+                </label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Masukkan nama baru..."
+                  value={renameMasterModalData.newValue}
+                  onChange={(e) => setRenameMasterModalData({ ...renameMasterModalData, newValue: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleRenameMasterOption(renameMasterModalData.field, renameMasterModalData.oldValue, renameMasterModalData.newValue);
+                    }
+                  }}
+                  autoFocus
+                  style={{ width: '100%', minHeight: '44px', padding: '0.55rem 0.75rem', fontSize: '0.85rem', borderRadius: '0.5rem' }}
+                />
               </div>
 
-              <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#ffffff', display: 'block', marginBottom: '0.3rem' }}>
-                Nama Baru:
-              </label>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="Masukkan nama baru..."
-                value={renameMasterModalData.newValue}
-                onChange={(e) => setRenameMasterModalData({ ...renameMasterModalData, newValue: e.target.value })}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleRenameMasterOption(renameMasterModalData.field, renameMasterModalData.oldValue, renameMasterModalData.newValue);
-                  }
-                }}
-                autoFocus
-                style={{ width: '100%', padding: '0.55rem 0.75rem', fontSize: '0.85rem', borderRadius: '0.5rem' }}
-              />
-            </div>
+              <div style={{ padding: '0.65rem', borderRadius: '0.5rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', marginBottom: '1rem', display: 'flex', gap: '0.45rem' }}>
+                <Info size={15} style={{ color: '#60a5fa', flexShrink: 0, marginTop: '2px' }} />
+                <span style={{ fontSize: '0.72rem', color: '#93c5fd', lineHeight: 1.35 }}>
+                  Otomatis disinkronkan ke seluruh item katalog yang memakai opsi ini.
+                </span>
+              </div>
 
-            <div style={{ padding: '0.65rem', borderRadius: '0.5rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', marginBottom: '1rem', display: 'flex', gap: '0.45rem' }}>
-              <Info size={15} style={{ color: '#60a5fa', flexShrink: 0, marginTop: '2px' }} />
-              <span style={{ fontSize: '0.72rem', color: '#93c5fd', lineHeight: 1.35 }}>
-                Otomatis disinkronkan ke seluruh item katalog yang memakai opsi ini.
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-              <button type="button" className="btn-secondary" onClick={() => setRenameMasterModalData(null)} style={{ padding: '0.45rem 0.85rem', fontSize: '0.78rem' }}>
-                Batal
-              </button>
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={crudLoading || !renameMasterModalData.newValue.trim()}
-                onClick={() => handleRenameMasterOption(renameMasterModalData.field, renameMasterModalData.oldValue, renameMasterModalData.newValue)}
-                style={{ padding: '0.45rem 1rem', fontSize: '0.78rem', fontWeight: 800 }}
-              >
-                {crudLoading ? 'Menyimpan...' : 'Simpan Nama Baru'}
-              </button>
+              <div style={{ display: 'flex', gap: '0.6rem' }}>
+                <button type="button" className="btn-secondary" onClick={() => setRenameMasterModalData(null)} disabled={crudLoading} style={{ flex: 1, minHeight: '44px', padding: '0.55rem 0.85rem', fontSize: '0.82rem' }}>
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={crudLoading || !renameMasterModalData.newValue.trim()}
+                  onClick={() => handleRenameMasterOption(renameMasterModalData.field, renameMasterModalData.oldValue, renameMasterModalData.newValue)}
+                  style={{ flex: 1.4, minHeight: '44px', padding: '0.55rem 1rem', fontSize: '0.82rem', fontWeight: 800 }}
+                >
+                  {crudLoading ? 'Menyimpan...' : 'Simpan Nama Baru'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* PRESET MASTER DATA CONFIRMATION MODAL (MOBILE) */}
+      {/* PRESET MASTER DATA CONFIRMATION BOTTOM SHEET (MOBILE) */}
       {presetModalData && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setPresetModalData(null)}>
-          <div className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '440px', padding: '1.25rem', borderRadius: '1rem', border: '1px solid rgba(255,255,255,0.15)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 20px 50px rgba(0, 0, 0, 0.8)' }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.1)', marginBottom: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+        <div
+          onClick={() => {
+            if (!crudLoading) {
+              setPresetModalData(null);
+              setAdminSheetDragY(0);
+            }
+          }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.78)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '480px',
+              borderTopLeftRadius: '1.35rem',
+              borderTopRightRadius: '1.35rem',
+              borderTop: '1px solid rgba(255,255,255,0.15)',
+              background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)',
+              boxShadow: '0 -14px 40px rgba(0, 0, 0, 0.75)',
+              paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+              transform: `translateY(${adminSheetDragY < 0 ? adminSheetDragY * 0.16 : adminSheetDragY}px)`,
+              transition: isAdminSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+            }}
+          >
+            <div
+              {...createAdminSheetDragHandlers(() => !crudLoading && setPresetModalData(null))}
+              style={{ touchAction: 'none', padding: '0.65rem 1.25rem 0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.1)', userSelect: 'none' }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.7rem' }}>
+                <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: 'rgba(255,255,255,0.22)' }} />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Sparkles size={18} style={{ color: 'var(--primary)' }} />
                 <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#ffffff' }}>
                   Terapkan Template {presetModalData.title}
                 </span>
               </div>
-              <button type="button" onClick={() => setPresetModalData(null)} style={{ background: 'none', border: 'none', color: '#9ca3af', fontSize: '1.1rem', cursor: 'pointer' }}>✕</button>
             </div>
 
-            <p style={{ fontSize: '0.78rem', color: '#cbd5e1', marginBottom: '0.85rem', lineHeight: 1.4 }}>
-              Template ini akan menyusun ulang opsi kategori katalog bawaan sesuai standar <strong>{presetModalData.title}</strong>:
-            </p>
+            <div style={{ padding: '1rem 1.25rem 0 1.25rem' }}>
+              <p style={{ fontSize: '0.78rem', color: '#cbd5e1', marginBottom: '0.85rem', lineHeight: 1.4 }}>
+                Template ini akan menyusun ulang opsi kategori katalog bawaan sesuai standar <strong>{presetModalData.title}</strong>:
+              </p>
 
-            <div style={{ marginBottom: '1rem' }}>
-              <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: '0.35rem' }}>
-                Kategori yang Akan Dimuat:
-              </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
-                {presetModalData.sampleCategories.map((cat, idx) => (
-                  <span key={idx} style={{ fontSize: '0.72rem', padding: '0.25rem 0.5rem', borderRadius: '5px', backgroundColor: 'rgba(255,255,255,0.06)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.1)' }}>
-                    {cat}
-                  </span>
-                ))}
+              <div style={{ marginBottom: '1rem' }}>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: '0.35rem' }}>
+                  Kategori yang Akan Dimuat:
+                </span>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                  {presetModalData.sampleCategories.map((cat, idx) => (
+                    <span key={idx} style={{ fontSize: '0.72rem', padding: '0.25rem 0.5rem', borderRadius: '5px', backgroundColor: 'rgba(255,255,255,0.06)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.1)' }}>
+                      {cat}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div style={{ padding: '0.65rem', borderRadius: '0.5rem', backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.25)', marginBottom: '1rem', display: 'flex', gap: '0.45rem' }}>
-              <CheckCircle2 size={15} style={{ color: '#34d399', flexShrink: 0, marginTop: '2px' }} />
-              <span style={{ fontSize: '0.72rem', color: '#6ee7b7', lineHeight: 1.35 }}>
-                Item katalog Anda tetap aman &amp; tidak akan terhapus.
-              </span>
-            </div>
+              <div style={{ padding: '0.65rem', borderRadius: '0.5rem', backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.25)', marginBottom: '1rem', display: 'flex', gap: '0.45rem' }}>
+                <CheckCircle2 size={15} style={{ color: '#34d399', flexShrink: 0, marginTop: '2px' }} />
+                <span style={{ fontSize: '0.72rem', color: '#6ee7b7', lineHeight: 1.35 }}>
+                  Item katalog Anda tetap aman &amp; tidak akan terhapus.
+                </span>
+              </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-              <button type="button" className="btn-secondary" onClick={() => setPresetModalData(null)} style={{ padding: '0.45rem 0.85rem', fontSize: '0.78rem' }}>
-                Batal
-              </button>
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={crudLoading}
-                onClick={() => handleApplyPreset(presetModalData.key)}
-                style={{ padding: '0.45rem 1rem', fontSize: '0.78rem', fontWeight: 800 }}
-              >
-                {crudLoading ? 'Menerapkan...' : 'Terapkan Template Ini'}
-              </button>
+              <div style={{ display: 'flex', gap: '0.6rem' }}>
+                <button type="button" className="btn-secondary" onClick={() => setPresetModalData(null)} disabled={crudLoading} style={{ flex: 1, minHeight: '44px', padding: '0.55rem 0.85rem', fontSize: '0.82rem' }}>
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={crudLoading}
+                  onClick={() => handleApplyPreset(presetModalData.key)}
+                  style={{ flex: 1.4, minHeight: '44px', padding: '0.55rem 1rem', fontSize: '0.82rem', fontWeight: 800 }}
+                >
+                  {crudLoading ? 'Menerapkan...' : 'Terapkan Template Ini'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -36154,9 +36316,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                       <button
                         type="button"
                         onClick={() => setAdminCategorySearch('')}
-                        style={{ position: 'absolute', right: '0.55rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.7rem' }}
+                        aria-label="Hapus pencarian kategori"
+                        style={{ position: 'absolute', right: '0.45rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '32px', minHeight: '32px' }}
                       >
-                        ✕
+                        <X size={14} />
                       </button>
                     )}
                   </div>

@@ -156,8 +156,8 @@ export const TabletProductFilterSheet: React.FC<TabletProductFilterSheetProps> =
             onClick={onClose}
             aria-label="Tutup filter"
             style={{
-              minWidth: '40px',
-              minHeight: '40px',
+              minWidth: '44px',
+              minHeight: '44px',
               borderRadius: '0.55rem',
               border: 'none',
               backgroundColor: 'var(--bg-deep)',
@@ -333,7 +333,7 @@ export const TabletProductFilterSheet: React.FC<TabletProductFilterSheetProps> =
                   { key: 'digital', label: 'Digital' },
                   { key: 'property', label: 'Properti' },
                   { key: 'plant', label: 'Tanaman' },
-                  { key: 'animal', label: 'Hewan' }
+                  { key: 'fauna', label: 'Satwa / Hewan' }
                 ]
                   .filter((opt) => opt.key === 'all' || !availableProductTypes || availableProductTypes.length === 0 || availableProductTypes.includes(opt.key))
                   .map((opt) => {

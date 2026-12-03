@@ -49,6 +49,7 @@ import { SharedTimezonePicker } from '../../../shared/timezone/SharedTimezonePic
 import { RichTextarea } from './RichTextarea';
 import { formatPhoneNumber, parseWAContacts, type WAContactItem } from '../utils/catalogConfig';
 import { useModalBackHandler } from '../utils/navigation';
+import { TabletCustomSelect } from './TabletCustomSelect';
 import type { StoreQuotaData } from './TabletSubscriptionModal';
 import { CustomDomainSettingsPanel } from '../../../shared/custom-domain/CustomDomainSettingsPanel';
 import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
@@ -657,25 +658,23 @@ export function TabletOperationalHoursBuilder({
                 Jadwal Buka 7 Hari
               </span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
               <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Zona Waktu:</span>
-              <select
-                style={{
-                  padding: '0.3rem 0.55rem',
-                  fontSize: '0.78rem',
-                  borderRadius: '0.4rem',
-                  fontWeight: 700,
-                  backgroundColor: 'var(--bg-card)',
-                  color: 'var(--text-primary)',
-                  border: '1px solid var(--border-light)'
-                }}
-                value={timezone}
-                onChange={(e) => handleTzChange(e.target.value)}
-              >
-                <option value="WIB">WIB (UTC+7)</option>
-                <option value="WITA">WITA (UTC+8)</option>
-                <option value="WIT">WIT (UTC+9)</option>
-              </select>
+              <div style={{ minWidth: '148px' }}>
+                <TabletCustomSelect
+                  value={timezone}
+                  onChange={(val) => handleTzChange(val)}
+                  options={[
+                    { value: 'WIB', label: 'WIB (UTC+7)' },
+                    { value: 'WITA', label: 'WITA (UTC+8)' },
+                    { value: 'WIT', label: 'WIT (UTC+9)' },
+                  ]}
+                  ariaLabel="Zona Waktu Jadwal Toko"
+                  variant="compact"
+                  interceptBack={true}
+                  menuWidth={180}
+                />
+              </div>
             </div>
           </div>
 
@@ -2209,27 +2208,20 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                                   }}>
                                     {renderSocialIcon(link.platform || 'Instagram', 18)}
                                   </div>
-                                  <select
-                                    value={link.platform || 'Instagram'}
-                                    onChange={(e) => {
-                                      const newLinks = [...currentLinks];
-                                      newLinks[index].platform = e.target.value;
-                                      setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
-                                    }}
-                                    style={{
-                                      fontSize: '0.82rem',
-                                      padding: '0.5rem',
-                                      borderRadius: '0.45rem',
-                                      backgroundColor: 'var(--bg-card)',
-                                      color: 'var(--text-primary)',
-                                      border: '1px solid var(--border-light)',
-                                      flex: 1
-                                    }}
-                                  >
-                                    {SOCIAL_MEDIA_OPTIONS.map((opt) => (
-                                      <option key={opt.key} value={opt.key}>{opt.label}</option>
-                                    ))}
-                                  </select>
+                                  <div style={{ flex: 1, minWidth: 0 }}>
+                                    <TabletCustomSelect
+                                      value={link.platform || 'Instagram'}
+                                      onChange={(val) => {
+                                        const newLinks = [...currentLinks];
+                                        newLinks[index].platform = val;
+                                        setSettingsForm({ ...settingsForm, social_links: JSON.stringify(newLinks) });
+                                      }}
+                                      options={SOCIAL_MEDIA_OPTIONS.map((opt) => ({ value: opt.key, label: opt.label }))}
+                                      ariaLabel="Platform Sosial Media"
+                                      variant="compact"
+                                      interceptBack={true}
+                                    />
+                                  </div>
                                 </div>
                               </div>
 
@@ -2444,27 +2436,20 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                                   }}>
                                     {renderAboutIcon(card.icon || 'shield', 18)}
                                   </div>
-                                  <select
-                                    value={card.icon || 'shield'}
-                                    onChange={(e) => {
-                                      const newCards = [...currentCards];
-                                      newCards[index].icon = e.target.value;
-                                      setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
-                                    }}
-                                    style={{
-                                      fontSize: '0.82rem',
-                                      padding: '0.5rem',
-                                      borderRadius: '0.45rem',
-                                      backgroundColor: 'var(--bg-card)',
-                                      color: 'var(--text-primary)',
-                                      border: '1px solid var(--border-light)',
-                                      flex: 1
-                                    }}
-                                  >
-                                    {ABOUT_ICONS_OPTIONS.map((opt) => (
-                                      <option key={opt.key} value={opt.key}>{opt.label}</option>
-                                    ))}
-                                  </select>
+                                  <div style={{ flex: 1, minWidth: 0 }}>
+                                    <TabletCustomSelect
+                                      value={card.icon || 'shield'}
+                                      onChange={(val) => {
+                                        const newCards = [...currentCards];
+                                        newCards[index].icon = val;
+                                        setSettingsForm({ ...settingsForm, about_cards: JSON.stringify(newCards) });
+                                      }}
+                                      options={ABOUT_ICONS_OPTIONS.map((opt) => ({ value: opt.key, label: opt.label }))}
+                                      ariaLabel="Pilih Ikon Kartu"
+                                      variant="compact"
+                                      interceptBack={true}
+                                    />
+                                  </div>
                                 </div>
                               </div>
 

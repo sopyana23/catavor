@@ -109,7 +109,7 @@ export const TabletMasterDetailView: React.FC<TabletMasterDetailViewProps> = ({
                   justifyContent: 'center',
                   gap: '0.35rem',
                   padding: '0.45rem 0.85rem',
-                  minHeight: '38px',
+                  minHeight: '44px',
                   borderRadius: '0.5rem',
                   border: '1px solid var(--border-light)',
                   backgroundColor: 'var(--bg-deep)',

@@ -570,6 +570,14 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   };
 
   useModalBackHandler({
+    isOpen: Boolean(isOpen && !isPage),
+    onClose: () => {
+      if (onClose) onClose();
+    },
+    modalId: 'desktop_subscription_modal'
+  });
+
+  useModalBackHandler({
     isOpen: previewDesktopProofImg !== null,
     onClose: handleCloseDesktopProof,
     modalId: 'desktop_subscription_proof_lightbox'

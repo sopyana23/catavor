@@ -620,9 +620,9 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                 onClick={() => setShowStoreDeleteModal(false)}
                 disabled={isDeletingStore}
                 style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '6px',
+                  minWidth: '44px',
+                  minHeight: '44px',
+                  borderRadius: '8px',
                   border: 'none',
                   background: 'none',
                   color: 'var(--text-muted)',
@@ -845,9 +845,9 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                 onClick={() => setShowAccountDeleteModal(false)}
                 disabled={isDeletingAccount}
                 style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '6px',
+                  minWidth: '44px',
+                  minHeight: '44px',
+                  borderRadius: '8px',
                   border: 'none',
                   background: 'none',
                   color: 'var(--text-muted)',
