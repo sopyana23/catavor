@@ -401,6 +401,9 @@ func queryEligibleStoreByHost(db *gorm.DB, cleanHost string) (*models.Store, boo
 	if strings.EqualFold(store.PlanStatus, "expired") {
 		return &store, false
 	}
+	if store.GracePeriodUntil != nil && !store.GracePeriodUntil.After(time.Now().UTC()) {
+		return &store, false
+	}
 	plan, err := GetPlanByCode(db, store.Plan)
 	if err != nil || plan == nil || !plan.HasCustomDomain {
 		return &store, false

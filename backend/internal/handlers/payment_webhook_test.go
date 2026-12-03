@@ -418,3 +418,78 @@ func TestPublicAulaaMethods_And_SyncAdOrderStatus(t *testing.T) {
 		t.Fatalf("sync mismatch: adOrd.PaymentStatus=%q camp.Status=%q start=%v end=%v", adOrd.PaymentStatus, camp.Status, camp.StartAt, camp.EndAt)
 	}
 }
+
+
+func TestAulaaWebhook_SubscriptionRefundRevertsPlanAndCustomDomain(t *testing.T) {
+	app, db, store := setupAulaaWebhookTestApp(t)
+	_ = db.AutoMigrate(&models.Coupon{}, &models.CouponRedemption{})
+	secret := "whsec_sub_refund_guard"
+	if err := db.Create(&models.Setting{Key: "aulaa_webhook_secret", Value: secret}).Error; err != nil {
+		t.Fatalf("save secret: %v", err)
+	}
+	proBiz := models.SubscriptionPlan{
+		Code:              "pro_business",
+		Name:              "Pro Bisnis",
+		PriceMonthly:      security.MoneyFromRupiah(129000),
+		StorageLimitBytes: 10 << 30,
+		MaxItems:          -1,
+		MaxImagesPerItem:  10,
+		HasCustomDomain:   true,
+		HasVerifiedBadge:  true,
+		HasPrioritySearch: true,
+		SortOrder:         3,
+		IsActive:          true,
+	}
+	if err := db.Where("code = ?", proBiz.Code).FirstOrCreate(&proBiz).Error; err != nil {
+		t.Fatalf("seed pro_business: %v", err)
+	}
+
+	dom := "refunded-shop.brand.id"
+	now := time.Now().UTC()
+	db.Model(&store).Updates(map[string]interface{}{
+		"plan":                      "pro_business",
+		"plan_status":               "active",
+		"custom_domain":             &dom,
+		"custom_domain_status":      "active",
+		"custom_domain_verified_at": &now,
+	})
+
+	subOrd := models.SubscriptionOrder{
+		StoreID:        store.ID,
+		UserID:         store.UserID,
+		OrderNumber:    "INV-SUB-REFUND-001",
+		Type:           "upgrade",
+		PlanCode:       "pro_business",
+		DurationMonths: 1,
+		OriginalAmount: security.MoneyFromRupiah(129000),
+		FinalAmount:    security.MoneyFromRupiah(129000),
+		PaymentMode:    "gateway_aulaa",
+		PaymentMethod:  "qris",
+		PaymentStatus:  "paid",
+		PaidAt:         &now,
+	}
+	if err := db.Create(&subOrd).Error; err != nil {
+		t.Fatalf("create subOrd: %v", err)
+	}
+
+	rawRefund := []byte(`{"order_id":"INV-SUB-REFUND-001","amount":129000,"currency":"IDR","country_code":"ID","status":"refunded","payment_method":"qris","formatted_amount":"Rp 129.000"}`)
+	resp, body := sendSignedWebhook(t, app, rawRefund, signAulaaWebhookBody(rawRefund, secret))
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("refund webhook status=%d body=%v, want 200", resp.StatusCode, body)
+	}
+
+	var refreshedStore models.Store
+	var refreshedOrder models.SubscriptionOrder
+	_ = db.First(&refreshedStore, store.ID)
+	_ = db.First(&refreshedOrder, subOrd.ID)
+
+	if refreshedOrder.PaymentStatus != "refunded" || refreshedOrder.PaidAt != nil {
+		t.Fatalf("order status=%q paidAt=%v, want refunded / nil", refreshedOrder.PaymentStatus, refreshedOrder.PaidAt)
+	}
+	if refreshedStore.Plan != "free" {
+		t.Fatalf("store.Plan after subscription refund = %q, want free", refreshedStore.Plan)
+	}
+	if refreshedStore.CustomDomainStatus != "inactive_expired" || refreshedStore.CustomDomainVerifiedAt != nil {
+		t.Fatalf("custom domain after refund status=%q verified_at=%v, want inactive_expired / nil", refreshedStore.CustomDomainStatus, refreshedStore.CustomDomainVerifiedAt)
+	}
+}

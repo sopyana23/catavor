@@ -226,7 +226,9 @@ func (h *PaymentHandler) processSubscriptionWebhook(
 		return webhookAck(c, "Webhook pembayaran berhasil diproses dan paket telah aktif.")
 
 	case cleanStatus == "refunded":
+		wasPaid := order.PaymentStatus == "paid"
 		order.PaymentStatus = "refunded"
+		order.PaidAt = nil
 		order.GatewayRawResponse = datatypes.JSON(rawBody)
 		if err := tx.Save(order).Error; err != nil {
 			tx.Rollback()
@@ -235,7 +237,22 @@ func (h *PaymentHandler) processSubscriptionWebhook(
 				"message": "Gagal menyimpan status refund transaksi.",
 			})
 		}
-		_ = services.ReleaseCouponRedemptionInTx(tx, order.ID, order.CouponCode)
+		if err := services.ReleaseCouponRedemptionInTx(tx, order.ID, order.CouponCode); err != nil {
+			tx.Rollback()
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal melepas reservasi kupon transaksi.",
+			})
+		}
+		if wasPaid {
+			if err := services.ReconcileStorePlanAfterOrderRevertInTx(tx, order.StoreID, order.ID); err != nil {
+				tx.Rollback()
+				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+					"success": false,
+					"message": "Gagal merekonsiliasi paket toko setelah refund.",
+				})
+			}
+		}
 		if err := tx.Commit().Error; err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"success": false,

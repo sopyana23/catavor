@@ -348,7 +348,29 @@ func TestResolveActiveStoreByCustomDomainAndTLSAsk(t *testing.T) {
 	if !IsAllowedForTLSAsk(db, cfg, dVerifying) {
 		t.Errorf("expected IsAllowedForTLSAsk(%q) = true", dVerifying)
 	}
-	shouldRejectTLS := []string{dPending, dFailed, dFree, dBanned, dExpired, "catavor.com", "127.0.0.1", "unknown.example.com", ""}
+	// Past grace period must be rejected immediately even before hourly lifecycle daemon runs
+	dGraceExpired := "grace-over.example.com"
+	pastGrace := now.Add(-1 * time.Hour)
+	if err := db.Create(&models.Store{
+		Slug:                   "s-grace-over",
+		StoreTitle:             "Grace Over",
+		Plan:                   "pro_business",
+		PlanStatus:             "grace_period",
+		GracePeriodUntil:       &pastGrace,
+		CustomDomain:           &dGraceExpired,
+		CustomDomainStatus:     "active",
+		CustomDomainVerifiedAt: &now,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if r, err := ResolveActiveStoreByCustomDomain(db, cfg, dGraceExpired); err != nil || r != nil {
+		t.Errorf("past grace-period domain %q must not resolve, got %+v (err=%v)", dGraceExpired, r, err)
+	}
+	if IsAllowedForTLSAsk(db, cfg, dGraceExpired) {
+		t.Errorf("past grace-period domain %q must be rejected by IsAllowedForTLSAsk", dGraceExpired)
+	}
+
+	shouldRejectTLS := []string{dPending, dFailed, dFree, dBanned, dExpired, dGraceExpired, "catavor.com", "127.0.0.1", "unknown.example.com", ""}
 	for _, h := range shouldRejectTLS {
 		if IsAllowedForTLSAsk(db, cfg, h) {
 			t.Errorf("expected IsAllowedForTLSAsk(%q) = false", h)

@@ -779,6 +779,7 @@ func UpgradeStorePlan(db *gorm.DB, storeID uint, targetPlanCode string, duration
 		store.NextPlanCode = nil
 		if store.CustomDomainStatus == "active" {
 			store.CustomDomainStatus = "inactive_expired"
+			store.CustomDomainVerifiedAt = nil
 		}
 	} else {
 		if store.Plan == targetPlanCode && store.PlanExpiresAt != nil && store.PlanExpiresAt.After(now) {
@@ -1098,6 +1099,7 @@ func ProcessSubscriptionLifecycle(db *gorm.DB) (cycleErr error) {
 			}
 			if !targetPlan.HasCustomDomain && store.CustomDomainStatus == "active" {
 				updates["custom_domain_status"] = "inactive_expired"
+				updates["custom_domain_verified_at"] = nil
 			}
 
 			res := tx.Model(&models.Store{}).
@@ -1714,9 +1716,9 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 	return &order, quota, nil
 }
 
-// reconcileStorePlanAfterOrderRevertInTx ensures reverting a historical paid invoice only rolls back the store
+// ReconcileStorePlanAfterOrderRevertInTx ensures reverting/refunding a paid invoice only rolls back the store
 // when no other active paid invoice currently entitles the store to a plan.
-func reconcileStorePlanAfterOrderRevertInTx(tx *gorm.DB, storeID uint, revertedOrderID uint) error {
+func ReconcileStorePlanAfterOrderRevertInTx(tx *gorm.DB, storeID uint, revertedOrderID uint) error {
 	now := time.Now().UTC()
 	var candidates []models.SubscriptionOrder
 	if err := tx.Where("store_id = ? AND payment_status = ? AND id <> ? AND plan_code <> ?",
@@ -1747,6 +1749,7 @@ func reconcileStorePlanAfterOrderRevertInTx(tx *gorm.DB, storeID uint, revertedO
 				st.NextPlanCode = nil
 				if !plan.HasCustomDomain && st.CustomDomainStatus == "active" {
 					st.CustomDomainStatus = "inactive_expired"
+					st.CustomDomainVerifiedAt = nil
 				}
 				if err := tx.Save(&st).Error; err != nil {
 					return err
@@ -1787,7 +1790,7 @@ func RejectSubscriptionOrder(db *gorm.DB, orderID uint, adminID uint, reason str
 			return err
 		}
 		if wasPaid {
-			return reconcileStorePlanAfterOrderRevertInTx(tx, order.StoreID, order.ID)
+			return ReconcileStorePlanAfterOrderRevertInTx(tx, order.StoreID, order.ID)
 		}
 		return nil
 	})
@@ -1834,7 +1837,7 @@ func ResetSubscriptionOrderToPending(db *gorm.DB, orderID uint, adminID uint) (*
 			return fmt.Errorf("gagal mengembalikan status invoice ke antrean verifikasi: %w", err)
 		}
 		if wasPaid {
-			return reconcileStorePlanAfterOrderRevertInTx(tx, order.StoreID, order.ID)
+			return ReconcileStorePlanAfterOrderRevertInTx(tx, order.StoreID, order.ID)
 		}
 		return nil
 	})
