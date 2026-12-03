@@ -26,7 +26,7 @@ func NewSEOHandler(cfg *config.Config, db *gorm.DB) *SEOHandler {
 }
 
 func (h *SEOHandler) resolveHostAndOrigin(c *fiber.Ctx) (isCustomHost bool, customResolved *services.ResolvedCustomDomain, origin string) {
-	host := c.Hostname()
+	host := services.ResolveRequestHost(string(c.Request().Host()), c.Hostname())
 	isCustomHost = h.cfg != nil && !services.IsPlatformHost(host, h.cfg)
 	if isCustomHost {
 		customResolved, _ = services.ResolveActiveStoreByCustomDomain(h.db, h.cfg, host)

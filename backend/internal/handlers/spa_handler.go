@@ -238,7 +238,7 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		})
 	}
 
-	host := c.Hostname()
+	host := services.ResolveRequestHost(string(c.Request().Host()), c.Hostname())
 	isCustomHost := h.cfg != nil && !services.IsPlatformHost(host, h.cfg)
 	var customResolved *services.ResolvedCustomDomain
 	if isCustomHost {
@@ -262,15 +262,27 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		if lowerPath == "" {
 			lowerPath = "/"
 		}
+		trimmedSegs := strings.Split(strings.Trim(lowerPath, "/"), "/")
 		canonicalBase := strings.TrimRight(h.cfg.AppURL, "/")
-		if canonicalBase != "" && (lowerPath == "/admin" || strings.HasPrefix(lowerPath, "/admin/") ||
+		isPrivateSlugSubroute := len(trimmedSegs) >= 2 && (trimmedSegs[1] == "admin" ||
+			trimmedSegs[1] == "login" ||
+			trimmedSegs[1] == "forgot-password" ||
+			trimmedSegs[1] == "reset-password")
+		isPlatformOnlyRoute := lowerPath == "/admin" || strings.HasPrefix(lowerPath, "/admin/") ||
 			lowerPath == "/login" || strings.HasPrefix(lowerPath, "/login/") ||
 			lowerPath == "/register" || strings.HasPrefix(lowerPath, "/register/") ||
 			lowerPath == "/platform" || strings.HasPrefix(lowerPath, "/platform/") ||
 			lowerPath == "/ops" || strings.HasPrefix(lowerPath, "/ops/") ||
 			lowerPath == "/catalogs" || lowerPath == "/select-catalog" ||
+			lowerPath == "/dashboard" || strings.HasPrefix(lowerPath, "/dashboard/") ||
+			lowerPath == "/superadmin" || strings.HasPrefix(lowerPath, "/superadmin/") ||
+			lowerPath == "/moderator" || strings.HasPrefix(lowerPath, "/moderator/") ||
+			lowerPath == "/support" || strings.HasPrefix(lowerPath, "/support/") ||
+			lowerPath == "/forgot-password" || strings.HasPrefix(lowerPath, "/forgot-password/") ||
+			lowerPath == "/reset-password" || strings.HasPrefix(lowerPath, "/reset-password/") ||
 			lowerPath == "/checkout" || strings.HasPrefix(lowerPath, "/checkout") ||
-			lowerPath == "/auth" || strings.HasPrefix(lowerPath, "/auth/")) {
+			lowerPath == "/auth" || strings.HasPrefix(lowerPath, "/auth/")
+		if canonicalBase != "" && (isPlatformOnlyRoute || isPrivateSlugSubroute) {
 			targetURL := canonicalBase + c.OriginalURL()
 			if customResolved != nil && (lowerPath == "/admin" || strings.HasPrefix(lowerPath, "/admin/")) {
 				targetURL = canonicalBase + "/" + customResolved.StoreSlug + c.OriginalURL()
@@ -281,6 +293,10 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 			c.Set("Content-Type", "text/html; charset=utf-8")
 			c.Set("Cache-Control", "no-cache, no-store, must-revalidate")
 			return c.Status(fiber.StatusNotFound).SendString("<!doctype html><html lang=\"id\"><head><meta charset=\"utf-8\"><title>Domain Belum Aktif</title></head><body style=\"font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;\"><div style=\"max-width:440px;padding:24px;text-align:center;\"><h1 style=\"font-size:20px;margin:0 0 8px;\">Domain Kustom Belum Aktif</h1><p style=\"font-size:14px;color:#94a3b8;margin:0;\">Domain ini belum terhubung ke etalase aktif atau sedang menunggu verifikasi DNS.</p></div></body></html>")
+		}
+		if len(trimmedSegs) >= 2 && trimmedSegs[0] == "u" && trimmedSegs[1] != "" &&
+			!strings.EqualFold(trimmedSegs[1], customResolved.StoreSlug) {
+			return c.Status(fiber.StatusNotFound).SendString("<!doctype html><html lang=\"id\"><head><meta charset=\"utf-8\"><title>Halaman Tidak Ditemukan</title></head><body style=\"font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;\"><div style=\"max-width:440px;padding:24px;text-align:center;\"><h1 style=\"font-size:20px;margin:0 0 8px;\">Etalase Tidak Ditemukan</h1><p style=\"font-size:14px;color:#94a3b8;margin:0;\">Custom domain ini hanya melayani etalase resmi pemilik domain.</p></div></body></html>")
 		}
 	}
 
@@ -634,7 +650,7 @@ func resolveSPAOrigin(c *fiber.Ctx, cfg *config.Config, customResolved *services
 		return "https://" + strings.ToLower(strings.TrimSpace(customResolved.CustomDomain))
 	}
 	if reqHost := strings.TrimSpace(string(c.Request().Host())); reqHost != "" && !strings.ContainsAny(reqHost, " \t\r\n/@\\?#") {
-		hostOnly := strings.ToLower(strings.TrimSpace(c.Hostname()))
+		hostOnly := services.ResolveRequestHost(reqHost, c.Hostname())
 		if strings.HasPrefix(hostOnly, "127.") || hostOnly == "localhost" || hostOnly == "::1" {
 			proto := c.Protocol()
 			if proto != "http" && proto != "https" {

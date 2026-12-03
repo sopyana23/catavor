@@ -4,6 +4,8 @@ import (
 	"net/url"
 	"strings"
 
+	"catavor-backend/internal/services"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/rs/zerolog/log"
 )
@@ -80,7 +82,7 @@ func CSRFProtection(allowedOrigins []string) fiber.Handler {
 		// Host permintaan, serta wajib ber-skema https bila permintaan tiba lewat TLS/HTTPS.
 		host := strings.ToLower(strings.TrimSpace(string(c.Request().Host())))
 		if host == "" {
-			host = strings.ToLower(c.Hostname())
+			host = services.ResolveRequestHost(string(c.Request().Host()), c.Hostname())
 		}
 		if u, err := url.Parse(origin); err == nil && strings.EqualFold(u.Host, host) {
 			if !c.Secure() || strings.EqualFold(u.Scheme, "https") {

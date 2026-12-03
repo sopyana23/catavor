@@ -259,8 +259,11 @@ func TestUpgradeStorePlan_ReactivatesCustomDomain(t *testing.T) {
 	}
 
 	got := reloadStore(t, db, st.ID)
-	if got.CustomDomainStatus != "active" {
-		t.Errorf("custom_domain_status = %q, want active (paket baru mendukung domain kustom)", got.CustomDomainStatus)
+	if got.CustomDomainStatus != "pending" {
+		t.Errorf("custom_domain_status = %q, want pending (wajib verifikasi ulang DNS setelah paket sempat kedaluwarsa)", got.CustomDomainStatus)
+	}
+	if got.CustomDomainVerifiedAt != nil {
+		t.Errorf("custom_domain_verified_at semestinya nil sebelum verifikasi ulang DNS")
 	}
 }
 

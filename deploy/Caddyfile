@@ -51,7 +51,11 @@ catavor.com, www.catavor.com {
 		-Server
 	}
 
-	# Timpa X-Forwarded-For dengan {client_ip} yang telah diverifikasi terhadap trusted_proxies Cloudflare
+	# Blokir rute internal Caddy on_demand_tls agar tidak dapat dipanggil via proxy publik
+	@internal_blocked path /internal /internal/*
+	respond @internal_blocked 403
+
+	# Timpa X-Forwarded-For & X-Forwarded-Host dari {client_ip}/{host} agar klien tidak dapat memalsukan header
 	@stream path /api/notifications/stream* /api/v1/notifications/stream*
 	handle @stream {
 		reverse_proxy 127.0.0.1:8000 {
@@ -59,6 +63,7 @@ catavor.com, www.catavor.com {
 			header_up Host {host}
 			header_up X-Real-IP {client_ip}
 			header_up X-Forwarded-For {client_ip}
+			header_up X-Forwarded-Host {host}
 			header_up X-Forwarded-Proto {scheme}
 		}
 	}
@@ -68,6 +73,7 @@ catavor.com, www.catavor.com {
 			header_up Host {host}
 			header_up X-Real-IP {client_ip}
 			header_up X-Forwarded-For {client_ip}
+			header_up X-Forwarded-Host {host}
 			header_up X-Forwarded-Proto {scheme}
 			transport http {
 				keepalive 60s
@@ -99,6 +105,9 @@ catavor.com, www.catavor.com {
 		-Server
 	}
 
+	@custom_internal_blocked path /internal /internal/*
+	respond @custom_internal_blocked 403
+
 	@custom_stream path /api/notifications/stream* /api/v1/notifications/stream*
 	handle @custom_stream {
 		reverse_proxy 127.0.0.1:8000 {
@@ -106,6 +115,7 @@ catavor.com, www.catavor.com {
 			header_up Host {host}
 			header_up X-Real-IP {client_ip}
 			header_up X-Forwarded-For {client_ip}
+			header_up X-Forwarded-Host {host}
 			header_up X-Forwarded-Proto {scheme}
 		}
 	}
@@ -115,6 +125,7 @@ catavor.com, www.catavor.com {
 			header_up Host {host}
 			header_up X-Real-IP {client_ip}
 			header_up X-Forwarded-For {client_ip}
+			header_up X-Forwarded-Host {host}
 			header_up X-Forwarded-Proto {scheme}
 			transport http {
 				keepalive 60s

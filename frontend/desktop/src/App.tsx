@@ -4125,10 +4125,14 @@ export function OperationalHoursBuilder({
 function App() {
   // Parse path for store slug: /{slug}, /u/{slug}, or verified custom domain host
   const getStoreSlug = () => {
+    const customSlug = getCustomDomainMeta().slug;
+    if (customSlug) {
+      return customSlug;
+    }
     const path = window.location.pathname.toLowerCase();
     const parts = path.split('/').filter(Boolean);
     if (parts.length === 0) {
-      return getCustomDomainMeta().slug;
+      return null;
     }
     
     if ((parts[0] === 'u' || parts[0] === 'login') && parts.length > 1 && !isReservedStoreSlug(parts[1])) {

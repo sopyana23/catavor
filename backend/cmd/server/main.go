@@ -472,9 +472,9 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	// Health probe untuk load balancer / orchestrator (tanpa auth, tanpa detail internal)
 	app.Get("/healthz", handlers.LivenessHandler)
 	app.Get("/readyz", healthHandler.Readiness)
-	// Caddy On-Demand TLS certificate authorization endpoint (hanya menerima trusted proxy / loopback)
+	// Caddy On-Demand TLS certificate authorization endpoint (hanya menerima trusted internal loopback tanpa header proxy)
 	app.Get("/internal/tls-ask", subscriptionHandler.CheckTLSAsk)
-	api := app.Group("/api", middleware.GlobalAPIRateLimiter())
+	api := app.Group("/api", middleware.CustomDomainTenantIsolation(db, cfg), middleware.GlobalAPIRateLimiter())
 
 	// Catalog Data Portability & Export (Must precede :id wildcard to prevent route shadowing)
 	api.Get("/products/export", middleware.AuthRequired(cfg), middleware.StoreOwnerRequired(), middleware.ExportRateLimiter(), catalogExportHandler.ExportProducts)

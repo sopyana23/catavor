@@ -797,10 +797,15 @@ func UpgradeStorePlan(db *gorm.DB, storeID uint, targetPlanCode string, duration
 
 		if plan.HasCustomDomain && store.CustomDomain != nil && *store.CustomDomain != "" {
 			if store.CustomDomainStatus == "inactive_expired" || store.CustomDomainStatus == "none" {
-				store.CustomDomainStatus = "active"
+				// Wajib verifikasi ulang DNS setelah paket sempat kedaluwarsa/turun agar tidak memakai
+				// domain yang mungkin sudah berpindah kepemilikan atau dilepas DNS-nya.
+				store.CustomDomainStatus = "pending"
+				store.CustomDomainVerifiedAt = nil
+				store.CustomDomainError = ""
 			}
 		} else if !plan.HasCustomDomain && store.CustomDomainStatus == "active" {
 			store.CustomDomainStatus = "inactive_expired"
+			store.CustomDomainVerifiedAt = nil
 		}
 	}
 

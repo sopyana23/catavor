@@ -76,13 +76,11 @@ export const isCatalogChooserRoute = (path: string): boolean => {
 };
 
 export const extractSlugFromPath = (pathname: string): string | null => {
-  if (!pathname) return getCustomDomainMeta().slug;
-  const parts = pathname.split('?')[0].split('/').filter(Boolean);
-  if (parts.length === 0) return getCustomDomainMeta().slug;
   const customSlug = getCustomDomainMeta().slug;
-  if (customSlug && (parts[0].toLowerCase() === 'about' || parts[0].toLowerCase() === 'sightings' || parts[0].toLowerCase() === 'share')) {
-    return customSlug;
-  }
+  if (customSlug) return customSlug;
+  if (!pathname) return null;
+  const parts = pathname.split('?')[0].split('/').filter(Boolean);
+  if (parts.length === 0) return null;
   // Format /u/:slug atau /login/:slug atau /login/:slug/admin
   if ((parts[0].toLowerCase() === 'u' || parts[0].toLowerCase() === 'login') && parts.length > 1 && !RESERVED_SLUGS.includes(parts[1].toLowerCase())) {
     return parts[1].toLowerCase();

@@ -597,11 +597,13 @@ func (h *SubscriptionHandler) UpdateCustomDomain(c *fiber.Ctx) error {
 	}
 
 	var existing models.Store
-	if err := h.db.Where("LOWER(custom_domain) = ? AND id != ?", domain, storeID).First(&existing).Error; err == nil {
+	// Anti-squatting: hanya klaim domain berstatus 'active' (sudah terverifikasi) yang
+	// mengunci domain secara eksklusif; klaim pending/failed/expired tidak boleh menduduki domain toko lain.
+	if err := h.db.Where("LOWER(custom_domain) = ? AND id != ? AND custom_domain_status = ?", domain, storeID, "active").First(&existing).Error; err == nil {
 		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
 			"success": false,
 			"code":    "DOMAIN_ALREADY_TAKEN",
-			"message": "Domain ini sudah digunakan atau sedang diverifikasi oleh toko lain.",
+			"message": "Domain ini sudah aktif digunakan oleh toko lain.",
 		})
 	}
 
@@ -737,20 +739,59 @@ func (h *SubscriptionHandler) VerifyCustomDomain(c *fiber.Ctx) error {
 	dnsRes := services.VerifyCustomDomainDNS(c.Context(), domain, store.CustomDomainVerificationToken, cnameTarget, edgeIP, resolver)
 	now := time.Now().UTC()
 	store.CustomDomainLastCheckedAt = &now
+	var conflictedActive bool
+	var staleStores []models.Store
+
 	if dnsRes.Verified {
-		store.CustomDomainStatus = "active"
-		store.CustomDomainVerifiedAt = &now
-		store.CustomDomainError = ""
+		errConflict := h.db.Transaction(func(tx *gorm.DB) error {
+			var activeOther models.Store
+			if err := tx.Where("LOWER(custom_domain) = ? AND id != ? AND custom_domain_status = ?", strings.ToLower(domain), storeID, "active").First(&activeOther).Error; err == nil {
+				conflictedActive = true
+				return errors.New("domain already active on another store")
+			}
+			// Bersihkan klaim pending/failed/expired toko lain untuk domain yang baru saja sah diverifikasi ini.
+			_ = tx.Where("LOWER(custom_domain) = ? AND id != ? AND custom_domain_status != ?", strings.ToLower(domain), storeID, "active").Find(&staleStores).Error
+			if len(staleStores) > 0 {
+				_ = tx.Model(&models.Store{}).
+					Where("LOWER(custom_domain) = ? AND id != ? AND custom_domain_status != ?", strings.ToLower(domain), storeID, "active").
+					Updates(map[string]interface{}{
+						"custom_domain_status":             "failed",
+						"custom_domain_verified_at":        nil,
+						"custom_domain_verification_token": "",
+						"custom_domain_error":              "Domain telah diverifikasi aktif oleh toko lain.",
+					}).Error
+			}
+			store.CustomDomainStatus = "active"
+			store.CustomDomainVerifiedAt = &now
+			store.CustomDomainError = ""
+			return tx.Save(&store).Error
+		})
+		if errConflict != nil {
+			errLower := strings.ToLower(errConflict.Error())
+			if conflictedActive || strings.Contains(errLower, "unique") || strings.Contains(errLower, "23505") {
+				return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+					"success": false,
+					"code":    "DOMAIN_ALREADY_TAKEN",
+					"message": "Domain ini sudah aktif digunakan oleh toko lain.",
+				})
+			}
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal menyimpan status verifikasi DNS.",
+			})
+		}
+		for _, st := range staleStores {
+			h.invalidateCustomDomainCaches(st.ID, st.Slug, domain)
+		}
 	} else {
 		store.CustomDomainStatus = "failed"
 		store.CustomDomainError = dnsRes.ErrorMessage
-	}
-
-	if err := h.db.Save(&store).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"success": false,
-			"message": "Gagal menyimpan status verifikasi DNS.",
-		})
+		if err := h.db.Save(&store).Error; err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Gagal menyimpan status verifikasi DNS.",
+			})
+		}
 	}
 
 	h.invalidateCustomDomainCaches(storeID, store.Slug, domain)
@@ -858,7 +899,7 @@ func (h *SubscriptionHandler) RemoveCustomDomain(c *fiber.Ctx) error {
 
 // ResolveCustomDomain resolves the active store bound to the incoming request Host header.
 func (h *SubscriptionHandler) ResolveCustomDomain(c *fiber.Ctx) error {
-	host := c.Hostname()
+	host := services.ResolveRequestHost(string(c.Request().Host()), c.Hostname())
 	if services.IsPlatformHost(host, h.cfg) {
 		return c.JSON(fiber.Map{
 			"success":          true,
@@ -881,13 +922,28 @@ func (h *SubscriptionHandler) ResolveCustomDomain(c *fiber.Ctx) error {
 	})
 }
 
+func hasForwardedClientHeaders(c *fiber.Ctx) bool {
+	if c == nil {
+		return false
+	}
+	for _, h := range []string{"X-Forwarded-For", "X-Real-IP", "X-Forwarded-Host", "CF-Connecting-IP", "Via", "Forwarded"} {
+		if strings.TrimSpace(c.Get(h)) != "" {
+			return true
+		}
+	}
+	return false
+}
+
 // CheckTLSAsk authorizes Caddy On-Demand TLS certificate issuance only for verified/active eligible store domains.
 func (h *SubscriptionHandler) CheckTLSAsk(c *fiber.Ctx) error {
-	if !h.isTrustedInternalCaller(c) {
+	if !h.isTrustedInternalCaller(c) || hasForwardedClientHeaders(c) {
 		return c.Status(fiber.StatusForbidden).SendString("forbidden")
 	}
 	if h.cfg != nil && strings.TrimSpace(h.cfg.CustomDomainTLSAskSecret) != "" {
 		provided := strings.TrimSpace(c.Get("X-TLS-Ask-Secret"))
+		if provided == "" {
+			provided = strings.TrimSpace(c.Query("secret"))
+		}
 		expected := strings.TrimSpace(h.cfg.CustomDomainTLSAskSecret)
 		if subtle.ConstantTimeCompare([]byte(provided), []byte(expected)) != 1 {
 			return c.Status(fiber.StatusForbidden).SendString("forbidden")

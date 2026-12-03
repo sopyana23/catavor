@@ -401,7 +401,10 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 	}
 
 	scope := strings.ToLower(strings.TrimSpace(c.Query("scope")))
-	if storeVal, ok := c.Locals("store").(*models.Store); ok && storeVal != nil && scope != "public" {
+	if cdStoreID, ok := c.Locals("custom_domain_store_id").(uint); ok && cdStoreID > 0 {
+		storeID = cdStoreID
+		isMerchantView = false
+	} else if storeVal, ok := c.Locals("store").(*models.Store); ok && storeVal != nil && scope != "public" {
 		storeID = storeVal.ID
 		isMerchantView = true
 	} else if targetSlug != "" {
@@ -644,6 +647,12 @@ func (h *ProductHandler) Show(c *fiber.Ctx) error {
 	var product models.Product
 
 	if err := h.db.Preload("Category").Preload("Images").Preload("Variants").Preload("Store").First(&product, idUint).Error; err != nil {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Produk tidak ditemukan.",
+		})
+	}
+	if cdStoreID, ok := c.Locals("custom_domain_store_id").(uint); ok && cdStoreID > 0 && product.StoreID != cdStoreID {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Produk tidak ditemukan.",
@@ -1762,6 +1771,12 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 			return db.Select(storeSummarySelectColumns)
 		}).
 		First(&current, idUint).Error; err != nil {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Produk tidak ditemukan.",
+		})
+	}
+	if cdStoreID, ok := c.Locals("custom_domain_store_id").(uint); ok && cdStoreID > 0 && current.StoreID != cdStoreID {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,
 			"message": "Produk tidak ditemukan.",

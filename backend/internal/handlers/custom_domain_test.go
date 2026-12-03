@@ -200,13 +200,13 @@ func TestCustomDomainLifecycle_Handlers(t *testing.T) {
 		t.Fatalf("expected catavor-verify= token, got %q (payload=%#v)", token, dataMap)
 	}
 
-	// 4. Duplicate claim by another store returns 409
-	dupResp := callWithHeaders(t, app, "POST", "/api/subscription/custom-domain",
+	// 4. Anti-squatting: before bizStore verifies DNS, otherBiz may still stage a pending claim with its own TXT token
+	pendingChallengerResp := callWithHeaders(t, app, "POST", "/api/subscription/custom-domain",
 		map[string]string{"custom_domain": "shop.brandqa.com"},
 		map[string]string{"X-Test-Store-ID": strconv.FormatUint(uint64(otherBiz.ID), 10)},
 	)
-	if dupResp.Status != http.StatusConflict || dupResp.Body["code"] != "DOMAIN_ALREADY_TAKEN" {
-		t.Fatalf("duplicate claim = %d / %v, want 409 DOMAIN_ALREADY_TAKEN (%s)", dupResp.Status, dupResp.Body["code"], dupResp.Raw)
+	if pendingChallengerResp.Status != http.StatusOK {
+		t.Fatalf("pending challenger stage status = %d, want 200 (%s)", pendingChallengerResp.Status, pendingChallengerResp.Raw)
 	}
 
 	// 5. Verify fails (422) before DNS records exist
@@ -225,6 +225,15 @@ func TestCustomDomainLifecycle_Handlers(t *testing.T) {
 	okData, _ := okVerify.Body["data"].(map[string]any)
 	if okData["custom_domain_status"] != "active" {
 		t.Fatalf("expected custom_domain_status=active, got %v", okData["custom_domain_status"])
+	}
+
+	// 6b. Once shop.brandqa.com is active on bizStore, duplicate claim by otherBiz MUST return 409
+	dupResp := callWithHeaders(t, app, "POST", "/api/subscription/custom-domain",
+		map[string]string{"custom_domain": "shop.brandqa.com"},
+		map[string]string{"X-Test-Store-ID": strconv.FormatUint(uint64(otherBiz.ID), 10)},
+	)
+	if dupResp.Status != http.StatusConflict || dupResp.Body["code"] != "DOMAIN_ALREADY_TAKEN" {
+		t.Fatalf("duplicate claim on active domain = %d / %v, want 409 DOMAIN_ALREADY_TAKEN (%s)", dupResp.Status, dupResp.Body["code"], dupResp.Raw)
 	}
 
 	// 7. ResolveCustomDomain endpoint
@@ -521,5 +530,242 @@ func TestServeSPA_CustomDomainAboutPreservesStorefrontRoute(t *testing.T) {
 	}
 	if platRes.StatusCode != http.StatusMovedPermanently || platRes.Header.Get("Location") != "/tentang-kami" {
 		t.Fatalf("platform /about = (%d, %q), want (301, /tentang-kami)", platRes.StatusCode, platRes.Header.Get("Location"))
+	}
+}
+
+func TestResolveCustomDomainRejectsSpoofedXForwardedHost(t *testing.T) {
+	db := newTestDB(t)
+	seedCustomDomainPlans(t, db)
+	owner := models.User{Name: "Owner", Email: "xfh-owner@test.local", Password: "hash", PlatformRole: "merchant"}
+	mustCreate(t, db, &owner)
+	dom := "tokren.web.id"
+	store := models.Store{
+		UserID:             owner.ID,
+		Slug:               "yuok",
+		StoreTitle:         "Yuok Store",
+		Plan:               "pro_business",
+		PlanStatus:         "active",
+		PaymentStatus:      "paid",
+		CustomDomain:       &dom,
+		CustomDomainStatus: "active",
+	}
+	mustCreate(t, db, &store)
+
+	cfg := testCfg()
+	cfg.AppURL = "https://catavor.com"
+	cfg.PlatformDomains = []string{"catavor.com"}
+	cfg.TrustedProxies = []string{"127.0.0.1", "0.0.0.0/0"}
+
+	app := fiber.New(fiber.Config{
+		DisableStartupMessage:   true,
+		EnableTrustedProxyCheck: true,
+		TrustedProxies:          cfg.TrustedProxies,
+	})
+	subHandler := NewSubscriptionHandler(db, cfg, &stubHandlerDNSResolver{})
+	app.Get("/api/domain/resolve", subHandler.ResolveCustomDomain)
+
+	// Spoofed X-Forwarded-Host must NOT override canonical HTTP Host: catavor.com
+	spoofRes := callWithHeaders(t, app, "GET", "/api/domain/resolve", nil, map[string]string{
+		"Host":             "catavor.com",
+		"X-Forwarded-Host": "tokren.web.id",
+	})
+	if spoofRes.Status != http.StatusOK || spoofRes.Body["is_custom_domain"] != false {
+		t.Fatalf("spoofed X-Forwarded-Host leaked custom domain: status=%d body=%s", spoofRes.Status, spoofRes.Raw)
+	}
+}
+
+func TestCheckTLSAskRejectsForwardedHeaders(t *testing.T) {
+	db := newTestDB(t)
+	seedCustomDomainPlans(t, db)
+	owner := models.User{Name: "Owner", Email: "tls-owner@test.local", Password: "hash", PlatformRole: "merchant"}
+	mustCreate(t, db, &owner)
+	dom := "tokren.web.id"
+	store := models.Store{
+		UserID:             owner.ID,
+		Slug:               "yuok",
+		StoreTitle:         "Yuok Store",
+		Plan:               "pro_business",
+		PlanStatus:         "active",
+		PaymentStatus:      "paid",
+		CustomDomain:       &dom,
+		CustomDomainStatus: "active",
+	}
+	mustCreate(t, db, &store)
+
+	now := db.NowFunc()
+	db.Model(&store).Update("custom_domain_verified_at", &now)
+
+	app, _ := newCustomDomainTestApp(db, &stubHandlerDNSResolver{}, "")
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("net.Listen: %v", err)
+	}
+	go func() { _ = app.Listener(ln) }()
+	defer func() { _ = app.Shutdown() }()
+
+	// Loopback request WITH X-Forwarded-For (simulating reverse-proxied public traffic) must be rejected 403
+	reqProxy, _ := http.NewRequest("GET", "http://"+ln.Addr().String()+"/internal/tls-ask?domain=tokren.web.id", nil)
+	reqProxy.Header.Set("X-Forwarded-For", "198.51.100.99")
+	resProxy, err := http.DefaultClient.Do(reqProxy)
+	if err != nil {
+		t.Fatalf("loopback forwarded request failed: %v", err)
+	}
+	resProxy.Body.Close()
+	if resProxy.StatusCode != http.StatusForbidden {
+		t.Fatalf("forwarded loopback tls-ask status = %d, want 403", resProxy.StatusCode)
+	}
+
+	// Direct internal loopback WITHOUT proxy forwarding headers succeeds 200
+	reqDirect, _ := http.NewRequest("GET", "http://"+ln.Addr().String()+"/internal/tls-ask?domain=tokren.web.id", nil)
+	resDirect, err := http.DefaultClient.Do(reqDirect)
+	if err != nil {
+		t.Fatalf("direct loopback request failed: %v", err)
+	}
+	resDirect.Body.Close()
+	if resDirect.StatusCode != http.StatusOK {
+		t.Fatalf("direct loopback tls-ask status = %d, want 200", resDirect.StatusCode)
+	}
+}
+
+func TestCustomDomainAntiSquattingTakeoverBeforeVerify(t *testing.T) {
+	db := newTestDB(t)
+	seedCustomDomainPlans(t, db)
+	squatter := models.Store{Slug: "squatter", StoreTitle: "Squatter Store", Plan: "pro_business", PlanStatus: "active"}
+	realOwner := models.Store{Slug: "real-owner", StoreTitle: "Real Owner Store", Plan: "pro_business", PlanStatus: "active"}
+	mustCreate(t, db, &squatter)
+	mustCreate(t, db, &realOwner)
+
+	resolver := &stubHandlerDNSResolver{
+		txtByHost:   map[string][]string{},
+		cnameByHost: map[string]string{},
+	}
+	app, cnameTarget := newCustomDomainTestApp(db, resolver, "sec")
+
+	// Squatter types victim.id first without owning DNS
+	sqSave := callWithHeaders(t, app, "POST", "/api/subscription/custom-domain",
+		map[string]string{"custom_domain": "victim.id"},
+		map[string]string{"X-Test-Store-ID": strconv.FormatUint(uint64(squatter.ID), 10)},
+	)
+	if sqSave.Status != http.StatusOK {
+		t.Fatalf("squatter save = %d (%s)", sqSave.Status, sqSave.Raw)
+	}
+
+	// Real owner still able to register victim.id and obtain their own verification token
+	roSave := callWithHeaders(t, app, "POST", "/api/subscription/custom-domain",
+		map[string]string{"custom_domain": "victim.id"},
+		map[string]string{"X-Test-Store-ID": strconv.FormatUint(uint64(realOwner.ID), 10)},
+	)
+	if roSave.Status != http.StatusOK {
+		t.Fatalf("real owner blocked by unverified squatter: status=%d body=%s", roSave.Status, roSave.Raw)
+	}
+	roData, _ := roSave.Body["data"].(map[string]any)
+	roToken, _ := roData["verification_token"].(string)
+
+	resolver.txtByHost["_catavor-verify.victim.id"] = []string{roToken}
+	resolver.cnameByHost["victim.id"] = cnameTarget
+	roVerify := callWithHeaders(t, app, "POST", "/api/subscription/custom-domain/verify", nil,
+		map[string]string{"X-Test-Store-ID": strconv.FormatUint(uint64(realOwner.ID), 10)},
+	)
+	if roVerify.Status != http.StatusOK {
+		t.Fatalf("real owner verify failed: %d (%s)", roVerify.Status, roVerify.Raw)
+	}
+
+	// Squatter's pending claim must now be marked failed with token cleared
+	var reloadedSquatter models.Store
+	if err := db.First(&reloadedSquatter, squatter.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if reloadedSquatter.CustomDomainStatus != "failed" || reloadedSquatter.CustomDomainVerificationToken != "" {
+		t.Fatalf("expected squatter status=failed & empty token, got status=%q token=%q", reloadedSquatter.CustomDomainStatus, reloadedSquatter.CustomDomainVerificationToken)
+	}
+}
+
+func TestCustomDomainTenantIsolationMiddlewareAndSPARedirect(t *testing.T) {
+	db := newTestDB(t)
+	seedCustomDomainPlans(t, db)
+	tmpDir := t.TempDir()
+	for _, dir := range []string{"desktop", "tablet", "mobile"} {
+		d := filepath.Join(tmpDir, dir)
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(d, "index.html"), []byte("<!doctype html><html><head><title>Catavor</title></head><body>ok</body></html>"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	origWD, _ := os.Getwd()
+	if err := os.Chdir(tmpDir); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.Chdir(origWD) }()
+
+	owner := models.User{Name: "Tokren Owner", Email: "iso@test.local", Password: "hash", PlatformRole: "merchant"}
+	mustCreate(t, db, &owner)
+	dom := "tokren.web.id"
+	store := models.Store{
+		UserID:             owner.ID,
+		Slug:               "yuok",
+		StoreTitle:         "Yuok Store",
+		Plan:               "pro_business",
+		PlanStatus:         "active",
+		PaymentStatus:      "paid",
+		CustomDomain:       &dom,
+		CustomDomainStatus: "active",
+	}
+	mustCreate(t, db, &store)
+
+	cfg := testCfg()
+	cfg.AppURL = "https://catavor.com"
+	cfg.PlatformDomains = []string{"catavor.com"}
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	api := app.Group("/api", middleware.CustomDomainTenantIsolation(db, cfg))
+	api.Post("/login", func(c *fiber.Ctx) error { return c.JSON(fiber.Map{"ok": true}) })
+	api.Get("/stores/featured", func(c *fiber.Ctx) error { return c.JSON(fiber.Map{"ok": true}) })
+	api.Get("/u/:slug/products", func(c *fiber.Ctx) error { return c.JSON(fiber.Map{"slug": c.Params("slug")}) })
+	api.Get("/products", func(c *fiber.Ctx) error { return c.JSON(fiber.Map{"ok": true}) })
+	api.Get("/domain/resolve", func(c *fiber.Ctx) error { return c.JSON(fiber.Map{"ok": true}) })
+
+	spa := NewSPAHandler(cfg, db)
+	app.Get("/*", spa.ServeSPA)
+
+	// 1. Admin / platform / auth routes on custom domain redirect to canonical APP_URL
+	for _, path := range []string{"/yuok/admin", "/dashboard", "/superadmin", "/forgot-password"} {
+		r := callWithHeaders(t, app, "GET", path, nil, map[string]string{"Host": "tokren.web.id"})
+		loc := r.Headers.Get("Location")
+		if r.Status != http.StatusFound || !strings.HasPrefix(loc, "https://catavor.com/") {
+			t.Fatalf("custom domain %s = (%d, %q), want 302 -> https://catavor.com/...", path, r.Status, loc)
+		}
+	}
+
+	// 2. /u/<other_slug> on custom domain returns 404
+	otherU := callWithHeaders(t, app, "GET", "/u/pesaing", nil, map[string]string{"Host": "tokren.web.id"})
+	if otherU.Status != http.StatusNotFound {
+		t.Fatalf("custom domain /u/pesaing = %d, want 404", otherU.Status)
+	}
+
+	// 3. Restricted API endpoints rejected 403 on custom domain
+	for _, tc := range []struct {
+		method string
+		path   string
+	}{
+		{http.MethodPost, "/api/login"},
+		{http.MethodGet, "/api/stores/featured"},
+		{http.MethodGet, "/api/u/pesaing/products"},
+		{http.MethodGet, "/api/products?slug=pesaing"},
+	} {
+		r := callWithHeaders(t, app, tc.method, tc.path, nil, map[string]string{"Host": "tokren.web.id"})
+		if r.Status != http.StatusForbidden {
+			t.Fatalf("custom domain %s %s = %d, want 403 (%s)", tc.method, tc.path, r.Status, r.Raw)
+		}
+	}
+
+	// 4. Own storefront API endpoints remain allowed on custom domain
+	for _, path := range []string{"/api/domain/resolve", "/api/u/yuok/products", "/api/products"} {
+		r := callWithHeaders(t, app, http.MethodGet, path, nil, map[string]string{"Host": "tokren.web.id"})
+		if r.Status != http.StatusOK {
+			t.Fatalf("custom domain own storefront GET %s = %d, want 200 (%s)", path, r.Status, r.Raw)
+		}
 	}
 }

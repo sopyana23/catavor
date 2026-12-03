@@ -77,6 +77,16 @@ var reservedTLDs = map[string]bool{
 	"onion":     true,
 }
 
+// ResolveRequestHost mengekstrak host HTTP kanonik dari header Host terlebih dahulu
+// agar header X-Forwarded-Host yang disuplai klien tidak dapat memalsukan
+// konteks tenant saat permintaan diteruskan melalui loopback reverse proxy.
+func ResolveRequestHost(rawHostHeader string, fallbackHostname string) string {
+	if host := StripHostPortAndDot(rawHostHeader); host != "" {
+		return host
+	}
+	return StripHostPortAndDot(fallbackHostname)
+}
+
 // EffectivePlatformDomains returns normalized platform hostnames built from config plus canonical defaults.
 func EffectivePlatformDomains(cfg *config.Config) []string {
 	seen := map[string]bool{}
@@ -271,6 +281,12 @@ func VerifyCustomDomainDNS(
 	if resolver == nil {
 		resolver = DefaultDomainDNSResolver{}
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	var cancel context.CancelFunc
+	ctx, cancel = context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
 	cleanDomain := StripHostPortAndDot(domain)
 	cleanTarget := StripHostPortAndDot(cnameTarget)
 	if cleanTarget == "" {
