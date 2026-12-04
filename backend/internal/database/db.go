@@ -51,6 +51,16 @@ func mustAutoMigrate(db *gorm.DB, group string, dst ...interface{}) {
 	}
 }
 
+type gormZerologWriter struct{}
+
+func (gormZerologWriter) Printf(format string, args ...interface{}) {
+	msg := strings.TrimSpace(fmt.Sprintf(format, args...))
+	if msg == "" {
+		return
+	}
+	log.Warn().Str("component", "gorm").Msg(msg)
+}
+
 func InitDB(cfg *config.Config) (*gorm.DB, error) {
 	dsn := cfg.GetPostgresDSN()
 
@@ -58,9 +68,16 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 	if cfg.AppEnv == "local" {
 		gormLogLevel = logger.Info
 	}
+	gormLogger := logger.New(gormZerologWriter{}, logger.Config{
+		SlowThreshold:             300 * time.Millisecond,
+		LogLevel:                  gormLogLevel,
+		IgnoreRecordNotFoundError: true,
+		ParameterizedQueries:      cfg.AppEnv != "local",
+		Colorful:                  false,
+	})
 
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
-		Logger: logger.Default.LogMode(gormLogLevel),
+		Logger: gormLogger,
 		NowFunc: func() time.Time {
 			return time.Now().UTC()
 		},

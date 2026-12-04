@@ -11,6 +11,7 @@ import (
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/observability"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -130,30 +131,63 @@ func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
 		defer func() {
 			if r := recover(); r != nil {
 				if RuntimeErrorNotifyHook != nil {
-					RuntimeErrorNotifyHook("http_panic", fmt.Sprintf("%s %s: %v", c.Method(), c.Path(), r))
+					reqID, _ := c.Locals("requestid").(string)
+					RuntimeErrorNotifyHook("http_panic", fmt.Sprintf("%s %s [req_id=%s]: %v", c.Method(), c.Path(), reqID, r))
 				}
 				panic(r)
 			}
 		}()
 		err := c.Next()
 		if err != nil && RuntimeErrorNotifyHook != nil {
+			reqID, _ := c.Locals("requestid").(string)
 			if fe, ok := err.(*fiber.Error); ok {
 				if fe.Code >= fiber.StatusInternalServerError {
-					RuntimeErrorNotifyHook("http_5xx", fmt.Sprintf("%s %s (%d): %s", c.Method(), c.Path(), fe.Code, fe.Message))
+					RuntimeErrorNotifyHook("http_5xx", fmt.Sprintf("%s %s (%d) [req_id=%s]: %s", c.Method(), c.Path(), fe.Code, reqID, fe.Message))
 				}
 			} else {
-				RuntimeErrorNotifyHook("http_500", fmt.Sprintf("%s %s: %v", c.Method(), c.Path(), err))
+				RuntimeErrorNotifyHook("http_500", fmt.Sprintf("%s %s [req_id=%s]: %v", c.Method(), c.Path(), reqID, err))
 			}
 		} else if err == nil && c.Response().StatusCode() >= fiber.StatusInternalServerError && RuntimeErrorNotifyHook != nil {
-			RuntimeErrorNotifyHook("http_5xx", fmt.Sprintf("%s %s -> status %d", c.Method(), c.Path(), c.Response().StatusCode()))
+			reqID, _ := c.Locals("requestid").(string)
+			RuntimeErrorNotifyHook("http_5xx", fmt.Sprintf("%s %s -> status %d [req_id=%s]", c.Method(), c.Path(), c.Response().StatusCode(), reqID))
 		}
 		return err
 	})
 
-	// 2. Request ID tracing for SOC 2 compliance
+	// 2. Request ID tracing for SOC 2 compliance + context propagation + HTTP RED metrics (AUDIT-HIGH-13)
 	app.Use(requestid.New(requestid.Config{
 		Header: "X-Request-ID",
 	}))
+	app.Use(func(c *fiber.Ctx) error {
+		reqID, _ := c.Locals("requestid").(string)
+		if reqID == "" {
+			reqID = c.GetRespHeader("X-Request-ID")
+		}
+		if reqID != "" {
+			c.SetUserContext(observability.WithRequestID(c.UserContext(), reqID))
+		}
+
+		reg := observability.DefaultRegistry()
+		reg.IncInFlight()
+		start := time.Now()
+		err := c.Next()
+		reg.DecInFlight()
+
+		status := c.Response().StatusCode()
+		if err != nil {
+			if fe, ok := err.(*fiber.Error); ok {
+				status = fe.Code
+			} else if status < 400 {
+				status = fiber.StatusInternalServerError
+			}
+		}
+		routePattern := ""
+		if rt := c.Route(); rt != nil {
+			routePattern = rt.Path
+		}
+		reg.ObserveHTTP(c.Method(), routePattern, status, time.Since(start))
+		return err
+	})
 
 	// Cache precomputed CSP parts keyed by cfg snapshot so static requests allocate zero maps/slices
 	// while still honoring dynamic config updates in tests/runtime.

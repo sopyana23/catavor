@@ -15,6 +15,7 @@ import (
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/handlers"
 	"catavor-backend/internal/middleware"
+	"catavor-backend/internal/observability"
 	"catavor-backend/internal/services"
 	"catavor-backend/internal/storage"
 
@@ -24,15 +25,40 @@ import (
 	"gorm.io/gorm"
 )
 
-func main() {
-	// 1. Initialize Zerolog output
-	log.Logger = log.Output(zerolog.ConsoleWriter{Out: os.Stderr, TimeFormat: time.RFC3339})
-	zerolog.SetGlobalLevel(zerolog.InfoLevel)
+// configureLogger initializes zerolog using structured NDJSON in production/staging
+// (unless LOG_FORMAT=console overrides) and human-readable console output locally.
+func configureLogger(appEnv, logLevel, logFormat string, jsonOut, consoleOut io.Writer) zerolog.Logger {
+	zerolog.TimeFieldFormat = time.RFC3339Nano
+	level := zerolog.InfoLevel
+	if parsed, err := zerolog.ParseLevel(strings.ToLower(strings.TrimSpace(logLevel))); err == nil && parsed != zerolog.NoLevel {
+		level = parsed
+	}
+	zerolog.SetGlobalLevel(level)
 
-	log.Info().Msg("Starting Catavor Enterprise SaaS Backend (Golang 1.23+ & PostgreSQL)...")
+	envNorm := strings.ToLower(strings.TrimSpace(appEnv))
+	fmtNorm := strings.ToLower(strings.TrimSpace(logFormat))
+	useJSON := (envNorm == "production" || envNorm == "prod" || envNorm == "staging" || fmtNorm == "json") && fmtNorm != "console"
+	if useJSON {
+		if jsonOut == nil {
+			jsonOut = os.Stdout
+		}
+		return zerolog.New(jsonOut).With().Timestamp().Str("service", "catavor-backend").Str("env", envNorm).Logger()
+	}
+	if consoleOut == nil {
+		consoleOut = os.Stderr
+	}
+	return zerolog.New(zerolog.ConsoleWriter{Out: consoleOut, TimeFormat: time.RFC3339}).With().Timestamp().Logger()
+}
+
+func main() {
+	// 1. Initialize Zerolog output (pre-config bootstrap, then re-applied after .env load)
+	log.Logger = configureLogger(os.Getenv("APP_ENV"), os.Getenv("LOG_LEVEL"), os.Getenv("LOG_FORMAT"), os.Stdout, os.Stderr)
 
 	// 2. Load Configuration
 	cfg := config.LoadConfig()
+	log.Logger = configureLogger(cfg.AppEnv, os.Getenv("LOG_LEVEL"), os.Getenv("LOG_FORMAT"), os.Stdout, os.Stderr)
+
+	log.Info().Str("app_env", cfg.AppEnv).Msg("Starting Catavor Enterprise SaaS Backend (Golang 1.23+ & PostgreSQL)...")
 
 	// 3. Connect to Database (PostgreSQL) & Run Auto-Migration
 	_, err := database.InitDB(cfg)
@@ -313,6 +339,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	notificationHandler := handlers.NewNotificationHandler(db, cfg)
 	activityLogHandler := handlers.NewActivityLogHandler(db)
 	healthHandler := handlers.NewHealthHandler(db)
+	metricsHandler := handlers.NewMetricsHandler(db, cfg, observability.DefaultRegistry())
 	rbacHandler := handlers.NewRBACHandler(db)
 	dormancyHandler := handlers.NewDormancyHandler(db)
 	safeDomainHandler := handlers.NewSafeDomainHandler(db)
@@ -518,6 +545,8 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	// Health probe untuk load balancer / orchestrator (tanpa auth, tanpa detail internal)
 	app.Get("/healthz", handlers.LivenessHandler)
 	app.Get("/readyz", healthHandler.Readiness)
+	// Prometheus scrape endpoint strictly scoped to direct local loopback (zero proxy headers)
+	app.Get("/internal/metrics", metricsHandler.InternalMetrics)
 	// Caddy On-Demand TLS certificate authorization endpoint (hanya menerima trusted internal loopback tanpa header proxy)
 	app.Get("/internal/tls-ask", subscriptionHandler.CheckTLSAsk)
 	api := app.Group("/api", middleware.CustomDomainTenantIsolation(db, cfg), middleware.GlobalAPIRateLimiter())
@@ -945,7 +974,8 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		adminApi.Delete("/coupons/:code", middleware.RequireAnyPermission(cfg, "finance:orders:manage", "finance:settings:manage", "system:settings:manage"), subscriptionHandler.AdminDeleteCoupon)
 		adminApi.Post("/coupons/:code/toggle", middleware.RequireAnyPermission(cfg, "finance:orders:manage", "finance:settings:manage", "system:settings:manage"), subscriptionHandler.AdminToggleCoupon)
 
-		// Audit & Market Intelligence
+		// Audit, Observability Metrics & Market Intelligence
+		adminApi.Get("/metrics", middleware.RequireAnyPermission(cfg, "system:settings:manage", "audit:logs:read"), metricsHandler.AdminMetrics)
 		adminApi.Get("/audit-logs", middleware.RequirePermission(cfg, "audit:logs:read"), activityLogHandler.GetSuperadminAuditLogs)
 		adminApi.Get("/audit-logs/verify", middleware.RequirePermission(cfg, "audit:logs:read"), activityLogHandler.VerifySuperadminAuditChain)
 		adminApi.Get("/audit-logs/export", middleware.RequirePermission(cfg, "audit:logs:read"), middleware.ExportRateLimiter(), activityLogHandler.ExportSuperadminAuditLogs)
