@@ -59,16 +59,20 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS catavor_ci_migtest;"
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS catavor_ci_pgtest;"
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS catavor_ci_services_pgtest;"
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE catavor_ci_migtest;"
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE catavor_ci_pgtest;"
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE catavor_ci_services_pgtest;"
 
       - name: Test (race detector + PostgreSQL 17 disposable + coverage)
-        # -race butuh cgo. Runner ubuntu-latest menyediakan gcc, dan dua DB
-        # disposable terpisah memastikan uji migrasi (internal/database) serta
-        # uji konkurensi/FK nyata (internal/handlers) tidak saling mengganggu.
+        # -race butuh cgo. Runner ubuntu-latest menyediakan gcc, dan tiga DB
+        # disposable terpisah memastikan uji migrasi (internal/database),
+        # uji konkurensi/FK nyata (internal/handlers), dan uji layanan (internal/services)
+        # tidak saling mengganggu.
         env:
           CATAVOR_MIGTEST_DSN: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=catavor_ci_migtest sslmode=disable"
           CATAVOR_PGTEST_DSN: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=catavor_ci_pgtest sslmode=disable"
+          CATAVOR_SERVICES_PGTEST_DSN: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=catavor_ci_services_pgtest sslmode=disable"
         run: go test -race -timeout=20m -covermode=atomic -coverprofile=coverage.out ./...
 
       - name: Tampilkan coverage

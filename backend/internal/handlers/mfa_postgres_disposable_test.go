@@ -33,16 +33,18 @@ func openDisposablePostgres(t *testing.T) *gorm.DB {
 		t.Skip("CATAVOR_PGTEST_DSN / CATAVOR_MIGTEST_DSN tidak diset; lewati tes PostgreSQL disposable")
 	}
 
-	pgDB, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+	// Buka koneksi pengunci terpisah agar advisory lock dikunci SEBELUM pool tes dibuka
+	// dan dilepas SETELAH seluruh koneksi pool tes ditutup (LIFO cleanup).
+	lockGormDB, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
 		Logger:  logger.Default.LogMode(logger.Silent),
 		NowFunc: func() time.Time { return time.Now().UTC() },
 	})
 	if err != nil {
-		t.Fatalf("koneksi PostgreSQL disposable gagal: %v", err)
+		t.Fatalf("koneksi lock PostgreSQL disposable gagal: %v", err)
 	}
 
 	var currentDB string
-	if err := pgDB.Raw("SELECT current_database()").Scan(&currentDB).Error; err != nil {
+	if err := lockGormDB.Raw("SELECT current_database()").Scan(&currentDB).Error; err != nil {
 		t.Fatalf("SELECT current_database(): %v", err)
 	}
 	lowerDB := strings.ToLower(strings.TrimSpace(currentDB))
@@ -51,29 +53,43 @@ func openDisposablePostgres(t *testing.T) *gorm.DB {
 		t.Fatalf("SAFETY GUARD: menolak menjalankan tes destruktif pada database %q (wajib DB disposable bernama *test* atau *disp*)", currentDB)
 	}
 
-	sqlDB, err := pgDB.DB()
-	if err == nil {
-		sqlDB.SetMaxOpenConns(16)
-		sqlDB.SetMaxIdleConns(8)
-		// Serialisasi akses lintas paket pada CATAVOR_PGTEST_DSN bersama memakai PostgreSQL advisory lock.
-		// Cleanup didaftarkan SEBELUM sqlDB.Close() agar urutan LIFO menutup pool lebih dulu, lalu melepas lock.
-		lockConn, lockConnErr := sqlDB.Conn(context.Background())
-		if lockConnErr != nil {
-			t.Fatalf("membuka koneksi advisory lock tes PG disposable: %v", lockConnErr)
-		}
-		const pgDisposableTestLockKey int64 = 918273645
-		if _, lockErr := lockConn.ExecContext(context.Background(), "SELECT pg_advisory_lock($1)", pgDisposableTestLockKey); lockErr != nil {
-			_ = lockConn.Close()
-			t.Fatalf("mengunci advisory lock tes PG disposable: %v", lockErr)
-		}
-		t.Cleanup(func() {
-			_, _ = lockConn.ExecContext(context.Background(), "SELECT pg_advisory_unlock($1)", pgDisposableTestLockKey)
-			_ = lockConn.Close()
-			_ = sqlDB.Close()
-		})
+	lockSqlDB, err := lockGormDB.DB()
+	if err != nil {
+		t.Fatalf("handle lock DB PostgreSQL disposable gagal: %v", err)
+	}
+	lockSqlDB.SetMaxOpenConns(1)
+	lockSqlDB.SetMaxIdleConns(1)
+	lockConn, lockConnErr := lockSqlDB.Conn(context.Background())
+	if lockConnErr != nil {
+		_ = lockSqlDB.Close()
+		t.Fatalf("membuka koneksi advisory lock tes PG disposable: %v", lockConnErr)
+	}
+	const pgDisposableTestLockKey int64 = 918273645
+	if _, lockErr := lockConn.ExecContext(context.Background(), "SELECT pg_advisory_lock($1)", pgDisposableTestLockKey); lockErr != nil {
+		_ = lockConn.Close()
+		_ = lockSqlDB.Close()
+		t.Fatalf("mengunci advisory lock tes PG disposable: %v", lockErr)
+	}
+	t.Cleanup(func() {
+		_, _ = lockConn.ExecContext(context.Background(), "SELECT pg_advisory_unlock($1)", pgDisposableTestLockKey)
+		_ = lockConn.Close()
+		_ = lockSqlDB.Close()
+	})
+
+	pgDB, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+		Logger:  logger.Default.LogMode(logger.Silent),
+		NowFunc: func() time.Time { return time.Now().UTC() },
+	})
+	if err != nil {
+		t.Fatalf("koneksi PostgreSQL disposable gagal: %v", err)
+	}
+	if pgSqlDB, err := pgDB.DB(); err == nil {
+		pgSqlDB.SetMaxOpenConns(16)
+		pgSqlDB.SetMaxIdleConns(8)
+		t.Cleanup(func() { _ = pgSqlDB.Close() })
 	}
 
-	if err := pgDB.Exec("DROP SCHEMA public CASCADE; CREATE SCHEMA public;").Error; err != nil {
+	if err := pgDB.Exec("DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;").Error; err != nil {
 		t.Fatalf("reset schema PostgreSQL disposable: %v", err)
 	}
 

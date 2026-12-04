@@ -22,15 +22,15 @@ func openDisposableN76Postgres(t *testing.T) *gorm.DB {
 	if dsn == "" {
 		t.Skip("CATAVOR_MIGTEST_DSN / CATAVOR_PGTEST_DSN not set; skipping PostgreSQL N-76 dual-direction verification")
 	}
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+	lockGormDB, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
 		Logger:  logger.Default.LogMode(logger.Silent),
 		NowFunc: func() time.Time { return time.Now().UTC() },
 	})
 	if err != nil {
-		t.Fatalf("open disposable postgres: %v", err)
+		t.Fatalf("open disposable postgres lock: %v", err)
 	}
 	var currentDB string
-	if err := db.Raw("SELECT current_database()").Scan(&currentDB).Error; err != nil {
+	if err := lockGormDB.Raw("SELECT current_database()").Scan(&currentDB).Error; err != nil {
 		t.Fatalf("current_database: %v", err)
 	}
 	lowerDB := strings.ToLower(strings.TrimSpace(currentDB))
@@ -38,24 +38,39 @@ func openDisposableN76Postgres(t *testing.T) *gorm.DB {
 		(!strings.Contains(lowerDB, "test") && !strings.Contains(lowerDB, "disp") && !strings.Contains(lowerDB, "fresh")) {
 		t.Fatalf("SAFETY GUARD: refusing destructive N-76 test on database %q", currentDB)
 	}
-	sqlDB, err := db.DB()
+	lockSqlDB, err := lockGormDB.DB()
 	if err != nil {
-		t.Fatalf("sqlDB: %v", err)
+		t.Fatalf("lockSqlDB: %v", err)
 	}
-	lockConn, err := sqlDB.Conn(context.Background())
+	lockSqlDB.SetMaxOpenConns(1)
+	lockSqlDB.SetMaxIdleConns(1)
+	lockConn, err := lockSqlDB.Conn(context.Background())
 	if err != nil {
+		_ = lockSqlDB.Close()
 		t.Fatalf("advisory lock conn: %v", err)
 	}
 	const n76TestLockKey int64 = 918273645
 	if _, err := lockConn.ExecContext(context.Background(), "SELECT pg_advisory_lock($1)", n76TestLockKey); err != nil {
 		_ = lockConn.Close()
+		_ = lockSqlDB.Close()
 		t.Fatalf("pg_advisory_lock: %v", err)
 	}
 	t.Cleanup(func() {
 		_, _ = lockConn.ExecContext(context.Background(), "SELECT pg_advisory_unlock($1)", n76TestLockKey)
 		_ = lockConn.Close()
+		_ = lockSqlDB.Close()
 	})
-	t.Cleanup(func() { _ = sqlDB.Close() })
+
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+		Logger:  logger.Default.LogMode(logger.Silent),
+		NowFunc: func() time.Time { return time.Now().UTC() },
+	})
+	if err != nil {
+		t.Fatalf("open disposable postgres: %v", err)
+	}
+	if pgSqlDB, err := db.DB(); err == nil {
+		t.Cleanup(func() { _ = pgSqlDB.Close() })
+	}
 	return db
 }
 
