@@ -33,5 +33,7 @@ describe('hostContext custom domain routing helpers', () => {
     assert.deepEqual(parsePublicStoreSubroute('/about', 'yuok', customTokren), { sub: 'about', subSub: null });
     assert.deepEqual(parsePublicStoreSubroute('/about/share', 'yuok', customTokren), { sub: 'about', subSub: 'share' });
     assert.deepEqual(parsePublicStoreSubroute('/yuok/about/share', 'yuok', platformHost), { sub: 'about', subSub: 'share' });
+    assert.deepEqual(parsePublicStoreSubroute('/u/yuok', 'yuok', platformHost), { sub: null, subSub: null });
+    assert.deepEqual(parsePublicStoreSubroute('/u/yuok/about/share', 'yuok', platformHost), { sub: 'about', subSub: 'share' });
   });
 });

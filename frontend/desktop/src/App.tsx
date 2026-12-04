@@ -11978,7 +11978,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
     if (parts.length === 0) return false;
     if (parts.length === 1) return false;
     if (parts[0] === 'register' || parts[0] === 'checkout') return false;
-    
+    if (parts[0] === 'u' && parts.length >= 2 && !reservedPortal.includes(parts[1]) && parts[1] !== 'u') {
+      if (parts.length === 2) return false;
+      const validStoreSubs = ['admin', 'about', 'sightings', 'articles', 'login'];
+      if (validStoreSubs.includes(parts[2])) {
+        return false;
+      }
+    }
+
     if (!reservedPortal.includes(parts[0])) {
       const storeSub = parts[1];
       const validStoreSubs = ['admin', 'about', 'sightings', 'articles', 'login'];

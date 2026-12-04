@@ -68,6 +68,9 @@ export function parsePublicStoreSubroute(
   if (isOnActiveCustomDomain(cleanSlug, customMeta) && parts[0] !== cleanSlug) {
     return { sub: parts[0] || null, subSub: parts[1] || null };
   }
+  if (parts[0] === 'u' && parts.length >= 2 && (!cleanSlug || parts[1] === cleanSlug)) {
+    return { sub: parts[2] || null, subSub: parts[3] || null };
+  }
   if (parts.length >= 2) {
     return { sub: parts[1] || null, subSub: parts[2] || null };
   }
