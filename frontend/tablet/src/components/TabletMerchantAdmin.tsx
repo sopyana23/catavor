@@ -11001,4 +11001,4732 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             </div>
 
             {quota?.pending_order && (
-... [truncated for diff preview]
+              <div style={{ marginBottom: '1.25rem' }}>
+                <SubscriptionPendingStatusCard
+                  device="tablet"
+                  compact={isNarrowScreen || isNavExpanded}
+                  manualFallbackAvailable={resolveEnabledPaymentFamilies(tabletPlatformSettings).manualEnabled}
+                  pendingOrder={quota.pending_order}
+                  currentPlanCode={quota?.plan?.code || 'free'}
+                  currentPlanName={quota?.plan?.name}
+                  onViewOrderDetail={() => {
+                    const matched = subscriptionOrders.find(
+                      (o: any) => Number(o.id) === Number(quota?.pending_order?.id) ||
+                        (quota?.pending_order?.order_number && String(o.order_number) === String(quota.pending_order.order_number))
+                    );
+                    if (matched) {
+                      handleOpenTabletOrder(matched);
+                    } else if (quota?.pending_order) {
+                      handleOpenTabletOrder({
+                        ...quota.pending_order,
+                        plan: { name: quota.pending_order.plan_name, code: quota.pending_order.plan_code }
+                      });
+                    }
+                  }}
+                  onContactSupport={() => {
+                    setActiveTab('help');
+                    if (storeSlug) window.history.pushState({}, '', `/${storeSlug}/admin/help`);
+                  }}
+                  onCancelPendingOrder={handleCancelPendingOrder}
+                  cancelling={cancellingPendingOrderId === quota?.pending_order?.id}
+                />
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
+              {/* Plan Card */}
+              <div style={{
+                backgroundColor: 'var(--bg-card)',
+                borderRadius: '1rem',
+                border: '1px solid var(--border-light)',
+                padding: '1.5rem',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between'
+              }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+                    <span style={{
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      padding: '0.2rem 0.65rem',
+                      borderRadius: '999px',
+                      backgroundColor: quota?.is_in_grace_period ? 'rgba(239, 68, 68, 0.12)' : 'rgba(30, 58, 138, 0.12)',
+                      color: quota?.is_in_grace_period ? '#ef4444' : 'var(--primary)',
+                      border: '1px solid var(--border-light)'
+                    }}>
+                      {quota?.is_in_grace_period ? 'MASA TENGGANG' : 'PAKET AKTIF'}
+                    </span>
+                    <Crown size={20} color="var(--primary)" />
+                  </div>
+                  <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: '0 0 0.35rem 0' }}>
+                    {quota?.plan?.name || 'Gratis Terbatas (Free Tier)'}
+                  </h3>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.45, margin: 0 }}>
+                    {quota?.plan?.description || 'Katalog digital esensial untuk memulai usaha dan membagikan produk Anda ke pelanggan.'}
+                  </p>
+                  {quota?.days_remaining !== undefined && quota.days_remaining > 0 && (
+                    <div style={{ marginTop: '0.75rem', fontSize: '0.78rem', color: quota.days_remaining <= 7 ? '#ef4444' : 'var(--text-secondary)' }}>
+                      Masa aktif tersisa: <strong>{quota.days_remaining} hari</strong>
+                    </div>
+                  )}
+                  {quota?.next_plan && (
+                    <div style={{
+                      marginTop: '0.75rem',
+                      padding: '0.5rem 0.7rem',
+                      borderRadius: '0.55rem',
+                      backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                      border: '1px solid rgba(245, 158, 11, 0.35)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      fontSize: '0.76rem',
+                      color: '#d97706',
+                      fontWeight: 700
+                    }}>
+                      <Clock size={14} style={{ flexShrink: 0 }} />
+                      <span>Jadwal siklus berikutnya: {quota.next_plan.name}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ marginTop: '1.5rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => setIsSubModalOpen(true)}
+                    style={{
+                      width: '100%',
+                      minHeight: '44px',
+                      padding: '0.65rem 1rem',
+                      borderRadius: '0.65rem',
+                      backgroundColor: 'var(--primary)',
+                      color: '#ffffff',
+                      border: 'none',
+                      fontWeight: 700,
+                      fontSize: '0.88rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.5rem',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <Zap size={16} />
+                    <span style={{ whiteSpace: 'nowrap' }}>{quota?.pending_order ? 'Lihat Paket (Terkunci)' : 'Pilih & Upgrade Paket'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Usage Stats Card */}
+              <div style={{
+                backgroundColor: 'var(--bg-card)',
+                borderRadius: '1rem',
+                border: '1px solid var(--border-light)',
+                padding: '1.5rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '1.25rem'
+              }}>
+                <h4 style={{ fontSize: '1rem', fontWeight: 700, margin: 0 }}>
+                  Penggunaan Sumber Daya
+                </h4>
+
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
+                    <span style={{ color: 'var(--text-secondary)' }}>Kuota Item Produk Aktif</span>
+                    <span style={{ fontWeight: 700 }}>
+                      {quota?.active_items_count ?? productTotalRecords} / {quota?.max_items === -1 ? 'Unlimited' : `${quota?.max_items ?? 15} Item`}
+                    </span>
+                  </div>
+                  <div style={{ height: '8px', backgroundColor: 'var(--bg-deep)', borderRadius: '999px', overflow: 'hidden' }}>
+                    <div style={{
+                      height: '100%',
+                      width: `${Math.min(100, quota?.items_usage_percent ?? Math.round((productTotalRecords / 15) * 100))}%`,
+                      backgroundColor: 'var(--primary)',
+                      borderRadius: '999px'
+                    }} />
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
+                    <span style={{ color: 'var(--text-secondary)' }}>Penyimpanan Media Cloud</span>
+                    <span style={{ fontWeight: 700 }}>
+                      {formatBytes(quota?.storage_used_bytes || 0)} / {formatBytes(quota?.storage_limit_bytes || 104857600)}
+                    </span>
+                  </div>
+                  <div style={{ height: '8px', backgroundColor: 'var(--bg-deep)', borderRadius: '999px', overflow: 'hidden' }}>
+                    <div style={{
+                      height: '100%',
+                      width: `${Math.min(100, quota?.storage_usage_percent ?? 0)}%`,
+                      backgroundColor: '#38bdf8',
+                      borderRadius: '999px'
+                    }} />
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
+                    <span style={{ color: 'var(--text-secondary)' }}>Kategori Aktif</span>
+                    <span style={{ fontWeight: 700 }}>{categories.length} Kategori</span>
+                  </div>
+                  <div style={{ height: '8px', backgroundColor: 'var(--bg-deep)', borderRadius: '999px', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${Math.min(100, categories.length * 10)}%`, backgroundColor: '#a855f7', borderRadius: '999px' }} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Features Checklist */}
+            <div style={{
+              backgroundColor: 'var(--bg-card)',
+              borderRadius: '1rem',
+              border: '1px solid var(--border-light)',
+              padding: '1.5rem',
+              marginBottom: '1.5rem'
+            }}>
+              <h4 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 1rem 0' }}>
+                Fitur & Layanan Aktif Pada Toko Anda
+              </h4>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem', fontSize: '0.88rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)' }}>
+                  <ShieldCheck size={18} color="var(--primary)" />
+                  Katalog Publik Terverifikasi
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)' }}>
+                  <ShieldCheck size={18} color="var(--primary)" />
+                  Pemesanan WhatsApp Instan
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)' }}>
+                  <ShieldCheck size={18} color="var(--primary)" />
+                  Master-Detail Split View Tablet
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)' }}>
+                  <ShieldCheck size={18} color="var(--primary)" />
+                  Tema Dinamis Multi-Warna
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)' }}>
+                  <ShieldCheck size={18} color={quota?.plan?.has_custom_domain ? 'var(--primary)' : 'var(--text-muted)'} />
+                  <span>Custom Domain: {quota?.plan?.has_custom_domain ? (storeSettings.custom_domain || 'Tersedia') : 'Paket Pro Bisnis'}</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)' }}>
+                  <ShieldCheck size={18} color={quota?.plan?.has_priority_support ? 'var(--primary)' : 'var(--text-muted)'} />
+                  <span>Dukungan CS: {quota?.plan?.has_priority_support ? 'Jalur Prioritas' : 'Dukungan Reguler'}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Riwayat Tagihan / Orders */}
+            <div style={{
+              backgroundColor: 'var(--bg-card)',
+              borderRadius: '1rem',
+              border: '1px solid var(--border-light)',
+              padding: '1.5rem'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Receipt size={18} color="var(--primary)" />
+                  <h4 style={{ fontSize: '1rem', fontWeight: 700, margin: 0 }}>
+                    Riwayat Tagihan & Transaksi Berlangganan
+                  </h4>
+                </div>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  {subscriptionOrders.length} transaksi tercatat
+                </span>
+              </div>
+
+              {subscriptionOrders.length === 0 ? (
+                <div style={{
+                  padding: '2.5rem',
+                  textAlign: 'center',
+                  backgroundColor: 'var(--bg-deep)',
+                  borderRadius: '0.75rem',
+                  border: '1px dashed var(--border-light)',
+                  color: 'var(--text-muted)',
+                  fontSize: '0.85rem'
+                }}>
+                  Belum ada riwayat pesanan paket berlangganan. Silakan pilih paket untuk upgrade kapasitas toko Anda.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  {subscriptionOrders.map(order => {
+                    const st = String(order.payment_status || order.status || 'pending').toLowerCase();
+                    const isPaid = st === 'paid';
+                    const isPending = st === 'pending';
+                    const isPendingVerification = st === 'pending_verification';
+                    const isRejected = st === 'rejected';
+                    const isFailed = st === 'failed';
+                    const isExpired = st === 'expired';
+                    const isCancelled = st === 'cancelled' || st === 'canceled';
+
+                    const statusBg = isPaid
+                      ? 'rgba(16, 185, 129, 0.12)'
+                      : isPending
+                      ? 'rgba(245, 158, 11, 0.12)'
+                      : isPendingVerification
+                      ? 'rgba(59, 130, 246, 0.12)'
+                      : (isRejected || isFailed)
+                      ? 'rgba(239, 68, 68, 0.12)'
+                      : 'rgba(100, 116, 139, 0.12)';
+
+                    const statusColor = isPaid
+                      ? '#10b981'
+                      : isPending
+                      ? '#f59e0b'
+                      : isPendingVerification
+                      ? '#3b82f6'
+                      : (isRejected || isFailed)
+                      ? '#ef4444'
+                      : '#64748b';
+
+                    const statusLabel = isPaid
+                      ? 'Lunas'
+                      : isPending
+                      ? 'Menunggu Pembayaran'
+                      : isPendingVerification
+                      ? 'Verifikasi Admin'
+                      : isRejected
+                      ? 'Ditolak'
+                      : isFailed
+                      ? 'Pembayaran Gagal'
+                      : isExpired
+                      ? 'Kedaluwarsa'
+                      : isCancelled
+                      ? 'Dibatalkan'
+                      : st || 'Selesai';
+
+                    const planTitle = (() => {
+                      if (order.plan_name && order.plan_name !== 'Paket Berlangganan') return order.plan_name;
+                      if (order.Plan?.name) return order.Plan.name;
+                      switch (order.plan_code?.toLowerCase()) {
+                        case 'free': return 'Gratis Terbatas';
+                        case 'pro_starter': return 'Pro Starter';
+                        case 'pro_business': return 'Pro Bisnis';
+                        default: return order.plan_code ? order.plan_code.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()) : 'Paket Berlangganan';
+                      }
+                    })();
+
+                    const cycleTitle = order.billing_cycle === 'annual' ? 'Tahunan (Hemat 20%)' : 'Bulanan';
+
+                    const paymentMethodLabel = (() => {
+                      if (order.payment_mode === 'coupon_free' || order.final_amount === 0) return 'Kupon 100%';
+                      if (order.payment_mode === 'gateway_aulaa') return 'Gateway Aulaa';
+                      if (order.payment_method === 'bank') return 'Transfer Bank';
+                      if (order.payment_method === 'qris') return 'QRIS';
+                      return order.payment_method ? order.payment_method.toUpperCase() : 'Transfer';
+                    })();
+
+                    const formattedDate = order.created_at
+                      ? new Date(order.created_at).toLocaleDateString('id-ID', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })
+                      : '-';
+
+                    if (isNarrowScreen) {
+                      return (
+                        <div
+                          key={order.id || order.order_number}
+                          style={{
+                            padding: '1rem',
+                            borderRadius: '0.75rem',
+                            backgroundColor: 'var(--bg-deep)',
+                            border: '1px solid var(--border-light)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.75rem',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.12)'
+                          }}
+                        >
+                          {/* ROW 1: PLAN NAME & STATUS BADGE */}
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0, flex: 1 }}>
+                              <div style={{
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '0.5rem',
+                                background: 'var(--primary-glow, rgba(16, 185, 129, 0.12))',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: 'var(--primary, #10b981)',
+                                flexShrink: 0
+                              }}>
+                                <Crown size={16} />
+                              </div>
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{
+                                  fontSize: '0.9rem',
+                                  fontWeight: 800,
+                                  color: 'var(--text-primary)',
+                                  whiteSpace: 'nowrap',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis'
+                                }}>
+                                  {planTitle}
+                                </div>
+                                <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                                  {cycleTitle}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Status Badge in Top Right */}
+                            <span style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 800,
+                              padding: '0.2rem 0.65rem',
+                              borderRadius: '999px',
+                              backgroundColor: statusBg,
+                              color: statusColor,
+                              border: `1px solid ${statusColor}`,
+                              flexShrink: 0
+                            }}>
+                              {statusLabel}
+                            </span>
+                          </div>
+
+                          {/* ROW 2: INVOICE IDENTIFIER & DATE SUB-BAR */}
+                          <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '0.45rem 0.75rem',
+                            borderRadius: '0.5rem',
+                            background: 'rgba(255, 255, 255, 0.03)',
+                            border: '1px solid rgba(255, 255, 255, 0.05)',
+                            gap: '0.5rem',
+                            flexWrap: 'wrap'
+                          }}>
+                            <span style={{
+                              fontSize: '0.74rem',
+                              color: 'var(--text-secondary)',
+                              fontFamily: 'monospace',
+                              fontWeight: 600,
+                              wordBreak: 'break-all'
+                            }}>
+                              #{order.order_number || order.id}
+                            </span>
+                            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                              {formattedDate}
+                            </span>
+                          </div>
+
+                          {/* ROW 3: PAYMENT METHOD & NOMINAL AMOUNT */}
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+                              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Metode Pembayaran</span>
+                              <span style={{
+                                fontSize: '0.76rem',
+                                fontWeight: 700,
+                                color: 'var(--text-primary)',
+                                padding: '0.15rem 0.55rem',
+                                borderRadius: '0.35rem',
+                                background: 'rgba(255, 255, 255, 0.06)',
+                                display: 'inline-block',
+                                width: 'fit-content'
+                              }}>
+                                {paymentMethodLabel}
+                              </span>
+                            </div>
+
+                            <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.1rem' }}>
+                              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Total Tagihan</span>
+                              <strong style={{ fontSize: '1.05rem', fontWeight: 900, color: 'var(--primary, #10b981)' }}>
+                                Rp {Number(order.final_amount ?? order.total_amount ?? order.amount ?? 0).toLocaleString('id-ID')}
+                              </strong>
+                            </div>
+                          </div>
+
+                          {/* UNIQUE CODE NOTE */}
+                          {order.unique_code > 0 && (
+                            <div style={{
+                              fontSize: '0.72rem',
+                              color: 'var(--primary, #10b981)',
+                              fontWeight: 600,
+                              background: 'rgba(16, 185, 129, 0.06)',
+                              padding: '0.35rem 0.65rem',
+                              borderRadius: '0.4rem',
+                              border: '1px solid rgba(16, 185, 129, 0.15)'
+                            }}>
+                              Termasuk kode unik transfer: <strong>+Rp {order.unique_code}</strong>
+                            </div>
+                          )}
+
+                          {/* REJECTION REASON */}
+                          {isRejected && order.rejection_reason && (
+                            <div style={{
+                              fontSize: '0.72rem',
+                              color: '#ef4444',
+                              fontWeight: 700,
+                              background: 'rgba(239, 68, 68, 0.08)',
+                              padding: '0.4rem 0.65rem',
+                              borderRadius: '0.4rem',
+                              border: '1px solid rgba(239, 68, 68, 0.2)'
+                            }}>
+                              Alasan Penolakan: {order.rejection_reason}
+                            </div>
+                          )}
+
+                          {/* ROW 5: ACTION BUTTONS FOOTER */}
+                          <div style={{
+                            display: 'flex',
+                            gap: '0.45rem',
+                            justifyContent: 'flex-end',
+                            alignItems: 'center',
+                            paddingTop: '0.55rem',
+                            borderTop: '1px solid var(--border-light)',
+                            flexWrap: 'wrap'
+                          }}>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenTabletOrder(order)}
+                              style={{
+                                minHeight: '36px',
+                                padding: '0.35rem 0.85rem',
+                                borderRadius: '0.5rem',
+                                background: 'rgba(255, 255, 255, 0.08)',
+                                border: '1px solid var(--border-light, #334155)',
+                                color: 'var(--text-primary, #f8fafc)',
+                                fontSize: '0.76rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.35rem'
+                              }}
+                            >
+                              <FileText size={15} />
+                              <span>Rincian</span>
+                            </button>
+
+                            {(order.payment_proof_url || order.proof_url) && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenTabletProof(resolveProofImageUrl(order, token), order)}
+                                style={{
+                                  minHeight: '36px',
+                                  padding: '0.35rem 0.85rem',
+                                  borderRadius: '0.5rem',
+                                  background: 'rgba(59, 130, 246, 0.12)',
+                                  border: '1px solid rgba(59, 130, 246, 0.3)',
+                                  color: '#60a5fa',
+                                  fontSize: '0.76rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem'
+                                }}
+                              >
+                                <Eye size={15} />
+                                <span>Bukti Bayar</span>
+                              </button>
+                            )}
+
+                            {isPending && order.gateway_payment_link && (
+                              <a
+                                href={order.gateway_payment_link}
+                                target="_blank"
+                                rel="noreferrer"
+                                style={{
+                                  minHeight: '36px',
+                                  padding: '0.35rem 0.85rem',
+                                  borderRadius: '0.5rem',
+                                  background: 'var(--primary)',
+                                  color: '#ffffff',
+                                  fontSize: '0.76rem',
+                                  fontWeight: 800,
+                                  textDecoration: 'none',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem'
+                                }}
+                              >
+                                <ExternalLink size={15} />
+                                <span>Bayar Online</span>
+                              </a>
+                            )}
+
+                            {(isPending || isPendingVerification) && (
+                              <button
+                                type="button"
+                                disabled={syncingOrderId === order.id}
+                                onClick={() => handleSyncOrder(order.id)}
+                                style={{
+                                  minHeight: '36px',
+                                  padding: '0.35rem 0.85rem',
+                                  borderRadius: '0.5rem',
+                                  background: 'var(--btn-secondary-bg, rgba(255,255,255,0.08))',
+                                  border: '1px solid var(--btn-secondary-border, var(--border-light))',
+                                  color: 'var(--btn-secondary-text, var(--text-primary))',
+                                  fontSize: '0.76rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem'
+                                }}
+                              >
+                                <RefreshCw size={15} className={syncingOrderId === order.id ? 'animate-spin' : ''} />
+                                <span>{syncingOrderId === order.id ? 'Sinkron...' : 'Cek Status'}</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={order.id || order.order_number}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '0.95rem 1.25rem',
+                          borderRadius: '0.75rem',
+                          backgroundColor: 'var(--bg-deep)',
+                          border: '1px solid var(--border-light)',
+                          gap: '1rem'
+                        }}
+                      >
+                        {/* Left Block: Plan Info & Metadata */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0, flex: 1 }}>
+                          <div style={{
+                            width: '38px',
+                            height: '38px',
+                            borderRadius: '0.6rem',
+                            background: 'var(--primary-glow, rgba(16, 185, 129, 0.12))',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: 'var(--primary, #10b981)',
+                            flexShrink: 0
+                          }}>
+                            <Crown size={19} />
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                              <span style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                {planTitle} &bull; {cycleTitle}
+                              </span>
+                              <span style={{
+                                display: 'inline-block',
+                                padding: '0.15rem 0.55rem',
+                                borderRadius: '999px',
+                                backgroundColor: statusBg,
+                                color: statusColor,
+                                border: `1px solid ${statusColor}`,
+                                fontSize: '0.7rem',
+                                fontWeight: 800
+                              }}>
+                                {statusLabel}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              <span style={{ fontFamily: 'monospace' }}>#{order.order_number || order.id}</span>
+                              <span>&bull;</span>
+                              <span>{formattedDate}</span>
+                              <span>&bull;</span>
+                              <span style={{
+                                fontSize: '0.7rem',
+                                fontWeight: 700,
+                                padding: '1px 6px',
+                                borderRadius: '4px',
+                                background: 'rgba(255,255,255,0.06)',
+                                color: 'var(--text-secondary)'
+                              }}>
+                                {paymentMethodLabel}
+                              </span>
+                              {order.unique_code > 0 && (
+                                <span style={{ color: 'var(--primary)', fontWeight: 600 }}>
+                                  (+Rp {order.unique_code})
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Right Block: Amount & Action Buttons */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexShrink: 0 }}>
+                          <div style={{ textAlign: 'right' }}>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Total Tagihan</div>
+                            <div style={{ fontSize: '1.05rem', fontWeight: 900, color: 'var(--primary, #10b981)' }}>
+                              Rp {Number(order.final_amount ?? order.total_amount ?? order.amount ?? 0).toLocaleString('id-ID')}
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenTabletOrder(order)}
+                              style={{
+                                minHeight: '38px',
+                                padding: '0.4rem 0.95rem',
+                                borderRadius: '0.5rem',
+                                background: 'rgba(255, 255, 255, 0.08)',
+                                border: '1px solid var(--border-light, #334155)',
+                                color: 'var(--text-primary, #f8fafc)',
+                                fontSize: '0.8rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.35rem'
+                              }}
+                            >
+                              <FileText size={16} />
+                              <span>Rincian</span>
+                            </button>
+
+                            {(order.payment_proof_url || order.proof_url) && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenTabletProof(resolveProofImageUrl(order, token), order)}
+                                style={{
+                                  minHeight: '38px',
+                                  padding: '0.4rem 0.95rem',
+                                  borderRadius: '0.5rem',
+                                  background: 'rgba(59, 130, 246, 0.12)',
+                                  border: '1px solid rgba(59, 130, 246, 0.3)',
+                                  color: '#60a5fa',
+                                  fontSize: '0.8rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem'
+                                }}
+                              >
+                                <Eye size={16} />
+                                <span>Bukti Bayar</span>
+                              </button>
+                            )}
+
+                            {isPending && order.gateway_payment_link && (
+                              <a
+                                href={order.gateway_payment_link}
+                                target="_blank"
+                                rel="noreferrer"
+                                style={{
+                                  minHeight: '38px',
+                                  padding: '0.4rem 0.95rem',
+                                  borderRadius: '0.5rem',
+                                  background: 'var(--primary)',
+                                  color: '#ffffff',
+                                  fontSize: '0.8rem',
+                                  fontWeight: 800,
+                                  textDecoration: 'none',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem'
+                                }}
+                              >
+                                <ExternalLink size={16} />
+                                <span>Bayar Online</span>
+                              </a>
+                            )}
+
+                            {(isPending || isPendingVerification) && (
+                              <button
+                                type="button"
+                                disabled={syncingOrderId === order.id}
+                                onClick={() => handleSyncOrder(order.id)}
+                                style={{
+                                  minHeight: '38px',
+                                  padding: '0.4rem 0.95rem',
+                                  borderRadius: '0.5rem',
+                                  background: 'var(--btn-secondary-bg, rgba(255,255,255,0.08))',
+                                  border: '1px solid var(--btn-secondary-border, var(--border-light))',
+                                  color: 'var(--btn-secondary-text, var(--text-primary))',
+                                  fontSize: '0.8rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.35rem'
+                                }}
+                              >
+                                <RefreshCw size={16} className={syncingOrderId === order.id ? 'animate-spin' : ''} />
+                                <span>{syncingOrderId === order.id ? 'Sinkron...' : 'Cek Status'}</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* ==========================================================
+                TABLET ORDER DETAIL MODAL (CENTERED MEDIUM PANEL)
+                ========================================================== */}
+            {selectedTabletOrder && !previewTabletProofImg && (
+              <div
+                style={{
+                  position: 'fixed',
+                  inset: 0,
+                  backgroundColor: 'rgba(0, 0, 0, 0.75)',
+                  backdropFilter: 'blur(4px)',
+                  zIndex: 9998,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: isNarrowScreen ? '1rem' : '1.5rem',
+                  animation: 'fadeIn 0.2s ease'
+                }}
+                onClick={handleCloseTabletOrder}
+              >
+                <div
+                  style={{
+                    width: '100%',
+                    maxWidth: isNarrowScreen ? '620px' : '720px',
+                    maxHeight: '88vh',
+                    backgroundColor: 'var(--bg-card, #1e293b)',
+                    borderRadius: '1rem',
+                    border: '1px solid var(--border-light, #334155)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    boxShadow: 'var(--shadow-premium, 0 24px 48px rgba(0,0,0,0.45))',
+                    overflow: 'hidden'
+                  }}
+                  onClick={e => e.stopPropagation()}
+                >
+                  {/* MODAL HEADER */}
+                  <div style={{
+                    padding: '1.15rem 1.4rem',
+                    borderBottom: '1px solid var(--border-light, #334155)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: 'var(--bg-card)'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <div style={{
+                        width: '38px',
+                        height: '38px',
+                        borderRadius: '0.5rem',
+                        background: 'var(--primary-glow, rgba(16, 185, 129, 0.15))',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: 'var(--primary, #10b981)'
+                      }}>
+                        <Receipt size={20} />
+                      </div>
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                          Rincian Transaksi Langganan
+                        </h4>
+                        <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+                          #{selectedTabletOrder.order_number}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      {(() => {
+                        if (selectedTabletOrder._isHydrating) {
+                          return (
+                            <span style={{
+                              fontSize: '0.68rem',
+                              fontWeight: 800,
+                              padding: '3px 8px',
+                              borderRadius: '999px',
+                              background: 'rgba(255, 255, 255, 0.08)',
+                              color: '#94a3b8',
+                              border: '1px solid rgba(255, 255, 255, 0.15)'
+                            }}>
+                              MEMUAT...
+                            </span>
+                          );
+                        }
+                        const st = selectedTabletOrder.payment_status || selectedTabletOrder.status;
+                        let badgeBg = 'rgba(245, 158, 11, 0.12)';
+                        let badgeColor = '#f59e0b';
+                        let badgeLabel = 'MENUNGGU';
+                        let IconComp = AlertCircle;
+
+                        if (st === 'paid') {
+                          badgeBg = 'rgba(16, 185, 129, 0.12)';
+                          badgeColor = '#10b981';
+                          badgeLabel = 'LUNAS';
+                          IconComp = null as any;
+                        } else if (st === 'pending_verification') {
+                          badgeBg = 'rgba(59, 130, 246, 0.12)';
+                          badgeColor = '#3b82f6';
+                          badgeLabel = 'VERIFIKASI';
+                          IconComp = Clock;
+                        } else if (st === 'rejected') {
+                          badgeBg = 'rgba(239, 68, 68, 0.12)';
+                          badgeColor = '#ef4444';
+                          badgeLabel = 'DITOLAK';
+                          IconComp = XCircle;
+                        } else if (st === 'expired') {
+                          badgeBg = 'rgba(100, 116, 139, 0.12)';
+                          badgeColor = '#64748b';
+                          badgeLabel = 'KEDALUWARSA';
+                          IconComp = Clock;
+                        }
+
+                        return (
+                          <span style={{
+                            fontSize: '0.68rem',
+                            fontWeight: 800,
+                            padding: '3px 9px',
+                            borderRadius: '999px',
+                            background: badgeBg,
+                            color: badgeColor,
+                            border: `1px solid ${badgeColor}`,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.3rem'
+                          }}>
+                            {IconComp && <IconComp size={12} />}
+                            <span>{badgeLabel}</span>
+                          </span>
+                        );
+                      })()}
+
+                      <button
+                        type="button"
+                        onClick={handleCloseTabletOrder}
+                        style={{
+                          padding: '0.4rem',
+                          borderRadius: '0.4rem',
+                          background: 'transparent',
+                          border: 'none',
+                          color: 'var(--text-muted)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}
+                      >
+                        <X size={20} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* MODAL BODY */}
+                  <div style={{
+                    padding: '1.25rem 1.4rem',
+                    overflowY: 'auto',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '1rem',
+                    flex: 1
+                  }}>
+                    {selectedTabletOrder._isHydrating ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', padding: '0.5rem 0' }}>
+                        <div style={{ height: '80px', borderRadius: '0.65rem', background: 'rgba(255,255,255,0.06)', animation: 'pulse 1.5s infinite' }} />
+                        <div style={{ height: '100px', borderRadius: '0.65rem', background: 'rgba(255,255,255,0.06)', animation: 'pulse 1.5s infinite' }} />
+                        <div style={{ height: '140px', borderRadius: '0.65rem', background: 'rgba(255,255,255,0.06)', animation: 'pulse 1.5s infinite' }} />
+                      </div>
+                    ) : (
+                      <>
+                        {/* FINANCIAL & PLAN SUMMARY */}
+                        <div style={{
+                          padding: '1rem',
+                          borderRadius: '0.75rem',
+                          background: 'rgba(255,255,255,0.02)',
+                          border: '1px solid var(--border-light, #334155)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.55rem'
+                        }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Paket Langganan</span>
+                            <strong style={{ fontSize: '0.86rem', color: 'var(--text-primary)' }}>
+                              {(() => {
+                                switch (selectedTabletOrder.plan_code) {
+                                  case 'free': return 'Gratis Terbatas';
+                                  case 'pro_starter': return 'Pro Starter';
+                                  case 'pro_business': return 'Pro Bisnis';
+                                  default: return selectedTabletOrder.plan_code || 'Paket Langganan';
+                                }
+                              })()}
+                            </strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Siklus Penagihan</span>
+                            <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)' }}>
+                              {selectedTabletOrder.billing_cycle === 'annual' ? 'Tahunan (Hemat 20%)' : 'Bulanan'}
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Durasi Paket</span>
+                            <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)' }}>
+                              {selectedTabletOrder.duration_months ? `${selectedTabletOrder.duration_months} Bulan` : '1 Bulan'}
+                            </span>
+                          </div>
+                          <div style={{ height: '1px', backgroundColor: 'var(--border-light, #334155)', margin: '0.2rem 0' }} />
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Subtotal Paket</span>
+                            <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)' }}>
+                              Rp {Number(selectedTabletOrder.original_amount || selectedTabletOrder.amount || 0).toLocaleString('id-ID')}
+                            </span>
+                          </div>
+                          {selectedTabletOrder.discount_amount > 0 && (
+                            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#10b981' }}>
+                              <span style={{ fontSize: '0.8rem' }}>
+                                Diskon Kupon {selectedTabletOrder.coupon_code ? `(${selectedTabletOrder.coupon_code})` : ''}
+                              </span>
+                              <span style={{ fontSize: '0.82rem', fontWeight: 700 }}>
+                                -Rp {Number(selectedTabletOrder.discount_amount).toLocaleString('id-ID')}
+                              </span>
+                            </div>
+                          )}
+                          {selectedTabletOrder.unique_code > 0 && (
+                            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--primary)' }}>
+                              <span style={{ fontSize: '0.8rem' }}>Kode Unik Transfer</span>
+                              <span style={{ fontSize: '0.82rem', fontWeight: 700 }}>
+                                +Rp {selectedTabletOrder.unique_code}
+                              </span>
+                            </div>
+                          )}
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.3rem', paddingTop: '0.4rem', borderTop: '1px solid var(--border-light, #334155)' }}>
+                            <strong style={{ fontSize: '0.88rem', color: 'var(--text-primary)' }}>Total Tagihan</strong>
+                            <strong style={{ fontSize: '1.08rem', color: 'var(--primary)', fontWeight: 900 }}>
+                              {selectedTabletOrder.final_amount === 0 ? 'Rp 0 (Gratis Kupon)' : `Rp ${Number(selectedTabletOrder.final_amount || 0).toLocaleString('id-ID')}`}
+                            </strong>
+                          </div>
+                        </div>
+
+                        {/* CONTEXTUAL BLOCK: PAYMENT METHOD */}
+                        {(() => {
+                          const mode = selectedTabletOrder.payment_mode || (selectedTabletOrder.final_amount === 0 ? 'coupon_free' : 'gateway_aulaa');
+                          const isGateway = mode === 'gateway_aulaa';
+                          const isCoupon = mode === 'coupon_free' || selectedTabletOrder.final_amount === 0;
+                          const isManual = !isGateway && !isCoupon;
+
+                          const st = selectedTabletOrder.payment_status || selectedTabletOrder.status;
+                          const isPending = st === 'pending';
+                          const isPaid = st === 'paid';
+                          const isPendingVerif = st === 'pending_verification';
+                          const isRejected = st === 'rejected';
+
+                          if (isGateway) {
+                            return (
+                              <div style={{
+                                padding: '1rem',
+                                borderRadius: '0.75rem',
+                                background: 'rgba(14, 165, 233, 0.04)',
+                                border: '1px solid rgba(14, 165, 233, 0.25)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '0.75rem'
+                              }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                  <Zap size={18} color="#0284c7" />
+                                  <strong style={{ fontSize: '0.86rem', color: '#0284c7' }}>
+                                    Metode Pembayaran: Gateway Aulaa.co (Otomatis &amp; Real-time)
+                                  </strong>
+                                </div>
+
+                                {selectedTabletOrder.gateway_reference && (
+                                  <div style={{
+                                    padding: '0.65rem 0.85rem',
+                                    borderRadius: '0.5rem',
+                                    background: 'rgba(0,0,0,0.2)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: '0.5rem'
+                                  }}>
+                                    <div>
+                                      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>ID Transaksi Gateway</div>
+                                      <div style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontFamily: 'monospace', fontWeight: 700 }}>
+                                        {selectedTabletOrder.gateway_reference}
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        navigator.clipboard.writeText(selectedTabletOrder.gateway_reference);
+                                        setCopiedTabletRefToast(true);
+                                        setTimeout(() => setCopiedTabletRefToast(false), 2000);
+                                      }}
+                                      style={{
+                                        padding: '0.35rem 0.75rem',
+                                        borderRadius: '0.4rem',
+                                        border: '1px solid rgba(255,255,255,0.1)',
+                                        background: 'rgba(255,255,255,0.06)',
+                                        color: copiedTabletRefToast ? '#10b981' : 'var(--text-primary)',
+                                        fontSize: '0.74rem',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '0.35rem'
+                                      }}
+                                    >
+                                      {copiedTabletRefToast ? <Check size={13} /> : <Copy size={13} />}
+                                      <span>{copiedTabletRefToast ? 'Tersalin' : 'Salin Ref'}</span>
+                                    </button>
+                                  </div>
+                                )}
+
+                                {isPending && isGatewayOrderSessionMissing(selectedTabletOrder) && (
+                                  <UninitializedGatewayOrderNotice
+                                    orderNumber={selectedTabletOrder.order_number}
+                                    cancelling={cancellingPendingOrderId === selectedTabletOrder.id}
+                                    onCancelOrder={() => handleCancelPendingOrder(selectedTabletOrder.id)}
+                                    manualFallbackAvailable={resolveEnabledPaymentFamilies(tabletPlatformSettings).manualEnabled}
+                                    compact
+                                  />
+                                )}
+
+                                {tabletSyncFeedback && String(tabletSyncFeedback.orderId) === String(selectedTabletOrder.id) && (
+                                  <GatewaySyncFeedbackBanner
+                                    feedback={tabletSyncFeedback}
+                                    onDismiss={() => setTabletSyncFeedback(null)}
+                                  />
+                                )}
+
+                                {isPending && (
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+                                    {selectedTabletOrder.gateway_payment_link && (
+                                      <a
+                                        href={selectedTabletOrder.gateway_payment_link}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        style={{
+                                          flex: 1,
+                                          minHeight: '44px',
+                                          padding: '0.65rem 1rem',
+                                          borderRadius: '0.6rem',
+                                          background: 'var(--primary)',
+                                          color: '#ffffff',
+                                          fontWeight: 800,
+                                          fontSize: '0.84rem',
+                                          textAlign: 'center',
+                                          textDecoration: 'none',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          gap: '0.45rem',
+                                          boxShadow: '0 4px 12px var(--primary-glow)'
+                                        }}
+                                      >
+                                        <ExternalLink size={16} />
+                                        <span>Lanjutkan Pembayaran di Aulaa.co</span>
+                                      </a>
+                                    )}
+                                    <button
+                                      type="button"
+                                      disabled={syncingOrderId === selectedTabletOrder.id}
+                                      onClick={() => handleSyncOrder(selectedTabletOrder.id)}
+                                      style={{
+                                        minHeight: '44px',
+                                        padding: '0.6rem 1rem',
+                                        borderRadius: '0.6rem',
+                                        background: 'var(--bg-card)',
+                                        border: '1px solid var(--border-light)',
+                                        color: 'var(--text-primary)',
+                                        fontSize: '0.82rem',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: '0.4rem'
+                                      }}
+                                    >
+                                      <RefreshCw size={15} className={syncingOrderId === selectedTabletOrder.id ? 'animate-spin' : ''} />
+                                      <span>{syncingOrderId === selectedTabletOrder.id ? 'Menyinkronkan...' : 'Sinkronkan Status Gateway'}</span>
+                                    </button>
+                                    {!isGatewayOrderSessionMissing(selectedTabletOrder) && (
+                                      <button
+                                        type="button"
+                                        disabled={cancellingPendingOrderId === selectedTabletOrder.id}
+                                        onClick={() => handleCancelPendingOrder(selectedTabletOrder.id)}
+                                        style={{
+                                          minHeight: '44px',
+                                          padding: '0.6rem 1rem',
+                                          borderRadius: '0.6rem',
+                                          background: 'rgba(239, 68, 68, 0.12)',
+                                          border: '1px solid rgba(239, 68, 68, 0.35)',
+                                          color: '#ef4444',
+                                          fontSize: '0.8rem',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          gap: '0.4rem'
+                                        }}
+                                      >
+                                        <XCircle size={15} />
+                                        <span>{cancellingPendingOrderId === selectedTabletOrder.id ? 'Membatalkan...' : 'Batalkan Tagihan'}</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          }
+
+                          if (isManual) {
+                            const isBank = selectedTabletOrder.payment_method === 'bank';
+                            const resolvedProof = resolveProofImageUrl(selectedTabletOrder, token);
+
+                            return (
+                              <div style={{
+                                padding: '1rem',
+                                borderRadius: '0.75rem',
+                                background: 'rgba(16, 185, 129, 0.04)',
+                                border: '1px solid rgba(16, 185, 129, 0.2)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '0.75rem'
+                              }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                  {isBank ? <Building2 size={18} color="var(--primary)" /> : <QrCode size={18} color="var(--primary)" />}
+                                  <strong style={{ fontSize: '0.86rem', color: 'var(--primary)' }}>
+                                    Metode Pembayaran: {isBank ? 'Transfer Bank' : 'Manual QRIS'} (Verifikasi Tim Catavor)
+                                  </strong>
+                                </div>
+
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.8rem' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                    <span style={{ color: 'var(--text-muted)' }}>Nama Pengirim / Pemilik Rekening:</span>
+                                    <strong style={{ color: 'var(--text-primary)' }}>
+                                      {selectedTabletOrder.sender_account_name || '-'}
+                                    </strong>
+                                  </div>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                    <span style={{ color: 'var(--text-muted)' }}>No. WhatsApp / HP:</span>
+                                    <span style={{ color: 'var(--text-primary)' }}>
+                                      {selectedTabletOrder.sender_phone || '-'}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* PROOF THUMBNAIL */}
+                                <div>
+                                  <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.45rem' }}>
+                                    Foto Bukti Pembayaran:
+                                  </span>
+                                  {resolvedProof ? (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+                                      <div
+                                        onClick={() => handleOpenTabletProof(resolvedProof, selectedTabletOrder)}
+                                        style={{
+                                          width: '84px',
+                                          height: '84px',
+                                          borderRadius: '0.5rem',
+                                          overflow: 'hidden',
+                                          border: '1px solid var(--border-light, #334155)',
+                                          cursor: 'pointer',
+                                          backgroundColor: '#000000',
+                                          position: 'relative'
+                                        }}
+                                      >
+                                        <AuthenticatedProofImage
+                                          src={resolvedProof}
+                                          alt="Bukti Transfer"
+                                          apiToken={token}
+                                          storeSlug={storeSlug}
+                                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                        />
+                                      </div>
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                                        <span style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600 }}>
+                                          Foto Bukti Transfer
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleOpenTabletProof(resolvedProof, selectedTabletOrder)}
+                                          style={{
+                                            minHeight: '36px',
+                                            padding: '0.35rem 0.85rem',
+                                            borderRadius: '0.45rem',
+                                            background: 'rgba(255,255,255,0.06)',
+                                            border: '1px solid var(--border-light, #334155)',
+                                            color: 'var(--text-primary)',
+                                            fontSize: '0.76rem',
+                                            fontWeight: 700,
+                                            cursor: 'pointer',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '0.35rem'
+                                          }}
+                                        >
+                                          <Eye size={13} />
+                                          <span>Perbesar Foto Bukti</span>
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div style={{
+                                      padding: '0.7rem',
+                                      borderRadius: '0.5rem',
+                                      background: 'rgba(245, 158, 11, 0.08)',
+                                      border: '1px dashed rgba(245, 158, 11, 0.3)',
+                                      color: '#f59e0b',
+                                      fontSize: '0.76rem'
+                                    }}>
+                                      Belum ada foto bukti pembayaran yang diunggah.
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          }
+
+                          if (isCoupon) {
+                            return (
+                              <div style={{
+                                padding: '1rem',
+                                borderRadius: '0.75rem',
+                                background: 'rgba(16, 185, 129, 0.06)',
+                                border: '1px solid rgba(16, 185, 129, 0.25)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.65rem'
+                              }}>
+                                <CheckCircle2 size={18} color="#10b981" />
+                                <div>
+                                  <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#10b981' }}>
+                                    Aktivasi Bebas Biaya (Kupon 100% / Gratis)
+                                  </div>
+                                  <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
+                                    Paket langganan aktif tanpa tagihan tunai. Kupon: <strong>{selectedTabletOrder.coupon_code || 'BEBAS BIAYA'}</strong>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          }
+
+                          return null;
+                        })()}
+
+                        {/* STATUS CALLOUTS */}
+                        {(() => {
+                          const st = selectedTabletOrder.payment_status || selectedTabletOrder.status;
+                          if (st === 'pending_verification') {
+                            return (
+                              <div style={{
+                                padding: '0.75rem 1rem',
+                                borderRadius: '0.5rem',
+                                background: 'rgba(59, 130, 246, 0.1)',
+                                border: '1px solid rgba(59, 130, 246, 0.25)',
+                                color: '#3b82f6',
+                                fontSize: '0.78rem',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.45rem'
+                              }}>
+                                <Clock size={16} />
+                                <span>Bukti transfer sedang dalam antrean verifikasi staf keuangan Catavor (1x24 jam kerja).</span>
+                              </div>
+                            );
+                          }
+                          if (st === 'rejected') {
+                            return (
+                              <div style={{
+                                padding: '0.75rem 1rem',
+                                borderRadius: '0.5rem',
+                                background: 'rgba(239, 68, 68, 0.1)',
+                                border: '1px solid rgba(239, 68, 68, 0.25)',
+                                color: '#ef4444',
+                                fontSize: '0.78rem',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '0.2rem'
+                              }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 800 }}>
+                                  <XCircle size={16} />
+                                  <span>Pembayaran Ditolak Verifikator</span>
+                                </div>
+                                <div style={{ fontSize: '0.74rem' }}>
+                                  Alasan: <strong>{selectedTabletOrder.rejection_reason || 'Bukti transfer tidak valid atau dana belum terverifikasi di mutasi.'}</strong>
+                                </div>
+                              </div>
+                            );
+                          }
+                          if (st === 'paid') {
+                            return (
+                              <div style={{
+                                padding: '0.75rem 1rem',
+                                borderRadius: '0.5rem',
+                                background: 'rgba(16, 185, 129, 0.1)',
+                                border: '1px solid rgba(16, 185, 129, 0.25)',
+                                color: '#10b981',
+                                fontSize: '0.78rem',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.45rem'
+                              }}>
+                                <CheckCircle2 size={16} />
+                                <span>Pembayaran telah lunas dan paket langganan telah aktif.</span>
+                              </div>
+                            );
+                          }
+                          return null;
+                        })()}
+                      </>
+                    )}
+                  </div>
+
+                  {/* MODAL FOOTER */}
+                  <div style={{
+                    padding: '0.9rem 1.4rem',
+                    borderTop: '1px solid var(--border-light, #334155)',
+                    backgroundColor: 'var(--bg-deep, #0f172a)',
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: '0.75rem'
+                  }}>
+                    <button
+                      type="button"
+                      onClick={handleCloseTabletOrder}
+                      style={{
+                        minHeight: '42px',
+                        padding: '0.5rem 1.75rem',
+                        borderRadius: '0.55rem',
+                        background: '#ffffff',
+                        border: '1px solid #cbd5e1',
+                        color: '#0f172a',
+                        fontSize: '0.86rem',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* PROOF LIGHTBOX (TABLET NATIVE ZOOM & PAN) */}
+            {previewTabletProofImg && createPortal(
+              <ProofLightbox
+                imageUrl={previewTabletProofImg}
+                onClose={handleCloseTabletProof}
+                isMobile={false}
+              />,
+              document.body
+            )}
+          </div>
+        )}
+
+        {/* ===================================================================
+            TAB 5: PENGATURAN KATALOG (Settings dengan Tema Dinamis & Parity Desktop)
+            =================================================================== */}
+        {activeTab === 'settings' && (
+          <TabletStoreSettingsView
+            storeSlug={storeSlug}
+            token={token}
+            quota={quota}
+            isNavExpanded={isNavExpanded}
+            onThemeChange={(newTheme) => {
+              if (onThemeChange) onThemeChange(newTheme);
+              setStoreSettings(prev => ({ ...prev, store_theme: newTheme }));
+            }}
+            showToast={showToast}
+            onOpenSubscriptionModal={() => setIsSubModalOpen(true)}
+            onRefreshQuota={() => fetchQuota(true)}
+            onViewPublicCatalog={onViewPublicCatalog}
+            onUnauthorized={onUnauthorized}
+            onSlugChanged={(_newSlug) => {
+              fetchStoreProfile(true);
+            }}
+            onTokenUpdate={onTokenUpdate}
+            onStoreUpdated={(updated) => {
+              if (updated.store_logo_url || updated.logo_url) {
+                setStoreSettings(prev => ({
+                  ...prev,
+                  logo_url: updated.store_logo_url || updated.logo_url,
+                  name: updated.name || updated.store_title || prev.name
+                }));
+              }
+              fetchStoreProfile(true);
+              fetchUserStores(true);
+            }}
+            handleUploadImage={handleUploadImage}
+          />
+        )}
+
+        {/* ===================================================================
+            TAB 6: AKUN & KEAMANAN (Profile, Password, Sessions, Danger Zone)
+            =================================================================== */}
+        {activeTab === 'profile' && (
+          <div style={{
+            flex: 1,
+            minHeight: 0,
+            height: '100%',
+            maxHeight: '100%',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehavior: 'contain',
+            width: '100%',
+            boxSizing: 'border-box'
+          }}>
+            <div style={{
+              maxWidth: '1040px',
+              margin: '0 auto',
+              padding: '1.75rem 2rem 8rem 2rem',
+              width: '100%',
+              boxSizing: 'border-box',
+              overflowX: 'hidden'
+            }}>
+            {/* Segmented Control Header with Guaranteed Consistent Tab Bar Position (Desktop Parity with Tablet Ergonomics) */}
+            <div style={{ marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1.25rem' }}>
+              {/* Row 1: Page Title and Subtitle */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.85rem' }}>
+                <div style={{ width: '38px', height: '38px', borderRadius: '10px', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', flexShrink: 0 }}>
+                  <ShieldCheck size={20} />
+                </div>
+                <div>
+                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                    Akun &amp; Keamanan
+                  </h2>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.15rem 0 0 0', lineHeight: 1.4 }}>
+                    Kelola kredensial akun, sesi login aktif, log audit riwayat, dan penutupan akun katalog.
+                  </p>
+                </div>
+              </div>
+
+              {/* Row 2: Dedicated Full-Width Segmented SubTab Track with Zero Page-Level Horizontal Spill */}
+              <div 
+                className="no-scrollbar"
+                style={{
+                  width: '100%',
+                  maxWidth: '100%',
+                  minWidth: 0,
+                  overflowX: 'auto',
+                  WebkitOverflowScrolling: 'touch',
+                  scrollbarWidth: 'none',
+                  msOverflowStyle: 'none',
+                  overscrollBehaviorX: 'contain',
+                  paddingBottom: '2px',
+                  marginBottom: '0.85rem',
+                  boxSizing: 'border-box'
+                }}
+              >
+                <div 
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '0.4rem',
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    backgroundColor: 'var(--bg-deep)',
+                    padding: '0.35rem',
+                    borderRadius: '0.75rem',
+                    border: '1px solid var(--border-light)'
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setProfileSubTab('info')}
+                    style={{
+                      minHeight: '40px',
+                      padding: '0.45rem 1rem',
+                      borderRadius: '0.55rem',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      border: profileSubTab === 'info' ? '1px solid var(--primary)' : '1px solid transparent',
+                      backgroundColor: profileSubTab === 'info' ? 'var(--primary)' : 'transparent',
+                      color: profileSubTab === 'info' ? '#ffffff' : 'var(--text-secondary)',
+                      boxShadow: profileSubTab === 'info' ? '0 2px 8px var(--primary-glow)' : 'none',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    <UserCheck size={15} />
+                    <span>Profil Pengguna</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setProfileSubTab('devices')}
+                    style={{
+                      minHeight: '40px',
+                      padding: '0.45rem 1rem',
+                      borderRadius: '0.55rem',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      border: (profileSubTab === 'devices' || (profileSubTab as string) === 'security') ? '1px solid var(--primary)' : '1px solid transparent',
+                      backgroundColor: (profileSubTab === 'devices' || (profileSubTab as string) === 'security') ? 'var(--primary)' : 'transparent',
+                      color: (profileSubTab === 'devices' || (profileSubTab as string) === 'security') ? '#ffffff' : 'var(--text-secondary)',
+                      boxShadow: (profileSubTab === 'devices' || (profileSubTab as string) === 'security') ? '0 2px 8px var(--primary-glow)' : 'none',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    <Smartphone size={15} />
+                    <span>Sesi &amp; Perangkat</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setProfileSubTab('audit_logs')}
+                    style={{
+                      minHeight: '40px',
+                      padding: '0.45rem 1rem',
+                      borderRadius: '0.55rem',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      border: (profileSubTab === 'audit_logs' || (profileSubTab as string) === 'logs') ? '1px solid var(--primary)' : '1px solid transparent',
+                      backgroundColor: (profileSubTab === 'audit_logs' || (profileSubTab as string) === 'logs') ? 'var(--primary)' : 'transparent',
+                      color: (profileSubTab === 'audit_logs' || (profileSubTab as string) === 'logs') ? '#ffffff' : 'var(--text-secondary)',
+                      boxShadow: (profileSubTab === 'audit_logs' || (profileSubTab as string) === 'logs') ? '0 2px 8px var(--primary-glow)' : 'none',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    <History size={15} />
+                    <span>Riwayat Log &amp; Audit</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setProfileSubTab('danger')}
+                    style={{
+                      minHeight: '40px',
+                      padding: '0.45rem 1rem',
+                      borderRadius: '0.55rem',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      border: profileSubTab === 'danger' ? '1px solid var(--border-light)' : '1px solid transparent',
+                      backgroundColor: profileSubTab === 'danger' ? 'var(--bg-card, rgba(255,255,255,0.06))' : 'transparent',
+                      color: profileSubTab === 'danger' ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      boxShadow: profileSubTab === 'danger' ? 'var(--shadow-sm)' : 'none',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    <FolderMinus size={15} />
+                    <span>Penutupan Akun &amp; Katalog</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Dedicated Description Row: Ditempatkan di bawah baris judul & tab dengan min-height stabil */}
+              <div style={{ minHeight: '38px', display: 'flex', alignItems: 'center' }}>
+                <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                  <strong style={{ color: 'var(--text-primary)', marginRight: '0.35rem' }}>
+                    {profileSubTab === 'info'
+                      ? 'Profil Pengelola Katalog:'
+                      : (profileSubTab === 'devices' || (profileSubTab as string) === 'security')
+                        ? 'Keamanan & Sesi Perangkat:'
+                        : profileSubTab === 'danger'
+                          ? 'Penutupan Akun & Katalog:'
+                          : 'Riwayat Aktivitas & Log Audit:'}
+                  </strong>
+                  {profileSubTab === 'info' 
+                    ? 'Kelola identitas akun pengelola katalog Anda dan perbarui nama profil tampilan.' 
+                    : (profileSubTab === 'devices' || (profileSubTab as string) === 'security')
+                      ? 'Pantau semua perangkat komputer dan smartphone yang sedang aktif terhubung ke akun Anda.'
+                      : profileSubTab === 'danger'
+                        ? 'Opsi lanjutan untuk menghapus profil katalog aktif atau mengajukan penutupan akun pengguna permanen.'
+                        : 'Riwayat aktivitas katalog, perubahan harga, password, serta login Anda'}
+                </p>
+              </div>
+            </div>
+
+            {/* SUB-TAB 1: PROFIL PENGGUNA (Desktop Parity with Tablet Ergonomics) */}
+            {profileSubTab === 'info' && (
+              <div className="glass-panel" style={{
+                maxWidth: '640px',
+                padding: '1.75rem',
+                borderRadius: '1rem',
+                border: '1px solid var(--border-light)',
+                background: 'var(--card-bg-gradient)'
+              }}>
+                {profileSuccess && (
+                  <div className="alert-message alert-success" style={{ marginBottom: '1.25rem' }}>
+                    <CheckCircle2 size={16} style={{ flexShrink: 0 }} />
+                    <span>{profileSuccess}</span>
+                  </div>
+                )}
+                {profileError && (
+                  <div className="alert-message alert-error" style={{ marginBottom: '1.25rem' }}>
+                    <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                    <span>{profileError}</span>
+                  </div>
+                )}
+
+                {/* Account Summary Overview Card */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                  gap: '0.85rem',
+                  marginBottom: '1.5rem',
+                  padding: '1.1rem',
+                  borderRadius: '0.85rem',
+                  backgroundColor: 'var(--bg-deep)',
+                  border: '1px solid var(--border-light)'
+                }}>
+                  <div>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Role Akun</span>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--primary)', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <Shield size={14} />
+                      {(adminUser?.role === 'superadmin' || adminUser?.is_superadmin) ? 'Superadmin Platform' : 'Pengelola Katalog (Merchant)'}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>ID Akun Pengguna</span>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '0.2rem', fontFamily: 'monospace' }}>
+                      #{adminUser?.id || currentUser?.id || '-'}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Status Otentikasi</span>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#10b981', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <Check size={14} />
+                      Aktif &amp; Terverifikasi
+                    </div>
+                  </div>
+                </div>
+
+                {/* Edit Profile Name Form */}
+                <form noValidate onSubmit={handleUpdateProfileName} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                  <div className="form-group" data-field-key="profile_name">
+                    <label className="form-label">
+                      Nama Lengkap Pengelola / Admin *
+                    </label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="Nama lengkap Anda..."
+                      value={profileName}
+                      onChange={(e) => {
+                        setProfileName(e.target.value);
+                        if (profileFieldErrors.name) setProfileFieldErrors(prev => ({ ...prev, name: undefined }));
+                      }}
+                      style={catalogInvalidInputStyle(profileFieldErrors.name)}
+                    />
+                    <CatalogFieldError message={profileFieldErrors.name} />
+                    <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', margin: '0.35rem 0 0 0' }}>
+                      Nama ini digunakan sebagai identitas akun pengelola dan ditampilkan pada catatan riwayat log aktivitas.
+                    </p>
+                  </div>
+
+                  <div className="form-group">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                      <label className="form-label" style={{ margin: 0 }}>
+                        Alamat Email Login Terdaftar
+                      </label>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                        <Lock size={12} /> Terkunci
+                      </span>
+                    </div>
+                    <div style={{ position: 'relative' }}>
+                      <input 
+                        type="email" 
+                        className="form-input"
+                        disabled
+                        value={adminUser?.email || currentUser?.email || ''}
+                        style={{
+                          opacity: 0.85,
+                          cursor: 'not-allowed',
+                          paddingRight: '2.5rem'
+                        }}
+                      />
+                      <div style={{ position: 'absolute', right: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>
+                        <Lock size={15} />
+                      </div>
+                    </div>
+                    <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', margin: '0.35rem 0 0 0', lineHeight: 1.4 }}>
+                      Alamat email terdaftar dikunci untuk integritas keamanan Single Sign-On (SSO) dan sinkronisasi hak kelola lintas katalog.
+                    </p>
+                  </div>
+
+                  <div style={{
+                    backgroundColor: 'var(--bg-deep)',
+                    border: '1px solid var(--border-light)',
+                    borderRadius: '0.75rem',
+                    padding: '0.85rem 1rem',
+                    fontSize: '0.78rem',
+                    color: 'var(--text-secondary)',
+                    lineHeight: 1.5,
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '0.55rem'
+                  }}>
+                    <Info size={16} style={{ color: 'var(--primary)', flexShrink: 0, marginTop: '2px' }} />
+                    <div>
+                      <strong style={{ color: 'var(--text-primary)' }}>Catatan Keamanan Akun:</strong> Kata sandi dan email akun Anda tersinkronisasi dengan sistem autentikasi pusat. Jika memerlukan pemulihan akses, gunakan fitur lupa sandi di halaman login utama.
+                    </div>
+                  </div>
+
+                  <div>
+                    <button 
+                      type="submit" 
+                      className="btn-primary"
+                      disabled={updatingProfileName || !profileName.trim() || profileName.trim() === (adminUser?.name || currentUser?.name || '')}
+                      style={{ padding: '0.65rem 1.6rem', fontSize: '0.85rem', fontWeight: 800 }}
+                    >
+                      {updatingProfileName ? (
+                        <>
+                          <RefreshCw size={15} className="animate-spin" />
+                          <span>Menyimpan...</span>
+                        </>
+                      ) : (
+                        <span>Simpan Nama Profil</span>
+                      )}
+                    </button>
+                  </div>
+                </form>
+
+                {/* Backup Password Accordion Section */}
+                <div style={{
+                  marginTop: '1.5rem',
+                  backgroundColor: 'var(--bg-deep)',
+                  border: '1px solid var(--border-light)',
+                  borderRadius: '0.85rem',
+                  padding: '1.15rem'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+                    <div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                        <Key size={16} style={{ color: 'var(--primary)' }} />
+                        <span>{hasCustomPassword ? 'Ubah Kata Sandi Akun' : 'Kata Sandi Akun Cadangan (Opsional)'}</span>
+                      </div>
+                      <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', margin: '0.25rem 0 0 0' }}>
+                        {hasCustomPassword
+                          ? 'Perbarui kata sandi akun Anda secara berkala untuk menjaga keamanan akun dan proteksi data toko Anda.'
+                          : 'Setel kata sandi agar Anda tetap dapat login manual via email & kata sandi jika sewaktu-waktu Google SSO mengalami gangguan.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowBackupPasswordSection(!showBackupPasswordSection)}
+                      className="btn-secondary"
+                      style={{ padding: '0.45rem 0.95rem', fontSize: '0.76rem', borderRadius: '0.5rem', fontWeight: 700 }}
+                    >
+                      {showBackupPasswordSection ? 'Tutup Formulir' : (hasCustomPassword ? 'Ubah Kata Sandi' : 'Setel Kata Sandi')}
+                    </button>
+                  </div>
+
+                  {showBackupPasswordSection && (
+                    <div style={{ marginTop: '1.1rem', paddingTop: '1.1rem', borderTop: '1px solid var(--border-light)' }}>
+                      {backupPasswordSuccess && (
+                        <div 
+                          className="animate-fade-in"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: '0.75rem',
+                            padding: '0.85rem 1rem',
+                            borderRadius: '0.75rem',
+                            background: 'rgba(16, 185, 129, 0.08)',
+                            border: '1px solid rgba(16, 185, 129, 0.28)',
+                            backdropFilter: 'blur(8px)',
+                            marginBottom: '0.95rem',
+                            boxShadow: '0 4px 16px rgba(16, 185, 129, 0.08)'
+                          }}
+                        >
+                          <div style={{
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '50%',
+                            background: 'rgba(16, 185, 129, 0.16)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            color: '#10b981',
+                            marginTop: '1px'
+                          }}>
+                            <CheckCircle2 size={16} strokeWidth={2.5} />
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
+                              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#10b981', letterSpacing: '0.01em' }}>
+                                Berhasil Disimpan
+                              </span>
+                              <span style={{
+                                fontSize: '0.65rem',
+                                fontWeight: 700,
+                                padding: '0.1rem 0.45rem',
+                                borderRadius: '999px',
+                                background: 'rgba(16, 185, 129, 0.2)',
+                                color: '#10b981',
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.04em'
+                              }}>
+                                Sandi Aktif
+                              </span>
+                            </div>
+                            <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                              {backupPasswordSuccess}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setBackupPasswordSuccess(null)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: 'var(--text-secondary)',
+                              cursor: 'pointer',
+                              padding: '0.2rem',
+                              borderRadius: '0.35rem',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              opacity: 0.7,
+                              flexShrink: 0
+                            }}
+                            title="Tutup pemberitahuan"
+                            aria-label="Tutup pemberitahuan"
+                          >
+                            <X size={15} />
+                          </button>
+                        </div>
+                      )}
+
+                      {backupPasswordError && (
+                        <div 
+                          className="animate-fade-in"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: '0.75rem',
+                            padding: '0.85rem 1rem',
+                            borderRadius: '0.75rem',
+                            background: 'rgba(239, 68, 68, 0.08)',
+                            border: '1px solid rgba(239, 68, 68, 0.28)',
+                            backdropFilter: 'blur(8px)',
+                            marginBottom: '0.95rem',
+                            boxShadow: '0 4px 16px rgba(239, 68, 68, 0.08)'
+                          }}
+                        >
+                          <div style={{
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '50%',
+                            background: 'rgba(239, 68, 68, 0.16)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            color: '#ef4444',
+                            marginTop: '1px'
+                          }}>
+                            <AlertCircle size={16} strokeWidth={2.5} />
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
+                              <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#ef4444', letterSpacing: '0.01em' }}>
+                                Gagal Menyimpan
+                              </span>
+                              <span style={{
+                                fontSize: '0.65rem',
+                                fontWeight: 700,
+                                padding: '0.1rem 0.45rem',
+                                borderRadius: '999px',
+                                background: 'rgba(239, 68, 68, 0.2)',
+                                color: '#ef4444',
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.04em'
+                              }}>
+                                Perhatian
+                              </span>
+                            </div>
+                            <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                              {backupPasswordError}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setBackupPasswordError(null)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: 'var(--text-secondary)',
+                              cursor: 'pointer',
+                              padding: '0.2rem',
+                              borderRadius: '0.35rem',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              opacity: 0.7,
+                              flexShrink: 0
+                            }}
+                            title="Tutup pemberitahuan"
+                            aria-label="Tutup pemberitahuan"
+                          >
+                            <X size={15} />
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Petunjuk Kriteria Keamanan Kata Sandi */}
+                      <div style={{
+                        padding: '0.85rem 1rem',
+                        borderRadius: '0.75rem',
+                        background: 'rgba(255, 255, 255, 0.03)',
+                        border: '1px solid var(--border-light)',
+                        marginBottom: '0.95rem'
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.45rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                            <ShieldCheck size={16} style={{ color: 'var(--primary)' }} />
+                            <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                              Kriteria Keamanan Kata Sandi (Standar Industri)
+                            </span>
+                          </div>
+                          <span style={{
+                            fontSize: '0.62rem',
+                            fontWeight: 700,
+                            padding: '0.15rem 0.45rem',
+                            borderRadius: '999px',
+                            background: 'rgba(59, 130, 246, 0.12)',
+                            color: '#60a5fa',
+                            border: '1px solid rgba(59, 130, 246, 0.25)'
+                          }}>
+                            Best Practice
+                          </span>
+                        </div>
+                        <p style={{ margin: '0 0 0.55rem 0', fontSize: '0.72rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                          Demi menjaga keamanan akun toko dari serangan brute-force, kata sandi mengikuti standar NIST SP 800-63B:
+                        </p>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.45rem' }}>
+                          {[
+                            { label: 'Minimal 10 karakter', valid: [...(passwordForm.new_password || '')].length >= 10 },
+                            { label: 'Maksimal 72 karakter/byte', valid: (passwordForm.new_password?.length || 0) > 0 && new TextEncoder().encode(passwordForm.new_password || '').length <= 72 },
+                            { label: 'Kombinasi huruf & angka/simbol (bila < 15 kar)', valid: [...(passwordForm.new_password || '')].length >= 15 || (/[a-zA-Z]/.test(passwordForm.new_password || '') && (/[0-9]/.test(passwordForm.new_password || '') || /[^a-zA-Z0-9\s]/.test(passwordForm.new_password || ''))) },
+                          ].map((req, idx) => (
+                            <div
+                              key={idx}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.4rem',
+                                fontSize: '0.71rem',
+                                fontWeight: req.valid ? 700 : 500,
+                                color: req.valid ? '#10b981' : 'var(--text-secondary)',
+                                transition: 'all 0.2s ease'
+                              }}
+                            >
+                              <div style={{
+                                width: '15px',
+                                height: '15px',
+                                borderRadius: '50%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                background: req.valid ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.08)',
+                                color: req.valid ? '#10b981' : 'var(--text-secondary)',
+                                flexShrink: 0
+                              }}>
+                                {req.valid ? <Check size={10} strokeWidth={3} /> : <span style={{ width: '4px', height: '4px', borderRadius: '50%', background: 'currentColor' }} />}
+                              </div>
+                              <span>{req.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {profilePasswordMode === 'otp' ? (
+                        <div style={{
+                          marginTop: '0.85rem',
+                          padding: '1.25rem',
+                          borderRadius: '0.75rem',
+                          background: 'var(--bg-deep)',
+                          border: '1.5px solid var(--border-light)',
+                          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.04)'
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                              <div style={{
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '8px',
+                                background: 'var(--primary-glow, rgba(16, 185, 129, 0.15))',
+                                color: 'var(--primary)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0
+                              }}>
+                                <Key size={16} />
+                              </div>
+                              <div>
+                                <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                  Pemulihan Kata Sandi via OTP Email
+                                </h4>
+                                <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                                  Kode OTP akan dikirimkan ke email terdaftar: <strong style={{ color: 'var(--primary)', fontWeight: 700 }}>{adminUser?.email || currentUser?.email}</strong>
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProfilePasswordMode('standard');
+                                setProfileOtpError(null);
+                                setProfileOtpSuccess(null);
+                              }}
+                              className="btn-dynamic-outline"
+                              title="Kembali menggunakan kata sandi lama / saat ini"
+                            >
+                              <ArrowLeft size={13} strokeWidth={2.5} style={{ flexShrink: 0 }} />
+                              <span>Batal &amp; Gunakan Sandi Lama</span>
+                            </button>
+                          </div>
+
+                          {profileOtpSuccess && (
+                            <div style={{
+                              marginBottom: '0.85rem',
+                              fontSize: '0.75rem',
+                              padding: '0.65rem 0.85rem',
+                              borderRadius: '0.5rem',
+                              background: 'rgba(16, 185, 129, 0.12)',
+                              border: '1px solid rgba(16, 185, 129, 0.3)',
+                              color: '#10b981',
+                              fontWeight: 600,
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.45rem'
+                            }}>
+                              <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
+                              <span>{profileOtpSuccess}</span>
+                            </div>
+                          )}
+                          {profileOtpError && (
+                            <div style={{
+                              marginBottom: '0.85rem',
+                              fontSize: '0.75rem',
+                              padding: '0.65rem 0.85rem',
+                              borderRadius: '0.5rem',
+                              background: 'rgba(239, 68, 68, 0.12)',
+                              border: '1px solid rgba(239, 68, 68, 0.3)',
+                              color: '#ef4444',
+                              fontWeight: 600,
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.45rem'
+                            }}>
+                              <AlertCircle size={15} style={{ flexShrink: 0 }} />
+                              <span>{profileOtpError}</span>
+                            </div>
+                          )}
+
+                          {!profileOtpSent ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.75rem' }}>
+                              <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                                Klik tombol di bawah untuk menerima 6-digit kode OTP ke alamat email terdaftar Anda guna mereset kata sandi akun secara aman.
+                              </p>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                                <button
+                                  type="button"
+                                  onClick={handleSendProfileBackupOTP}
+                                  disabled={profileOtpLoading}
+                                  className="btn-primary"
+                                  style={{
+                                    padding: '0.6rem 1.35rem',
+                                    fontSize: '0.8rem',
+                                    fontWeight: 800,
+                                    borderRadius: '0.55rem',
+                                    cursor: profileOtpLoading ? 'not-allowed' : 'pointer'
+                                  }}
+                                >
+                                  <Mail size={15} />
+                                  <span style={{ whiteSpace: 'nowrap' }}>{profileOtpLoading ? 'Mengirim OTP...' : 'Kirim Kode OTP'}</span>
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div>
+                              <div style={{ marginBottom: '0.85rem', maxWidth: '240px' }}>
+                                <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                  Kode OTP 6-Digit
+                                </label>
+                                <input
+                                  type="text"
+                                  maxLength={6}
+                                  placeholder="------"
+                                  value={profileOtpCode}
+                                  onChange={(e) => setProfileOtpCode(e.target.value.replace(/[^0-9]/g, ''))}
+                                  className="form-input"
+                                  style={{
+                                    padding: '0.6rem',
+                                    borderRadius: '0.5rem',
+                                    fontSize: '1.35rem',
+                                    fontWeight: 800,
+                                    letterSpacing: '8px',
+                                    textAlign: 'center',
+                                    fontFamily: 'monospace',
+                                    border: '2px solid var(--primary)',
+                                    color: 'var(--primary)'
+                                  }}
+                                />
+                              </div>
+
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem', marginBottom: '0.85rem' }}>
+                                <div className="form-group">
+                                  <label className="form-label" style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                    Kata Sandi Baru
+                                  </label>
+                                  <div style={{ position: 'relative' }}>
+                                    <input
+                                      type={showNewPassword ? 'text' : 'password'}
+                                      className="form-input"
+                                      placeholder="Minimal 10 karakter"
+                                      value={passwordForm.new_password}
+                                      onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
+                                      style={{ paddingRight: '2.5rem' }}
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => setShowNewPassword(!showNewPassword)}
+                                      style={{
+                                        position: 'absolute',
+                                        right: '0.65rem',
+                                        top: '50%',
+                                        transform: 'translateY(-50%)',
+                                        background: 'none',
+                                        border: 'none',
+                                        padding: '0.25rem',
+                                        cursor: 'pointer',
+                                        color: 'var(--text-secondary)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center'
+                                      }}
+                                      title={showNewPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                                    >
+                                      {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    </button>
+                                  </div>
+                                </div>
+                                <div className="form-group">
+                                  <label className="form-label" style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                    Konfirmasi Kata Sandi Baru
+                                  </label>
+                                  <div style={{ position: 'relative' }}>
+                                    <input
+                                      type={showConfirmPassword ? 'text' : 'password'}
+                                      className="form-input"
+                                      placeholder="Ulangi kata sandi baru"
+                                      value={passwordForm.confirm_password}
+                                      onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
+                                      style={{ paddingRight: '2.5rem' }}
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                      style={{
+                                        position: 'absolute',
+                                        right: '0.65rem',
+                                        top: '50%',
+                                        transform: 'translateY(-50%)',
+                                        background: 'none',
+                                        border: 'none',
+                                        padding: '0.25rem',
+                                        cursor: 'pointer',
+                                        color: 'var(--text-secondary)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center'
+                                      }}
+                                      title={showConfirmPassword ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
+                                    >
+                                      {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+                                <button
+                                  type="button"
+                                  onClick={handleChangePassword}
+                                  disabled={saving || profileOtpCode.length !== 6}
+                                  className="btn-primary"
+                                  style={{
+                                    padding: '0.6rem 1.4rem',
+                                    fontSize: '0.8rem',
+                                    fontWeight: 800,
+                                    cursor: (saving || profileOtpCode.length !== 6) ? 'not-allowed' : 'pointer',
+                                    opacity: (saving || profileOtpCode.length !== 6) ? 0.6 : 1
+                                  }}
+                                >
+                                  <CheckCircle2 size={15} />
+                                  <span style={{ whiteSpace: 'nowrap' }}>{saving ? 'Memverifikasi...' : 'Verifikasi & Simpan'}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleSendProfileBackupOTP}
+                                  disabled={profileOtpCooldown > 0 || profileOtpLoading}
+                                  className="btn-secondary"
+                                  style={{
+                                    padding: '0.55rem 0.95rem',
+                                    fontSize: '0.78rem',
+                                    cursor: profileOtpCooldown > 0 ? 'default' : 'pointer',
+                                    color: profileOtpCooldown > 0 ? 'var(--text-muted)' : 'var(--text-primary)'
+                                  }}
+                                >
+                                  <RefreshCw size={13} className={profileOtpLoading ? 'animate-spin' : ''} />
+                                  <span>{profileOtpCooldown > 0 ? `Kirim ulang OTP (${profileOtpCooldown}s)` : 'Kirim Ulang OTP'}</span>
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <form noValidate onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginTop: '0.75rem' }}>
+                          {hasCustomPassword && (
+                            <div style={{ maxWidth: '460px' }} data-field-key="pwd_old_password">
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', flexWrap: 'wrap', gap: '0.4rem' }}>
+                                <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 700, margin: 0 }}>Kata Sandi Saat Ini</label>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setProfilePasswordMode('otp');
+                                    setProfileOtpError(null);
+                                    setProfileOtpSuccess(null);
+                                  }}
+                                  className="btn-dynamic-outline"
+                                  title="Gunakan verifikasi OTP jika lupa kata sandi lama"
+                                >
+                                  Lupa Kata Sandi?
+                                </button>
+                              </div>
+                              <div style={{ position: 'relative' }}>
+                                <input
+                                  type={showOldPassword ? 'text' : 'password'}
+                                  className="form-input"
+                                  placeholder="Masukkan kata sandi akun saat ini"
+                                  value={passwordForm.old_password}
+                                  onChange={(e) => {
+                                    setPasswordForm({ ...passwordForm, old_password: e.target.value });
+                                    if (passwordFieldErrors.old_password) setPasswordFieldErrors(prev => ({ ...prev, old_password: undefined }));
+                                  }}
+                                  style={{ paddingRight: '2.5rem', ...catalogInvalidInputStyle(passwordFieldErrors.old_password) }}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => setShowOldPassword(!showOldPassword)}
+                                  style={{
+                                    position: 'absolute',
+                                    right: '0.65rem',
+                                    top: '50%',
+                                    transform: 'translateY(-50%)',
+                                    background: 'none',
+                                    border: 'none',
+                                    padding: '0.25rem',
+                                    cursor: 'pointer',
+                                    color: 'var(--text-secondary)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                  }}
+                                  title={showOldPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                                >
+                                  {showOldPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                </button>
+                              </div>
+                              <CatalogFieldError message={passwordFieldErrors.old_password} />
+                            </div>
+                          )}
+
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem' }}>
+                            <div className="form-group" data-field-key="pwd_new_password">
+                              <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 700 }}>
+                                Kata Sandi Baru
+                              </label>
+                              <div style={{ position: 'relative' }}>
+                                <input
+                                  type={showNewPassword ? 'text' : 'password'}
+                                  className="form-input"
+                                  placeholder="Minimal 10 karakter"
+                                  value={passwordForm.new_password}
+                                  onChange={(e) => {
+                                    setPasswordForm({ ...passwordForm, new_password: e.target.value });
+                                    if (passwordFieldErrors.new_password) setPasswordFieldErrors(prev => ({ ...prev, new_password: undefined }));
+                                  }}
+                                  style={{ paddingRight: '2.5rem', ...catalogInvalidInputStyle(passwordFieldErrors.new_password) }}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => setShowNewPassword(!showNewPassword)}
+                                  style={{
+                                    position: 'absolute',
+                                    right: '0.65rem',
+                                    top: '50%',
+                                    transform: 'translateY(-50%)',
+                                    background: 'none',
+                                    border: 'none',
+                                    padding: '0.25rem',
+                                    cursor: 'pointer',
+                                    color: 'var(--text-secondary)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                  }}
+                                  title={showNewPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                                >
+                                  {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                </button>
+                              </div>
+                              <CatalogFieldError message={passwordFieldErrors.new_password} />
+                            </div>
+
+                            <div className="form-group" data-field-key="pwd_confirm_password">
+                              <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 700 }}>
+                                Konfirmasi Kata Sandi Baru
+                              </label>
+                              <div style={{ position: 'relative' }}>
+                                <input
+                                  type={showConfirmPassword ? 'text' : 'password'}
+                                  className="form-input"
+                                  placeholder="Ulangi kata sandi baru"
+                                  value={passwordForm.confirm_password}
+                                  onChange={(e) => {
+                                    setPasswordForm({ ...passwordForm, confirm_password: e.target.value });
+                                    if (passwordFieldErrors.confirm_password) setPasswordFieldErrors(prev => ({ ...prev, confirm_password: undefined }));
+                                  }}
+                                  style={{ paddingRight: '2.5rem', ...catalogInvalidInputStyle(passwordFieldErrors.confirm_password) }}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                  style={{
+                                    position: 'absolute',
+                                    right: '0.65rem',
+                                    top: '50%',
+                                    transform: 'translateY(-50%)',
+                                    background: 'none',
+                                    border: 'none',
+                                    padding: '0.25rem',
+                                    cursor: 'pointer',
+                                    color: 'var(--text-secondary)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                  }}
+                                  title={showConfirmPassword ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
+                                >
+                                  {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                </button>
+                              </div>
+                              <CatalogFieldError message={passwordFieldErrors.confirm_password} />
+                            </div>
+                          </div>
+
+                          <div style={{ marginTop: '0.45rem' }}>
+                            <button
+                              type="submit"
+                              disabled={saving}
+                              className="btn-primary"
+                              style={{
+                                padding: '0.6rem 1.4rem',
+                                fontSize: '0.82rem',
+                                cursor: saving ? 'not-allowed' : 'pointer'
+                              }}
+                            >
+                              {saving ? (
+                                <>
+                                  <RefreshCw size={15} className="animate-spin" />
+                                  <span>Menyimpan...</span>
+                                </>
+                              ) : hasCustomPassword ? (
+                                <>
+                                  <Lock size={15} />
+                                  <span>Perbarui Kata Sandi</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Key size={15} />
+                                  <span>Simpan Kata Sandi Cadangan</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* SUB-TAB 2: SESI & PERANGKAT TERHUBUNG */}
+            {profileSubTab === 'devices' && (
+              <div className="animate-fade-in">
+                <MFASettingsView
+                  token={token}
+                  apiBase="/api"
+                  showToast={(type, message) => showToast(message, type as 'success' | 'error')}
+                  onTokenUpdate={(newTok) => {
+                    markClientSessionActive();
+                    onTokenUpdate?.(COOKIE_SESSION_MARKER);
+                  }}
+                />
+                <TabletConnectedDevicesView
+                  token={token}
+                  showToast={showToast}
+                  onLogoutCurrent={onLogout}
+                  onLogout={onLogout}
+                  onUnauthorized={onUnauthorized}
+                />
+              </div>
+            )}
+
+            {/* SUB-TAB 3: JEJAK AUDIT & LOG AKTIVITAS */}
+            {profileSubTab === 'audit_logs' && (
+              <div className="animate-fade-in">
+                <TabletAuditLogsView
+                  token={token}
+                  currentUser={adminUser || currentUser}
+                  storeSlug={storeSlug}
+                  showToast={showToast}
+                  onLogout={onLogout}
+                  onUnauthorized={onUnauthorized}
+                />
+              </div>
+            )}
+
+            {/* SUB-TAB 4: PENUTUPAN AKUN & KATALOG */}
+            {profileSubTab === 'danger' && (
+              <div className="animate-fade-in">
+                <TabletDangerZoneView
+                  currentStore={currentStoreObj}
+                  currentUser={adminUser || currentUser}
+                  userStores={userStores}
+                  token={token}
+                  onStoreDeleted={handleStoreDeleted}
+                  onAccountDeleted={handleAccountDeleted}
+                  onExportCatalog={handleExportCatalog}
+                  onExportCatalogJSON={handleExportCatalogJSON}
+                  showToast={showToast}
+                />
+              </div>
+            )}
+            </div>
+          </div>
+        )}
+
+        {/* ===================================================================
+            TAB 7: PUSAT NOTIFIKASI TOKO (Redesigned Single-Flow Full-Width Feed)
+            =================================================================== */}
+        {activeTab === 'notifications' && (
+          <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            {selectedNotif && normalizeNotification(selectedNotif).hasDetailArticle ? (() => {
+              const norm = normalizeNotification(selectedNotif);
+              const modCase = norm.modCase;
+
+              if (modCase.isModeration) {
+                return (
+                  <div key={`tablet-notif-detail-mod-${selectedNotif.id}`} className="glass-panel" style={{ padding: '1.5rem', borderRadius: '1rem', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                    {/* Top Navigation Bar */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedNotif(null);
+                          if (storeSlug) window.history.pushState({}, '', `/${storeSlug}/admin/notifications`);
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.45rem',
+                          padding: '0.5rem 1rem',
+                          borderRadius: '0.65rem',
+                          border: '1px solid var(--border-light)',
+                          backgroundColor: 'var(--bg-card)',
+                          color: 'var(--text-primary)',
+                          fontWeight: 700,
+                          fontSize: '0.84rem',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        <ChevronLeft size={16} />
+                        <span style={{ whiteSpace: 'nowrap' }}>Daftar Notifikasi</span>
+                      </button>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <span style={{
+                          fontSize: '0.72rem',
+                          fontWeight: 800,
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.04em',
+                          padding: '0.2rem 0.65rem',
+                          borderRadius: '0.4rem',
+                          color: modCase.statusColor,
+                          backgroundColor: `${modCase.statusColor}18`,
+                          border: `1px solid ${modCase.statusColor}40`
+                        }}>
+                          {modCase.statusBadge}
+                        </span>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                          • {modCase.issuedDateStr}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Incident Banner */}
+                    <div style={{
+                      padding: '1.25rem',
+                      borderRadius: '0.85rem',
+                      backgroundColor: modCase.isRestored
+                        ? 'rgba(16, 185, 129, 0.08)'
+                        : modCase.actionTaken === 'warning_issued' || modCase.actionTaken === 'item_needs_fix'
+                        ? 'rgba(245, 158, 11, 0.08)'
+                        : 'rgba(239, 68, 68, 0.08)',
+                      border: `1px solid ${modCase.statusColor}40`,
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '1rem'
+                    }}>
+                      <div style={{
+                        width: '44px',
+                        height: '44px',
+                        borderRadius: '0.75rem',
+                        backgroundColor: `${modCase.statusColor}20`,
+                        border: `1px solid ${modCase.statusColor}50`,
+                        color: modCase.statusColor,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}>
+                        {modCase.isRestored ? <CheckCircle size={22} /> : modCase.actionTaken === 'item_needs_fix' ? <Edit3 size={22} /> : <ShieldAlert size={22} />}
+                      </div>
+                      <div>
+                        <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.35rem 0' }}>
+                          {modCase.statusHeadline}
+                        </h3>
+                        <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>
+                          {selectedNotif.message}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Target & Report Info Grid */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem' }}>
+                      <div style={{ padding: '0.85rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
+                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', fontWeight: 600 }}>Entitas Terkait</span>
+                        <strong style={{ fontSize: '0.92rem', color: 'var(--text-primary)' }}>{modCase.targetName || (modCase.targetType === 'store' ? 'Profil Toko' : 'Item Katalog')}</strong>
+                      </div>
+                      <div style={{ padding: '0.85rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
+                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', fontWeight: 600 }}>Nomor Berkas / Laporan</span>
+                        <strong style={{ fontSize: '0.92rem', color: 'var(--text-primary)' }}>#{modCase.reportNumber || 'RPT-MODERASI'}</strong>
+                      </div>
+                      <div style={{ gridColumn: 'span 2', padding: '0.85rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
+                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', fontWeight: 600 }}>Kategori Pelanggaran / Evaluasi</span>
+                        <strong style={{ fontSize: '0.9rem', color: 'var(--text-primary)' }}>{modCase.reason}</strong>
+                      </div>
+                    </div>
+
+                    {/* Admin Notes Quote Box */}
+                    {modCase.notes && (
+                      <div style={{
+                        padding: '1rem 1.25rem',
+                        borderRadius: '0.75rem',
+                        backgroundColor: `${modCase.statusColor}10`,
+                        borderLeft: `4px solid ${modCase.statusColor}`,
+                        fontSize: '0.85rem',
+                        lineHeight: 1.55,
+                        fontStyle: 'italic',
+                        color: 'var(--text-primary)'
+                      }}>
+                        <span style={{ fontWeight: 800, fontStyle: 'normal', color: modCase.statusColor }}>Catatan Tim Kepatuhan: </span>
+                        "{modCase.notes}"
+                      </div>
+                    )}
+
+                    {/* Detail Content (FormattedText) */}
+                    {selectedNotif.detail_content && (
+                      <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.7, padding: '0.5rem 0' }}>
+                        <FormattedText text={selectedNotif.detail_content} />
+                      </div>
+                    )}
+
+                    {/* Action Buttons */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.75rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border-light)', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedNotif(null);
+                          if (storeSlug) window.history.pushState({}, '', `/${storeSlug}/admin/notifications`);
+                        }}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.65rem 1.35rem',
+                          borderRadius: '0.65rem',
+                          border: '1px solid var(--border-light)',
+                          backgroundColor: 'var(--bg-deep)',
+                          color: 'var(--text-secondary)',
+                          fontWeight: 700,
+                          fontSize: '0.85rem',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Tutup Rincian
+                      </button>
+
+                      {modCase.actionTaken === 'item_needs_fix' && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenFixItemFromNotif(selectedNotif)}
+                          style={{
+                            minHeight: '44px',
+                            padding: '0.65rem 1.35rem',
+                            borderRadius: '0.65rem',
+                            backgroundColor: '#f59e0b',
+                            color: '#ffffff',
+                            border: 'none',
+                            fontWeight: 700,
+                            fontSize: '0.88rem',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                            boxShadow: '0 4px 14px rgba(245, 158, 11, 0.35)'
+                          }}
+                        >
+                          <Edit3 size={16} />
+                          <span>Perbaiki Item Sekarang</span>
+                          <ArrowRight size={16} />
+                        </button>
+                      )}
+
+                      {modCase.isAppealEligible && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenAppealFromNotif(selectedNotif)}
+                          style={{
+                            minHeight: '44px',
+                            padding: '0.65rem 1.35rem',
+                            borderRadius: '0.65rem',
+                            backgroundColor: 'var(--primary)',
+                            color: '#ffffff',
+                            border: 'none',
+                            fontWeight: 700,
+                            fontSize: '0.88rem',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                            boxShadow: '0 4px 14px var(--primary-glow)'
+                          }}
+                        >
+                          <Scale size={16} />
+                          <span>Ajukan Banding Kepatuhan</span>
+                          <ArrowRight size={16} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              }
+
+              // Standard Editorial Notification Article View
+              return (
+                <div key={`tablet-notif-detail-${selectedNotif.id}`} className="glass-panel" style={{ padding: '1.5rem', borderRadius: '1rem', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                  {/* Top Navigation Bar */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedNotif(null);
+                        if (storeSlug) window.history.pushState({}, '', `/${storeSlug}/admin/notifications`);
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.45rem',
+                        padding: '0.5rem 1rem',
+                        borderRadius: '0.65rem',
+                        border: '1px solid var(--border-light)',
+                        backgroundColor: 'var(--bg-card)',
+                        color: 'var(--text-primary)',
+                        fontWeight: 700,
+                        fontSize: '0.84rem',
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <ChevronLeft size={16} />
+                      <span style={{ whiteSpace: 'nowrap' }}>Daftar Notifikasi</span>
+                    </button>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <span style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em',
+                        padding: '0.2rem 0.65rem',
+                        borderRadius: '0.4rem',
+                        color: norm.categoryColor,
+                        backgroundColor: norm.categoryBg,
+                        border: `1px solid ${norm.categoryBorder}`
+                      }}>
+                        {norm.category}
+                      </span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                        • {norm.time}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Title */}
+                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, lineHeight: 1.35 }}>
+                    {norm.title}
+                  </h2>
+
+                  {/* Executive Lead Summary (if distinct from detail) */}
+                  {norm.detailContent && norm.message && norm.detailContent.trim() !== norm.message.trim() && (
+                    <div style={{
+                      padding: '0.95rem 1.25rem',
+                      borderRadius: '0.75rem',
+                      backgroundColor: 'var(--bg-deep)',
+                      borderLeft: `4px solid ${norm.categoryColor}`,
+                      marginBottom: '0.25rem'
+                    }}>
+                      <p style={{
+                        fontSize: '0.88rem',
+                        color: 'var(--text-primary)',
+                        fontWeight: 600,
+                        lineHeight: 1.55,
+                        margin: 0
+                      }}>
+                        {norm.message.replace(/\*\*(.*?)\*\*/g, '$1')}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Full Body / Formatted Message */}
+                  <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', lineHeight: 1.75, padding: '0.5rem 0' }}>
+                    <FormattedText text={norm.detailContent || norm.message} />
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border-light)' }}>
+                    <button
+                      type="button"
+                      onClick={() => setPendingNotifDelete({ kind: 'single', id: selectedNotif.id, title: selectedNotif.title })}
+                      style={{
+                        minHeight: '44px',
+                        padding: '0.65rem 1.15rem',
+                        borderRadius: '0.65rem',
+                        border: '1px solid rgba(239, 68, 68, 0.35)',
+                        backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                        color: '#ef4444',
+                        fontWeight: 700,
+                        fontSize: '0.84rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.45rem'
+                      }}
+                    >
+                      <Trash2 size={15} />
+                      <span>Abaikan</span>
+                    </button>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedNotif(null);
+                        if (storeSlug) window.history.pushState({}, '', `/${storeSlug}/admin/notifications`);
+                      }}
+                      style={{
+                        minHeight: '44px',
+                        padding: '0.65rem 1.35rem',
+                        borderRadius: '0.65rem',
+                        border: '1px solid var(--border-light)',
+                        backgroundColor: 'var(--bg-deep)',
+                        color: 'var(--text-secondary)',
+                        fontWeight: 700,
+                        fontSize: '0.85rem',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Tutup Rincian
+                    </button>
+
+                    {norm.isTicketNotif && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleTrackNotifClick(selectedNotif.id);
+                          handleNavigateTicketFromNotif(selectedNotif);
+                        }}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.65rem 1.35rem',
+                          borderRadius: '0.65rem',
+                          backgroundColor: 'var(--primary)',
+                          color: '#ffffff',
+                          border: 'none',
+                          fontWeight: 700,
+                          fontSize: '0.88rem',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          boxShadow: '0 4px 14px var(--primary-glow)'
+                        }}
+                      >
+                        <MessageSquare size={16} />
+                        <span>{norm.ticketRef ? `Lihat Tiket CS #${norm.ticketRef}` : 'Buka Pusat Bantuan CS'}</span>
+                        <ArrowRight size={16} />
+                      </button>
+                    )}
+
+                    {norm.isDirectNav && norm.subTab && !norm.isTicketNotif && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleTrackNotifClick(selectedNotif.id);
+                          handleNavigateSubTabFromNotif(norm.subTab, selectedNotif);
+                        }}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.65rem 1.35rem',
+                          borderRadius: '0.65rem',
+                          backgroundColor: 'var(--primary)',
+                          color: '#ffffff',
+                          border: 'none',
+                          fontWeight: 700,
+                          fontSize: '0.88rem',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          boxShadow: '0 4px 14px var(--primary-glow)'
+                        }}
+                      >
+                        <span>{norm.btnLabel || norm.displayLabel || 'Buka Menu Terkait'}</span>
+                        <ArrowRight size={16} />
+                      </button>
+                    )}
+
+                    {norm.isExternal && norm.actionUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleTrackNotifClick(selectedNotif.id);
+                          safeOpenUrl(norm.actionUrl);
+                        }}
+                        style={{
+                          minHeight: '44px',
+                          padding: '0.65rem 1.35rem',
+                          borderRadius: '0.65rem',
+                          backgroundColor: '#3b82f6',
+                          color: '#ffffff',
+                          border: 'none',
+                          fontWeight: 700,
+                          fontSize: '0.88rem',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          boxShadow: '0 4px 14px rgba(59, 130, 246, 0.35)'
+                        }}
+                      >
+                        <ExternalLink size={16} />
+                        <span>{norm.btnLabel || norm.displayLabel || 'Kunjungi Tautan Luar'}</span>
+                      </button>
+                    )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })() : (
+              /* Single-Flow Full-Width Notification Center Feed */
+              <div key="tablet-notif-list" className="glass-panel" style={{ padding: '1.5rem', borderRadius: '1rem', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                {/* Header Bar */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
+                  <div>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.25rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <Bell size={20} style={{ color: 'var(--primary)' }} />
+                      <span>Pusat Notifikasi Toko</span>
+                    </h2>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0 }}>
+                      Pantau pesanan, moderasi, pembaruan tiket CS, dan aktivitas toko Anda secara real-time.
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                    {totalNotifUnread > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllNotifsRead}
+                        style={{
+                          minHeight: '38px',
+                          padding: '0.45rem 0.95rem',
+                          borderRadius: '0.65rem',
+                          border: '1px solid var(--primary)',
+                          backgroundColor: 'var(--primary-glow)',
+                          color: 'var(--primary)',
+                          fontWeight: 700,
+                          fontSize: '0.82rem',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        <CheckCheck size={15} />
+                        <span>Tandai Semua Dibaca</span>
+                      </button>
+                    )}
+                    {notifications.some(n => n.read) && (
+                      <button
+                        type="button"
+                        onClick={() => setPendingNotifDelete({ kind: 'clear_read', readCount: notifications.filter(n => n.read).length })}
+                        style={{
+                          minHeight: '38px',
+                          padding: '0.45rem 0.95rem',
+                          borderRadius: '0.65rem',
+                          border: '1px solid var(--border-light)',
+                          backgroundColor: 'var(--bg-deep)',
+                          color: 'var(--text-secondary)',
+                          fontWeight: 600,
+                          fontSize: '0.82rem',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          transition: 'all 0.15s ease'
+                        }}
+                        title="Bersihkan riwayat notifikasi yang sudah dibaca"
+                      >
+                        <Trash2 size={14} />
+                        <span>Bersihkan Terbaca</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => fetchNotifications(1, notifFilter, notifDebouncedSearch)}
+                      disabled={notifLoading}
+                      style={{
+                        minHeight: '38px',
+                        minWidth: '38px',
+                        padding: '0.45rem',
+                        borderRadius: '0.65rem',
+                        border: '1px solid var(--border-light)',
+                        backgroundColor: 'var(--bg-card)',
+                        color: 'var(--text-secondary)',
+                        cursor: notifLoading ? 'not-allowed' : 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Segarkan notifikasi"
+                    >
+                      <RefreshCw size={15} className={notifLoading ? 'animate-spin' : ''} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* 3 Metric Cards Grid (Informative KPI Readout Only) */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
+                  <div
+                    style={{
+                      padding: '0.75rem 1rem',
+                      borderRadius: '0.75rem',
+                      backgroundColor: 'var(--bg-deep)',
+                      border: '1px solid var(--border-light)'
+                    }}
+                  >
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block' }}>
+                      Total Notifikasi Masuk
+                    </span>
+                    <strong style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      {notifTotal || notifications.length}
+                    </strong>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: '0.75rem 1rem',
+                      borderRadius: '0.75rem',
+                      backgroundColor: 'var(--bg-deep)',
+                      border: '1px solid var(--border-light)'
+                    }}
+                  >
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: notifUnreadCount > 0 ? '#ef4444' : 'var(--text-muted)', display: 'block' }}>
+                      Belum Dibaca
+                    </span>
+                    <strong style={{ fontSize: '1.25rem', fontWeight: 800, color: notifUnreadCount > 0 ? '#ef4444' : 'var(--text-primary)' }}>
+                      {notifUnreadCount}
+                    </strong>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: '0.75rem 1rem',
+                      borderRadius: '0.75rem',
+                      backgroundColor: 'var(--bg-deep)',
+                      border: '1px solid var(--border-light)'
+                    }}
+                  >
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#10b981', display: 'block' }}>
+                      Terbaca
+                    </span>
+                    <strong style={{ fontSize: '1.25rem', fontWeight: 800, color: '#10b981' }}>
+                      {notifReadCount}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Search Bar & Filter Tabs */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <div style={{ position: 'relative', width: '100%' }}>
+                    <Search size={15} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                    <input
+                      type="text"
+                      placeholder="Cari judul, pesan, nomor laporan..."
+                      value={notifSearchQuery}
+                      onChange={(e) => setNotifSearchQuery(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '0.6rem 2.2rem 0.6rem 2.4rem',
+                        borderRadius: '0.65rem',
+                        border: '1px solid var(--border-light)',
+                        backgroundColor: 'var(--bg-deep)',
+                        color: 'var(--text-primary)',
+                        fontSize: '0.84rem',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                    {notifSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setNotifSearchQuery('')}
+                        aria-label="Bersihkan pencarian notifikasi"
+                        style={{
+                          position: 'absolute',
+                          right: '0.75rem',
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--text-muted)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '0.25rem'
+                        }}
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.45rem', overflowX: 'auto', paddingBottom: '2px', WebkitOverflowScrolling: 'touch' }}>
+                    {[
+                      { key: 'all', label: 'Semua', count: notifTotal || notifications.length },
+                      { key: 'unread', label: 'Belum Dibaca', count: notifUnreadCount, badgeColor: '#ef4444' },
+                      { key: 'read', label: 'Terbaca', count: notifReadCount, badgeColor: '#10b981' },
+                      { key: 'security', label: 'Keamanan & Moderasi', count: notifSecurityCount, badgeColor: '#f43f5e' },
+                      { key: 'system', label: 'Sistem Toko', count: notifSystemCount }
+                    ].map(f => {
+                      const isActive = notifFilter === f.key;
+                      return (
+                        <button
+                          key={f.key}
+                          type="button"
+                          onClick={() => handleNotifFilterChange(f.key as any)}
+                          style={{
+                            minHeight: '36px',
+                            padding: '0.35rem 0.85rem',
+                            borderRadius: '999px',
+                            border: '1px solid',
+                            borderColor: isActive ? 'var(--primary)' : 'var(--border-light)',
+                            backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-deep)',
+                            color: isActive ? '#ffffff' : 'var(--text-secondary)',
+                            fontWeight: 700,
+                            fontSize: '0.78rem',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.4rem',
+                            transition: 'all 0.15s ease'
+                          }}
+                        >
+                          <span>{f.label}</span>
+                          <span style={{
+                            fontSize: '0.68rem',
+                            padding: '0.1rem 0.4rem',
+                            borderRadius: '999px',
+                            backgroundColor: isActive ? 'rgba(255, 255, 255, 0.25)' : (f.badgeColor ? `${f.badgeColor}22` : 'rgba(255, 255, 255, 0.08)'),
+                            color: isActive ? '#ffffff' : (f.badgeColor || 'var(--text-muted)'),
+                            fontWeight: 800
+                          }}>
+                            {f.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Notifications Feed */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                  {notifLoading && notifications.length === 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3.5rem 1rem', gap: '0.75rem', color: 'var(--text-muted)' }}>
+                      <RefreshCw size={24} className="animate-spin" style={{ color: 'var(--primary)' }} />
+                      <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>Memuat notifikasi...</span>
+                    </div>
+                  ) : notifications.length === 0 ? (
+                    notifSearchQuery.trim() ? (
+                      <div style={{ padding: '2.5rem 1rem', textAlign: 'center', borderRadius: '0.85rem', border: '1px dashed var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
+                        <Search size={28} style={{ color: 'var(--text-muted)', marginBottom: '0.5rem' }} />
+                        <h4 style={{ fontSize: '0.95rem', fontWeight: 800, margin: '0 0 0.3rem 0' }}>Tidak Ditemukan Notifikasi</h4>
+                        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0 0 0.75rem 0' }}>
+                          Tidak ada riwayat yang cocok dengan kata kunci "{notifSearchQuery}".
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setNotifSearchQuery('')}
+                          style={{
+                            padding: '0.45rem 1rem',
+                            borderRadius: '0.5rem',
+                            backgroundColor: 'var(--primary)',
+                            color: '#ffffff',
+                            border: 'none',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Hapus Pencarian
+                        </button>
+                      </div>
+                    ) : (
+                      <div style={{ padding: '3rem 1.5rem', textAlign: 'center', borderRadius: '0.85rem', border: '1px dashed var(--border-light)', backgroundColor: 'var(--bg-deep)', color: 'var(--text-muted)' }}>
+                        <Bell size={32} style={{ marginBottom: '0.65rem', opacity: 0.6 }} />
+                        <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.3rem 0' }}>
+                          {notifFilter === 'unread'
+                            ? 'Tidak Ada Notifikasi Belum Dibaca'
+                            : notifFilter === 'read'
+                              ? 'Belum Ada Notifikasi Terbaca'
+                              : 'Tidak Ada Notifikasi'}
+                        </h4>
+                        <p style={{ fontSize: '0.8rem', margin: 0 }}>
+                          {notifFilter === 'unread'
+                            ? 'Semua pemberitahuan Anda sudah dibaca.'
+                            : notifFilter === 'read'
+                              ? 'Notifikasi yang sudah Anda buka atau tandai dibaca akan tampil di sini.'
+                              : 'Semua pembaruan sistem dan aktivitas toko Anda akan tampil di sini.'}
+                        </p>
+                      </div>
+                    )
+                  ) : (
+                    notifications.map(rawNotif => {
+                      const norm = normalizeNotification(rawNotif);
+                      const isBannedNotif = norm.modCase?.actionTaken === 'item_banned' || norm.modCase?.actionTaken === 'account_banned' || norm.modCase?.actionTaken === 'catalog_banned';
+                      const isWarningNotif = norm.modCase?.actionTaken === 'warning_issued' || norm.modCase?.actionTaken === 'item_needs_fix' || rawNotif.type === 'warning';
+
+                      return (
+                        <div
+                          key={rawNotif.id}
+                          onClick={() => {
+                            handleMarkNotifRead(rawNotif.id);
+                            if (norm.hasDetailArticle) {
+                              handleTrackNotifClick(rawNotif.id);
+                              setSelectedNotif(rawNotif);
+                              if (storeSlug) window.history.pushState({}, '', `/${storeSlug}/admin/notifications?id=${rawNotif.id}`);
+                            } else if (norm.isTicketNotif) {
+                              handleTrackNotifClick(rawNotif.id);
+                              handleNavigateTicketFromNotif(rawNotif);
+                            } else if (norm.isDirectNav && norm.subTab) {
+                              handleTrackNotifClick(rawNotif.id);
+                              handleNavigateSubTabFromNotif(norm.subTab, rawNotif);
+                            } else if (norm.isExternal && norm.actionUrl) {
+                              handleTrackNotifClick(rawNotif.id);
+                              safeOpenUrl(norm.actionUrl);
+                            }
+                          }}
+                          style={{
+                            padding: '1.15rem 1.35rem',
+                            borderRadius: '0.85rem',
+                            backgroundColor: norm.read ? 'var(--bg-card)' : 'var(--card-bg-gradient)',
+                            border: norm.read
+                              ? '1px solid var(--border-light)'
+                              : isBannedNotif
+                              ? '1.5px solid #ef4444'
+                              : isWarningNotif
+                              ? '1.5px solid #f59e0b'
+                              : `1.5px solid ${norm.categoryColor}`,
+                            borderLeft: !norm.read
+                              ? (isBannedNotif ? '4px solid #ef4444' : isWarningNotif ? '4px solid #f59e0b' : `4px solid ${norm.categoryColor}`)
+                              : '1px solid var(--border-light)',
+                            boxShadow: !norm.read ? `0 4px 18px ${norm.categoryBg}` : '0 2px 6px rgba(0, 0, 0, 0.03)',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.55rem',
+                            transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease'
+                          }}
+                        >
+                          {/* Top Meta Line: Badge, Read Indicator & Timestamp */}
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                              {!norm.read && (
+                                <span style={{
+                                  width: '7px',
+                                  height: '7px',
+                                  borderRadius: '50%',
+                                  backgroundColor: isBannedNotif ? '#ef4444' : isWarningNotif ? '#f59e0b' : norm.categoryColor,
+                                  display: 'inline-block'
+                                }} />
+                              )}
+                              <span style={{
+                                fontSize: '0.66rem',
+                                fontWeight: 800,
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.04em',
+                                padding: '0.12rem 0.5rem',
+                                borderRadius: '0.35rem',
+                                color: isBannedNotif ? '#ef4444' : norm.categoryColor,
+                                backgroundColor: isBannedNotif ? 'rgba(239, 68, 68, 0.12)' : norm.categoryBg,
+                                border: isBannedNotif ? '1px solid rgba(239, 68, 68, 0.35)' : `1px solid ${norm.categoryBorder}`
+                              }}>
+                                {isBannedNotif ? 'KEAMANAN • SANKSI' : norm.category}
+                              </span>
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                                {norm.time}
+                              </span>
+                              {norm.read ? (
+                                <span style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700, backgroundColor: 'rgba(16, 185, 129, 0.1)', padding: '0.1rem 0.45rem', borderRadius: '0.3rem' }}>
+                                  Terbaca
+                                </span>
+                              ) : (
+                                <span style={{ fontSize: '0.68rem', color: isBannedNotif ? '#ef4444' : 'var(--primary)', fontWeight: 800, backgroundColor: isBannedNotif ? 'rgba(239, 68, 68, 0.1)' : 'var(--primary-glow)', padding: '0.1rem 0.45rem', borderRadius: '0.3rem' }}>
+                                  Baru
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                title="Abaikan notifikasi"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPendingNotifDelete({ kind: 'single', id: rawNotif.id, title: rawNotif.title || norm.title });
+                                }}
+                                style={{
+                                  minWidth: '44px',
+                                  minHeight: '44px',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  borderRadius: '0.5rem',
+                                  border: '1px solid var(--border-light)',
+                                  backgroundColor: 'transparent',
+                                  color: 'var(--text-muted)',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Full Title (Never truncated) */}
+                          <h3 style={{
+                            fontSize: '0.98rem',
+                            fontWeight: norm.read ? 700 : 800,
+                            color: 'var(--text-primary)',
+                            margin: 0,
+                            lineHeight: 1.35
+                          }}>
+                            {norm.title}
+                          </h3>
+
+                          {/* Message Body: FULL TEXT SHOWN DIRECTLY, NO TRUNCATION! */}
+                          <p style={{
+                            fontSize: '0.84rem',
+                            color: 'var(--text-secondary)',
+                            margin: 0,
+                            lineHeight: 1.55,
+                            wordBreak: 'break-word',
+                            whiteSpace: 'pre-wrap'
+                          }}>
+                            {(norm.message || '').replace(/\*\*(.*?)\*\*/g, '$1')}
+                          </p>
+
+                          {/* Catatan Admin Pengelola Callout Box (if present) */}
+                          {norm.modCase?.notes && !norm.modCase.notes.startsWith('Ditemukan ketidaksesuaian') && (
+                            <div style={{
+                              padding: '0.5rem 0.75rem',
+                              borderRadius: '0.5rem',
+                              backgroundColor: isBannedNotif ? 'rgba(239, 68, 68, 0.08)' : isWarningNotif ? 'rgba(245, 158, 11, 0.08)' : 'rgba(255, 255, 255, 0.04)',
+                              borderLeft: isBannedNotif ? '3.5px solid #ef4444' : isWarningNotif ? '3.5px solid #f59e0b' : '3.5px solid var(--primary)',
+                              fontSize: '0.78rem',
+                              color: 'var(--text-primary)',
+                              fontStyle: 'italic',
+                              lineHeight: 1.45,
+                              marginTop: '0.2rem'
+                            }}>
+                              <span style={{ fontWeight: 800, fontStyle: 'normal', color: isBannedNotif ? '#ef4444' : isWarningNotif ? '#f59e0b' : 'var(--primary)' }}>
+                                Catatan Tim Admin:{" "}
+                              </span>
+                              "{norm.modCase.notes}"
+                            </div>
+                          )}
+
+                          {/* ACTION BUTTON AREA */}
+                          {/* 1. Type B: Direct Action / Navigation / External Link */}
+                          {(norm.isTicketNotif || norm.isDirectNav || norm.isExternal || norm.modCase?.actionTaken === 'item_needs_fix') && !norm.hasDetailArticle && (
+                            <div style={{ marginTop: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              {norm.modCase?.actionTaken === 'item_needs_fix' ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleOpenFixItemFromNotif(rawNotif);
+                                  }}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.4rem',
+                                    padding: '0.4rem 0.95rem',
+                                    borderRadius: '0.55rem',
+                                    fontSize: '0.78rem',
+                                    fontWeight: 700,
+                                    backgroundColor: 'rgba(245, 158, 11, 0.16)',
+                                    color: '#f59e0b',
+                                    border: '1px solid rgba(245, 158, 11, 0.45)',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <Edit3 size={13} style={{ strokeWidth: 2.5 }} />
+                                  <span>Perbaiki Item Sekarang</span>
+                                  <ArrowRight size={13} style={{ strokeWidth: 2.5 }} />
+                                </button>
+                              ) : norm.isTicketNotif ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleNavigateTicketFromNotif(rawNotif);
+                                  }}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.4rem',
+                                    padding: '0.4rem 0.95rem',
+                                    borderRadius: '0.55rem',
+                                    fontSize: '0.78rem',
+                                    fontWeight: 700,
+                                    backgroundColor: 'rgba(2, 132, 199, 0.14)',
+                                    color: '#0284c7',
+                                    border: '1px solid rgba(2, 132, 199, 0.4)',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <MessageSquare size={13} style={{ strokeWidth: 2.5 }} />
+                                  <span>{norm.ticketRef ? `Buka Ruang Tiket CS #${norm.ticketRef}` : 'Buka Pusat Bantuan CS'}</span>
+                                  <ArrowRight size={13} style={{ strokeWidth: 2.5 }} />
+                                </button>
+                              ) : norm.isDirectNav && norm.subTab ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleTrackNotifClick(rawNotif.id);
+                                    handleNavigateSubTabFromNotif(norm.subTab, rawNotif);
+                                  }}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.4rem',
+                                    padding: '0.4rem 0.95rem',
+                                    borderRadius: '0.55rem',
+                                    fontSize: '0.78rem',
+                                    fontWeight: 700,
+                                    backgroundColor: 'var(--primary-glow)',
+                                    color: 'var(--primary)',
+                                    border: '1px solid var(--border-light)',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <Layers size={13} style={{ strokeWidth: 2.5 }} />
+                                  <span>{norm.btnLabel || norm.displayLabel || 'Buka Menu Terkait'}</span>
+                                  <ArrowRight size={13} style={{ strokeWidth: 2.5 }} />
+                                </button>
+                              ) : norm.isExternal && norm.actionUrl ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleTrackNotifClick(rawNotif.id);
+                                    safeOpenUrl(norm.actionUrl);
+                                  }}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.4rem',
+                                    padding: '0.4rem 0.95rem',
+                                    borderRadius: '0.55rem',
+                                    fontSize: '0.78rem',
+                                    fontWeight: 700,
+                                    backgroundColor: 'rgba(59, 130, 246, 0.14)',
+                                    color: '#3b82f6',
+                                    border: '1px solid rgba(59, 130, 246, 0.4)',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <ExternalLink size={13} style={{ strokeWidth: 2.5 }} />
+                                  <span>{norm.btnLabel || norm.displayLabel || 'Kunjungi Tautan Luar'}</span>
+                                  <ExternalLink size={13} style={{ strokeWidth: 2.5 }} />
+                                </button>
+                              ) : null}
+                            </div>
+                          )}
+
+                          {/* 2. Type C: Editorial Article / Formal Moderation Decision */}
+                          {norm.hasDetailArticle && (
+                            <div style={{ marginTop: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleMarkNotifRead(rawNotif.id);
+                                  handleTrackNotifClick(rawNotif.id);
+                                  setSelectedNotif(rawNotif);
+                                  if (storeSlug) window.history.pushState({}, '', `/${storeSlug}/admin/notifications?id=${rawNotif.id}`);
+                                }}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.4rem',
+                                  padding: '0.4rem 0.95rem',
+                                  borderRadius: '0.55rem',
+                                  fontSize: '0.78rem',
+                                  fontWeight: 700,
+                                  backgroundColor: isBannedNotif ? 'rgba(239, 68, 68, 0.14)' : 'var(--primary)',
+                                  color: '#ffffff',
+                                  border: isBannedNotif ? '1px solid rgba(239, 68, 68, 0.4)' : 'none',
+                                  boxShadow: isBannedNotif ? 'none' : '0 2px 8px var(--primary-glow)',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                <FileText size={13} style={{ strokeWidth: 2.5 }} />
+                                <span>
+                                  {norm.modCase?.actionTaken === 'item_banned' || norm.modCase?.actionTaken === 'account_banned' || norm.modCase?.actionTaken === 'catalog_banned'
+                                    ? 'Buka Salinan Keputusan Sanksi'
+                                    : norm.isModerationNotif && norm.modCase.isAppealEligible
+                                    ? 'Ajukan Banding Kepatuhan'
+                                    : 'Baca Artikel Lengkap'}
+                                </span>
+                                <ChevronRight size={13} style={{ strokeWidth: 2.5 }} />
+                              </button>
+                            </div>
+                          )}
+
+                          {/* 3. Type A: Notifikasi Singkat */}
+                          {/* Teks lengkap sudah tampil di atas tanpa terpotong, tanpa tombol palsu */}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Segmented Pagination at Bottom */}
+                <TabletSegmentedPagination
+                  currentPage={notifPage}
+                  totalPages={Math.max(1, Math.ceil(notifFilteredTotal / notifLimit))}
+                  totalRecords={notifFilteredTotal}
+                  pageSize={notifLimit}
+                  onPageChange={(p) => fetchNotifications(p, notifFilter, notifDebouncedSearch)}
+                  isLoading={notifLoading}
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ===================================================================
+            TAB 8: PUSAT BANTUAN & TIKET CS (Master-Detail Split View)
+            =================================================================== */}
+        {activeTab === 'help' && (
+          <ErrorBoundary sectionName="Pusat Bantuan & Tiket">
+            <TabletHelpdeskView
+              token={token}
+              storeSlug={storeSlug}
+              settings={storeSettings}
+              currentUser={currentUser}
+              userStores={userStores}
+              showToast={showToast}
+              onUpdateUnreadCount={setSupportUnreadCount}
+              initialSelectedTicketId={helpInitialTicketId}
+              initialCreateDraft={helpInitialDraft}
+              onConsumeInitialTicket={() => {
+                setHelpInitialTicketId(null);
+                setHelpInitialDraft(null);
+              }}
+              externalSseManaged={true}
+              isNavExpanded={isNavExpanded}
+            />
+          </ErrorBoundary>
+        )}
+
+        {/* ===================================================================
+            TAB 9: KEBIJAKAN & KETENTUAN PLATFORM (TABLET NATIVE VIEW)
+            =================================================================== */}
+        {activeTab === 'policies' && (
+          <ErrorBoundary sectionName="Kebijakan Platform">
+            <TabletPoliciesView
+              onOpenHelpdesk={() => setActiveTab('help')}
+            />
+          </ErrorBoundary>
+        )}
+
+        {/* ===================================================================
+            TAB 10: BAGIKAN KATALOG & QR CODE
+            =================================================================== */}
+        {activeTab === 'share' && (
+          <TabletShareCatalogView
+            storeSlug={storeSlug || ''}
+            storeTitle={storeSettings.name}
+            storeLogoUrl={storeSettings.logo_url}
+            storeSlogan={storeSettings.slogan}
+            whatsappNumber={storeSettings.whatsapp_number}
+            customDomain={storeSettings.custom_domain || quota?.custom_domain}
+            customDomainStatus={storeSettings.custom_domain_status !== 'none' ? storeSettings.custom_domain_status : quota?.custom_domain_status}
+            onToast={showToast}
+          />
+        )}
+      </main>
+
+      {/* Product Filter Side Sheet (Tablet Native Standard) */}
+      <TabletProductFilterSheet
+        isOpen={isProductFilterOpen}
+        onClose={() => setIsProductFilterOpen(false)}
+        status={productStatusFilter}
+        sort={productSortFilter}
+        productType={productTypeFilter}
+        categoryId={productCategoryFilter}
+        stockStatus={productStockFilter === 'low' || productStockFilter === 'out' ? 'all' : (productStockFilter as 'all' | 'in_stock' | 'out_of_stock')}
+        categories={categories}
+        catalogMetrics={catalogMetrics || undefined}
+        isHybridStore={isHybridStore}
+        availableProductTypes={availableCatalogTypes}
+        onApply={handleApplyProductFilters}
+        onReset={handleResetAllFilters}
+      />
+
+      {/* ===================================================================
+          RENAME MASTER CATEGORY MODAL (Tablet Native Standard)
+          =================================================================== */}
+      {renameMasterModalData && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10000,
+            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.25rem',
+            animation: 'fadeIn 0.18s ease'
+          }}
+          onClick={() => setRenameMasterModalData(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '480px',
+              backgroundColor: 'var(--bg-card)',
+              borderRadius: '1rem',
+              border: '1px solid var(--border-light)',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              animation: 'scaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+            }}
+          >
+            {/* Modal Header */}
+            <div style={{
+              padding: '1.25rem 1.5rem',
+              borderBottom: '1px solid var(--border-light)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <div style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '0.5rem',
+                  backgroundColor: 'var(--primary-glow)',
+                  color: 'var(--primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  <Edit3 size={18} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Ubah Nama Kategori
+                  </h3>
+                  {renameMasterModalData.fieldLabel && (
+                    <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                      {renameMasterModalData.fieldLabel}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRenameMasterModalData(null)}
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '0.5rem',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'transparent',
+                  color: 'var(--text-secondary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+                  Nama Kategori Saat Ini:
+                </label>
+                <div style={{
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '0.55rem',
+                  backgroundColor: 'var(--bg-deep)',
+                  border: '1px solid var(--border-light)',
+                  color: 'var(--text-secondary)',
+                  fontSize: '0.88rem',
+                  fontWeight: 600
+                }}>
+                  {renameMasterModalData.oldValue}
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+                  Nama Baru Kategori *
+                </label>
+                <input
+                  type="text"
+                  placeholder="Masukkan nama baru kategori..."
+                  value={renameMasterModalData.newValue}
+                  onChange={(e) => setRenameMasterModalData({ ...renameMasterModalData, newValue: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (renameMasterModalData.newValue.trim() && !saving) {
+                        handleRenameMasterOption(
+                          renameMasterModalData.oldValue,
+                          renameMasterModalData.newValue,
+                          renameMasterModalData.productType
+                        );
+                      }
+                    }
+                  }}
+                  autoFocus
+                  style={{
+                    width: '100%',
+                    minHeight: '44px',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.55rem',
+                    backgroundColor: 'var(--bg-deep)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.9rem',
+                    outline: 'none'
+                  }}
+                />
+              </div>
+
+              {/* Informative Synchronize Note */}
+              <div style={{
+                padding: '0.75rem 0.95rem',
+                borderRadius: '0.65rem',
+                backgroundColor: 'rgba(59, 130, 246, 0.08)',
+                border: '1px solid rgba(59, 130, 246, 0.22)',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '0.65rem'
+              }}>
+                <Info size={16} color="#3b82f6" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                  Perubahan nama kategori ini akan otomatis disinkronkan ke seluruh item katalog yang menggunakan kategori ini secara aman.
+                </span>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div style={{
+              padding: '1rem 1.5rem',
+              borderTop: '1px solid var(--border-light)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: '0.75rem',
+              backgroundColor: 'var(--bg-deep)'
+            }}>
+              <button
+                type="button"
+                onClick={() => setRenameMasterModalData(null)}
+                style={{
+                  minHeight: '44px',
+                  padding: '0 1.25rem',
+                  borderRadius: '0.55rem',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-card)',
+                  color: 'var(--text-secondary)',
+                  fontWeight: 600,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer'
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={saving || !renameMasterModalData.newValue.trim() || renameMasterModalData.newValue.trim() === renameMasterModalData.oldValue}
+                onClick={() => handleRenameMasterOption(
+                  renameMasterModalData.oldValue,
+                  renameMasterModalData.newValue,
+                  renameMasterModalData.productType
+                )}
+                style={{
+                  minHeight: '44px',
+                  padding: '0 1.5rem',
+                  borderRadius: '0.55rem',
+                  border: 'none',
+                  backgroundColor: 'var(--primary)',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  cursor: (saving || !renameMasterModalData.newValue.trim() || renameMasterModalData.newValue.trim() === renameMasterModalData.oldValue) ? 'not-allowed' : 'pointer',
+                  opacity: (saving || !renameMasterModalData.newValue.trim() || renameMasterModalData.newValue.trim() === renameMasterModalData.oldValue) ? 0.6 : 1,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem'
+                }}
+              >
+                <Save size={15} />
+                <span>{saving ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================
+          DELETE & REASSIGN MASTER CATEGORY MODAL (Tablet Native Standard)
+          =================================================================== */}
+      {deleteMasterModalData && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10000,
+            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.25rem',
+            animation: 'fadeIn 0.18s ease'
+          }}
+          onClick={() => setDeleteMasterModalData(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '500px',
+              backgroundColor: 'var(--bg-card)',
+              borderRadius: '1rem',
+              border: '1px solid var(--border-light)',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              animation: 'scaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+            }}
+          >
+            {/* Modal Header */}
+            <div style={{
+              padding: '1.25rem 1.5rem',
+              borderBottom: '1px solid var(--border-light)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <div style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '0.5rem',
+                  backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                  color: '#ef4444',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  <Trash2 size={18} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#ef4444' }}>
+                    Konfirmasi Hapus Kategori
+                  </h3>
+                  <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                    Pengalihan Relasi Item Katalog Wajib Dilakukan
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteMasterModalData(null)}
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '0.5rem',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'transparent',
+                  color: 'var(--text-secondary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.86rem', lineHeight: 1.5 }}>
+                Anda akan menghapus kategori <strong style={{ color: 'var(--text-primary)' }}>"{deleteMasterModalData.value}"</strong>. 
+                Seluruh item katalog yang saat ini menggunakan kategori ini akan dialihkan ke kategori pengganti di bawah ini.
+              </p>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.45rem' }}>
+                  Pilih Kategori Pengganti *
+                </label>
+                <TabletCustomSelect
+                  value={deleteMasterModalData.selectedReplacement}
+                  onChange={(val) => setDeleteMasterModalData({
+                    ...deleteMasterModalData,
+                    selectedReplacement: val
+                  })}
+                  options={deleteMasterModalData.replacementOptions.map(opt => ({
+                    value: opt,
+                    label: opt
+                  }))}
+                  placeholder="Pilih Kategori Pengganti..."
+                  triggerStyle={{ minHeight: '44px', fontSize: '0.88rem' }}
+                />
+              </div>
+
+              {/* Informative Note */}
+              <div style={{
+                padding: '0.75rem 0.95rem',
+                borderRadius: '0.65rem',
+                backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                border: '1px solid rgba(239, 68, 68, 0.2)',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '0.65rem'
+              }}>
+                <AlertCircle size={16} color="#ef4444" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                  Tindakan ini tidak dapat dibatalkan. Kategori lama akan dihapus permanen dari daftar etalase toko Anda.
+                </span>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div style={{
+              padding: '1rem 1.5rem',
+              borderTop: '1px solid var(--border-light)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: '0.75rem',
+              backgroundColor: 'var(--bg-deep)'
+            }}>
+              <button
+                type="button"
+                onClick={() => setDeleteMasterModalData(null)}
+                style={{
+                  minHeight: '44px',
+                  padding: '0 1.25rem',
+                  borderRadius: '0.55rem',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-card)',
+                  color: 'var(--text-secondary)',
+                  fontWeight: 600,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer'
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={saving || !deleteMasterModalData.selectedReplacement}
+                onClick={handleConfirmDeleteMasterOption}
+                style={{
+                  minHeight: '44px',
+                  padding: '0 1.5rem',
+                  borderRadius: '0.55rem',
+                  border: 'none',
+                  backgroundColor: '#ef4444',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  cursor: (saving || !deleteMasterModalData.selectedReplacement) ? 'not-allowed' : 'pointer',
+                  opacity: (saving || !deleteMasterModalData.selectedReplacement) ? 0.6 : 1,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem'
+                }}
+              >
+                <Trash2 size={15} />
+                <span>{saving ? 'Menghapus...' : 'Hapus & Alihkan'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==========================================================
+          TABLET SUBSCRIPTION & UPGRADE MODAL (GLOBAL MOUNT)
+          ========================================================== */}
+      <TabletSubscriptionModal
+        isOpen={isSubModalOpen}
+        onClose={() => setIsSubModalOpen(false)}
+        token={token}
+        storeSlug={storeSlug}
+        currentQuota={quota}
+        onViewOrders={() => setActiveTab('subscription')}
+        onOpenHelp={() => {
+          setActiveTab('help');
+          if (storeSlug) window.history.pushState({}, '', `/${storeSlug}/admin/help`);
+        }}
+        onSuccessUpgrade={() => {
+          fetchQuota(true);
+          fetchSubscriptionOrders();
+        }}
+        showToast={showToast}
+        onLogout={onLogout}
+        onUnauthorized={onUnauthorized}
+      />
+
+      {/* ==========================================================
+          STORE CHOOSER & SWITCHER MODAL (TABLET NATIVE)
+          ========================================================== */}
+      <StoreChooserModal
+        isOpen={showStoreChooserModal}
+        onClose={handleCloseStoreChooserModal}
+        user={currentUser}
+        stores={userStores}
+        activeSlug={storeSlug}
+        onSelectStore={handleSwitchStore}
+        onCreateNewStore={() => {
+          setShowStoreChooserModal(false);
+          setCreateStoreError(null);
+          setShowCreateStoreModal(true);
+        }}
+        onLogout={onLogout}
+        switchingSlug={switchingSlug}
+        activeTheme={storeSettings.store_theme || 'navy'}
+      />
+
+      {showCreateStoreModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+            backdropFilter: 'blur(6px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.5rem'
+          }}
+          onClick={() => { if (!createStoreLoading) setShowCreateStoreModal(false); }}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: '520px',
+              backgroundColor: 'var(--bg-card)',
+              border: '1px solid var(--border-light)',
+              borderRadius: '1.15rem',
+              overflow: 'hidden',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{
+              padding: '1.15rem 1.5rem',
+              borderBottom: '1px solid var(--border-light)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.75rem',
+              backgroundColor: 'var(--bg-deep)'
+            }}>
+              <div style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '10px',
+                backgroundColor: 'rgba(14, 165, 233, 0.12)',
+                color: 'var(--primary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                <StoreIcon size={20} />
+              </div>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  Buat Profil Katalog Baru
+                </h3>
+                <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                  Tambahkan etalase bisnis baru di bawah akun Anda
+                </span>
+              </div>
+            </div>
+
+            <form noValidate onSubmit={handleCreateStoreSubmit} style={{ padding: '1.35rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {createStoreError && (
+                <div style={{
+                  padding: '0.75rem 0.9rem',
+                  borderRadius: '0.6rem',
+                  backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                  border: '1px solid rgba(239, 68, 68, 0.35)',
+                  color: '#ef4444',
+                  fontSize: '0.82rem',
+                  fontWeight: 600
+                }}>
+                  {createStoreError}
+                </div>
+              )}
+
+              <div data-field-key="create_store_store_name">
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                  Nama Katalog / Toko *
+                </label>
+                <input
+                  type="text"
+                  value={createStoreForm.store_name}
+                  onChange={(e) => {
+                    setCreateStoreForm(prev => ({ ...prev, store_name: e.target.value }));
+                    if (createStoreFieldErrors.store_name) setCreateStoreFieldErrors(prev => ({ ...prev, store_name: undefined }));
+                  }}
+                  placeholder="Contoh: Catavor Heritage Nursery"
+                  disabled={createStoreLoading}
+                  style={{
+                    width: '100%',
+                    minHeight: '44px',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.6rem',
+                    backgroundColor: 'var(--bg-deep)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.88rem',
+                    boxSizing: 'border-box',
+                    ...catalogInvalidInputStyle(createStoreFieldErrors.store_name)
+                  }}
+                />
+                <CatalogFieldError message={createStoreFieldErrors.store_name} />
+              </div>
+
+              <div data-field-key="create_store_store_slug">
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                  Link Username Katalog (Slug) *
+                </label>
+                <input
+                  type="text"
+                  value={createStoreForm.store_slug}
+                  onChange={(e) => {
+                    setCreateStoreForm(prev => ({ ...prev, store_slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') }));
+                    if (createStoreFieldErrors.store_slug) setCreateStoreFieldErrors(prev => ({ ...prev, store_slug: undefined }));
+                  }}
+                  placeholder="contoh: nursery-jakarta"
+                  disabled={createStoreLoading}
+                  style={{
+                    width: '100%',
+                    minHeight: '44px',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.6rem',
+                    backgroundColor: 'var(--bg-deep)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.88rem',
+                    boxSizing: 'border-box',
+                    ...catalogInvalidInputStyle(createStoreFieldErrors.store_slug)
+                  }}
+                />
+                <CatalogFieldError message={createStoreFieldErrors.store_slug} />
+                {createStoreSlugChecking && (
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'block', marginTop: '0.25rem' }}>
+                    Memeriksa ketersediaan username...
+                  </span>
+                )}
+                {!createStoreSlugChecking && createStoreSlugStatus && (
+                  <span style={{
+                    fontSize: '0.74rem',
+                    fontWeight: 600,
+                    color: createStoreSlugStatus.available ? '#10b981' : '#ef4444',
+                    display: 'block',
+                    marginTop: '0.25rem'
+                  }}>
+                    {createStoreSlugStatus.message}
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                  Nomor WhatsApp Bisnis (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={createStoreForm.whatsapp_number}
+                  onChange={(e) => setCreateStoreForm(prev => ({ ...prev, whatsapp_number: e.target.value }))}
+                  placeholder="Contoh: 6281234567890"
+                  disabled={createStoreLoading}
+                  style={{
+                    width: '100%',
+                    minHeight: '44px',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.6rem',
+                    backgroundColor: 'var(--bg-deep)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.88rem',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.4rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateStoreModal(false)}
+                  disabled={createStoreLoading}
+                  style={{
+                    minHeight: '44px',
+                    padding: '0.65rem 1.25rem',
+                    borderRadius: '0.6rem',
+                    border: '1px solid var(--border-light)',
+                    backgroundColor: 'transparent',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    cursor: createStoreLoading ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={createStoreLoading || createStoreSlugChecking}
+                  style={{
+                    minHeight: '44px',
+                    padding: '0.65rem 1.35rem',
+                    borderRadius: '0.6rem',
+                    border: 'none',
+                    backgroundColor: 'var(--primary)',
+                    color: '#ffffff',
+                    fontSize: '0.85rem',
+                    fontWeight: 800,
+                    cursor: createStoreLoading ? 'not-allowed' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem'
+                  }}
+                >
+                  <Plus size={16} />
+                  <span>{createStoreLoading ? 'Membuat...' : 'Buat Katalog'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ==========================================================
+          CATALOG DATA EXPORT MODAL (TABLET NATIVE)
+          ========================================================== */}
+      {showExportModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.65)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.5rem'
+          }}
+          onClick={() => setShowExportModal(false)}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: '520px',
+              backgroundColor: 'var(--bg-card)',
+              borderRadius: '1rem',
+              border: '1px solid var(--border-light)',
+              boxShadow: 'var(--shadow-premium, 0 20px 40px rgba(0, 0, 0, 0.35))',
+              overflow: 'hidden'
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div style={{
+              padding: '1.25rem 1.5rem',
+              borderBottom: '1px solid var(--border-light)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: 'var(--bg-card)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <div style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '9px',
+                  backgroundColor: 'var(--primary-glow)',
+                  color: 'var(--primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <HardDriveDownload size={19} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Ekspor Data Item Katalog
+                  </h3>
+                  <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    Pilih format berkas untuk mengunduh daftar item dan inventaris katalog Anda.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowExportModal(false)}
+                style={{
+                  background: 'var(--bg-deep)',
+                  border: '1px solid var(--border-light)',
+                  color: 'var(--text-secondary)',
+                  cursor: 'pointer',
+                  padding: '0.4rem',
+                  display: 'flex',
+                  borderRadius: '8px',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', backgroundColor: 'var(--bg-card)' }}>
+              {/* Option 1: CSV */}
+              <div
+                style={{
+                  padding: '1.1rem 1.25rem',
+                  borderRadius: '0.85rem',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-deep)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '1rem',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem' }}>
+                    <div style={{
+                      width: '26px',
+                      height: '26px',
+                      borderRadius: '6px',
+                      backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}>
+                      <FileSpreadsheet size={15} style={{ color: '#10b981' }} />
+                    </div>
+                    <span style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      Format CSV (Microsoft Excel)
+                    </span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                    Tabel data item terstruktur (ID, nama, tipe, kategori, harga, stok, dan spesifikasi). Dilengkapi UTF-8 BOM untuk Excel &amp; Google Sheets.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  id="btn-tablet-export-csv"
+                  disabled={isExportingCatalog}
+                  onClick={() => handleExportCatalog('csv')}
+                  style={{
+                    minHeight: '44px',
+                    padding: '0.55rem 1.15rem',
+                    borderRadius: '0.65rem',
+                    backgroundColor: 'var(--primary)',
+                    color: '#ffffff',
+                    border: 'none',
+                    fontWeight: 700,
+                    fontSize: '0.82rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    cursor: isExportingCatalog ? 'not-allowed' : 'pointer',
+                    opacity: isExportingCatalog ? 0.7 : 1,
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px var(--primary-glow)'
+                  }}
+                >
+                  <FileSpreadsheet size={15} />
+                  <span>Unduh CSV</span>
+                </button>
+              </div>
+
+              {/* Option 2: JSON */}
+              <div
+                style={{
+                  padding: '1.1rem 1.25rem',
+                  borderRadius: '0.85rem',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-deep)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '1rem',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem' }}>
+                    <div style={{
+                      width: '26px',
+                      height: '26px',
+                      borderRadius: '6px',
+                      backgroundColor: 'var(--primary-glow)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}>
+                      <FileCode size={15} style={{ color: 'var(--primary)' }} />
+                    </div>
+                    <span style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      Format JSON (Data Item Katalog)
+                    </span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                    Salinan digital teknis berisi data item katalog, varian harga, galeri foto, dan atribut spesifikasi domain untuk kebutuhan portabilitas &amp; arsip.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  id="btn-tablet-export-json"
+                  disabled={isExportingCatalog}
+                  onClick={() => handleExportCatalog('json')}
+                  style={{
+                    minHeight: '44px',
+                    padding: '0.55rem 1.15rem',
+                    borderRadius: '0.65rem',
+                    backgroundColor: 'var(--primary)',
+                    color: '#ffffff',
+                    border: 'none',
+                    fontWeight: 700,
+                    fontSize: '0.82rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    cursor: isExportingCatalog ? 'not-allowed' : 'pointer',
+                    opacity: isExportingCatalog ? 0.7 : 1,
+                    flexShrink: 0,
+                    boxShadow: '0 4px 12px var(--primary-glow)'
+                  }}
+                >
+                  <FileCode size={15} />
+                  <span>Unduh JSON</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div style={{
+              padding: '0.85rem 1.5rem',
+              borderTop: '1px solid var(--border-light)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              backgroundColor: 'var(--bg-deep)'
+            }}>
+              <button
+                type="button"
+                onClick={() => setShowExportModal(false)}
+                style={{
+                  minHeight: '40px',
+                  padding: '0 1.25rem',
+                  borderRadius: '0.55rem',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-card)',
+                  color: 'var(--text-primary)',
+                  fontWeight: 600,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer'
+                }}
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {mfaStepUpAction && (
+        <MFAChallengeView
+          email={mfaStepUpAction.email}
+          apiBase="/api"
+          title="Konfirmasi Perubahan Kredensial"
+          subtitle="Akun Anda dilindungi MFA. Masukkan kode 6 digit authenticator atau kode cadangan untuk menyimpan kata sandi baru."
+          submitLabel="Konfirmasi & Simpan"
+          cancelLabel="Batal"
+          onCancel={() => setMfaStepUpAction(null)}
+          onStepUpVerify={mfaStepUpAction.execute}
+        />
+      )}
+      {confirmDeleteProduct && (
+        <div
+          onClick={() => {
+            if (!isDeletingProduct) setConfirmDeleteProduct(null);
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.72)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 10050,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.5rem'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '460px',
+              backgroundColor: 'var(--bg-card)',
+              borderRadius: '1rem',
+              border: '1px solid var(--border-light)',
+              boxShadow: 'var(--shadow-premium, 0 20px 40px rgba(0,0,0,0.35))',
+              overflow: 'hidden'
+            }}
+          >
+            <div style={{
+              padding: '1.15rem 1.35rem',
+              borderBottom: '1px solid var(--border-light)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <div style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '10px',
+                  backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                  color: '#ef4444',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <Trash2 size={19} />
+                </div>
+                <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  Hapus Item Katalog?
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={isDeletingProduct}
+                onClick={() => setConfirmDeleteProduct(null)}
+                aria-label="Tutup dialog konfirmasi hapus"
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-deep)',
+                  color: 'var(--text-secondary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: isDeletingProduct ? 'not-allowed' : 'pointer'
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div style={{ padding: '1.25rem 1.35rem', fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+              Anda akan menghapus permanen <strong style={{ color: 'var(--text-primary)' }}>"{confirmDeleteProduct.name || `#${confirmDeleteProduct.id}`}"</strong> beserta seluruh media foto terkait. Tindakan ini tidak dapat dibatalkan.
+            </div>
+            <div style={{
+              padding: '0.95rem 1.35rem',
+              borderTop: '1px solid var(--border-light)',
+              backgroundColor: 'var(--bg-deep)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: '0.65rem'
+            }}>
+              <button
+                type="button"
+                disabled={isDeletingProduct}
+                onClick={() => setConfirmDeleteProduct(null)}
+                style={{
+                  minHeight: '44px',
+                  padding: '0 1.15rem',
+                  borderRadius: '0.6rem',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-card)',
+                  color: 'var(--text-primary)',
+                  fontWeight: 600,
+                  fontSize: '0.85rem',
+                  cursor: isDeletingProduct ? 'not-allowed' : 'pointer'
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingProduct}
+                onClick={() => executeDeleteProduct(confirmDeleteProduct.id)}
+                style={{
+                  minHeight: '44px',
+                  padding: '0 1.25rem',
+                  borderRadius: '0.6rem',
+                  border: 'none',
+                  backgroundColor: '#ef4444',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  cursor: isDeletingProduct ? 'not-allowed' : 'pointer',
+                  opacity: isDeletingProduct ? 0.7 : 1
+                }}
+              >
+                <Trash2 size={15} />
+                <span>{isDeletingProduct ? 'Menghapus...' : 'Hapus Permanen'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      <GatewayActivationSuccessModal
+        data={gatewayActivationSuccess}
+        device="tablet"
+        onClose={() => setGatewayActivationSuccess(null)}
+        onManageSubscription={() => setActiveTab('subscription')}
+      />
+      <GatewayOrderTerminalModal
+        data={gatewayOrderTerminal}
+        device="tablet"
+        onClose={() => setGatewayOrderTerminal(null)}
+        onRetryUpgrade={() => setActiveTab('subscription')}
+      />
+      <SharedNotificationDeleteDialog
+        action={pendingNotifDelete}
+        touchFriendly
+        onCancel={() => setPendingNotifDelete(null)}
+        onConfirm={(act) => {
+          setPendingNotifDelete(null);
+          if (act.kind === 'single') {
+            handleDismissNotif(act.id);
+          } else {
+            handleClearReadNotifications();
+          }
+        }}
+      />
+    </div>
+  );
+};
