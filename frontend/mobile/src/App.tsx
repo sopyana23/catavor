@@ -38534,7 +38534,6 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
       <GatewayActivationSuccessModal
         data={gatewayActivationSuccess}
         device="mobile"
-        isDark={themeMode === 'dark'}
         onClose={() => setGatewayActivationSuccess(null)}
         onManageSubscription={() => {
           setAdminSubTab('subscription');
@@ -38543,7 +38542,6 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
       <GatewayOrderTerminalModal
         data={gatewayOrderTerminal}
         device="mobile"
-        isDark={themeMode === 'dark'}
         onClose={() => setGatewayOrderTerminal(null)}
         onRetryUpgrade={() => {
           setAdminSubTab('subscription');

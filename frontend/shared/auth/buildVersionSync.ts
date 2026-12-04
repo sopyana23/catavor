@@ -203,13 +203,13 @@ export function renderStaleBuildBanner(targetAsset?: string): void {
     'position:fixed',
     isCompactViewport ? 'left:12px;right:12px;bottom:16px' : 'right:20px;bottom:20px;max-width:420px',
     'z-index:2147483000',
-    'background-color:#0f172a',
-    'color:#f8fafc',
-    'border:1px solid #334155',
+    'background-color:var(--bg-card, #ffffff)',
+    'color:var(--text-primary, #0f172a)',
+    'border:1px solid var(--border-light, #cbd5e1)',
     'border-radius:12px',
     'padding:14px 16px',
-    'box-shadow:0 12px 32px rgba(15, 23, 42, 0.32)',
-    'font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif',
+    'box-shadow:0 12px 32px rgba(15, 23, 42, 0.18)',
+    'font-family:var(--font-body, Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif)',
     'display:flex',
     'flex-direction:column',
     'gap:12px',
@@ -223,9 +223,9 @@ export function renderStaleBuildBanner(targetAsset?: string): void {
     'width:36px',
     'height:36px',
     'border-radius:8px',
-    'background-color:#1e293b',
-    'border:1px solid #334155',
-    'color:#34d399',
+    'background-color:color-mix(in srgb, var(--primary, #059669) 12%, var(--bg-card, #ffffff))',
+    'border:1px solid color-mix(in srgb, var(--primary, #059669) 35%, var(--border-light, #cbd5e1))',
+    'color:var(--primary, #059669)',
     'display:flex',
     'align-items:center',
     'justify-content:center',
@@ -238,11 +238,11 @@ export function renderStaleBuildBanner(targetAsset?: string): void {
 
   const title = document.createElement('div');
   title.textContent = 'Pembaruan aplikasi tersedia';
-  title.style.cssText = 'font-size:14px;font-weight:600;line-height:1.35;color:#f8fafc;';
+  title.style.cssText = 'font-size:14px;font-weight:600;line-height:1.35;color:var(--text-primary, #0f172a);';
 
   const desc = document.createElement('div');
   desc.textContent = 'Versi Catavor terbaru sudah aktif di server. Muat ulang tab ini agar sesi dan fitur tetap sinkron.';
-  desc.style.cssText = 'font-size:13px;line-height:1.45;color:#cbd5e1;';
+  desc.style.cssText = 'font-size:13px;line-height:1.45;color:var(--text-secondary, #475569);';
 
   textWrap.appendChild(title);
   textWrap.appendChild(desc);
@@ -259,9 +259,9 @@ export function renderStaleBuildBanner(targetAsset?: string): void {
     'min-height:44px',
     'padding:0 16px',
     'border-radius:8px',
-    'border:1px solid #475569',
-    'background-color:transparent',
-    'color:#e2e8f0',
+    'border:1px solid var(--border-light, #cbd5e1)',
+    'background-color:var(--bg-deep, transparent)',
+    'color:var(--text-primary, #0f172a)',
     'font-size:13px',
     'font-weight:500',
     'cursor:pointer',
@@ -278,8 +278,8 @@ export function renderStaleBuildBanner(targetAsset?: string): void {
     'min-height:44px',
     'padding:0 18px',
     'border-radius:8px',
-    'border:1px solid #059669',
-    'background-color:#059669',
+    'border:1px solid var(--primary, #059669)',
+    'background-color:var(--primary, #059669)',
     'color:#ffffff',
     'font-size:13px',
     'font-weight:600',

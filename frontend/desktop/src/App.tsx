@@ -35977,7 +35977,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
       <GatewayActivationSuccessModal
         data={gatewayActivationSuccess}
         device="desktop"
-        isDark={themeMode === 'dark'}
         onClose={() => setGatewayActivationSuccess(null)}
         onManageSubscription={() => {
           setAdminTab('subscription');
@@ -35987,7 +35986,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
       <GatewayOrderTerminalModal
         data={gatewayOrderTerminal}
         device="desktop"
-        isDark={themeMode === 'dark'}
         onClose={() => setGatewayOrderTerminal(null)}
         onRetryUpgrade={() => {
           setAdminTab('subscription');

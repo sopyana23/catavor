@@ -721,10 +721,10 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
           overflowY: 'auto',
           overscrollBehavior: 'contain',
           WebkitOverflowScrolling: 'touch',
-          backgroundColor: isDark ? '#0f172a' : '#ffffff',
+          backgroundColor: palette.surface,
           borderRadius: isMobile ? '1.25rem 1.25rem 0 0' : '1rem',
-          border: isDark ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid #d1fae5',
-          boxShadow: '0 24px 60px rgba(15, 23, 42, 0.35)',
+          border: `1px solid ${palette.actionBtnBorder('#10b981')}`,
+          boxShadow: '0 24px 60px rgba(15, 23, 42, 0.25)',
           padding: isMobile ? '0.85rem 1.15rem 1.35rem' : '1.5rem',
           display: 'flex',
           flexDirection: 'column',
@@ -734,7 +734,7 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
       >
         {isMobile && (
           <div style={{ display: 'flex', justifyContent: 'center', paddingBottom: '0.25rem' }}>
-            <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: isDark ? '#334155' : '#cbd5e1' }} />
+            <div style={{ width: '40px', height: '4px', borderRadius: '9999px', backgroundColor: palette.border }} />
           </div>
         )}
 
@@ -745,9 +745,9 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
                 width: '46px',
                 height: '46px',
                 borderRadius: '0.85rem',
-                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#ecfdf5',
-                border: isDark ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid #a7f3d0',
-                color: isDark ? '#34d399' : '#059669',
+                backgroundColor: palette.activeCardBg('#10b981'),
+                border: `1px solid ${palette.actionBtnBorder('#10b981')}`,
+                color: palette.actionBtnText('#059669', '#34d399'),
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -767,8 +767,8 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
                   letterSpacing: '0.04em',
                   padding: '0.18rem 0.55rem',
                   borderRadius: '9999px',
-                  backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#dcfce7',
-                  color: isDark ? '#6ee7b7' : '#047857',
+                  backgroundColor: palette.activeCardBg('#10b981'),
+                  color: palette.actionBtnText('#047857', '#6ee7b7'),
                 }}
               >
                 <ShieldCheck size={12} strokeWidth={2} />
@@ -830,7 +830,7 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
             gap: '0.65rem',
             padding: '0.9rem',
             borderRadius: '0.75rem',
-            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.7)' : '#f8fafc',
+            backgroundColor: palette.boxSurface,
             border: `1px solid ${palette.border}`,
           }}
         >
@@ -842,7 +842,7 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
           </div>
           <div>
             <div style={{ fontSize: '0.68rem', fontWeight: 600, color: palette.textSecondary }}>Paket Aktif Baru</div>
-            <div style={{ fontSize: '0.82rem', fontWeight: 800, color: isDark ? '#34d399' : '#059669', marginTop: '0.12rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+            <div style={{ fontSize: '0.82rem', fontWeight: 800, color: palette.actionBtnText('#059669', '#34d399'), marginTop: '0.12rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
               <Layers size={13} strokeWidth={1.75} />
               <span>Paket {data.planName}</span>
             </div>
@@ -864,7 +864,7 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
           {data.validUntilLabel && (
             <div style={{ gridColumn: isMobile ? undefined : '1 / -1', paddingTop: '0.35rem', borderTop: `1px solid ${palette.border}` }}>
               <div style={{ fontSize: '0.72rem', color: palette.textSecondary, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                <CalendarCheck size={14} strokeWidth={1.75} color={isDark ? '#34d399' : '#059669'} />
+                <CalendarCheck size={14} strokeWidth={1.75} style={{ color: palette.actionBtnText('#059669', '#34d399') }} />
                 <span>Masa aktif hingga <strong style={{ color: palette.textPrimary }}>{data.validUntilLabel}</strong></span>
               </div>
             </div>
@@ -875,14 +875,14 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
           style={{
             padding: '0.85rem 0.95rem',
             borderRadius: '0.75rem',
-            backgroundColor: isDark ? 'rgba(16, 185, 129, 0.1)' : '#f0fdf4',
-            border: isDark ? '1px solid rgba(16, 185, 129, 0.28)' : '1px solid #bbf7d0',
+            backgroundColor: palette.activeCardBg('#10b981'),
+            border: `1px solid ${palette.actionBtnBorder('#10b981')}`,
             display: 'flex',
             flexDirection: 'column',
             gap: '0.4rem',
           }}
         >
-          <div style={{ fontSize: '0.75rem', fontWeight: 800, color: isDark ? '#6ee7b7' : '#166534' }}>
+          <div style={{ fontSize: '0.75rem', fontWeight: 800, color: palette.actionBtnText('#047857', '#6ee7b7') }}>
             Fasilitas Paket {data.planName} yang Terbuka
           </div>
           {highlights.map((item, idx) => (
@@ -894,7 +894,7 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
                 gap: '0.45rem',
                 fontSize: '0.75rem',
                 lineHeight: 1.45,
-                color: isDark ? '#d1fae5' : '#14532d',
+                color: palette.textPrimary,
               }}
             >
               <CheckCircle2 size={14} strokeWidth={2} color="#10b981" style={{ flexShrink: 0, marginTop: '0.15rem' }} />
@@ -942,7 +942,7 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
               padding: '0.6rem 1.25rem',
               borderRadius: '0.65rem',
               border: 'none',
-              backgroundColor: '#059669',
+              backgroundColor: 'var(--primary, #059669)',
               color: '#ffffff',
               fontSize: '0.82rem',
               fontWeight: 800,
@@ -983,7 +983,7 @@ export interface GatewayOrderTerminalModalProps {
 export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps> = ({
   data,
   device,
-  isDark = false,
+  isDark,
   onClose,
   onRetryUpgrade,
 }) => {
@@ -1001,13 +1001,10 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
   const palette = resolvePaymentUiPalette(isDark);
   const isMobile = device === 'mobile';
   const isFailed = data.kind === 'failed';
-  const accentColor = isFailed ? (isDark ? '#f87171' : '#dc2626') : (isDark ? '#fbbf24' : '#d97706');
-  const badgeBg = isFailed
-    ? (isDark ? 'rgba(239, 68, 68, 0.16)' : '#fee2e2')
-    : (isDark ? 'rgba(245, 158, 11, 0.16)' : '#fef3c7');
-  const badgeText = isFailed
-    ? (isDark ? '#fca5a5' : '#b91c1c')
-    : (isDark ? '#fde68a' : '#b45309');
+  const accentHex = isFailed ? '#ef4444' : '#f59e0b';
+  const accentColor = palette.actionBtnText(isFailed ? '#dc2626' : '#b45309', isFailed ? '#f87171' : '#fbbf24');
+  const badgeBg = palette.activeCardBg(accentHex);
+  const badgeText = palette.actionBtnText(isFailed ? '#b91c1c' : '#b45309', isFailed ? '#fca5a5' : '#fde68a');
   const HeaderIcon = isFailed ? AlertTriangle : Clock;
 
   return (
@@ -1021,7 +1018,7 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
         position: 'fixed',
         inset: 0,
         zIndex: 99995,
-        backgroundColor: isDark ? 'rgba(2, 6, 23, 0.78)' : 'rgba(15, 23, 42, 0.56)',
+        backgroundColor: 'rgba(15, 23, 42, 0.62)',
         backdropFilter: 'blur(6px)',
         WebkitBackdropFilter: 'blur(6px)',
         display: 'flex',
@@ -1038,12 +1035,10 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
           maxHeight: isMobile ? '90vh' : '88vh',
           overflowY: 'auto',
           overscrollBehavior: 'contain',
-          backgroundColor: isDark ? '#0f172a' : '#ffffff',
+          backgroundColor: palette.surface,
           border: `1px solid ${palette.border}`,
           borderRadius: isMobile ? '1.25rem 1.25rem 0 0' : '1rem',
-          boxShadow: isDark
-            ? '0 24px 64px rgba(0, 0, 0, 0.65)'
-            : '0 24px 56px rgba(15, 23, 42, 0.2)',
+          boxShadow: '0 24px 56px rgba(15, 23, 42, 0.25)',
           padding: isMobile ? '0.85rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px))' : '1.5rem',
           display: 'flex',
           flexDirection: 'column',
@@ -1057,7 +1052,7 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
                 width: '40px',
                 height: '4px',
                 borderRadius: '9999px',
-                backgroundColor: isDark ? 'rgba(148, 163, 184, 0.4)' : '#cbd5e1',
+                backgroundColor: palette.border,
               }}
             />
           </div>
@@ -1071,7 +1066,7 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
                 height: '46px',
                 borderRadius: '0.85rem',
                 backgroundColor: badgeBg,
-                border: `1px solid ${isFailed ? 'rgba(239, 68, 68, 0.35)' : 'rgba(245, 158, 11, 0.38)'}`,
+                border: `1px solid ${palette.actionBtnBorder(accentHex)}`,
                 color: accentColor,
                 display: 'flex',
                 alignItems: 'center',
@@ -1156,7 +1151,7 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
             gap: '0.65rem',
             padding: '0.9rem',
             borderRadius: '0.75rem',
-            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.7)' : '#f8fafc',
+            backgroundColor: palette.boxSurface,
             border: `1px solid ${palette.border}`,
           }}
         >
@@ -1198,14 +1193,14 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
           style={{
             padding: '0.8rem 0.9rem',
             borderRadius: '0.75rem',
-            backgroundColor: isDark ? 'rgba(16, 185, 129, 0.1)' : '#f0fdf4',
-            border: isDark ? '1px solid rgba(16, 185, 129, 0.28)' : '1px solid #bbf7d0',
+            backgroundColor: palette.activeCardBg('#10b981'),
+            border: `1px solid ${palette.actionBtnBorder('#10b981')}`,
             display: 'flex',
             alignItems: 'flex-start',
             gap: '0.5rem',
             fontSize: '0.75rem',
             lineHeight: 1.5,
-            color: isDark ? '#d1fae5' : '#166534',
+            color: palette.textPrimary,
           }}
         >
           <ShieldCheck size={16} strokeWidth={1.85} color="#10b981" style={{ flexShrink: 0, marginTop: '0.1rem' }} />
@@ -1219,11 +1214,11 @@ export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps>
             style={{
               padding: '0.78rem 0.9rem',
               borderRadius: '0.75rem',
-              backgroundColor: isDark ? 'rgba(56, 189, 248, 0.1)' : '#f0f9ff',
-              border: isDark ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid #bae6fd',
+              backgroundColor: palette.activeCardBg('#38bdf8'),
+              border: `1px solid ${palette.actionBtnBorder('#38bdf8')}`,
               fontSize: '0.75rem',
               lineHeight: 1.5,
-              color: isDark ? '#bae6fd' : '#075985',
+              color: palette.textPrimary,
             }}
           >
             Anda dapat membuat sesi pembayaran otomatis baru atau memilih metode <strong>Pembayaran Manual yang tersedia{data.manualChannelsLabel ? ` (${data.manualChannelsLabel})` : ''}</strong> melalui menu Paket &amp; Langganan.
