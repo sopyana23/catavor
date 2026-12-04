@@ -408,24 +408,13 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 				data, readErr := io.ReadAll(io.LimitReader(rc, 25*1024*1024))
 				_ = rc.Close()
 				if readErr == nil {
-					ext := strings.ToLower(filepath.Ext(cleanKey))
-					isActiveDoc := ext == ".pdf" || ext == ".svg" ||
-						strings.EqualFold(contentType, "application/pdf") ||
-						strings.EqualFold(contentType, "image/svg+xml")
-					if isActiveDoc {
-						safeBase := strings.ReplaceAll(filepath.Base(cleanKey), `"`, `_`)
-						if ext == ".svg" || strings.EqualFold(contentType, "image/svg+xml") {
-							c.Set("Content-Type", "image/svg+xml")
-						} else {
-							c.Set("Content-Type", "application/pdf")
-						}
-						c.Set("Content-Disposition", `attachment; filename="`+safeBase+`"`)
-						c.Set("Content-Security-Policy", "sandbox; default-src 'none'")
+					if isActiveDoc, forcedCT := middleware.IsActiveStorageDocument(cleanKey, contentType); isActiveDoc {
+						middleware.ApplyActiveStorageHeaders(c, cleanKey, forcedCT)
 					} else {
 						c.Set("Content-Type", contentType)
+						c.Set("X-Content-Type-Options", "nosniff")
 					}
 					c.Set("Cache-Control", resolveStorageCacheControl(lowerKey, c.Query("v")))
-					c.Set("X-Content-Type-Options", "nosniff")
 					return c.Send(data)
 				}
 			}
@@ -435,30 +424,24 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 				if localPath, safe := services.ResolveInsideRoot(absLocalRoot, cleanKey); safe {
 					if fi, statErr := os.Stat(localPath); statErr == nil && !fi.IsDir() {
 						ext := strings.ToLower(filepath.Ext(localPath))
-						switch ext {
-						case ".jpg", ".jpeg":
-							c.Set("Content-Type", "image/jpeg")
-						case ".png":
-							c.Set("Content-Type", "image/png")
-						case ".webp":
-							c.Set("Content-Type", "image/webp")
-						case ".svg":
-							safeBase := strings.ReplaceAll(filepath.Base(localPath), `"`, `_`)
-							c.Set("Content-Type", "image/svg+xml")
-							c.Set("Content-Disposition", `attachment; filename="`+safeBase+`"`)
-							c.Set("Content-Security-Policy", "sandbox; default-src 'none'")
-						case ".pdf":
-							safeBase := strings.ReplaceAll(filepath.Base(localPath), `"`, `_`)
-							c.Set("Content-Type", "application/pdf")
-							c.Set("Content-Disposition", `attachment; filename="`+safeBase+`"`)
-							c.Set("Content-Security-Policy", "sandbox; default-src 'none'")
+						if isActiveDoc, forcedCT := middleware.IsActiveStorageDocument(localPath, ""); isActiveDoc {
+							middleware.ApplyActiveStorageHeaders(c, localPath, forcedCT)
+						} else {
+							switch ext {
+							case ".jpg", ".jpeg":
+								c.Set("Content-Type", "image/jpeg")
+							case ".png":
+								c.Set("Content-Type", "image/png")
+							case ".webp":
+								c.Set("Content-Type", "image/webp")
+							}
+							c.Set("X-Content-Type-Options", "nosniff")
 						}
 						cacheControl := resolveStorageCacheControl(lowerKey, c.Query("v"))
 						if cacheControl == "public, max-age=2592000, immutable" && strings.TrimSpace(c.Query("v")) == "" {
 							cacheControl = "public, max-age=86400"
 						}
 						c.Set("Cache-Control", cacheControl)
-						c.Set("X-Content-Type-Options", "nosniff")
 						return c.SendFile(localPath)
 					}
 				}
@@ -468,6 +451,8 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		})
 	} else {
 		// PENGAMBILAN DATA LOKAL (HANYA UNTUK MODE PENGEMBANGAN OFFLINE):
+		// Tetap pasang header sandbox + attachment untuk SVG/PDF/HTML/XML agar paritas keamanan terjaga.
+		app.Use("/storage", middleware.StorageSecurityHeaders())
 		app.Static("/storage", cfg.StorageLocalRoot, fiber.Static{
 			Compress:  false,
 			ByteRange: true,

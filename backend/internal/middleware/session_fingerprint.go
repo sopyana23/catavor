@@ -39,9 +39,10 @@ type sessionFingerprint struct {
 }
 
 var (
-	fingerprintMu    sync.RWMutex
-	fingerprints     = map[string]*sessionFingerprint{} // key: jti
-	fingerprintTTL   = 24 * time.Hour
+	fingerprintMu        sync.RWMutex
+	fingerprints         = map[string]*sessionFingerprint{} // key: jti
+	fingerprintTTL       = 24 * time.Hour
+	maxSessionFingerprints = 20000
 	lastFingerprintSweep time.Time
 )
 
@@ -61,12 +62,13 @@ func RegisterSessionFingerprint(jti, ip, ua string) {
 	fingerprintMu.Lock()
 	defer fingerprintMu.Unlock()
 
+	sweepFingerprintsLocked(now)
+	evictFingerprintsIfFullLocked(jti, now)
 	fingerprints[jti] = &sessionFingerprint{
 		Hash:      fingerprintClaims(ip, ua),
 		FirstSeen: now,
 		LastSeen:  now,
 	}
-	sweepFingerprintsLocked(now)
 }
 
 // CheckSessionFingerprint membandingkan sidik jari permintaan saat ini dengan
@@ -90,6 +92,8 @@ func CheckSessionFingerprint(c *fiber.Ctx, jti string, userID uint) bool {
 	if !ok {
 		// Sesi lama (token diterbitkan sebelum fitur ini aktif) — catat saja.
 		fingerprintMu.Lock()
+		sweepFingerprintsLocked(now)
+		evictFingerprintsIfFullLocked(jti, now)
 		fingerprints[jti] = &sessionFingerprint{Hash: current, FirstSeen: now, LastSeen: now}
 		fingerprintMu.Unlock()
 		return true
@@ -135,6 +139,43 @@ func sweepFingerprintsLocked(now time.Time) {
 		if now.Sub(fp.LastSeen) > fingerprintTTL {
 			delete(fingerprints, jti)
 		}
+	}
+}
+
+// evictFingerprintsIfFullLocked menjaga batas keras jumlah entri fingerprints di memori.
+func evictFingerprintsIfFullLocked(incomingJTI string, now time.Time) {
+	if maxSessionFingerprints <= 0 {
+		return
+	}
+	if _, exists := fingerprints[incomingJTI]; exists {
+		return
+	}
+	if len(fingerprints) < maxSessionFingerprints {
+		return
+	}
+	// Sapu entri kedaluwarsa secara paksa terlebih dahulu.
+	lastFingerprintSweep = now
+	for jti, fp := range fingerprints {
+		if now.Sub(fp.LastSeen) > fingerprintTTL {
+			delete(fingerprints, jti)
+		}
+	}
+	// Bila masih penuh, eviksi entri paling lama tidak aktif hingga tersedia ruang.
+	for len(fingerprints) >= maxSessionFingerprints {
+		var oldestKey string
+		var oldestSeen time.Time
+		first := true
+		for jti, fp := range fingerprints {
+			if first || fp.LastSeen.Before(oldestSeen) {
+				oldestKey = jti
+				oldestSeen = fp.LastSeen
+				first = false
+			}
+		}
+		if oldestKey == "" {
+			break
+		}
+		delete(fingerprints, oldestKey)
 	}
 }
 

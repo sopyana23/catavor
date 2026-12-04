@@ -426,6 +426,37 @@ func TestLoadConfig_Fatal(t *testing.T) {
 			"MFA_ENCRYPTION_KEY": validSecret,
 		}), "MFA_ENCRYPTION_KEY tidak boleh identik dengan JWT_SECRET")
 	})
+	t.Run("unknown_app_env_typo", func(t *testing.T) {
+		jalankanKasusFatal(t, base(map[string]string{
+			"APP_ENV": "prd",
+		}), "APP_ENV tidak dikenali")
+	})
+}
+
+func TestNormalizeAppEnv(t *testing.T) {
+	validCases := map[string]string{
+		"":            "local",
+		"   ":         "local",
+		"local":       "local",
+		"DEVELOPMENT": "development",
+		"dev":         "dev",
+		"test":        "test",
+		"testing":     "testing",
+		"staging":     "staging",
+		"prod":        "prod",
+		" Production ": "production",
+	}
+	for raw, want := range validCases {
+		got, err := NormalizeAppEnv(raw)
+		if err != nil || got != want {
+			t.Errorf("NormalizeAppEnv(%q) = (%q, %v), want (%q, nil)", raw, got, err, want)
+		}
+	}
+	for _, bad := range []string{"prd", "live", "stagng", "prod-1", "release"} {
+		if got, err := NormalizeAppEnv(bad); err == nil {
+			t.Errorf("NormalizeAppEnv(%q) = (%q, nil), want error", bad, got)
+		}
+	}
 }
 
 func TestLoadConfig_ProductionValid(t *testing.T) {

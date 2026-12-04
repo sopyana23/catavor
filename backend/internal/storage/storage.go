@@ -583,6 +583,14 @@ func (s *S3StorageService) DeletePrefix(ctx context.Context, prefix string) erro
 	objectsCh := make(chan minio.ObjectInfo)
 	go func() {
 		defer close(objectsCh)
+		defer func() {
+			if r := recover(); r != nil {
+				select {
+				case listDone <- fmt.Errorf("s3 listObjects panic: %v", r):
+				default:
+				}
+			}
+		}()
 		for obj := range s.client.ListObjects(listCtx, s.bucket, opts) {
 			if obj.Err != nil {
 				listDone <- obj.Err

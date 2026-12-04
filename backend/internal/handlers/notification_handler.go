@@ -1063,6 +1063,25 @@ func (h *NotificationHandler) Stream(c *fiber.Ctx) error {
 
 	storeID, storePlan, _, _, _ := h.resolveStoreContext(c, user)
 
+	canReadSupport := false
+	if user != nil && user.IsPlatformStaff() {
+		canReadSupport = user.IsSuperadmin() || services.GetRBACService().HasPermission(user, "support:tickets:read")
+	}
+	claims, _ := c.Locals("claims").(*middleware.JWTClaims)
+	sessionTokenID := ""
+	if claims != nil {
+		sessionTokenID = claims.ID
+	}
+
+	client, ok := services.GetNotificationHub().TryRegisterWithSession(userID, storeID, storePlan, platformRole, sessionTokenID, canReadSupport)
+	if !ok || client == nil {
+		return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+			"success": false,
+			"code":    "SSE_CAPACITY_REACHED",
+			"message": "Koneksi notifikasi waktu-nyata sedang penuh. Silakan coba sesaat lagi.",
+		})
+	}
+
 	c.Set("Content-Type", "text/event-stream")
 	c.Set("Cache-Control", "no-cache, no-transform")
 	// Hindari header hop-by-hop HTTP/1.1 ("Connection: keep-alive") yang dilarang RFC 9113 HTTP/2.
@@ -1075,17 +1094,6 @@ func (h *NotificationHandler) Stream(c *fiber.Ctx) error {
 		c.Set("Vary", "Origin")
 	}
 
-	canReadSupport := false
-	if user != nil && user.IsPlatformStaff() {
-		canReadSupport = user.IsSuperadmin() || services.GetRBACService().HasPermission(user, "support:tickets:read")
-	}
-	claims, _ := c.Locals("claims").(*middleware.JWTClaims)
-	sessionTokenID := ""
-	if claims != nil {
-		sessionTokenID = claims.ID
-	}
-
-	client := services.GetNotificationHub().RegisterWithSession(userID, storeID, storePlan, platformRole, sessionTokenID, canReadSupport)
 	notifyDone := c.Context().Done()
 
 	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {

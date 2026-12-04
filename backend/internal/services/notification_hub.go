@@ -14,7 +14,11 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-const redisNotificationPubSubChannel = "catavor:sse:notifications"
+const (
+	redisNotificationPubSubChannel = "catavor:sse:notifications"
+	DefaultMaxGlobalSSEClients     = 2000
+	DefaultMaxSSEClientsPerUser    = 8
+)
 
 // SSEClient represents an active Server-Sent Events subscriber connection.
 type SSEClient struct {
@@ -27,6 +31,7 @@ type SSEClient struct {
 	CanReadSupport bool
 	Send           chan []byte
 	Done           chan struct{}
+	seq            uint64
 	closeOnce      sync.Once
 }
 
@@ -46,10 +51,13 @@ func (c *SSEClient) closeStreams() {
 
 // NotificationHub coordinates realtime notification broadcasts to connected clients.
 type NotificationHub struct {
-	clients    map[*SSEClient]bool
-	mu         sync.RWMutex
-	nodeID     string
-	bridgeOnce sync.Once
+	clients           map[*SSEClient]bool
+	mu                sync.RWMutex
+	nodeID            string
+	bridgeOnce        sync.Once
+	maxGlobalClients  int
+	maxClientsPerUser int
+	nextSeq           uint64
 }
 
 var Hub *NotificationHub
@@ -59,11 +67,41 @@ var hubOnce sync.Once
 func GetNotificationHub() *NotificationHub {
 	hubOnce.Do(func() {
 		Hub = &NotificationHub{
-			clients: make(map[*SSEClient]bool),
-			nodeID:  uuid.NewString(),
+			clients:           make(map[*SSEClient]bool),
+			nodeID:            uuid.NewString(),
+			maxGlobalClients:  DefaultMaxGlobalSSEClients,
+			maxClientsPerUser: DefaultMaxSSEClientsPerUser,
 		}
 	})
 	return Hub
+}
+
+// SetLimits mengatur batas kapasitas koneksi SSE global dan per-pengguna (nilai <= 0 mengembalikan default).
+func (h *NotificationHub) SetLimits(maxGlobal, maxPerUser int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if maxGlobal <= 0 {
+		h.maxGlobalClients = DefaultMaxGlobalSSEClients
+	} else {
+		h.maxGlobalClients = maxGlobal
+	}
+	if maxPerUser <= 0 {
+		h.maxClientsPerUser = DefaultMaxSSEClientsPerUser
+	} else {
+		h.maxClientsPerUser = maxPerUser
+	}
+}
+
+func (h *NotificationHub) effectiveLimitsLocked() (maxGlobal int, maxPerUser int) {
+	maxGlobal = h.maxGlobalClients
+	if maxGlobal <= 0 {
+		maxGlobal = DefaultMaxGlobalSSEClients
+	}
+	maxPerUser = h.maxClientsPerUser
+	if maxPerUser <= 0 {
+		maxPerUser = DefaultMaxSSEClientsPerUser
+	}
+	return maxGlobal, maxPerUser
 }
 
 // PlanMatchesTarget membandingkan paket toko dengan target paket siaran secara case-insensitive
@@ -92,9 +130,78 @@ func (h *NotificationHub) Register(userID, storeID uint, storePlan, platformRole
 }
 
 // RegisterWithSession mendaftarkan klien SSE baru dan mengikatnya pada SessionTokenID (JTI) asal.
+// Jika batas global tercapai pada pemanggil internal, klien global tertua digusur agar memori tetap terbatas.
 func (h *NotificationHub) RegisterWithSession(userID, storeID uint, storePlan, platformRole, sessionTokenID string, canReadSupport ...bool) *SSEClient {
+	client, ok := h.registerInternal(userID, storeID, storePlan, platformRole, sessionTokenID, true, canReadSupport...)
+	if ok {
+		return client
+	}
+	return nil
+}
+
+// TryRegisterWithSession mendaftarkan klien SSE baru dengan penegakan batas per-pengguna (eviksi koneksi
+// tertua milik pengguna yang sama) dan batas global (mengembalikan false bila hub penuh agar HTTP membalas 429).
+func (h *NotificationHub) TryRegisterWithSession(userID, storeID uint, storePlan, platformRole, sessionTokenID string, canReadSupport ...bool) (*SSEClient, bool) {
+	return h.registerInternal(userID, storeID, storePlan, platformRole, sessionTokenID, false, canReadSupport...)
+}
+
+func (h *NotificationHub) registerInternal(userID, storeID uint, storePlan, platformRole, sessionTokenID string, evictGlobalOnFull bool, canReadSupport ...bool) (*SSEClient, bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+
+	if h.clients == nil {
+		h.clients = make(map[*SSEClient]bool)
+	}
+
+	maxGlobal, maxPerUser := h.effectiveLimitsLocked()
+
+	// Eviksi koneksi tertua milik pengguna yang sama bila melebihi batas tab per-pengguna.
+	if userID > 0 && maxPerUser > 0 {
+		for {
+			userCount := 0
+			var oldest *SSEClient
+			for c := range h.clients {
+				if c.UserID == userID {
+					userCount++
+					if oldest == nil || c.seq < oldest.seq {
+						oldest = c
+					}
+				}
+			}
+			if userCount < maxPerUser || oldest == nil {
+				break
+			}
+			delete(h.clients, oldest)
+			oldest.closeStreams()
+			log.Debug().
+				Str("evicted_client_id", oldest.ID).
+				Uint("user_id", userID).
+				Int("max_per_user", maxPerUser).
+				Msg("SSE client evicted due to per-user connection cap")
+		}
+	}
+
+	// Enforce hard global cap to prevent FD/goroutine exhaustion.
+	if maxGlobal > 0 && len(h.clients) >= maxGlobal {
+		if !evictGlobalOnFull {
+			log.Warn().
+				Uint("user_id", userID).
+				Int("active_clients", len(h.clients)).
+				Int("max_global_clients", maxGlobal).
+				Msg("SSE connection rejected: global capacity reached")
+			return nil, false
+		}
+		var oldest *SSEClient
+		for c := range h.clients {
+			if oldest == nil || c.seq < oldest.seq {
+				oldest = c
+			}
+		}
+		if oldest != nil {
+			delete(h.clients, oldest)
+			oldest.closeStreams()
+		}
+	}
 
 	normalizedPlan := strings.ToLower(strings.TrimSpace(storePlan))
 	if normalizedPlan == "" {
@@ -106,6 +213,7 @@ func (h *NotificationHub) RegisterWithSession(userID, storeID uint, storePlan, p
 		hasSupportRead = canReadSupport[0]
 	}
 
+	h.nextSeq++
 	client := &SSEClient{
 		ID:             uuid.New().String(),
 		UserID:         userID,
@@ -116,6 +224,7 @@ func (h *NotificationHub) RegisterWithSession(userID, storeID uint, storePlan, p
 		CanReadSupport: hasSupportRead,
 		Send:           make(chan []byte, 64),
 		Done:           make(chan struct{}),
+		seq:            h.nextSeq,
 	}
 
 	h.clients[client] = true
@@ -128,7 +237,7 @@ func (h *NotificationHub) RegisterWithSession(userID, storeID uint, storePlan, p
 		Int("active_clients", len(h.clients)).
 		Msg("SSE Notification client connected")
 
-	return client
+	return client, true
 }
 
 // Unregister removes an SSEClient from the hub.
@@ -298,70 +407,111 @@ type hubPubSubEnvelope struct {
 }
 
 // StartRedisPubSubBridge mendengarkan channel Redis Pub/Sub agar siaran/pencabutan SSE tetap tersampaikan
-// ke seluruh instance saat horizontal scaling.
+// ke seluruh instance saat horizontal scaling, dengan auto-reconnect backoff eksponensial saat Redis terputus.
 func (h *NotificationHub) StartRedisPubSubBridge(ctx context.Context) {
 	if !database.IsRedisAvailable() {
 		return
 	}
 	h.bridgeOnce.Do(func() {
 		SafeGo("redis_sse_pubsub_bridge", func() {
-			msgCh, closeFn, err := database.SubscribeEvents(ctx, redisNotificationPubSubChannel)
-			if err != nil {
-				log.Warn().Err(err).Msg("Failed to start Redis SSE Pub/Sub bridge; continuing in local hub mode")
-				NotifyTelegramSystemError("redis_sse_pubsub", err.Error())
-				return
-			}
-			defer closeFn()
+			const (
+				initialBackoff = 1 * time.Second
+				maxBackoff     = 5 * time.Second
+			)
+			backoff := initialBackoff
+			for {
+				if ctx.Err() != nil {
+					log.Info().Msg("SSE NotificationHub Redis Pub/Sub bridge stopped gracefully")
+					return
+				}
 
-			log.Info().Str("channel", redisNotificationPubSubChannel).Msg("SSE NotificationHub Redis Pub/Sub bridge started")
-			for raw := range msgCh {
-				var env hubPubSubEnvelope
-				if err := json.Unmarshal([]byte(raw), &env); err != nil {
+				msgCh, closeFn, err := database.SubscribeEvents(ctx, redisNotificationPubSubChannel)
+				if err != nil {
+					log.Warn().Err(err).Dur("retry_in", backoff).Msg("Failed to subscribe Redis SSE Pub/Sub bridge; retrying with backoff")
+					NotifyTelegramSystemError("redis_sse_pubsub", err.Error())
+					select {
+					case <-ctx.Done():
+						return
+					case <-time.After(backoff):
+					}
+					backoff *= 2
+					if backoff > maxBackoff {
+						backoff = maxBackoff
+					}
 					continue
 				}
-				if env.OriginNode == h.nodeID {
-					continue
+
+				connectedAt := time.Now()
+				log.Info().Str("channel", redisNotificationPubSubChannel).Msg("SSE NotificationHub Redis Pub/Sub bridge connected")
+				for raw := range msgCh {
+					var env hubPubSubEnvelope
+					if err := json.Unmarshal([]byte(raw), &env); err != nil {
+						continue
+					}
+					if env.OriginNode == h.nodeID {
+						continue
+					}
+					if env.Notification != nil && env.TargetRecipients != "" {
+						env.Notification.TargetRecipients = env.TargetRecipients
+					}
+					switch env.Kind {
+					case "notification":
+						if env.Notification != nil {
+							h.dispatchLocalBroadcast(env.Notification)
+						}
+					case "notification_deleted":
+						if env.NotificationID != "" {
+							h.dispatchLocalRemoval(env.NotificationID, env.Notification)
+						}
+					case "ticket_event":
+						if env.EventType != "" {
+							h.dispatchLocalTicketEvent(env.EventType, env.TicketData, env.TargetUserID, env.TargetStoreID, env.TargetRole)
+						}
+					case "store_event":
+						if env.EventType != "" {
+							h.dispatchLocalStoreEvent(env.EventType, env.StoreData, env.TargetStoreID, env.TargetUserID)
+						}
+					case "quota_event":
+						if env.TargetStoreID > 0 {
+							h.dispatchLocalQuotaEvent(env.TargetStoreID, env.QuotaData, env.TargetUserID)
+						}
+					case "session_revoked":
+						if env.SessionTokenID != "" {
+							h.mu.Lock()
+							h.disconnectMatchingLocked(func(c *SSEClient) bool {
+								return c.SessionTokenID == env.SessionTokenID
+							})
+							h.mu.Unlock()
+						}
+					case "sessions_revoked_others":
+						if env.TargetUserID > 0 {
+							h.mu.Lock()
+							h.disconnectMatchingLocked(func(c *SSEClient) bool {
+								return c.UserID == env.TargetUserID && (env.SessionTokenID == "" || c.SessionTokenID != env.SessionTokenID)
+							})
+							h.mu.Unlock()
+						}
+					}
 				}
-				if env.Notification != nil && env.TargetRecipients != "" {
-					env.Notification.TargetRecipients = env.TargetRecipients
+				closeFn()
+
+				if ctx.Err() != nil {
+					log.Info().Msg("SSE NotificationHub Redis Pub/Sub bridge stopped gracefully")
+					return
 				}
-				switch env.Kind {
-				case "notification":
-					if env.Notification != nil {
-						h.dispatchLocalBroadcast(env.Notification)
-					}
-				case "notification_deleted":
-					if env.NotificationID != "" {
-						h.dispatchLocalRemoval(env.NotificationID, env.Notification)
-					}
-				case "ticket_event":
-					if env.EventType != "" {
-						h.dispatchLocalTicketEvent(env.EventType, env.TicketData, env.TargetUserID, env.TargetStoreID, env.TargetRole)
-					}
-				case "store_event":
-					if env.EventType != "" {
-						h.dispatchLocalStoreEvent(env.EventType, env.StoreData, env.TargetStoreID, env.TargetUserID)
-					}
-				case "quota_event":
-					if env.TargetStoreID > 0 {
-						h.dispatchLocalQuotaEvent(env.TargetStoreID, env.QuotaData, env.TargetUserID)
-					}
-				case "session_revoked":
-					if env.SessionTokenID != "" {
-						h.mu.Lock()
-						h.disconnectMatchingLocked(func(c *SSEClient) bool {
-							return c.SessionTokenID == env.SessionTokenID
-						})
-						h.mu.Unlock()
-					}
-				case "sessions_revoked_others":
-					if env.TargetUserID > 0 {
-						h.mu.Lock()
-						h.disconnectMatchingLocked(func(c *SSEClient) bool {
-							return c.UserID == env.TargetUserID && (env.SessionTokenID == "" || c.SessionTokenID != env.SessionTokenID)
-						})
-						h.mu.Unlock()
-					}
+
+				if time.Since(connectedAt) >= 10*time.Second {
+					backoff = initialBackoff
+				}
+				log.Warn().Dur("retry_in", backoff).Msg("Redis SSE Pub/Sub stream closed unexpectedly; reconnecting")
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(backoff):
+				}
+				backoff *= 2
+				if backoff > maxBackoff {
+					backoff = maxBackoff
 				}
 			}
 		})

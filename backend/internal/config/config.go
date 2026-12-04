@@ -124,7 +124,14 @@ func LoadConfig() *Config {
 	skipDBMigrate := (skipDBMigrateStr == "true" || skipDBMigrateStr == "1" || skipDBMigrateStr == "yes")
 	dbAutoMigrate := (dbAutoMigrateStr != "false" && dbAutoMigrateStr != "0" && dbAutoMigrateStr != "no") && !skipDBMigrate
 
-	appEnv := strings.ToLower(strings.TrimSpace(getEnv("APP_ENV", "local")))
+	rawAppEnv := getEnv("APP_ENV", "local")
+	appEnv, envErr := NormalizeAppEnv(rawAppEnv)
+	if envErr != nil {
+		log.Fatal().
+			Str("app_env", rawAppEnv).
+			Err(envErr).
+			Msg("FATAL SECURITY ERROR: nilai APP_ENV tidak dikenali")
+	}
 
 	// SECURITY (N-15): daftar proxy yang dipercaya menentukan apakah header
 	// X-Forwarded-For dipakai untuk menentukan IP klien. Sebelumnya daftar ini
@@ -356,6 +363,22 @@ func (c *Config) GetPostgresDSN() string {
 	}
 	return fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
 		c.DBHost, c.DBPort, c.DBUser, c.DBPassword, c.DBName, c.DBSSLMode)
+}
+
+// NormalizeAppEnv memvalidasi dan menormalisasi nilai APP_ENV terhadap allowlist ketat.
+// Nilai typo (mis. "prd", "live", "stagng") ditolak fail-closed saat boot agar server
+// tidak diam-diam jatuh ke mode permissive lokal di produksi.
+func NormalizeAppEnv(raw string) (string, error) {
+	normalized := strings.ToLower(strings.TrimSpace(raw))
+	if normalized == "" {
+		return "local", nil
+	}
+	switch normalized {
+	case "local", "development", "dev", "test", "testing", "staging", "prod", "production":
+		return normalized, nil
+	default:
+		return "", fmt.Errorf("APP_ENV=%q tidak valid; nilai yang diizinkan: local, development, dev, test, testing, staging, prod, production", raw)
+	}
 }
 
 // resolveMFAEnabled membaca saklar rilis fitur faktor kedua. Kosong berarti

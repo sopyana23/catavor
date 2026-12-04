@@ -20,7 +20,7 @@ func StartStorageSweeper(ctx context.Context, db *gorm.DB, interval time.Duratio
 		interval = 1 * time.Hour
 	}
 
-	go func() {
+	SafeGo("worker:storage_sweeper", func() {
 		// Stagger startup by 45 seconds to let server boot cleanly
 		select {
 		case <-time.After(45 * time.Second):
@@ -51,7 +51,7 @@ func StartStorageSweeper(ctx context.Context, db *gorm.DB, interval time.Duratio
 				return
 			}
 		}
-	}()
+	})
 }
 
 // RunStorageSweep walks all active stores and recalculates live storage while pruning stale abandoned files (>2 hours).

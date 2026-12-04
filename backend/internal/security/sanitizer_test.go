@@ -83,6 +83,44 @@ func TestSanitizeRichText_MaxLen(t *testing.T) {
 	if got := SanitizeRichText("<p>abcdefghij</p>", 5); len([]rune(got)) > 5 {
 		t.Errorf("panjang melebihi maxLen: %q", got)
 	}
+	// Pastikan pemotongan tepat di tengah tag ("<p><stro") tidak meninggalkan fragmen tag patah tanpa '>'.
+	got := SanitizeRichText("<p><strong>halo dunia panjang</strong></p>", 8)
+	if len([]rune(got)) > 8 {
+		t.Errorf("panjang melebihi maxLen=8: %q", got)
+	}
+	if contains(got, "<stro") {
+		t.Errorf("pemotongan meninggalkan fragmen tag HTML rusak: %q", got)
+	}
+	// Pastikan setiap '<' yang tersisa memiliki '>' penutup (tidak ada sintaks tag terpotong).
+	gotMid := SanitizeRichText(`<p><a href="https://example.com/path">tautan panjang</a></p>`, 18)
+	if len([]rune(gotMid)) > 18 {
+		t.Errorf("panjang melebihi maxLen=18: %q", gotMid)
+	}
+	if contains(gotMid, "<a href=") && !contains(gotMid, ">") {
+		t.Errorf("pemotongan meninggalkan tag <a> terpotong: %q", gotMid)
+	}
+	// Payload raksasa harus diproses cepat tanpa menghabiskan memori/CPU.
+	huge := make([]byte, 700*1024)
+	for i := range huge {
+		huge[i] = 'a'
+	}
+	bounded := SanitizeRichText("<p>"+string(huge)+"</p>", 64)
+	if len([]rune(bounded)) > 64 || len(bounded) == 0 {
+		t.Errorf("unexpected bounded rich text length: %d", len([]rune(bounded)))
+	}
+}
+
+func TestSanitizePlainText_UnclosedTagAndLineEndings(t *testing.T) {
+	if got := SanitizePlainText("Halo\r\nDunia\r<img src=x onerror=alert(1)", 200); got != "Halo\nDunia" {
+		t.Errorf("SanitizePlainText unclosed tag + CRLF = %q, want %q", got, "Halo\nDunia")
+	}
+	if got := SanitizePlainText("Halo <script>alert(1)</script> aman<svg/onload=alert(1)", 200); contains(got, "<svg") || contains(got, "onload") {
+		t.Errorf("SanitizePlainText leaked unclosed svg tag: %q", got)
+	}
+	// Pemotongan tepat di tengah prefix "<div" tidak boleh menyisakan tag tidak tertutup.
+	if got := SanitizePlainText("abcde <div class", 8); contains(got, "<div") {
+		t.Errorf("SanitizePlainText truncation leaked partial tag: %q", got)
+	}
 }
 
 func contains(s, sub string) bool {

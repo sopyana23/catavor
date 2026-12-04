@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -212,6 +213,7 @@ func TestProvisionRejectsMerchantWithStoreAndRevokesSessionsOnStaffPromotion(t *
 func TestBreakGlassMFAResetDualControlAndAuditTrail(t *testing.T) {
 	db := openCLITestDB(t)
 	now := time.Now().UTC()
+	fixtureMaterial := strings.Repeat("unit-test-mfa-fixture-", 2)
 	secret := "v1:cipher"
 	backups := `["hash1","hash2"]`
 
@@ -244,6 +246,26 @@ func TestBreakGlassMFAResetDualControlAndAuditTrail(t *testing.T) {
 	if err := db.Create(&adminB).Error; err != nil {
 		t.Fatalf("create adminB: %v", err)
 	}
+	// Daftarkan rahasia TOTP terenkripsi nyata milik adminB agar verifikasi kriptografis Dual-Control teruji utuh.
+	rawSecretB, err := security.GenerateTOTPSecret()
+	if err != nil {
+		t.Fatalf("generate totp secret: %v", err)
+	}
+	sealedSecretB, err := security.SealMFASecretForUser(fixtureMaterial, adminB.ID, rawSecretB)
+	if err != nil {
+		t.Fatalf("seal totp secret: %v", err)
+	}
+	if err := db.Model(&models.User{}).Where("id = ?", adminB.ID).Update("two_factor_secret_enc", sealedSecretB).Error; err != nil {
+		t.Fatalf("update adminB secret: %v", err)
+	}
+	validCodeB, err := security.GenerateTOTPCode(rawSecretB, security.TOTPStepAt(time.Now().UTC()))
+	if err != nil {
+		t.Fatalf("generate totp code: %v", err)
+	}
+	wrongCodeB := "000000"
+	if validCodeB == wrongCodeB {
+		wrongCodeB = "999999"
+	}
 
 	lockedUntil := now.Add(30 * time.Minute)
 	db.Create(&models.MFAAccountLockout{
@@ -267,10 +289,12 @@ func TestBreakGlassMFAResetDualControlAndAuditTrail(t *testing.T) {
 	var out, errBuf bytes.Buffer
 	// 1. Self-approval WAJIB ditolak.
 	if code := runAdminCLI(db, cliOptions{
-		ResetMFA:   true,
-		Email:      adminA.Email,
-		TicketID:   "INC-2026-101",
-		ApprovedBy: adminA.Email,
+		ResetMFA:       true,
+		Email:          adminA.Email,
+		TicketID:       "INC-2026-101",
+		ApprovedBy:     adminA.Email,
+		ApproverTOTP:   validCodeB,
+		MFAKeyMaterial: fixtureMaterial,
 	}, nil, &out, &errBuf); code == 0 {
 		t.Fatal("self-approval must be rejected")
 	}
@@ -287,16 +311,64 @@ func TestBreakGlassMFAResetDualControlAndAuditTrail(t *testing.T) {
 		t.Fatal("single-admin override must be rejected when 2 enrolled superadmins exist")
 	}
 
-	// 3. Dual-Control sah (adminB menyetujui pemulihan adminA) -> sukses, lockout hilang, sesi dicabut, TwoFactorEnforced tetap true!
+	// 2b. Dual-Control TANPA -approver-totp WAJIB ditolak (AUDIT-MED-04).
 	out.Reset()
 	errBuf.Reset()
 	if code := runAdminCLI(db, cliOptions{
-		ResetMFA:   true,
-		Email:      adminA.Email,
-		TicketID:   "INC-2026-103",
-		ApprovedBy: adminB.Email,
+		ResetMFA:       true,
+		Email:          adminA.Email,
+		TicketID:       "INC-2026-102B",
+		ApprovedBy:     adminB.Email,
+		MFAKeyMaterial: fixtureMaterial,
+	}, nil, &out, &errBuf); code == 0 {
+		t.Fatal("dual-control without approver TOTP must be rejected")
+	}
+
+	// 2c. Dual-Control dengan kode TOTP salah WAJIB ditolak dan MFA target tetap aktif.
+	out.Reset()
+	errBuf.Reset()
+	if code := runAdminCLI(db, cliOptions{
+		ResetMFA:       true,
+		Email:          adminA.Email,
+		TicketID:       "INC-2026-102C",
+		ApprovedBy:     adminB.Email,
+		ApproverTOTP:   wrongCodeB,
+		MFAKeyMaterial: fixtureMaterial,
+	}, nil, &out, &errBuf); code == 0 {
+		t.Fatal("dual-control with invalid approver TOTP must be rejected")
+	}
+	var stillEnabled models.User
+	db.First(&stillEnabled, adminA.ID)
+	if !stillEnabled.TwoFactorEnabled {
+		t.Fatal("target MFA must stay enabled after wrong approver TOTP")
+	}
+
+	// 3. Dual-Control sah (adminB menyetujui pemulihan adminA dengan TOTP aktif) -> sukses!
+	out.Reset()
+	errBuf.Reset()
+	if code := runAdminCLI(db, cliOptions{
+		ResetMFA:       true,
+		Email:          adminA.Email,
+		TicketID:       "INC-2026-103",
+		ApprovedBy:     adminB.Email,
+		ApproverTOTP:   validCodeB,
+		MFAKeyMaterial: fixtureMaterial,
 	}, nil, &out, &errBuf); code != 0 {
 		t.Fatalf("dual-control break-glass reset failed: %s", errBuf.String())
+	}
+
+	// 3b. Replay kode TOTP yang sama pada step waktu yang sama WAJIB ditolak.
+	out.Reset()
+	errBuf.Reset()
+	if code := runAdminCLI(db, cliOptions{
+		ResetMFA:       true,
+		Email:          adminA.Email,
+		TicketID:       "INC-2026-103-REPLAY",
+		ApprovedBy:     adminB.Email,
+		ApproverTOTP:   validCodeB,
+		MFAKeyMaterial: fixtureMaterial,
+	}, nil, &out, &errBuf); code == 0 {
+		t.Fatal("replaying the same approver TOTP step must be rejected")
 	}
 
 	var refreshed models.User
@@ -424,8 +496,13 @@ func TestCLI_ListMigrateBootstrapPasswordValidationAndPromote_Wave14(t *testing.
 		t.Fatalf("PasswordEnv got=(%q, %v)", pw, err)
 	}
 	errBuf.Reset()
-	if pw, err := resolveCLIPassword(cliOptions{PasswordFlag: "FlagStrong!2026"}, nil, &errBuf); err != nil || pw != "FlagStrong!2026" || !strings.Contains(errBuf.String(), "PERINGATAN KEAMANAN") {
-		t.Fatalf("PasswordFlag got=(%q,%v) stderr=%q", pw, err, errBuf.String())
+	if pw, err := resolveCLIPassword(cliOptions{PasswordFlag: "FlagStrong!2026", AppEnv: "local"}, nil, &errBuf); err != nil || pw != "FlagStrong!2026" || !strings.Contains(errBuf.String(), "PERINGATAN KEAMANAN") {
+		t.Fatalf("PasswordFlag local got=(%q,%v) stderr=%q", pw, err, errBuf.String())
+	}
+	for _, prodEnv := range []string{"production", "prod", "staging"} {
+		if _, err := resolveCLIPassword(cliOptions{PasswordFlag: "FlagStrong!2026", AppEnv: prodEnv}, nil, &errBuf); err == nil {
+			t.Fatalf("expected PasswordFlag rejection in %s environment", prodEnv)
+		}
 	}
 
 	// 4. executeProvisionSuperadmin: invalid email, weak password, merchant store block, and promote existing staff

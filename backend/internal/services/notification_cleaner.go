@@ -21,9 +21,7 @@ func StartNotificationCleaner(ctx context.Context, db *gorm.DB, interval time.Du
 		interval = 1 * time.Hour
 	}
 
-	go func() {
-		defer RecoverAndAlert("worker:notification_cleaner", nil)
-
+	SafeGo("worker:notification_cleaner", func() {
 		log.Info().Dur("interval", interval).Msg("Notification background cleaner started")
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
@@ -50,7 +48,7 @@ func StartNotificationCleaner(ctx context.Context, db *gorm.DB, interval time.Du
 				return
 			}
 		}
-	}()
+	})
 }
 
 // StartBroadcastScheduler menjalankan pekerja latar yang menerbitkan siaran berstatus 'scheduled' saat waktunya tiba.
@@ -59,9 +57,7 @@ func StartBroadcastScheduler(ctx context.Context, db *gorm.DB, interval time.Dur
 		interval = 30 * time.Second
 	}
 
-	go func() {
-		defer RecoverAndAlert("worker:broadcast_scheduler", nil)
-
+	SafeGo("worker:broadcast_scheduler", func() {
 		log.Info().Dur("interval", interval).Msg("Scheduled broadcast publisher started")
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
@@ -91,7 +87,7 @@ func StartBroadcastScheduler(ctx context.Context, db *gorm.DB, interval time.Dur
 				return
 			}
 		}
-	}()
+	})
 }
 
 // PublishDueScheduledBroadcasts menerbitkan seluruh siaran terjadwal yang telah melewati scheduled_at secara atomik.

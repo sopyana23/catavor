@@ -578,11 +578,63 @@ func InvalidateCustomDomainCache(ctx context.Context, domain string) {
 	_ = RedisClient.Del(ctx, "catavor:domain:"+normalized, "catavor:tls_ask:"+normalized).Err()
 }
 
+const maxMemoryLoginFailures = 10000
+
 var (
 	memoryTokenBlacklist   sync.Map
 	memoryLoginFailures    sync.Map
+	memoryLoginFailureMu   sync.Mutex
+	memoryLoginFailureSeq  atomic.Uint64
 	blacklistStoreSequence atomic.Uint64
 )
+
+func storeMemoryLoginFailure(email string, record loginFailureRecord, now time.Time) {
+	memoryLoginFailures.Store(email, record)
+	if memoryLoginFailureSeq.Add(1)%128 != 0 {
+		return
+	}
+	memoryLoginFailureMu.Lock()
+	defer memoryLoginFailureMu.Unlock()
+
+	active := 0
+	memoryLoginFailures.Range(func(k, v interface{}) bool {
+		rec, ok := v.(loginFailureRecord)
+		if !ok || !now.Before(rec.ExpiresAt) {
+			memoryLoginFailures.Delete(k)
+			return true
+		}
+		active++
+		return true
+	})
+	if active <= maxMemoryLoginFailures {
+		return
+	}
+	// Eviksi entri dengan ExpiresAt paling awal bila melebihi batas keras.
+	excess := active - maxMemoryLoginFailures
+	for excess > 0 {
+		var oldestKey interface{}
+		var oldestExp time.Time
+		found := false
+		memoryLoginFailures.Range(func(k, v interface{}) bool {
+			rec, ok := v.(loginFailureRecord)
+			if !ok {
+				memoryLoginFailures.Delete(k)
+				return true
+			}
+			if !found || rec.ExpiresAt.Before(oldestExp) {
+				oldestKey = k
+				oldestExp = rec.ExpiresAt
+				found = true
+			}
+			return true
+		})
+		if !found {
+			break
+		}
+		memoryLoginFailures.Delete(oldestKey)
+		excess--
+	}
+}
 
 func storeMemoryBlacklistEntry(jti string, entry tokenBlacklistEntry, now time.Time) {
 	memoryTokenBlacklist.Store(jti, entry)
@@ -799,7 +851,7 @@ func RecordLoginFailure(email string) (int, bool) {
 	}
 	record.Count++
 	record.ExpiresAt = now.Add(lockWindow)
-	memoryLoginFailures.Store(cleaned, record)
+	storeMemoryLoginFailure(cleaned, record, now)
 	return record.Count, record.Count >= maxAttempts
 }
 
@@ -933,6 +985,11 @@ func SubscribeEvents(ctx context.Context, channel string) (<-chan string, func()
 	rawCh := pubsub.Channel()
 	go func() {
 		defer close(out)
+		defer func() {
+			if r := recover(); r != nil {
+				log.Error().Interface("recover", r).Str("channel", channel).Msg("Recovered from Redis SubscribeEvents pump panic")
+			}
+		}()
 		for {
 			select {
 			case <-ctx.Done():

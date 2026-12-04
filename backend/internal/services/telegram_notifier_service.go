@@ -143,6 +143,8 @@ func (t telegramTarget) isConfigured() bool {
 	return t.BotToken != "" && t.ChatID != ""
 }
 
+const maxTelegramDedupEntries = 4096
+
 func claimTelegramDedup(key string, window time.Duration) bool {
 	if key == "" || window <= 0 {
 		return true
@@ -168,6 +170,29 @@ func claimTelegramDedup(key string, window time.Duration) bool {
 	}
 	if exp, ok := telegramDedup[key]; ok && now < exp {
 		return false
+	}
+	if _, exists := telegramDedup[key]; !exists && len(telegramDedup) >= maxTelegramDedupEntries {
+		for k, exp := range telegramDedup {
+			if now >= exp {
+				delete(telegramDedup, k)
+			}
+		}
+		for len(telegramDedup) >= maxTelegramDedupEntries {
+			var oldestKey string
+			var oldestExp int64
+			first := true
+			for k, exp := range telegramDedup {
+				if first || exp < oldestExp {
+					oldestKey = k
+					oldestExp = exp
+					first = false
+				}
+			}
+			if oldestKey == "" {
+				break
+			}
+			delete(telegramDedup, oldestKey)
+		}
 	}
 	telegramDedup[key] = now + ttlSec
 	return true

@@ -16,6 +16,7 @@ import (
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
+	"catavor-backend/internal/mfa"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
 	"catavor-backend/internal/services"
@@ -40,6 +41,9 @@ type cliOptions struct {
 	PasswordStdin                bool
 	TicketID                     string
 	ApprovedBy                   string
+	ApproverTOTP                 string
+	AppEnv                       string
+	MFAKeyMaterial               string
 	EmergencySingleAdminOverride bool
 	VerifySchemaFn               func(*gorm.DB) ([]string, error)
 }
@@ -55,15 +59,18 @@ func main() {
 	flag.StringVar(&opts.Email, "email", "", "Email akun Superadmin atau target pemulihan MFA")
 	flag.StringVar(&opts.Name, "name", "Super Administrator", "Nama akun Superadmin")
 	flag.BoolVar(&opts.PasswordStdin, "password-stdin", false, "Baca kata sandi secara aman dari baris pertama STDIN (direkomendasikan)")
-	flag.StringVar(&opts.PasswordFlag, "password", "", "DEPRECATED: Kata sandi via argumen CLI (rawan terlihat di ps aux; gunakan -password-stdin atau ADMIN_CLI_PASSWORD)")
+	flag.StringVar(&opts.PasswordFlag, "password", "", "DEPRECATED (dilarang di production/staging): Kata sandi via argumen CLI; gunakan -password-stdin atau ADMIN_CLI_PASSWORD")
 	flag.StringVar(&opts.TicketID, "ticket", "", "Nomor tiket insiden keamanan untuk audit Break-Glass MFA (contoh: INC-2026-001)")
 	flag.StringVar(&opts.ApprovedBy, "approved-by", "", "Email Superadmin kedua penyetuju pemulihan Break-Glass MFA (Dual-Control)")
+	flag.StringVar(&opts.ApproverTOTP, "approver-totp", "", "Kode TOTP 6 digit aktif milik Superadmin kedua (-approved-by) untuk otorisasi Dual-Control")
 	flag.BoolVar(&opts.EmergencySingleAdminOverride, "emergency-single-admin-override", false, "Override darurat hanya bila jumlah Superadmin aktif ber-MFA di sistem < 2")
 	flag.Parse()
 
 	opts.PasswordEnv = os.Getenv("ADMIN_CLI_PASSWORD")
 
 	cfg := config.LoadConfig()
+	opts.AppEnv = cfg.AppEnv
+	opts.MFAKeyMaterial = cfg.MFAEncryptionKey
 	services.ConfigureAuditHMACKey(os.Getenv("AUDIT_HMAC_KEY"), cfg.JWTSecret)
 	db, err := gorm.Open(postgres.Open(cfg.GetPostgresDSN()), &gorm.Config{
 		Logger:  logger.Default.LogMode(logger.Silent),
@@ -291,6 +298,14 @@ func resolveCLIPassword(opts cliOptions, stdin io.Reader, stderr io.Writer) (str
 		return opts.PasswordEnv, nil
 	}
 
+	effectiveEnv := strings.ToLower(strings.TrimSpace(opts.AppEnv))
+	if effectiveEnv == "" && config.AppConfig != nil {
+		effectiveEnv = strings.ToLower(strings.TrimSpace(config.AppConfig.AppEnv))
+	}
+	if effectiveEnv == "production" || effectiveEnv == "prod" || effectiveEnv == "staging" {
+		return "", errors.New("argumen -password dilarang pada environment production/staging karena terekspos pada tabel proses OS (ps aux); gunakan -password-stdin atau ADMIN_CLI_PASSWORD")
+	}
+
 	fmt.Fprintln(stderr, "[PERINGATAN KEAMANAN] Argumen -password dapat terlihat pada tabel proses OS (ps aux). Gunakan -password-stdin atau ADMIN_CLI_PASSWORD di produksi.")
 	return opts.PasswordFlag, nil
 }
@@ -461,6 +476,47 @@ func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.W
 	}
 
 	now := time.Now().UTC()
+
+	// SECURITY (AUDIT-MED-04): pada mode Dual-Control, wajibkan pembuktian kepemilikan TOTP aktif
+	// dari Superadmin kedua (-approver-totp) sebelum transaksi reset dibuka, agar kegagalan brute-force
+	// tercatat secara durable pada tabel lockout dan tidak ter-rollback.
+	if !opts.EmergencySingleAdminOverride {
+		approverTOTP := strings.TrimSpace(opts.ApproverTOTP)
+		if approverTOTP == "" {
+			fmt.Fprintln(stderr, "[GAGAL] Mode Dual-Control mewajibkan -approver-totp (kode TOTP 6 digit aktif milik Superadmin penyetuju).")
+			return 1
+		}
+		keyMaterial := strings.TrimSpace(opts.MFAKeyMaterial)
+		if keyMaterial == "" && config.AppConfig != nil {
+			keyMaterial = strings.TrimSpace(config.AppConfig.MFAEncryptionKey)
+		}
+		if keyMaterial == "" {
+			fmt.Fprintln(stderr, "[GAGAL] Konfigurasi MFA_ENCRYPTION_KEY wajib tersedia untuk memverifikasi TOTP Superadmin penyetuju.")
+			return 1
+		}
+		var preApprover models.User
+		if err := db.Where("LOWER(email) = ?", approverEmail).First(&preApprover).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				fmt.Fprintf(stderr, "[GAGAL] Pemulihan Break-Glass MFA ditolak: Superadmin penyetuju '%s' tidak ditemukan\n", approverEmail)
+				return 1
+			}
+			fmt.Fprintf(stderr, "[GAGAL] Gagal memuat Superadmin penyetuju: %v\n", err)
+			return 1
+		}
+		if preApprover.IsBlacklisted || !strings.EqualFold(strings.TrimSpace(preApprover.PlatformRole), "superadmin") {
+			fmt.Fprintf(stderr, "[GAGAL] Pemulihan Break-Glass MFA ditolak: akun '%s' bukan Superadmin aktif yang sah\n", approverEmail)
+			return 1
+		}
+		if !preApprover.TwoFactorEnabled || preApprover.TwoFactorSecretEnc == nil || strings.TrimSpace(*preApprover.TwoFactorSecretEnc) == "" {
+			fmt.Fprintf(stderr, "[GAGAL] Pemulihan Break-Glass MFA ditolak: Superadmin penyetuju '%s' belum mengaktifkan MFA TOTP\n", approverEmail)
+			return 1
+		}
+		if verifyErr := mfa.VerifyTOTPFactor(db, keyMaterial, &preApprover, approverTOTP, "admin-cli:"+ticketID, now); verifyErr != nil {
+			fmt.Fprintf(stderr, "[GAGAL] Verifikasi TOTP Superadmin penyetuju '%s' ditolak: %v\n", approverEmail, verifyErr)
+			return 1
+		}
+	}
+
 	var resetTargetID uint
 
 	txErr := db.Transaction(func(tx *gorm.DB) error {
@@ -595,13 +651,14 @@ func executeBreakGlassMFAReset(db *gorm.DB, opts cliOptions, stdout, stderr io.W
 			fmt.Sprintf("Break-Glass MFA reset dieksekusi untuk '%s' berdasarkan tiket '%s' (disetujui oleh: '%s', override: %t). Seluruh sesi dicabut dan pendaftaran ulang MFA diwajibkan.",
 				target.Email, ticketID, actorEmail, overrideMode),
 			map[string]interface{}{
-				"target_user_id":      target.ID,
-				"target_email":        target.Email,
-				"ticket_id":           ticketID,
-				"approved_by":         actorEmail,
-				"execution_method":    execMethod,
-				"recovery_ticket_id":  recoveryRecord.ID,
-				"two_factor_enforced": enforcedAfterReset,
+				"target_user_id":         target.ID,
+				"target_email":           target.Email,
+				"ticket_id":              ticketID,
+				"approved_by":            actorEmail,
+				"approver_totp_verified": !overrideMode,
+				"execution_method":       execMethod,
+				"recovery_ticket_id":     recoveryRecord.ID,
+				"two_factor_enforced":    enforcedAfterReset,
 			}, now); err != nil {
 			return err
 		}

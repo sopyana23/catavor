@@ -79,12 +79,50 @@ type supportIdempotencyEntry struct {
 	ExpiresAt  time.Time       `json:"expires_at"`
 }
 
-const supportIdempotencyTTL = 10 * time.Minute
+const (
+	supportIdempotencyTTL      = 10 * time.Minute
+	maxSupportIdemEntries      = 5000
+	maxTicketPresenceTickets   = 2000
+	maxTicketPresenceAdmins    = 64
+)
 
 var (
 	supportIdemMu    sync.Mutex
 	supportIdemStore = make(map[string]supportIdempotencyEntry)
 )
+
+func enforceSupportIdemCapLocked(incomingKey string, now time.Time) {
+	if _, exists := supportIdemStore[incomingKey]; exists {
+		return
+	}
+	if len(supportIdemStore) < maxSupportIdemEntries {
+		return
+	}
+	for k, v := range supportIdemStore {
+		if now.After(v.ExpiresAt) {
+			delete(supportIdemStore, k)
+		}
+	}
+	for len(supportIdemStore) >= maxSupportIdemEntries {
+		var victimKey string
+		var victimExp time.Time
+		victimInFlight := true
+		first := true
+		for k, v := range supportIdemStore {
+			// Utamakan eviksi entri selesai (non-InFlight) dengan ExpiresAt paling awal.
+			if first || (!v.InFlight && victimInFlight) || (v.InFlight == victimInFlight && v.ExpiresAt.Before(victimExp)) {
+				victimKey = k
+				victimExp = v.ExpiresAt
+				victimInFlight = v.InFlight
+				first = false
+			}
+		}
+		if victimKey == "" {
+			break
+		}
+		delete(supportIdemStore, victimKey)
+	}
+}
 
 func buildSupportIdempotencyCacheKey(action string, userID uint, rawKey string) string {
 	clean := strings.TrimSpace(rawKey)
@@ -141,6 +179,7 @@ func acquireSupportIdempotency(ctx context.Context, action string, userID uint, 
 		cp := existing
 		return &cp, false, cacheKey
 	}
+	enforceSupportIdemCapLocked(cacheKey, now)
 	supportIdemStore[cacheKey] = supportIdempotencyEntry{
 		InFlight:  true,
 		ExpiresAt: now.Add(30 * time.Second),
@@ -171,6 +210,7 @@ func completeSupportIdempotency(ctx context.Context, cacheKey string, statusCode
 		}
 	}
 	supportIdemMu.Lock()
+	enforceSupportIdemCapLocked(cacheKey, time.Now().UTC())
 	supportIdemStore[cacheKey] = entry
 	supportIdemMu.Unlock()
 }
@@ -2090,17 +2130,66 @@ func (h *SupportHandler) UpdatePresence(c *fiber.Ctx) error {
 	}
 
 	presenceMutex.Lock()
+	// Sapu tiket kedaluwarsa & tegakkan batas keras outer map agar memori tidak membengkak.
+	if ticketPresence[ticketID] == nil && len(ticketPresence) >= maxTicketPresenceTickets {
+		for tid, admins := range ticketPresence {
+			for aid, p := range admins {
+				if now.Sub(p.LastSeen) > 35*time.Second {
+					delete(admins, aid)
+				}
+			}
+			if len(admins) == 0 {
+				delete(ticketPresence, tid)
+			}
+		}
+		for len(ticketPresence) >= maxTicketPresenceTickets {
+			var oldestTID uint
+			var oldestSeen time.Time
+			first := true
+			for tid, admins := range ticketPresence {
+				var latestInTicket time.Time
+				for _, p := range admins {
+					if p.LastSeen.After(latestInTicket) {
+						latestInTicket = p.LastSeen
+					}
+				}
+				if first || latestInTicket.Before(oldestSeen) {
+					oldestTID = tid
+					oldestSeen = latestInTicket
+					first = false
+				}
+			}
+			if first {
+				break
+			}
+			delete(ticketPresence, oldestTID)
+		}
+	}
 	if ticketPresence[ticketID] == nil {
 		ticketPresence[ticketID] = make(map[uint]AdminPresenceInfo)
 	}
-	ticketPresence[ticketID][user.ID] = info
-
-	// Purge stale presence entries (> 35 seconds)
+	// Purge stale presence entries (> 35 seconds) before enforcing per-ticket admin cap.
 	for aid, p := range ticketPresence[ticketID] {
 		if now.Sub(p.LastSeen) > 35*time.Second {
 			delete(ticketPresence[ticketID], aid)
 		}
 	}
+	if _, exists := ticketPresence[ticketID][user.ID]; !exists && len(ticketPresence[ticketID]) >= maxTicketPresenceAdmins {
+		var oldestAID uint
+		var oldestSeen time.Time
+		first := true
+		for aid, p := range ticketPresence[ticketID] {
+			if first || p.LastSeen.Before(oldestSeen) {
+				oldestAID = aid
+				oldestSeen = p.LastSeen
+				first = false
+			}
+		}
+		if !first {
+			delete(ticketPresence[ticketID], oldestAID)
+		}
+	}
+	ticketPresence[ticketID][user.ID] = info
 	presenceMutex.Unlock()
 
 	return c.JSON(fiber.Map{

@@ -18,37 +18,62 @@ import (
 )
 
 var (
-	htmlTagRegex      = regexp.MustCompile(`(?i)<[^>]*>`)
-	phoneAllowedRegex = regexp.MustCompile(`[^0-9+\-\s()]`)
-	slugAllowedRegex  = regexp.MustCompile(`[^a-z0-9\-]`)
-	emailRegex        = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
+	htmlTagRegex         = regexp.MustCompile(`(?i)<[^>]*>`)
+	unclosedTagRegex     = regexp.MustCompile(`(?i)<[a-z!/][^>]*$`)
+	trailingTagFragRegex = regexp.MustCompile(`<[^>]*$`)
+	phoneAllowedRegex    = regexp.MustCompile(`[^0-9+\-\s()]`)
+	slugAllowedRegex     = regexp.MustCompile(`[^a-z0-9\-]`)
+	emailRegex           = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
 )
 
-// SanitizePlainText removes all HTML tags, control bytes, and limits length
+const maxRawRichTextBytes = 512 * 1024
+
+func normalizeLineEndings(s string) string {
+	if !strings.ContainsRune(s, '\r') {
+		return s
+	}
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	return strings.ReplaceAll(s, "\r", "\n")
+}
+
+func truncateUTF8Bytes(s string, maxBytes int) string {
+	if maxBytes <= 0 || len(s) <= maxBytes {
+		return s
+	}
+	cut := maxBytes
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut]
+}
+
+// SanitizePlainText removes all HTML tags (including trailing unclosed tags), normalizes line endings, removes control bytes, and limits length.
 func SanitizePlainText(input string, maxLen int) string {
 	if input == "" {
 		return ""
 	}
 
-	// 1. Remove null bytes and non-printable control characters
+	// 1. Normalize line endings and remove null bytes + non-printable control characters
+	normalized := normalizeLineEndings(input)
 	cleaned := strings.Map(func(r rune) rune {
-		if r == 0 || (r < 32 && r != '\t' && r != '\n' && r != '\r') {
+		if r == 0 || (r < 32 && r != '\t' && r != '\n') {
 			return -1
 		}
 		return r
-	}, input)
+	}, normalized)
 
-	// 2. Strip all HTML tags
+	// 2. Strip complete and trailing unclosed HTML tags
 	cleaned = htmlTagRegex.ReplaceAllString(cleaned, "")
+	cleaned = unclosedTagRegex.ReplaceAllString(cleaned, "")
 
 	// 3. Trim extra whitespace
 	cleaned = strings.TrimSpace(cleaned)
 
-	// 4. Enforce max length constraint
+	// 4. Enforce max length constraint without leaving an unclosed tag fragment
 	if maxLen > 0 {
 		runes := []rune(cleaned)
 		if len(runes) > maxLen {
-			cleaned = string(runes[:maxLen])
+			cleaned = strings.TrimSpace(unclosedTagRegex.ReplaceAllString(string(runes[:maxLen]), ""))
 		}
 	}
 
@@ -100,8 +125,20 @@ func SanitizeRichText(input string, maxLen int) string {
 		return ""
 	}
 
-	// 1. Buang null byte sebelum parsing.
-	cleaned := strings.ReplaceAll(input, "\x00", "")
+	// 1. Buang null byte, normalisasi line endings, dan batasi ukuran mentah sebelum parsing HTML
+	// agar payload multi-megabyte tidak membebani CPU tokenizer bluemonday.
+	cleaned := normalizeLineEndings(strings.ReplaceAll(input, "\x00", ""))
+	rawLimit := maxRawRichTextBytes
+	if maxLen > 0 {
+		budget := maxLen * 8
+		if budget < 4096 {
+			budget = 4096
+		}
+		if budget < rawLimit {
+			rawLimit = budget
+		}
+	}
+	cleaned = truncateUTF8Bytes(cleaned, rawLimit)
 
 	// 2. Allowlist sanitize (parser HTML, bukan regex).
 	cleaned = richTextPolicy.Sanitize(cleaned)
@@ -109,11 +146,18 @@ func SanitizeRichText(input string, maxLen int) string {
 	// 3. Trim.
 	cleaned = strings.TrimSpace(cleaned)
 
-	// 4. Batasi panjang.
+	// 4. Batasi panjang secara aman tanpa memotong tag HTML di tengah jalan.
 	if maxLen > 0 {
 		runes := []rune(cleaned)
 		if len(runes) > maxLen {
-			cleaned = string(runes[:maxLen])
+			truncated := trailingTagFragRegex.ReplaceAllString(string(runes[:maxLen]), "")
+			repaired := strings.TrimSpace(richTextPolicy.Sanitize(truncated))
+			if len([]rune(repaired)) <= maxLen {
+				cleaned = repaired
+			} else {
+				// Bila penutupan tag HTML otomatis melebihi maxLen, turunkan ke plain text terpotong aman.
+				cleaned = SanitizePlainText(cleaned, maxLen)
+			}
 		}
 	}
 

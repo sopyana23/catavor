@@ -266,3 +266,48 @@ func TestNotificationHub_TargetMatchingSessionsAndTicketRemoval(t *testing.T) {
 		t.Errorf("DisconnectAllUserSessions(702) want 1")
 	}
 }
+
+func TestNotificationHub_ConnectionLimitsPerUserAndGlobal(t *testing.T) {
+	hub := &NotificationHub{
+		clients:           make(map[*SSEClient]bool),
+		nodeID:            "test-node-limits",
+		maxGlobalClients:  3,
+		maxClientsPerUser: 2,
+	}
+
+	// 1. Per-user limit (2): membuka tab ke-3 untuk user 10 menggusur tab pertama miliknya.
+	c1, ok1 := hub.TryRegisterWithSession(10, 1, "free", "merchant", "jti-1")
+	c2, ok2 := hub.TryRegisterWithSession(10, 1, "free", "merchant", "jti-2")
+	c3, ok3 := hub.TryRegisterWithSession(10, 1, "free", "merchant", "jti-3")
+	if !ok1 || !ok2 || !ok3 || c1 == nil || c2 == nil || c3 == nil {
+		t.Fatalf("expected per-user registration to succeed via oldest eviction")
+	}
+	select {
+	case <-c1.Done:
+	default:
+		t.Fatal("expected oldest client c1 to be closed upon per-user cap eviction")
+	}
+	if hub.GetActiveClientsCount() != 2 {
+		t.Fatalf("expected 2 active clients for user 10 after eviction, got %d", hub.GetActiveClientsCount())
+	}
+
+	// 2. Global limit (3): user 20 berhasil masuk (slot 3/3), user 30 ditolak (ok=false -> HTTP 429).
+	c4, ok4 := hub.TryRegisterWithSession(20, 2, "free", "merchant", "jti-4")
+	if !ok4 || c4 == nil {
+		t.Fatal("expected user 20 to take global slot 3/3")
+	}
+	c5, ok5 := hub.TryRegisterWithSession(30, 3, "free", "merchant", "jti-5")
+	if ok5 || c5 != nil {
+		t.Fatalf("expected global capacity rejection (429 path), got ok=%v client=%v", ok5, c5)
+	}
+
+	// 3. Setelah unregister 1 klien, user 30 kembali dapat terhubung.
+	hub.Unregister(c4)
+	c6, ok6 := hub.TryRegisterWithSession(30, 3, "free", "merchant", "jti-6")
+	if !ok6 || c6 == nil {
+		t.Fatal("expected user 30 to connect after slot freed")
+	}
+	hub.Unregister(c2)
+	hub.Unregister(c3)
+	hub.Unregister(c6)
+}

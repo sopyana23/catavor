@@ -74,6 +74,8 @@ var globalSessionSearchCache = &sessionSearchCache{
 	entries: make(map[string]sessionSearchEntry),
 }
 
+const maxSessionSearchCacheEntries = 10000
+
 func (c *sessionSearchCache) put(ip, sessionID, kw, pType string) {
 	key := fmt.Sprintf("%s:%s", ip, sessionID)
 	now := time.Now().Unix()
@@ -84,6 +86,29 @@ func (c *sessionSearchCache) put(ip, sessionID, kw, pType string) {
 			if now-v.timestamp > 300 {
 				delete(c.entries, k)
 			}
+		}
+	}
+	if _, exists := c.entries[key]; !exists && len(c.entries) >= maxSessionSearchCacheEntries {
+		for k, v := range c.entries {
+			if now-v.timestamp > 300 {
+				delete(c.entries, k)
+			}
+		}
+		for len(c.entries) >= maxSessionSearchCacheEntries {
+			var oldestKey string
+			var oldestTS int64
+			first := true
+			for k, v := range c.entries {
+				if first || v.timestamp < oldestTS {
+					oldestKey = k
+					oldestTS = v.timestamp
+					first = false
+				}
+			}
+			if oldestKey == "" {
+				break
+			}
+			delete(c.entries, oldestKey)
 		}
 	}
 	c.entries[key] = sessionSearchEntry{
@@ -2265,16 +2290,11 @@ func (h *AnalyticsHandler) ExportStoreAnalytics(c *fiber.Ctx) error {
 		uID := user.ID
 		uName := user.Name
 		uEmail := user.Email
-		ip := c.IP()
-		ua := c.Get("User-Agent")
-		repTypeCopy := reportType
-		periodCopy := period
-		go func() {
-			defer func() {
-				if r := recover(); r != nil {
-					log.Error().Interface("recover", r).Msg("Recovered from analytics export audit panic")
-				}
-			}()
+		ip := strings.Clone(c.IP())
+		ua := strings.Clone(c.Get("User-Agent"))
+		repTypeCopy := strings.Clone(reportType)
+		periodCopy := strings.Clone(period)
+		services.SafeGo("analytics_export_audit", func() {
 			services.RecordActivity(services.RecordActivityParams{
 				DB:          h.db,
 				StoreID:     &sID,
@@ -2290,7 +2310,7 @@ func (h *AnalyticsHandler) ExportStoreAnalytics(c *fiber.Ctx) error {
 				IPAddress:   ip,
 				UserAgent:   ua,
 			})
-		}()
+		})
 	}
 
 	// 3. Set streaming headers (quoted filename against Content-Disposition parameter injection)
