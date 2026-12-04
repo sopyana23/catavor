@@ -595,7 +595,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
   const [selectedDetail, setSelectedDetail] = useState<AdminBroadcastRecord | null>(null);
   const [metrics, setMetrics] = useState<BroadcastMetrics>(createEmptyMetrics);
   const [page, setPage] = useState<number>(1);
-  const [limit, setLimit] = useState<number>(isMobile ? 10 : isTablet ? 15 : 10);
+  const [limit, setLimit] = useState<number>(10);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [totalItems, setTotalItems] = useState<number>(0);
 
@@ -942,7 +942,7 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
         );
         const list = Array.isArray(resp.data) ? resp.data : [];
         setItems(list);
-        if (resp.metrics) setMetrics(resp.metrics);
+        if (resp.metrics) setMetrics({ ...createEmptyMetrics(), ...resp.metrics });
         if (resp.pagination) {
           setPage(resp.pagination.page || targetPage);
           setTotalPages(Math.max(1, resp.pagination.total_pages || 1));
@@ -3159,6 +3159,8 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
         >
           <button
             type="button"
+            title="Halaman Sebelumnya"
+            aria-label="Halaman Sebelumnya"
             disabled={page <= 1 || isLoadingList}
             onClick={() => loadBroadcasts(page - 1)}
             style={{
@@ -3180,6 +3182,8 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
           </span>
           <button
             type="button"
+            title="Halaman Selanjutnya"
+            aria-label="Halaman Selanjutnya"
             disabled={page >= totalPages || isLoadingList}
             onClick={() => loadBroadcasts(page + 1)}
             style={{
@@ -3443,24 +3447,24 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
       >
         <div style={{ padding: '0.85rem', borderRadius: '0.9rem', backgroundColor: surfaceBg, border: `1px solid ${borderCol}`, boxShadow: cardShadow }}>
           <div style={{ fontSize: '0.68rem', fontWeight: 700, color: textMuted, textTransform: 'uppercase' }}>Total Siaran</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#f59e0b', marginTop: '0.2rem' }}>{metrics.total_broadcasts}</div>
+          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#f59e0b', marginTop: '0.2rem' }}>{metrics.total_broadcasts ?? 0}</div>
         </div>
         <div style={{ padding: '0.85rem', borderRadius: '0.9rem', backgroundColor: surfaceBg, border: `1px solid ${borderCol}`, boxShadow: cardShadow }}>
           <div style={{ fontSize: '0.68rem', fontWeight: 700, color: textMuted, textTransform: 'uppercase' }}>Aktif Tayang</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#10b981', marginTop: '0.2rem' }}>{metrics.active_broadcasts}</div>
+          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#10b981', marginTop: '0.2rem' }}>{metrics.active_broadcasts ?? 0}</div>
         </div>
         <div style={{ padding: '0.85rem', borderRadius: '0.9rem', backgroundColor: surfaceBg, border: `1px solid ${borderCol}`, boxShadow: cardShadow }}>
           <div style={{ fontSize: '0.68rem', fontWeight: 700, color: textMuted, textTransform: 'uppercase' }}>Draf / Terjadwal</div>
           <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#6366f1', marginTop: '0.2rem' }}>
-            {metrics.draft_broadcasts + metrics.scheduled_broadcasts}
+            {(metrics.draft_broadcasts ?? 0) + (metrics.scheduled_broadcasts ?? 0)}
           </div>
         </div>
         <div style={{ padding: '0.85rem', borderRadius: '0.9rem', backgroundColor: surfaceBg, border: `1px solid ${borderCol}`, boxShadow: cardShadow }}>
           <div style={{ fontSize: '0.68rem', fontWeight: 700, color: textMuted, textTransform: 'uppercase' }}>Total Baca &amp; CTR</div>
           <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#3b82f6', marginTop: '0.2rem' }}>
-            {metrics.total_reads}{' '}
+            {metrics.total_reads ?? 0}{' '}
             <span style={{ fontSize: '0.76rem', color: '#10b981', fontWeight: 800 }}>
-              ({metrics.avg_ctr_pct.toFixed(1)}%)
+              ({(Number(metrics.avg_ctr_pct) || 0).toFixed(1)}%)
             </span>
           </div>
         </div>
@@ -3481,12 +3485,12 @@ export const AdminBroadcastConsole: React.FC<AdminBroadcastConsoleProps> = ({
         <div style={{ display: 'flex', gap: '0.4rem', overflowX: 'auto', paddingBottom: '0.15rem' }}>
           {(
             [
-              { id: 'all', label: `Semua (${metrics.total_broadcasts})` },
-              { id: 'active', label: `Aktif (${metrics.active_broadcasts})` },
-              { id: 'draft', label: `Draf (${metrics.draft_broadcasts})` },
-              { id: 'scheduled', label: `Terjadwal (${metrics.scheduled_broadcasts})` },
+              { id: 'all', label: `Semua (${metrics.total_broadcasts ?? 0})` },
+              { id: 'active', label: `Aktif (${metrics.active_broadcasts ?? 0})` },
+              { id: 'draft', label: `Draf (${metrics.draft_broadcasts ?? 0})` },
+              { id: 'scheduled', label: `Terjadwal (${metrics.scheduled_broadcasts ?? 0})` },
               { id: 'expired', label: 'Kedaluwarsa' },
-              { id: 'revoked', label: `Dicabut (${metrics.revoked_broadcasts})` },
+              { id: 'revoked', label: `Dicabut (${metrics.revoked_broadcasts ?? 0})` },
             ] as const
           ).map((st) => {
             const active = statusFilter === st.id;

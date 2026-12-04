@@ -12084,10 +12084,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
       fetchMyQuota(true);
       fetchMyStores(true);
 
-      if (typeof mobileCheckTokenValidityRef.current === 'function') {
-        mobileCheckTokenValidityRef.current(true);
-      }
       if (away > FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS) {
+        if (typeof mobileCheckTokenValidityRef.current === 'function') {
+          mobileCheckTokenValidityRef.current(true);
+        }
         if (adminSubTab === 'help') {
           fetchSupportTickets(true, ticketPage);
         }

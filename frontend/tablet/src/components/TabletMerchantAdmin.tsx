@@ -194,6 +194,7 @@ import {
   type FieldErrors
 } from '../../../shared/validation/commonFormValidation';
 import {
+  FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS,
   FOCUS_QUOTA_SYNC_COOLDOWN_MS,
   doesQuotaEventMatchActiveSlug,
   mergeQuotaIntoStoreList,
@@ -4747,15 +4748,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
     let lastFocusQuotaSync = Date.now();
     const handleVisibilityOrFocus = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      const away = now - lastFocusQuotaSync;
+      if (!shouldTriggerQuotaRefreshOnFocus(lastFocusQuotaSync, now, FOCUS_QUOTA_SYNC_COOLDOWN_MS)) return;
+      lastFocusQuotaSync = now;
+      fetchQuota();
+      fetchUserStores();
+      if (away > FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS) {
+        void fetch('/api/auth/verify', { method: 'GET' }).catch(() => {});
         fetchTicketsPing();
         fetchNotifications();
-        const now = Date.now();
-        if (shouldTriggerQuotaRefreshOnFocus(lastFocusQuotaSync, now, FOCUS_QUOTA_SYNC_COOLDOWN_MS)) {
-          lastFocusQuotaSync = now;
-          fetchQuota();
-          fetchUserStores();
-        }
       }
     };
     window.addEventListener('focus', handleVisibilityOrFocus);
@@ -4766,7 +4769,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       window.removeEventListener('focus', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
-  }, [token, fetchTicketsPing, fetchNotifications, fetchQuota, fetchUserStores]);
+  }, [token, fetch, fetchTicketsPing, fetchNotifications, fetchQuota, fetchUserStores]);
 
   // Selected Ticket Reference
   const selectedTicket = useMemo(() => {

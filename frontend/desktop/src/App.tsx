@@ -11479,10 +11479,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
         fetchMyStores();
       }
 
-      if (token && !isSuspendedAccount && typeof desktopCheckTokenValidityRef.current === 'function') {
-        desktopCheckTokenValidityRef.current(true);
-      }
       if (away > FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS && token && !isSuspendedAccount) {
+        if (typeof desktopCheckTokenValidityRef.current === 'function') {
+          desktopCheckTokenValidityRef.current(true);
+        }
         if (adminTab === 'help') {
           fetchSupportTickets(true);
         }
