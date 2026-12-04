@@ -16,6 +16,7 @@ import {
   hasClientSessionMarker,
   markClientSessionActive,
 } from '../../../shared/auth/cookieSession';
+import { observeServerBuildHeader } from '../../../shared/auth/buildVersionSync';
 
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -208,6 +209,8 @@ export async function request<T = any>(
 
     clearTimeout(timeoutId);
 
+    observeServerBuildHeader(res.headers.get('X-App-Build'));
+
     const refreshedToken = res.headers.get('X-Refreshed-Token');
     if (refreshedToken) {
       markClientSessionActive();
@@ -243,6 +246,7 @@ export async function request<T = any>(
           } finally {
             clearTimeout(retryTimeoutId);
           }
+          observeServerBuildHeader(activeRes.headers.get('X-App-Build'));
           if (activeRes.headers.get('X-Refreshed-Token')) {
             markClientSessionActive();
             broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
@@ -613,6 +617,15 @@ function isAuthOrStepUpEndpoint(urlStr: string): boolean {
   );
 }
 
+function isSameOriginUrl(urlStr: string): boolean {
+  if (!urlStr) return false;
+  if (urlStr.startsWith('/')) return true;
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return urlStr.startsWith(window.location.origin);
+  }
+  return false;
+}
+
 function isSameOriginApiUrl(urlStr: string): boolean {
   if (!urlStr) return false;
   if (urlStr.startsWith('/api/')) return true;
@@ -657,7 +670,16 @@ export function setupGlobalAuthInterceptor() {
 
   window.fetch = async function (input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const epochAtRequest = getClientSessionEpoch();
+    const urlStr = typeof input === 'string'
+      ? input
+      : input instanceof URL
+      ? input.toString()
+      : (input as Request)?.url || '';
     const res = await nativeFetch(input as any, init);
+
+    if (isSameOriginUrl(urlStr)) {
+      observeServerBuildHeader(res.headers.get('X-App-Build'));
+    }
 
     if (res.headers.get('X-Refreshed-Token')) {
       markClientSessionActive();
@@ -665,12 +687,6 @@ export function setupGlobalAuthInterceptor() {
     }
 
     if (res.status === 401) {
-      const urlStr = typeof input === 'string'
-        ? input
-        : input instanceof URL
-        ? input.toString()
-        : (input as Request)?.url || '';
-
       if (
         isSameOriginApiUrl(urlStr) &&
         !isAuthOrStepUpEndpoint(urlStr) &&
@@ -692,6 +708,7 @@ export function setupGlobalAuthInterceptor() {
         if (verified) {
           if (isReplayableRequest(input, init)) {
             const retryRes = await nativeFetch(input as any, init);
+            observeServerBuildHeader(retryRes.headers.get('X-App-Build'));
             if (retryRes.headers.get('X-Refreshed-Token')) {
               markClientSessionActive();
               broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });

@@ -11240,12 +11240,17 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setPortalTab('home');
     setLoginForm({ email: '', password: '' });
     window.history.pushState({}, '', '/');
-    broadcastAuthEvent({ type: 'LOGOUT' });
+    broadcastAuthEvent({ type: 'LOGOUT', explicit: true });
     showToast(msg, 'error');
   };
 
   // Reset Auth & Industry-standard session expiration handler
-  const handleUnauthorized = (msg = 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.', preserveRedirect = true) => {
+  const handleUnauthorized = (
+    msg = 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.',
+    preserveRedirect = true,
+    shouldBroadcast = true,
+    customRedirectUrl?: string
+  ) => {
     if (preserveRedirect && typeof window !== 'undefined') {
       try {
         const currentPath = window.location.pathname + window.location.search;
@@ -11274,11 +11279,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setAdminTab('items');
     setLoginForm({ email: '', password: '' });
     setLoginError(msg);
-    const targetUrl = storeSlug && !isReservedStoreSlug(storeSlug) ? `/${storeSlug}/admin` : '/login';
+    const targetUrl = customRedirectUrl || (storeSlug && !isReservedStoreSlug(storeSlug) ? `/${storeSlug}/admin` : '/login');
     if (typeof window !== 'undefined' && window.location.pathname !== targetUrl) {
       window.history.pushState({}, '', targetUrl);
     }
-    broadcastAuthEvent({ type: 'LOGOUT' });
+    if (shouldBroadcast) {
+      broadcastAuthEvent({ type: 'LOGOUT', explicit: false });
+    }
     showToast(msg, 'error');
   };
 
@@ -11836,7 +11843,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
     const unsubscribe = subscribeAuthSync((event) => {
       if (event.type === 'LOGOUT') {
         if (token) {
-          handleUnauthorized('Sesi akun telah keluar dari tab lain.', false);
+          const isStaff = isPlatformAdmin(adminUser) || isSuperAdmin(adminUser);
+          const targetUrl = event.explicit === true ? (isStaff ? '/admin' : '/login') : undefined;
+          if (event.explicit === true && !isStaff) {
+            setStoreSlug(null);
+            setPortalTab('login');
+          }
+          handleUnauthorized('Sesi akun telah keluar dari tab lain.', false, false, targetUrl);
         }
       } else if (event.type === 'LOGIN_SUCCESS') {
         const storedToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
@@ -13845,7 +13858,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
     } finally {
       setShowStoreSwitcherModal(false)
       setStoreSlug(null)
-      handleUnauthorized('Sesi telah ditutup.', false)
+      broadcastAuthEvent({ type: 'LOGOUT', explicit: true })
+      handleUnauthorized('Sesi telah ditutup.', false, false, targetLoginUrl)
       setPortalTab('login')
       if (typeof window !== 'undefined') {
         window.location.href = targetLoginUrl;

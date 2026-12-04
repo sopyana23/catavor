@@ -212,6 +212,12 @@ func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
 		scriptHashes := scriptSrcHashes()
 		c.Set("Content-Security-Policy", cspPrefix+scriptHashes+cspSuffix)
 
+		// Informasikan versi entry bundle SPA aktif agar tab lama mendeteksi deploy baru
+		// dan mencegah tab usang menyiarkan logout pasif ke tab yang masih sehat.
+		if buildManifest := AppBuildManifest(); buildManifest != "" {
+			c.Set("X-App-Build", buildManifest)
+		}
+
 		// Set HSTS only if in production/secure
 		if c.Secure() {
 			c.Set("Strict-Transport-Security", hstsHeaderVal)
@@ -271,7 +277,7 @@ func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, X-Store-Slug, X-Request-ID, Idempotency-Key",
 		AllowMethods:     "GET, POST, HEAD, PUT, DELETE, PATCH, OPTIONS",
 		AllowCredentials: allowCredentials,
-		ExposeHeaders:    "X-Refreshed-Token, Content-Disposition",
+		ExposeHeaders:    "X-Refreshed-Token, X-App-Build, Content-Disposition",
 		MaxAge:           86400,
 	}))
 

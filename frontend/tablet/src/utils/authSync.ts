@@ -14,6 +14,17 @@ import {
   markClientSessionActive,
   isEphemeralJwtToken,
 } from '../../../shared/auth/cookieSession';
+import {
+  getCurrentBundleBuild,
+  installPreloadErrorGuard,
+  isCurrentTabBuildStale,
+  observePeerTabBuild,
+  observeServerBuildHeader,
+} from '../../../shared/auth/buildVersionSync';
+
+if (typeof window !== 'undefined') {
+  installPreloadErrorGuard();
+}
 
 export interface AuthSyncEvent {
   type: 'LOGIN_SUCCESS' | 'LOGOUT' | 'STORE_CHANGED';
@@ -22,6 +33,9 @@ export interface AuthSyncEvent {
   slug?: string;
   senderTabId?: string;
   eventId?: string;
+  explicit?: boolean;
+  bundle?: string;
+  buildAsset?: string;
 }
 
 type AuthSyncCallback = (event: AuthSyncEvent) => void;
@@ -38,6 +52,7 @@ const listeners = new Set<AuthSyncCallback>();
 let lastRemoteLogoutTime = 0;
 let lastRemoteLoginTime = 0;
 let lastRemoteLoginUserKey = '';
+let passiveLogoutVerifyInFlight: Promise<void> | null = null;
 const seenSyncEventIds = new Set<string>();
 
 function generateSyncEventId(): string {
@@ -45,6 +60,16 @@ function generateSyncEventId(): string {
     return crypto.randomUUID();
   }
   return `${TAB_ID}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function notifyAuthSyncListeners(event: AuthSyncEvent): void {
+  listeners.forEach((cb) => {
+    try {
+      cb(event);
+    } catch (err) {
+      console.error('[AuthSync] Callback error:', err);
+    }
+  });
 }
 
 function dispatchIncomingSyncEvent(event: AuthSyncEvent): void {
@@ -61,11 +86,42 @@ function dispatchIncomingSyncEvent(event: AuthSyncEvent): void {
     }
   }
 
+  if (event.bundle && event.buildAsset) {
+    observePeerTabBuild(event.bundle, event.buildAsset);
+  }
+
   const now = Date.now();
   if (event.type === 'LOGOUT') {
+    if (event.explicit === true) {
+      if (now - lastRemoteLogoutTime < 1500) return;
+      lastRemoteLogoutTime = now;
+      bumpClientSessionEpoch();
+      notifyAuthSyncListeners(event);
+      return;
+    }
+
+    // Passive/legacy/StorageEvent LOGOUT: verify against server truth before evicting this tab.
     if (now - lastRemoteLogoutTime < 1500) return;
-    lastRemoteLogoutTime = now;
-    bumpClientSessionEpoch();
+    if (passiveLogoutVerifyInFlight) return;
+    passiveLogoutVerifyInFlight = (async () => {
+      try {
+        const verified = await trySilentCookieRefresh({ forceFresh: true });
+        if (verified === COOKIE_SESSION_MARKER) {
+          return;
+        }
+        if (lastVerifyStatus !== 401 && lastVerifyStatus !== 403) {
+          return;
+        }
+        const finishedAt = Date.now();
+        if (finishedAt - lastRemoteLogoutTime < 1500) return;
+        lastRemoteLogoutTime = finishedAt;
+        bumpClientSessionEpoch();
+        notifyAuthSyncListeners(event);
+      } finally {
+        passiveLogoutVerifyInFlight = null;
+      }
+    })();
+    return;
   } else if (event.type === 'LOGIN_SUCCESS') {
     const userKey = event.userId !== undefined ? String(event.userId) : '';
     if (event.senderTabId === 'storage_event' && now - lastRemoteLoginTime < 500) {
@@ -81,13 +137,7 @@ function dispatchIncomingSyncEvent(event: AuthSyncEvent): void {
     bumpClientSessionEpoch();
   }
 
-  listeners.forEach((cb) => {
-    try {
-      cb(event);
-    } catch (err) {
-      console.error('[AuthSync] Callback error:', err);
-    }
-  });
+  notifyAuthSyncListeners(event);
 }
 
 /**
@@ -333,14 +383,20 @@ export function resolveAuthenticatedRedirect(user?: any, preferredSlug?: string 
  */
 export function broadcastAuthEvent(event: AuthSyncEvent): void {
   try {
+    // Quarantine stale tabs from broadcasting passive LOGOUT to newer healthy tabs.
+    if (event.type === 'LOGOUT' && event.explicit !== true && isCurrentTabBuildStale()) {
+      return;
+    }
     if (event.type === 'LOGIN_SUCCESS' || event.type === 'LOGOUT') {
       clearRegistrationDrafts();
     }
     const ch = initChannel();
+    const buildInfo = getCurrentBundleBuild();
     const payload: AuthSyncEvent = {
       ...event,
       senderTabId: TAB_ID,
       eventId: event.eventId || generateSyncEventId(),
+      ...(buildInfo ? { bundle: buildInfo.bundle, buildAsset: buildInfo.asset } : {}),
     };
     ch?.postMessage(payload);
 
@@ -400,18 +456,19 @@ export function subscribeAuthSync(callback: AuthSyncCallback): () => void {
 let silentRefreshInFlight: Promise<string | null> | null = null;
 let lastFailedVerifyAt = 0;
 let lastFailedVerifyEpoch = -1;
+let lastVerifyStatus = 0;
 const FAILED_VERIFY_COOLDOWN_MS = 1500;
 
 /**
  * Attempts a single-flight non-destructive session verification from the server-side HttpOnly cookie.
  * Uses GET /api/auth/verify so concurrent tabs never rotate/revoke active JTIs behind in-flight requests.
  */
-export async function trySilentCookieRefresh(): Promise<string | null> {
+export async function trySilentCookieRefresh(options?: { forceFresh?: boolean }): Promise<string | null> {
   if (silentRefreshInFlight) {
     return silentRefreshInFlight;
   }
   const currentEpoch = getClientSessionEpoch();
-  if (currentEpoch === lastFailedVerifyEpoch && Date.now() - lastFailedVerifyAt < FAILED_VERIFY_COOLDOWN_MS) {
+  if (!options?.forceFresh && currentEpoch === lastFailedVerifyEpoch && Date.now() - lastFailedVerifyAt < FAILED_VERIFY_COOLDOWN_MS) {
     return null;
   }
   silentRefreshInFlight = (async () => {
@@ -424,6 +481,8 @@ export async function trySilentCookieRefresh(): Promise<string | null> {
           'Accept': 'application/json'
         }
       });
+      observeServerBuildHeader(res.headers.get('X-App-Build'));
+      lastVerifyStatus = res.status;
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
         if (data?.success !== false && data?.valid !== false) {
@@ -447,11 +506,13 @@ export async function trySilentCookieRefresh(): Promise<string | null> {
           }
           return COOKIE_SESSION_MARKER;
         }
+        lastVerifyStatus = 401;
       }
       lastFailedVerifyAt = Date.now();
       lastFailedVerifyEpoch = getClientSessionEpoch();
       return null;
     } catch {
+      lastVerifyStatus = 0;
       return null;
     } finally {
       silentRefreshInFlight = null;

@@ -798,7 +798,11 @@ export const App: React.FC = () => {
   const isPlatformAdminPath = currentPath === '/admin' || currentPath.startsWith('/admin/') || currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/');
 
   // Industry-standard centralized 401/unauthorized session eviction handler
-  const handleUnauthorized = (msg = 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.', customRedirectUrl?: string) => {
+  const handleUnauthorized = (
+    msg = 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.',
+    customRedirectUrl?: string,
+    shouldBroadcast: boolean = true
+  ) => {
     const isStaff = isPlatformAdmin(currentUser);
     const targetLoginUrl = customRedirectUrl || (isStaff || isPlatformAdminPath ? '/admin' : (activeSlug ? `/${activeSlug}/admin` : '/login'));
     clearClientAuthStorage(currentUser?.id);
@@ -807,7 +811,9 @@ export const App: React.FC = () => {
     setToken(null);
     setCurrentUser(null);
     setLoginError(msg);
-    broadcastAuthEvent({ type: 'LOGOUT' });
+    if (shouldBroadcast) {
+      broadcastAuthEvent({ type: 'LOGOUT', explicit: false });
+    }
     navigateTo(targetLoginUrl);
   };
 
@@ -824,14 +830,13 @@ export const App: React.FC = () => {
     } catch {
       // Ignore network errors during logout
     }
-    broadcastAuthEvent({ type: 'LOGOUT' });
+    broadcastAuthEvent({ type: 'LOGOUT', explicit: true });
     clearClientAuthStorage(currentUser?.id);
     clearUserActiveSlug(currentUser?.id);
     invalidateStoreProfileCache();
     setToken(null);
     setCurrentUser(null);
     setLoginError(null);
-    broadcastAuthEvent({ type: 'LOGOUT' });
     navigateTo(targetLoginUrl);
   };
 
@@ -846,7 +851,9 @@ export const App: React.FC = () => {
     const unsubscribe = subscribeAuthSync((event) => {
       if (event.type === 'LOGOUT') {
         if (token) {
-          handleUnauthorized('Sesi akun telah keluar dari tab lain.');
+          const isStaff = isPlatformAdmin(currentUser);
+          const redirectUrl = event.explicit === true ? (isStaff || isPlatformAdminPath ? '/admin' : '/login') : undefined;
+          handleUnauthorized('Sesi akun telah keluar dari tab lain.', redirectUrl, false);
         }
       } else if (event.type === 'LOGIN_SUCCESS') {
         const storedToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
@@ -1286,12 +1293,7 @@ export const App: React.FC = () => {
   // Industry Best Practice: Cross-Tab Session & Store Synchronization for Tablet
   useEffect(() => {
     const unsubscribe = subscribeAuthSync((event) => {
-      if (event.type === 'LOGOUT') {
-        if (token) {
-          const isStaff = isPlatformAdmin(currentUser);
-          handleLogout(isStaff ? '/admin' : '/login');
-        }
-      } else if (event.type === 'LOGIN_SUCCESS') {
+      if (event.type === 'LOGIN_SUCCESS') {
         const storedToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
         if (storedToken) {
           if (storedToken !== token) {

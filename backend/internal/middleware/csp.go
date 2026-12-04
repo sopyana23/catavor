@@ -20,13 +20,22 @@ var inlineScriptRegex = regexp.MustCompile(`(?is)<script(?:\s[^>]*)?>(.*?)</scri
 // tidak perlu hash karena diizinkan lewat daftar host).
 var srcAttrRegex = regexp.MustCompile(`(?i)\bsrc\s*=`)
 
+// bundleEntryScriptRegex menangkap pasangan form-factor dan berkas entry JS Vite
+// (mis. "/desktop/assets/index-hLa0wvLs.js", "/tablet/assets/index-CJceSNLt-t.js").
+var bundleEntryScriptRegex = regexp.MustCompile(`(?i)/(desktop|tablet|mobile)/assets/(index-[A-Za-z0-9_-]+\.js)`)
+
+// fallbackEntryScriptRegex menangkap berkas entry JS saat base path tidak menyertakan
+// prefix form-factor (mis. "/assets/index-abc123.js"); nama bundle diambil dari direktori.
+var fallbackEntryScriptRegex = regexp.MustCompile(`(?i)assets/(index-[A-Za-z0-9_-]+\.js)`)
+
 var (
-	cspHashMu     sync.RWMutex
-	cspScriptHash string
-	cspHashBuilt  bool
-	cspDistDirs   []string
-	cspLastMtimes = make(map[string]time.Time)
-	cspLastCheck  time.Time
+	cspHashMu        sync.RWMutex
+	cspScriptHash    string
+	cspBuildManifest string
+	cspHashBuilt     bool
+	cspDistDirs      []string
+	cspLastMtimes    = make(map[string]time.Time)
+	cspLastCheck     time.Time
 )
 
 // SetCSPDistDirs mendaftarkan direktori index.html yang perlu dihitung hash
@@ -38,6 +47,7 @@ func SetCSPDistDirs(dirs ...string) {
 	cspDistDirs = dirs
 	cspHashBuilt = false
 	cspScriptHash = ""
+	cspBuildManifest = ""
 	cspLastMtimes = make(map[string]time.Time)
 }
 
@@ -48,13 +58,14 @@ func SetCSPDistDirs(dirs ...string) {
 // Keuntungan dibanding hardcode: hash selalu sinkron dengan file yang benar-benar
 // disajikan, sehingga tidak jadi rapuh saat index.html diedit.
 func buildScriptHashes() string {
-	hashes, _ := buildScriptHashesWithMtimes()
+	hashes, _, _ := buildScriptHashesWithMtimes()
 	return hashes
 }
 
-func buildScriptHashesWithMtimes() (string, map[string]time.Time) {
+func buildScriptHashesWithMtimes() (string, string, map[string]time.Time) {
 	seen := map[string]bool{}
 	mtimes := make(map[string]time.Time)
+	bundleBuilds := make(map[string]string, 3)
 	var parts []string
 
 	for _, dir := range cspDistDirs {
@@ -72,7 +83,18 @@ func buildScriptHashesWithMtimes() (string, map[string]time.Time) {
 		if err != nil {
 			continue
 		}
-		matches := inlineScriptRegex.FindAllStringSubmatch(string(data), -1)
+		html := string(data)
+
+		if m := bundleEntryScriptRegex.FindStringSubmatch(html); len(m) == 3 {
+			bundleBuilds[strings.ToLower(m[1])] = m[2]
+		} else if m := fallbackEntryScriptRegex.FindStringSubmatch(html); len(m) == 2 {
+			baseDir := strings.ToLower(filepath.Base(filepath.Clean(dir)))
+			if baseDir == "desktop" || baseDir == "tablet" || baseDir == "mobile" {
+				bundleBuilds[baseDir] = m[1]
+			}
+		}
+
+		matches := inlineScriptRegex.FindAllStringSubmatch(html, -1)
 		for _, m := range matches {
 			full := m[0]
 			// Lewati script eksternal (punya atribut src).
@@ -97,11 +119,19 @@ func buildScriptHashesWithMtimes() (string, map[string]time.Time) {
 		}
 	}
 
-	if len(parts) == 0 {
-		return "", mtimes
+	manifestParts := make([]string, 0, len(bundleBuilds))
+	for _, bundle := range []string{"desktop", "tablet", "mobile"} {
+		if asset, ok := bundleBuilds[bundle]; ok && asset != "" {
+			manifestParts = append(manifestParts, bundle+"="+asset)
+		}
 	}
-	log.Info().Int("hashes", len(parts)).Msg("CSP: hash script inline dihitung dari index.html")
-	return strings.Join(parts, " ") + " ", mtimes
+	buildManifest := strings.Join(manifestParts, ",")
+
+	if len(parts) == 0 {
+		return "", buildManifest, mtimes
+	}
+	log.Info().Int("hashes", len(parts)).Str("build_manifest", buildManifest).Msg("CSP: hash script inline dan build manifest dihitung dari index.html")
+	return strings.Join(parts, " ") + " ", buildManifest, mtimes
 }
 
 // scriptSrcHashes mengembalikan direktif hash script inline (di-cache).
@@ -127,7 +157,7 @@ func scriptSrcHashes() string {
 		cspDistDirs = []string{"public/desktop", "public/tablet", "public/mobile"}
 	}
 
-	needsRebuild := !cspHashBuilt || cspScriptHash == ""
+	needsRebuild := !cspHashBuilt || (cspScriptHash == "" && cspBuildManifest == "")
 	if !needsRebuild {
 		for _, dir := range cspDistDirs {
 			if dir == "" {
@@ -147,8 +177,9 @@ func scriptSrcHashes() string {
 
 	cspLastCheck = now
 	if needsRebuild {
-		hashes, mtimes := buildScriptHashesWithMtimes()
+		hashes, manifest, mtimes := buildScriptHashesWithMtimes()
 		cspScriptHash = hashes
+		cspBuildManifest = manifest
 		cspLastMtimes = mtimes
 		cspHashBuilt = true
 	}
@@ -156,11 +187,23 @@ func scriptSrcHashes() string {
 	return cspScriptHash
 }
 
-// RefreshCSPHashes membangun ulang hash (mis. setelah deploy asset baru).
+// AppBuildManifest mengembalikan daftar asset entry JS aktif per form-factor
+// (mis. "desktop=index-abc.js,tablet=index-def.js,mobile=index-ghi.js")
+// yang selalu sinkron dengan pemindaian index.html pada CSP.
+func AppBuildManifest() string {
+	scriptSrcHashes()
+	cspHashMu.RLock()
+	manifest := cspBuildManifest
+	cspHashMu.RUnlock()
+	return manifest
+}
+
+// RefreshCSPHashes membangun ulang hash dan build manifest (mis. setelah deploy asset baru).
 func RefreshCSPHashes() {
 	cspHashMu.Lock()
 	cspHashBuilt = false
 	cspScriptHash = ""
+	cspBuildManifest = ""
 	cspLastMtimes = make(map[string]time.Time)
 	cspHashMu.Unlock()
 	scriptSrcHashes()

@@ -11812,7 +11812,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setPortalTab('home');
     setLoginForm({ email: '', password: '' });
     window.history.pushState({}, '', '/');
-    broadcastAuthEvent({ type: 'LOGOUT' });
+    broadcastAuthEvent({ type: 'LOGOUT', explicit: true });
     showToast(msg, 'error');
   };
 
@@ -11858,7 +11858,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       window.history.pushState({}, '', targetUrl);
     }
     if (shouldBroadcast) {
-      broadcastAuthEvent({ type: 'LOGOUT' });
+      broadcastAuthEvent({ type: 'LOGOUT', explicit: false });
     }
     showToast(msg, 'error');
   };
@@ -12501,8 +12501,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
     const unsubscribe = subscribeAuthSync((event) => {
       if (event.type === 'LOGOUT') {
         if (token) {
+          const isStaff = isPlatformAdmin(adminUser) || isSuperAdmin(adminUser);
+          const targetUrl = event.explicit === true ? (isStaff ? '/admin' : '/login') : undefined;
+          if (event.explicit === true && !isStaff) {
+            setStoreSlug(null);
+            setPortalTab('login');
+          }
           // Pass shouldBroadcast = false so this tab DOES NOT re-broadcast LOGOUT back to other tabs!
-          handleUnauthorized('Sesi akun telah keluar dari tab lain.', false, false);
+          handleUnauthorized('Sesi akun telah keluar dari tab lain.', false, false, targetUrl);
         }
       } else if (event.type === 'LOGIN_SUCCESS') {
         const storedToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
@@ -14875,7 +14881,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
     } finally {
       setShowStoreSwitcherModal(false)
       setStoreSlug(null)
-      handleUnauthorized('Sesi telah ditutup.', false, true, targetLoginUrl)
+      broadcastAuthEvent({ type: 'LOGOUT', explicit: true })
+      handleUnauthorized('Sesi telah ditutup.', false, false, targetLoginUrl)
       setPortalTab('login')
       if (typeof window !== 'undefined') {
         window.location.href = targetLoginUrl;

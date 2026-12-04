@@ -81,6 +81,13 @@ function attachBundleRoutes(context, bundle, handlers = {}) {
     if (url.origin !== origin) {
       return route.abort();
     }
+    if (url.pathname === '/health') {
+      if (handlers.onHealth) {
+        const handled = await handlers.onHealth(route, request, url);
+        if (handled) return;
+      }
+      return route.fulfill({ status: 200, body: 'ok' });
+    }
     if (url.pathname.startsWith('/api/')) {
       if (url.pathname.includes('/notifications/stream')) {
         return route.abort();
@@ -328,4 +335,216 @@ it('desktop: pencabutan sesi sungguhan (stores 401 DAN verify 401) tetap mengevi
     { timeout: 10000 }
   );
   assert.equal(await page.evaluate(() => localStorage.getItem('catavor_session_active')), null);
+});
+
+for (const [bundle, width, height] of [
+  ['desktop', 1280, 800],
+  ['tablet', 800, 1024],
+]) {
+  it(`${bundle} multi-tab: passive LOGOUT & StorageEvent diabaikan bila /api/auth/verify 200 OK (0 POST /api/logout)`, async t => {
+    const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block' });
+    t.after(() => context.close());
+
+    let verifyCallsAfterSeed = 0;
+    let logoutPostCalls = 0;
+    let counting = false;
+
+    await attachBundleRoutes(context, bundle, {
+      onApi: async (route, req, url) => {
+        if (url.pathname === '/api/logout' && req.method() === 'POST') {
+          logoutPostCalls += 1;
+          await route.fulfill({ json: { success: true } });
+          return true;
+        }
+        if (url.pathname === '/api/auth/verify' && counting) {
+          verifyCallsAfterSeed += 1;
+        }
+        return false;
+      },
+    });
+
+    // Tab A login terlebih dahulu
+    const tabA = await context.newPage();
+    await tabA.goto(origin + '/login', { waitUntil: 'networkidle' });
+    await tabA.locator('[data-field-key="login_email"] input').first().fill(merchantUser.email);
+    await tabA.locator('[data-field-key="login_password"] input').first().fill('MerchantSecret#2026!');
+    await tabA.locator('button[type="submit"]').filter({ hasText: /Masuk.*Dashboard/i }).first().click();
+
+    await tabA.waitForFunction(
+      () => localStorage.getItem('catavor_session_active') === '1' && !window.location.pathname.endsWith('/login'),
+      { timeout: 10000 }
+    );
+
+    // Tab B terbuka di dashboard toko yang aktif
+    const tabB = await context.newPage();
+    await tabB.goto(origin + '/dfauna/admin', { waitUntil: 'networkidle' });
+    await tabB.waitForTimeout(500);
+
+    counting = true;
+
+    // Simulasi tab usang menghapus localStorage dan menyiarkan passive/legacy LOGOUT
+    await tabA.evaluate(() => {
+      localStorage.removeItem('catavor_session_active');
+      const bc = new BroadcastChannel('catavor_auth_sync');
+      bc.postMessage({
+        type: 'LOGOUT',
+        explicit: false,
+        senderTabId: 'legacy-rogue-tab',
+        eventId: 'evt-passive-logout-1',
+      });
+      bc.close();
+    });
+
+    await tabB.waitForFunction(
+      () => localStorage.getItem('catavor_session_active') === '1',
+      { timeout: 8000 }
+    );
+    await tabB.waitForTimeout(700);
+
+    assert.equal(logoutPostCalls, 0, `${bundle}: menerima LOGOUT lintas-tab dilarang memanggil POST /api/logout`);
+    assert.ok(verifyCallsAfterSeed >= 1, `${bundle}: Tab B wajib memverifikasi server truth via /api/auth/verify`);
+    assert.equal(await tabB.evaluate(() => localStorage.getItem('catavor_session_active')), '1');
+    const tabBPath = new URL(tabB.url()).pathname;
+    assert.ok(!tabBPath.endsWith('/login'), `${bundle}: Tab B tidak boleh terpental ke /login, got ${tabBPath}`);
+    const bodyText = await tabB.evaluate(() => document.body.innerText || '');
+    assert.ok(
+      !bodyText.includes('Sesi akun telah keluar dari tab lain.'),
+      `${bundle}: pesan logout tab lain tidak boleh muncul saat sesi server valid`
+    );
+  });
+}
+
+it('desktop multi-tab: explicit LOGOUT (explicit: true) segera mengeluarkan tab saudara ke /login', async t => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  t.after(() => context.close());
+
+  await attachBundleRoutes(context, 'desktop');
+
+  const tabA = await context.newPage();
+  await tabA.goto(origin + '/login', { waitUntil: 'networkidle' });
+  await tabA.locator('[data-field-key="login_email"] input').first().fill(merchantUser.email);
+  await tabA.locator('[data-field-key="login_password"] input').first().fill('MerchantSecret#2026!');
+  await tabA.locator('button[type="submit"]').filter({ hasText: /Masuk.*Dashboard/i }).first().click();
+
+  await tabA.waitForFunction(
+    () => localStorage.getItem('catavor_session_active') === '1' && !window.location.pathname.endsWith('/login'),
+    { timeout: 10000 }
+  );
+
+  const tabB = await context.newPage();
+  await tabB.goto(origin + '/dfauna/admin', { waitUntil: 'networkidle' });
+  await tabB.waitForTimeout(500);
+
+  // Simulasi explicit logout dari Tab A (seperti klik tombol Keluar)
+  await tabA.evaluate(() => {
+    const bc = new BroadcastChannel('catavor_auth_sync');
+    bc.postMessage({
+      type: 'LOGOUT',
+      explicit: true,
+      senderTabId: 'tab-explicit-logout',
+      eventId: 'evt-explicit-logout-1',
+    });
+    bc.close();
+  });
+
+  await tabB.waitForFunction(
+    () => window.location.pathname === '/login' && localStorage.getItem('catavor_session_active') === null,
+    { timeout: 10000 }
+  );
+  assert.equal(new URL(tabB.url()).pathname, '/login');
+  assert.equal(await tabB.evaluate(() => localStorage.getItem('catavor_session_active')), null);
+});
+
+it('desktop stale build: X-App-Build mismatch tampilkan banner >=44px tanpa hapus input & karantina passive LOGOUT', async t => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  t.after(() => context.close());
+
+  await attachBundleRoutes(context, 'desktop');
+
+  const tabA = await context.newPage();
+  await tabA.goto(origin + '/login', { waitUntil: 'networkidle' });
+  await tabA.locator('[data-field-key="login_email"] input').first().fill(merchantUser.email);
+  await tabA.locator('[data-field-key="login_password"] input').first().fill('MerchantSecret#2026!');
+  await tabA.locator('button[type="submit"]').filter({ hasText: /Masuk.*Dashboard/i }).first().click();
+
+  await tabA.waitForFunction(
+    () => localStorage.getItem('catavor_session_active') === '1' && !window.location.pathname.endsWith('/login'),
+    { timeout: 10000 }
+  );
+  await tabA.goto(origin + '/dfauna/admin', { waitUntil: 'networkidle' });
+
+  const tabB = await context.newPage();
+  await tabB.goto(origin + '/dfauna/admin', { waitUntil: 'networkidle' });
+  await tabB.waitForTimeout(400);
+
+  // Pasang spy BroadcastChannel di Tab B untuk memastikan Tab A yang stale tidak menyiarkan passive LOGOUT
+  await tabB.evaluate(() => {
+    window.__receivedBroadcastLogouts = [];
+    const spy = new BroadcastChannel('catavor_auth_sync');
+    spy.onmessage = (e) => {
+      if (e.data && e.data.type === 'LOGOUT') {
+        window.__receivedBroadcastLogouts.push(e.data);
+      }
+    };
+  });
+
+  // Simulasikan pengguna sedang mengetik di input aktif pada Tab A
+  await tabA.evaluate(() => {
+    const inp = document.createElement('input');
+    inp.id = 'qa-draft-input';
+    inp.type = 'text';
+    inp.value = 'Draft penting tidak boleh hilang';
+    document.body.appendChild(inp);
+    inp.focus();
+  });
+
+  // Inject header X-App-Build versi lebih baru khusus pada respons Tab A
+  let forceTabA401 = false;
+  await tabA.route('**/api/**', async route => {
+    const reqUrl = new URL(route.request().url());
+    if (forceTabA401 && (reqUrl.pathname === '/api/user/stores' || reqUrl.pathname === '/api/auth/verify')) {
+      return route.fulfill({
+        status: 401,
+        headers: { 'X-App-Build': 'desktop=index-NEWBUILD999.js,tablet=index-tab.js,mobile=index-mob.js' },
+        json: { success: false, code: 'SESSION_REVOKED', message: 'Stale tab 401' },
+      });
+    }
+    if (reqUrl.pathname === '/api/notifications') {
+      return route.fulfill({
+        status: 200,
+        headers: { 'X-App-Build': 'desktop=index-NEWBUILD999.js,tablet=index-tab.js,mobile=index-mob.js' },
+        json: { success: true, data: [], unread_count: 0, has_more: false, total: 0 },
+      });
+    }
+    return route.fallback();
+  });
+
+  await tabA.evaluate(() => fetch('/api/notifications', { credentials: 'include' }).then(r => r.json()));
+
+  const banner = tabA.locator('#catavor-stale-build-banner');
+  await banner.waitFor({ state: 'visible', timeout: 8000 });
+
+  const reloadBtn = banner.locator('button', { hasText: 'Muat Ulang' });
+  const laterBtn = banner.locator('button', { hasText: 'Nanti' });
+  const reloadBox = await reloadBtn.boundingBox();
+  const laterBox = await laterBtn.boundingBox();
+  assert.ok(reloadBox && reloadBox.height >= 44, `Tombol Muat Ulang harus >= 44px, got ${reloadBox?.height}`);
+  assert.ok(laterBox && laterBox.height >= 44, `Tombol Nanti harus >= 44px, got ${laterBox?.height}`);
+
+  const bannerText = await banner.innerText();
+  assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(bannerText), 'Banner pembaruan tidak boleh memakai emoji');
+
+  // Input yang sedang fokus tidak boleh terhapus/ter-reload
+  const draftVal = await tabA.evaluate(() => document.getElementById('qa-draft-input')?.value || '');
+  assert.equal(draftVal, 'Draft penting tidak boleh hilang');
+
+  // Sekarang picu 401 di Tab A yang sudah dikarantina sebagai stale build
+  forceTabA401 = true;
+  await tabA.evaluate(() => fetch('/api/user/stores', { credentials: 'include' }).catch(() => null));
+  await tabB.waitForTimeout(900);
+
+  const receivedLogouts = await tabB.evaluate(() => window.__receivedBroadcastLogouts || []);
+  assert.equal(receivedLogouts.length, 0, 'Tab stale terkarantina dilarang menyiarkan passive LOGOUT via BroadcastChannel');
+  assert.equal(await tabB.evaluate(() => localStorage.getItem('catavor_session_active')), '1');
+  assert.ok(!new URL(tabB.url()).pathname.endsWith('/login'), 'Tab B yang sehat harus tetap login di dashboard');
 });

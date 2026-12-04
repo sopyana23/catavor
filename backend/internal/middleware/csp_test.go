@@ -175,3 +175,61 @@ func directive(csp, name string) string {
 	}
 	return ""
 }
+
+// TestAppBuildManifest_TracksIndexAssetChanges membuktikan header X-App-Build
+// terisi otomatis dari index.html per form-factor, ter-refresh saat deploy baru,
+// dan tidak dikirim bila tidak ada bundle entry JS.
+func TestAppBuildManifest_TracksIndexAssetChanges(t *testing.T) {
+	root := t.TempDir()
+	desktopDir := filepath.Join(root, "desktop")
+	tabletDir := filepath.Join(root, "tablet")
+	mobileDir := filepath.Join(root, "mobile")
+
+	writeIndex(t, desktopDir, `<html><head><script type="module" crossorigin src="/desktop/assets/index-deskV1.js"></script></head></html>`)
+	writeIndex(t, tabletDir, `<html><head><script type="module" crossorigin src="/tablet/assets/index-tabV1.js"></script></head></html>`)
+	writeIndex(t, mobileDir, `<html><head><script type="module" crossorigin src="/mobile/assets/index-mobV1.js"></script></head></html>`)
+
+	SetCSPDistDirs(desktopDir, tabletDir, mobileDir)
+	RefreshCSPHashes()
+
+	wantV1 := "desktop=index-deskV1.js,tablet=index-tabV1.js,mobile=index-mobV1.js"
+	if got := AppBuildManifest(); got != wantV1 {
+		t.Fatalf("manifest v1 salah.\ndapat: %q\nharap: %q", got, wantV1)
+	}
+
+	app, _ := newTestApp(t, "local")
+	res := doGet(t, app, "/x", nil)
+	if res.StatusCode != 200 {
+		t.Fatalf("status = %d", res.StatusCode)
+	}
+	if gotHdr := res.Header.Get("X-App-Build"); gotHdr != wantV1 {
+		t.Fatalf("header X-App-Build salah.\ndapat: %q\nharap: %q", gotHdr, wantV1)
+	}
+
+	// Simulasi deploy baru hanya pada bundle desktop + fallback base path pada mobile
+	writeIndex(t, desktopDir, `<html><head><script type="module" crossorigin src="/desktop/assets/index-deskV2.js"></script></head></html>`)
+	writeIndex(t, mobileDir, `<html><head><script type="module" crossorigin src="/assets/index-mobV2.js"></script></head></html>`)
+	RefreshCSPHashes()
+
+	wantV2 := "desktop=index-deskV2.js,tablet=index-tabV1.js,mobile=index-mobV2.js"
+	if got := AppBuildManifest(); got != wantV2 {
+		t.Fatalf("manifest v2 salah.\ndapat: %q\nharap: %q", got, wantV2)
+	}
+	resV2 := doGet(t, app, "/x", nil)
+	if gotHdr := resV2.Header.Get("X-App-Build"); gotHdr != wantV2 {
+		t.Fatalf("header X-App-Build v2 salah.\ndapat: %q\nharap: %q", gotHdr, wantV2)
+	}
+
+	// Ketika tidak ada bundle entry JS, X-App-Build tidak boleh dikirim
+	emptyDir := t.TempDir()
+	writeIndex(t, emptyDir, `<html><head><script src="/custom.js"></script></head></html>`)
+	SetCSPDistDirs(emptyDir)
+	RefreshCSPHashes()
+	if got := AppBuildManifest(); got != "" {
+		t.Fatalf("manifest harus kosong saat tidak ada entry JS, dapat %q", got)
+	}
+	resEmpty := doGet(t, app, "/x", nil)
+	if gotHdr := resEmpty.Header.Get("X-App-Build"); gotHdr != "" {
+		t.Fatalf("X-App-Build harus kosong saat manifest kosong, dapat %q", gotHdr)
+	}
+}
