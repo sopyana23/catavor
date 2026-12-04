@@ -17,6 +17,7 @@ import {
   markClientSessionActive,
 } from '../../../shared/auth/cookieSession';
 import { observeServerBuildHeader } from '../../../shared/auth/buildVersionSync';
+import { CLEAR_API_CACHE_EVENT } from '../../../shared/auth/ephemeralRegistrationCredentials';
 
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -63,6 +64,13 @@ interface CacheEntry<T> {
 
 const memoryCache = new Map<string, CacheEntry<any>>();
 const inFlightRequests = new Map<string, Promise<any>>();
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener(CLEAR_API_CACHE_EVENT, () => {
+    memoryCache.clear();
+    inFlightRequests.clear();
+  });
+}
 
 // Preserve unwrapped fetch so internal apiClient & silent recovery do not self-trigger the global interceptor
 const nativeFetch: typeof fetch =

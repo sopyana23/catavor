@@ -29,6 +29,10 @@ import {
   sendRegistrationOtpApi
 } from '../../../shared/auth/registrationOtp';
 import { SharedRegistrationOtpModal } from '../../../shared/auth/SharedRegistrationOtpModal';
+import {
+  persistSafeRegistrationDraft,
+  readSafeRegistrationDraft,
+} from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { isValidEmailAddress } from '../../../shared/validation/commonFormValidation';
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
@@ -84,9 +88,8 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
   }>(() => {
     if (typeof window !== 'undefined') {
       try {
-        const saved = sessionStorage.getItem('catavor_register_form');
-        if (saved) {
-          const parsed = JSON.parse(saved);
+        const parsed: any = readSafeRegistrationDraft();
+        if (parsed) {
           return {
             name: parsed.name || '',
             email: parsed.email || '',
@@ -144,18 +147,17 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
     }
     if (typeof window !== 'undefined') {
       try {
-        const saved = sessionStorage.getItem('catavor_register_form');
-        if (saved) {
-          const parsed = JSON.parse(saved);
+        const parsed: any = readSafeRegistrationDraft();
+        if (parsed) {
           setRegisterForm(prev => ({
             ...prev,
             name: parsed.name !== undefined ? parsed.name : prev.name,
             email: parsed.email !== undefined ? parsed.email : prev.email,
-            password: parsed.password !== undefined ? parsed.password : prev.password,
+            password: parsed.password ? parsed.password : prev.password,
             store_name: parsed.store_name !== undefined ? parsed.store_name : prev.store_name,
             store_slug: parsed.store_slug !== undefined ? parsed.store_slug : prev.store_slug,
             google_id: parsed.google_id !== undefined ? parsed.google_id : prev.google_id,
-            google_registration_token: parsed.google_registration_token !== undefined ? parsed.google_registration_token : prev.google_registration_token
+            google_registration_token: parsed.google_registration_token ? parsed.google_registration_token : prev.google_registration_token
           }));
         }
       } catch {}
@@ -197,11 +199,11 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
     };
   }, []);
 
-  // Save drafts to sessionStorage
+  // Save non-sensitive drafts to sessionStorage (credentials remain strictly in module memory)
   useEffect(() => {
     if (typeof window !== 'undefined') {
       try {
-        sessionStorage.setItem('catavor_register_form', JSON.stringify(registerForm));
+        persistSafeRegistrationDraft(registerForm);
         sessionStorage.setItem('catavor_register_plan', registerPlan);
         sessionStorage.setItem('catavor_register_billing', 'monthly');
         sessionStorage.setItem('catavor_register_step', String(registerStep));
@@ -278,9 +280,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
       }
       setRegisterError(null);
       setFieldErrors({});
-      try {
-        sessionStorage.setItem('catavor_register_form', JSON.stringify(registerForm));
-      } catch {}
+      persistSafeRegistrationDraft(registerForm);
       const existingToken = getStoredRegistrationToken(registerForm.email);
       if (registerForm.google_id || existingToken) {
         if (existingToken) setVerificationToken(existingToken);

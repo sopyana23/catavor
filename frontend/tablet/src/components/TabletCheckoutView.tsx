@@ -39,6 +39,10 @@ import {
   sendRegistrationOtpApi
 } from '../../../shared/auth/registrationOtp';
 import { SharedRegistrationOtpModal } from '../../../shared/auth/SharedRegistrationOtpModal';
+import {
+  persistSafeRegistrationDraft,
+  readSafeRegistrationDraft,
+} from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import {
   fetchPublicAulaaMethods,
@@ -105,11 +109,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
 
   useEffect(() => {
     if (!hasValidSessionToken()) {
-      const saved = sessionStorage.getItem('catavor_register_form');
-      let parsed: any = {};
-      if (saved) {
-        try { parsed = JSON.parse(saved); } catch {}
-      }
+      const parsed: any = readSafeRegistrationDraft() || {};
       if (!parsed.email || !parsed.store_slug) {
         if (onBack) onBack();
       }
@@ -176,11 +176,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
   }>(() => {
     if (typeof window !== 'undefined') {
       try {
-        const saved = sessionStorage.getItem('catavor_register_form');
-        let parsed: any = {};
-        if (saved) {
-          parsed = JSON.parse(saved);
-        }
+        const parsed: any = readSafeRegistrationDraft() || {};
 
         return {
           name: parsed.name || '',
@@ -355,7 +351,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
       sessionStorage.setItem('catavor_register_plan', registerPlan);
       sessionStorage.setItem('catavor_register_billing', registerBillingCycle);
       sessionStorage.setItem('catavor_payment_method', paymentMethod);
-      sessionStorage.setItem('catavor_register_form', JSON.stringify(registerForm));
+      persistSafeRegistrationDraft(registerForm);
       
       const newUrl = `/checkout?plan=${registerPlan}&billing=${registerBillingCycle}`;
       if (window.location.pathname + window.location.search !== newUrl) {

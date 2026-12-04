@@ -145,9 +145,10 @@
               }
             } catch (e) {}
 
-            // 2. Send via localStorage storage event (Cross-window broadcast)
+            // 2. Send via localStorage storage event (Cross-window broadcast) & immediately schedule purge
             try {
               localStorage.setItem('catavor_oauth_broadcast', JSON.stringify(payload));
+              setTimeout(function() { try { localStorage.removeItem('catavor_oauth_broadcast'); } catch (e) {} }, 2000);
             } catch (e) {}
 
             // 3. Send via window.opener if available
@@ -173,9 +174,11 @@
                     </div>
                     <h2 style="margin: 0 0 8px; font-size: 1.25rem; font-weight: 700;">Login Berhasil!</h2>
                     <p style="margin: 0 0 20px; font-size: 0.9rem; color: #94a3b8; max-width: 320px; line-height: 1.4;">Autentikasi Google berhasil diproses. Jendela ini dapat Anda tutup.</p>
-                    <button onclick="window.close()" style="background: #2563eb; color: white; border: none; padding: 12px 24px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);">Tutup Jendela Ini</button>
+                    <button id="catavor-oauth-popup-close" type="button" style="background: #2563eb; color: white; border: none; padding: 12px 24px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);">Tutup Jendela Ini</button>
                   </div>
                 `;
+                var closeBtn = document.getElementById('catavor-oauth-popup-close');
+                if (closeBtn) closeBtn.addEventListener('click', function() { window.close(); });
               }
             });
           }

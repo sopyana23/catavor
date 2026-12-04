@@ -328,6 +328,12 @@ import {
   trySilentCookieRefresh
 } from './utils/authSync'
 import { clearClientAuthStorage } from '../../shared/auth/authSessionCleanup'
+import {
+  persistSafeRegistrationDraft,
+  purgeOAuthBroadcastStorage,
+  readSafeRegistrationDraft,
+  validateStrictOAuthState,
+} from '../../shared/auth/ephemeralRegistrationCredentials'
 import { COOKIE_SESSION_MARKER, clearClientSessionMarker, getClientSessionEpoch, getClientSessionMarker, hasClientSessionMarker, markClientSessionActive } from '../../shared/auth/cookieSession'
 import { subscribeSharedNotificationStream } from '../../shared/realtime/sharedNotificationStream'
 import {
@@ -4236,9 +4242,7 @@ function App() {
         if (isAuthenticated) {
           pathTab = 'home';
         } else {
-          const savedFormRaw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('catavor_register_form') : null;
-          let parsedForm: any = null;
-          try { parsedForm = savedFormRaw ? JSON.parse(savedFormRaw) : null; } catch {}
+          const parsedForm = readSafeRegistrationDraft();
           pathTab = 'checkout';
           if (hasRegistrationCheckoutDraft(parsedForm)) {
             pathStep = 3;
@@ -4294,14 +4298,16 @@ function App() {
 
       const savedPlan = sessionStorage.getItem('catavor_register_plan');
       const savedBilling = sessionStorage.getItem('catavor_register_billing');
-      const savedForm = sessionStorage.getItem('catavor_register_form');
+      const savedFormDraft = readSafeRegistrationDraft();
 
       const rawPlan = urlPlan || savedPlan || 'free';
       const finalPlan = (rawPlan === 'pro' ? 'pro_starter' : rawPlan) as 'free' | 'pro_starter' | 'pro_business';
       const finalBilling: 'monthly' | 'annual' = (urlBilling === 'annual' || urlBilling === 'monthly')
         ? (urlBilling as 'monthly' | 'annual')
         : ((savedBilling === 'annual' || savedBilling === 'monthly' ? savedBilling : 'monthly') as 'monthly' | 'annual');
-      let finalForm = savedForm ? JSON.parse(savedForm) : { name: '', email: '', password: '', store_name: '', store_slug: '' };
+      let finalForm: any = savedFormDraft
+        ? { name: '', email: '', password: '', store_name: '', store_slug: '', ...savedFormDraft }
+        : { name: '', email: '', password: '', store_name: '', store_slug: '' };
       try {
         const u = localStorage.getItem('catavor_user');
         if (u) {
@@ -12586,7 +12592,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     sessionStorage.setItem('catavor_portal_tab', portalTab);
     sessionStorage.setItem('catavor_register_step', String(registerStep ?? 1));
     sessionStorage.setItem('catavor_register_plan', registerPlan);
-    sessionStorage.setItem('catavor_register_form', JSON.stringify(registerForm));
+    persistSafeRegistrationDraft(registerForm);
 
     const targetPath = resolvePortalTabPath({
       portalTab,
@@ -12915,9 +12921,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             store_slug: ''
           };
           setRegisterForm(updatedForm);
-          try {
-            sessionStorage.setItem('catavor_register_form', JSON.stringify(updatedForm));
-          } catch {}
+          persistSafeRegistrationDraft(updatedForm);
           setStoreSlug('');
           setRegisterStep(2);
           setPortalTab('register');
@@ -13035,15 +13039,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
           const params = new URLSearchParams(hash);
           const accessToken = params.get('access_token');
           const returnedState = params.get('state');
-          let expectedState = '';
-          try {
-            expectedState = sessionStorage.getItem('catavor_oauth_state') || '';
-            sessionStorage.removeItem('catavor_oauth_state');
-          } catch (_) {}
           try { popup.close(); } catch (_) {}
           clearInterval(checkPopup);
 
-          if (expectedState && returnedState !== expectedState) {
+          if (!validateStrictOAuthState(returnedState)) {
             console.error('OAuth state CSRF validation failed');
             return;
           }
@@ -13127,18 +13126,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
     };
 
     const validateOAuthState = (returnedState: string | null): boolean => {
-      let expectedState = '';
-      try {
-        expectedState = sessionStorage.getItem('catavor_oauth_state') || '';
-      } catch (_) {}
-      if (expectedState) {
-        if (!returnedState || returnedState !== expectedState) {
-          console.error('OAuth state CSRF validation failed');
-          return false;
-        }
-        try { sessionStorage.removeItem('catavor_oauth_state'); } catch (_) {}
+      const ok = validateStrictOAuthState(returnedState);
+      if (!ok) {
+        console.error('OAuth state CSRF validation failed');
       }
-      return true;
+      return ok;
     };
 
     // 1. window message listener (from popup opener.postMessage)
@@ -13182,6 +13174,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     // 3. localStorage storage event listener (cross-window fallback)
     const handleStorageEvent = (e: StorageEvent) => {
       if (e.key === 'catavor_oauth_broadcast' && e.newValue) {
+        purgeOAuthBroadcastStorage();
         try {
           const payload = JSON.parse(e.newValue);
           if (payload && (payload.hash || payload.search)) {
@@ -17407,9 +17400,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         }
                         setRegisterError(null);
                         setFieldErrors({});
-                        try {
-                          sessionStorage.setItem('catavor_register_form', JSON.stringify(registerForm));
-                        } catch {}
+                        persistSafeRegistrationDraft(registerForm);
                         const existingVerifiedToken = getStoredRegistrationToken(registerForm.email);
                         if (registerForm.google_id || existingVerifiedToken) {
                           if (existingVerifiedToken) setVerificationToken(existingVerifiedToken);

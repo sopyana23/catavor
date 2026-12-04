@@ -43,6 +43,12 @@ import { SharedPublicAboutContactPage } from '../../shared/platform/SharedPublic
 import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCheckoutOnboardingGate';
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute';
 import { clearClientAuthStorage } from '../../shared/auth/authSessionCleanup';
+import {
+  persistSafeRegistrationDraft,
+  purgeOAuthBroadcastStorage,
+  readSafeRegistrationDraft,
+  validateStrictOAuthState,
+} from '../../shared/auth/ephemeralRegistrationCredentials';
 import { COOKIE_SESSION_MARKER, getClientSessionMarker, hasClientSessionMarker, markClientSessionActive } from '../../shared/auth/cookieSession';
 import { fetchStoreProfileDeduped, invalidateStoreProfileCache } from '../../shared/store/storeProfileFetcher';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -1103,9 +1109,7 @@ export const App: React.FC = () => {
           store_name: '',
           store_slug: ''
         };
-        try {
-          sessionStorage.setItem('catavor_register_form', JSON.stringify(updatedForm));
-        } catch { }
+        persistSafeRegistrationDraft(updatedForm);
         window.dispatchEvent(new CustomEvent('catavor:register-form-updated', { detail: updatedForm }));
         navigateTo('/register/step-2');
       } else {
@@ -1188,15 +1192,10 @@ export const App: React.FC = () => {
             const params = new URLSearchParams(hash);
             const accessToken = params.get('access_token');
             const returnedState = params.get('state');
-            let expectedState = '';
-            try {
-              expectedState = sessionStorage.getItem('catavor_oauth_state') || '';
-              sessionStorage.removeItem('catavor_oauth_state');
-            } catch (_) {}
             try { popup.close(); } catch (_) {}
             clearInterval(checkPopup);
 
-            if (expectedState && returnedState !== expectedState) {
+            if (!validateStrictOAuthState(returnedState)) {
               console.error('OAuth state CSRF validation failed');
               return;
             }
@@ -1213,18 +1212,11 @@ export const App: React.FC = () => {
   // Google OAuth Cross-Window Listener
   useEffect(() => {
     const validateOAuthState = (returnedState: string | null): boolean => {
-      let expectedState = '';
-      try {
-        expectedState = sessionStorage.getItem('catavor_oauth_state') || '';
-      } catch (_) {}
-      if (expectedState) {
-        if (!returnedState || returnedState !== expectedState) {
-          console.error('OAuth state CSRF validation failed');
-          return false;
-        }
-        try { sessionStorage.removeItem('catavor_oauth_state'); } catch (_) {}
+      const ok = validateStrictOAuthState(returnedState);
+      if (!ok) {
+        console.error('OAuth state CSRF validation failed');
       }
-      return true;
+      return ok;
     };
 
     const handleAuthMessage = (event: MessageEvent) => {
@@ -1265,6 +1257,7 @@ export const App: React.FC = () => {
 
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'catavor_oauth_broadcast' && e.newValue) {
+        purgeOAuthBroadcastStorage();
         try {
           const payload = JSON.parse(e.newValue);
           if (payload && (payload.hash || payload.search)) {
@@ -2215,10 +2208,7 @@ export const App: React.FC = () => {
       navigateTo(resolveAuthenticatedRedirect(currentUser));
       return null;
     }
-    let registerForm: any = {};
-    try {
-      registerForm = JSON.parse(sessionStorage.getItem('catavor_register_form') || '{}');
-    } catch {}
+    const registerForm: any = readSafeRegistrationDraft() || {};
     const qPlan = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('plan') : null;
     const qBilling = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('billing') : null;
     const resolvedPlan = (qPlan === 'pro_business' || qPlan === 'pro_starter' || qPlan === 'free')

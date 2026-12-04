@@ -1,7 +1,16 @@
+import {
+  CLEAR_API_CACHE_EVENT,
+  OAUTH_BROADCAST_STORAGE_KEY,
+  OAUTH_STATE_STORAGE_KEY,
+  REGISTER_FORM_STORAGE_KEY,
+  clearEphemeralRegistrationCredentials,
+} from './ephemeralRegistrationCredentials.ts';
+
 /**
  * Clears all client-side authentication, tenant store, notification,
- * and support ticket keys from localStorage and sessionStorage upon
- * logout, 401 expiration, or account deletion.
+ * cached SWR payloads, OAuth relay tokens, and support ticket keys from
+ * localStorage, sessionStorage, and ephemeral memory upon logout,
+ * 401 expiration, or account deletion.
  */
 const EXACT_LOCAL_AUTH_KEYS = [
   'catavor_session_active',
@@ -13,6 +22,8 @@ const EXACT_LOCAL_AUTH_KEYS = [
   'catavor_password_changed',
   'catavor_settings',
   'catavor_active_slug',
+  'catavor_support_tickets',
+  OAUTH_BROADCAST_STORAGE_KEY,
 ] as const;
 
 const LOCAL_AUTH_PREFIXES = [
@@ -21,10 +32,14 @@ const LOCAL_AUTH_PREFIXES = [
   'catavor_active_desktop_notification_',
   'catavor_active_notification_',
   'catavor_merchant_active_ticket_',
+  'catavor_swr_',
+  'catavor_logo_b64_',
 ] as const;
 
 const EXACT_SESSION_AUTH_KEYS = [
   'catavor_active_slug_selected',
+  OAUTH_STATE_STORAGE_KEY,
+  REGISTER_FORM_STORAGE_KEY,
 ] as const;
 
 const SESSION_AUTH_PREFIXES = [
@@ -75,6 +90,7 @@ function purgeStorageByKeys(
 }
 
 export function clearClientAuthStorage(userId?: string | number | null): void {
+  clearEphemeralRegistrationCredentials();
   if (typeof window === 'undefined') return;
   const userSlugKey = userId !== undefined && userId !== null ? [`catavor_active_slug_${userId}`] : [];
   try {
@@ -90,5 +106,10 @@ export function clearClientAuthStorage(userId?: string | number | null): void {
     }
   } catch {
     // Ignore unavailable sessionStorage
+  }
+  try {
+    window.dispatchEvent(new CustomEvent(CLEAR_API_CACHE_EVENT));
+  } catch {
+    // Ignore CustomEvent error in restricted runtimes
   }
 }

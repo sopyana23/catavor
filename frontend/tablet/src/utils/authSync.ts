@@ -21,6 +21,7 @@ import {
   observePeerTabBuild,
   observeServerBuildHeader,
 } from '../../../shared/auth/buildVersionSync';
+import { clearEphemeralRegistrationCredentials } from '../../../shared/auth/ephemeralRegistrationCredentials';
 
 if (typeof window !== 'undefined') {
   installPreloadErrorGuard();
@@ -178,6 +179,7 @@ export function hasValidSessionToken(): boolean {
  * Prevents stale draft pollution, mismatched email leakage, and ghost wizard state across sessions.
  */
 export function clearRegistrationDrafts(): void {
+  clearEphemeralRegistrationCredentials();
   if (typeof sessionStorage === 'undefined') return;
   const registrationKeys = [
     'catavor_register_form',

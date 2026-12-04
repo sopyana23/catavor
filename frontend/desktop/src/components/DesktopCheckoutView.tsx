@@ -14,6 +14,10 @@ import {
   sendRegistrationOtpApi
 } from '../../../shared/auth/registrationOtp';
 import { SharedRegistrationOtpModal } from '../../../shared/auth/SharedRegistrationOtpModal';
+import {
+  persistSafeRegistrationDraft,
+  readSafeRegistrationDraft,
+} from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import {
   fetchPublicAulaaMethods,
@@ -155,11 +159,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   }>(() => {
     if (typeof window !== 'undefined') {
       try {
-        const saved = sessionStorage.getItem('catavor_register_form');
-        let parsed: any = {};
-        if (saved) {
-          parsed = JSON.parse(saved);
-        }
+        const parsed: any = readSafeRegistrationDraft() || {};
         let localUser: any = null;
         try {
           const u = localStorage.getItem('catavor_user');
@@ -356,7 +356,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
     if (typeof window !== 'undefined') {
       sessionStorage.setItem('catavor_register_plan', registerPlan);
       sessionStorage.setItem('catavor_register_billing', registerBillingCycle);
-      sessionStorage.setItem('catavor_register_form', JSON.stringify(registerForm));
+      persistSafeRegistrationDraft(registerForm);
       sessionStorage.setItem('catavor_payment_method', paymentMethod);
 
       const newUrl = `/checkout?plan=${registerPlan}&billing=${registerBillingCycle}`;
