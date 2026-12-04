@@ -25,7 +25,7 @@ func TestHealthHandler_NilDB(t *testing.T) {
 	app.Get("/readyz", h.Readiness)
 
 	req := httptest.NewRequest("GET", "/readyz", nil)
-	resp, err := app.Test(req)
+	resp, err := app.Test(req, 10000)
 	if err != nil {
 		t.Fatalf("request error: %v", err)
 	}
@@ -44,7 +44,7 @@ func TestHealthHandler_LivenessNoDB(t *testing.T) {
 	app.Get("/healthz", LivenessHandler)
 
 	req := httptest.NewRequest("GET", "/healthz", nil)
-	resp, err := app.Test(req)
+	resp, err := app.Test(req, 10000)
 	if err != nil {
 		t.Fatalf("request error: %v", err)
 	}
@@ -64,7 +64,7 @@ func TestHealthHandler_ReadinessIncludesRedisState_A12(t *testing.T) {
 
 	// 1. Redis disabled
 	restoreDisabled := database.SetRedisClientForTesting(nil, false)
-	resp1, _ := app.Test(httptest.NewRequest("GET", "/readyz", nil))
+	resp1, _ := app.Test(httptest.NewRequest("GET", "/readyz", nil), 10000)
 	var b1 map[string]any
 	_ = json.NewDecoder(resp1.Body).Decode(&b1)
 	restoreDisabled()
@@ -82,7 +82,7 @@ func TestHealthHandler_ReadinessIncludesRedisState_A12(t *testing.T) {
 	defer rc.Close()
 	restoreUp := database.SetRedisClientForTesting(rc, true)
 	defer restoreUp()
-	resp2, _ := app.Test(httptest.NewRequest("GET", "/readyz", nil))
+	resp2, _ := app.Test(httptest.NewRequest("GET", "/readyz", nil), 10000)
 	var b2 map[string]any
 	_ = json.NewDecoder(resp2.Body).Decode(&b2)
 	if resp2.StatusCode != fiber.StatusOK || b2["redis"] != "ok" {

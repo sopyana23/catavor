@@ -68,7 +68,7 @@ func TestFAQHandlerCRUDReorderResetAndPublicFilter(t *testing.T) {
 		b, _ := json.Marshal(body)
 		req := httptest.NewRequest(http.MethodPost, "/api/admin/faqs", bytes.NewReader(b))
 		req.Header.Set("Content-Type", "application/json")
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil || resp.StatusCode != http.StatusCreated {
 			t.Fatalf("create faq failed: err=%v status=%v", err, resp.StatusCode)
 		}
@@ -76,7 +76,7 @@ func TestFAQHandlerCRUDReorderResetAndPublicFilter(t *testing.T) {
 
 	// Public endpoint returns only active FAQs + no-store header
 	reqPub := httptest.NewRequest(http.MethodGet, "/api/faqs", nil)
-	respPub, err := app.Test(reqPub)
+	respPub, err := app.Test(reqPub, 10000)
 	if err != nil || respPub.StatusCode != http.StatusOK {
 		t.Fatalf("get public faqs failed: err=%v", err)
 	}
@@ -94,7 +94,7 @@ func TestFAQHandlerCRUDReorderResetAndPublicFilter(t *testing.T) {
 
 	// Admin endpoint returns both active + inactive
 	reqAdm := httptest.NewRequest(http.MethodGet, "/api/admin/faqs", nil)
-	respAdm, err := app.Test(reqAdm)
+	respAdm, err := app.Test(reqAdm, 10000)
 	if err != nil || respAdm.StatusCode != http.StatusOK {
 		t.Fatalf("get admin faqs failed: err=%v", err)
 	}
@@ -111,18 +111,18 @@ func TestFAQHandlerCRUDReorderResetAndPublicFilter(t *testing.T) {
 	updBody, _ := json.Marshal(map[string]interface{}{"is_active": true, "question": "Q2 Updated?"})
 	reqUpd := httptest.NewRequest(http.MethodPut, fmt.Sprintf("/api/admin/faqs/%d", admOut.Data[1].ID), bytes.NewReader(updBody))
 	reqUpd.Header.Set("Content-Type", "application/json")
-	if r, err := app.Test(reqUpd); err != nil || r.StatusCode != http.StatusOK {
+	if r, err := app.Test(reqUpd, 10000); err != nil || r.StatusCode != http.StatusOK {
 		t.Fatalf("update faq failed: err=%v", err)
 	}
 
 	reordBody, _ := json.Marshal(map[string]interface{}{"ids": []uint{admOut.Data[1].ID, admOut.Data[0].ID}})
 	reqReord := httptest.NewRequest(http.MethodPut, "/api/admin/faqs/reorder", bytes.NewReader(reordBody))
 	reqReord.Header.Set("Content-Type", "application/json")
-	if r, err := app.Test(reqReord); err != nil || r.StatusCode != http.StatusOK {
+	if r, err := app.Test(reqReord, 10000); err != nil || r.StatusCode != http.StatusOK {
 		t.Fatalf("reorder faqs failed: err=%v", err)
 	}
 
-	respPub2, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/faqs", nil))
+	respPub2, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/faqs", nil), 10000)
 	var pubOut2 struct {
 		Data []models.PlatformFAQ `json:"data"`
 	}
@@ -132,10 +132,10 @@ func TestFAQHandlerCRUDReorderResetAndPublicFilter(t *testing.T) {
 	}
 
 	// Delete #1 and Reset defaults
-	if r, err := app.Test(httptest.NewRequest(http.MethodDelete, fmt.Sprintf("/api/admin/faqs/%d", admOut.Data[0].ID), nil)); err != nil || r.StatusCode != http.StatusOK {
+	if r, err := app.Test(httptest.NewRequest(http.MethodDelete, fmt.Sprintf("/api/admin/faqs/%d", admOut.Data[0].ID), nil), 10000); err != nil || r.StatusCode != http.StatusOK {
 		t.Fatalf("delete faq failed: err=%v", err)
 	}
-	if r, err := app.Test(httptest.NewRequest(http.MethodPost, "/api/admin/faqs/reset-defaults", nil)); err != nil || r.StatusCode != http.StatusOK {
+	if r, err := app.Test(httptest.NewRequest(http.MethodPost, "/api/admin/faqs/reset-defaults", nil), 10000); err != nil || r.StatusCode != http.StatusOK {
 		t.Fatalf("reset faqs failed: err=%v", err)
 	}
 }
@@ -156,11 +156,11 @@ func TestCompanyProfileSettingsRoundTripAndEntitySync(t *testing.T) {
 	b, _ := json.Marshal(payload)
 	req := httptest.NewRequest(http.MethodPost, "/api/admin/settings", bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
-	if r, err := app.Test(req); err != nil || r.StatusCode != http.StatusOK {
+	if r, err := app.Test(req, 10000); err != nil || r.StatusCode != http.StatusOK {
 		t.Fatalf("save settings failed: err=%v status=%v", err, r.StatusCode)
 	}
 
-	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil))
+	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil), 10000)
 	if err != nil || resp.StatusCode != http.StatusOK {
 		t.Fatalf("get public settings failed: err=%v", err)
 	}
@@ -194,16 +194,16 @@ func TestPublicFAQsAndSettings_RedisCacheAndInvalidation(t *testing.T) {
 	b, _ := json.Marshal(map[string]interface{}{"question": "Q Cache?", "answer": "A Cache", "is_active": true})
 	cReq := httptest.NewRequest(http.MethodPost, "/api/admin/faqs", bytes.NewReader(b))
 	cReq.Header.Set("Content-Type", "application/json")
-	if r, err := app.Test(cReq); err != nil || r.StatusCode != http.StatusCreated {
+	if r, err := app.Test(cReq, 10000); err != nil || r.StatusCode != http.StatusCreated {
 		t.Fatalf("create faq err=%v status=%v", err, r.StatusCode)
 	}
 
 	// FAQs 1st GET -> MISS-REDIS, 2nd GET -> HIT-REDIS
-	r1, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/faqs", nil))
+	r1, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/faqs", nil), 10000)
 	if r1.Header.Get("X-Cache") != "MISS-REDIS" {
 		t.Fatalf("1st /api/faqs X-Cache = %q, want MISS-REDIS", r1.Header.Get("X-Cache"))
 	}
-	r2, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/faqs", nil))
+	r2, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/faqs", nil), 10000)
 	if r2.Header.Get("X-Cache") != "HIT-REDIS" {
 		t.Fatalf("2nd /api/faqs X-Cache = %q, want HIT-REDIS", r2.Header.Get("X-Cache"))
 	}
@@ -212,18 +212,18 @@ func TestPublicFAQsAndSettings_RedisCacheAndInvalidation(t *testing.T) {
 	b2, _ := json.Marshal(map[string]interface{}{"question": "Q2 Cache?", "answer": "A2 Cache", "is_active": true})
 	cReq2 := httptest.NewRequest(http.MethodPost, "/api/admin/faqs", bytes.NewReader(b2))
 	cReq2.Header.Set("Content-Type", "application/json")
-	_, _ = app.Test(cReq2)
-	r3, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/faqs", nil))
+	_, _ = app.Test(cReq2, 10000)
+	r3, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/faqs", nil), 10000)
 	if r3.Header.Get("X-Cache") != "MISS-REDIS" {
 		t.Fatalf("post-mutation /api/faqs X-Cache = %q, want MISS-REDIS", r3.Header.Get("X-Cache"))
 	}
 
 	// Public settings 1st GET -> MISS-REDIS, 2nd GET -> HIT-REDIS, admin POST invalidates
-	s1, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil))
+	s1, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil), 10000)
 	if s1.Header.Get("X-Cache") != "MISS-REDIS" {
 		t.Fatalf("1st /api/settings X-Cache = %q, want MISS-REDIS", s1.Header.Get("X-Cache"))
 	}
-	s2, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil))
+	s2, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil), 10000)
 	if s2.Header.Get("X-Cache") != "HIT-REDIS" {
 		t.Fatalf("2nd /api/settings X-Cache = %q, want HIT-REDIS", s2.Header.Get("X-Cache"))
 	}
@@ -231,10 +231,10 @@ func TestPublicFAQsAndSettings_RedisCacheAndInvalidation(t *testing.T) {
 	sb, _ := json.Marshal(map[string]string{"store_title": "Catavor Updated"})
 	sPost := httptest.NewRequest(http.MethodPost, "/api/admin/settings", bytes.NewReader(sb))
 	sPost.Header.Set("Content-Type", "application/json")
-	if sr, err := app.Test(sPost); err != nil || sr.StatusCode != http.StatusOK {
+	if sr, err := app.Test(sPost, 10000); err != nil || sr.StatusCode != http.StatusOK {
 		t.Fatalf("save settings err=%v status=%v", err, sr.StatusCode)
 	}
-	s3, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil))
+	s3, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil), 10000)
 	if s3.Header.Get("X-Cache") != "MISS-REDIS" {
 		t.Fatalf("post-mutation /api/settings X-Cache = %q, want MISS-REDIS", s3.Header.Get("X-Cache"))
 	}

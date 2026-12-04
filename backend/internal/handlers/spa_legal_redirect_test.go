@@ -39,7 +39,7 @@ func TestServeSPA_LegalAliasesRedirectPermanentToCanonical(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, tc.path, nil)
 		resp, err := app.Test(req, -1)
 		if err != nil {
-			t.Fatalf("app.Test(%q) failed: %v", tc.path, err)
+			t.Fatalf("app.Test(%q, 10000) failed: %v", tc.path, err)
 		}
 		if resp.StatusCode != fiber.StatusMovedPermanently {
 			t.Fatalf("GET %q status = %d, want 301", tc.path, resp.StatusCode)

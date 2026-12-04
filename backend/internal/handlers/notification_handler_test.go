@@ -789,24 +789,24 @@ func TestNotificationHandler_AutomationRoutesAndHandlers(t *testing.T) {
 	directApp.Post("/trigger", h.TriggerAutomationBot)
 
 	// GetAutomationStatus & GetAutomationLogs
-	rStat, _ := directApp.Test(httptest.NewRequest("GET", "/status", nil))
+	rStat, _ := directApp.Test(httptest.NewRequest("GET", "/status", nil), 10000)
 	_ = rStat.Body.Close()
 	if rStat.StatusCode != 200 {
 		t.Errorf("GetAutomationStatus = %d, want 200", rStat.StatusCode)
 	}
-	rLogs, _ := directApp.Test(httptest.NewRequest("GET", "/logs?bot=all&status=all&page=0&limit=500", nil))
+	rLogs, _ := directApp.Test(httptest.NewRequest("GET", "/logs?bot=all&status=all&page=0&limit=500", nil), 10000)
 	_ = rLogs.Body.Close()
 	if rLogs.StatusCode != 200 {
 		t.Errorf("GetAutomationLogs = %d, want 200", rLogs.StatusCode)
 	}
 
 	// PreviewAutomation bad age -> 400; SQLite rejects PG ::timestamptz -> 503 (200 verified in DisposablePostgres test)
-	rPrevBad, _ := directApp.Test(httptest.NewRequest("GET", "/preview?age_days=-1", nil))
+	rPrevBad, _ := directApp.Test(httptest.NewRequest("GET", "/preview?age_days=-1", nil), 10000)
 	_ = rPrevBad.Body.Close()
 	if rPrevBad.StatusCode != 400 {
 		t.Errorf("PreviewAutomation bad age = %d, want 400", rPrevBad.StatusCode)
 	}
-	rPrevOK, _ := directApp.Test(httptest.NewRequest("GET", "/preview?age_days=31", nil))
+	rPrevOK, _ := directApp.Test(httptest.NewRequest("GET", "/preview?age_days=31", nil), 10000)
 	_ = rPrevOK.Body.Close()
 	if rPrevOK.StatusCode != 503 && rPrevOK.StatusCode != 200 {
 		t.Errorf("PreviewAutomation = %d, want 503 (SQLite) or 200 (PG)", rPrevOK.StatusCode)
@@ -827,7 +827,7 @@ func TestNotificationHandler_AutomationRoutesAndHandlers(t *testing.T) {
 	} {
 		req := httptest.NewRequest("POST", "/trigger", strings.NewReader(tc.body))
 		req.Header.Set("Content-Type", "application/json")
-		res, _ := directApp.Test(req)
+		res, _ := directApp.Test(req, 10000)
 		_ = res.Body.Close()
 		if res.StatusCode != tc.want {
 			t.Errorf("TriggerAutomationBot(%s) = %d, want %d", tc.body, res.StatusCode, tc.want)

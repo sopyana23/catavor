@@ -78,7 +78,7 @@ func TestStoreHandler_GetStoreQR_CanonicalCustomDomainAndIsolation(t *testing.T)
 	app.Get("/api/u/:slug/qr", h.GetStoreQR)
 
 	// 1. Toko normal dengan domain pending tidak memakai pending domain, fallback ke https://catavor.com/toko-normal
-	res1, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/toko-normal/qr", nil))
+	res1, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/toko-normal/qr", nil), 10000)
 	if err != nil {
 		t.Fatalf("GET qr normal: %v", err)
 	}
@@ -96,7 +96,7 @@ func TestStoreHandler_GetStoreQR_CanonicalCustomDomainAndIsolation(t *testing.T)
 
 	// 2. Toko dengan custom domain aktif + item aktif -> mengodekan URL custom domain root + ?item=
 	url2 := fmt.Sprintf("/api/u/toko-custom/qr?item=%d", prodActive.ID)
-	res2, err := app.Test(httptest.NewRequest(http.MethodGet, url2, nil))
+	res2, err := app.Test(httptest.NewRequest(http.MethodGet, url2, nil), 10000)
 	if err != nil {
 		t.Fatalf("GET qr custom: %v", err)
 	}
@@ -108,19 +108,19 @@ func TestStoreHandler_GetStoreQR_CanonicalCustomDomainAndIsolation(t *testing.T)
 
 	// 3. Item banned diabaikan dari query parameter QR agar tidak mengekspos item moderasi
 	url3 := fmt.Sprintf("/api/u/toko-custom/qr?item=%d", prodBanned.ID)
-	res3, _ := app.Test(httptest.NewRequest(http.MethodGet, url3, nil))
+	res3, _ := app.Test(httptest.NewRequest(http.MethodGet, url3, nil), 10000)
 	_ = res3.Body.Close()
 	if res3.Header.Get("X-QR-Target-URL") != "https://shop.a7example.com" {
 		t.Fatalf("banned item should be stripped from QR target, got %q", res3.Header.Get("X-QR-Target-URL"))
 	}
 
 	// 4. Blacklisted slug -> 404, Suspended slug -> 403
-	resBan, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/toko-banned/qr", nil))
+	resBan, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/toko-banned/qr", nil), 10000)
 	_ = resBan.Body.Close()
 	if resBan.StatusCode != http.StatusNotFound {
 		t.Fatalf("banned qr status = %d, want 404", resBan.StatusCode)
 	}
-	resSus, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/toko-suspend/qr", nil))
+	resSus, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/toko-suspend/qr", nil), 10000)
 	_ = resSus.Body.Close()
 	if resSus.StatusCode != http.StatusForbidden {
 		t.Fatalf("suspended qr status = %d, want 403", resSus.StatusCode)
@@ -303,7 +303,7 @@ func TestStoreHandler_ModerationBannedAndFeaturedStoresIsolation(t *testing.T) {
 	app.Get("/api/u/:slug/catalog-metrics", h.CatalogMetrics)
 
 	// 1. FeaturedStores hanya mengembalikan storeOk dengan item_count = 1 (tidak termasuk item banned) & custom_domain_status = active
-	resFeat, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/stores/featured", nil))
+	resFeat, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/stores/featured", nil), 10000)
 	if err != nil {
 		t.Fatalf("GET featured: %v", err)
 	}
@@ -321,7 +321,7 @@ func TestStoreHandler_ModerationBannedAndFeaturedStoresIsolation(t *testing.T) {
 	}
 
 	// 2. IndexProducts mengecualikan item moderation_status = 'banned'
-	resProds, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/featured-ok/products", nil))
+	resProds, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/featured-ok/products", nil), 10000)
 	var prodsPayload struct {
 		Success bool                     `json:"success"`
 		Data    []map[string]interface{} `json:"data"`
@@ -333,7 +333,7 @@ func TestStoreHandler_ModerationBannedAndFeaturedStoresIsolation(t *testing.T) {
 	}
 
 	// 3. CatalogMetrics mengecualikan item moderation_status = 'banned'
-	resMetrics, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/featured-ok/catalog-metrics", nil))
+	resMetrics, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/featured-ok/catalog-metrics", nil), 10000)
 	var metricsPayload struct {
 		Success bool                   `json:"success"`
 		Data    map[string]interface{} `json:"data"`

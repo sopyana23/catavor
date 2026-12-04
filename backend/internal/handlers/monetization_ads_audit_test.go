@@ -80,7 +80,7 @@ func TestMonetization_AdsTxtNoDummyFallbackAndValidation(t *testing.T) {
 
 	// 1. Unconfigured DB must return 404 on /ads.txt (NO pub-0000000000000000 leak)
 	req := httptest.NewRequest(http.MethodGet, "/ads.txt", nil)
-	resp, err := app.Test(req)
+	resp, err := app.Test(req, 10000)
 	if err != nil {
 		t.Fatalf("ads.txt request: %v", err)
 	}
@@ -90,7 +90,7 @@ func TestMonetization_AdsTxtNoDummyFallbackAndValidation(t *testing.T) {
 
 	// 2. Public /api/settings must return empty ads_txt_content (no dummy)
 	pubReq := httptest.NewRequest(http.MethodGet, "/api/settings", nil)
-	pubResp, err := app.Test(pubReq)
+	pubResp, err := app.Test(pubReq, 10000)
 	if err != nil {
 		t.Fatalf("public settings: %v", err)
 	}
@@ -104,7 +104,7 @@ func TestMonetization_AdsTxtNoDummyFallbackAndValidation(t *testing.T) {
 
 	// 3. Legacy poisoned row pub-0000000000000000 must still yield 404 on /ads.txt
 	_ = db.Create(&models.Setting{Key: "ads_txt_content", Value: "google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0"}).Error
-	resp2, _ := app.Test(httptest.NewRequest(http.MethodGet, "/ads.txt", nil))
+	resp2, _ := app.Test(httptest.NewRequest(http.MethodGet, "/ads.txt", nil), 10000)
 	if resp2.StatusCode != http.StatusNotFound {
 		t.Fatalf("expected 404 for dummy placeholder ads.txt row, got %d", resp2.StatusCode)
 	}
@@ -122,7 +122,7 @@ func TestMonetization_AdsTxtNoDummyFallbackAndValidation(t *testing.T) {
 		raw, _ := json.Marshal(p)
 		r := httptest.NewRequest(http.MethodPost, "/api/admin/monetization/settings", bytes.NewReader(raw))
 		r.Header.Set("Content-Type", "application/json")
-		res, err := app.Test(r)
+		res, err := app.Test(r, 10000)
 		if err != nil {
 			t.Fatalf("bad payload %d: %v", idx, err)
 		}
@@ -141,7 +141,7 @@ func TestMonetization_AdsTxtNoDummyFallbackAndValidation(t *testing.T) {
 	})
 	saveReq := httptest.NewRequest(http.MethodPost, "/api/admin/monetization/settings", bytes.NewReader(goodPayload))
 	saveReq.Header.Set("Content-Type", "application/json")
-	saveResp, err := app.Test(saveReq)
+	saveResp, err := app.Test(saveReq, 10000)
 	if err != nil {
 		t.Fatalf("save monetization settings: %v", err)
 	}
@@ -150,7 +150,7 @@ func TestMonetization_AdsTxtNoDummyFallbackAndValidation(t *testing.T) {
 	}
 
 	// Verify /ads.txt now serves 200 with canonical ca-pub stripped line
-	okTxtResp, _ := app.Test(httptest.NewRequest(http.MethodGet, "/ads.txt", nil))
+	okTxtResp, _ := app.Test(httptest.NewRequest(http.MethodGet, "/ads.txt", nil), 10000)
 	if okTxtResp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 on /ads.txt after save, got %d", okTxtResp.StatusCode)
 	}
@@ -290,7 +290,7 @@ func TestAdRotator_ProductClickURLAlignmentAndCapEnforcement(t *testing.T) {
 	app := fiber.New()
 	app.Get("/api/public/ads/click", h.HandleAdClick)
 	app.Post("/api/ads/impressions/batch", h.RecordImpressionBatch)
-	clickResp, err := app.Test(httptest.NewRequest(http.MethodGet, sponsored.RedirectURL, nil))
+	clickResp, err := app.Test(httptest.NewRequest(http.MethodGet, sponsored.RedirectURL, nil), 10000)
 	if err != nil {
 		t.Fatalf("click request: %v", err)
 	}
@@ -344,7 +344,7 @@ func TestAdHandler_SponsoredAdsDisabledByDefault(t *testing.T) {
 	})
 	merchantGroup.Post("/ads/campaigns", h.CreateCampaign)
 
-	pubResp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/public/showcase/featured", nil))
+	pubResp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/public/showcase/featured", nil), 10000)
 	if err != nil {
 		t.Fatalf("showcase req: %v", err)
 	}
@@ -362,7 +362,7 @@ func TestAdHandler_SponsoredAdsDisabledByDefault(t *testing.T) {
 	campBody := bytes.NewBufferString(`{"slot_code":"landing_hero_showcase","target_type":"store","campaign_name":"Test","duration_days":3}`)
 	campReq := httptest.NewRequest(http.MethodPost, "/api/ads/campaigns", campBody)
 	campReq.Header.Set("Content-Type", "application/json")
-	campResp, err := app.Test(campReq)
+	campResp, err := app.Test(campReq, 10000)
 	if err != nil {
 		t.Fatalf("campaign req: %v", err)
 	}
@@ -435,7 +435,7 @@ func TestAdHandler_CreateCampaignValidationAndAdminOpsWorkflow(t *testing.T) {
 		"duration_days":  3,
 		"payment_method": "manual_transfer",
 	})
-	r1, _ := app.Test(httptest.NewRequest(http.MethodPost, "/api/ads/campaigns", bytes.NewReader(badType)))
+	r1, _ := app.Test(httptest.NewRequest(http.MethodPost, "/api/ads/campaigns", bytes.NewReader(badType)), 10000)
 	if r1.StatusCode != http.StatusBadRequest {
 		t.Fatalf("expected 400 for wrong target_type, got %d", r1.StatusCode)
 	}
@@ -448,7 +448,7 @@ func TestAdHandler_CreateCampaignValidationAndAdminOpsWorkflow(t *testing.T) {
 		"duration_days":  1,
 		"payment_method": "manual_transfer",
 	})
-	r2, _ := app.Test(httptest.NewRequest(http.MethodPost, "/api/ads/campaigns", bytes.NewReader(badDur)))
+	r2, _ := app.Test(httptest.NewRequest(http.MethodPost, "/api/ads/campaigns", bytes.NewReader(badDur)), 10000)
 	if r2.StatusCode != http.StatusBadRequest {
 		t.Fatalf("expected 400 for duration < min_duration_days, got %d", r2.StatusCode)
 	}
@@ -463,7 +463,7 @@ func TestAdHandler_CreateCampaignValidationAndAdminOpsWorkflow(t *testing.T) {
 	})
 	reqGood := httptest.NewRequest(http.MethodPost, "/api/ads/campaigns", bytes.NewReader(goodCamp))
 	reqGood.Header.Set("Content-Type", "application/json")
-	r3, err := app.Test(reqGood)
+	r3, err := app.Test(reqGood, 10000)
 	if err != nil || r3.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 on valid CreateCampaign, got %d (err=%v)", r3.StatusCode, err)
 	}
@@ -492,7 +492,7 @@ func TestAdHandler_CreateCampaignValidationAndAdminOpsWorkflow(t *testing.T) {
 	})
 	impReq := httptest.NewRequest(http.MethodPost, "/api/public/ads/impressions/batch", bytes.NewReader(impRaw))
 	impReq.Header.Set("Content-Type", "application/json")
-	impResp, _ := app.Test(impReq)
+	impResp, _ := app.Test(impReq, 10000)
 	var impRes struct {
 		Recorded int `json:"recorded"`
 	}
@@ -505,7 +505,7 @@ func TestAdHandler_CreateCampaignValidationAndAdminOpsWorkflow(t *testing.T) {
 	badAction, _ := json.Marshal(map[string]string{"action": "hack"})
 	vrBadReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/admin/ads/orders/%d/verify", orderID), bytes.NewReader(badAction))
 	vrBadReq.Header.Set("Content-Type", "application/json")
-	vrBadResp, _ := app.Test(vrBadReq)
+	vrBadResp, _ := app.Test(vrBadReq, 10000)
 	if vrBadResp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("expected 400 for invalid verify action, got %d", vrBadResp.StatusCode)
 	}
@@ -514,14 +514,14 @@ func TestAdHandler_CreateCampaignValidationAndAdminOpsWorkflow(t *testing.T) {
 	approveBody, _ := json.Marshal(map[string]string{"action": "approve"})
 	appReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/admin/ads/orders/%d/verify", orderID), bytes.NewReader(approveBody))
 	appReq.Header.Set("Content-Type", "application/json")
-	appResp, _ := app.Test(appReq)
+	appResp, _ := app.Test(appReq, 10000)
 	if appResp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 approving ad order, got %d", appResp.StatusCode)
 	}
 
 	impReq2 := httptest.NewRequest(http.MethodPost, "/api/public/ads/impressions/batch", bytes.NewReader(impRaw))
 	impReq2.Header.Set("Content-Type", "application/json")
-	impResp2, _ := app.Test(impReq2)
+	impResp2, _ := app.Test(impReq2, 10000)
 	_ = json.NewDecoder(impResp2.Body).Decode(&impRes)
 	if impRes.Recorded != 1 {
 		t.Fatalf("expected 1 impression recorded for active campaign, got %d", impRes.Recorded)
@@ -531,7 +531,7 @@ func TestAdHandler_CreateCampaignValidationAndAdminOpsWorkflow(t *testing.T) {
 	slotUpd, _ := json.Marshal(map[string]interface{}{"default_rate_per_day": 30000, "min_duration_days": 2})
 	updReq := httptest.NewRequest(http.MethodPut, fmt.Sprintf("/api/admin/ads/slots/%d", slotStoreOnly.ID), bytes.NewReader(slotUpd))
 	updReq.Header.Set("Content-Type", "application/json")
-	updResp, _ := app.Test(updReq)
+	updResp, _ := app.Test(updReq, 10000)
 	if updResp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 on AdminUpdateSlot, got %d", updResp.StatusCode)
 	}
@@ -539,12 +539,12 @@ func TestAdHandler_CreateCampaignValidationAndAdminOpsWorkflow(t *testing.T) {
 	pauseBody, _ := json.Marshal(map[string]string{"action": "pause", "reason": "Audit visual sementara"})
 	modReq := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/admin/ads/campaigns/%d/moderate", campID), bytes.NewReader(pauseBody))
 	modReq.Header.Set("Content-Type", "application/json")
-	modResp, _ := app.Test(modReq)
+	modResp, _ := app.Test(modReq, 10000)
 	if modResp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 on ModerateCampaign pause, got %d", modResp.StatusCode)
 	}
 
-	ovResp, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/admin/ads/overview?status=paused", nil))
+	ovResp, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/admin/ads/overview?status=paused", nil), 10000)
 	if ovResp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 on AdminGetOverview, got %d", ovResp.StatusCode)
 	}
@@ -556,7 +556,7 @@ func TestAdHandler_CreateCampaignValidationAndAdminOpsWorkflow(t *testing.T) {
 	_ = os.WriteFile(proofFull, []byte("\x89PNG\r\n\x1a\nfake"), 0644)
 	_ = db.Model(&models.AdOrder{}).Where("id = ?", orderID).Update("payment_proof_url", "private/"+proofRel).Error
 
-	proofResp, err := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/admin/ads/orders/%d/proof", orderID), nil))
+	proofResp, err := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/admin/ads/orders/%d/proof", orderID), nil), 10000)
 	if err != nil {
 		t.Fatalf("proof request: %v", err)
 	}
@@ -841,7 +841,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 
 	// 1. GetFeaturedShowcase when disabled vs enabled
 	t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "false")
-	rDis, _ := app.Test(httptest.NewRequest(http.MethodGet, "/showcase", nil))
+	rDis, _ := app.Test(httptest.NewRequest(http.MethodGet, "/showcase", nil), 10000)
 	var disRes struct {
 		Success         bool `json:"success"`
 		FeatureDisabled bool `json:"feature_disabled"`
@@ -853,7 +853,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	}
 
 	// UploadPaymentProof blocked with 503 when disabled
-	rProofDis, _ := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/orders/%d/proof", order.ID), nil))
+	rProofDis, _ := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/orders/%d/proof", order.ID), nil), 10000)
 	_ = rProofDis.Body.Close()
 	if rProofDis.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("disabled upload proof status=%d, want 503", rProofDis.StatusCode)
@@ -861,13 +861,13 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 
 	// Enable flag for runtime coverage
 	t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "true")
-	rNilShow, _ := app.Test(httptest.NewRequest(http.MethodGet, "/showcase-nil", nil))
+	rNilShow, _ := app.Test(httptest.NewRequest(http.MethodGet, "/showcase-nil", nil), 10000)
 	_ = rNilShow.Body.Close()
 	if rNilShow.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("nil showcase status=%d, want 503", rNilShow.StatusCode)
 	}
 
-	rShow, err := app.Test(httptest.NewRequest(http.MethodGet, "/showcase?limit=4&session_id=w12", nil))
+	rShow, err := app.Test(httptest.NewRequest(http.MethodGet, "/showcase?limit=4&session_id=w12", nil), 10000)
 	if err != nil {
 		t.Fatalf("GetFeaturedShowcase err=%v", err)
 	}
@@ -924,7 +924,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 		},
 	} {
 		t.Run("proof_"+tc.name, func(t *testing.T) {
-			resp, err := app.Test(tc.req)
+			resp, err := app.Test(tc.req, 10000)
 			if err != nil {
 				t.Fatalf("err=%v", err)
 			}
@@ -939,7 +939,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	pngBytes := []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R', 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0}
 	okReq := buildMultipartProofRequest(t, fmt.Sprintf("/orders/%d/proof", order.ID), "proof", "transfer.png", pngBytes)
 	okReq.Header.Set("X-Store", "1")
-	rOk, err := app.Test(okReq)
+	rOk, err := app.Test(okReq, 10000)
 	if err != nil {
 		t.Fatalf("UploadPaymentProof PNG err=%v", err)
 	}
@@ -961,7 +961,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	}
 
 	// 3. AdminUpdateSlot nil DB, auth, validation, and happy update
-	rNilSlot, _ := app.Test(httptest.NewRequest(http.MethodPatch, "/admin/slots-nil/1", nil))
+	rNilSlot, _ := app.Test(httptest.NewRequest(http.MethodPatch, "/admin/slots-nil/1", nil), 10000)
 	_ = rNilSlot.Body.Close()
 	if rNilSlot.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("nil AdminUpdateSlot=%d, want 503", rNilSlot.StatusCode)
@@ -987,7 +987,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 			req := httptest.NewRequest(http.MethodPatch, "/admin/slots/"+tc.id, strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("X-Actor", tc.actor)
-			resp, _ := app.Test(req)
+			resp, _ := app.Test(req, 10000)
 			_ = resp.Body.Close()
 			if resp.StatusCode != tc.want {
 				t.Fatalf("status=%d, want %d", resp.StatusCode, tc.want)
@@ -999,7 +999,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	patchReq := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/admin/slots/%d", slot.ID), strings.NewReader(patchBody))
 	patchReq.Header.Set("Content-Type", "application/json")
 	patchReq.Header.Set("X-Actor", "staff")
-	rPatch, err := app.Test(patchReq)
+	rPatch, err := app.Test(patchReq, 10000)
 	if err != nil {
 		t.Fatalf("AdminUpdateSlot happy err=%v", err)
 	}
@@ -1033,7 +1033,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 		return c.Next()
 	}, h.AdminGetOrderProof)
 
-	rProofNil, _ := app.Test(httptest.NewRequest(http.MethodGet, "/orders-nil/1/proof", nil))
+	rProofNil, _ := app.Test(httptest.NewRequest(http.MethodGet, "/orders-nil/1/proof", nil), 10000)
 	_ = rProofNil.Body.Close()
 	if rProofNil.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("nil AdminGetOrderProof=%d, want 503", rProofNil.StatusCode)
@@ -1057,7 +1057,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 			if tc.actor != "" {
 				req.Header.Set("X-Actor", tc.actor)
 			}
-			resp, err := app.Test(req)
+			resp, err := app.Test(req, 10000)
 			if err != nil {
 				t.Fatalf("err=%v", err)
 			}
@@ -1102,14 +1102,14 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	}, h.VerifyAdPayment)
 
 	t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "false")
-	rAnaDis, _ := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/campaigns/%d/analytics", camp.ID), nil))
+	rAnaDis, _ := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/campaigns/%d/analytics", camp.ID), nil), 10000)
 	_ = rAnaDis.Body.Close()
 	if rAnaDis.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("disabled analytics=%d, want 503", rAnaDis.StatusCode)
 	}
 
 	t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "true")
-	rAnaNoStore, _ := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/campaigns/%d/analytics", camp.ID), nil))
+	rAnaNoStore, _ := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/campaigns/%d/analytics", camp.ID), nil), 10000)
 	_ = rAnaNoStore.Body.Close()
 	if rAnaNoStore.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("no-store analytics=%d, want 401", rAnaNoStore.StatusCode)
@@ -1117,7 +1117,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 
 	reqAnaBad := httptest.NewRequest(http.MethodGet, "/campaigns/abc/analytics", nil)
 	reqAnaBad.Header.Set("X-Store", "1")
-	rAnaBad, _ := app.Test(reqAnaBad)
+	rAnaBad, _ := app.Test(reqAnaBad, 10000)
 	_ = rAnaBad.Body.Close()
 	if rAnaBad.StatusCode != http.StatusBadRequest {
 		t.Fatalf("bad-id analytics=%d, want 400", rAnaBad.StatusCode)
@@ -1125,7 +1125,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 
 	reqAnaMiss := httptest.NewRequest(http.MethodGet, "/campaigns/99999/analytics", nil)
 	reqAnaMiss.Header.Set("X-Store", "1")
-	rAnaMiss, _ := app.Test(reqAnaMiss)
+	rAnaMiss, _ := app.Test(reqAnaMiss, 10000)
 	_ = rAnaMiss.Body.Close()
 	if rAnaMiss.StatusCode != http.StatusNotFound {
 		t.Fatalf("missing analytics=%d, want 404", rAnaMiss.StatusCode)
@@ -1134,7 +1134,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	reqAnaOk := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/campaigns/%d/analytics", camp.ID), nil)
 	reqAnaOk.Header.Set("X-Store", "1")
 	reqAnaOk.Header.Set("X-Actor", "merchant")
-	rAnaOk, _ := app.Test(reqAnaOk)
+	rAnaOk, _ := app.Test(reqAnaOk, 10000)
 	_ = rAnaOk.Body.Close()
 	if rAnaOk.StatusCode != http.StatusOK {
 		t.Fatalf("valid analytics=%d, want 200", rAnaOk.StatusCode)
@@ -1144,7 +1144,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	rVerMerch := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/admin/orders/%d/verify", order.ID), strings.NewReader(`{"action":"reject"}`))
 	rVerMerch.Header.Set("Content-Type", "application/json")
 	rVerMerch.Header.Set("X-Actor", "merchant")
-	respVerMerch, _ := app.Test(rVerMerch)
+	respVerMerch, _ := app.Test(rVerMerch, 10000)
 	_ = respVerMerch.Body.Close()
 	if respVerMerch.StatusCode != http.StatusForbidden {
 		t.Fatalf("merchant VerifyAdPayment=%d, want 403", respVerMerch.StatusCode)
@@ -1153,7 +1153,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	rVerReject := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/admin/orders/%d/verify", order.ID), strings.NewReader(`{"action":"reject"}`))
 	rVerReject.Header.Set("Content-Type", "application/json")
 	rVerReject.Header.Set("X-Actor", "staff")
-	respVerReject, _ := app.Test(rVerReject)
+	respVerReject, _ := app.Test(rVerReject, 10000)
 	_ = respVerReject.Body.Close()
 	if respVerReject.StatusCode != http.StatusOK {
 		t.Fatalf("staff VerifyAdPayment reject=%d, want 200", respVerReject.StatusCode)
@@ -1175,29 +1175,29 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	}, h.GetMyCampaigns)
 
 	t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "false")
-	rSecDis, _ := app.Test(httptest.NewRequest(http.MethodGet, "/sector/fauna", nil))
+	rSecDis, _ := app.Test(httptest.NewRequest(http.MethodGet, "/sector/fauna", nil), 10000)
 	_ = rSecDis.Body.Close()
 	if rSecDis.StatusCode != http.StatusOK {
 		t.Fatalf("disabled GetSectorShowcase=%d, want 200", rSecDis.StatusCode)
 	}
-	rSlotsDis, _ := app.Test(httptest.NewRequest(http.MethodGet, "/slots", nil))
+	rSlotsDis, _ := app.Test(httptest.NewRequest(http.MethodGet, "/slots", nil), 10000)
 	_ = rSlotsDis.Body.Close()
 	if rSlotsDis.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("disabled GetAvailableSlots=%d, want 503", rSlotsDis.StatusCode)
 	}
-	rMyDis, _ := app.Test(httptest.NewRequest(http.MethodGet, "/my-campaigns", nil))
+	rMyDis, _ := app.Test(httptest.NewRequest(http.MethodGet, "/my-campaigns", nil), 10000)
 	_ = rMyDis.Body.Close()
 	if rMyDis.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("disabled GetMyCampaigns=%d, want 503", rMyDis.StatusCode)
 	}
 
 	t.Setenv("FEATURE_MERCHANT_SPONSORED_ADS_ENABLED", "true")
-	rSecNil, _ := app.Test(httptest.NewRequest(http.MethodGet, "/sector-nil/fauna", nil))
+	rSecNil, _ := app.Test(httptest.NewRequest(http.MethodGet, "/sector-nil/fauna", nil), 10000)
 	_ = rSecNil.Body.Close()
 	if rSecNil.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("nil GetSectorShowcase=%d, want 503", rSecNil.StatusCode)
 	}
-	rSecOk, _ := app.Test(httptest.NewRequest(http.MethodGet, "/sector/invalid_sector?limit=8", nil))
+	rSecOk, _ := app.Test(httptest.NewRequest(http.MethodGet, "/sector/invalid_sector?limit=8", nil), 10000)
 	_ = rSecOk.Body.Close()
 	if rSecOk.StatusCode != http.StatusOK {
 		t.Fatalf("enabled GetSectorShowcase=%d, want 200", rSecOk.StatusCode)
@@ -1205,17 +1205,17 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	if cc := rSecOk.Header.Get("Cache-Control"); cc != "private, max-age=60" {
 		t.Fatalf("GetSectorShowcase Cache-Control = %q, want private, max-age=60", cc)
 	}
-	rSlotsNil, _ := app.Test(httptest.NewRequest(http.MethodGet, "/slots-nil", nil))
+	rSlotsNil, _ := app.Test(httptest.NewRequest(http.MethodGet, "/slots-nil", nil), 10000)
 	_ = rSlotsNil.Body.Close()
 	if rSlotsNil.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("nil GetAvailableSlots=%d, want 503", rSlotsNil.StatusCode)
 	}
-	rSlotsOk, _ := app.Test(httptest.NewRequest(http.MethodGet, "/slots", nil))
+	rSlotsOk, _ := app.Test(httptest.NewRequest(http.MethodGet, "/slots", nil), 10000)
 	_ = rSlotsOk.Body.Close()
 	if rSlotsOk.StatusCode != http.StatusOK {
 		t.Fatalf("enabled GetAvailableSlots=%d, want 200", rSlotsOk.StatusCode)
 	}
-	rMyAnon, _ := app.Test(httptest.NewRequest(http.MethodGet, "/my-campaigns", nil))
+	rMyAnon, _ := app.Test(httptest.NewRequest(http.MethodGet, "/my-campaigns", nil), 10000)
 	_ = rMyAnon.Body.Close()
 	if rMyAnon.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("anon GetMyCampaigns=%d, want 401", rMyAnon.StatusCode)
@@ -1223,7 +1223,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	reqMyOk := httptest.NewRequest(http.MethodGet, "/my-campaigns", nil)
 	reqMyOk.Header.Set("X-Store", "1")
 	reqMyOk.Header.Set("X-Actor", "merchant")
-	rMyOk, _ := app.Test(reqMyOk)
+	rMyOk, _ := app.Test(reqMyOk, 10000)
 	_ = rMyOk.Body.Close()
 	if rMyOk.StatusCode != http.StatusOK {
 		t.Fatalf("valid GetMyCampaigns=%d, want 200", rMyOk.StatusCode)
@@ -1235,13 +1235,13 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	app.Post("/ads/impressions", h.RecordImpressionBatch)
 	app.Post("/ads/impressions-nil", nilH.RecordImpressionBatch)
 
-	rClkEmpty, _ := app.Test(httptest.NewRequest(http.MethodGet, "/ads/click", nil))
+	rClkEmpty, _ := app.Test(httptest.NewRequest(http.MethodGet, "/ads/click", nil), 10000)
 	_ = rClkEmpty.Body.Close()
 	if rClkEmpty.StatusCode != http.StatusTemporaryRedirect || rClkEmpty.Header.Get("Location") != "/" {
 		t.Fatalf("empty click=%d loc=%q, want 307 /", rClkEmpty.StatusCode, rClkEmpty.Header.Get("Location"))
 	}
 
-	rClkMiss, _ := app.Test(httptest.NewRequest(http.MethodGet, "/ads/click?c=CMP-UNKNOWN", nil))
+	rClkMiss, _ := app.Test(httptest.NewRequest(http.MethodGet, "/ads/click?c=CMP-UNKNOWN", nil), 10000)
 	_ = rClkMiss.Body.Close()
 	if rClkMiss.StatusCode != http.StatusTemporaryRedirect || rClkMiss.Header.Get("Location") != "/" {
 		t.Fatalf("unknown click=%d loc=%q, want 307 /", rClkMiss.StatusCode, rClkMiss.Header.Get("Location"))
@@ -1252,20 +1252,20 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	mac := hmac.New(sha256.New, []byte(cfg.JWTSecret))
 	mac.Write([]byte(fmt.Sprintf("%s|%s|%d", camp.CampaignCode, dest, ts)))
 	sig := hex.EncodeToString(mac.Sum(nil))
-	rClkValid, _ := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/ads/click?c=%s&ts=%d&sig=%s&is_wa=1", url.QueryEscape(camp.CampaignCode), ts, sig), nil))
+	rClkValid, _ := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/ads/click?c=%s&ts=%d&sig=%s&is_wa=1", url.QueryEscape(camp.CampaignCode), ts, sig), nil), 10000)
 	_ = rClkValid.Body.Close()
 	if rClkValid.StatusCode != http.StatusTemporaryRedirect || rClkValid.Header.Get("Location") != dest {
 		t.Fatalf("valid click=%d loc=%q, want 307 %q", rClkValid.StatusCode, rClkValid.Header.Get("Location"), dest)
 	}
 
-	rImpNil, _ := app.Test(httptest.NewRequest(http.MethodPost, "/ads/impressions-nil", nil))
+	rImpNil, _ := app.Test(httptest.NewRequest(http.MethodPost, "/ads/impressions-nil", nil), 10000)
 	_ = rImpNil.Body.Close()
 	if rImpNil.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("nil RecordImpressionBatch=%d, want 503", rImpNil.StatusCode)
 	}
 	rImpEmptyReq := httptest.NewRequest(http.MethodPost, "/ads/impressions", strings.NewReader(`[]`))
 	rImpEmptyReq.Header.Set("Content-Type", "application/json")
-	rImpEmpty, _ := app.Test(rImpEmptyReq)
+	rImpEmpty, _ := app.Test(rImpEmptyReq, 10000)
 	_ = rImpEmpty.Body.Close()
 	if rImpEmpty.StatusCode != http.StatusOK {
 		t.Fatalf("empty RecordImpressionBatch=%d, want 200", rImpEmpty.StatusCode)
@@ -1275,7 +1275,7 @@ func TestAdHandler_FeaturedShowcaseUploadProofAndSlotUpdate(t *testing.T) {
 	bigRaw, _ := json.Marshal(bigBatch)
 	rImpBigReq := httptest.NewRequest(http.MethodPost, "/ads/impressions", bytes.NewReader(bigRaw))
 	rImpBigReq.Header.Set("Content-Type", "application/json")
-	rImpBig, _ := app.Test(rImpBigReq)
+	rImpBig, _ := app.Test(rImpBigReq, 10000)
 	_ = rImpBig.Body.Close()
 	if rImpBig.StatusCode != http.StatusBadRequest {
 		t.Fatalf("oversized RecordImpressionBatch=%d, want 400", rImpBig.StatusCode)

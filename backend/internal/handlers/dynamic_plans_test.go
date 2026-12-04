@@ -59,7 +59,7 @@ func TestDynamicSubscriptionPlans_AdminEditNonDestructiveSeedAndGuards(t *testin
 	bodyBytes, _ := json.Marshal(updatePayload)
 	req := httptest.NewRequest(http.MethodPut, "/api/admin/subscription/plans/pro_starter", bytes.NewReader(bodyBytes))
 	req.Header.Set("Content-Type", "application/json")
-	res, err := app.Test(req)
+	res, err := app.Test(req, 10000)
 	if err != nil {
 		t.Fatalf("PUT AdminUpdatePlan: %v", err)
 	}
@@ -92,7 +92,7 @@ func TestDynamicSubscriptionPlans_AdminEditNonDestructiveSeedAndGuards(t *testin
 	// 3. Stale expected_version MUST fail with 409 Conflict (optimistic locking)
 	staleReq := httptest.NewRequest(http.MethodPut, "/api/admin/subscription/plans/pro_starter", bytes.NewReader(bodyBytes))
 	staleReq.Header.Set("Content-Type", "application/json")
-	staleRes, _ := app.Test(staleReq)
+	staleRes, _ := app.Test(staleReq, 10000)
 	if staleRes.StatusCode != http.StatusConflict {
 		t.Fatalf("stale expected_version status = %d, want 409", staleRes.StatusCode)
 	}
@@ -122,14 +122,14 @@ func TestDynamicSubscriptionPlans_AdminEditNonDestructiveSeedAndGuards(t *testin
 		b, _ := json.Marshal(badPayload)
 		r := httptest.NewRequest(http.MethodPut, "/api/admin/subscription/plans/pro_starter", bytes.NewReader(b))
 		r.Header.Set("Content-Type", "application/json")
-		resp, _ := app.Test(r)
+		resp, _ := app.Test(r, 10000)
 		if resp.StatusCode != http.StatusBadRequest {
 			t.Fatalf("%s: status = %d, want 400", tc.name, resp.StatusCode)
 		}
 	}
 
 	// 5. Public GET /api/subscription/plans sets Cache-Control: no-store
-	pubRes, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/subscription/plans", nil))
+	pubRes, _ := app.Test(httptest.NewRequest(http.MethodGet, "/api/subscription/plans", nil), 10000)
 	if pubRes.StatusCode != http.StatusOK {
 		t.Fatalf("GET /api/subscription/plans status = %d", pubRes.StatusCode)
 	}

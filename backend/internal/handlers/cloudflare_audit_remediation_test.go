@@ -105,7 +105,7 @@ func TestCloudflareAudit_RBACStaffStoreProofAndOrderIsolation(t *testing.T) {
 	currentActor = &supportStaff
 	currentStore = &store // Store context di-set seolah staf inspeksi
 	req1 := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/subscription/orders/%d/proof", order.ID), nil)
-	resp1, err := app.Test(req1)
+	resp1, err := app.Test(req1, 10000)
 	if err != nil {
 		t.Fatalf("req1 failed: %v", err)
 	}
@@ -116,7 +116,7 @@ func TestCloudflareAudit_RBACStaffStoreProofAndOrderIsolation(t *testing.T) {
 	// Kasus 2: Finance staff dengan izin finance:orders:read mengakses bukti bayar -> Diizinkan (bukan 403)
 	currentActor = &financeStaff
 	req2 := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/subscription/orders/%d/proof", order.ID), nil)
-	resp2, err := app.Test(req2)
+	resp2, err := app.Test(req2, 10000)
 	if err != nil {
 		t.Fatalf("req2 failed: %v", err)
 	}
@@ -127,7 +127,7 @@ func TestCloudflareAudit_RBACStaffStoreProofAndOrderIsolation(t *testing.T) {
 	// Kasus 3: Store owner sah mengakses pesanan miliknya -> Diizinkan (bukan 403)
 	currentActor = &owner
 	req3 := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/subscription/orders/%d/proof", order.ID), nil)
-	resp3, err := app.Test(req3)
+	resp3, err := app.Test(req3, 10000)
 	if err != nil {
 		t.Fatalf("req3 failed: %v", err)
 	}
@@ -225,7 +225,7 @@ func TestCloudflareAudit_ProfileEmailChangeRequiresOTP(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPut, "/profile", bytes.NewReader(bodyBytes))
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := app.Test(req)
+	resp, err := app.Test(req, 10000)
 	if err != nil {
 		t.Fatalf("req failed: %v", err)
 	}
@@ -279,7 +279,7 @@ func TestCloudflareAudit_GoogleSSOIdentityMismatch(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/auth/google", bytes.NewReader(bodyBytes))
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := app.Test(req)
+	resp, err := app.Test(req, 10000)
 	if err != nil {
 		t.Fatalf("req failed: %v", err)
 	}

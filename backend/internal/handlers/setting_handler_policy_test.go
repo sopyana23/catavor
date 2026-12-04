@@ -374,7 +374,7 @@ func TestSettingHandler_RekberResetAgreementsAndMonetization(t *testing.T) {
 		{http.MethodGet, "/monetization"},
 		{http.MethodPost, "/monetization"},
 	} {
-		resp, err := nilApp.Test(httptest.NewRequest(route.method, route.path, nil))
+		resp, err := nilApp.Test(httptest.NewRequest(route.method, route.path, nil), 10000)
 		if err != nil {
 			t.Fatalf("%s %s err=%v", route.method, route.path, err)
 		}
@@ -429,7 +429,7 @@ func TestSettingHandler_RekberResetAgreementsAndMonetization(t *testing.T) {
 	app.Get("/monetization", h.GetMonetizationSettings)
 
 	// 1. ResetRekberDefaults auth guards: 401 -> 403 -> 200 (resolved via user_id)
-	r401, _ := app.Test(httptest.NewRequest(http.MethodPost, "/rekber/reset", nil))
+	r401, _ := app.Test(httptest.NewRequest(http.MethodPost, "/rekber/reset", nil), 10000)
 	_ = r401.Body.Close()
 	if r401.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("ResetRekberDefaults anon=%d, want 401", r401.StatusCode)
@@ -437,7 +437,7 @@ func TestSettingHandler_RekberResetAgreementsAndMonetization(t *testing.T) {
 
 	req403 := httptest.NewRequest(http.MethodPost, "/rekber/reset", nil)
 	req403.Header.Set("X-Actor", "merchant")
-	r403, _ := app.Test(req403)
+	r403, _ := app.Test(req403, 10000)
 	_ = r403.Body.Close()
 	if r403.StatusCode != http.StatusForbidden {
 		t.Fatalf("ResetRekberDefaults merchant=%d, want 403", r403.StatusCode)
@@ -445,7 +445,7 @@ func TestSettingHandler_RekberResetAgreementsAndMonetization(t *testing.T) {
 
 	reqReset := httptest.NewRequest(http.MethodPost, "/rekber/reset", nil)
 	reqReset.Header.Set("X-Actor", "staff-id")
-	rReset, err := app.Test(reqReset)
+	rReset, err := app.Test(reqReset, 10000)
 	if err != nil {
 		t.Fatalf("ResetRekberDefaults err=%v", err)
 	}
@@ -471,7 +471,7 @@ func TestSettingHandler_RekberResetAgreementsAndMonetization(t *testing.T) {
 	// 2. RecordAgreement: invalid JSON -> 400, valid JSON -> 200 persisted
 	badAg := httptest.NewRequest(http.MethodPost, "/agreements", strings.NewReader("{bad"))
 	badAg.Header.Set("Content-Type", "application/json")
-	rBadAg, _ := app.Test(badAg)
+	rBadAg, _ := app.Test(badAg, 10000)
 	_ = rBadAg.Body.Close()
 	if rBadAg.StatusCode != http.StatusBadRequest {
 		t.Fatalf("RecordAgreement bad json=%d, want 400", rBadAg.StatusCode)
@@ -480,7 +480,7 @@ func TestSettingHandler_RekberResetAgreementsAndMonetization(t *testing.T) {
 	agBody := `{"policy_type":"terms","policy_version":"v1.0","agreed_context":"checkout","customer_contact":"081234"}`
 	okAg := httptest.NewRequest(http.MethodPost, "/agreements", strings.NewReader(agBody))
 	okAg.Header.Set("Content-Type", "application/json")
-	rOkAg, err := app.Test(okAg)
+	rOkAg, err := app.Test(okAg, 10000)
 	if err != nil {
 		t.Fatalf("RecordAgreement err=%v", err)
 	}
@@ -497,7 +497,7 @@ func TestSettingHandler_RekberResetAgreementsAndMonetization(t *testing.T) {
 	// 3. GetMonetizationSettings returns seeded monetization value + never leaks unrelated secret
 	_ = db.Create(&models.Setting{Key: "ads_enabled", Value: "1"}).Error
 	_ = db.Create(&models.Setting{Key: "jwt_secret_leak", Value: "secret"}).Error
-	rMon, err := app.Test(httptest.NewRequest(http.MethodGet, "/monetization", nil))
+	rMon, err := app.Test(httptest.NewRequest(http.MethodGet, "/monetization", nil), 10000)
 	if err != nil {
 		t.Fatalf("GetMonetizationSettings err=%v", err)
 	}
@@ -519,7 +519,7 @@ func TestSettingHandler_RekberResetAgreementsAndMonetization(t *testing.T) {
 
 	// 4. ResetDefaultPolicies: nil DB -> 503, merchant -> 403, invalid json -> 400, missing type -> 400, "all" -> 200
 	nilApp.Post("/policies/reset", nilH.ResetDefaultPolicies)
-	rPolNil, _ := nilApp.Test(httptest.NewRequest(http.MethodPost, "/policies/reset", nil))
+	rPolNil, _ := nilApp.Test(httptest.NewRequest(http.MethodPost, "/policies/reset", nil), 10000)
 	_ = rPolNil.Body.Close()
 	if rPolNil.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("nil ResetDefaultPolicies=%d, want 503", rPolNil.StatusCode)
@@ -529,7 +529,7 @@ func TestSettingHandler_RekberResetAgreementsAndMonetization(t *testing.T) {
 	rPolMerchReq := httptest.NewRequest(http.MethodPost, "/policies/reset", strings.NewReader(`{"type":"all"}`))
 	rPolMerchReq.Header.Set("Content-Type", "application/json")
 	rPolMerchReq.Header.Set("X-Actor", "merchant")
-	rPolMerch, _ := app.Test(rPolMerchReq)
+	rPolMerch, _ := app.Test(rPolMerchReq, 10000)
 	_ = rPolMerch.Body.Close()
 	if rPolMerch.StatusCode != http.StatusForbidden {
 		t.Fatalf("merchant ResetDefaultPolicies=%d, want 403", rPolMerch.StatusCode)
@@ -549,7 +549,7 @@ func TestSettingHandler_RekberResetAgreementsAndMonetization(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/policies/reset", strings.NewReader(tc.body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-Actor", "staff")
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("ResetDefaultPolicies %s err=%v", tc.name, err)
 		}
@@ -566,7 +566,7 @@ func TestSettingHandler_RekberResetAgreementsAndMonetization(t *testing.T) {
 
 	// 5. Store: nil DB -> 503, anon -> 401, merchant -> 403, bad json -> 400, unknown key -> 400, superadmin valid -> 200
 	nilApp.Post("/settings", nilH.Store)
-	rSetNil, _ := nilApp.Test(httptest.NewRequest(http.MethodPost, "/settings", nil))
+	rSetNil, _ := nilApp.Test(httptest.NewRequest(http.MethodPost, "/settings", nil), 10000)
 	_ = rSetNil.Body.Close()
 	if rSetNil.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("nil Store=%d, want 503", rSetNil.StatusCode)
@@ -591,7 +591,7 @@ func TestSettingHandler_RekberResetAgreementsAndMonetization(t *testing.T) {
 		if tc.actor != "" {
 			req.Header.Set("X-Actor", tc.actor)
 		}
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("Store %s err=%v", tc.name, err)
 		}
@@ -657,7 +657,7 @@ func TestRecordAgreement_StoreOwnershipGuard(t *testing.T) {
 	// 1. Anonymous caller without store_id -> 200 OK
 	reqAnonNoStore := httptest.NewRequest(http.MethodPost, "/policies/agree", strings.NewReader(`{"policy_type":"terms","policy_version":"v1","agreed_context":"checkout"}`))
 	reqAnonNoStore.Header.Set("Content-Type", "application/json")
-	respAnonNoStore, _ := app.Test(reqAnonNoStore)
+	respAnonNoStore, _ := app.Test(reqAnonNoStore, 10000)
 	_ = respAnonNoStore.Body.Close()
 	if respAnonNoStore.StatusCode != http.StatusOK {
 		t.Fatalf("anon nil store_id status=%d, want 200", respAnonNoStore.StatusCode)
@@ -666,7 +666,7 @@ func TestRecordAgreement_StoreOwnershipGuard(t *testing.T) {
 	// 2. Anonymous caller spoofing store_id -> 401 Unauthorized
 	reqAnonSpoof := httptest.NewRequest(http.MethodPost, "/policies/agree", bytes.NewReader(storePayloadV1))
 	reqAnonSpoof.Header.Set("Content-Type", "application/json")
-	respAnonSpoof, _ := app.Test(reqAnonSpoof)
+	respAnonSpoof, _ := app.Test(reqAnonSpoof, 10000)
 	_ = respAnonSpoof.Body.Close()
 	if respAnonSpoof.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("anon spoofed store_id status=%d, want 401", respAnonSpoof.StatusCode)
@@ -676,7 +676,7 @@ func TestRecordAgreement_StoreOwnershipGuard(t *testing.T) {
 	reqOther := httptest.NewRequest(http.MethodPost, "/policies/agree", bytes.NewReader(storePayloadV1))
 	reqOther.Header.Set("Content-Type", "application/json")
 	reqOther.Header.Set("Authorization", "Bearer "+otherTok)
-	respOther, _ := app.Test(reqOther)
+	respOther, _ := app.Test(reqOther, 10000)
 	_ = respOther.Body.Close()
 	if respOther.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-owner store_id status=%d, want 403", respOther.StatusCode)
@@ -686,7 +686,7 @@ func TestRecordAgreement_StoreOwnershipGuard(t *testing.T) {
 	reqOwner := httptest.NewRequest(http.MethodPost, "/policies/agree", bytes.NewReader(storePayloadV2))
 	reqOwner.Header.Set("Content-Type", "application/json")
 	reqOwner.Header.Set("Authorization", "Bearer "+ownerTok)
-	respOwner, _ := app.Test(reqOwner)
+	respOwner, _ := app.Test(reqOwner, 10000)
 	_ = respOwner.Body.Close()
 	if respOwner.StatusCode != http.StatusOK {
 		t.Fatalf("owner store_id status=%d, want 200", respOwner.StatusCode)

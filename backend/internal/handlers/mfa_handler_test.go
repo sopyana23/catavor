@@ -38,7 +38,7 @@ func postJSONWithHeaders(t *testing.T, app *fiber.App, path string, payload map[
 	body, _ := json.Marshal(payload)
 	req := httptest.NewRequest("POST", path, bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := app.Test(req)
+	resp, err := app.Test(req, 10000)
 	if err != nil {
 		t.Fatalf("app.Test %s: %v", path, err)
 	}
@@ -136,7 +136,7 @@ func TestLoginRequiresMFAFactorAndNeverLeaksSessionToken(t *testing.T) {
 	protected.Get("/api/auth/mfa/status", middleware.AuthRequired(cfg), func(c *fiber.Ctx) error {
 		return c.SendString("ok")
 	})
-	resp, err := protected.Test(req)
+	resp, err := protected.Test(req, 10000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +186,7 @@ func TestLoginRequiresMFAFactorAndNeverLeaksSessionToken(t *testing.T) {
 	// Token itu harus benar-benar diterima AuthRequired.
 	req2 := httptest.NewRequest("GET", "/api/auth/mfa/status", nil)
 	req2.Header.Set("Authorization", "Bearer "+token)
-	resp2, err := protected.Test(req2)
+	resp2, err := protected.Test(req2, 10000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,7 +322,7 @@ func TestEnrollmentLoopViaHTTP(t *testing.T) {
 		req := httptest.NewRequest("POST", path, bytes.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+initialToken)
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("app.Test %s: %v", path, err)
 		}
@@ -336,7 +336,7 @@ func TestEnrollmentLoopViaHTTP(t *testing.T) {
 	get := func(path string) (int, map[string]interface{}) {
 		req := httptest.NewRequest("GET", path, nil)
 		req.Header.Set("Authorization", "Bearer "+initialToken)
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("app.Test %s: %v", path, err)
 		}

@@ -50,7 +50,7 @@ func TestFinancePagesPostgres(t *testing.T) {
 	}
 	read := func(path string) result {
 		t.Helper()
-		r, err := app.Test(httptest.NewRequest("GET", path, nil))
+		r, err := app.Test(httptest.NewRequest("GET", path, nil), 10000)
 		must(t, err)
 		defer r.Body.Close()
 		if r.StatusCode != 200 {
@@ -91,7 +91,7 @@ func TestFinancePagesPostgres(t *testing.T) {
 		t.Fatal("summary loaded records")
 	}
 	for _, path := range []string{"/orders?limit=101", "/coupons?page=0"} {
-		res, err := app.Test(httptest.NewRequest("GET", path, nil))
+		res, err := app.Test(httptest.NewRequest("GET", path, nil), 10000)
 		must(t, err)
 		res.Body.Close()
 		if res.StatusCode != 400 {

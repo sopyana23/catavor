@@ -87,8 +87,8 @@ func (c *sessionSearchCache) put(ip, sessionID, kw, pType string) {
 		}
 	}
 	c.entries[key] = sessionSearchEntry{
-		keyword:     kw,
-		productType: pType,
+		keyword:     strings.Clone(kw),
+		productType: strings.Clone(pType),
 		timestamp:   now,
 	}
 }

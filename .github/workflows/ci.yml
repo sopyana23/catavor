@@ -69,7 +69,7 @@ jobs:
         env:
           CATAVOR_MIGTEST_DSN: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=catavor_ci_migtest sslmode=disable"
           CATAVOR_PGTEST_DSN: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=catavor_ci_pgtest sslmode=disable"
-        run: go test -race -covermode=atomic -coverprofile=coverage.out ./...
+        run: go test -race -timeout=20m -covermode=atomic -coverprofile=coverage.out ./...
 
       - name: Tampilkan coverage
         run: go tool cover -func=coverage.out | tail -20

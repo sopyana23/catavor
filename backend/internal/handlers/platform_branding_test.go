@@ -77,7 +77,7 @@ func TestPlatformBrandingUpload_PreservesPNGAlphaAndVariants(t *testing.T) {
 		req.Header.Set("Content-Type", writer.FormDataContentType())
 		resp, err := app.Test(req, 5000)
 		if err != nil {
-			t.Fatalf("app.Test(%s): %v", variant, err)
+			t.Fatalf("app.Test(%s, 10000): %v", variant, err)
 		}
 		defer resp.Body.Close()
 		if resp.StatusCode != http.StatusOK {

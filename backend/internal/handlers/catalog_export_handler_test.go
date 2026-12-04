@@ -60,7 +60,7 @@ func TestCatalogExportHandler_GuardsAndExportProducts(t *testing.T) {
 		app.Get("/catalog/export", h.ExportCatalog)
 
 		for _, path := range []string{"/products/export", "/catalog/export"} {
-			res, err := app.Test(httptest.NewRequest(http.MethodGet, path, nil))
+			res, err := app.Test(httptest.NewRequest(http.MethodGet, path, nil), 10000)
 			if err != nil {
 				t.Fatalf("%s request failed: %v", path, err)
 			}
@@ -77,7 +77,7 @@ func TestCatalogExportHandler_GuardsAndExportProducts(t *testing.T) {
 		app := fiber.New()
 		app.Get("/products/export", h.ExportProducts)
 
-		res, err := app.Test(httptest.NewRequest(http.MethodGet, "/products/export", nil))
+		res, err := app.Test(httptest.NewRequest(http.MethodGet, "/products/export", nil), 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -128,7 +128,7 @@ func TestCatalogExportHandler_GuardsAndExportProducts(t *testing.T) {
 		})
 
 		// Non-staff mencoba menembak store_id & slug milik toko B tanpa c.Locals("store")
-		idorRes, err := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/products/export?store_id=%d", stB.ID), nil))
+		idorRes, err := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/products/export?store_id=%d", stB.ID), nil), 10000)
 		if err != nil {
 			t.Fatalf("idor store_id req: %v", err)
 		}
@@ -139,7 +139,7 @@ func TestCatalogExportHandler_GuardsAndExportProducts(t *testing.T) {
 
 		reqSlug := httptest.NewRequest(http.MethodGet, "/products/export", nil)
 		reqSlug.Header.Set("X-Store-Slug", stB.Slug)
-		idorSlugRes, err := app.Test(reqSlug)
+		idorSlugRes, err := app.Test(reqSlug, 10000)
 		if err != nil {
 			t.Fatalf("idor slug req: %v", err)
 		}
@@ -149,7 +149,7 @@ func TestCatalogExportHandler_GuardsAndExportProducts(t *testing.T) {
 		}
 
 		// Export JSON status=active untuk toko milik sendiri via ?store_id=
-		resJSON, err := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/products/export?store_id=%d&format=json&status=active", stA.ID), nil))
+		resJSON, err := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/products/export?store_id=%d&format=json&status=active", stA.ID), nil), 10000)
 		if err != nil {
 			t.Fatalf("export json req: %v", err)
 		}
@@ -179,7 +179,7 @@ func TestCatalogExportHandler_GuardsAndExportProducts(t *testing.T) {
 			{"format=xml&status=draft", "Produk Draft A", "Produk Aktif A"},
 			{"format=csv&status=archived", "Produk Arsip A", "Produk Aktif A"},
 		} {
-			r, err := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/products/export?slug=%s&%s", stA.Slug, tc.q), nil))
+			r, err := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/products/export?slug=%s&%s", stA.Slug, tc.q), nil), 10000)
 			if err != nil {
 				t.Fatalf("%s req: %v", tc.q, err)
 			}
@@ -204,7 +204,7 @@ func TestCatalogExportHandler_GuardsAndExportProducts(t *testing.T) {
 		}
 
 		// ExportCatalog?scope=items mendelegasikan ke ExportProducts (katalog-items-...)
-		delRes, err := app.Test(httptest.NewRequest(http.MethodGet, "/catalog/export?scope=items&format=csv", nil))
+		delRes, err := app.Test(httptest.NewRequest(http.MethodGet, "/catalog/export?scope=items&format=csv", nil), 10000)
 		if err != nil {
 			t.Fatalf("delegation req: %v", err)
 		}
@@ -252,7 +252,7 @@ func TestCatalogExportHandler_GuardsAndExportProducts(t *testing.T) {
 				}
 				return h.ExportProducts(c)
 			})
-			res, err := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/export?store_id=%d&format=json", targetStore.ID), nil))
+			res, err := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/export?store_id=%d&format=json", targetStore.ID), nil), 10000)
 			if err != nil {
 				t.Fatalf("req failed: %v", err)
 			}

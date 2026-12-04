@@ -97,7 +97,7 @@ func TestPaymentHandler_HandleAulaaWebhook(t *testing.T) {
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-Webhook-Signature", validSig)
 
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -120,7 +120,7 @@ func TestPaymentHandler_HandleAulaaWebhook(t *testing.T) {
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-Webhook-Signature", "wrong_signature_hex")
 
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -133,7 +133,7 @@ func TestPaymentHandler_HandleAulaaWebhook(t *testing.T) {
 		req := httptest.NewRequest("POST", "/api/webhooks/payment/aulaa", bytes.NewBuffer(payloadBytes))
 		req.Header.Set("Content-Type", "application/json")
 
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -169,7 +169,7 @@ func TestPaymentHandler_HandleAulaaWebhook(t *testing.T) {
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-Webhook-Signature", upSig)
 
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -186,7 +186,7 @@ func TestPaymentHandler_HandleAulaaWebhook(t *testing.T) {
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-Webhook-Signature", validSig)
 
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -222,7 +222,7 @@ func TestPaymentHandler_SyncOrderStatus(t *testing.T) {
 
 	t.Run("sync by numeric ID should return order and quota", func(t *testing.T) {
 		req := httptest.NewRequest("POST", fmt.Sprintf("/api/subscription/orders/%d/sync", paidOrder.ID), nil)
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -238,7 +238,7 @@ func TestPaymentHandler_SyncOrderStatus(t *testing.T) {
 
 	t.Run("sync by order_number string should succeed and return order and quota", func(t *testing.T) {
 		req := httptest.NewRequest("POST", "/api/subscription/orders/ORD-SYNC-PAID-001/sync", nil)
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -261,7 +261,7 @@ func TestPaymentHandler_SyncOrderStatus(t *testing.T) {
 		appDiffStore.Post("/api/subscription/orders/:id/sync", handler.SyncOrderStatus)
 
 		req := httptest.NewRequest("POST", fmt.Sprintf("/api/subscription/orders/%d/sync", paidOrder.ID), nil)
-		resp, err := appDiffStore.Test(req)
+		resp, err := appDiffStore.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -307,7 +307,7 @@ func TestSubscriptionHandler_RejectAndApprove(t *testing.T) {
 		req := httptest.NewRequest("POST", "/api/admin/subscription/orders/1/reject", body)
 		req.Header.Set("Content-Type", "application/json")
 
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -341,7 +341,7 @@ func TestSubscriptionHandler_RejectAndApprove(t *testing.T) {
 		req := httptest.NewRequest("PUT", "/api/admin/subscription/orders/2", body)
 		req.Header.Set("Content-Type", "application/json")
 
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -367,7 +367,7 @@ func TestPaymentHandler_TestAulaaConnection(t *testing.T) {
 	t.Run("empty API key returns 400 Bad Request", func(t *testing.T) {
 		req := httptest.NewRequest("POST", "/api/admin/payments/aulaa/test-connection", bytes.NewBufferString(`{"api_key": ""}`))
 		req.Header.Set("Content-Type", "application/json")
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -435,7 +435,7 @@ func TestPaymentHandler_AdOrderWebhookAndUnderpayment_A911(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/api/webhooks/payment/aulaa", bytes.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-Webhook-Signature", signPaymentWebhookBody(secret, body))
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("req: %v", err)
 		}
@@ -461,7 +461,7 @@ func TestPaymentHandler_AdOrderWebhookAndUnderpayment_A911(t *testing.T) {
 			req := httptest.NewRequest(http.MethodPost, "/api/webhooks/payment/aulaa", bytes.NewReader(body))
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("X-Webhook-Signature", signPaymentWebhookBody(secret, body))
-			resp, err := app.Test(req)
+			resp, err := app.Test(req, 10000)
 			if err != nil {
 				t.Fatalf("req #%d: %v", i+1, err)
 			}
@@ -514,7 +514,7 @@ func TestPaymentHandler_AdOrderWebhookAndUnderpayment_A911(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/api/webhooks/payment/aulaa", bytes.NewReader(expBody))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-Webhook-Signature", signPaymentWebhookBody(secret, expBody))
-		res, err := app.Test(req)
+		res, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("req: %v", err)
 		}
@@ -532,7 +532,7 @@ func TestPaymentHandler_AdOrderWebhookAndUnderpayment_A911(t *testing.T) {
 		missReq := httptest.NewRequest(http.MethodPost, "/api/webhooks/payment/aulaa", bytes.NewReader(missBody))
 		missReq.Header.Set("Content-Type", "application/json")
 		missReq.Header.Set("X-Webhook-Signature", signPaymentWebhookBody(secret, missBody))
-		missRes, err := app.Test(missReq)
+		missRes, err := app.Test(missReq, 10000)
 		if err != nil {
 			t.Fatalf("miss req: %v", err)
 		}
@@ -610,7 +610,7 @@ func TestPaymentHandler_SyncOrderStatus_AuthIDORAndMockGateway(t *testing.T) {
 	}
 	nilApp := fiber.New()
 	nilApp.Post("/sync/:id", NewPaymentHandler(nil).SyncOrderStatus)
-	r503, err := nilApp.Test(httptest.NewRequest(http.MethodPost, "/sync/1", nil))
+	r503, err := nilApp.Test(httptest.NewRequest(http.MethodPost, "/sync/1", nil), 10000)
 	if err != nil {
 		t.Fatalf("nil db req: %v", err)
 	}

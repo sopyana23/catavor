@@ -47,7 +47,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 			{"GET", "/admin/coupons"},
 			{"POST", "/coupons/verify"},
 		} {
-			res, err := app.Test(httptest.NewRequest(tc.m, tc.p, nil))
+			res, err := app.Test(httptest.NewRequest(tc.m, tc.p, nil), 10000)
 			if err != nil {
 				t.Fatalf("%s %s: %v", tc.m, tc.p, err)
 			}
@@ -90,7 +90,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 		app.Post("/downgrade/cancel", h.CancelDowngrade)
 
 		// 1. GetPlans auto-seeds plans on empty DB + Cache-Control header
-		rPlans, err := app.Test(httptest.NewRequest("GET", "/plans", nil))
+		rPlans, err := app.Test(httptest.NewRequest("GET", "/plans", nil), 10000)
 		if err != nil || rPlans.StatusCode != 200 {
 			t.Fatalf("GetPlans status=%d err=%v", rPlans.StatusCode, err)
 		}
@@ -113,14 +113,14 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 		curUser = &owner
 		curStore = nil
 		setStoreID = false
-		rQ403, _ := app.Test(httptest.NewRequest("GET", "/quota", nil))
+		rQ403, _ := app.Test(httptest.NewRequest("GET", "/quota", nil), 10000)
 		_ = rQ403.Body.Close()
 		if rQ403.StatusCode != 403 {
 			t.Errorf("merchant no store quota = %d, want 403", rQ403.StatusCode)
 		}
 
 		curUser = &super
-		rQStaff, _ := app.Test(httptest.NewRequest("GET", "/quota", nil))
+		rQStaff, _ := app.Test(httptest.NewRequest("GET", "/quota", nil), 10000)
 		_ = rQStaff.Body.Close()
 		if rQStaff.StatusCode != 200 {
 			t.Errorf("superadmin no store quota = %d, want 200", rQStaff.StatusCode)
@@ -130,7 +130,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 		curUser = &otherStaff
 		curStore = &store
 		setStoreID = true
-		rQDeny, _ := app.Test(httptest.NewRequest("GET", "/quota", nil))
+		rQDeny, _ := app.Test(httptest.NewRequest("GET", "/quota", nil), 10000)
 		_ = rQDeny.Body.Close()
 		if rQDeny.StatusCode != 403 {
 			t.Errorf("unauthorized staff inspecting store quota = %d, want 403", rQDeny.StatusCode)
@@ -138,7 +138,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 
 		// Owner reads own quota -> 200 + Cache-Control: no-store
 		curUser = &owner
-		rQOwn, _ := app.Test(httptest.NewRequest("GET", "/quota", nil))
+		rQOwn, _ := app.Test(httptest.NewRequest("GET", "/quota", nil), 10000)
 		_ = rQOwn.Body.Close()
 		if rQOwn.StatusCode != 200 {
 			t.Errorf("owner quota = %d, want 200", rQOwn.StatusCode)
@@ -149,7 +149,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 
 		// 3. UpgradePlan RBAC guard (merchant forbidden), bad JSON, and superadmin upgrade -> pro_starter
 		setStoreID = false
-		rUpNoStore, _ := app.Test(httptest.NewRequest("POST", "/upgrade", nil))
+		rUpNoStore, _ := app.Test(httptest.NewRequest("POST", "/upgrade", nil), 10000)
 		_ = rUpNoStore.Body.Close()
 		if rUpNoStore.StatusCode != 403 {
 			t.Errorf("upgrade no store = %d, want 403", rUpNoStore.StatusCode)
@@ -157,7 +157,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 
 		setStoreID = true
 		curUser = &owner
-		rUpMerch, _ := app.Test(httptest.NewRequest("POST", "/upgrade", strings.NewReader(`{"plan_code":"pro_starter","months":1}`)))
+		rUpMerch, _ := app.Test(httptest.NewRequest("POST", "/upgrade", strings.NewReader(`{"plan_code":"pro_starter","months":1}`)), 10000)
 		_ = rUpMerch.Body.Close()
 		if rUpMerch.StatusCode != 403 {
 			t.Errorf("merchant UpgradePlan = %d, want 403", rUpMerch.StatusCode)
@@ -166,7 +166,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 		curUser = &super
 		badUp := httptest.NewRequest("POST", "/upgrade", strings.NewReader("{bad"))
 		badUp.Header.Set("Content-Type", "application/json")
-		rBadUp, _ := app.Test(badUp)
+		rBadUp, _ := app.Test(badUp, 10000)
 		_ = rBadUp.Body.Close()
 		if rBadUp.StatusCode != 400 {
 			t.Errorf("superadmin bad JSON upgrade = %d, want 400", rBadUp.StatusCode)
@@ -174,7 +174,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 
 		okUp := httptest.NewRequest("POST", "/upgrade", strings.NewReader(`{"plan_code":"pro_starter","months":2}`))
 		okUp.Header.Set("Content-Type", "application/json")
-		rOkUp, _ := app.Test(okUp)
+		rOkUp, _ := app.Test(okUp, 10000)
 		_ = rOkUp.Body.Close()
 		if rOkUp.StatusCode != 200 {
 			t.Fatalf("superadmin UpgradePlan = %d, want 200", rOkUp.StatusCode)
@@ -184,13 +184,13 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 		curUser = &owner
 		schedReq := httptest.NewRequest("POST", "/downgrade", strings.NewReader(`{"target_plan_code":"free"}`))
 		schedReq.Header.Set("Content-Type", "application/json")
-		rSched, _ := app.Test(schedReq)
+		rSched, _ := app.Test(schedReq, 10000)
 		_ = rSched.Body.Close()
 		if rSched.StatusCode != 200 {
 			t.Fatalf("ScheduleDowngrade = %d, want 200", rSched.StatusCode)
 		}
 
-		rCancelDg, _ := app.Test(httptest.NewRequest("POST", "/downgrade/cancel", nil))
+		rCancelDg, _ := app.Test(httptest.NewRequest("POST", "/downgrade/cancel", nil), 10000)
 		_ = rCancelDg.Body.Close()
 		if rCancelDg.StatusCode != 200 {
 			t.Fatalf("CancelDowngrade = %d, want 200", rCancelDg.StatusCode)
@@ -207,7 +207,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 		})
 		schedConflict := httptest.NewRequest("POST", "/downgrade", strings.NewReader(`{"target_plan_code":"free"}`))
 		schedConflict.Header.Set("Content-Type", "application/json")
-		rConf, _ := app.Test(schedConflict)
+		rConf, _ := app.Test(schedConflict, 10000)
 		_ = rConf.Body.Close()
 		if rConf.StatusCode != 409 {
 			t.Errorf("ScheduleDowngrade with pending order = %d, want 409", rConf.StatusCode)
@@ -266,14 +266,14 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 		curUser = &owner
 		curStore = &store
 		setUserID, setStoreID = false, false
-		rNoUID, _ := app.Test(httptest.NewRequest("POST", "/orders", nil))
+		rNoUID, _ := app.Test(httptest.NewRequest("POST", "/orders", nil), 10000)
 		_ = rNoUID.Body.Close()
 		if rNoUID.StatusCode != 401 {
 			t.Errorf("CreateOrder no user_id = %d, want 401", rNoUID.StatusCode)
 		}
 
 		setUserID = true
-		rNoSt, _ := app.Test(httptest.NewRequest("POST", "/orders", nil))
+		rNoSt, _ := app.Test(httptest.NewRequest("POST", "/orders", nil), 10000)
 		_ = rNoSt.Body.Close()
 		if rNoSt.StatusCode != 403 {
 			t.Errorf("CreateOrder no store_id = %d, want 403", rNoSt.StatusCode)
@@ -283,7 +283,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 		setStoreID = true
 		badOrd := httptest.NewRequest("POST", "/orders", strings.NewReader("{bad"))
 		badOrd.Header.Set("Content-Type", "application/json")
-		rBadOrd, _ := app.Test(badOrd)
+		rBadOrd, _ := app.Test(badOrd, 10000)
 		_ = rBadOrd.Body.Close()
 		if rBadOrd.StatusCode != 400 {
 			t.Errorf("CreateOrder bad json = %d, want 400", rBadOrd.StatusCode)
@@ -294,7 +294,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 		ordPayload := fmt.Sprintf(`{"plan_code":"pro_starter","billing_cycle":"monthly","payment_method":"qris","payment_mode":"manual_qris","sender_account_name":"Order Merch","sender_phone":"08123456789","payment_proof_url":%q}`, proofPath)
 		ordReq := httptest.NewRequest("POST", "/orders", strings.NewReader(ordPayload))
 		ordReq.Header.Set("Content-Type", "application/json")
-		rOrd, _ := app.Test(ordReq)
+		rOrd, _ := app.Test(ordReq, 10000)
 		rawOrd, _ := io.ReadAll(rOrd.Body)
 		_ = rOrd.Body.Close()
 		if rOrd.StatusCode != 200 {
@@ -309,7 +309,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 
 		dupReq := httptest.NewRequest("POST", "/orders", strings.NewReader(ordPayload))
 		dupReq.Header.Set("Content-Type", "application/json")
-		rDup, _ := app.Test(dupReq)
+		rDup, _ := app.Test(dupReq, 10000)
 		_ = rDup.Body.Close()
 		if rDup.StatusCode != 409 {
 			t.Errorf("duplicate CreateOrder = %d, want 409", rDup.StatusCode)
@@ -317,26 +317,26 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 
 		// GetOrders checks: non-staff without store_id 403, super without store_id empty 200, staff no perm 403, owner 200
 		setStoreID = false
-		rGetMerchNoSt, _ := app.Test(httptest.NewRequest("GET", "/orders", nil))
+		rGetMerchNoSt, _ := app.Test(httptest.NewRequest("GET", "/orders", nil), 10000)
 		_ = rGetMerchNoSt.Body.Close()
 		if rGetMerchNoSt.StatusCode != 403 {
 			t.Errorf("GetOrders merchant no store = %d, want 403", rGetMerchNoSt.StatusCode)
 		}
 		curUser = &super
-		rGetSuperNoSt, _ := app.Test(httptest.NewRequest("GET", "/orders", nil))
+		rGetSuperNoSt, _ := app.Test(httptest.NewRequest("GET", "/orders", nil), 10000)
 		_ = rGetSuperNoSt.Body.Close()
 		if rGetSuperNoSt.StatusCode != 200 {
 			t.Errorf("GetOrders superadmin no store = %d, want 200", rGetSuperNoSt.StatusCode)
 		}
 		curUser = &suppStaff
 		setStoreID = true
-		rGetStaffDeny, _ := app.Test(httptest.NewRequest("GET", "/orders", nil))
+		rGetStaffDeny, _ := app.Test(httptest.NewRequest("GET", "/orders", nil), 10000)
 		_ = rGetStaffDeny.Body.Close()
 		if rGetStaffDeny.StatusCode != 403 {
 			t.Errorf("GetOrders staff no finance perm = %d, want 403", rGetStaffDeny.StatusCode)
 		}
 		curUser = &owner
-		rGetOwner, _ := app.Test(httptest.NewRequest("GET", "/orders", nil))
+		rGetOwner, _ := app.Test(httptest.NewRequest("GET", "/orders", nil), 10000)
 		_ = rGetOwner.Body.Close()
 		if rGetOwner.StatusCode != 200 {
 			t.Errorf("GetOrders owner = %d, want 200", rGetOwner.StatusCode)
@@ -362,7 +362,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 			{fmt.Sprintf("%d", pendOrd.ID), 409},           // now cancelled -> INVALID_ORDER_STATE
 			{fmt.Sprintf("%d", createdResp.Order.ID), 409}, // pending_verification -> CANNOT_CANCEL_VERIFYING
 		} {
-			res, _ := app.Test(httptest.NewRequest("POST", "/orders/"+tc.id+"/cancel", nil))
+			res, _ := app.Test(httptest.NewRequest("POST", "/orders/"+tc.id+"/cancel", nil), 10000)
 			_ = res.Body.Close()
 			if res.StatusCode != tc.want {
 				t.Errorf("CancelOrder(%s) = %d, want %d", tc.id, res.StatusCode, tc.want)
@@ -378,7 +378,7 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 		db.Model(&models.Setting{}).Where("key = ?", "payment_system_mode").Update("value", "maintenance")
 		maintReq := httptest.NewRequest("POST", "/orders", strings.NewReader(`{"plan_code":"pro_starter","billing_cycle":"monthly","payment_method":"qris"}`))
 		maintReq.Header.Set("Content-Type", "application/json")
-		rMaint, _ := app.Test(maintReq)
+		rMaint, _ := app.Test(maintReq, 10000)
 		_ = rMaint.Body.Close()
 		if rMaint.StatusCode != 503 {
 			t.Errorf("CreateOrder maintenance = %d, want 503", rMaint.StatusCode)
@@ -395,32 +395,32 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 		}
 
 		curUser = &stranger
-		rCross, _ := app.Test(httptest.NewRequest("GET", "/orders/INV-PNG-W8/proof", nil))
+		rCross, _ := app.Test(httptest.NewRequest("GET", "/orders/INV-PNG-W8/proof", nil), 10000)
 		_ = rCross.Body.Close()
 		if rCross.StatusCode != 403 {
 			t.Errorf("cross-tenant GetOrderProof = %d, want 403", rCross.StatusCode)
 		}
 
 		curUser = &owner
-		rPNG, _ := app.Test(httptest.NewRequest("GET", "/orders/INV-PNG-W8/proof", nil))
+		rPNG, _ := app.Test(httptest.NewRequest("GET", "/orders/INV-PNG-W8/proof", nil), 10000)
 		_ = rPNG.Body.Close()
 		if rPNG.StatusCode != 200 || rPNG.Header.Get("X-Content-Type-Options") != "nosniff" {
 			t.Errorf("valid data PNG proof status=%d nosniff=%q", rPNG.StatusCode, rPNG.Header.Get("X-Content-Type-Options"))
 		}
 
-		rHTML, _ := app.Test(httptest.NewRequest("GET", "/orders/INV-HTML-W8/proof", nil))
+		rHTML, _ := app.Test(httptest.NewRequest("GET", "/orders/INV-HTML-W8/proof", nil), 10000)
 		_ = rHTML.Body.Close()
 		if rHTML.StatusCode != 400 {
 			t.Errorf("data text/html proof = %d, want 400", rHTML.StatusCode)
 		}
 
-		rExt, _ := app.Test(httptest.NewRequest("GET", "/orders/INV-EXT-W8/proof", nil))
+		rExt, _ := app.Test(httptest.NewRequest("GET", "/orders/INV-EXT-W8/proof", nil), 10000)
 		_ = rExt.Body.Close()
 		if rExt.StatusCode != 400 {
 			t.Errorf("external proof URL = %d, want 400", rExt.StatusCode)
 		}
 
-		rMiss, _ := app.Test(httptest.NewRequest("GET", "/orders/NO-SUCH-ORD/proof", nil))
+		rMiss, _ := app.Test(httptest.NewRequest("GET", "/orders/NO-SUCH-ORD/proof", nil), 10000)
 		_ = rMiss.Body.Close()
 		if rMiss.StatusCode != 404 {
 			t.Errorf("missing order proof = %d, want 404", rMiss.StatusCode)

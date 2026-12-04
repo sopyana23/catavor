@@ -245,6 +245,21 @@ func (s *StoreTelemetryService) EnqueueEvent(item StoreTelemetryEvent) bool {
 	if item.Timestamp.IsZero() {
 		item.Timestamp = time.Now().UTC()
 	}
+	// Detach strings from Fiber/fasthttp mutable request buffers before handoff to async worker goroutine.
+	item.StoreSlug = strings.Clone(item.StoreSlug)
+	item.Event = strings.Clone(item.Event)
+	item.ProductName = strings.Clone(item.ProductName)
+	item.ProductType = strings.Clone(item.ProductType)
+	item.SearchKeyword = strings.Clone(item.SearchKeyword)
+	item.ClientIP = strings.Clone(item.ClientIP)
+	item.SessionID = strings.Clone(item.SessionID)
+	item.UserAgent = strings.Clone(item.UserAgent)
+	item.Source = strings.Clone(item.Source)
+	item.Medium = strings.Clone(item.Medium)
+	item.Campaign = strings.Clone(item.Campaign)
+	item.Referrer = strings.Clone(item.Referrer)
+	item.City = strings.Clone(item.City)
+	item.Country = strings.Clone(item.Country)
 
 	select {
 	case s.eventChan <- item:

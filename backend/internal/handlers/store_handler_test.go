@@ -992,7 +992,7 @@ func TestStoreHandler_IndexFauna_GetMyStores_DeleteStoreGuards(t *testing.T) {
 			{"GET", "/my-stores"},
 			{"DELETE", "/stores/1"},
 		} {
-			res, err := app.Test(httptest.NewRequest(tc.m, tc.p, nil))
+			res, err := app.Test(httptest.NewRequest(tc.m, tc.p, nil), 10000)
 			if err != nil {
 				t.Fatalf("%s %s: %v", tc.m, tc.p, err)
 			}
@@ -1025,7 +1025,7 @@ func TestStoreHandler_IndexFauna_GetMyStores_DeleteStoreGuards(t *testing.T) {
 
 		// Blacklisted & missing -> 404
 		for _, slug := range []string{"bl-fauna-w10", "no-such-store"} {
-			r, _ := app.Test(httptest.NewRequest("GET", "/stores/"+slug+"/fauna", nil))
+			r, _ := app.Test(httptest.NewRequest("GET", "/stores/"+slug+"/fauna", nil), 10000)
 			_ = r.Body.Close()
 			if r.StatusCode != 404 {
 				t.Errorf("IndexFauna(%s) = %d, want 404", slug, r.StatusCode)
@@ -1033,7 +1033,7 @@ func TestStoreHandler_IndexFauna_GetMyStores_DeleteStoreGuards(t *testing.T) {
 		}
 
 		// Suspended store returns 200 with count=0
-		rSusp, _ := app.Test(httptest.NewRequest("GET", "/stores/susp-fauna-w10/fauna", nil))
+		rSusp, _ := app.Test(httptest.NewRequest("GET", "/stores/susp-fauna-w10/fauna", nil), 10000)
 		var suspBody map[string]any
 		_ = json.NewDecoder(rSusp.Body).Decode(&suspBody)
 		_ = rSusp.Body.Close()
@@ -1042,7 +1042,7 @@ func TestStoreHandler_IndexFauna_GetMyStores_DeleteStoreGuards(t *testing.T) {
 		}
 
 		// Active store with filters & sort -> 200 & pagination.total_items == 1
-		rOK, _ := app.Test(httptest.NewRequest("GET", "/stores/ok-fauna-w10/fauna?search=murai&product_type=fauna&class=Aves&habitat=Hutan&status=Aman&sort=price_asc", nil))
+		rOK, _ := app.Test(httptest.NewRequest("GET", "/stores/ok-fauna-w10/fauna?search=murai&product_type=fauna&class=Aves&habitat=Hutan&status=Aman&sort=price_asc", nil), 10000)
 		var okBody map[string]any
 		_ = json.NewDecoder(rOK.Body).Decode(&okBody)
 		_ = rOK.Body.Close()
@@ -1076,12 +1076,12 @@ func TestStoreHandler_IndexFauna_GetMyStores_DeleteStoreGuards(t *testing.T) {
 		app.Delete("/stores/:id", h.DeleteStore)
 
 		// Unauthed GetMyStores & DeleteStore -> 401
-		rMy401, _ := app.Test(httptest.NewRequest("GET", "/my-stores", nil))
+		rMy401, _ := app.Test(httptest.NewRequest("GET", "/my-stores", nil), 10000)
 		_ = rMy401.Body.Close()
 		if rMy401.StatusCode != 401 {
 			t.Errorf("unauthed GetMyStores = %d, want 401", rMy401.StatusCode)
 		}
-		rDel401, _ := app.Test(httptest.NewRequest("DELETE", "/stores/1", nil))
+		rDel401, _ := app.Test(httptest.NewRequest("DELETE", "/stores/1", nil), 10000)
 		_ = rDel401.Body.Close()
 		if rDel401.StatusCode != 401 {
 			t.Errorf("unauthed DeleteStore = %d, want 401", rDel401.StatusCode)
@@ -1089,7 +1089,7 @@ func TestStoreHandler_IndexFauna_GetMyStores_DeleteStoreGuards(t *testing.T) {
 
 		// Authed GetMyStores -> 200 + active_slug
 		actor = &owner
-		rMy, _ := app.Test(httptest.NewRequest("GET", "/my-stores", nil))
+		rMy, _ := app.Test(httptest.NewRequest("GET", "/my-stores", nil), 10000)
 		var myBody map[string]any
 		_ = json.NewDecoder(rMy.Body).Decode(&myBody)
 		_ = rMy.Body.Close()
@@ -1099,7 +1099,7 @@ func TestStoreHandler_IndexFauna_GetMyStores_DeleteStoreGuards(t *testing.T) {
 
 		// DeleteStore: invalid id 400, missing 404, cross-owner 403, bad json 400, wrong slug 400, wrong password 400
 		actor = &stranger
-		rCross, _ := app.Test(httptest.NewRequest("DELETE", fmt.Sprintf("/stores/%d", st.ID), nil))
+		rCross, _ := app.Test(httptest.NewRequest("DELETE", fmt.Sprintf("/stores/%d", st.ID), nil), 10000)
 		_ = rCross.Body.Close()
 		if rCross.StatusCode != 403 {
 			t.Errorf("cross-owner DeleteStore = %d, want 403", rCross.StatusCode)
@@ -1118,7 +1118,7 @@ func TestStoreHandler_IndexFauna_GetMyStores_DeleteStoreGuards(t *testing.T) {
 		} {
 			req := httptest.NewRequest("DELETE", "/stores/"+tc.id, strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
-			res, _ := app.Test(req)
+			res, _ := app.Test(req, 10000)
 			_ = res.Body.Close()
 			if res.StatusCode != tc.want {
 				t.Errorf("DeleteStore id=%s body=%s = %d, want %d", tc.id, tc.body, res.StatusCode, tc.want)

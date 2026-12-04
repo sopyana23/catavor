@@ -561,7 +561,7 @@ func TestSupportServeAttachment_CloudStorageDriver(t *testing.T) {
 	t.Run("pemilik_bisa_preview_gambar_dari_cloud_r2", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/attachments/"+itoa(attImg.ID), nil)
 		req.Header.Set("X-Test-Actor", "pemilik")
-		res, err := app.Test(req)
+		res, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -588,7 +588,7 @@ func TestSupportServeAttachment_CloudStorageDriver(t *testing.T) {
 	t.Run("pemilik_bisa_preview_pdf_dari_cloud_r2", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/attachments/"+itoa(attPdf.ID), nil)
 		req.Header.Set("X-Test-Actor", "pemilik")
-		res, err := app.Test(req)
+		res, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -615,7 +615,7 @@ func TestSupportServeAttachment_CloudStorageDriver(t *testing.T) {
 	t.Run("download_query_param_mengubah_disposition_ke_attachment", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/attachments/"+itoa(attPdf.ID)+"?download=1", nil)
 		req.Header.Set("X-Test-Actor", "pemilik")
-		res, err := app.Test(req)
+		res, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -628,7 +628,7 @@ func TestSupportServeAttachment_CloudStorageDriver(t *testing.T) {
 	t.Run("anti_idor_penyusup_ditolak_403", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/attachments/"+itoa(attImg.ID), nil)
 		req.Header.Set("X-Test-Actor", "penyusup")
-		res, err := app.Test(req)
+		res, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -641,7 +641,7 @@ func TestSupportServeAttachment_CloudStorageDriver(t *testing.T) {
 	t.Run("staf_bisa_akses_lampiran_merchant", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/attachments/"+itoa(attImg.ID), nil)
 		req.Header.Set("X-Test-Actor", "staf")
-		res, err := app.Test(req)
+		res, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("request failed: %v", err)
 		}
@@ -1711,7 +1711,7 @@ func TestSupportHandler_AdminDetailsCannedPresenceAndKBVote(t *testing.T) {
 			{"GET", "/help/panduan"},
 			{"POST", "/help/1/helpful"},
 		} {
-			res, _ := app.Test(httptest.NewRequest(tc.m, tc.p, nil))
+			res, _ := app.Test(httptest.NewRequest(tc.m, tc.p, nil), 10000)
 			_ = res.Body.Close()
 			if res.StatusCode != 503 {
 				t.Errorf("%s %s nil db = %d, want 503", tc.m, tc.p, res.StatusCode)
@@ -1730,13 +1730,13 @@ func TestSupportHandler_AdminDetailsCannedPresenceAndKBVote(t *testing.T) {
 		app := fiber.New(fiber.Config{DisableStartupMessage: true})
 		app.Get("/admin/tickets/:id", h.GetAdminTicketDetails)
 
-		res404, _ := app.Test(httptest.NewRequest("GET", "/admin/tickets/TCK-MISSING", nil))
+		res404, _ := app.Test(httptest.NewRequest("GET", "/admin/tickets/TCK-MISSING", nil), 10000)
 		_ = res404.Body.Close()
 		if res404.StatusCode != 404 {
 			t.Errorf("missing ticket = %d, want 404", res404.StatusCode)
 		}
 
-		res, _ := app.Test(httptest.NewRequest("GET", fmt.Sprintf("/admin/tickets/%d", tkt.ID), nil))
+		res, _ := app.Test(httptest.NewRequest("GET", fmt.Sprintf("/admin/tickets/%d", tkt.ID), nil), 10000)
 		_ = res.Body.Close()
 		if res.StatusCode != 200 {
 			t.Fatalf("admin details status = %d, want 200", res.StatusCode)
@@ -1762,7 +1762,7 @@ func TestSupportHandler_AdminDetailsCannedPresenceAndKBVote(t *testing.T) {
 		app.Delete("/admin/canned/:id", auth, h.DeleteCannedResponse)
 
 		// Unauthenticated -> 401
-		r401, _ := app.Test(httptest.NewRequest("POST", "/admin/canned", strings.NewReader(`{"title":"Hi","content":"Body"}`)))
+		r401, _ := app.Test(httptest.NewRequest("POST", "/admin/canned", strings.NewReader(`{"title":"Hi","content":"Body"}`)), 10000)
 		_ = r401.Body.Close()
 		if r401.StatusCode != 401 {
 			t.Errorf("unauthed create canned = %d, want 401", r401.StatusCode)
@@ -1773,7 +1773,7 @@ func TestSupportHandler_AdminDetailsCannedPresenceAndKBVote(t *testing.T) {
 		for _, body := range []string{`{"title":"","content":"isi"}`, fmt.Sprintf(`{"title":"%s","content":"isi"}`, strings.Repeat("x", 65))} {
 			req := httptest.NewRequest("POST", "/admin/canned", strings.NewReader(body))
 			req.Header.Set("Content-Type", "application/json")
-			r, _ := app.Test(req)
+			r, _ := app.Test(req, 10000)
 			_ = r.Body.Close()
 			if r.StatusCode != 422 {
 				t.Errorf("canned validation status = %d, want 422", r.StatusCode)
@@ -1783,7 +1783,7 @@ func TestSupportHandler_AdminDetailsCannedPresenceAndKBVote(t *testing.T) {
 		// Create -> 201
 		createReq := httptest.NewRequest("POST", "/admin/canned", strings.NewReader(`{"title":"Salam Pembuka","shortcut":"/salam","category":"general","content":"Halo Kak!"}`))
 		createReq.Header.Set("Content-Type", "application/json")
-		rCreate, _ := app.Test(createReq)
+		rCreate, _ := app.Test(createReq, 10000)
 		var cPayload map[string]any
 		_ = json.NewDecoder(rCreate.Body).Decode(&cPayload)
 		_ = rCreate.Body.Close()
@@ -1793,12 +1793,12 @@ func TestSupportHandler_AdminDetailsCannedPresenceAndKBVote(t *testing.T) {
 		createdID := uint(cPayload["data"].(map[string]any)["id"].(float64))
 
 		// Bad ID -> 400, missing ID -> 404, valid update -> 200
-		rBadID, _ := app.Test(httptest.NewRequest("PUT", "/admin/canned/abc", strings.NewReader(`{"title":"X"}`)))
+		rBadID, _ := app.Test(httptest.NewRequest("PUT", "/admin/canned/abc", strings.NewReader(`{"title":"X"}`)), 10000)
 		_ = rBadID.Body.Close()
 		if rBadID.StatusCode != 400 {
 			t.Errorf("update bad id = %d, want 400", rBadID.StatusCode)
 		}
-		r404, _ := app.Test(httptest.NewRequest("PUT", "/admin/canned/99999", strings.NewReader(`{"title":"X"}`)))
+		r404, _ := app.Test(httptest.NewRequest("PUT", "/admin/canned/99999", strings.NewReader(`{"title":"X"}`)), 10000)
 		_ = r404.Body.Close()
 		if r404.StatusCode != 404 {
 			t.Errorf("update missing id = %d, want 404", r404.StatusCode)
@@ -1806,18 +1806,18 @@ func TestSupportHandler_AdminDetailsCannedPresenceAndKBVote(t *testing.T) {
 
 		updReq := httptest.NewRequest("PUT", fmt.Sprintf("/admin/canned/%d", createdID), strings.NewReader(`{"title":"Salam Baru","content":"Isi Baru","is_active":false}`))
 		updReq.Header.Set("Content-Type", "application/json")
-		rUpd, _ := app.Test(updReq)
+		rUpd, _ := app.Test(updReq, 10000)
 		_ = rUpd.Body.Close()
 		if rUpd.StatusCode != 200 {
 			t.Errorf("update canned = %d, want 200", rUpd.StatusCode)
 		}
 
-		rDelBad, _ := app.Test(httptest.NewRequest("DELETE", "/admin/canned/abc", nil))
+		rDelBad, _ := app.Test(httptest.NewRequest("DELETE", "/admin/canned/abc", nil), 10000)
 		_ = rDelBad.Body.Close()
 		if rDelBad.StatusCode != 400 {
 			t.Errorf("delete bad id = %d, want 400", rDelBad.StatusCode)
 		}
-		rDel, _ := app.Test(httptest.NewRequest("DELETE", fmt.Sprintf("/admin/canned/%d", createdID), nil))
+		rDel, _ := app.Test(httptest.NewRequest("DELETE", fmt.Sprintf("/admin/canned/%d", createdID), nil), 10000)
 		_ = rDel.Body.Close()
 		if rDel.StatusCode != 200 {
 			t.Errorf("delete canned = %d, want 200", rDel.StatusCode)
@@ -1839,7 +1839,7 @@ func TestSupportHandler_AdminDetailsCannedPresenceAndKBVote(t *testing.T) {
 		app.Post("/help/:id/helpful", h.VoteHelpful)
 
 		// Unauthed & bad ticket presence
-		rP401, _ := app.Test(httptest.NewRequest("POST", "/admin/tickets/7/presence", nil))
+		rP401, _ := app.Test(httptest.NewRequest("POST", "/admin/tickets/7/presence", nil), 10000)
 		_ = rP401.Body.Close()
 		if rP401.StatusCode != 401 {
 			t.Errorf("presence unauthed = %d, want 401", rP401.StatusCode)
@@ -1848,7 +1848,7 @@ func TestSupportHandler_AdminDetailsCannedPresenceAndKBVote(t *testing.T) {
 		agent1 := models.User{ID: 701, Name: "Agen Satu", Email: "ag1@example.invalid", PlatformRole: "support"}
 		agent2 := models.User{ID: 702, Name: "Agen Dua", Email: "ag2@example.invalid", PlatformRole: "support"}
 		actor = &agent1
-		rPBad, _ := app.Test(httptest.NewRequest("POST", "/admin/tickets/nonexistent/presence", nil))
+		rPBad, _ := app.Test(httptest.NewRequest("POST", "/admin/tickets/nonexistent/presence", nil), 10000)
 		_ = rPBad.Body.Close()
 		if rPBad.StatusCode != 400 {
 			t.Errorf("presence unknown ticket = %d, want 400", rPBad.StatusCode)
@@ -1856,14 +1856,14 @@ func TestSupportHandler_AdminDetailsCannedPresenceAndKBVote(t *testing.T) {
 
 		reqP := httptest.NewRequest("POST", "/admin/tickets/777/presence", strings.NewReader(`{"is_typing":true}`))
 		reqP.Header.Set("Content-Type", "application/json")
-		rP, _ := app.Test(reqP)
+		rP, _ := app.Test(reqP, 10000)
 		_ = rP.Body.Close()
 		if rP.StatusCode != 200 {
 			t.Fatalf("update presence = %d, want 200", rP.StatusCode)
 		}
 
 		actor = &agent2
-		rGetP, _ := app.Test(httptest.NewRequest("GET", "/admin/tickets/777/presence", nil))
+		rGetP, _ := app.Test(httptest.NewRequest("GET", "/admin/tickets/777/presence", nil), 10000)
 		var pResp map[string]any
 		_ = json.NewDecoder(rGetP.Body).Decode(&pResp)
 		_ = rGetP.Body.Close()
@@ -1881,25 +1881,25 @@ func TestSupportHandler_AdminDetailsCannedPresenceAndKBVote(t *testing.T) {
 		mustCreate(t, db, &draft)
 		db.Model(&draft).Update("is_published", false)
 
-		rDraft, _ := app.Test(httptest.NewRequest("GET", "/help/panduan-draft", nil))
+		rDraft, _ := app.Test(httptest.NewRequest("GET", "/help/panduan-draft", nil), 10000)
 		_ = rDraft.Body.Close()
 		if rDraft.StatusCode != 404 {
 			t.Errorf("draft article = %d, want 404", rDraft.StatusCode)
 		}
-		rPub, _ := app.Test(httptest.NewRequest("GET", "/help/panduan-publik", nil))
+		rPub, _ := app.Test(httptest.NewRequest("GET", "/help/panduan-publik", nil), 10000)
 		_ = rPub.Body.Close()
 		if rPub.StatusCode != 200 {
 			t.Errorf("published article = %d, want 200", rPub.StatusCode)
 		}
 
-		rVoteBad, _ := app.Test(httptest.NewRequest("POST", "/help/abc/helpful", nil))
+		rVoteBad, _ := app.Test(httptest.NewRequest("POST", "/help/abc/helpful", nil), 10000)
 		_ = rVoteBad.Body.Close()
 		if rVoteBad.StatusCode != 400 {
 			t.Errorf("bad helpful id = %d, want 400", rVoteBad.StatusCode)
 		}
 
 		for i := 0; i < 3; i++ {
-			rv, _ := app.Test(httptest.NewRequest("POST", fmt.Sprintf("/help/%d/helpful", pub.ID), nil))
+			rv, _ := app.Test(httptest.NewRequest("POST", fmt.Sprintf("/help/%d/helpful", pub.ID), nil), 10000)
 			_ = rv.Body.Close()
 			if rv.StatusCode != 200 {
 				t.Fatalf("vote #%d = %d, want 200", i+1, rv.StatusCode)

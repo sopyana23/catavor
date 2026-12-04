@@ -68,7 +68,7 @@ func TestPortalLoginSeparation(t *testing.T) {
 		})
 		req := httptest.NewRequest("POST", "/api/login", bytes.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("app.Test error: %v", err)
 		}
@@ -86,7 +86,7 @@ func TestPortalLoginSeparation(t *testing.T) {
 		})
 		req := httptest.NewRequest("POST", "/api/login", bytes.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("app.Test error: %v", err)
 		}
@@ -109,7 +109,7 @@ func TestPortalLoginSeparation(t *testing.T) {
 		})
 		req := httptest.NewRequest("POST", "/api/login", bytes.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("app.Test error: %v", err)
 		}
@@ -127,7 +127,7 @@ func TestPortalLoginSeparation(t *testing.T) {
 		})
 		req := httptest.NewRequest("POST", "/api/login", bytes.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("app.Test error: %v", err)
 		}

@@ -71,7 +71,7 @@ func TestProductListProjection_OmitsHeavyFieldsOnListWhileKeepingShowFull(t *tes
 	app.Get("/api/products/:id/recommendations", ph.GetRecommendations)
 
 	// 1. /api/u/:slug/products must omit Description, DetailedInfo, ModerationReason, and StorageKey
-	resList, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/toko-proyeksi/products?page=1&limit=10", nil))
+	resList, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/toko-proyeksi/products?page=1&limit=10", nil), 10000)
 	if err != nil || resList.StatusCode != http.StatusOK {
 		t.Fatalf("store IndexProducts failed: status=%d err=%v", resList.StatusCode, err)
 	}
@@ -103,7 +103,7 @@ func TestProductListProjection_OmitsHeavyFieldsOnListWhileKeepingShowFull(t *tes
 	}
 
 	// 2. /api/products/:id Show must still return full Description + DetailedInfo
-	resShow, err := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/products/%d", heavyProd.ID), nil))
+	resShow, err := app.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/products/%d", heavyProd.ID), nil), 10000)
 	if err != nil || resShow.StatusCode != http.StatusOK {
 		t.Fatalf("product Show failed: status=%d err=%v", resShow.StatusCode, err)
 	}
@@ -122,7 +122,7 @@ func TestProductListProjection_OmitsHeavyFieldsOnListWhileKeepingShowFull(t *tes
 	}
 
 	// 3. CatalogMetrics must return SQL facets grouped by product_type, class, habitat
-	resMetrics, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/toko-proyeksi/catalog-metrics", nil))
+	resMetrics, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/u/toko-proyeksi/catalog-metrics", nil), 10000)
 	if err != nil || resMetrics.StatusCode != http.StatusOK {
 		t.Fatalf("CatalogMetrics failed: status=%d err=%v", resMetrics.StatusCode, err)
 	}

@@ -83,7 +83,7 @@ func callWithHeaders(t *testing.T, app *fiber.App, method, target string, payloa
 	}
 	resp, err := app.Test(req, -1)
 	if err != nil {
-		t.Fatalf("app.Test(%s %s): %v", method, target, err)
+		t.Fatalf("app.Test(%s %s, 10000): %v", method, target, err)
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(resp.Body)
