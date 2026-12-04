@@ -395,14 +395,15 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 			var user models.User
 			if err := database.DB.Preload("Stores", func(db *gorm.DB) *gorm.DB {
 				return db.Where("dormancy_status != 'banned' AND is_blacklisted = false")
-			}).Preload("Store", func(db *gorm.DB) *gorm.DB {
-				return db.Where("dormancy_status != 'banned' AND is_blacklisted = false")
 			}).First(&user, meta.UserID).Error; err != nil {
 				return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 					"success": false,
 					"code":    "USER_NOT_FOUND",
 					"message": "Pengguna tidak ditemukan atau telah dinonaktifkan.",
 				})
+			}
+			if len(user.Stores) > 0 && user.Store == nil {
+				user.Store = &user.Stores[0]
 			}
 
 			if meta.TokenVersion > 0 && meta.TokenVersion < user.TokenVersion {
@@ -628,11 +629,9 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 			activeSessionTokenID = sess.TokenID
 		}
 
-		// Retrieve user and their stores from DB to guarantee freshest state
+		// Retrieve user and their stores from DB in a single Stores preload (AUDIT-HIGH-11)
 		var user models.User
 		if err := database.DB.Preload("Stores", func(db *gorm.DB) *gorm.DB {
-			return db.Where("dormancy_status != 'banned' AND is_blacklisted = false")
-		}).Preload("Store", func(db *gorm.DB) *gorm.DB {
 			return db.Where("dormancy_status != 'banned' AND is_blacklisted = false")
 		}).First(&user, claims.UserID).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -647,6 +646,9 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 				"code":    "AUTH_STORAGE_ERROR",
 				"message": "Gagal memuat profil keamanan pengguna.",
 			})
+		}
+		if len(user.Stores) > 0 && user.Store == nil {
+			user.Store = &user.Stores[0]
 		}
 
 		// Security Check: Verify global token version (e.g. password reset or credential invalidation)
@@ -845,8 +847,6 @@ func AuthOrMFASetupRequired(cfg *config.Config) fiber.Handler {
 						var user models.User
 						if err := database.DB.Preload("Stores", func(db *gorm.DB) *gorm.DB {
 							return db.Where("dormancy_status != 'banned' AND is_blacklisted = false")
-						}).Preload("Store", func(db *gorm.DB) *gorm.DB {
-							return db.Where("dormancy_status != 'banned' AND is_blacklisted = false")
 						}).First(&user, setupClaims.UserID).Error; err != nil {
 							if errors.Is(err, gorm.ErrRecordNotFound) {
 								return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -860,6 +860,9 @@ func AuthOrMFASetupRequired(cfg *config.Config) fiber.Handler {
 								"code":    "AUTH_STORAGE_ERROR",
 								"message": "Gagal memuat akun pengguna.",
 							})
+						}
+						if len(user.Stores) > 0 && user.Store == nil {
+							user.Store = &user.Stores[0]
 						}
 
 						if setupClaims.TokenVersion <= 0 || setupClaims.TokenVersion < user.TokenVersion {

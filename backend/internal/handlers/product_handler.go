@@ -508,9 +508,18 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 		}
 		escaped := escapeLikePattern(search)
 		searchTerm := "%" + strings.ToLower(escaped) + "%"
-		query = query.Joins("LEFT JOIN categories c_srch ON c_srch.id = products.category_id").
-			Where("(LOWER(products.name) LIKE ? OR LOWER(products.description) LIKE ? OR LOWER(products.class) LIKE ? OR LOWER(c_srch.name) LIKE ? OR LOWER(CAST(products.attributes AS TEXT)) LIKE ?)",
-				searchTerm, searchTerm, searchTerm, searchTerm, searchTerm)
+		if h.db.Dialector.Name() == "postgres" {
+			// Matches idx_products_active_search_trgm (N-76) and avoids LEFT JOIN fanout on COUNT/list.
+			query = query.Where(
+				"((LOWER(COALESCE(products.name, '')) || ' ' || LOWER(COALESCE(products.class, '')) || ' ' || LOWER(COALESCE(products.attributes::text, ''))) LIKE ? OR LOWER(products.description) LIKE ? OR EXISTS (SELECT 1 FROM categories c_srch WHERE c_srch.id = products.category_id AND LOWER(c_srch.name) LIKE ?))",
+				searchTerm, searchTerm, searchTerm,
+			)
+		} else {
+			query = query.Where(
+				"(LOWER(products.name) LIKE ? OR LOWER(products.description) LIKE ? OR LOWER(products.class) LIKE ? OR LOWER(CAST(products.attributes AS TEXT)) LIKE ? OR EXISTS (SELECT 1 FROM categories c_srch WHERE c_srch.id = products.category_id AND LOWER(c_srch.name) LIKE ?))",
+				searchTerm, searchTerm, searchTerm, searchTerm, searchTerm,
+			)
+		}
 	}
 
 	if class := c.Query("class"); class != "" && class != "Semua" && class != "all" {

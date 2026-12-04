@@ -58,6 +58,22 @@ func DeleteStoreRecords(tx *gorm.DB, storeIDs ...uint) error {
 		"UPDATE support_tickets SET store_id = NULL WHERE store_id IN ?",
 		"UPDATE user_policy_agreements SET store_id = NULL WHERE store_id IN ?",
 		"DELETE FROM notification_reads WHERE notification_id IN (SELECT id FROM notifications WHERE target_type = 'single_store' AND target_id IN ?)",
+	} {
+		if err := tx.Exec(statement, storeIDs).Error; err != nil {
+			return err
+		}
+	}
+	if tx.Migrator().HasTable("notification_recipients") {
+		for _, statement := range []string{
+			"DELETE FROM notification_recipients WHERE notification_id IN (SELECT id FROM notifications WHERE target_type = 'single_store' AND target_id IN ?)",
+			"DELETE FROM notification_recipients WHERE recipient_type = 'store' AND recipient_id IN ?",
+		} {
+			if err := tx.Exec(statement, storeIDs).Error; err != nil {
+				return err
+			}
+		}
+	}
+	for _, statement := range []string{
 		"DELETE FROM notifications WHERE target_type = 'single_store' AND target_id IN ?",
 		"DELETE FROM notification_reads WHERE store_id IN ?",
 		"DELETE FROM comments WHERE article_id IN (SELECT id FROM articles WHERE store_id IN ?)",

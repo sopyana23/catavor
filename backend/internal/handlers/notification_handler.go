@@ -471,7 +471,7 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 	if storeID == 0 {
 		orderSQL = "notifications.created_at DESC, CASE WHEN notification_reads.store_id IS NULL THEN 0 ELSE 1 END ASC, notification_reads.id ASC"
 	}
-	if err := baseQuery.Order(orderSQL).Find(&allResults).Error; err != nil {
+	if err := baseQuery.Order(orderSQL).Limit(500).Find(&allResults).Error; err != nil {
 		log.Error().Err(err).Msg("Failed to query notifications")
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to load notifications",
