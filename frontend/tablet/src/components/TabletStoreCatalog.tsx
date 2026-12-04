@@ -3787,6 +3787,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         );
       })()}
 
+      <main>
       {/* 2. Tablet Brand Showcase Hero (Parity with Desktop: Shown on Catalog view, actions on the right) */}
       {!isStoreSuspended && activePublicTab === 'catalog' && (
         <section style={{
@@ -5209,6 +5210,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           )}
         </section>
       )}
+
+      </main>
 
       {/* 6. Share Catalog Modal (Desktop Parity with Tablet Ergonomics) */}
       <TabletQRCodeModal
