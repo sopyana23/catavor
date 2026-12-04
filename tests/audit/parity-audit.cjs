@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const BASE = 'http://localhost:8000';
+const BASE = process.env.QA_BASE_URL || 'http://localhost:8000';
 const OUT = path.join(os.tmpdir(), 'catavor-qa');
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -146,24 +146,30 @@ async function probe(page) {
 
 async function login(apiCtx, acct) {
   const res = await apiCtx.post('/api/auth/login', {
+    headers: { Origin: BASE },
     data: { email: acct.email, password: acct.password, ...(acct.portal ? { portal: acct.portal } : {}) },
     timeout: 25000,
   });
   const body = await res.json().catch(() => ({}));
-  return { status: res.status(), token: body.token, user: body.user, message: body.message || body.error || null };
+  return {
+    status: res.status(),
+    authenticated: Boolean(res.ok() && (body.authenticated || body.user)),
+    user: body.user,
+    message: body.message || body.error || null,
+  };
 }
 
-async function storesOf(apiCtx, token) {
-  if (!token) return [];
-  const r = await apiCtx.get('/api/user/stores', { headers: { Authorization: `Bearer ${token}` }, timeout: 25000 });
+async function storesOf(apiCtx, auth) {
+  if (!auth || !auth.authenticated) return [];
+  const r = await apiCtx.get('/api/user/stores', { timeout: 25000 });
   const b = await r.json().catch(() => ({}));
   const list = b.stores || b.data || [];
   return Array.isArray(list) ? list : [];
 }
 
 /**
- * Bangun storageState = cookie sesi (dari login API) + localStorage token/user,
- * supaya browser benar-benar memakai sesi yang sama dengan login.
+ * Bangun storageState = cookie sesi HttpOnly (dari login API) + penanda non-rahasia
+ * catavor_session_active/user, supaya browser memakai sesi cookie yang sama dengan login.
  */
 async function storageStateFor(apiCtx, auth) {
   const state = await apiCtx.storageState();
@@ -171,7 +177,7 @@ async function storageStateFor(apiCtx, auth) {
     {
       origin: BASE,
       localStorage: [
-        { name: 'catavor_token', value: auth.token || '' },
+        { name: 'catavor_session_active', value: auth.authenticated ? '1' : '0' },
         { name: 'catavor_user', value: JSON.stringify(auth.user || {}) },
       ],
     },
@@ -208,8 +214,8 @@ async function main() {
   merchantAuth._ctx = merchantCtx;
   report.logins.merchant = { email: MERCHANT.email, status: merchantAuth.status, message: merchantAuth.message };
 
-  const adminStores = await storesOf(adminCtx, adminAuth.token);
-  const merchantStores = await storesOf(merchantCtx, merchantAuth.token);
+  const adminStores = await storesOf(adminCtx, adminAuth);
+  const merchantStores = await storesOf(merchantCtx, merchantAuth);
   report.stores = {
     admin: adminStores.map((s) => s.slug),
     merchant: merchantStores.map((s) => s.slug),
@@ -237,11 +243,11 @@ async function main() {
     // storageState sudah memuat cookie sesi + localStorage; dipakai ulang per rute.
     const stateCache = new Map();
     for (const route of ROUTES) {
-      // Kunci cache WAJIB token, bukan email: objek auth tidak membawa email,
-      // sehingga sesi merchant sempat dipakai ulang untuk konsol pengelola.
-      const authKey = route.auth ? route.auth.token : 'anon';
+      // Kunci cache wajib dibedakan per akun (admin vs merchant vs anon) agar sesi
+      // merchant tidak pernah tercampur dengan sesi konsol pengelola.
+      const authKey = route.auth === adminAuth ? 'admin' : route.auth === merchantAuth ? 'merchant' : 'anon';
       let storageState;
-      if (route.auth && route.auth.token) {
+      if (route.auth && route.auth.authenticated) {
         if (!stateCache.has(authKey)) stateCache.set(authKey, await storageStateFor(route.auth._ctx, route.auth));
         storageState = stateCache.get(authKey);
       }

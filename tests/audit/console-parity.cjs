@@ -15,7 +15,7 @@ const { chromium, request } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
-const BASE = 'http://localhost:8000';
+const BASE = process.env.QA_BASE_URL || 'http://localhost:8000';
 const OUTDIR = path.join('C:', 'MyProject', 'DFauna', 'qa-report');
 const ADMIN = {
   email: process.env.QA_EMAIL || 'e2e-admin@catavor.test',
@@ -104,16 +104,20 @@ async function readView(page) {
 async function main() {
   const apiCtx = await request.newContext({ baseURL: BASE });
   const loginRes = await apiCtx.post('/api/auth/login', {
+    headers: { Origin: BASE },
     data: { email: ADMIN.email, password: ADMIN.password, portal: ADMIN.portal },
     timeout: 25000,
   });
   const loginBody = await loginRes.json();
+  if (!loginRes.ok() || !loginBody?.user) {
+    throw new Error(`Admin login gagal (${loginRes.status()}): ${loginBody?.message || 'unknown'}`);
+  }
   const state = await apiCtx.storageState();
   state.origins = [
     {
       origin: BASE,
       localStorage: [
-        { name: 'catavor_token', value: loginBody.token || '' },
+        { name: 'catavor_session_active', value: '1' },
         { name: 'catavor_user', value: JSON.stringify(loginBody.user || {}) },
       ],
     },

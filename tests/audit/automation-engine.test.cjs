@@ -64,8 +64,7 @@ async function openFixture(t, bundle, width, height, scenario = 'catalog', manag
   const calls = [];
   const state = snapshot(scenario);
   await context.addInitScript(user => {
-    const payload = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 }));
-    localStorage.setItem('catavor_token', 'fixture.' + payload + '.fixture');
+    localStorage.setItem('catavor_session_active', '1');
     localStorage.setItem('catavor_user', JSON.stringify(user));
   }, user);
 

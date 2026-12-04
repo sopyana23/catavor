@@ -13,7 +13,7 @@ const { chromium, request } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
-const BASE = 'http://localhost:8000';
+const BASE = process.env.QA_BASE_URL || 'http://localhost:8000';
 const OUT = path.join('C:', 'MyProject', 'DFauna', 'qa-report', 'evidence');
 const IPAD_UA =
   'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
@@ -108,11 +108,16 @@ async function inspect(page) {
 async function main() {
   const api = await request.newContext({ baseURL: BASE });
   const res = await api.post('/api/auth/login', {
-    data: { email: 'e2e-admin@catavor.test', password: 'E2eTest!2026', portal: 'admin' },
+    headers: { Origin: BASE },
+    data: {
+      email: process.env.QA_EMAIL || 'e2e-admin@catavor.test',
+      password: process.env.QA_PASSWORD || 'E2eTest!2026',
+      portal: 'admin',
+    },
     timeout: 25000,
   });
   const body = await res.json();
-  if (!body.token) {
+  if (!res.ok() || !body.user) {
     console.error('LOGIN GAGAL', res.status(), body.message);
     process.exit(1);
   }
@@ -121,7 +126,7 @@ async function main() {
     {
       origin: BASE,
       localStorage: [
-        { name: 'catavor_token', value: body.token },
+        { name: 'catavor_session_active', value: '1' },
         { name: 'catavor_user', value: JSON.stringify(body.user || {}) },
       ],
     },

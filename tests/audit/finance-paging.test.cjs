@@ -36,7 +36,7 @@ async function visit(t, bundle, width, height, section) {
   const user = { id: 42, name: 'Staf QA', platform_role: 'finance', is_admin: true,
     permissions: ['finance:orders:read', 'finance:orders:manage', 'finance:settings:manage', 'system:settings:manage'] };
   await context.addInitScript(user => {
-    localStorage.setItem('catavor_token', 'fixture.' + btoa(JSON.stringify({ exp: Date.now() / 1000 + 3600 })) + '.fixture');
+    localStorage.setItem('catavor_session_active', '1');
     localStorage.setItem('catavor_user', JSON.stringify(user));
   }, user);
   const reads = [];

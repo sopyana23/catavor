@@ -83,7 +83,7 @@ async function openPanel(bundle, width, height) {
     serviceWorkers: 'block',
   });
   await context.addInitScript(user => {
-    localStorage.setItem('catavor_token', 'fixture.' + btoa(JSON.stringify({ exp: Date.now() / 1000 + 3600 })) + '.fixture');
+    localStorage.setItem('catavor_session_active', '1');
     localStorage.setItem('catavor_user', JSON.stringify(user));
   }, user);
 

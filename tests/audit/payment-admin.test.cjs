@@ -17,8 +17,7 @@ async function openFinance(t, bundle, width, height, permissions, section, invoi
   const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block' });
   t.after(() => context.close());
   await context.addInitScript(user => {
-    const payload = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 }));
-    localStorage.setItem('catavor_token', 'fixture.' + payload + '.fixture');
+    localStorage.setItem('catavor_session_active', '1');
     localStorage.setItem('catavor_user', JSON.stringify(user));
   }, user);
   await context.route('**/*', async route => {
@@ -57,7 +56,7 @@ for (const [bundle, width, height] of [['mobile', 375, 812], ['tablet', 800, 102
     const { page, nav, writes } = await openFinance(t, bundle, width, height,
       ['finance:orders:read', 'finance:orders:manage', 'system:settings:manage'], 'settings');
     const gateway = page.getByRole('radio', { name: /Gateway Aulaa/i });
-    const manual = page.getByRole('radio', { name: /QRIS dan transfer/i });
+    const manual = page.getByRole('radio', { name: /Pembayaran manual/i });
     assert.equal(await gateway.isChecked(), true);
     const before = writes.length;
     await gateway.focus();
