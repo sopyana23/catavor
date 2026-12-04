@@ -2,9 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [ main, dev ]
+    branches: [ main, dev, 'agent-*' ]
   pull_request:
-    branches: [ main, dev ]
+    branches: [ main, dev, 'agent-*' ]
+
+permissions:
+  contents: read
 
 # Batalkan run lama bila ada push baru di ref yang sama.
 concurrency:
@@ -72,28 +75,57 @@ jobs:
         run: go tool cover -func=coverage.out | tail -20
 
       - name: Ambang batas coverage modul kritis
-        # Ambang PER PAKET agar penurunan pada modul keamanan/MFA/CLI langsung terdeteksi.
+        # Dihitung langsung dari coverage.out (sudah menyertakan uji PG17 + -race)
+        # agar penurunan coverage di paket inti langsung menggagalkan CI (AUDIT-HIGH-09).
         run: |
           set -euo pipefail
-          check() {
-            pkg="$1"; min="$2"
-            got=$(go test -cover "./$pkg/..." 2>/dev/null | grep -o 'coverage: [0-9.]*%' | head -1 | tr -dc '0-9.')
-            if [ -z "$got" ]; then
-              echo "::error::tidak bisa mengukur coverage paket $pkg"
-              exit 1
-            fi
-            echo "$pkg: ${got}% (minimum ${min}%)"
-            awk -v g="$got" -v m="$min" -v p="$pkg" 'BEGIN {
-              if (g+0 < m+0) { printf "::error::coverage %s turun ke %s%%, di bawah minimum %s%%\n", p, g, m; exit 1 }
-            }'
-          }
-          check internal/security 85
-          check internal/mfa      42
-          check cmd/admin-cli     50
-          check internal/models   28
-          check internal/storage  22
-          check internal/services  2
-          check internal/handlers  1
+          python3 - <<'PY'
+          import sys
+          from collections import defaultdict
+
+          totals = defaultdict(lambda: [0, 0])
+          with open("coverage.out", "r", encoding="utf-8") as fh:
+              for line in fh:
+                  if line.startswith("mode:") or ":" not in line:
+                      continue
+                  path_part, rest = line.strip().split(":", 1)
+                  parts = rest.split()
+                  if len(parts) < 3:
+                      continue
+                  stmts, count = int(parts[-2]), int(parts[-1])
+                  pkg = path_part.rsplit("/", 1)[0]
+                  if pkg.startswith("catavor-backend/"):
+                      pkg = pkg[len("catavor-backend/"):]
+                  totals[pkg][0] += stmts
+                  if count > 0:
+                      totals[pkg][1] += stmts
+
+          thresholds = [
+              ("internal/security", 85.0),
+              ("internal/config", 85.0),
+              ("internal/database", 70.0),
+              ("internal/middleware", 70.0),
+              ("internal/storage", 70.0),
+              ("internal/mfa", 68.0),
+              ("cmd/admin-cli", 68.0),
+              ("internal/models", 65.0),
+              ("internal/handlers", 65.0),
+              ("internal/services", 65.0),
+          ]
+          failed = False
+          for pkg, minimum in thresholds:
+              total, covered = totals.get(pkg, [0, 0])
+              if total == 0:
+                  print(f"::error::tidak ada data coverage untuk paket {pkg}")
+                  failed = True
+                  continue
+              pct = (covered * 100.0) / total
+              print(f"{pkg}: {pct:.1f}% (minimum {minimum:.1f}%)")
+              if pct < minimum:
+                  print(f"::error::coverage {pkg} turun ke {pct:.1f}%, di bawah minimum {minimum:.1f}%")
+                  failed = True
+          sys.exit(1 if failed else 0)
+          PY
 
       - name: Upload coverage
         uses: actions/upload-artifact@v4
@@ -132,8 +164,32 @@ jobs:
         # WAJIB `-b`. tsconfig.json di ketiga SPA memakai project references.
         run: npx tsc -b --noEmit
 
+      - name: Unit tests (frontend/shared)
+        if: matrix.app == 'desktop'
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          LOADER_URL="data:text/javascript,$(node -e "
+            const path = require('node:path');
+            const { pathToFileURL } = require('node:url');
+            const reactUrl = pathToFileURL(path.resolve('desktop/node_modules/react/index.js')).href;
+            const hook = 'export async function resolve(s,c,n){return s===\"react\"?{url:'+JSON.stringify(reactUrl)+',shortCircuit:true}:n(s,c);}';
+            const loader = 'import {register} from \"node:module\"; register(\"data:text/javascript,\"+encodeURIComponent('+JSON.stringify(hook)+'));';
+            process.stdout.write(encodeURIComponent(loader));
+          ")"
+          mapfile -t TEST_FILES < <(find shared -name '*.test.ts' | sort)
+          node --experimental-strip-types --import "$LOADER_URL" --test "${TEST_FILES[@]}"
+
       - name: Build
         run: npm run build
+
+      - name: Upload SPA bundle artifact untuk job E2E
+        uses: actions/upload-artifact@v4
+        with:
+          name: spa-dist-${{ matrix.app }}
+          path: public/${{ matrix.app }}
+          if-no-files-found: error
+          retention-days: 1
 
   security:
     name: Security (secrets, vulns, deps, ops scripts)
@@ -193,6 +249,7 @@ jobs:
 
   e2e:
     name: E2E (Playwright, desktop + tablet + mobile)
+    needs: [ frontend ]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -236,6 +293,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Download built SPA bundles (desktop, tablet, mobile)
+        uses: actions/download-artifact@v4
+        with:
+          name: spa-dist-desktop
+          path: public/desktop
+
+      - name: Download built SPA bundle (tablet)
+        uses: actions/download-artifact@v4
+        with:
+          name: spa-dist-tablet
+          path: public/tablet
+
+      - name: Download built SPA bundle (mobile)
+        uses: actions/download-artifact@v4
+        with:
+          name: spa-dist-mobile
+          path: public/mobile
 
       - name: Setup Go
         uses: actions/setup-go@v5

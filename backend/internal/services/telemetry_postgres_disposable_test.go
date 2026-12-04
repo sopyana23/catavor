@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"strings"
@@ -45,7 +46,21 @@ func openServicesDisposablePostgres(t *testing.T) *gorm.DB {
 	}
 
 	if sqlDB, err := pgDB.DB(); err == nil {
-		t.Cleanup(func() { _ = sqlDB.Close() })
+		// Serialisasi akses lintas paket pada CATAVOR_PGTEST_DSN bersama memakai PostgreSQL advisory lock.
+		lockConn, lockConnErr := sqlDB.Conn(context.Background())
+		if lockConnErr != nil {
+			t.Fatalf("membuka koneksi advisory lock tes PG disposable: %v", lockConnErr)
+		}
+		const pgDisposableTestLockKey int64 = 918273645
+		if _, lockErr := lockConn.ExecContext(context.Background(), "SELECT pg_advisory_lock($1)", pgDisposableTestLockKey); lockErr != nil {
+			_ = lockConn.Close()
+			t.Fatalf("mengunci advisory lock tes PG disposable: %v", lockErr)
+		}
+		t.Cleanup(func() {
+			_, _ = lockConn.ExecContext(context.Background(), "SELECT pg_advisory_unlock($1)", pgDisposableTestLockKey)
+			_ = lockConn.Close()
+			_ = sqlDB.Close()
+		})
 	}
 
 	if err := pgDB.Exec("DROP SCHEMA public CASCADE; CREATE SCHEMA public;").Error; err != nil {

@@ -31,7 +31,8 @@ if [ -n "$STAGED_KEY_FILES" ]; then
 fi
 
 # 3. Check staged content for known high-risk secrets (excluding security tools/hooks themselves)
-SUSPICIOUS_CONTENT=$(git diff --cached -S"BEGIN RSA PRIVATE KEY" -S"BEGIN PRIVATE KEY" -S"GOCSPX-" --name-only | grep -v 'scripts/git-hooks/' | grep -v 'hooks/' | grep -v '\.gitleaks\.toml')
+# Use single -G regex instead of repeated -S flags (Git silently overwrites earlier -S flags).
+SUSPICIOUS_CONTENT=$(git diff --cached -G"(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|GOCSPX-)" --name-only | grep -v 'scripts/git-hooks/' | grep -v 'hooks/' | grep -v '\.gitleaks\.toml')
 if [ -n "$SUSPICIOUS_CONTENT" ]; then
     echo "=========================================================="
     echo " [SECURITY ERROR] SUSPICIOUS SECRET DETECTED IN STAGED CODE!"

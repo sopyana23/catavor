@@ -89,10 +89,31 @@ func RunMigrations(db *gorm.DB) error {
 	return runMigrations(db, files)
 }
 
+const pgMigrationAdvisoryLockKey int64 = 84192061
+
 // runMigrations adalah inti runner tanpa ketergantungan pada berkas tertanam,
 // sehingga daftar migrasi bisa disuntikkan oleh uji (SQLite in-memory) dan
 // logika pencatatan version/checksum terbukti dijalankan, bukan hanya dibaca.
 func runMigrations(db *gorm.DB, files []migrationFile) error {
+	// SECURITY / RELIABILITY (AUDIT-HIGH-09): serialisasi migrasi lintas replika / proses
+	// pada PostgreSQL memakai session-level advisory lock pada koneksi tunggal yang sama
+	// agar CREATE TABLE schema_migrations & DDL tidak pernah bertabrakan, sekaligus aman
+	// pada pool MaxOpenConns(1) tanpa starvation deadlock.
+	if db.Dialector.Name() == "postgres" {
+		return db.Connection(func(connDB *gorm.DB) error {
+			if err := connDB.Exec("SELECT pg_advisory_lock(?)", pgMigrationAdvisoryLockKey).Error; err != nil {
+				return fmt.Errorf("mengunci advisory lock migrasi PostgreSQL: %w", err)
+			}
+			defer func() {
+				_ = connDB.Exec("SELECT pg_advisory_unlock(?)", pgMigrationAdvisoryLockKey).Error
+			}()
+			return runMigrationsLocked(connDB, files)
+		})
+	}
+	return runMigrationsLocked(db, files)
+}
+
+func runMigrationsLocked(db *gorm.DB, files []migrationFile) error {
 	if err := db.AutoMigrate(&schemaMigration{}); err != nil {
 		return fmt.Errorf("membuat tabel schema_migrations: %w", err)
 	}

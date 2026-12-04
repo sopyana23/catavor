@@ -1,9 +1,12 @@
 name: Security & Secret Leak Audit
 on:
   push:
-    branches: [ main, dev ]
+    branches: [ main, dev, 'agent-*' ]
   pull_request:
-    branches: [ main, dev ]
+    branches: [ main, dev, 'agent-*' ]
+
+permissions:
+  contents: read
 
 jobs:
   gitleaks:
