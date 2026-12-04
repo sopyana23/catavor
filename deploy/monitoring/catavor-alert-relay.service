@@ -1,0 +1,23 @@
+[Unit]
+Description=Catavor Alertmanager to Telegram Loopback Relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=prometheus
+Group=prometheus
+EnvironmentFile=/etc/prometheus/catavor-telegram.env
+Environment=RELAY_BIND_HOST=127.0.0.1
+Environment=RELAY_BIND_PORT=9095
+ExecStart=/usr/bin/python3 /usr/local/bin/catavor-alert-relay.py
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target
