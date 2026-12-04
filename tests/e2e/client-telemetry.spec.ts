@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { resolvePublicStoreTarget } from './helpers/storeTarget';
 
 /**
  * Task 3.2 — Telemetri crash klien.
  * Membuktikan jalur end-to-end: ErrorBoundary menangkap error React nyata →
  * reportClientError → POST/beacon ke /api/client-logs → server membalas 200.
  *
- * Prasyarat: server LIVE di http://localhost:8000 (endpoint /api/client-logs terdaftar).
- * Bukti di sisi server diverifikasi terpisah lewat grep log (lihat catatan-t32.md).
+ * Berjalan terhadap origin aktif (`/` atau toko publik dinamis tanpa hardcode `/adidas`).
  */
 test.describe('Telemetri crash klien', () => {
   test('ErrorBoundary mengirim crash report ke /api/client-logs', async ({ page }) => {
@@ -22,7 +22,10 @@ test.describe('Telemetri crash klien', () => {
       captured.push({ status: res.status(), body: await res.text().catch(() => '') });
     });
 
-    await page.goto('/adidas', { waitUntil: 'domcontentloaded' });
+    const target = await resolvePublicStoreTarget(page.request);
+    const route = target ? `/u/${encodeURIComponent(target.slug)}` : '/';
+
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toBeVisible();
 
     // Picu error React SUNGGUHAN di dalam tree: reporter dipanggil seperti
@@ -70,7 +73,8 @@ test.describe('Telemetri crash klien', () => {
   });
 
   test('payload kosong ditolak 400 (validasi input trust boundary)', async ({ page }) => {
-    await page.goto('/adidas', { waitUntil: 'domcontentloaded' });
+    const target = await resolvePublicStoreTarget(page.request);
+    await page.goto(target ? `/u/${encodeURIComponent(target.slug)}` : '/', { waitUntil: 'domcontentloaded' });
     const status = await page.evaluate(async () => {
       const res = await fetch('/api/client-logs', {
         method: 'POST',
@@ -83,7 +87,12 @@ test.describe('Telemetri crash klien', () => {
   });
 
   test('halaman tetap utuh setelah crash report terkirim (resilience)', async ({ page }) => {
-    await page.goto('/adidas', { waitUntil: 'domcontentloaded' });
+    const target = await resolvePublicStoreTarget(page.request);
+    const route = target ? `/u/${encodeURIComponent(target.slug)}` : '/';
+    const expectedLabel = target?.storeTitle || 'Catavor';
+
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('main')).toBeVisible({ timeout: 20_000 });
     await page.evaluate(async () => {
       await fetch('/api/client-logs', {
         method: 'POST',
@@ -93,6 +102,6 @@ test.describe('Telemetri crash klien', () => {
     });
     // Konten utama masih ada, tidak blank
     await expect(page.locator('main')).toBeVisible();
-    expect(await page.locator('body').innerText()).toContain('Adidas');
+    expect(await page.locator('body').innerText()).toContain(expectedLabel);
   });
 });

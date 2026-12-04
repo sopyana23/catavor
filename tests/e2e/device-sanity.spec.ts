@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { resolvePublicStoreTarget } from './helpers/storeTarget';
 
 /**
  * Verifikasi lingkungan device: pastikan viewport benar-benar sesuai ukuran
@@ -10,8 +11,12 @@ test.describe('Device environment sanity', () => {
   test('viewport matches device size and key UI is on-screen', async ({ page }, testInfo) => {
     const isMobile = testInfo.project.name.includes('mobile');
     const isTablet = testInfo.project.name.includes('tablet');
-    await page.goto('/adidas');
-    await expect(page.getByRole('heading', { level: 3 }).first()).toBeVisible({ timeout: 25_000 });
+    const target = await resolvePublicStoreTarget(page.request);
+    const route = target ? `/u/${encodeURIComponent(target.slug)}` : '/';
+
+    await page.goto(route);
+    const headingLocator = page.getByRole('heading').first();
+    await expect(headingLocator).toBeVisible({ timeout: 25_000 });
 
     // 1. ukuran viewport aktual di browser
     const vp = await page.evaluate(() => ({
@@ -46,9 +51,8 @@ test.describe('Device environment sanity', () => {
     expect(vp.scrollW, 'no horizontal overflow').toBeLessThanOrEqual(vp.clientW + 1);
 
     // 3. elemen kunci benar-benar dalam batas viewport (bukan lempar keluar layar)
-    const firstCard = page.getByRole('heading', { level: 3 }).first();
-    const box = await firstCard.boundingBox();
-    expect(box, 'card visible box').not.toBeNull();
+    const box = await headingLocator.boundingBox();
+    expect(box, 'heading visible box').not.toBeNull();
     if (box) {
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(vp.w + 1);
@@ -57,7 +61,10 @@ test.describe('Device environment sanity', () => {
 
   test('touch works on mobile, click works on desktop (interaction model)', async ({ page }, testInfo) => {
     const isMobile = testInfo.project.name.includes('mobile');
-    await page.goto('/adidas', { waitUntil: 'domcontentloaded' });
+    const target = await resolvePublicStoreTarget(page.request, { minItems: 1 });
+    test.skip(!target, 'belum ada toko publik dengan >= 1 item aktif di DB target');
+
+    await page.goto(`/u/${encodeURIComponent(target!.slug)}`, { waitUntil: 'domcontentloaded' });
     const heading = page.getByRole('heading', { level: 3 }).first();
     await heading.waitFor({ state: 'visible', timeout: 25_000 });
 
