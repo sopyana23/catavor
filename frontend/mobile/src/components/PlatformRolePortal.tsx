@@ -156,6 +156,7 @@ import { MFASettingsView } from './MFASettingsView';
 import { ConnectedDevicesView } from './ConnectedDevicesView';
 import { broadcastAuthEvent } from '../utils/authSync';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
+import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
 import { ErrorBoundary } from './ErrorBoundary';
 import { DocumentPreviewModal, type DocumentPreviewData } from './DocumentPreviewModal';
 import { RichTextarea, FormattedText } from './RichTextarea';
@@ -2248,67 +2249,19 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   useEffect(() => {
     if (!hasSseToken || (!isSuperAdmin && !canAccessSupport)) return;
 
-    let eventSource: EventSource | null = null;
-    let reconnectTimeout: any = null;
-    let isUnmounted = false;
-    let retryDelayMs = 6000;
+    let unsubscribeStream: () => void = () => {};
+    unsubscribeStream = subscribeSharedNotificationStream({
+      isPlatform: true,
+      onMessage: (_raw, payload) => {
+        try {
+          const { event, ticket, notification } = payload || {};
+          const currentSelected = selectedTicketRef.current;
 
-    const scheduleReconnect = () => {
-      if (isUnmounted || reconnectTimeout) return;
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      const delay = retryDelayMs;
-      retryDelayMs = Math.min(60000, Math.round(retryDelayMs * 1.8));
-      reconnectTimeout = setTimeout(() => {
-        reconnectTimeout = null;
-        void connectSSE();
-      }, delay);
-    };
-
-    const connectSSE = async () => {
-      if (isUnmounted || eventSource) return;
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      const currentToken = sseTokenRef.current || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '');
-      if (!currentToken) return;
-      try {
-        // SECURITY (M1/SSE): jangan taruh JWT di URL â€” tukar sesi cookie
-        // dengan tiket sekali pakai (30 detik) sebelum membuka stream.
-        const tkRes = await fetch('/api/notifications/ticket', {
-          method: 'POST',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-        if (tkRes.status === 401) {
-          console.warn('SSE: sesi tidak valid, tiket tidak diterbitkan');
-          return;
-        }
-        if (!tkRes.ok) throw new Error(`ticket ${tkRes.status}`);
-        const tkJson = await tkRes.json();
-        const streamTicket = String((tkJson && (tkJson.ticket || (tkJson.data && tkJson.data.ticket))) || '');
-        if (!streamTicket) throw new Error('tiket kosong');
-        if (isUnmounted) return;
-
-        const streamUrl = `/api/notifications/stream?ticket=${encodeURIComponent(streamTicket)}`;
-        eventSource = new EventSource(streamUrl);
-        eventSource.onopen = () => {
-          retryDelayMs = 6000;
-        };
-
-        eventSource.onmessage = (e) => {
-          if (!e.data || e.data.trim() === '' || e.data.startsWith(':')) return;
-          try {
-            const payload = JSON.parse(e.data);
-            const { event, ticket, notification } = payload;
-            const currentSelected = selectedTicketRef.current;
-
-            if (event === 'session_revoked') {
-              isUnmounted = true;
-              if (reconnectTimeout) clearTimeout(reconnectTimeout);
-              eventSource?.close();
-              onLogout?.();
-              return;
-            }
+          if (event === 'session_revoked') {
+            unsubscribeStream();
+            onLogout?.();
+            return;
+          }
 
             if (event === 'ticket_created' && ticket) {
               playSupportChime();
@@ -2360,46 +2313,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 fetchTickets(1, false);
               }
             }
-          } catch (err) {
-            // Non-JSON frame ignored
-          }
-        };
-
-        eventSource.onerror = () => {
-          if (eventSource) {
-            eventSource.close();
-            eventSource = null;
-          }
-          scheduleReconnect();
-        };
-      } catch (err) {
-        scheduleReconnect();
-      }
-    };
-
-    const handleSseVis = () => {
-      if (document.visibilityState === 'visible' && !eventSource && !isUnmounted) {
-        retryDelayMs = 6000;
-        if (reconnectTimeout) {
-          clearTimeout(reconnectTimeout);
-          reconnectTimeout = null;
+        } catch {
+          // Non-JSON frame ignored
         }
-        void connectSSE();
-      }
-    };
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', handleSseVis);
-    }
-
-    void connectSSE();
+      },
+    });
 
     return () => {
-      isUnmounted = true;
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', handleSseVis);
-      }
-      if (eventSource) eventSource.close();
-      if (reconnectTimeout) clearTimeout(reconnectTimeout);
+      unsubscribeStream();
     };
   }, [hasSseToken, isSuperAdmin, canAccessSupport]);
 

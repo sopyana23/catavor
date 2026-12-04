@@ -158,6 +158,7 @@ import { AccessDeniedPanel } from '../../../shared/rbac/AccessDeniedPanel';
 import { smartBack, useModalBackHandler } from '../utils/navigation';
 import { broadcastAuthEvent } from '../utils/authSync';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
+import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
 import {
   interpolateCannedTemplate,
   resolveTicketMessageCount,
@@ -1430,109 +1431,39 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       setSseStatus('idle');
       return;
     }
-    let eventSource: EventSource | null = null;
-    let reconnectTimer: any = null;
-    let isUnmounted = false;
-    let retryDelayMs = 6000;
-
-    const scheduleReconnect = () => {
-      if (isUnmounted || reconnectTimer) return;
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      setSseStatus('reconnecting');
-      const delay = retryDelayMs;
-      retryDelayMs = Math.min(60000, Math.round(retryDelayMs * 1.8));
-      reconnectTimer = setTimeout(() => {
-        reconnectTimer = null;
-        void connectSSE();
-      }, delay);
-    };
-
-    const connectSSE = async () => {
-      if (isUnmounted || eventSource) return;
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      const currentToken = tokenRef.current || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '');
-      if (!currentToken) return;
-      setSseStatus(prev => (prev === 'connected' ? 'connected' : 'connecting'));
-      try {
-        const tkRes = await fetch('/api/notifications/ticket', {
-          method: 'POST',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-        if (!tkRes.ok) throw new Error(`ticket ${tkRes.status}`);
-        const tkJson = await tkRes.json();
-        const streamTicket = String(tkJson?.ticket || tkJson?.data?.ticket || '');
-        if (!streamTicket || isUnmounted) return;
-
-        eventSource = new EventSource(`/api/notifications/stream?ticket=${encodeURIComponent(streamTicket)}`);
-        eventSource.onopen = () => {
-          retryDelayMs = 6000;
-          if (!isUnmounted) setSseStatus('connected');
-        };
-        eventSource.onmessage = (e) => {
-          if (!e.data || e.data.trim() === '' || e.data.startsWith(':')) return;
-          try {
-            const payload = JSON.parse(e.data);
-            const ev = payload?.event;
-            const tk = payload?.ticket;
-            if (ev === 'session_revoked') {
-              isUnmounted = true;
-              if (reconnectTimer) clearTimeout(reconnectTimer);
-              eventSource?.close();
-              onLogout?.();
-              return;
-            }
-            if (
-              ev === 'ticket_created' ||
-              ev === 'ticket_reply_from_user' ||
-              ev === 'ticket_status_updated' ||
-              ev === 'ticket_internal_note_added'
-            ) {
-              fetchTicketsRef.current?.(ticketsPageRef.current);
-              loadPlatformStats();
-              const activeId = selectedTicketIdRef.current;
-              if (activeId && tk && (tk.ticket_id === activeId || tk.id === activeId)) {
-                fetchTicketDetailRef.current?.(activeId);
-              }
-            }
-          } catch { }
-        };
-        eventSource.onerror = () => {
-          if (eventSource) {
-            eventSource.close();
-            eventSource = null;
+    let unsubscribeStream: () => void = () => {};
+    unsubscribeStream = subscribeSharedNotificationStream({
+      isPlatform: true,
+      onStatusChange: (status) => {
+        setSseStatus(status);
+      },
+      onMessage: (_raw, payload) => {
+        try {
+          const ev = payload?.event;
+          const tk = payload?.ticket;
+          if (ev === 'session_revoked') {
+            unsubscribeStream();
+            onLogout?.();
+            return;
           }
-          scheduleReconnect();
-        };
-      } catch {
-        scheduleReconnect();
-      }
-    };
-
-    const handleSseVis = () => {
-      if (document.visibilityState === 'visible' && !eventSource && !isUnmounted) {
-        retryDelayMs = 6000;
-        if (reconnectTimer) {
-          clearTimeout(reconnectTimer);
-          reconnectTimer = null;
-        }
-        void connectSSE();
-      }
-    };
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', handleSseVis);
-    }
-
-    void connectSSE();
+          if (
+            ev === 'ticket_created' ||
+            ev === 'ticket_reply_from_user' ||
+            ev === 'ticket_status_updated' ||
+            ev === 'ticket_internal_note_added'
+          ) {
+            fetchTicketsRef.current?.(ticketsPageRef.current);
+            loadPlatformStats();
+            const activeId = selectedTicketIdRef.current;
+            if (activeId && tk && (tk.ticket_id === activeId || tk.id === activeId)) {
+              fetchTicketDetailRef.current?.(activeId);
+            }
+          }
+        } catch { }
+      },
+    });
     return () => {
-      isUnmounted = true;
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', handleSseVis);
-      }
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      if (eventSource) eventSource.close();
+      unsubscribeStream();
       setSseStatus('idle');
     };
   }, [hasSseToken, canAccessSupport]);

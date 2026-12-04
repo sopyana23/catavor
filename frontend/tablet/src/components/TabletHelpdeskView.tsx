@@ -31,6 +31,7 @@ import { DocumentPreviewModal, type DocumentPreviewData } from './DocumentPrevie
 import { TabletOfficialContactModal } from './TabletOfficialContactModal';
 import { TabletCustomSelect } from './TabletCustomSelect';
 import { useModalBackHandler } from '../utils/navigation';
+import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
 import {
   SUPPORT_TICKET_CATEGORIES,
   SUPPORT_TICKET_PRIORITIES,
@@ -541,9 +542,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
   // Background polling (every 45s) + Real-Time SSE listener (delegated to parent SSE when externalSseManaged=true)
   useEffect(() => {
     if (!token) return;
-    let eventSource: EventSource | null = null;
-    let reconnectTimer: any = null;
-    let isUnmounted = false;
+    let unsubscribeStream: (() => void) | null = null;
 
     const handleTicketEventPayload = (payload: any) => {
       const ev = payload?.event;
@@ -564,53 +563,15 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
       }
     };
 
-    const connectSSE = async () => {
-      if (isUnmounted || externalSseManaged) return;
-      try {
-        const tkRes = await fetch('/api/notifications/ticket', {
-          method: 'POST',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ slug: storeSlug || '' }),
-        });
-        if (!tkRes.ok) throw new Error(`ticket ${tkRes.status}`);
-        const tkJson = await tkRes.json();
-        const streamTicket = String(tkJson?.ticket || tkJson?.data?.ticket || '');
-        if (!streamTicket || isUnmounted) return;
-
-        const qs = new URLSearchParams({ ticket: streamTicket });
-        if (storeSlug) qs.set('slug', storeSlug);
-        eventSource = new EventSource(`/api/notifications/stream?${qs.toString()}`);
-
-        eventSource.onmessage = (e) => {
-          if (!e.data || e.data.trim() === '' || e.data.startsWith(':')) return;
-          try {
-            handleTicketEventPayload(JSON.parse(e.data));
-          } catch { }
-        };
-
-        eventSource.onerror = () => {
-          if (eventSource) {
-            eventSource.close();
-            eventSource = null;
-          }
-          if (!isUnmounted) {
-            reconnectTimer = setTimeout(connectSSE, 6000);
-          }
-        };
-      } catch {
-        if (!isUnmounted) {
-          reconnectTimer = setTimeout(connectSSE, 8000);
-        }
-      }
-    };
-
     if (externalSseManaged) {
       window.addEventListener('catavor:tablet-ticket-event', onExternalTicketEvent);
     } else {
-      connectSSE();
+      unsubscribeStream = subscribeSharedNotificationStream({
+        slug: storeSlug,
+        onMessage: (_raw, payload) => {
+          handleTicketEventPayload(payload);
+        },
+      });
     }
 
     const interval = setInterval(() => {
@@ -623,11 +584,9 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
     }, 45000);
 
     return () => {
-      isUnmounted = true;
       window.removeEventListener('catavor:tablet-ticket-event', onExternalTicketEvent);
       clearInterval(interval);
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      if (eventSource) eventSource.close();
+      unsubscribeStream?.();
     };
   }, [token, storeSlug, externalSseManaged]);
 

@@ -331,6 +331,7 @@ import {
 } from './utils/authSync'
 import { clearClientAuthStorage } from '../../shared/auth/authSessionCleanup'
 import { COOKIE_SESSION_MARKER, clearClientSessionMarker, getClientSessionEpoch, getClientSessionMarker, hasClientSessionMarker, markClientSessionActive } from '../../shared/auth/cookieSession'
+import { subscribeSharedNotificationStream } from '../../shared/realtime/sharedNotificationStream'
 import {
   createInitialTypeDrafts,
   snapshotTypeDraft,
@@ -5028,56 +5029,13 @@ function App() {
     const slug = storeSlug || getStoreSlug() || '';
     if (!token) return;
 
-    let isMounted = true;
-    let eventSource: EventSource | null = null;
-    let reconnectTimer: any = null;
-    let retryCount = 0;
-
-    const connectSSE = async () => {
-      if (!isMounted) return;
-      const currentToken = getClientSessionMarker();
-      if (!currentToken) return;
-
-      try {
-        // SECURITY (M1/SSE): JWT tidak boleh muncul di URL. Tukar sesi cookie
-        // dengan tiket sekali pakai (30 detik, single use).
-        let ticket = '';
+    let unsubscribeStream: () => void = () => {};
+    unsubscribeStream = subscribeSharedNotificationStream({
+      slug,
+      onMessage: (_raw, payload) => {
         try {
-          const tRes = await fetch('/api/notifications/ticket', {
-            method: 'POST',
-            credentials: 'include',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-          });
-          if (tRes.ok) {
-            const tJson = await tRes.json();
-            ticket = String(tJson?.ticket || '');
-          }
-        } catch { /* jaringan putus: dijadwalkan ulang di bawah */ }
-
-        if (!isMounted) return;
-        if (!ticket) {
-          retryCount += 1;
-          const delay = Math.min(30000, 2000 * retryCount);
-          reconnectTimer = setTimeout(connectSSE, delay);
-          return;
-        }
-
-        const streamUrl = `/api/notifications/stream?ticket=${encodeURIComponent(ticket)}${slug ? `&slug=${encodeURIComponent(slug)}` : ''}`;
-        eventSource = new EventSource(streamUrl);
-
-        eventSource.onopen = () => {
-          retryCount = 0;
-        };
-
-        eventSource.onmessage = (e) => {
-          try {
-            const payload = JSON.parse(e.data);
             if (payload && payload.event === 'session_revoked') {
-              isMounted = false;
-              if (reconnectTimer) clearTimeout(reconnectTimer);
-              eventSource?.close();
+              unsubscribeStream();
               notifyUnauthorized('Sesi Anda telah dicabut dari perangkat lain.');
               return;
             }
@@ -5275,39 +5233,12 @@ function App() {
                 }
               }
             }
-          } catch { }
-        };
-
-        eventSource.onerror = () => {
-          if (!isMounted) return;
-          // Close unconditionally so browser EventSource never auto-replays a consumed single-use ?ticket= while CONNECTING
-          if (eventSource) {
-            try { eventSource.close(); } catch { }
-            eventSource = null;
-          }
-          const liveToken = getClientSessionMarker();
-          if (!liveToken && !adminUser) return;
-          const delay = Math.min(1000 * Math.pow(2, retryCount), 30000);
-          retryCount++;
-          reconnectTimer = setTimeout(() => {
-            if (isMounted) connectSSE();
-          }, delay);
-        };
-      } catch (err) {
-        console.warn('SSE notification stream error:', err);
-      }
-    };
-
-    connectSSE();
+        } catch { }
+      },
+    });
 
     return () => {
-      isMounted = false;
-      if (reconnectTimer) {
-        clearTimeout(reconnectTimer);
-      }
-      if (eventSource) {
-        eventSource.close();
-      }
+      unsubscribeStream();
     };
   }, [storeSlug, sseAuthEpoch]);
 

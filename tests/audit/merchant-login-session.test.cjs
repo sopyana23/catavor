@@ -3,6 +3,7 @@ const { before, after, it } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
+const http = require('node:http');
 const { chromium } = require('playwright');
 
 const origin = 'https://merchant-session.invalid';
@@ -547,4 +548,239 @@ it('desktop stale build: X-App-Build mismatch tampilkan banner >=44px tanpa hapu
   assert.equal(receivedLogouts.length, 0, 'Tab stale terkarantina dilarang menyiarkan passive LOGOUT via BroadcastChannel');
   assert.equal(await tabB.evaluate(() => localStorage.getItem('catavor_session_active')), '1');
   assert.ok(!new URL(tabB.url()).pathname.endsWith('/login'), 'Tab B yang sehat harus tetap login di dashboard');
+});
+
+it('desktop multi-tab SSE multiplexing: 3 tab berbagi 1 EventSource, fan-out real-time, failover otomatis, & isolasi per toko', async t => {
+  const mimeTypes = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
+    '.mjs': 'application/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.ico': 'image/x-icon',
+    '.json': 'application/json; charset=utf-8',
+    '.woff2': 'font/woff2',
+  };
+
+  let ticketRequests = 0;
+  const activeStreams = new Map(); // id -> { res, slug }
+  let nextStreamId = 1;
+
+  const server = http.createServer((req, res) => {
+    const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
+    const p = reqUrl.pathname;
+
+    if (p === '/health') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end('ok');
+      return;
+    }
+
+    if (p === '/api/notifications/ticket' && req.method === 'POST') {
+      ticketRequests += 1;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'success', ticket: `mux-ticket-${ticketRequests}` }));
+      return;
+    }
+
+    if (p === '/api/notifications/stream') {
+      const streamSlug = (reqUrl.searchParams.get('slug') || '').toLowerCase();
+      const id = nextStreamId++;
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+      });
+      res.write(`event: connected\ndata: {"status":"connected","client_id":"qa-${id}"}\n\n`);
+      activeStreams.set(id, { res, slug: streamSlug });
+      req.on('close', () => {
+        activeStreams.delete(id);
+      });
+      return;
+    }
+
+    if (p.startsWith('/api/')) {
+      let body = { success: true, data: [] };
+      if (p === '/api/login' && req.method === 'POST') {
+        body = {
+          success: true,
+          authenticated: true,
+          message: 'Login berhasil.',
+          is_password_changed: true,
+          has_custom_password: true,
+          stores: merchantStores,
+          stores_count: merchantStores.length,
+          active_store: merchantStores[0],
+          user: merchantUser,
+        };
+      } else if (p === '/api/auth/verify') {
+        body = {
+          success: true,
+          valid: true,
+          user: merchantUser,
+          stores: merchantStores,
+          active_store: merchantStores[0],
+        };
+      } else if (p === '/api/user/stores') {
+        body = { success: true, stores: merchantStores, active_slug: 'dfauna' };
+      } else if (p === '/api/notifications') {
+        body = { success: true, data: [], unread_count: 0, has_more: false, total: 0 };
+      } else if (p === '/api/subscription/my-quota') {
+        body = {
+          success: true,
+          data: {
+            plan: 'free',
+            max_items: 50,
+            used_items: 12,
+            active_items_count: 12,
+            archived_items_count: 0,
+            storage_used_bytes: 1024,
+            max_storage_bytes: 52428800,
+            store_slug: 'dfauna',
+          },
+        };
+      } else if (p === '/api/admin/analytics') {
+        body = { success: true, data: { views: 100, clicks: 10, summary: {} } };
+      } else if (p === '/api/u/dfauna' || p === '/api/u/yuok') {
+        const slug = p.endsWith('yuok') ? 'yuok' : 'dfauna';
+        body = {
+          success: true,
+          data: {
+            slug,
+            store_title: slug === 'yuok' ? 'Yuok Catalog' : 'DFauna Store',
+            store_theme: 'navy',
+            plan: slug === 'yuok' ? 'pro_business' : 'free',
+            enable_wa_direct: true,
+            enable_wa_rekber: true,
+            is_suspended: false,
+            dormancy_status: 'active',
+          },
+        };
+      } else if (p.includes('/products')) {
+        body = { success: true, data: [], total: 0, pagination: { page: 1, limit: 20, total: 0 } };
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(body));
+      return;
+    }
+
+    const assetPath = resolveStaticAsset('desktop', p);
+    if (!assetPath) {
+      res.writeHead(404);
+      res.end('not found');
+      return;
+    }
+    const ext = path.extname(assetPath).toLowerCase();
+    res.writeHead(200, { 'Content-Type': mimeTypes[ext] || 'application/octet-stream' });
+    fs.createReadStream(assetPath).pipe(res);
+  });
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  t.after(async () => {
+    await context.close().catch(() => {});
+    for (const { res } of activeStreams.values()) {
+      try { res.end(); } catch {}
+    }
+    activeStreams.clear();
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  // Seed sesi lokal untuk 3 tab sekaligus di toko dfauna
+  const tab1 = await context.newPage();
+  await tab1.addInitScript(({ user, stores }) => {
+    localStorage.setItem('catavor_session_active', '1');
+    localStorage.setItem('catavor_user', JSON.stringify(user));
+    localStorage.setItem('catavor_stores', JSON.stringify(stores));
+  }, { user: merchantUser, stores: merchantStores });
+
+  await tab1.goto(`${baseUrl}/dfauna/admin/notifications`, { waitUntil: 'domcontentloaded' });
+  // Tunggu leader Tab 1 benar-benar membuka 1 stream SSE untuk dfauna
+  const waitUntil = async (fn, timeoutMs = 8000) => {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      if (fn()) return;
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    throw new Error('Condition timed out');
+  };
+  await waitUntil(() => Array.from(activeStreams.values()).filter((s) => s.slug === 'dfauna').length === 1);
+
+  const tab2 = await context.newPage();
+  const tab3 = await context.newPage();
+  await Promise.all([
+    tab2.goto(`${baseUrl}/dfauna/admin/notifications`, { waitUntil: 'domcontentloaded' }),
+    tab3.goto(`${baseUrl}/dfauna/admin/notifications`, { waitUntil: 'domcontentloaded' }),
+  ]);
+  await tab2.waitForTimeout(1200);
+
+  // 1. 3 tab pada scope dfauna wajib hanya memakai 1 tiket dan 1 stream SSE aktif!
+  const dfaunaStreams = Array.from(activeStreams.values()).filter((s) => s.slug === 'dfauna');
+  assert.equal(dfaunaStreams.length, 1, `3 tab dfauna wajib hanya membuka 1 stream SSE, dapat ${dfaunaStreams.length}`);
+  assert.equal(ticketRequests, 1, `3 tab dfauna wajib hanya meminta 1 tiket SSE, dapat ${ticketRequests}`);
+
+  // 2. Kirim 1 frame notifikasi lewat 1 stream leader -> seluruh 3 tab wajib menerimanya real-time!
+  const notif1 = JSON.stringify({
+    event: 'notification',
+    notification: {
+      id: 'sse-mux-1',
+      title: 'Pesanan Masuk Lintas Tab',
+      message: 'Sinkron 3 tab lewat Web Locks',
+      type: 'info',
+      read: false,
+      created_at: new Date().toISOString(),
+    },
+  });
+  dfaunaStreams[0].res.write(`data: ${notif1}\n\n`);
+
+  await Promise.all([
+    tab1.waitForFunction(() => (document.body.innerText || '').includes('Pesanan Masuk Lintas Tab'), null, { timeout: 8000 }),
+    tab2.waitForFunction(() => (document.body.innerText || '').includes('Pesanan Masuk Lintas Tab'), null, { timeout: 8000 }),
+    tab3.waitForFunction(() => (document.body.innerText || '').includes('Pesanan Masuk Lintas Tab'), null, { timeout: 8000 }),
+  ]);
+
+  // 3. Tutup Tab 1 (leader) -> Tab 2 atau Tab 3 wajib otomatis mengambil alih Web Lock & membuka 1 stream pengganti!
+  await tab1.close();
+  await waitUntil(() => ticketRequests >= 2 && Array.from(activeStreams.values()).filter((s) => s.slug === 'dfauna').length === 1, 10000);
+  await tab2.waitForTimeout(400);
+
+  const postFailoverStreams = Array.from(activeStreams.values()).filter((s) => s.slug === 'dfauna');
+  assert.equal(postFailoverStreams.length, 1, `Setelah failover, dfauna tetap wajib hanya 1 stream SSE, dapat ${postFailoverStreams.length}`);
+  assert.equal(ticketRequests, 2, `Failover hanya boleh meminta 1 tiket baru (total 2), dapat ${ticketRequests}`);
+
+  const notif2 = JSON.stringify({
+    event: 'notification',
+    notification: {
+      id: 'sse-mux-2',
+      title: 'Failover Leader SSE Sukses',
+      message: 'Tab saudara mengambil alih otomatis',
+      type: 'info',
+      read: false,
+      created_at: new Date().toISOString(),
+    },
+  });
+  postFailoverStreams[0].res.write(`data: ${notif2}\n\n`);
+
+  await Promise.all([
+    tab2.waitForFunction(() => (document.body.innerText || '').includes('Failover Leader SSE Sukses'), null, { timeout: 8000 }),
+    tab3.waitForFunction(() => (document.body.innerText || '').includes('Failover Leader SSE Sukses'), null, { timeout: 8000 }),
+  ]);
+
+  // 4. Buka Tab 4 di toko berbeda (/yuok/admin/notifications) -> wajib terisolasi di stream scope store:yuok sendiri
+  const tab4 = await context.newPage();
+  await tab4.goto(`${baseUrl}/yuok/admin/notifications`, { waitUntil: 'domcontentloaded' });
+  await waitUntil(() => Array.from(activeStreams.values()).filter((s) => s.slug === 'yuok').length === 1, 8000);
+
+  const yuokStreams = Array.from(activeStreams.values()).filter((s) => s.slug === 'yuok');
+  const dfaunaStillOne = Array.from(activeStreams.values()).filter((s) => s.slug === 'dfauna');
+  assert.equal(dfaunaStillOne.length, 1, 'dfauna tetap 1 stream');
+  assert.equal(yuokStreams.length, 1, 'yuok terisolasi 1 stream sendiri');
+  assert.equal(activeStreams.size, 2, 'Total stream lintas 2 toko (3 tab tersisa) wajib persis 2');
 });

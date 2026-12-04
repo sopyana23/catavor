@@ -93,6 +93,7 @@ import { setupModalBackInterceptor } from '../utils/navigation';
 import { hasFullProductDetail } from '../../../shared/catalog/catalogMetricsFacets';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
+import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
 import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';
 import { TabletMasterDetailView } from './TabletMasterDetailView';
@@ -3926,68 +3927,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   useEffect(() => {
     if (!token) return;
 
-    let isMounted = true;
-    let eventSource: EventSource | null = null;
-    let reconnectTimer: any = null;
-    let retryCount = 0;
-
-    const connectSSE = async () => {
-      if (!isMounted) return;
-      const currentToken = (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : null) || token;
-      if (!currentToken) return;
-
-      try {
-        let ticket = '';
+    const recentNotifIds = new Set<string>();
+    let unsubscribeStream: () => void = () => {};
+    unsubscribeStream = subscribeSharedNotificationStream({
+      slug: storeSlug,
+      onUnauthorized: (msg) => {
+        onUnauthorized?.(msg || 'Sesi Anda telah dicabut atau berakhir.');
+      },
+      onMessage: (_raw, payload) => {
         try {
-          const tRes = await window.fetch('/api/notifications/ticket', {
-            method: 'POST',
-            credentials: 'include',
-            headers: {
-              'Content-Type': 'application/json'
-            }
-          });
-          if (tRes.status === 401) {
-            const refreshed = await trySilentCookieRefresh();
-            if (!refreshed) {
-              isMounted = false;
-              onUnauthorized?.('Sesi Anda telah dicabut atau berakhir.');
-              return;
-            }
-            onTokenUpdate?.(refreshed);
-            if (isMounted) {
-              reconnectTimer = setTimeout(connectSSE, 300);
-            }
-            return;
-          }
-          if (tRes.ok) {
-            const tJson = await tRes.json();
-            ticket = String(tJson?.ticket || '');
-          }
-        } catch {}
-
-        if (!isMounted) return;
-        if (!ticket) {
-          retryCount += 1;
-          const delay = Math.min(30000, 2000 * retryCount);
-          reconnectTimer = setTimeout(connectSSE, delay);
-          return;
-        }
-
-        const streamUrl = `/api/notifications/stream?ticket=${encodeURIComponent(ticket)}${storeSlug ? `&slug=${encodeURIComponent(storeSlug)}` : ''}`;
-        eventSource = new EventSource(streamUrl);
-
-        eventSource.onopen = () => {
-          retryCount = 0;
-        };
-
-        const recentNotifIds = new Set<string>();
-        eventSource.onmessage = (e) => {
-          try {
-            const payload = JSON.parse(e.data);
             if (payload && payload.event === 'session_revoked') {
-              isMounted = false;
-              if (reconnectTimer) clearTimeout(reconnectTimer);
-              eventSource?.close();
+              unsubscribeStream();
               onUnauthorized?.('Sesi Anda telah dicabut dari perangkat lain.');
               return;
             }
@@ -4128,33 +4078,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               if (tabletFetchQuotaRef.current) tabletFetchQuotaRef.current(true);
               if (tabletFetchSubscriptionOrdersRef.current) tabletFetchSubscriptionOrdersRef.current();
             }
-          } catch {}
-        };
-
-        eventSource.onerror = () => {
-          if (!isMounted) return;
-          // Close immediately so browser does not replay consumed one-time ?ticket= on auto-reconnect
-          if (eventSource) {
-            try { eventSource.close(); } catch {}
-            eventSource = null;
-          }
-          const delay = Math.min(1000 * Math.pow(2, retryCount), 30000);
-          retryCount++;
-          reconnectTimer = setTimeout(() => {
-            if (isMounted) connectSSE();
-          }, delay);
-        };
-      } catch (err) {
-        console.warn('SSE notification stream error in tablet admin:', err);
-      }
-    };
-
-    connectSSE();
+        } catch {}
+      },
+    });
 
     return () => {
-      isMounted = false;
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      if (eventSource) eventSource.close();
+      unsubscribeStream();
     };
   }, [token, storeSlug]);
 
