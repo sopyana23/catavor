@@ -148,7 +148,8 @@ import { AdminRBACManagement } from './AdminRBACManagement';
 import { AdminSafeDomainsManagement } from './AdminSafeDomainsManagement';
 import { MFASettingsView } from './MFASettingsView';
 import { TabletConnectedDevicesView } from './TabletConnectedDevicesView';
-import { DocumentPreviewModal, type DocumentPreviewData } from './DocumentPreviewModal';
+import type { DocumentPreviewData } from './DocumentPreviewModal';
+const DocumentPreviewModal = React.lazy(() => import('./DocumentPreviewModal').then(m => ({ default: m.DocumentPreviewModal })));
 import { TabletCustomSelect, type TabletSelectOption } from './TabletCustomSelect';
 import {
   type UserRBACInfo,
@@ -3068,11 +3069,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
       {/* Global In-App Document & Image Preview Modal */}
       {docPreview && docPreview.isOpen && (
-        <DocumentPreviewModal
-          data={docPreview}
-          onClose={() => setDocPreview(null)}
-          token={token}
-        />
+        <React.Suspense fallback={null}>
+          <DocumentPreviewModal
+            data={docPreview}
+            onClose={() => setDocPreview(null)}
+            token={token}
+          />
+        </React.Suspense>
       )}
 
       {/* Finance Order Rejection Modal */}

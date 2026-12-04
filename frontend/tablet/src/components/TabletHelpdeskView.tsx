@@ -27,7 +27,8 @@ import {
   Check
 } from 'lucide-react';
 import { TabletMasterDetailView } from './TabletMasterDetailView';
-import { DocumentPreviewModal, type DocumentPreviewData } from './DocumentPreviewModal';
+import type { DocumentPreviewData } from './DocumentPreviewModal';
+const DocumentPreviewModal = React.lazy(() => import('./DocumentPreviewModal').then(m => ({ default: m.DocumentPreviewModal })));
 import { TabletOfficialContactModal } from './TabletOfficialContactModal';
 import { TabletCustomSelect } from './TabletCustomSelect';
 import { useModalBackHandler } from '../utils/navigation';
@@ -2310,11 +2311,13 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
           3. ATTACHMENT LIGHTBOX & DOCUMENT PREVIEW MODALS
           =================================================================== */}
       {docPreview && docPreview.isOpen && (
-        <DocumentPreviewModal
-          data={docPreview}
-          onClose={() => setDocPreview(null)}
-          token={token}
-        />
+        <React.Suspense fallback={null}>
+          <DocumentPreviewModal
+            data={docPreview}
+            onClose={() => setDocPreview(null)}
+            token={token}
+          />
+        </React.Suspense>
       )}
 
       {/* Tablet Official Contact Modal */}

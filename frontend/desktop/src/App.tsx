@@ -232,20 +232,23 @@ export interface CatalogMetricsData {
   categories_by_type?: Record<string, Record<string, number>>;
   subtypes_by_type?: Record<string, Record<string, number>>;
 }
-import { AnalyticsPage, type DetailedAnalyticsData } from './components/AnalyticsPage'
+import type { DetailedAnalyticsData } from './components/AnalyticsPage'
 import { AdSenseUnit } from './components/AdSenseUnit'
-import { AdminRBACManagement } from './components/AdminRBACManagement'
-import { PlatformRolePortal } from './components/PlatformRolePortal'
 import { MerchantAdminShell } from './components/MerchantAdminShell'
 import { DesktopShareCatalogView } from './components/DesktopShareCatalogView'
-import { DocumentPreviewModal, type DocumentPreviewData } from './components/DocumentPreviewModal'
+import type { DocumentPreviewData } from './components/DocumentPreviewModal'
 import { StoreChooserModal, type CatalogStoreItem } from './components/StoreChooserModal'
 import { DesktopCustomSelect } from './components/DesktopCustomSelect'
-import { ConnectedDevicesView } from './components/ConnectedDevicesView'
-import { MFASettingsView } from './components/MFASettingsView'
 import { MFAChallengeView, type MFAChallengeFactor } from './components/MFAChallengeView'
 import { MFAOnboardingModal } from './components/MFAOnboardingModal'
-import { DangerZoneSettingsView } from './components/DangerZoneSettingsView'
+
+const AnalyticsPage = React.lazy(() => import('./components/AnalyticsPage').then(m => ({ default: m.AnalyticsPage })))
+const AdminRBACManagement = React.lazy(() => import('./components/AdminRBACManagement').then(m => ({ default: m.AdminRBACManagement })))
+const PlatformRolePortal = React.lazy(() => import('./components/PlatformRolePortal').then(m => ({ default: m.PlatformRolePortal })))
+const DocumentPreviewModal = React.lazy(() => import('./components/DocumentPreviewModal').then(m => ({ default: m.DocumentPreviewModal })))
+const ConnectedDevicesView = React.lazy(() => import('./components/ConnectedDevicesView').then(m => ({ default: m.ConnectedDevicesView })))
+const MFASettingsView = React.lazy(() => import('./components/MFASettingsView').then(m => ({ default: m.MFASettingsView })))
+const DangerZoneSettingsView = React.lazy(() => import('./components/DangerZoneSettingsView').then(m => ({ default: m.DangerZoneSettingsView })))
 import { isSuperAdmin, hasPermission, isPlatformAdmin, getRoleBadge } from './utils/rbac'
 import { initGoogleAnalytics, trackPageView } from './utils/googleAnalytics'
 import { initGoogleAdSense, syncGoogleAdSenseHead } from './utils/googleAdSense'
@@ -15684,11 +15687,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
   if (token && isPlatformAdmin(adminUser) && isPlatformAdminPath) {
     return (
       <>
-        <PlatformRolePortal
-          token={token || ''}
-          currentUser={adminUser}
-          onLogout={handleStableLogout}
-        />
+        <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#0b0f19', color: '#94a3b8', fontSize: '0.9rem' }}>Memuat konsol platform...</div>}>
+          <PlatformRolePortal
+            token={token || ''}
+            currentUser={adminUser}
+            onLogout={handleStableLogout}
+          />
+        </React.Suspense>
         {externalUrlWarning && (
           <ExternalLinkWarningModal
             url={externalUrlWarning}
@@ -22461,11 +22466,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
              ======================================================== */
           token && isPlatformAdmin(adminUser) ? (
             /* DEDICATED PLATFORM CENTRAL MANAGEMENT CONSOLE */
-            <PlatformRolePortal
-              token={token || ''}
-              currentUser={adminUser}
-              onLogout={handleStableLogout}
-            />
+            <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat konsol platform...</div>}>
+              <PlatformRolePortal
+                token={token || ''}
+                currentUser={adminUser}
+                onLogout={handleStableLogout}
+              />
+            </React.Suspense>
           ) : token && !isPlatformAdmin(adminUser) && (typeof window !== 'undefined' && (window.location.pathname.toLowerCase() === '/admin' || window.location.pathname.toLowerCase().startsWith('/admin/'))) ? (
             /* MERCHANT USER ON GENERIC /admin ROUTE -> AUTO-REDIRECT TO STORE DASHBOARD */
             (() => {
@@ -24898,20 +24905,22 @@ Terima kasih atas perhatian dan kerja samanya.`;
               )}
 
               {adminTab === 'analytics' && (
-                <AnalyticsPage
-                  analyticsData={analyticsData}
-                  loading={analyticsLoading}
-                  period={analyticsPeriod}
-                  onPeriodChange={(p) => {
-                    setAnalyticsPeriod(p);
-                    fetchAnalytics(p);
-                  }}
-                  onRefresh={() => fetchAnalytics(analyticsPeriod, true)}
-                  storeSlug={storeSlug || undefined}
-                  storeTitle={settings.store_title}
-                  isMobile={false}
-                  onViewProduct={(pId) => fetchDetails(pId)}
-                />
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat analitik...</div>}>
+                  <AnalyticsPage
+                    analyticsData={analyticsData}
+                    loading={analyticsLoading}
+                    period={analyticsPeriod}
+                    onPeriodChange={(p) => {
+                      setAnalyticsPeriod(p);
+                      fetchAnalytics(p);
+                    }}
+                    onRefresh={() => fetchAnalytics(analyticsPeriod, true)}
+                    storeSlug={storeSlug || undefined}
+                    storeTitle={settings.store_title}
+                    isMobile={false}
+                    onViewProduct={(pId) => fetchDetails(pId)}
+                  />
+                </React.Suspense>
               )}
 
               {FEATURE_MERCHANT_SPONSORED_ADS_ENABLED && adminTab === 'ads' && (
@@ -27418,7 +27427,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
                   {/* TAB 3: SESI & PERANGKAT TERHUBUNG */}
                   {profileSubTab === 'security' && (
-                    <>
+                    <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat pengaturan keamanan...</div>}>
                       <MFASettingsView
                         token={token || ''}
                         apiBase={API_BASE}
@@ -27429,44 +27438,46 @@ Terima kasih atas perhatian dan kerja samanya.`;
                         }}
                       />
                       <ConnectedDevicesView token={token || ''} apiBase={API_BASE} onLogoutCurrent={handleLogout} showToast={(type, msg) => showToast(msg, type)} />
-                    </>
+                    </React.Suspense>
                   )}
 
                   {/* TAB 4: ZONA BERBAHAYA */}
                   {profileSubTab === 'danger' && (
-                    <DangerZoneSettingsView
-                      currentStore={
-                        (userStores && userStores.find(s => s.slug?.toLowerCase() === (storeSlug || '').toLowerCase())) ||
-                        (userStores && userStores[0]) ||
-                        (settings ? { id: (settings as any).id || (settings as any).store_id || 0, slug: storeSlug || '', store_title: (settings as any).store_title } : null)
-                      }
-                      currentUser={adminUser ? { id: adminUser.id, email: adminUser.email, name: adminUser.name, has_custom_password: Boolean((adminUser as any).has_custom_password !== false) } : null}
-                      userStores={userStores || []}
-                      token={token || ''}
-                      apiBase={API_BASE}
-                      onStoreDeleted={(_deletedSlug, remainingStores, newToken) => {
-                        if (newToken) {
+                    <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat zona berbahaya...</div>}>
+                      <DangerZoneSettingsView
+                        currentStore={
+                          (userStores && userStores.find(s => s.slug?.toLowerCase() === (storeSlug || '').toLowerCase())) ||
+                          (userStores && userStores[0]) ||
+                          (settings ? { id: (settings as any).id || (settings as any).store_id || 0, slug: storeSlug || '', store_title: (settings as any).store_title } : null)
+                        }
+                        currentUser={adminUser ? { id: adminUser.id, email: adminUser.email, name: adminUser.name, has_custom_password: Boolean((adminUser as any).has_custom_password !== false) } : null}
+                        userStores={userStores || []}
+                        token={token || ''}
+                        apiBase={API_BASE}
+                        onStoreDeleted={(_deletedSlug, remainingStores, newToken) => {
+                          if (newToken) {
+                            try {
+                              markClientSessionActive();
+                            } catch {}
+                            setToken(COOKIE_SESSION_MARKER);
+                          }
+                          setUserStores(remainingStores);
                           try {
-                            markClientSessionActive();
+                            localStorage.setItem('catavor_stores', JSON.stringify(remainingStores));
                           } catch {}
-                          setToken(COOKIE_SESSION_MARKER);
-                        }
-                        setUserStores(remainingStores);
-                        try {
-                          localStorage.setItem('catavor_stores', JSON.stringify(remainingStores));
-                        } catch {}
-                        if (remainingStores && remainingStores.length > 0) {
-                          handleSwitchStore(remainingStores[0].slug);
-                        } else {
+                          if (remainingStores && remainingStores.length > 0) {
+                            handleSwitchStore(remainingStores[0].slug);
+                          } else {
+                            handleLogout();
+                          }
+                        }}
+                        onAccountDeleted={() => {
                           handleLogout();
-                        }
-                      }}
-                      onAccountDeleted={() => {
-                        handleLogout();
-                      }}
-                      onExportCatalog={handleExportCatalog}
-                      showToast={(type, msg) => showToast(msg, type)}
-                    />
+                        }}
+                        onExportCatalog={handleExportCatalog}
+                        showToast={(type, msg) => showToast(msg, type)}
+                      />
+                    </React.Suspense>
                   )}
                 </div>
               )}
@@ -31351,39 +31362,43 @@ Terima kasih atas perhatian dan kerja samanya.`;
               {/* TAB 9: STAF & HAK AKSES RBAC (SUPERADMIN ONLY) */}
               {adminTab === 'rbac' && (
                 <div className="animate-fade-in" style={{ padding: '0.25rem 0 2rem 0' }}>
-                  <AdminRBACManagement
-                    token={token || ''}
-                    currentUserEmail={adminUser?.email}
-                    onClose={() => {
-                      const slug = getStoreSlug();
-                      smartBack(() => {
-                        setAdminTab('items');
-                        if (slug) window.history.pushState({}, '', `/${slug}/admin/items`);
-                      });
-                    }}
-                  />
+                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat manajemen staf...</div>}>
+                    <AdminRBACManagement
+                      token={token || ''}
+                      currentUserEmail={adminUser?.email}
+                      onClose={() => {
+                        const slug = getStoreSlug();
+                        smartBack(() => {
+                          setAdminTab('items');
+                          if (slug) window.history.pushState({}, '', `/${slug}/admin/items`);
+                        });
+                      }}
+                    />
+                  </React.Suspense>
                 </div>
               )}
 
               {/* TAB 10: PORTAL OPERASIONAL STAF (PLATFORM ADMIN) */}
               {adminTab === 'portal' && (
                 <div className="animate-fade-in" style={{ padding: '0.25rem 0 2rem 0' }}>
-                  <PlatformRolePortal
-                    token={token || ''}
-                    currentUser={adminUser}
-                    onNavigateToTab={(tab: any) => {
-                      setAdminTab(tab as any);
-                      const slug = getStoreSlug();
-                      if (slug) window.history.pushState({}, '', `/${slug}/admin/${tab}`);
-                    }}
-                    onClose={() => {
-                      const slug = getStoreSlug();
-                      smartBack(() => {
-                        setAdminTab('items');
-                        if (slug) window.history.pushState({}, '', `/${slug}/admin/items`);
-                      });
-                    }}
-                  />
+                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat portal operasional...</div>}>
+                    <PlatformRolePortal
+                      token={token || ''}
+                      currentUser={adminUser}
+                      onNavigateToTab={(tab: any) => {
+                        setAdminTab(tab as any);
+                        const slug = getStoreSlug();
+                        if (slug) window.history.pushState({}, '', `/${slug}/admin/${tab}`);
+                      }}
+                      onClose={() => {
+                        const slug = getStoreSlug();
+                        smartBack(() => {
+                          setAdminTab('items');
+                          if (slug) window.history.pushState({}, '', `/${slug}/admin/items`);
+                        });
+                      }}
+                    />
+                  </React.Suspense>
                 </div>
               )}
 
@@ -34208,11 +34223,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
       })()}
       {/* In-App Document (PDF) Preview Modal (Desktop) */}
       {docPreview && docPreview.isOpen && (
-        <DocumentPreviewModal
-          data={docPreview}
-          onClose={() => setDocPreview(null)}
-          token={token || undefined}
-        />
+        <React.Suspense fallback={null}>
+          <DocumentPreviewModal
+            data={docPreview}
+            onClose={() => setDocPreview(null)}
+            token={token || undefined}
+          />
+        </React.Suspense>
       )}
 
       {/* Global Glassmorphism Policy Modal Popup */}

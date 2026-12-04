@@ -14,11 +14,12 @@ import {
 } from 'lucide-react';
 import { TabletPublicLanding } from './components/TabletPublicLanding';
 import { TabletStoreCatalog, type TabletCatalogAdContext } from './components/TabletStoreCatalog';
-import { TabletMerchantAdmin, resolveProofImageUrl } from './components/TabletMerchantAdmin';
-import { TabletPlatformConsole } from './components/TabletPlatformConsole';
-import { TabletCheckoutView } from './components/TabletCheckoutView';
-import { TabletRegisterView } from './components/TabletRegisterView';
-import { TabletPoliciesView } from './components/TabletPoliciesView';
+import { resolveProofImageUrl } from './utils/proofImageUrl';
+const TabletMerchantAdmin = React.lazy(() => import('./components/TabletMerchantAdmin').then(m => ({ default: m.TabletMerchantAdmin })));
+const TabletPlatformConsole = React.lazy(() => import('./components/TabletPlatformConsole').then(m => ({ default: m.TabletPlatformConsole })));
+const TabletCheckoutView = React.lazy(() => import('./components/TabletCheckoutView').then(m => ({ default: m.TabletCheckoutView })));
+const TabletRegisterView = React.lazy(() => import('./components/TabletRegisterView').then(m => ({ default: m.TabletRegisterView })));
+const TabletPoliciesView = React.lazy(() => import('./components/TabletPoliciesView').then(m => ({ default: m.TabletPoliciesView })));
 import { type UserRBACInfo, isPlatformAdmin } from './utils/rbac';
 import { isTokenExpired } from './utils/auth';
 import {
@@ -1469,11 +1470,13 @@ export const App: React.FC = () => {
     // 2A. Authenticated Platform Staff
     if (token && isPlatformAdmin(currentUser)) {
       return (
-        <TabletPlatformConsole
-          token={token}
-          currentUser={currentUser}
-          onLogout={handleAdminLogout}
-        />
+        <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat konsol platform...</div>}>
+          <TabletPlatformConsole
+            token={token}
+            currentUser={currentUser}
+            onLogout={handleAdminLogout}
+          />
+        </React.Suspense>
       );
     }
 
@@ -2182,22 +2185,24 @@ export const App: React.FC = () => {
     }
 
     return (
-      <TabletMerchantAdmin
-        token={token}
-        currentUser={currentUser}
-        storeSlug={activeSlug || merchantSlug || 'my-store'}
-        initialOpenStoreChooser={isCatalogChooser}
-        onLogout={() => handleLogout('/login')}
-        onUnauthorized={(msg) => handleUnauthorized(msg, '/login')}
-        onTokenUpdate={(newTok) => {
-          markClientSessionActive();
-          setToken(COOKIE_SESSION_MARKER);
-        }}
-        onViewPublicCatalog={() => navigateTo(activeSlug ? buildPublicStorePath(activeSlug) : '/')}
-        onThemeChange={handleThemeChange}
-        initialProofUrl={initialProofUrl}
-        initialOrders={initialSubscriptionOrders}
-      />
+      <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat dashboard katalog...</div>}>
+        <TabletMerchantAdmin
+          token={token}
+          currentUser={currentUser}
+          storeSlug={activeSlug || merchantSlug || 'my-store'}
+          initialOpenStoreChooser={isCatalogChooser}
+          onLogout={() => handleLogout('/login')}
+          onUnauthorized={(msg) => handleUnauthorized(msg, '/login')}
+          onTokenUpdate={(newTok) => {
+            markClientSessionActive();
+            setToken(COOKIE_SESSION_MARKER);
+          }}
+          onViewPublicCatalog={() => navigateTo(activeSlug ? buildPublicStorePath(activeSlug) : '/')}
+          onThemeChange={handleThemeChange}
+          initialProofUrl={initialProofUrl}
+          initialOrders={initialSubscriptionOrders}
+        />
+      </React.Suspense>
     );
   }
 
@@ -2236,35 +2241,37 @@ export const App: React.FC = () => {
     }
 
     return (
-      <TabletCheckoutView
-        initialPlan={resolvedPlan}
-        initialBilling={resolvedBilling}
-        onBack={() => {
-          navigateTo(`/register/step-3?plan=${resolvedPlan}`);
-        }}
-        onNavigateToLogin={() => navigateTo('/login')}
-        onCancel={() => {
-          clearRegistrationDrafts();
-          navigateTo('/');
-        }}
-        onSuccess={(regUser) => {
-          const savedToken = getClientSessionMarker() || '';
-          if (savedToken) setToken(savedToken);
-          if (regUser) setCurrentUser(regUser);
-          setStoreTheme(regUser?.store_theme || 'navy');
-          clearRegistrationDrafts();
-          const targetSlug = regUser?.store_slug || localStorage.getItem('catavor_active_slug') || '';
-          if (targetSlug) {
-            if (regUser?.id) saveUserActiveSlug(regUser.id, targetSlug);
-            localStorage.setItem('catavor_active_slug', targetSlug);
-            try { sessionStorage.setItem('catavor_active_slug_selected', targetSlug); } catch {}
-            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: regUser?.id || '0', token: savedToken });
-            navigateTo(appendViewParam(`/${targetSlug}/admin`));
-          } else {
-            navigateTo(appendViewParam('/login'));
-          }
-        }}
-      />
+      <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat halaman pembayaran...</div>}>
+        <TabletCheckoutView
+          initialPlan={resolvedPlan}
+          initialBilling={resolvedBilling}
+          onBack={() => {
+            navigateTo(`/register/step-3?plan=${resolvedPlan}`);
+          }}
+          onNavigateToLogin={() => navigateTo('/login')}
+          onCancel={() => {
+            clearRegistrationDrafts();
+            navigateTo('/');
+          }}
+          onSuccess={(regUser) => {
+            const savedToken = getClientSessionMarker() || '';
+            if (savedToken) setToken(savedToken);
+            if (regUser) setCurrentUser(regUser);
+            setStoreTheme(regUser?.store_theme || 'navy');
+            clearRegistrationDrafts();
+            const targetSlug = regUser?.store_slug || localStorage.getItem('catavor_active_slug') || '';
+            if (targetSlug) {
+              if (regUser?.id) saveUserActiveSlug(regUser.id, targetSlug);
+              localStorage.setItem('catavor_active_slug', targetSlug);
+              try { sessionStorage.setItem('catavor_active_slug_selected', targetSlug); } catch {}
+              broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: regUser?.id || '0', token: savedToken });
+              navigateTo(appendViewParam(`/${targetSlug}/admin`));
+            } else {
+              navigateTo(appendViewParam('/login'));
+            }
+          }}
+        />
+      </React.Suspense>
     );
   }
 
@@ -2281,54 +2288,56 @@ export const App: React.FC = () => {
     else if (currentPath === '/register/step-3') regStep = 3;
 
     return (
-      <TabletRegisterView
-        initialStep={regStep}
-        onNavigateStep={(step) => {
-          if (step === 1) navigateTo('/register');
-          else if (step === 2) navigateTo('/register/step-2');
-          else if (step === 3) {
+      <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat pendaftaran...</div>}>
+        <TabletRegisterView
+          initialStep={regStep}
+          onNavigateStep={(step) => {
+            if (step === 1) navigateTo('/register');
+            else if (step === 2) navigateTo('/register/step-2');
+            else if (step === 3) {
+              const plan = sessionStorage.getItem('catavor_register_plan') || 'free';
+              navigateTo(`/register/step-3${plan !== 'free' ? '?plan=' + plan : ''}`);
+            }
+          }}
+          onProceedToCheckout={(plan) => {
+            navigateTo(`/checkout?plan=${plan}&billing=monthly`);
+          }}
+          onCancel={() => {
+            clearRegistrationDrafts();
+            navigateTo('/');
+          }}
+          onLoginClick={(email) => {
+            if (email) setLoginEmail(email);
+            navigateTo('/login');
+          }}
+          onSuccess={(regUser) => {
+            const savedToken = getClientSessionMarker() || '';
+            if (savedToken) setToken(savedToken);
+            if (regUser) setCurrentUser(regUser);
+            setStoreTheme(regUser?.store_theme || 'navy');
+            clearRegistrationDrafts();
+            const targetSlug = regUser?.store_slug || localStorage.getItem('catavor_active_slug') || '';
+            if (targetSlug) {
+              if (regUser?.id) saveUserActiveSlug(regUser.id, targetSlug);
+              localStorage.setItem('catavor_active_slug', targetSlug);
+              try { sessionStorage.setItem('catavor_active_slug_selected', targetSlug); } catch {}
+              broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: regUser?.id || '0', token: savedToken });
+              navigateTo(appendViewParam(`/${targetSlug}/admin`));
+            } else {
+              navigateTo(appendViewParam('/login'));
+            }
+          }}
+          onGoogleSSO={handleGoogleSSO}
+          onOpenPolicy={(type) => {
+            sessionStorage.setItem('catavor_policy_return_tab', 'register');
+            sessionStorage.setItem('catavor_policy_return_step', String(regStep || 3));
             const plan = sessionStorage.getItem('catavor_register_plan') || 'free';
-            navigateTo(`/register/step-3${plan !== 'free' ? '?plan=' + plan : ''}`);
-          }
-        }}
-        onProceedToCheckout={(plan) => {
-          navigateTo(`/checkout?plan=${plan}&billing=monthly`);
-        }}
-        onCancel={() => {
-          clearRegistrationDrafts();
-          navigateTo('/');
-        }}
-        onLoginClick={(email) => {
-          if (email) setLoginEmail(email);
-          navigateTo('/login');
-        }}
-        onSuccess={(regUser) => {
-          const savedToken = getClientSessionMarker() || '';
-          if (savedToken) setToken(savedToken);
-          if (regUser) setCurrentUser(regUser);
-          setStoreTheme(regUser?.store_theme || 'navy');
-          clearRegistrationDrafts();
-          const targetSlug = regUser?.store_slug || localStorage.getItem('catavor_active_slug') || '';
-          if (targetSlug) {
-            if (regUser?.id) saveUserActiveSlug(regUser.id, targetSlug);
-            localStorage.setItem('catavor_active_slug', targetSlug);
-            try { sessionStorage.setItem('catavor_active_slug_selected', targetSlug); } catch {}
-            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: regUser?.id || '0', token: savedToken });
-            navigateTo(appendViewParam(`/${targetSlug}/admin`));
-          } else {
-            navigateTo(appendViewParam('/login'));
-          }
-        }}
-        onGoogleSSO={handleGoogleSSO}
-        onOpenPolicy={(type) => {
-          sessionStorage.setItem('catavor_policy_return_tab', 'register');
-          sessionStorage.setItem('catavor_policy_return_step', String(regStep || 3));
-          const plan = sessionStorage.getItem('catavor_register_plan') || 'free';
-          window.history.replaceState({}, '', `/register/step-3${plan !== 'free' ? '?plan=' + plan : ''}`);
-          const targetUrl = type === 'terms' ? '/terms' : '/privacy';
-          navigateTo(targetUrl);
-        }}
-      />
+            window.history.replaceState({}, '', `/register/step-3${plan !== 'free' ? '?plan=' + plan : ''}`);
+            const targetUrl = type === 'terms' ? '/terms' : '/privacy';
+            navigateTo(targetUrl);
+          }}
+        />
+      </React.Suspense>
     );
   }
 
@@ -2418,15 +2427,17 @@ export const App: React.FC = () => {
 
         <main style={{ padding: '1rem 0 3rem 0' }}>
           <ErrorBoundary sectionName="Kebijakan Platform">
-            <TabletPoliciesView
-              initialKey={policyKey}
-              onSelectKey={(nextKey) => {
-                const canonicalTarget = resolvePortalTabPath({ portalTab: nextKey, currentPath });
-                if (canonicalTarget && canonicalTarget !== currentPath) {
-                  navigateTo(appendViewParam(canonicalTarget), { replace: true });
-                }
-              }}
-            />
+            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat kebijakan...</div>}>
+              <TabletPoliciesView
+                initialKey={policyKey}
+                onSelectKey={(nextKey) => {
+                  const canonicalTarget = resolvePortalTabPath({ portalTab: nextKey, currentPath });
+                  if (canonicalTarget && canonicalTarget !== currentPath) {
+                    navigateTo(appendViewParam(canonicalTarget), { replace: true });
+                  }
+                }}
+              />
+            </React.Suspense>
           </ErrorBoundary>
         </main>
       </div>

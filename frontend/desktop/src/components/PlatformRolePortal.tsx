@@ -154,7 +154,8 @@ import { PlatformAdminShell } from './PlatformAdminShell';
 import { AdminRBACManagement } from './AdminRBACManagement';
 import { AdminSafeDomainsManagement } from './AdminSafeDomainsManagement';
 import { AdminStoresManagement } from './AdminStoresManagement';
-import { DocumentPreviewModal, type DocumentPreviewData } from './DocumentPreviewModal';
+import type { DocumentPreviewData } from './DocumentPreviewModal';
+const DocumentPreviewModal = React.lazy(() => import('./DocumentPreviewModal').then(m => ({ default: m.DocumentPreviewModal })));
 import { DesktopCustomSelect, type SelectOption } from './DesktopCustomSelect';
 import { PlatformMarketIntelView } from './PlatformMarketIntelView';
 import { PlatformPolicyManager } from './PlatformPolicyManager';
@@ -10605,9 +10606,6 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                           </div>
 
                           <div>
-                            <label style={{ fontSize: '0.78rem', fontWeight: 700, color: theme.textPrimary, display: 'block', marginBottom: '0.35rem' }}>
-                              Base URL API:
-                            </label>
                             <input
                               type="text"
                               value={googleSettings.aulaa_base_url || 'https://api.aulaa.co/v1'}
@@ -15008,11 +15006,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
       {/* DOCUMENT & IMAGE PREVIEW MODAL (IN-APP VIEWER & DIRECT DOWNLOAD) */}
       {docPreview && docPreview.isOpen && (
-        <DocumentPreviewModal
-          data={docPreview}
-          onClose={() => setDocPreview(null)}
-          token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
-        />
+        <React.Suspense fallback={null}>
+          <DocumentPreviewModal
+            data={docPreview}
+            onClose={() => setDocPreview(null)}
+            token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
+          />
+        </React.Suspense>
       )}
 
 
