@@ -24,17 +24,20 @@ import (
 )
 
 type PendingSubscriptionOrderSummary struct {
-	ID            uint           `json:"id"`
-	OrderNumber   string         `json:"order_number"`
-	PlanCode      string         `json:"plan_code"`
-	PlanName      string         `json:"plan_name"`
-	FinalAmount   security.Money `json:"final_amount"`
-	UniqueCode    int            `json:"unique_code"`
-	PaymentMethod string         `json:"payment_method"`
-	PaymentMode   string         `json:"payment_mode"`
-	PaymentStatus string         `json:"payment_status"`
-	CreatedAt     time.Time      `json:"created_at"`
-	ExpiresAt     *time.Time     `json:"expires_at,omitempty"`
+	ID                 uint           `json:"id"`
+	OrderNumber        string         `json:"order_number"`
+	PlanCode           string         `json:"plan_code"`
+	PlanName           string         `json:"plan_name"`
+	FinalAmount        security.Money `json:"final_amount"`
+	UniqueCode         int            `json:"unique_code"`
+	PaymentMethod      string         `json:"payment_method"`
+	PaymentMode        string         `json:"payment_mode"`
+	GatewayProvider    string         `json:"gateway_provider,omitempty"`
+	GatewayReference   string         `json:"gateway_reference,omitempty"`
+	GatewayPaymentLink string         `json:"gateway_payment_link,omitempty"`
+	PaymentStatus      string         `json:"payment_status"`
+	CreatedAt          time.Time      `json:"created_at"`
+	ExpiresAt          *time.Time     `json:"expires_at,omitempty"`
 }
 
 type StoreQuotaInfo struct {
@@ -560,17 +563,20 @@ func GetStoreQuotaInfo(db *gorm.DB, storeID uint, strg ...storage.StorageService
 		if err := db.Where("store_id = ? AND payment_status IN ?", store.ID, []string{"pending", "pending_verification"}).
 			Order("created_at DESC, id DESC").First(&pendingOrd).Error; err == nil {
 			pendingSummary = &PendingSubscriptionOrderSummary{
-				ID:            pendingOrd.ID,
-				OrderNumber:   pendingOrd.OrderNumber,
-				PlanCode:      pendingOrd.PlanCode,
-				PlanName:      resolveFriendlyPlanName(db, pendingOrd.PlanCode),
-				FinalAmount:   pendingOrd.FinalAmount,
-				UniqueCode:    pendingOrd.UniqueCode,
-				PaymentMethod: pendingOrd.PaymentMethod,
-				PaymentMode:   pendingOrd.PaymentMode,
-				PaymentStatus: pendingOrd.PaymentStatus,
-				CreatedAt:     pendingOrd.CreatedAt,
-				ExpiresAt:     pendingOrd.ExpiresAt,
+				ID:                 pendingOrd.ID,
+				OrderNumber:        pendingOrd.OrderNumber,
+				PlanCode:           pendingOrd.PlanCode,
+				PlanName:           resolveFriendlyPlanName(db, pendingOrd.PlanCode),
+				FinalAmount:        pendingOrd.FinalAmount,
+				UniqueCode:         pendingOrd.UniqueCode,
+				PaymentMethod:      pendingOrd.PaymentMethod,
+				PaymentMode:        pendingOrd.PaymentMode,
+				GatewayProvider:    pendingOrd.GatewayProvider,
+				GatewayReference:   pendingOrd.GatewayReference,
+				GatewayPaymentLink: pendingOrd.GatewayPaymentLink,
+				PaymentStatus:      pendingOrd.PaymentStatus,
+				CreatedAt:          pendingOrd.CreatedAt,
+				ExpiresAt:          pendingOrd.ExpiresAt,
 			}
 		}
 	}
@@ -1558,6 +1564,10 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 		exp := now.Add(2 * time.Hour)
 		expiresAt = &exp
 	} else if paymentMode == "gateway_aulaa" {
+		aulaaPrecheckCfg := GetAulaaConfig(db)
+		if !IsAulaaConfigured(aulaaPrecheckCfg) {
+			return nil, nil, fmt.Errorf("GATEWAY_NOT_CONFIGURED: Saluran pembayaran otomatis Aulaa sedang tidak tersedia atau belum terhubung. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual.")
+		}
 		req.PaymentProofURL = ""
 		gatewayProvider = "aulaa"
 		exp := now.Add(24 * time.Hour)
@@ -1650,52 +1660,62 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 
 	if baseFinalAmount.IsPositive() && paymentMode == "gateway_aulaa" {
 		aulaaCfg := GetAulaaConfig(db)
-		if aulaaCfg.APIKey != "" && !strings.Contains(aulaaCfg.APIKey, "xxxxxxxx") {
-			redirectURL := strings.TrimSpace(req.RedirectURL)
-			if redirectURL == "" {
-				redirectURL = fmt.Sprintf("/admin/subscription?payment=success&order_number=%s", orderNumber)
-			} else if parsed, pErr := url.Parse(redirectURL); pErr == nil {
-				q := parsed.Query()
-				if q.Get("payment") == "" {
-					q.Set("payment", "success")
-				}
-				if q.Get("order_number") == "" {
-					q.Set("order_number", orderNumber)
-				}
-				parsed.RawQuery = q.Encode()
-				redirectURL = parsed.String()
-			} else {
-				separator := "?"
-				if strings.Contains(redirectURL, "?") {
-					separator = "&"
-				}
-				redirectURL = fmt.Sprintf("%s%spayment=success&order_number=%s", redirectURL, separator, orderNumber)
-			}
-			aulaaResp, aErr := CreateAulaaPayment(aulaaCfg, AulaaCreatePaymentRequest{
-				OrderID:       order.OrderNumber,
-				Amount:        order.FinalAmount.Float64(),
-				RedirectURL:   redirectURL,
-				PaymentMethod: order.PaymentMethod,
+		rollbackUninitializedGatewayOrder := func() {
+			_ = db.Transaction(func(tx *gorm.DB) error {
+				_ = ReleaseCouponRedemptionInTx(tx, order.ID, order.CouponCode)
+				return tx.Unscoped().Delete(&models.SubscriptionOrder{}, order.ID).Error
 			})
-			if aErr != nil {
-				log.Warn().Err(aErr).Str("order_number", order.OrderNumber).Msg("Aulaa CreatePayment error; proceeding with pending gateway order")
-			} else if aulaaResp != nil {
-				order.GatewayReference = aulaaResp.ID
-				order.GatewayPaymentLink = aulaaResp.PaymentLink
-				rawB, _ := json.Marshal(aulaaResp)
-				order.GatewayRawResponse = datatypes.JSON(rawB)
-				updates := map[string]interface{}{
-					"gateway_reference":    order.GatewayReference,
-					"gateway_payment_link": order.GatewayPaymentLink,
-					"gateway_raw_response": order.GatewayRawResponse,
-				}
-				if parsedExp := ParseAulaaPaidAt(aulaaResp.ExpiredAt, time.Time{}); !parsedExp.IsZero() {
-					order.ExpiresAt = &parsedExp
-					updates["expires_at"] = order.ExpiresAt
-				}
-				_ = db.Model(&models.SubscriptionOrder{}).Where("id = ?", order.ID).Updates(updates).Error
-			}
+			database.InvalidateStoreQuotaCache(context.Background(), storeID)
 		}
+		if !IsAulaaConfigured(aulaaCfg) {
+			rollbackUninitializedGatewayOrder()
+			return nil, nil, fmt.Errorf("GATEWAY_NOT_CONFIGURED: Saluran pembayaran otomatis Aulaa sedang tidak tersedia atau belum terhubung. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual.")
+		}
+		redirectURL := strings.TrimSpace(req.RedirectURL)
+		if redirectURL == "" {
+			redirectURL = fmt.Sprintf("/admin/subscription?payment=success&order_number=%s", orderNumber)
+		} else if parsed, pErr := url.Parse(redirectURL); pErr == nil {
+			q := parsed.Query()
+			if q.Get("payment") == "" {
+				q.Set("payment", "success")
+			}
+			if q.Get("order_number") == "" {
+				q.Set("order_number", orderNumber)
+			}
+			parsed.RawQuery = q.Encode()
+			redirectURL = parsed.String()
+		} else {
+			separator := "?"
+			if strings.Contains(redirectURL, "?") {
+				separator = "&"
+			}
+			redirectURL = fmt.Sprintf("%s%spayment=success&order_number=%s", redirectURL, separator, orderNumber)
+		}
+		aulaaResp, aErr := CreateAulaaPayment(aulaaCfg, AulaaCreatePaymentRequest{
+			OrderID:       order.OrderNumber,
+			Amount:        order.FinalAmount.Float64(),
+			RedirectURL:   redirectURL,
+			PaymentMethod: order.PaymentMethod,
+		})
+		if aErr != nil || aulaaResp == nil || strings.TrimSpace(aulaaResp.PaymentLink) == "" {
+			log.Warn().Err(aErr).Str("order_number", order.OrderNumber).Msg("Aulaa CreatePayment gagal atau tanpa payment_link; membatalkan tagihan gateway agar toko tidak terkunci")
+			rollbackUninitializedGatewayOrder()
+			return nil, nil, fmt.Errorf("GATEWAY_UNAVAILABLE: Gagal menerbitkan tautan tujuan pembayaran pada Gateway Aulaa. Saldo Anda belum terpotong; silakan coba kembali atau gunakan metode Pembayaran Manual.")
+		}
+		order.GatewayReference = aulaaResp.ID
+		order.GatewayPaymentLink = aulaaResp.PaymentLink
+		rawB, _ := json.Marshal(aulaaResp)
+		order.GatewayRawResponse = datatypes.JSON(rawB)
+		updates := map[string]interface{}{
+			"gateway_reference":    order.GatewayReference,
+			"gateway_payment_link": order.GatewayPaymentLink,
+			"gateway_raw_response": order.GatewayRawResponse,
+		}
+		if parsedExp := ParseAulaaPaidAt(aulaaResp.ExpiredAt, time.Time{}); !parsedExp.IsZero() {
+			order.ExpiresAt = &parsedExp
+			updates["expires_at"] = order.ExpiresAt
+		}
+		_ = db.Model(&models.SubscriptionOrder{}).Where("id = ?", order.ID).Updates(updates).Error
 	}
 
 	if baseFinalAmount.IsPositive() {
@@ -1878,6 +1898,11 @@ func ApproveSubscriptionOrder(db *gorm.DB, orderID uint, adminID uint) (*models.
 		}
 		if order.PaymentStatus != "pending" && order.PaymentStatus != "pending_verification" {
 			return fmt.Errorf("INVALID_ORDER_STATE: invoice berstatus '%s' tidak dapat disetujui", order.PaymentStatus)
+		}
+		isGatewayOrder := strings.EqualFold(strings.TrimSpace(order.PaymentMode), "gateway_aulaa") ||
+			strings.EqualFold(strings.TrimSpace(order.GatewayProvider), "aulaa")
+		if isGatewayOrder && strings.TrimSpace(order.GatewayReference) == "" && strings.TrimSpace(order.PaymentProofURL) == "" {
+			return fmt.Errorf("INVALID_ORDER_STATE: tagihan gateway Aulaa ini belum memiliki sesi pembayaran maupun bukti bayar sehingga tidak dapat disetujui secara manual")
 		}
 
 		order.PaymentStatus = "paid"

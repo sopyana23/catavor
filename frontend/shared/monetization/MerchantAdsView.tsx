@@ -40,11 +40,16 @@ import {
   resolveEnabledPaymentFamilies,
   resolveOrderPaymentModeForManual,
   type ActiveCheckoutFamily,
+  type AulaaGatewayReadinessStatus,
   type AulaaMethodOption,
   type ManualMethodId,
 } from '../finance/checkoutPaymentUtils';
 import { CombinedPaymentMethodPicker } from '../finance/PaymentChannelSelectors';
 import { ManualPaymentDestinationBox } from '../finance/ManualPaymentDestinationBox';
+import {
+  GatewayDisruptionPanel,
+  type GatewayDisruptionState,
+} from '../finance/GatewayCheckoutExperience';
 
 export interface MerchantAdsProductItem {
   id: number;
@@ -248,6 +253,9 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
   const [selectedPaymentFamily, setSelectedPaymentFamily] = useState<ActiveCheckoutFamily>('gateway_aulaa');
   const [livePlatformSettings, setLivePlatformSettings] = useState<Record<string, any>>({});
   const [liveAulaaMethods, setLiveAulaaMethods] = useState<AulaaMethodOption[] | null>(null);
+  const [aulaaGatewayReady, setAulaaGatewayReady] = useState<boolean | undefined>(undefined);
+  const [aulaaGatewayStatus, setAulaaGatewayStatus] = useState<AulaaGatewayReadinessStatus>('loading');
+  const [adGatewayDisruption, setAdGatewayDisruption] = useState<GatewayDisruptionState | null>(null);
   const [syncingOrderId, setSyncingOrderId] = useState<number | null>(null);
 
   // Proof upload state
@@ -296,8 +304,18 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
           setLivePlatformSettings(cfg);
         }
       }
-      if (methodsRes?.methods) {
-        setLiveAulaaMethods(methodsRes.methods);
+      if (methodsRes) {
+        if (methodsRes.methods) {
+          setLiveAulaaMethods(methodsRes.methods);
+        }
+        if (typeof methodsRes.gateway_ready === 'boolean') {
+          setAulaaGatewayReady(methodsRes.gateway_ready);
+        }
+        if (methodsRes.gateway_status) {
+          setAulaaGatewayStatus(methodsRes.gateway_status);
+        } else if (typeof methodsRes.gateway_ready === 'boolean') {
+          setAulaaGatewayStatus(methodsRes.gateway_ready ? 'ready' : 'unconfigured');
+        }
       }
       if (slotsRes.ok) {
         const sJson = await slotsRes.json();
@@ -476,9 +494,21 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
       });
       const json = await res.json();
       if (!res.ok || !json?.success) {
+        if (isGateway && (json?.gateway_error || json?.code === 'GATEWAY_NOT_CONFIGURED' || json?.code === 'GATEWAY_UNAVAILABLE')) {
+          setAdGatewayDisruption({
+            code: json?.code,
+            channel: aulaaChannel,
+            message: json?.message || 'Saluran pembayaran otomatis Aulaa sedang mengalami kendala koneksi. Saldo Anda belum terpotong; silakan pilih Pembayaran Manual.',
+            manualFallbackAvailable: typeof json?.manual_fallback_available === 'boolean'
+              ? json.manual_fallback_available
+              : resolveEnabledPaymentFamilies(effectiveSettings).manualEnabled,
+          });
+          return;
+        }
         notify(json?.message || 'Gagal mengajukan kampanye iklan.', 'error');
         return;
       }
+      setAdGatewayDisruption(null);
       if (json.payment_url) {
         notify('Invoice dibuat. Mengalihkan ke pembayaran aman Aulaa...', 'success');
         window.location.href = json.payment_url;
@@ -1118,16 +1148,40 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   <CombinedPaymentMethodPicker
                     selectedFamily={activePaymentFamily}
-                    onSelectFamily={setSelectedPaymentFamily}
+                    onSelectFamily={(next) => {
+                      setSelectedPaymentFamily(next);
+                      setAdGatewayDisruption(null);
+                    }}
                     aulaaChannel={aulaaChannel}
-                    onSelectAulaaChannel={setAulaaChannel}
+                    onSelectAulaaChannel={(ch) => {
+                      setAulaaChannel(ch);
+                      setAdGatewayDisruption(null);
+                    }}
                     manualMethod={paymentMethod}
                     onSelectManualMethod={setPaymentMethod}
                     settings={effectiveSettings}
                     liveMethods={liveAulaaMethods}
+                    gatewayReady={aulaaGatewayReady}
+                    gatewayStatus={aulaaGatewayStatus}
                     isDark={isDark}
                     compact={device !== 'desktop'}
                   />
+                  {isGatewaySelected && adGatewayDisruption && (
+                    <GatewayDisruptionPanel
+                      disruption={adGatewayDisruption}
+                      onSwitchToManual={
+                        resolveEnabledPaymentFamilies(effectiveSettings).manualEnabled
+                          ? () => {
+                              setSelectedPaymentFamily('manual');
+                              setAdGatewayDisruption(null);
+                            }
+                          : undefined
+                      }
+                      onDismiss={() => setAdGatewayDisruption(null)}
+                      isDark={isDark}
+                      compact={device !== 'desktop'}
+                    />
+                  )}
                   {!isGatewaySelected && (
                     <ManualPaymentDestinationBox
                       method={paymentMethod}

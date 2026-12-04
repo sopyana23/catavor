@@ -158,9 +158,16 @@ import {
   resolveEnabledPaymentFamilies,
   resolveOrderPaymentModeForManual,
   type ActiveCheckoutFamily,
+  type AulaaGatewayReadinessStatus,
   type AulaaMethodOption,
   type ManualMethodId,
 } from '../../shared/finance/checkoutPaymentUtils'
+import {
+  GatewayDisruptionPanel,
+  GatewayProcessingStepperCard,
+  type GatewayDisruptionState,
+  type GatewayFlowPhase,
+} from '../../shared/finance/GatewayCheckoutExperience'
 import { CombinedPaymentMethodPicker } from '../../shared/finance/PaymentChannelSelectors'
 import { ManualPaymentDestinationBox } from '../../shared/finance/ManualPaymentDestinationBox'
 import {
@@ -4489,7 +4496,21 @@ function App() {
     return 'qris';
   });
   const [liveAulaaMethods, setLiveAulaaMethods] = useState<AulaaMethodOption[] | null>(null);
+  const [aulaaGatewayReady, setAulaaGatewayReady] = useState<boolean | undefined>(undefined);
+  const [aulaaGatewayStatus, setAulaaGatewayStatus] = useState<AulaaGatewayReadinessStatus>('loading');
   const [selectedPaymentFamily, setSelectedPaymentFamily] = useState<ActiveCheckoutFamily>('gateway_aulaa');
+  const mobilePickedFamilyRef = useRef(false);
+  const [mobileGatewayPhase, setMobileGatewayPhase] = useState<GatewayFlowPhase>('idle');
+  const [mobileGatewayRedirectUrl, setMobileGatewayRedirectUrl] = useState<string | null>(null);
+  const [mobileGatewayDisruption, setMobileGatewayDisruption] = useState<GatewayDisruptionState | null>(null);
+
+  const handleSelectMobilePaymentFamily = (next: ActiveCheckoutFamily) => {
+    mobilePickedFamilyRef.current = true;
+    setSelectedPaymentFamily(next);
+    setMobileGatewayDisruption(null);
+    setMobileGatewayPhase('idle');
+    setRegisterError(null);
+  };
   const [paymentProofPreview, setPaymentProofPreview] = useState<string | null>(null);
   const [paymentProofNote, setPaymentProofNote] = useState<string>('');
   const [showPaymentSuccessModal, setShowPaymentSuccessModal] = useState<boolean>(false);
@@ -5511,15 +5532,23 @@ Terima kasih.`;
   useEffect(() => {
     fetchPolicies();
     fetchPlatformSettings();
-    fetchPublicAulaaMethods().then((res) => {
-      if (res?.methods) setLiveAulaaMethods(res.methods);
-    });
+    const syncMobileAulaaReadiness = () => {
+      fetchPublicAulaaMethods().then((res) => {
+        if (!res) return;
+        if (res.methods) setLiveAulaaMethods(res.methods);
+        if (typeof res.gateway_ready === 'boolean') setAulaaGatewayReady(res.gateway_ready);
+        if (res.gateway_status) {
+          setAulaaGatewayStatus(res.gateway_status);
+        } else if (typeof res.gateway_ready === 'boolean') {
+          setAulaaGatewayStatus(res.gateway_ready ? 'ready' : 'unconfigured');
+        }
+      });
+    };
+    syncMobileAulaaReadiness();
 
     const handleSyncPlatformSettings = () => {
       fetchPlatformSettings();
-      fetchPublicAulaaMethods().then((res) => {
-        if (res?.methods) setLiveAulaaMethods(res.methods);
-      });
+      syncMobileAulaaReadiness();
     };
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'catavor_platform_settings_updated') {
@@ -5535,6 +5564,14 @@ Terima kasih.`;
       window.removeEventListener('storage', handleStorage);
     };
   }, []);
+
+  useEffect(() => {
+    if (mobilePickedFamilyRef.current) return;
+    const fam = resolveEnabledPaymentFamilies(platformSettings);
+    if (fam.isCombined && fam.manualEnabled && aulaaGatewayReady === false) {
+      setSelectedPaymentFamily('manual');
+    }
+  }, [aulaaGatewayReady, platformSettings]);
 
   // Guarantee auto-scroll to top on page/tab navigation (Mobile & Tablet)
   useEffect(() => {
@@ -14090,6 +14127,11 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setPendingCheckoutPlanOverride(planOverride);
     setRegisterLoading(true);
     setRegisterError(null);
+    if (isAulaaSelected && !isFreeCoupon) {
+      setMobileGatewayDisruption(null);
+      setMobileGatewayRedirectUrl(null);
+      setMobileGatewayPhase('connecting');
+    }
     try {
       const isAulaa = isAulaaSelected;
       const payload = {
@@ -14141,16 +14183,22 @@ Terima kasih atas perhatian dan kerja samanya.`;
         }
         broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user?.id || '0', token: COOKIE_SESSION_MARKER });
         if (data.payment_url) {
-          window.location.href = data.payment_url;
+          setMobileGatewayRedirectUrl(data.payment_url);
+          setMobileGatewayPhase('redirecting');
+          window.setTimeout(() => {
+            window.location.href = data.payment_url;
+          }, 450);
           return;
         }
         if (data.requires_payment_action || (isAulaa && !isFreeCoupon)) {
-          const targetSlug = data.user?.store_slug || registerForm.store_slug || localStorage.getItem('catavor_active_slug') || '';
-          const orderParam = data.pending_order?.order_number ? `&order=${encodeURIComponent(data.pending_order.order_number)}` : '';
-          if (targetSlug) {
-            window.location.href = appendViewParam(`/${targetSlug}/admin/subscription?payment_pending=1${orderParam}`);
-            return;
-          }
+          setMobileGatewayDisruption({
+            code: 'GATEWAY_LINK_MISSING',
+            channel: mobileAulaaChannel,
+            message: 'Tautan tujuan pembayaran Aulaa tidak dapat diterbitkan. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual atau coba kembali.',
+            manualFallbackAvailable: resolveEnabledPaymentFamilies(mergedCheckoutSettings).manualEnabled
+          });
+          setMobileGatewayPhase('disrupted');
+          return;
         }
         if (data.user?.store_slug) {
           window.location.href = appendViewParam(`/${data.user.store_slug}/admin`);
@@ -14163,6 +14211,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
         fetchNotificationsFromBackend(1, false);
       } else {
         if (!registerForm.google_id && isVerificationTokenErrorResponse(res.status, data?.message)) {
+          setMobileGatewayPhase('idle');
           clearStoredRegistrationToken();
           setVerificationToken(null);
           const otpRes = await sendRegistrationOtpApi(API_BASE, registerForm.email, registerForm.name);
@@ -14172,6 +14221,19 @@ Terima kasih atas perhatian dan kerja samanya.`;
           setShowRegOTPModal(true);
           return;
         }
+        if (isAulaa && !isFreeCoupon && (data?.gateway_error || data?.code === 'GATEWAY_NOT_CONFIGURED' || data?.code === 'GATEWAY_UNAVAILABLE')) {
+          setMobileGatewayDisruption({
+            code: data?.code,
+            channel: mobileAulaaChannel,
+            message: data?.message || 'Saluran pembayaran otomatis Aulaa sedang mengalami kendala koneksi. Saldo Anda belum terpotong; silakan pilih Pembayaran Manual.',
+            manualFallbackAvailable: typeof data?.manual_fallback_available === 'boolean'
+              ? data.manual_fallback_available
+              : resolveEnabledPaymentFamilies(mergedCheckoutSettings).manualEnabled
+          });
+          setMobileGatewayPhase('disrupted');
+          return;
+        }
+        setMobileGatewayPhase('idle');
         if (data.errors) {
           const firstErr = Object.values(data.errors)[0] as string[];
           const msg = firstErr[0] || 'Gagal memproses pendaftaran.';
@@ -19467,61 +19529,113 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                             <CombinedPaymentMethodPicker
                               selectedFamily={activeCheckoutFamily}
-                              onSelectFamily={setSelectedPaymentFamily}
+                              onSelectFamily={handleSelectMobilePaymentFamily}
                               aulaaChannel={mobileAulaaChannel}
                               onSelectAulaaChannel={(ch) => {
+                                mobilePickedFamilyRef.current = true;
                                 setMobileAulaaChannel(ch);
+                                setMobileGatewayDisruption(null);
+                                setMobileGatewayPhase('idle');
                                 try { sessionStorage.setItem('catavor_aulaa_channel', ch); } catch {}
                               }}
                               manualMethod={paymentMethod}
                               onSelectManualMethod={setPaymentMethod}
                               settings={mergedCheckoutSettings}
                               liveMethods={liveAulaaMethods}
+                              gatewayReady={aulaaGatewayReady}
+                              gatewayStatus={aulaaGatewayStatus}
                               compact
                             />
 
                             {isAulaa ? (
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                                {/* Banner Aulaa Mobile */}
-                                <div style={{ padding: '0.85rem', borderRadius: '0.65rem', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                    <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#166534' }}>Gerbang Pembayaran Instan</span>
-                                    <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '9999px', backgroundColor: '#dcfce7', color: '#15803d', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                                      <Zap size={11} /> Otomatis &amp; Terenkripsi
-                                    </span>
-                                  </div>
-                                  <p style={{ fontSize: '0.72rem', color: '#14532d', margin: 0, lineHeight: 1.4 }}>
-                                    Pembayaran diproses instan melalui Aulaa Gateway. Transaksi Anda otomatis terverifikasi tanpa upload bukti manual.
-                                  </p>
-                                </div>
+                                {(mobileGatewayPhase === 'connecting' || mobileGatewayPhase === 'redirecting') && (
+                                  <GatewayProcessingStepperCard
+                                    phase={mobileGatewayPhase}
+                                    channel={mobileAulaaChannel}
+                                    planName={registerPlan === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter'}
+                                    redirectUrl={mobileGatewayRedirectUrl}
+                                    compact
+                                  />
+                                )}
 
-                                <div style={{ padding: '0.65rem', borderRadius: '0.5rem', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '0.72rem', color: '#64748b', lineHeight: 1.4 }}>
-                                  Klik tombol di bawah ini untuk membuat akun dan Anda akan diarahkan ke halaman pembayaran resmi yang aman dan terenkripsi.
-                                </div>
+                                {mobileGatewayPhase === 'disrupted' && mobileGatewayDisruption && (
+                                  <GatewayDisruptionPanel
+                                    disruption={mobileGatewayDisruption}
+                                    retrying={registerLoading}
+                                    onSwitchToManual={
+                                      resolveEnabledPaymentFamilies(mergedCheckoutSettings).manualEnabled
+                                        ? () => handleSelectMobilePaymentFamily('manual')
+                                        : undefined
+                                    }
+                                    onRetryGateway={() => processCheckoutSubmission(false)}
+                                    onContinueFreePlan={() => processCheckoutSubmission(true, undefined, 'free')}
+                                    compact
+                                  />
+                                )}
 
-                                <button
-                                  type="button"
-                                  className="btn-portal-primary"
-                                  style={{
-                                    width: '100%',
-                                    minHeight: '44px',
-                                    padding: '0.7rem 1rem',
-                                    justifyContent: 'center',
-                                    fontSize: '0.85rem',
-                                    fontWeight: 800,
-                                    background: '#2563eb',
-                                    boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)',
-                                    border: 'none',
-                                    whiteSpace: 'nowrap',
-                                    boxSizing: 'border-box',
-                                    cursor: registerLoading ? 'not-allowed' : 'pointer'
-                                  }}
-                                  onClick={() => processCheckoutSubmission(false)}
-                                  disabled={registerLoading}
-                                >
-                                  {registerLoading ? <Loader2 size={16} className="animate-spin" style={{ flexShrink: 0 }} /> : <Zap size={16} style={{ flexShrink: 0 }} />}
-                                  <span>{registerLoading ? 'Memproses...' : 'Lanjut Pembayaran'}</span>
-                                </button>
+                                {mobileGatewayPhase === 'idle' && (
+                                  <>
+                                    {/* Banner Aulaa Mobile */}
+                                    <div style={{
+                                      padding: '0.85rem',
+                                      borderRadius: '0.65rem',
+                                      backgroundColor: aulaaGatewayReady === false ? '#fffbeb' : '#f0fdf4',
+                                      border: aulaaGatewayReady === false ? '1px solid #fde68a' : '1px solid #bbf7d0',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: '0.35rem'
+                                    }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.35rem' }}>
+                                        <span style={{ fontSize: '0.8rem', fontWeight: 800, color: aulaaGatewayReady === false ? '#92400e' : '#166534' }}>
+                                          {aulaaGatewayReady === false ? 'Gerbang Otomatis Sedang Gangguan' : 'Gerbang Pembayaran Instan'}
+                                        </span>
+                                        <span style={{
+                                          fontSize: '0.65rem',
+                                          fontWeight: 700,
+                                          padding: '0.2rem 0.5rem',
+                                          borderRadius: '9999px',
+                                          backgroundColor: aulaaGatewayReady === false ? '#fef3c7' : '#dcfce7',
+                                          color: aulaaGatewayReady === false ? '#b45309' : '#15803d',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '0.25rem'
+                                        }}>
+                                          <Zap size={11} /> {aulaaGatewayReady === false ? 'Gangguan Koneksi' : 'Otomatis & Terenkripsi'}
+                                        </span>
+                                      </div>
+                                      <p style={{ fontSize: '0.72rem', color: aulaaGatewayReady === false ? '#92400e' : '#14532d', margin: 0, lineHeight: 1.4 }}>
+                                        {aulaaGatewayReady === false
+                                          ? 'Koneksi ke Aulaa Gateway sedang terkendala. Kami menyarankan memilih Pembayaran Manual di atas atau mencoba kembali.'
+                                          : 'Pembayaran diproses instan melalui Aulaa Gateway. Anda akan diarahkan ke halaman tujuan pembayaran dan akun langsung aktif setelah terkonfirmasi.'}
+                                      </p>
+                                    </div>
+
+                                    <button
+                                      type="button"
+                                      className="btn-portal-primary"
+                                      style={{
+                                        width: '100%',
+                                        minHeight: '44px',
+                                        padding: '0.7rem 1rem',
+                                        justifyContent: 'center',
+                                        fontSize: '0.85rem',
+                                        fontWeight: 800,
+                                        background: '#2563eb',
+                                        boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)',
+                                        border: 'none',
+                                        whiteSpace: 'nowrap',
+                                        boxSizing: 'border-box',
+                                        cursor: registerLoading ? 'not-allowed' : 'pointer'
+                                      }}
+                                      onClick={() => processCheckoutSubmission(false)}
+                                      disabled={registerLoading}
+                                    >
+                                      {registerLoading ? <Loader2 size={16} className="animate-spin" style={{ flexShrink: 0 }} /> : <Zap size={16} style={{ flexShrink: 0 }} />}
+                                      <span>{registerLoading ? 'Menghubungkan Aulaa...' : 'Lanjut Pembayaran'}</span>
+                                    </button>
+                                  </>
+                                )}
 
                                 <div style={{ display: 'flex', gap: '0.5rem', width: '100%', boxSizing: 'border-box' }}>
                                   <button

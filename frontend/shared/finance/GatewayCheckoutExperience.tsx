@@ -1,0 +1,625 @@
+import React from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ExternalLink,
+  Info,
+  Loader2,
+  Lock,
+  RefreshCw,
+  ServerCrash,
+  ShieldCheck,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
+import { describeAulaaChannelLabel } from './checkoutPaymentUtils';
+import { resolvePaymentUiPalette } from './paymentUiPalette';
+
+export type GatewayFlowPhase = 'idle' | 'connecting' | 'redirecting' | 'disrupted';
+
+export interface GatewayDisruptionState {
+  code?: string;
+  channel?: string;
+  title?: string;
+  message: string;
+  manualFallbackAvailable: boolean;
+  timestampLabel?: string;
+}
+
+export interface GatewayProcessingStepperCardProps {
+  phase: 'connecting' | 'redirecting';
+  channel?: string;
+  planName?: string;
+  amountRupiah?: number;
+  redirectUrl?: string | null;
+  isDark?: boolean;
+  compact?: boolean;
+}
+
+export const GatewayProcessingStepperCard: React.FC<GatewayProcessingStepperCardProps> = ({
+  phase,
+  channel,
+  planName,
+  amountRupiah,
+  redirectUrl,
+  isDark,
+  compact = false,
+}) => {
+  const palette = resolvePaymentUiPalette(isDark);
+  const channelLabel = describeAulaaChannelLabel(channel);
+
+  const steps = [
+    {
+      id: 'validate',
+      label: 'Memvalidasi rincian paket dan tagihan',
+      done: true,
+      active: false,
+    },
+    {
+      id: 'connect',
+      label: `Menghubungi gerbang pembayaran Aulaa (${channelLabel})`,
+      done: phase === 'redirecting',
+      active: phase === 'connecting',
+    },
+    {
+      id: 'handoff',
+      label: 'Menyiapkan halaman instruksi pembayaran tujuan',
+      done: false,
+      active: phase === 'redirecting',
+    },
+  ];
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        padding: compact ? '0.95rem' : '1.25rem',
+        borderRadius: '0.85rem',
+        border: isDark ? '1px solid rgba(56, 189, 248, 0.35)' : '1px solid rgba(2, 132, 199, 0.3)',
+        backgroundColor: isDark ? 'rgba(15, 23, 42, 0.92)' : '#f8fafc',
+        boxShadow: isDark ? '0 10px 28px rgba(0,0,0,0.35)' : '0 8px 24px rgba(15, 23, 42, 0.08)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: compact ? '0.75rem' : '0.9rem',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <div
+            style={{
+              width: compact ? '34px' : '38px',
+              height: compact ? '34px' : '38px',
+              borderRadius: '0.65rem',
+              backgroundColor: isDark ? 'rgba(14, 165, 233, 0.16)' : '#e0f2fe',
+              color: isDark ? '#38bdf8' : '#0284c7',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Lock size={compact ? 17 : 19} strokeWidth={1.75} />
+          </div>
+          <div>
+            <div style={{ fontSize: compact ? '0.84rem' : '0.92rem', fontWeight: 800, color: palette.textPrimary }}>
+              {phase === 'redirecting' ? 'Tautan Pembayaran Siap' : 'Memproses Sesi Pembayaran Aman'}
+            </div>
+            <div style={{ fontSize: compact ? '0.72rem' : '0.76rem', color: palette.textSecondary, marginTop: '0.1rem' }}>
+              {planName ? `${planName} • ` : ''}
+              {typeof amountRupiah === 'number' && amountRupiah > 0
+                ? `Rp ${Math.round(amountRupiah).toLocaleString('id-ID')} • `
+                : ''}
+              {channelLabel}
+            </div>
+          </div>
+        </div>
+        <span
+          style={{
+            fontSize: '0.68rem',
+            fontWeight: 700,
+            padding: '0.2rem 0.55rem',
+            borderRadius: '9999px',
+            backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : '#dcfce7',
+            color: isDark ? '#6ee7b7' : '#15803d',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.3rem',
+          }}
+        >
+          <ShieldCheck size={12} strokeWidth={1.75} />
+          <span>Koneksi Terenkripsi</span>
+        </span>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        {steps.map((step) => (
+          <div
+            key={step.id}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.55rem',
+              padding: '0.45rem 0.65rem',
+              borderRadius: '0.55rem',
+              backgroundColor: step.active
+                ? (isDark ? 'rgba(56, 189, 248, 0.1)' : '#e0f2fe')
+                : 'transparent',
+              color: step.done
+                ? (isDark ? '#6ee7b7' : '#047857')
+                : step.active
+                  ? palette.textPrimary
+                  : palette.textSecondary,
+              fontSize: compact ? '0.75rem' : '0.8rem',
+              fontWeight: step.active || step.done ? 700 : 500,
+            }}
+          >
+            {step.done ? (
+              <CheckCircle2 size={15} strokeWidth={1.75} color="#10b981" style={{ flexShrink: 0 }} />
+            ) : step.active ? (
+              <Loader2 size={15} strokeWidth={2} color={isDark ? '#38bdf8' : '#0284c7'} className="animate-spin" style={{ flexShrink: 0 }} />
+            ) : (
+              <div
+                style={{
+                  width: '15px',
+                  height: '15px',
+                  borderRadius: '9999px',
+                  border: `1.5px solid ${palette.border}`,
+                  flexShrink: 0,
+                }}
+              />
+            )}
+            <span>{step.label}</span>
+          </div>
+        ))}
+      </div>
+
+      {phase === 'redirecting' && redirectUrl && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.65rem',
+            paddingTop: '0.55rem',
+            borderTop: `1px solid ${palette.border}`,
+          }}
+        >
+          <span style={{ fontSize: '0.74rem', color: palette.textSecondary }}>
+            Mengalihkan otomatis ke halaman tujuan pembayaran Aulaa...
+          </span>
+          <a
+            href={redirectUrl}
+            style={{
+              minHeight: '44px',
+              padding: '0.5rem 0.95rem',
+              borderRadius: '0.6rem',
+              backgroundColor: '#0284c7',
+              color: '#ffffff',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+            }}
+          >
+            <ExternalLink size={14} strokeWidth={1.75} />
+            <span>Buka Halaman Pembayaran Aulaa</span>
+          </a>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export interface GatewayDisruptionPanelProps {
+  disruption: GatewayDisruptionState;
+  onSwitchToManual?: () => void;
+  onRetryGateway?: () => void;
+  onContinueFreePlan?: () => void;
+  onDismiss?: () => void;
+  retrying?: boolean;
+  isDark?: boolean;
+  compact?: boolean;
+}
+
+export const GatewayDisruptionPanel: React.FC<GatewayDisruptionPanelProps> = ({
+  disruption,
+  onSwitchToManual,
+  onRetryGateway,
+  onContinueFreePlan,
+  onDismiss,
+  retrying = false,
+  isDark,
+  compact = false,
+}) => {
+  const palette = resolvePaymentUiPalette(isDark);
+  const channelLabel = describeAulaaChannelLabel(disruption.channel);
+
+  return (
+    <div
+      role="alert"
+      aria-live="assertive"
+      style={{
+        padding: compact ? '0.95rem' : '1.2rem',
+        borderRadius: '0.85rem',
+        border: isDark ? '1.5px solid rgba(245, 158, 11, 0.48)' : '1.5px solid rgba(217, 119, 6, 0.42)',
+        backgroundColor: isDark ? 'rgba(30, 27, 20, 0.92)' : '#fffbeb',
+        boxShadow: isDark ? '0 10px 28px rgba(0,0,0,0.35)' : '0 8px 22px rgba(217, 119, 6, 0.1)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: compact ? '0.7rem' : '0.85rem',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.7rem' }}>
+        <div
+          style={{
+            width: compact ? '34px' : '38px',
+            height: compact ? '34px' : '38px',
+            borderRadius: '0.65rem',
+            backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : '#fef3c7',
+            border: isDark ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid rgba(217, 119, 6, 0.25)',
+            color: isDark ? '#fbbf24' : '#b45309',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <ServerCrash size={compact ? 18 : 20} strokeWidth={1.75} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <h4
+              style={{
+                margin: 0,
+                fontSize: compact ? '0.84rem' : '0.92rem',
+                fontWeight: 800,
+                color: isDark ? '#fef3c7' : '#78350f',
+              }}
+            >
+              {disruption.title || 'Saluran Pembayaran Otomatis Sedang Tidak Tersedia'}
+            </h4>
+            <span
+              style={{
+                fontSize: '0.66rem',
+                fontWeight: 700,
+                padding: '0.18rem 0.5rem',
+                borderRadius: '9999px',
+                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#dcfce7',
+                color: isDark ? '#6ee7b7' : '#15803d',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.28rem',
+              }}
+            >
+              <ShieldCheck size={11} strokeWidth={2} />
+              <span>Belum Ditagih (Aman)</span>
+            </span>
+          </div>
+          <p
+            style={{
+              margin: '0.35rem 0 0',
+              fontSize: compact ? '0.75rem' : '0.81rem',
+              lineHeight: 1.5,
+              color: isDark ? '#fde68a' : '#92400e',
+            }}
+          >
+            {disruption.message}
+          </p>
+          <div
+            style={{
+              marginTop: '0.45rem',
+              fontSize: '0.7rem',
+              color: isDark ? 'rgba(253, 230, 138, 0.78)' : '#a16207',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '0.55rem 1rem',
+            }}
+          >
+            <span>Kanal dipilih: <strong>Aulaa — {channelLabel}</strong></span>
+            <span>Status: <strong>Sesi pembayaran tidak diterbitkan (saldo tidak terpotong)</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '0.55rem',
+          paddingTop: '0.55rem',
+          borderTop: isDark ? '1px solid rgba(245, 158, 11, 0.22)' : '1px solid rgba(217, 119, 6, 0.2)',
+        }}
+      >
+        {disruption.manualFallbackAvailable && onSwitchToManual && (
+          <button
+            type="button"
+            onClick={onSwitchToManual}
+            style={{
+              minHeight: '44px',
+              padding: '0.55rem 1rem',
+              borderRadius: '0.6rem',
+              border: 'none',
+              backgroundColor: '#2563eb',
+              color: '#ffffff',
+              fontSize: compact ? '0.76rem' : '0.82rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.4rem',
+              flex: compact ? '1 1 100%' : '0 1 auto',
+            }}
+          >
+            <span>Beralih ke Pembayaran Manual</span>
+            <ArrowRight size={15} strokeWidth={1.75} />
+          </button>
+        )}
+
+        {onRetryGateway && (
+          <button
+            type="button"
+            disabled={retrying}
+            onClick={onRetryGateway}
+            style={{
+              minHeight: '44px',
+              padding: '0.55rem 0.95rem',
+              borderRadius: '0.6rem',
+              border: `1px solid ${palette.border}`,
+              backgroundColor: palette.surface,
+              color: palette.textPrimary,
+              fontSize: compact ? '0.75rem' : '0.8rem',
+              fontWeight: 700,
+              cursor: retrying ? 'not-allowed' : 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.4rem',
+              flex: compact ? '1 1 auto' : '0 1 auto',
+            }}
+          >
+            <RefreshCw size={14} strokeWidth={1.75} className={retrying ? 'animate-spin' : ''} />
+            <span>{retrying ? 'Mencoba ulang...' : 'Coba Hubungi Gateway Lagi'}</span>
+          </button>
+        )}
+
+        {onContinueFreePlan && (
+          <button
+            type="button"
+            onClick={onContinueFreePlan}
+            style={{
+              minHeight: '44px',
+              padding: '0.55rem 0.95rem',
+              borderRadius: '0.6rem',
+              border: isDark ? '1px solid rgba(148, 163, 184, 0.3)' : '1px solid #cbd5e1',
+              backgroundColor: 'transparent',
+              color: palette.textPrimary,
+              fontSize: compact ? '0.75rem' : '0.8rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.35rem',
+              flex: compact ? '1 1 100%' : '0 1 auto',
+            }}
+          >
+            <span>Lanjut Daftar Paket Gratis Dulu</span>
+          </button>
+        )}
+
+        {onDismiss && !onSwitchToManual && !onContinueFreePlan && (
+          <button
+            type="button"
+            onClick={onDismiss}
+            style={{
+              minHeight: '44px',
+              padding: '0.55rem 0.9rem',
+              borderRadius: '0.6rem',
+              border: `1px solid ${palette.border}`,
+              backgroundColor: 'transparent',
+              color: palette.textSecondary,
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Tutup Pemberitahuan
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export interface GatewaySyncFeedback {
+  orderId: number | string;
+  tone: 'success' | 'warning' | 'error' | 'info';
+  title: string;
+  message: string;
+  paymentUrl?: string;
+}
+
+export const GatewaySyncFeedbackBanner: React.FC<{
+  feedback: GatewaySyncFeedback;
+  onDismiss?: () => void;
+  isDark?: boolean;
+}> = ({ feedback, onDismiss, isDark }) => {
+  const toneStyles = {
+    success: {
+      bg: isDark ? 'rgba(16, 185, 129, 0.14)' : '#ecfdf5',
+      border: isDark ? 'rgba(16, 185, 129, 0.4)' : '#6ee7b7',
+      color: isDark ? '#6ee7b7' : '#065f46',
+      Icon: CheckCircle2,
+    },
+    warning: {
+      bg: isDark ? 'rgba(245, 158, 11, 0.14)' : '#fffbeb',
+      border: isDark ? 'rgba(245, 158, 11, 0.42)' : '#fcd34d',
+      color: isDark ? '#fde68a' : '#92400e',
+      Icon: AlertTriangle,
+    },
+    error: {
+      bg: isDark ? 'rgba(239, 68, 68, 0.14)' : '#fef2f2',
+      border: isDark ? 'rgba(239, 68, 68, 0.4)' : '#fca5a5',
+      color: isDark ? '#fecaca' : '#991b1b',
+      Icon: XCircle,
+    },
+    info: {
+      bg: isDark ? 'rgba(56, 189, 248, 0.14)' : '#f0f9ff',
+      border: isDark ? 'rgba(56, 189, 248, 0.38)' : '#7dd3fc',
+      color: isDark ? '#bae6fd' : '#075985',
+      Icon: Info,
+    },
+  }[feedback.tone];
+
+  const Icon = toneStyles.Icon;
+
+  return (
+    <div
+      role="alert"
+      aria-live="polite"
+      style={{
+        padding: '0.78rem 0.9rem',
+        borderRadius: '0.65rem',
+        backgroundColor: toneStyles.bg,
+        border: `1px solid ${toneStyles.border}`,
+        color: toneStyles.color,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '0.45rem',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.55rem' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', flex: 1, minWidth: 0 }}>
+          <Icon size={16} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '0.79rem', fontWeight: 800 }}>{feedback.title}</div>
+            <div style={{ fontSize: '0.75rem', lineHeight: 1.45, marginTop: '0.15rem', opacity: 0.95 }}>
+              {feedback.message}
+            </div>
+          </div>
+        </div>
+        {onDismiss && (
+          <button
+            type="button"
+            onClick={onDismiss}
+            style={{
+              border: 'none',
+              background: 'transparent',
+              color: toneStyles.color,
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              padding: '0.2rem 0.4rem',
+              flexShrink: 0,
+            }}
+          >
+            Tutup
+          </button>
+        )}
+      </div>
+      {feedback.paymentUrl && (
+        <div>
+          <a
+            href={feedback.paymentUrl}
+            target="_blank"
+            rel="noreferrer"
+            style={{
+              minHeight: '40px',
+              padding: '0.45rem 0.85rem',
+              borderRadius: '0.5rem',
+              backgroundColor: '#0284c7',
+              color: '#ffffff',
+              fontSize: '0.76rem',
+              fontWeight: 700,
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+            }}
+          >
+            <ExternalLink size={14} strokeWidth={1.75} />
+            <span>Buka Halaman Pembayaran Aulaa</span>
+          </a>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const UninitializedGatewayOrderNotice: React.FC<{
+  orderNumber?: string;
+  onCancelOrder?: () => void;
+  cancelling?: boolean;
+  isDark?: boolean;
+  compact?: boolean;
+  isAdminView?: boolean;
+}> = ({
+  orderNumber,
+  onCancelOrder,
+  cancelling = false,
+  isDark,
+  compact = false,
+  isAdminView = false,
+}) => {
+  return (
+    <div
+      role="alert"
+      style={{
+        padding: compact ? '0.75rem 0.85rem' : '0.85rem 1rem',
+        borderRadius: '0.68rem',
+        backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#fffbeb',
+        border: isDark ? '1px solid rgba(245, 158, 11, 0.4)' : '1px solid rgba(217, 119, 6, 0.35)',
+        color: isDark ? '#fde68a' : '#92400e',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '0.55rem',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem' }}>
+        <AlertTriangle size={17} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: compact ? '0.78rem' : '0.82rem', fontWeight: 800 }}>
+            Sesi Pembayaran Gateway Aulaa Belum Terbentuk
+          </div>
+          <div style={{ fontSize: compact ? '0.72rem' : '0.76rem', lineHeight: 1.45, marginTop: '0.18rem' }}>
+            {isAdminView
+              ? `Tautan tujuan pembayaran untuk tagihan ${orderNumber || 'ini'} gagal diterbitkan ke Aulaa. Pelanggan belum menerima tujuan pembayaran dan tidak perlu dikonfirmasi lunas secara manual.`
+              : `Tautan tujuan pembayaran pada Gateway Aulaa gagal diterbitkan saat pengajuan${orderNumber ? ` (${orderNumber})` : ''}. Saldo Anda belum terpotong; silakan batalkan tagihan ini agar Anda dapat memilih metode pembayaran lain.`}
+          </div>
+        </div>
+      </div>
+      {onCancelOrder && (
+        <div>
+          <button
+            type="button"
+            disabled={cancelling}
+            onClick={onCancelOrder}
+            style={{
+              minHeight: '44px',
+              padding: '0.5rem 0.95rem',
+              borderRadius: '0.55rem',
+              border: isDark ? '1px solid rgba(239, 68, 68, 0.45)' : '1px solid rgba(220, 38, 38, 0.35)',
+              backgroundColor: isDark ? 'rgba(239, 68, 68, 0.16)' : '#fef2f2',
+              color: isDark ? '#fca5a5' : '#b91c1c',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              cursor: cancelling ? 'not-allowed' : 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+            }}
+          >
+            <Trash2 size={14} strokeWidth={1.75} />
+            <span>{cancelling ? 'Membatalkan Tagihan...' : 'Batalkan & Pilih Metode Lain'}</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};

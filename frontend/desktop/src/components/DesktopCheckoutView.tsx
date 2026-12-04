@@ -25,10 +25,17 @@ import {
   resolveEnabledPaymentFamilies,
   resolveOrderPaymentModeForManual,
   type ActiveCheckoutFamily,
+  type AulaaGatewayReadinessStatus,
   type AulaaMethodOption,
   type ManualMethodId
 } from '../../../shared/finance/checkoutPaymentUtils';
 import { CombinedPaymentMethodPicker } from '../../../shared/finance/PaymentChannelSelectors';
+import {
+  GatewayDisruptionPanel,
+  GatewayProcessingStepperCard,
+  type GatewayDisruptionState,
+  type GatewayFlowPhase
+} from '../../../shared/finance/GatewayCheckoutExperience';
 import { ManualPaymentDestinationBox } from '../../../shared/finance/ManualPaymentDestinationBox';
 import { downloadManualQrisPoster } from '../../../shared/finance/qrisPosterDownload';
 import { resolveManualQrisDisplayData } from '../../../shared/finance/qrisPosterTemplate';
@@ -248,10 +255,27 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   });
 
   const [liveAulaaMethods, setLiveAulaaMethods] = useState<AulaaMethodOption[] | null>(null);
+  const [aulaaGatewayReady, setAulaaGatewayReady] = useState<boolean | undefined>(undefined);
+  const [aulaaGatewayStatus, setAulaaGatewayStatus] = useState<AulaaGatewayReadinessStatus>('loading');
   const [selectedPaymentFamily, setSelectedPaymentFamily] = useState<ActiveCheckoutFamily>('gateway_aulaa');
+  const userPickedFamilyRef = useRef(false);
+  const [gatewayPhase, setGatewayPhase] = useState<GatewayFlowPhase>('idle');
+  const [gatewayRedirectUrl, setGatewayRedirectUrl] = useState<string | null>(null);
+  const [gatewayDisruption, setGatewayDisruption] = useState<GatewayDisruptionState | null>(null);
+
+  const handleSelectPaymentFamily = (next: ActiveCheckoutFamily) => {
+    userPickedFamilyRef.current = true;
+    setSelectedPaymentFamily(next);
+    setGatewayDisruption(null);
+    setGatewayPhase('idle');
+    setRegisterError(null);
+  };
 
   const handleSelectAulaaChannel = (channel: string) => {
+    userPickedFamilyRef.current = true;
     setAulaaChannel(channel);
+    setGatewayDisruption(null);
+    setGatewayPhase('idle');
     try {
       sessionStorage.setItem('catavor_aulaa_channel', channel);
     } catch {}
@@ -262,6 +286,18 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   });
 
   useEffect(() => {
+    const syncAulaaReadiness = () => {
+      fetchPublicAulaaMethods().then((res) => {
+        if (!res) return;
+        if (res.methods) setLiveAulaaMethods(res.methods);
+        if (typeof res.gateway_ready === 'boolean') setAulaaGatewayReady(res.gateway_ready);
+        if (res.gateway_status) {
+          setAulaaGatewayStatus(res.gateway_status);
+        } else if (typeof res.gateway_ready === 'boolean') {
+          setAulaaGatewayStatus(res.gateway_ready ? 'ready' : 'unconfigured');
+        }
+      });
+    };
     const fetchSettings = async () => {
       try {
         const res = await fetch('/api/settings', { cache: 'no-store' });
@@ -277,24 +313,18 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
       }
     };
     fetchSettings();
-    fetchPublicAulaaMethods().then((res) => {
-      if (res?.methods) setLiveAulaaMethods(res.methods);
-    });
+    syncAulaaReadiness();
 
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'catavor_platform_settings_updated') {
         fetchSettings();
-    fetchPublicAulaaMethods().then((res) => {
-      if (res?.methods) setLiveAulaaMethods(res.methods);
-    });
+        syncAulaaReadiness();
       }
     };
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
         fetchSettings();
-    fetchPublicAulaaMethods().then((res) => {
-      if (res?.methods) setLiveAulaaMethods(res.methods);
-    });
+        syncAulaaReadiness();
       }
     };
     window.addEventListener('focus', fetchSettings);
@@ -308,6 +338,14 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
+
+  useEffect(() => {
+    if (userPickedFamilyRef.current) return;
+    const fam = resolveEnabledPaymentFamilies(platformSettings);
+    if (fam.isCombined && fam.manualEnabled && aulaaGatewayReady === false) {
+      setSelectedPaymentFamily('manual');
+    }
+  }, [aulaaGatewayReady, platformSettings]);
 
   const isCancelledRef = useRef<boolean>(false);
 
@@ -564,6 +602,12 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
     }
 
     setRegisterLoading(true);
+    setRegisterError(null);
+    if (isAulaaSelected && !isFreeBypass && finalPrice > 0) {
+      setGatewayDisruption(null);
+      setGatewayRedirectUrl(null);
+      setGatewayPhase('connecting');
+    }
     try {
       let effectiveGoogleId = registerForm.google_id;
       if (!effectiveGoogleId) {
@@ -631,18 +675,22 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
         localStorage.setItem('catavor_password_changed', 'true');
 
         if (data.payment_url) {
-          window.location.href = data.payment_url;
+          setGatewayRedirectUrl(data.payment_url);
+          setGatewayPhase('redirecting');
+          window.setTimeout(() => {
+            window.location.href = data.payment_url;
+          }, 450);
           return;
         }
 
         if (data.requires_payment_action || (isAulaa && !isFreeBypass && finalPrice > 0)) {
-          const targetSlug = data.user?.store_slug || registerForm.store_slug || localStorage.getItem('catavor_active_slug') || '';
-          const orderParam = data.pending_order?.order_number ? `&order=${encodeURIComponent(data.pending_order.order_number)}` : '';
-          if (targetSlug) {
-            window.location.href = appendViewParam(`/${targetSlug}/admin/subscription?payment_pending=1${orderParam}`);
-            return;
-          }
-          setRegisterError('Gagal mendapatkan tautan pembayaran Aulaa. Silakan masuk melalui Login dan selesaikan pembayaran di menu Langganan.');
+          setGatewayDisruption({
+            code: 'GATEWAY_LINK_MISSING',
+            channel: aulaaChannel,
+            message: 'Tautan tujuan pembayaran dari Aulaa tidak dapat diterbitkan. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual atau coba kembali.',
+            manualFallbackAvailable: resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+          });
+          setGatewayPhase('disrupted');
           return;
         }
 
@@ -656,6 +704,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
         return;
       } else {
         if (!isGoogleAuth && isVerificationTokenErrorResponse(res.status, data?.message)) {
+          setGatewayPhase('idle');
           clearStoredRegistrationToken();
           const otpRes = await sendRegistrationOtpApi('/api', registerForm.email, registerForm.name);
           setOtpNotice(otpRes.ok ? data.message : otpRes.message);
@@ -663,10 +712,33 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
           setShowOtpModal(true);
           return;
         }
+        if (isAulaa && !isFreeBypass && (data?.gateway_error || data?.code === 'GATEWAY_NOT_CONFIGURED' || data?.code === 'GATEWAY_UNAVAILABLE')) {
+          setGatewayDisruption({
+            code: data?.code,
+            channel: aulaaChannel,
+            message: data?.message || 'Saluran pembayaran otomatis Aulaa sedang mengalami kendala koneksi. Saldo Anda belum terpotong; silakan gunakan Pembayaran Manual.',
+            manualFallbackAvailable: typeof data?.manual_fallback_available === 'boolean'
+              ? data.manual_fallback_available
+              : resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+          });
+          setGatewayPhase('disrupted');
+          return;
+        }
+        setGatewayPhase('idle');
         setRegisterError(data.message || 'Pendaftaran gagal. Silakan periksa kembali data Anda.');
       }
     } catch {
-      setRegisterError('Gagal menghubungkan ke server. Silakan coba beberapa saat lagi.');
+      if (isAulaaSelected && !isFreeBypass && finalPrice > 0) {
+        setGatewayDisruption({
+          code: 'NETWORK_ERROR',
+          channel: aulaaChannel,
+          message: 'Koneksi ke server pembayaran terputus sebelum sesi diterbitkan. Saldo Anda belum terpotong; silakan coba kembali atau gunakan Pembayaran Manual.',
+          manualFallbackAvailable: resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+        });
+        setGatewayPhase('disrupted');
+      } else {
+        setRegisterError('Gagal menghubungkan ke server. Silakan coba beberapa saat lagi.');
+      }
     } finally {
       setRegisterLoading(false);
     }
@@ -1759,85 +1831,117 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
                   <CombinedPaymentMethodPicker
                     selectedFamily={activeCheckoutFamily}
-                    onSelectFamily={setSelectedPaymentFamily}
+                    onSelectFamily={handleSelectPaymentFamily}
                     aulaaChannel={aulaaChannel}
                     onSelectAulaaChannel={handleSelectAulaaChannel}
                     manualMethod={paymentMethod}
                     onSelectManualMethod={setPaymentMethod}
                     settings={platformSettings}
                     liveMethods={liveAulaaMethods}
+                    gatewayReady={aulaaGatewayReady}
+                    gatewayStatus={aulaaGatewayStatus}
                   />
 
                   {isAulaa ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-                      <div style={{
-                        padding: '1rem 1.25rem',
-                        borderRadius: '0.75rem',
-                        backgroundColor: '#f0fdf4',
-                        border: '1px solid #bbf7d0',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '0.45rem'
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                          <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#166534' }}>
-                            Gerbang Pembayaran Instan
-                          </span>
-                          <span style={{
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                            padding: '0.2rem 0.6rem',
-                            borderRadius: '9999px',
-                            backgroundColor: '#dcfce7',
-                            color: '#15803d',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.25rem'
-                          }}>
-                            <Zap size={12} /> Otomatis &amp; Terenkripsi
-                          </span>
-                        </div>
-                        <p style={{ fontSize: '0.8rem', color: '#14532d', margin: 0, lineHeight: 1.45 }}>
-                          Pembayaran diproses otomatis melalui Aulaa Gateway. Akun toko langsung aktif seketika setelah pembayaran terkonfirmasi.
-                        </p>
-                      </div>
+                      {(gatewayPhase === 'connecting' || gatewayPhase === 'redirecting') && (
+                        <GatewayProcessingStepperCard
+                          phase={gatewayPhase}
+                          channel={aulaaChannel}
+                          planName={registerPlan === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter'}
+                          amountRupiah={finalPrice}
+                          redirectUrl={gatewayRedirectUrl}
+                        />
+                      )}
 
-                      <button
-                        type="button"
-                        disabled={registerLoading}
-                        onClick={() => handleSubmitCheckout(false)}
-                        style={{
-                          width: '100%',
-                          minHeight: '48px',
-                          padding: '0.85rem',
-                          borderRadius: '0.65rem',
-                          backgroundColor: '#2563eb',
-                          color: '#ffffff',
-                          border: 'none',
-                          fontWeight: 800,
-                          fontSize: '0.92rem',
-                          cursor: registerLoading ? 'not-allowed' : 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '0.5rem',
-                          boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)'
-                        }}
-                      >
-                        {registerLoading ? (
-                          <>
-                            <Loader2 size={18} className="animate-spin" />
-                            <span>Menghubungkan ke Gerbang Aulaa...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Zap size={18} />
-                            <span>
-                              {`Lanjutkan ke Pembayaran Aman (Rp ${finalPrice.toLocaleString('id-ID')})`}
-                            </span>
-                          </>
-                        )}
-                      </button>
+                      {gatewayPhase === 'disrupted' && gatewayDisruption && (
+                        <GatewayDisruptionPanel
+                          disruption={gatewayDisruption}
+                          retrying={registerLoading}
+                          onSwitchToManual={
+                            resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+                              ? () => handleSelectPaymentFamily('manual')
+                              : undefined
+                          }
+                          onRetryGateway={() => handleSubmitCheckout(false)}
+                          onContinueFreePlan={() => handleSubmitCheckout(true, 'free')}
+                        />
+                      )}
+
+                      {gatewayPhase === 'idle' && (
+                        <>
+                          <div style={{
+                            padding: '1rem 1.25rem',
+                            borderRadius: '0.75rem',
+                            backgroundColor: aulaaGatewayReady === false ? '#fffbeb' : '#f0fdf4',
+                            border: aulaaGatewayReady === false ? '1px solid #fde68a' : '1px solid #bbf7d0',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.45rem'
+                          }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.45rem' }}>
+                              <span style={{ fontSize: '0.88rem', fontWeight: 800, color: aulaaGatewayReady === false ? '#92400e' : '#166534' }}>
+                                {aulaaGatewayReady === false ? 'Gerbang Otomatis Sedang Tidak Tersedia' : 'Gerbang Pembayaran Instan'}
+                              </span>
+                              <span style={{
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                padding: '0.2rem 0.6rem',
+                                borderRadius: '9999px',
+                                backgroundColor: aulaaGatewayReady === false ? '#fef3c7' : '#dcfce7',
+                                color: aulaaGatewayReady === false ? '#b45309' : '#15803d',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.25rem'
+                              }}>
+                                <Zap size={12} /> {aulaaGatewayReady === false ? 'Gangguan Koneksi' : 'Otomatis & Terenkripsi'}
+                              </span>
+                            </div>
+                            <p style={{ fontSize: '0.8rem', color: aulaaGatewayReady === false ? '#92400e' : '#14532d', margin: 0, lineHeight: 1.45 }}>
+                              {aulaaGatewayReady === false
+                                ? 'Koneksi ke Aulaa Gateway sedang mengalami gangguan sementara. Anda dapat memilih Pembayaran Manual di atas atau mencoba menghubungi gateway kembali.'
+                                : 'Pembayaran diproses otomatis melalui Aulaa Gateway. Anda akan diarahkan ke halaman instruksi tujuan pembayaran dan akun langsung aktif setelah terkonfirmasi.'}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={registerLoading}
+                            onClick={() => handleSubmitCheckout(false)}
+                            style={{
+                              width: '100%',
+                              minHeight: '48px',
+                              padding: '0.85rem',
+                              borderRadius: '0.65rem',
+                              backgroundColor: '#2563eb',
+                              color: '#ffffff',
+                              border: 'none',
+                              fontWeight: 800,
+                              fontSize: '0.92rem',
+                              cursor: registerLoading ? 'not-allowed' : 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.5rem',
+                              boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)'
+                            }}
+                          >
+                            {registerLoading ? (
+                              <>
+                                <Loader2 size={18} className="animate-spin" />
+                                <span>Menghubungkan ke Gerbang Aulaa...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Zap size={18} />
+                                <span>
+                                  {`Lanjutkan ke Pembayaran Aman (Rp ${finalPrice.toLocaleString('id-ID')})`}
+                                </span>
+                              </>
+                            )}
+                          </button>
+                        </>
+                      )}
                     </div>
                   ) : (
                     /* Manual Payments (QRIS, Transfer Bank, E-Wallet) */

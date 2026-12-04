@@ -13354,6 +13354,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
           window.location.href = data.payment_url;
           return;
         }
+        if (data.requires_payment_action) {
+          showToast('Tautan pembayaran Aulaa belum tersedia. Silakan lanjutkan pembayaran dari menu Langganan atau pilih metode pembayaran manual.', 'error');
+          return;
+        }
 
         setPortalTab('home');
         setView('admin');

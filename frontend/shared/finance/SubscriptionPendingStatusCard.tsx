@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Clock,
   CreditCard,
+  ExternalLink,
   FileCheck2,
   LifeBuoy,
   Loader2,
@@ -10,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { PendingOrderSummary } from './PendingPaymentBanner';
+import { isGatewayOrderSessionMissing } from './checkoutPaymentUtils';
 
 export interface SubscriptionPendingStatusCardProps {
   pendingOrder?: PendingOrderSummary | null;
@@ -58,6 +61,8 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
   }
 
   const isVerifying = status === 'pending_verification';
+  const isGatewayBroken = isGatewayOrderSessionMissing(pendingOrder);
+  const gatewayPaymentLink = String(pendingOrder.gateway_payment_link || '').trim();
   const targetPlanLabel = resolvePlanLabel(pendingOrder.plan_code, pendingOrder.plan_name);
   const currentCodeClean = String(currentPlanCode || 'free').toLowerCase().trim();
   const isCurrentlyFree = currentCodeClean === 'free';
@@ -68,19 +73,31 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
   const isStacked = device === 'mobile' || Boolean(compact);
   const touchMinH = device === 'desktop' ? '40px' : '44px';
 
-  const accentColor = isVerifying ? '#d97706' : '#2563eb';
-  const accentBg = isVerifying ? 'rgba(245, 158, 11, 0.14)' : 'rgba(37, 99, 235, 0.12)';
-  const accentBorder = isVerifying ? 'rgba(245, 158, 11, 0.35)' : 'rgba(37, 99, 235, 0.32)';
+  const accentColor = isGatewayBroken ? '#dc2626' : isVerifying ? '#d97706' : '#2563eb';
+  const accentBg = isGatewayBroken
+    ? 'rgba(239, 68, 68, 0.14)'
+    : isVerifying
+      ? 'rgba(245, 158, 11, 0.14)'
+      : 'rgba(37, 99, 235, 0.12)';
+  const accentBorder = isGatewayBroken
+    ? 'rgba(239, 68, 68, 0.38)'
+    : isVerifying
+      ? 'rgba(245, 158, 11, 0.35)'
+      : 'rgba(37, 99, 235, 0.32)';
 
-  const title = isVerifying
-    ? `Pembayaran Paket ${targetPlanLabel} Sedang Diverifikasi`
-    : `Tagihan Paket ${targetPlanLabel} Menunggu Pembayaran`;
+  const title = isGatewayBroken
+    ? `Sesi Pembayaran Paket ${targetPlanLabel} Belum Terbentuk`
+    : isVerifying
+      ? `Pembayaran Paket ${targetPlanLabel} Sedang Diverifikasi`
+      : `Tagihan Paket ${targetPlanLabel} Menunggu Pembayaran`;
 
-  const description = isVerifying
-    ? `Bukti transfer Anda sedang ditinjau Tim Finance (estimasi maks. 1x24 jam). Pemilihan atau perubahan paket lain dikunci sementara guna mencegah duplikasi tagihan${isCurrentlyFree ? ', sementara katalog tetap dapat dioperasikan pada paket Gratis Terbatas' : ''}.`
-    : `Anda masih memiliki tagihan aktif yang belum diselesaikan. Selesaikan pembayaran di bawah ini atau batalkan tagihan terlebih dahulu jika ingin memilih paket lain.`;
+  const description = isGatewayBroken
+    ? `Tautan tujuan pembayaran pada Gateway Aulaa tidak berhasil diterbitkan saat pengajuan tagihan ini. Saldo Anda belum terpotong; silakan klik "Batalkan Tagihan & Pilih Metode Lain" di bawah agar Anda dapat memilih metode pembayaran yang tersedia.`
+    : isVerifying
+      ? `Bukti transfer Anda sedang ditinjau Tim Finance (estimasi maks. 1x24 jam). Pemilihan atau perubahan paket lain dikunci sementara guna mencegah duplikasi tagihan${isCurrentlyFree ? ', sementara katalog tetap dapat dioperasikan pada paket Gratis Terbatas' : ''}.`
+      : `Anda masih memiliki tagihan aktif yang belum diselesaikan. Selesaikan pembayaran di bawah ini atau batalkan tagihan terlebih dahulu jika ingin memilih paket lain.`;
 
-  const step2Label = isVerifying ? 'Verifikasi Finance' : 'Menunggu Bayar';
+  const step2Label = isGatewayBroken ? 'Sesi Gagal Terbit' : isVerifying ? 'Verifikasi Finance' : 'Menunggu Bayar';
 
   const outerMargin =
     device === 'desktop'
@@ -141,7 +158,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
               flexShrink: 0,
             }}
           >
-            {isVerifying ? <FileCheck2 size={isStacked ? 18 : 20} /> : <Clock size={isStacked ? 18 : 20} />}
+            {isGatewayBroken ? <AlertTriangle size={isStacked ? 18 : 20} /> : isVerifying ? <FileCheck2 size={isStacked ? 18 : 20} /> : <Clock size={isStacked ? 18 : 20} />}
           </div>
 
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -172,7 +189,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
                 }}
               >
                 <Lock size={11} />
-                <span>{isVerifying ? 'Dalam Verifikasi' : 'Belum Dibayar'}</span>
+                <span>{isGatewayBroken ? 'Sesi Gateway Gagal' : isVerifying ? 'Dalam Verifikasi' : 'Belum Dibayar'}</span>
               </span>
             </div>
             <p
@@ -326,10 +343,37 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
           flex: 'none',
         }}
       >
+        {!isVerifying && gatewayPaymentLink && (
+          <a
+            href={gatewayPaymentLink}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-primary"
+            style={{
+              flex: 'none',
+              minHeight: touchMinH,
+              width: isStacked ? '100%' : 'auto',
+              padding: '0.55rem 1.05rem',
+              borderRadius: '0.65rem',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.45rem',
+              boxSizing: 'border-box',
+            }}
+          >
+            <ExternalLink size={15} />
+            <span>Lanjutkan Pembayaran di Aulaa</span>
+          </a>
+        )}
+
         <button
           type="button"
           onClick={onViewOrderDetail}
-          className="btn-primary"
+          className={isGatewayBroken || gatewayPaymentLink ? 'btn-secondary' : 'btn-primary'}
           style={{
             flex: 'none',
             minHeight: touchMinH,
@@ -347,7 +391,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
           }}
         >
           <CreditCard size={15} />
-          <span>{isVerifying ? 'Lihat Detail & Bukti Tagihan' : 'Lanjutkan Pembayaran'}</span>
+          <span>{isGatewayBroken ? 'Lihat Rincian Tagihan' : isVerifying ? 'Lihat Detail & Bukti Tagihan' : 'Lihat Detail Tagihan'}</span>
         </button>
 
         {isVerifying && onContactSupport && (
@@ -401,7 +445,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
             }}
           >
             <XCircle size={15} />
-            <span>Batalkan Tagihan &amp; Ganti Paket</span>
+            <span>{isGatewayBroken ? 'Batalkan Tagihan & Pilih Metode Lain' : 'Batalkan Tagihan & Ganti Paket'}</span>
           </button>
         )}
       </div>

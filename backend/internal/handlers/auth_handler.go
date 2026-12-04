@@ -1240,6 +1240,12 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 			newStore.PaymentStatus = "paid"
 			newStore.PlanExpiresAt = &exp
 		} else {
+			if resolvedFamily == "gateway_aulaa" {
+				aulaaCfg := services.GetAulaaConfig(tx)
+				if !services.IsAulaaConfigured(aulaaCfg) {
+					return errors.New("GATEWAY_NOT_CONFIGURED: Saluran pembayaran otomatis Aulaa sedang tidak tersedia sementara waktu. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual atau lanjutkan dengan Paket Gratis terlebih dahulu.")
+				}
+			}
 			if err := tx.Model(&newStore).Updates(map[string]interface{}{
 				"plan":           "free",
 				"payment_status": "pending_verification",
@@ -1320,12 +1326,70 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 				return err
 			}
 		}
+		if requestedPlan != "free" && resolvedFamily == "gateway_aulaa" && createdSubOrder.ID > 0 && createdSubOrder.FinalAmount.IsPositive() {
+			aulaaCfg := services.GetAulaaConfig(tx)
+			if !services.IsAulaaConfigured(aulaaCfg) {
+				return errors.New("GATEWAY_NOT_CONFIGURED: Saluran pembayaran otomatis Aulaa sedang tidak tersedia sementara waktu. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual atau lanjutkan dengan Paket Gratis terlebih dahulu.")
+			}
+			baseOrigin := ""
+			if h.cfg != nil && strings.TrimSpace(h.cfg.AppURL) != "" {
+				baseOrigin = strings.TrimRight(h.cfg.AppURL, "/")
+			} else {
+				baseOrigin = strings.TrimRight(c.BaseURL(), "/")
+			}
+			redirectURL := fmt.Sprintf("%s/%s/admin?payment=success&order_number=%s", baseOrigin, newStore.Slug, createdSubOrder.OrderNumber)
+			aulaaResp, aErr := services.CreateAulaaPayment(aulaaCfg, services.AulaaCreatePaymentRequest{
+				OrderID:       createdSubOrder.OrderNumber,
+				Amount:        createdSubOrder.FinalAmount.Float64(),
+				RedirectURL:   redirectURL,
+				PaymentMethod: createdSubOrder.PaymentMethod,
+			})
+			if aErr != nil || aulaaResp == nil || strings.TrimSpace(aulaaResp.PaymentLink) == "" {
+				log.Warn().Err(aErr).Str("order_number", createdSubOrder.OrderNumber).Msg("Aulaa payment initiation gagal saat registrasi; membatalkan transaksi agar OTP tetap utuh")
+				return errors.New("GATEWAY_UNAVAILABLE: Gagal menerbitkan tautan tujuan pembayaran pada Gateway Aulaa. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual atau coba beberapa saat lagi.")
+			}
+			rawB, _ := json.Marshal(aulaaResp)
+			createdSubOrder.GatewayReference = aulaaResp.ID
+			createdSubOrder.GatewayPaymentLink = aulaaResp.PaymentLink
+			createdSubOrder.GatewayRawResponse = datatypes.JSON(rawB)
+			updates := map[string]interface{}{
+				"gateway_reference":    createdSubOrder.GatewayReference,
+				"gateway_payment_link": createdSubOrder.GatewayPaymentLink,
+				"gateway_raw_response": createdSubOrder.GatewayRawResponse,
+			}
+			if parsedExp := services.ParseAulaaPaidAt(aulaaResp.ExpiredAt, time.Time{}); !parsedExp.IsZero() {
+				createdSubOrder.ExpiresAt = &parsedExp
+				updates["expires_at"] = createdSubOrder.ExpiresAt
+			}
+			if err := tx.Model(&models.SubscriptionOrder{}).Where("id = ?", createdSubOrder.ID).Updates(updates).Error; err != nil {
+				return err
+			}
+			paymentURL = aulaaResp.PaymentLink
+		}
 		return nil
 	})
 
 	if txErr != nil {
 		msg := txErr.Error()
 		switch {
+		case strings.Contains(msg, "GATEWAY_NOT_CONFIGURED:"):
+			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+				"success":                   false,
+				"code":                      "GATEWAY_NOT_CONFIGURED",
+				"gateway_error":             true,
+				"gateway_provider":          "aulaa",
+				"manual_fallback_available": policy.ManualEnabled,
+				"message":                   strings.TrimSpace(strings.TrimPrefix(msg, "GATEWAY_NOT_CONFIGURED:")),
+			})
+		case strings.Contains(msg, "GATEWAY_UNAVAILABLE:"):
+			return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+				"success":                   false,
+				"code":                      "GATEWAY_UNAVAILABLE",
+				"gateway_error":             true,
+				"gateway_provider":          "aulaa",
+				"manual_fallback_available": policy.ManualEnabled,
+				"message":                   strings.TrimSpace(strings.TrimPrefix(msg, "GATEWAY_UNAVAILABLE:")),
+			})
 		case strings.Contains(msg, "INVALID_OTP_TOKEN:"):
 			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
 				"success": false,
@@ -1360,38 +1424,6 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		}
 	}
 
-	if requestedPlan != "free" && resolvedFamily == "gateway_aulaa" && createdSubOrder.ID > 0 && createdSubOrder.FinalAmount.IsPositive() {
-		aulaaCfg := services.GetAulaaConfig(h.db)
-		if aulaaCfg.APIKey != "" && !strings.Contains(aulaaCfg.APIKey, "xxxxxxxx") {
-			baseOrigin := ""
-			if h.cfg != nil && strings.TrimSpace(h.cfg.AppURL) != "" {
-				baseOrigin = strings.TrimRight(h.cfg.AppURL, "/")
-			} else {
-				baseOrigin = strings.TrimRight(c.BaseURL(), "/")
-			}
-			redirectURL := fmt.Sprintf("%s/%s/admin?payment=success&order_number=%s", baseOrigin, newStore.Slug, createdSubOrder.OrderNumber)
-			aulaaResp, aErr := services.CreateAulaaPayment(aulaaCfg, services.AulaaCreatePaymentRequest{
-				OrderID:       createdSubOrder.OrderNumber,
-				Amount:        createdSubOrder.FinalAmount.Float64(),
-				RedirectURL:   redirectURL,
-				PaymentMethod: createdSubOrder.PaymentMethod,
-			})
-			if aErr == nil && aulaaResp != nil && aulaaResp.PaymentLink != "" {
-				rawB, _ := json.Marshal(aulaaResp)
-				_ = h.db.Model(&models.SubscriptionOrder{}).Where("id = ?", createdSubOrder.ID).Updates(map[string]interface{}{
-					"gateway_reference":    aulaaResp.ID,
-					"gateway_payment_link": aulaaResp.PaymentLink,
-					"gateway_raw_response": datatypes.JSON(rawB),
-				}).Error
-				paymentURL = aulaaResp.PaymentLink
-			} else if aErr != nil {
-				log.Warn().Err(aErr).Str("order_number", createdSubOrder.OrderNumber).Msg("Aulaa payment initiation failed; proceeding with pending order")
-			}
-		} else {
-			log.Warn().Str("order_number", createdSubOrder.OrderNumber).Msg("Aulaa API key not configured in platform settings; proceeding with pending gateway order")
-		}
-	}
-
 	singleSummary := StoreSummary{
 		ID:             newStore.ID,
 		Slug:           newStore.Slug,
@@ -1422,7 +1454,11 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 
 	regMsg := "Pendaftaran akun dan toko berhasil!"
 	if requestedPlan != "free" && finalAmount.IsPositive() {
-		regMsg = "Pendaftaran berhasil! Akun dan katalog Anda telah aktif. Bukti pembayaran paket Pro Anda sedang dalam antrean verifikasi tim kami."
+		if paymentURL != "" {
+			regMsg = "Pendaftaran akun berhasil! Mengalihkan Anda ke halaman pembayaran otomatis Aulaa untuk menyelesaikan aktivasi paket."
+		} else {
+			regMsg = "Pendaftaran berhasil! Akun dan katalog Anda telah aktif. Bukti pembayaran paket Pro Anda sedang dalam antrean verifikasi tim kami."
+		}
 	}
 
 	var onboardingOrderPtr *models.SubscriptionOrder

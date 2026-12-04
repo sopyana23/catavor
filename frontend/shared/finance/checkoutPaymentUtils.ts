@@ -22,10 +22,48 @@ export interface AulaaMethodOption {
   max_amount?: number;
 }
 
+export type AulaaGatewayReadinessStatus = 'ready' | 'unconfigured' | 'unreachable' | 'loading';
+
 export interface PublicAulaaMethodsResponse {
   source?: string;
+  gateway_configured?: boolean;
+  gateway_reachable?: boolean;
+  gateway_ready?: boolean;
+  gateway_status?: 'ready' | 'unconfigured' | 'unreachable';
   enabled_categories?: Record<string, boolean>;
   methods?: AulaaMethodOption[];
+}
+
+export function describeAulaaChannelLabel(channel?: string): string {
+  const c = String(channel || '').trim().toLowerCase();
+  if (!c || c === 'qris') return 'QRIS Dinamis Instan';
+  if (c === 'va' || c.endsWith('_va') || c.startsWith('va_')) {
+    if (c !== 'va') {
+      return `Virtual Account (${c.replace(/_va$/i, '').replace(/^va_/i, '').toUpperCase()})`;
+    }
+    return 'Virtual Account / M-Banking';
+  }
+  if (c === 'ewallet' || ['dana', 'ovo', 'gopay', 'shopeepay', 'linkaja', 'astrapay'].includes(c)) {
+    if (c !== 'ewallet') {
+      return `E-Wallet (${c.toUpperCase()})`;
+    }
+    return 'E-Wallet / Dompet Digital';
+  }
+  if (c === 'cc' || c === 'credit_card' || c === 'card') return 'Kartu Kredit / Debit';
+  return c.toUpperCase();
+}
+
+export function isGatewayOrderSessionMissing(order?: Record<string, any> | null): boolean {
+  if (!order) return false;
+  const status = String(order.payment_status || order.status || '').trim().toLowerCase();
+  if (status !== 'pending') return false;
+  const mode = String(order.payment_mode || '').trim().toLowerCase();
+  const provider = String(order.gateway_provider || '').trim().toLowerCase();
+  const isGateway = mode === 'gateway_aulaa' || mode === 'aulaa' || provider === 'aulaa';
+  if (!isGateway) return false;
+  const ref = String(order.gateway_reference || '').trim();
+  const link = String(order.gateway_payment_link || '').trim();
+  return !ref && !link;
 }
 
 export interface EnabledPaymentFamilies {
@@ -175,6 +213,10 @@ export async function fetchPublicAulaaMethods(): Promise<PublicAulaaMethodsRespo
     if (!json?.success) return null;
     return {
       source: json.source,
+      gateway_configured: typeof json.gateway_configured === 'boolean' ? json.gateway_configured : undefined,
+      gateway_reachable: typeof json.gateway_reachable === 'boolean' ? json.gateway_reachable : undefined,
+      gateway_ready: typeof json.gateway_ready === 'boolean' ? json.gateway_ready : undefined,
+      gateway_status: json.gateway_status,
       enabled_categories: json.enabled_categories,
       methods: Array.isArray(json.methods) ? json.methods : [],
     };

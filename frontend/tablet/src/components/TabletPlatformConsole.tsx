@@ -3,6 +3,11 @@ import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { formatReportStatusLabel, formatReportActionLabel } from '../../../shared/moderation/itemModerationBadge';
 import { paymentChannel, formatGatewayResponse } from '../../../shared/finance/paymentChannel';
+import {
+  GatewaySyncFeedbackBanner,
+  UninitializedGatewayOrderNotice,
+  type GatewaySyncFeedback,
+} from '../../../shared/finance/GatewayCheckoutExperience';
 import { FinanceNav, CouponFilters, OrderFilters, PaymentModePicker, financeColors, useFinanceSection, resolvePickerFamilyState } from '../../../shared/finance/FinanceControls';
 import { CouponPlanScopePicker, CouponPlanBadges } from '../../../shared/finance/CouponPlanScopePicker';
 import { fetchDynamicCouponPlanOptions, normalizeCouponPlanCodes, type CouponPlanOption } from '../../../shared/finance/couponPlanScope';
@@ -1862,23 +1867,41 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
               border: 'rgba(245, 158, 11, 0.35)'
             };
 
+    const isGatewayUninitialized = configType === 'gateway_aulaa' && isPending && !gatewayRef && !gatewayLink;
+    const isGatewayAwaitingCustomer = configType === 'gateway_aulaa' && isPending && !isGatewayUninitialized;
     const statusMeta =
-      rawStatus === 'pending_verification'
+      isGatewayUninitialized
         ? {
-          label: 'MENUNGGU VERIFIKASI BUKTI',
-          shortLabel: 'Verifikasi Bukti',
-          color: '#38bdf8',
-          bg: 'rgba(56, 189, 248, 0.15)',
-          border: 'rgba(56, 189, 248, 0.35)'
+          label: 'SESI GATEWAY GAGAL TERBENTUK',
+          shortLabel: 'Sesi Gateway Gagal',
+          color: '#ef4444',
+          bg: 'rgba(239, 68, 68, 0.14)',
+          border: 'rgba(239, 68, 68, 0.38)'
         }
-        : isPending
+        : rawStatus === 'pending_verification'
           ? {
-            label: 'MENUNGGU PEMBAYARAN',
-            shortLabel: 'Pending Bayar',
-            color: '#f59e0b',
-            bg: 'rgba(245, 158, 11, 0.15)',
-            border: 'rgba(245, 158, 11, 0.35)'
+            label: 'MENUNGGU VERIFIKASI BUKTI',
+            shortLabel: 'Verifikasi Bukti',
+            color: '#38bdf8',
+            bg: 'rgba(56, 189, 248, 0.15)',
+            border: 'rgba(56, 189, 248, 0.35)'
           }
+          : isGatewayAwaitingCustomer
+            ? {
+              label: 'MENUNGGU PEMBAYARAN DI AULAA',
+              shortLabel: 'Menunggu Aulaa',
+              color: '#f59e0b',
+              bg: 'rgba(245, 158, 11, 0.15)',
+              border: 'rgba(245, 158, 11, 0.35)'
+            }
+            : isPending
+              ? {
+                label: 'MENUNGGU PEMBAYARAN',
+                shortLabel: 'Pending Bayar',
+                color: '#f59e0b',
+                bg: 'rgba(245, 158, 11, 0.15)',
+                border: 'rgba(245, 158, 11, 0.35)'
+              }
           : isActive
             ? {
               label: 'LUNAS & PAKET AKTIF',
@@ -1966,6 +1989,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       gatewayRef,
       gatewayLink,
       gatewayRawResponse,
+      isGatewayUninitialized,
+      isGatewayAwaitingCustomer,
       approvedByName
     };
   }, [googleSettings.payment_qris_manual_merchant, googleSettings.payment_bank_name, googleSettings.payment_bank_account]);
@@ -2020,25 +2045,51 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const filteredOrders = orders;
   const selectedOrder = orders.find(o => o.id === selectedOrderId) || inspectedOrder;
 
+  const [adminSyncFeedback, setAdminSyncFeedback] = useState<GatewaySyncFeedback | null>(null);
+
   const handleSyncOrderWithAulaa = async (orderId: number) => {
     if (!orderId) return;
     setSyncingOrderId(orderId);
+    setAdminSyncFeedback(null);
     try {
       const res = await authFetch(`/api/admin/subscription/orders/${orderId}/sync`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) {
-        showToast(data.message || 'Status pembayaran berhasil disinkronkan dengan Aulaa', 'success');
-        setInspectedOrder((current: { id: number } | null) => current?.id === orderId ? null : current);
+      const updatedOrd = data.data || data.order;
+      if (res.ok && data.success) {
+        const msg = data.message || 'Status pembayaran berhasil disinkronkan dengan Aulaa';
+        const isPaid = updatedOrd?.payment_status === 'paid';
+        setAdminSyncFeedback({
+          orderId,
+          tone: isPaid || data.sync_action === 'session_created' ? 'success' : 'info',
+          title: isPaid ? 'Pembayaran Lunas Terverifikasi' : 'Hasil Sinkronisasi Aulaa',
+          message: msg,
+          paymentUrl: data.payment_url || undefined
+        });
+        showToast(msg, 'success');
         await fetchOrders();
         loadPlatformStats();
       } else {
-        showToast(data.message || 'Gagal sinkronisasi status dengan Aulaa', 'error');
+        const errMsg = data.message || 'Gagal sinkronisasi status dengan Aulaa';
+        setAdminSyncFeedback({
+          orderId,
+          tone: data.code === 'GATEWAY_SESSION_UNINITIALIZED' ? 'warning' : 'error',
+          title: data.code === 'GATEWAY_SESSION_UNINITIALIZED' ? 'Sesi Pembayaran Gateway Belum Terbentuk' : 'Sinkronisasi Aulaa Gagal',
+          message: errMsg
+        });
+        showToast(errMsg, 'error');
       }
     } catch {
-      showToast('Kesalahan jaringan saat menghubungi gateway Aulaa', 'error');
+      const errMsg = 'Kesalahan jaringan saat menghubungi gateway Aulaa';
+      setAdminSyncFeedback({
+        orderId,
+        tone: 'error',
+        title: 'Koneksi Gateway Terputus',
+        message: errMsg
+      });
+      showToast(errMsg, 'error');
     } finally {
       setSyncingOrderId(null);
     }
@@ -7217,10 +7268,10 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                                               cursor: 'pointer'
                                             }}
                                           >
-                                            Tolak
+                                            {desc.isGatewayUninitialized ? 'Batalkan Tagihan Gagal' : 'Tolak'}
                                           </button>
                                         )}
-                                        {!desc.isActive && !desc.isRejected && (
+                                        {!desc.isActive && !desc.isRejected && !desc.isGatewayUninitialized && !desc.isGatewayAwaitingCustomer && (
                                           <button
                                             type="button"
                                             disabled={actionLoadingOrder}
@@ -7427,6 +7478,19 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
                                 {desc.configType === 'gateway_aulaa' && (
                                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                                    {desc.isGatewayUninitialized && (
+                                      <UninitializedGatewayOrderNotice
+                                        orderNumber={desc.orderNumber}
+                                        compact
+                                        isAdminView
+                                      />
+                                    )}
+                                    {adminSyncFeedback && adminSyncFeedback.orderId === selectedOrder.id && (
+                                      <GatewaySyncFeedbackBanner
+                                        feedback={adminSyncFeedback}
+                                        onDismiss={() => setAdminSyncFeedback(null)}
+                                      />
+                                    )}
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.6rem' }}>
                                       <div>
                                         <span style={{ fontSize: '0.66rem', color: 'var(--text-muted)', display: 'block' }}>Saluran Gateway</span>
@@ -7434,7 +7498,9 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                                       </div>
                                       <div>
                                         <span style={{ fontSize: '0.66rem', color: 'var(--text-muted)', display: 'block' }}>Referensi Aulaa</span>
-                                        <strong style={{ color: '#38bdf8', fontFamily: 'monospace' }}>{desc.gatewayRef || 'Belum tersedia'}</strong>
+                                        <strong style={{ color: desc.isGatewayUninitialized ? '#ef4444' : '#38bdf8', fontFamily: desc.gatewayRef ? 'monospace' : 'inherit' }}>
+                                          {desc.gatewayRef || (desc.isGatewayUninitialized ? 'Sesi gagal diterbitkan (pelanggan belum ditagih)' : 'Belum tersedia')}
+                                        </strong>
                                       </div>
                                       <div>
                                         <span style={{ fontSize: '0.66rem', color: 'var(--text-muted)', display: 'block' }}>Link Checkout</span>
@@ -7748,7 +7814,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                                       </button>
                                     )}
 
-                                    {!desc.isActive && (
+                                    {!desc.isActive && !desc.isGatewayUninitialized && (
                                       <button
                                         type="button"
                                         disabled={actionLoadingOrder}
@@ -8053,6 +8119,31 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
                             {/* Right: API Credentials & Webhook Listener */}
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                              {gwOn && !String(googleSettings.aulaa_api_key || '').trim() && (
+                                <div
+                                  role="alert"
+                                  style={{
+                                    padding: '0.75rem 0.9rem',
+                                    borderRadius: '0.65rem',
+                                    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                                    border: '1px solid rgba(245, 158, 11, 0.42)',
+                                    color: '#d97706',
+                                    fontSize: '0.74rem',
+                                    lineHeight: 1.48,
+                                    display: 'flex',
+                                    alignItems: 'flex-start',
+                                    gap: '0.5rem'
+                                  }}
+                                >
+                                  <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
+                                  <div>
+                                    <strong style={{ display: 'block', marginBottom: '0.12rem' }}>
+                                      Konfigurasi Aulaa Belum Lengkap (API Key Kosong)
+                                    </strong>
+                                    Saluran pembayaran otomatis Aulaa aktif, namun <strong>Aulaa API Key</strong> belum diisi. Simpan API Key &amp; Webhook Secret lalu jalankan <strong>Uji Koneksi</strong> agar pelanggan dapat menerbitkan tagihan otomatis.
+                                  </div>
+                                </div>
+                              )}
                               <div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                                   <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)' }}>

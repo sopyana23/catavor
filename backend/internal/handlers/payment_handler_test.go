@@ -633,11 +633,11 @@ func TestPaymentHandler_SyncOrderStatus_AuthIDORAndMockGateway(t *testing.T) {
 		t.Errorf("staff no perm status = %d, want 403", rStaff.StatusCode)
 	}
 
-	// Manual order bypasses gateway safely
+	// Manual order explicitly rejected from gateway sync -> 400 MANUAL_ORDER_NO_GATEWAY_SYNC
 	rMan, _ := makeApp(&models.User{ID: 1, PlatformRole: "merchant"}, 1).Test(httptest.NewRequest(http.MethodPost, "/sync/INV-SYNC-MANUAL", nil))
 	_ = rMan.Body.Close()
-	if rMan.StatusCode != http.StatusOK {
-		t.Errorf("manual sync status = %d, want 200", rMan.StatusCode)
+	if rMan.StatusCode != http.StatusBadRequest {
+		t.Errorf("manual sync status = %d, want 400", rMan.StatusCode)
 	}
 
 	// Underpayment from gateway -> 400

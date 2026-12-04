@@ -495,31 +495,105 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 	if order.PaymentStatus == "paid" {
 		quota, _ := services.GetStoreQuotaInfo(h.db, order.StoreID)
 		return c.JSON(fiber.Map{
-			"success": true,
-			"message": "Pesanan sudah berstatus lunas.",
-			"data":    order,
-			"order":   order,
-			"quota":   quota,
+			"success":       true,
+			"sync_action":   "already_paid",
+			"remote_status": "paid",
+			"message":       "Pesanan sudah berstatus lunas dan paket telah aktif.",
+			"data":          order,
+			"order":         order,
+			"quota":         quota,
 		})
 	}
 
-	if order.GatewayReference == "" || order.GatewayProvider != "aulaa" {
-		quota, _ := services.GetStoreQuotaInfo(h.db, order.StoreID)
-		return c.JSON(fiber.Map{
-			"success": true,
-			"message": "Pesanan ini menggunakan verifikasi manual atau belum terhubung gateway.",
+	isAulaaOrder := strings.EqualFold(strings.TrimSpace(order.PaymentMode), "gateway_aulaa") ||
+		strings.EqualFold(strings.TrimSpace(order.GatewayProvider), "aulaa")
+	if !isAulaaOrder {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"code":    "MANUAL_ORDER_NO_GATEWAY_SYNC",
+			"message": "Tagihan ini menggunakan metode pembayaran manual dan diverifikasi oleh Tim Finance, bukan sinkronisasi otomatis gateway.",
 			"data":    order,
 			"order":   order,
-			"quota":   quota,
 		})
 	}
 
 	aulaaCfg := services.GetAulaaConfig(h.db)
+	if strings.TrimSpace(order.GatewayReference) == "" {
+		// Smart recovery: if Aulaa credentials are now configured and the order is still pending,
+		// attempt lazy session creation so the customer immediately receives a valid payment link.
+		if order.PaymentStatus == "pending" && order.FinalAmount.IsPositive() && services.IsAulaaConfigured(aulaaCfg) {
+			var st models.Store
+			_ = h.db.Select("id, slug").First(&st, order.StoreID).Error
+			baseOrigin := strings.TrimRight(c.BaseURL(), "/")
+			redirectURL := fmt.Sprintf("%s/admin/subscription?payment=success&order_number=%s", baseOrigin, order.OrderNumber)
+			if st.Slug != "" {
+				redirectURL = fmt.Sprintf("%s/%s/admin/subscription?payment=success&order_number=%s", baseOrigin, st.Slug, order.OrderNumber)
+			}
+			if aulaaResp, aErr := services.CreateAulaaPayment(aulaaCfg, services.AulaaCreatePaymentRequest{
+				OrderID:       order.OrderNumber,
+				Amount:        order.FinalAmount.Float64(),
+				RedirectURL:   redirectURL,
+				PaymentMethod: order.PaymentMethod,
+			}); aErr == nil && aulaaResp != nil && strings.TrimSpace(aulaaResp.PaymentLink) != "" {
+				rawB, _ := json.Marshal(aulaaResp)
+				order.GatewayProvider = "aulaa"
+				order.GatewayReference = aulaaResp.ID
+				order.GatewayPaymentLink = aulaaResp.PaymentLink
+				order.GatewayRawResponse = datatypes.JSON(rawB)
+				updates := map[string]interface{}{
+					"gateway_provider":     "aulaa",
+					"gateway_reference":    order.GatewayReference,
+					"gateway_payment_link": order.GatewayPaymentLink,
+					"gateway_raw_response": order.GatewayRawResponse,
+				}
+				if parsedExp := services.ParseAulaaPaidAt(aulaaResp.ExpiredAt, time.Time{}); !parsedExp.IsZero() {
+					order.ExpiresAt = &parsedExp
+					updates["expires_at"] = order.ExpiresAt
+				}
+				_ = h.db.Model(&models.SubscriptionOrder{}).Where("id = ?", order.ID).Updates(updates).Error
+				services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
+				quota, _ := services.GetStoreQuotaInfo(h.db, order.StoreID)
+				return c.JSON(fiber.Map{
+					"success":       true,
+					"sync_action":   "session_created",
+					"remote_status": "pending",
+					"payment_url":   order.GatewayPaymentLink,
+					"message":       "Sesi pembayaran Aulaa berhasil diterbitkan. Silakan lanjutkan ke halaman instruksi pembayaran.",
+					"data":          order,
+					"order":         order,
+					"quota":         quota,
+				})
+			} else if aErr != nil {
+				log.Warn().Err(aErr).Str("order_number", order.OrderNumber).Msg("payment_sync: lazy CreateAulaaPayment recovery gagal")
+			}
+		}
+
+		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+			"success":    false,
+			"code":       "GATEWAY_SESSION_UNINITIALIZED",
+			"can_cancel": order.PaymentStatus == "pending",
+			"message":    "Sesi tujuan pembayaran pada Gateway Aulaa belum terbentuk karena saluran pembayaran otomatis sedang mengalami kendala koneksi. Saldo pelanggan belum terpotong; silakan batalkan tagihan ini dan pilih metode pembayaran lain.",
+			"data":       order,
+			"order":      order,
+		})
+	}
+
+	if !services.IsAulaaConfigured(aulaaCfg) {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"code":    "GATEWAY_NOT_CONFIGURED",
+			"message": "Kredensial koneksi Gateway Aulaa belum aktif pada sistem. Hubungi administrator platform.",
+			"data":    order,
+			"order":   order,
+		})
+	}
+
 	statusResp, err := services.CheckAulaaPaymentStatus(aulaaCfg, order.GatewayReference)
 	if err != nil {
 		log.Warn().Err(err).Str("order_number", order.OrderNumber).Msg("payment_sync: gagal memeriksa status ke Aulaa")
 		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
 			"success": false,
+			"code":    "GATEWAY_UNAVAILABLE",
 			"message": "Gagal memeriksa status pembayaran ke gateway Aulaa. Silakan coba beberapa saat lagi.",
 		})
 	}
@@ -633,10 +707,13 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 		}
 
 		return c.JSON(fiber.Map{
-			"success": true,
-			"message": "Pembayaran berhasil diverifikasi langsung dari Aulaa.co!",
-			"order":   lockedOrder,
-			"quota":   quota,
+			"success":       true,
+			"sync_action":   "paid",
+			"remote_status": "paid",
+			"message":       "Pembayaran berhasil diverifikasi langsung dari Aulaa.co dan paket Anda telah aktif.",
+			"data":          lockedOrder,
+			"order":         lockedOrder,
+			"quota":         quota,
 		})
 	}
 
@@ -663,10 +740,23 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 		services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
 	}
 
+	syncMsg := fmt.Sprintf("Sinkronisasi Aulaa berhasil: Tagihan %s (Ref: %s) berstatus %s.", order.OrderNumber, order.GatewayReference, strings.ToUpper(remoteStatus))
+	switch remoteStatus {
+	case "pending", "unpaid", "open":
+		syncMsg = fmt.Sprintf("Sinkronisasi Aulaa berhasil: Tagihan %s (Ref: %s) masih berstatus MENUNGGU PEMBAYARAN dari pelanggan.", order.OrderNumber, order.GatewayReference)
+	case "expired":
+		syncMsg = fmt.Sprintf("Sinkronisasi Aulaa selesai: Tagihan %s telah KEDALUWARSA di gateway Aulaa.", order.OrderNumber)
+	case "failed", "cancelled", "canceled":
+		syncMsg = fmt.Sprintf("Sinkronisasi Aulaa selesai: Tagihan %s berstatus GAGAL/DIBATALKAN di gateway Aulaa.", order.OrderNumber)
+	}
+
 	return c.JSON(fiber.Map{
-		"success": true,
-		"message": fmt.Sprintf("Status tagihan saat ini: %s", statusResp.Status),
-		"order":   order,
+		"success":       true,
+		"sync_action":   "checked_" + remoteStatus,
+		"remote_status": remoteStatus,
+		"message":       syncMsg,
+		"data":          order,
+		"order":         order,
 	})
 }
 
@@ -722,20 +812,46 @@ func (h *PaymentHandler) SyncAdOrderStatus(c *fiber.Ctx) error {
 
 	if adOrder.PaymentStatus == "paid" {
 		return c.JSON(fiber.Map{
-			"success": true,
-			"message": "Pesanan sewa iklan sudah berstatus lunas.",
-			"order":   adOrder,
+			"success":       true,
+			"sync_action":   "already_paid",
+			"remote_status": "paid",
+			"message":       "Pesanan sewa iklan sudah berstatus lunas.",
+			"data":          adOrder,
+			"order":         adOrder,
 		})
 	}
-	if adOrder.GatewayReference == "" || adOrder.GatewayProvider != "aulaa" {
-		return c.JSON(fiber.Map{
-			"success": true,
-			"message": "Pesanan iklan ini menggunakan verifikasi manual atau belum terhubung gateway.",
+	isAulaaAdOrder := strings.EqualFold(strings.TrimSpace(adOrder.PaymentMode), "gateway_aulaa") ||
+		strings.EqualFold(strings.TrimSpace(adOrder.GatewayProvider), "aulaa")
+	if !isAulaaAdOrder {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"success": false,
+			"code":    "MANUAL_ORDER_NO_GATEWAY_SYNC",
+			"message": "Pesanan iklan ini menggunakan verifikasi manual Tim Finance, bukan sinkronisasi otomatis gateway.",
+			"data":    adOrder,
 			"order":   adOrder,
 		})
 	}
 
 	aulaaCfg := services.GetAulaaConfig(h.db)
+	if strings.TrimSpace(adOrder.GatewayReference) == "" {
+		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+			"success": false,
+			"code":    "GATEWAY_SESSION_UNINITIALIZED",
+			"message": "Sesi tujuan pembayaran sewa iklan pada Gateway Aulaa belum terbentuk. Silakan buat pengajuan baru atau gunakan metode pembayaran manual.",
+			"data":    adOrder,
+			"order":   adOrder,
+		})
+	}
+	if !services.IsAulaaConfigured(aulaaCfg) {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"code":    "GATEWAY_NOT_CONFIGURED",
+			"message": "Kredensial koneksi Gateway Aulaa belum aktif pada sistem.",
+			"data":    adOrder,
+			"order":   adOrder,
+		})
+	}
+
 	statusResp, err := services.CheckAulaaPaymentStatus(aulaaCfg, adOrder.GatewayReference)
 	if err != nil {
 		log.Warn().Err(err).Str("order_number", adOrder.OrderNumber).Msg("ad_payment_sync: gagal memeriksa status ke Aulaa")
@@ -901,11 +1017,16 @@ func (h *PaymentHandler) GetPublicAulaaMethods(c *fiber.Ctx) error {
 	}
 
 	cfg := services.GetAulaaConfig(h.db)
+	gatewayConfigured := services.IsAulaaConfigured(cfg)
+	gatewayReachable := false
+	gatewayStatus := "unconfigured"
 	var liveMethods []services.AulaaPaymentMethodItem
 	source := "settings_fallback"
-	if cfg.APIKey != "" && !strings.Contains(cfg.APIKey, "****") && !strings.Contains(cfg.APIKey, "xxxxxxxx") {
+	if gatewayConfigured {
 		if fetched, err := services.GetCachedAulaaPaymentMethods(cfg); err == nil {
 			source = "aulaa_live"
+			gatewayReachable = true
+			gatewayStatus = "ready"
 			for _, m := range fetched {
 				cat := m.Category
 				if cat == "" {
@@ -916,12 +1037,18 @@ func (h *PaymentHandler) GetPublicAulaaMethods(c *fiber.Ctx) error {
 					liveMethods = append(liveMethods, m)
 				}
 			}
+		} else {
+			gatewayStatus = "unreachable"
 		}
 	}
 
 	return c.JSON(fiber.Map{
 		"success":            true,
 		"source":             source,
+		"gateway_configured": gatewayConfigured,
+		"gateway_reachable":  gatewayReachable,
+		"gateway_ready":      gatewayConfigured && gatewayReachable,
+		"gateway_status":     gatewayStatus,
 		"enabled_categories": enabledCats,
 		"methods":            liveMethods,
 	})

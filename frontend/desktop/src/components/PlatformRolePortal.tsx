@@ -3,6 +3,11 @@ import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { formatReportStatusLabel, formatReportActionLabel } from '../../../shared/moderation/itemModerationBadge';
 import { paymentChannel, formatGatewayResponse } from '../../../shared/finance/paymentChannel';
+import {
+  GatewaySyncFeedbackBanner,
+  UninitializedGatewayOrderNotice,
+  type GatewaySyncFeedback,
+} from '../../../shared/finance/GatewayCheckoutExperience';
 import { FinanceNav, CouponFilters, OrderFilters, PaymentModePicker, financeColors, useFinanceSection, resolvePickerFamilyState } from '../../../shared/finance/FinanceControls';
 import { CouponPlanScopePicker, CouponPlanBadges } from '../../../shared/finance/CouponPlanScopePicker';
 import { fetchDynamicCouponPlanOptions, normalizeCouponPlanCodes, type CouponPlanOption } from '../../../shared/finance/couponPlanScope';
@@ -3042,23 +3047,41 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 border: 'rgba(245, 158, 11, 0.35)'
               };
 
+    const isGatewayUninitialized = configType === 'gateway_aulaa' && isPending && !gatewayRef && !gatewayLink;
+    const isGatewayAwaitingCustomer = configType === 'gateway_aulaa' && isPending && !isGatewayUninitialized;
     const statusMeta =
-      rawStatus === 'pending_verification'
+      isGatewayUninitialized
         ? {
-            label: 'MENUNGGU VERIFIKASI BUKTI',
-            shortLabel: 'Verifikasi Bukti',
-            color: isDark ? '#38bdf8' : '#0284c7',
-            bg: 'rgba(56, 189, 248, 0.15)',
-            border: 'rgba(56, 189, 248, 0.35)'
+            label: 'SESI GATEWAY GAGAL TERBENTUK',
+            shortLabel: 'Sesi Gateway Gagal',
+            color: isDark ? '#fca5a5' : '#dc2626',
+            bg: 'rgba(239, 68, 68, 0.14)',
+            border: 'rgba(239, 68, 68, 0.38)'
           }
-        : isPending
+        : rawStatus === 'pending_verification'
           ? {
-              label: 'MENUNGGU PEMBAYARAN',
-              shortLabel: 'Pending Bayar',
-              color: isDark ? '#facc15' : '#d97706',
-              bg: 'rgba(250, 204, 21, 0.15)',
-              border: 'rgba(250, 204, 21, 0.35)'
+              label: 'MENUNGGU VERIFIKASI BUKTI',
+              shortLabel: 'Verifikasi Bukti',
+              color: isDark ? '#38bdf8' : '#0284c7',
+              bg: 'rgba(56, 189, 248, 0.15)',
+              border: 'rgba(56, 189, 248, 0.35)'
             }
+          : isGatewayAwaitingCustomer
+            ? {
+                label: 'MENUNGGU PEMBAYARAN DI AULAA',
+                shortLabel: 'Menunggu Aulaa',
+                color: isDark ? '#fbbf24' : '#d97706',
+                bg: 'rgba(245, 158, 11, 0.15)',
+                border: 'rgba(245, 158, 11, 0.35)'
+              }
+            : isPending
+              ? {
+                  label: 'MENUNGGU PEMBAYARAN',
+                  shortLabel: 'Pending Bayar',
+                  color: isDark ? '#facc15' : '#d97706',
+                  bg: 'rgba(250, 204, 21, 0.15)',
+                  border: 'rgba(250, 204, 21, 0.35)'
+                }
           : isActive
             ? {
                 label: 'LUNAS & PAKET AKTIF',
@@ -3146,31 +3169,60 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       gatewayRef,
       gatewayLink,
       gatewayRawResponse,
+      isGatewayUninitialized,
+      isGatewayAwaitingCustomer,
       approvedByName
     };
   };
+
+  const [adminSyncFeedback, setAdminSyncFeedback] = useState<GatewaySyncFeedback | null>(null);
 
   // Sync Subscription Order Status with Aulaa Payment Gateway
   const handleSyncOrderWithAulaa = async (orderId: number) => {
     if (!orderId) return;
     setSyncingOrderId(orderId);
+    setAdminSyncFeedback(null);
     try {
       const res = await fetch(`/api/admin/subscription/orders/${orderId}/sync`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) {
-        showToast(data.message || 'Status pembayaran berhasil disinkronkan dengan Aulaa', 'success');
+      const updatedOrd = data.data || data.order;
+      if (updatedOrd && selectedProofOrder && selectedProofOrder.id === orderId) {
+        setSelectedProofOrder((prev: any) => (prev ? { ...prev, ...updatedOrd } : prev));
+      }
+      if (res.ok && data.success) {
+        const msg = data.message || 'Status pembayaran berhasil disinkronkan dengan Aulaa';
+        const isPaid = updatedOrd?.payment_status === 'paid';
+        setAdminSyncFeedback({
+          orderId,
+          tone: isPaid || data.sync_action === 'session_created' ? 'success' : 'info',
+          title: isPaid ? 'Pembayaran Lunas Terverifikasi' : 'Hasil Sinkronisasi Aulaa',
+          message: msg,
+          paymentUrl: data.payment_url || undefined
+        });
+        showToast(msg, 'success');
         await loadData();
-        if (selectedProofOrder && selectedProofOrder.id === orderId && data.data) {
-          setSelectedProofOrder((prev: any) => (prev ? { ...prev, ...data.data } : prev));
-        }
       } else {
-        showToast(data.message || 'Gagal sinkronisasi status dengan Aulaa', 'error');
+        const errMsg = data.message || 'Gagal sinkronisasi status dengan Aulaa';
+        setAdminSyncFeedback({
+          orderId,
+          tone: data.code === 'GATEWAY_SESSION_UNINITIALIZED' ? 'warning' : 'error',
+          title: data.code === 'GATEWAY_SESSION_UNINITIALIZED' ? 'Sesi Pembayaran Gateway Belum Terbentuk' : 'Sinkronisasi Aulaa Gagal',
+          message: errMsg
+        });
+        showToast(errMsg, 'error');
       }
     } catch {
-      showToast('Kesalahan jaringan saat menghubungi gateway Aulaa', 'error');
+      const errMsg = 'Kesalahan jaringan saat menghubungi gateway Aulaa';
+      setAdminSyncFeedback({
+        orderId,
+        tone: 'error',
+        title: 'Koneksi Gateway Terputus',
+        message: errMsg
+      });
+      showToast(errMsg, 'error');
     } finally {
       setSyncingOrderId(null);
     }
@@ -9748,8 +9800,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                               <span style={{ color: theme.textMuted, display: 'block', fontSize: '0.66rem', fontWeight: 700, textTransform: 'uppercase' }}>
                                 Referensi Transaksi Aulaa
                               </span>
-                              <strong style={{ color: isDark ? '#38bdf8' : '#0284c7', fontFamily: 'monospace' }}>
-                                {desc.gatewayRef || 'Menunggu inisiasi checkout'}
+                              <strong style={{ color: desc.isGatewayUninitialized ? '#f87171' : (isDark ? '#38bdf8' : '#0284c7'), fontFamily: desc.gatewayRef ? 'monospace' : 'inherit' }}>
+                                {desc.gatewayRef || (desc.isGatewayUninitialized ? 'Sesi gagal diterbitkan (pelanggan belum ditagih)' : 'Menunggu inisiasi checkout')}
                               </strong>
                               <div style={{ fontSize: '0.68rem', color: theme.textSecondary, marginTop: '0.1rem' }}>
                                 Provider: {desc.gatewayProvider.toUpperCase()}
@@ -9962,7 +10014,12 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                                   disabled={actionLoading}
                                   onClick={() => {
                                     setRejectingOrder(o);
-                                    setRejectReasonInput(desc.rejectionReason || '');
+                                    setRejectReasonInput(
+                                      desc.rejectionReason ||
+                                        (desc.isGatewayUninitialized
+                                          ? 'Sesi pembayaran otomatis Gateway Aulaa gagal terbentuk sehingga pelanggan belum menerima instruksi pembayaran.'
+                                          : '')
+                                    );
                                   }}
                                   style={{
                                     padding: '0.48rem 0.95rem',
@@ -9979,30 +10036,32 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                                   }}
                                 >
                                   <XCircle size={14} />
-                                  <span>Tolak Pesanan</span>
+                                  <span>{desc.isGatewayUninitialized ? 'Batalkan Tagihan Gagal' : 'Tolak Pesanan'}</span>
                                 </button>
-                                <button
-                                  type="button"
-                                  disabled={actionLoading}
-                                  onClick={() => handleUpdateOrderStatus(o.id, 'active')}
-                                  style={{
-                                    padding: '0.48rem 1.05rem',
-                                    borderRadius: '0.6rem',
-                                    backgroundColor: '#10b981',
-                                    color: '#ffffff',
-                                    border: 'none',
-                                    fontSize: '0.76rem',
-                                    fontWeight: 800,
-                                    cursor: 'pointer',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.35rem',
-                                    boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)'
-                                  }}
-                                >
-                                  <CheckCircle2 size={14} />
-                                  <span>Terima &amp; Aktifkan Paket</span>
-                                </button>
+                                {!desc.isGatewayUninitialized && !desc.isGatewayAwaitingCustomer && (
+                                  <button
+                                    type="button"
+                                    disabled={actionLoading}
+                                    onClick={() => handleUpdateOrderStatus(o.id, 'active')}
+                                    style={{
+                                      padding: '0.48rem 1.05rem',
+                                      borderRadius: '0.6rem',
+                                      backgroundColor: '#10b981',
+                                      color: '#ffffff',
+                                      border: 'none',
+                                      fontSize: '0.76rem',
+                                      fontWeight: 800,
+                                      cursor: 'pointer',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.35rem',
+                                      boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)'
+                                    }}
+                                  >
+                                    <CheckCircle2 size={14} />
+                                    <span>Terima &amp; Aktifkan Paket</span>
+                                  </button>
+                                )}
                               </>
                             )}
 
@@ -10425,6 +10484,31 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
 
                         {/* API Credentials & Webhook Listener */}
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
+                          {gwOn && !String(googleSettings.aulaa_api_key || '').trim() && (
+                            <div
+                              role="alert"
+                              style={{
+                                padding: '0.8rem 1rem',
+                                borderRadius: '0.7rem',
+                                backgroundColor: isDark ? 'rgba(245, 158, 11, 0.14)' : '#fffbeb',
+                                border: '1px solid rgba(245, 158, 11, 0.45)',
+                                color: isDark ? '#fde68a' : '#92400e',
+                                fontSize: '0.76rem',
+                                lineHeight: 1.48,
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                                gap: '0.55rem'
+                              }}
+                            >
+                              <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
+                              <div>
+                                <strong style={{ display: 'block', marginBottom: '0.15rem' }}>
+                                  Konfigurasi Aulaa Belum Lengkap (API Key Kosong)
+                                </strong>
+                                Saluran pembayaran otomatis Aulaa sedang diaktifkan, namun <strong>Aulaa API Key</strong> belum tersimpan. Pelanggan tidak dapat menerbitkan tautan pembayaran E-Wallet, Virtual Account, atau QRIS otomatis sebelum API Key diisi, disimpan, dan lulus <strong>Uji Koneksi</strong>.
+                              </div>
+                            </div>
+                          )}
                           <div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                               <label style={{ fontSize: '0.78rem', fontWeight: 700, color: theme.textPrimary }}>
@@ -15459,6 +15543,20 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   {/* Dynamic Fields per Payment System Mode */}
                   {desc.configType === 'gateway_aulaa' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                      {desc.isGatewayUninitialized && (
+                        <UninitializedGatewayOrderNotice
+                          orderNumber={desc.orderNumber}
+                          isDark={isDark}
+                          isAdminView
+                        />
+                      )}
+                      {adminSyncFeedback && adminSyncFeedback.orderId === selectedProofOrder.id && (
+                        <GatewaySyncFeedbackBanner
+                          feedback={adminSyncFeedback}
+                          onDismiss={() => setAdminSyncFeedback(null)}
+                          isDark={isDark}
+                        />
+                      )}
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.75rem', fontSize: '0.78rem' }}>
                         <div style={{ padding: '0.65rem 0.85rem', borderRadius: '0.65rem', backgroundColor: theme.cardAlt, border: `1px solid ${theme.border}` }}>
                           <span style={{ fontSize: '0.66rem', color: theme.textMuted, display: 'block', fontWeight: 700, textTransform: 'uppercase' }}>Provider &amp; Saluran</span>
@@ -15786,7 +15884,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                       </button>
                     )}
 
-                    {!desc.isActive && (
+                    {!desc.isActive && !desc.isGatewayUninitialized && (
                       <button
                         type="button"
                         disabled={actionLoading}

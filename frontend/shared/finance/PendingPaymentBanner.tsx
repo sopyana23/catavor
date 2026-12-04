@@ -1,5 +1,6 @@
 import React from 'react';
-import { ArrowRight, Clock, CreditCard, FileCheck2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Clock, CreditCard, FileCheck2 } from 'lucide-react';
+import { isGatewayOrderSessionMissing } from './checkoutPaymentUtils';
 
 export interface PendingOrderSummary {
   id: number;
@@ -10,6 +11,9 @@ export interface PendingOrderSummary {
   unique_code?: number;
   payment_method?: string;
   payment_mode?: string;
+  gateway_provider?: string;
+  gateway_reference?: string;
+  gateway_payment_link?: string;
   payment_status: string;
   created_at?: string;
   expires_at?: string;
@@ -51,26 +55,50 @@ export const PendingPaymentBanner: React.FC<PendingPaymentBannerProps> = ({
   }
 
   const isVerifying = status === 'pending_verification';
+  const isGatewayBroken = isGatewayOrderSessionMissing(pendingOrder);
   const targetPlanLabel = resolvePlanLabel(pendingOrder.plan_code, pendingOrder.plan_name);
   const isCurrentlyFree = String(currentPlanCode || 'free').toLowerCase().trim() === 'free';
   const isStacked = device === 'mobile' || Boolean(compact);
   const touchMinH = device === 'desktop' ? '38px' : '44px';
 
-  const accentColor = isVerifying ? '#d97706' : '#2563eb';
-  const accentBg = isVerifying ? 'rgba(245, 158, 11, 0.14)' : 'rgba(37, 99, 235, 0.12)';
-  const accentBorder = isVerifying ? 'rgba(245, 158, 11, 0.35)' : 'rgba(37, 99, 235, 0.32)';
+  const accentColor = isGatewayBroken ? '#dc2626' : isVerifying ? '#d97706' : '#2563eb';
+  const accentBg = isGatewayBroken
+    ? 'rgba(239, 68, 68, 0.14)'
+    : isVerifying
+      ? 'rgba(245, 158, 11, 0.14)'
+      : 'rgba(37, 99, 235, 0.12)';
+  const accentBorder = isGatewayBroken
+    ? 'rgba(239, 68, 68, 0.38)'
+    : isVerifying
+      ? 'rgba(245, 158, 11, 0.35)'
+      : 'rgba(37, 99, 235, 0.32)';
 
-  const title = isVerifying
-    ? `Pembayaran Paket ${targetPlanLabel} Sedang Diverifikasi`
-    : `Menunggu Pembayaran Paket ${targetPlanLabel}`;
+  const title = isGatewayBroken
+    ? `Sesi Pembayaran Paket ${targetPlanLabel} Belum Terbentuk`
+    : isVerifying
+      ? `Pembayaran Paket ${targetPlanLabel} Sedang Diverifikasi`
+      : `Menunggu Pembayaran Paket ${targetPlanLabel}`;
 
-  const description = isVerifying
-    ? isCurrentlyFree
-      ? `Invoice ${pendingOrder.order_number} (${formatRupiah(pendingOrder.final_amount)}) telah kami terima dan sedang ditinjau Tim Finance (est. 1x24 jam). Selama verifikasi berjalan, katalog aktif sementara pada paket Gratis Terbatas dan otomatis beralih setelah disetujui.`
-      : `Bukti pembayaran invoice ${pendingOrder.order_number} (${formatRupiah(pendingOrder.final_amount)}) sedang ditinjau Tim Finance (est. 1x24 jam). Paket saat ini tetap aktif normal selama proses konfirmasi.`
-    : isCurrentlyFree
-      ? `Invoice ${pendingOrder.order_number} sebesar ${formatRupiah(pendingOrder.final_amount)} masih menunggu penyelesaian pembayaran. Selesaikan transaksi agar paket ${targetPlanLabel} segera aktif di katalog Anda.`
-      : `Invoice perpanjangan/upgrade ${pendingOrder.order_number} sebesar ${formatRupiah(pendingOrder.final_amount)} masih menunggu penyelesaian pembayaran.`;
+  const description = isGatewayBroken
+    ? `Tautan pembayaran Gateway Aulaa untuk invoice ${pendingOrder.order_number} gagal diterbitkan karena kendala saluran otomatis. Saldo Anda belum terpotong; buka menu Langganan untuk membatalkan tagihan ini dan memilih metode pembayaran lain.`
+    : isVerifying
+      ? isCurrentlyFree
+        ? `Invoice ${pendingOrder.order_number} (${formatRupiah(pendingOrder.final_amount)}) telah kami terima dan sedang ditinjau Tim Finance (est. 1x24 jam). Selama verifikasi berjalan, katalog aktif sementara pada paket Gratis Terbatas dan otomatis beralih setelah disetujui.`
+        : `Bukti pembayaran invoice ${pendingOrder.order_number} (${formatRupiah(pendingOrder.final_amount)}) sedang ditinjau Tim Finance (est. 1x24 jam). Paket saat ini tetap aktif normal selama proses konfirmasi.`
+      : isCurrentlyFree
+        ? `Invoice ${pendingOrder.order_number} sebesar ${formatRupiah(pendingOrder.final_amount)} masih menunggu penyelesaian pembayaran. Selesaikan transaksi agar paket ${targetPlanLabel} segera aktif di katalog Anda.`
+        : `Invoice perpanjangan/upgrade ${pendingOrder.order_number} sebesar ${formatRupiah(pendingOrder.final_amount)} masih menunggu penyelesaian pembayaran.`;
+
+  const statusBadgeText = isGatewayBroken
+    ? 'Sesi Gateway Gagal'
+    : isVerifying
+      ? 'Dalam Verifikasi'
+      : 'Belum Dibayar';
+  const ctaText = isGatewayBroken
+    ? 'Batalkan / Pilih Metode Lain'
+    : isVerifying
+      ? 'Lihat Status Tagihan'
+      : 'Selesaikan Pembayaran';
 
   if (isStacked) {
     return (
@@ -110,7 +138,7 @@ export const PendingPaymentBanner: React.FC<PendingPaymentBannerProps> = ({
               marginTop: '0.05rem',
             }}
           >
-            {isVerifying ? <FileCheck2 size={18} /> : <Clock size={18} />}
+            {isGatewayBroken ? <AlertTriangle size={18} /> : isVerifying ? <FileCheck2 size={18} /> : <Clock size={18} />}
           </div>
 
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -131,7 +159,7 @@ export const PendingPaymentBanner: React.FC<PendingPaymentBannerProps> = ({
                   whiteSpace: 'nowrap',
                 }}
               >
-                {isVerifying ? 'Dalam Verifikasi' : 'Belum Dibayar'}
+                {statusBadgeText}
               </span>
             </div>
           </div>
@@ -164,7 +192,7 @@ export const PendingPaymentBanner: React.FC<PendingPaymentBannerProps> = ({
           }}
         >
           <CreditCard size={15} />
-          <span>{isVerifying ? 'Lihat Status Tagihan' : 'Selesaikan Pembayaran'}</span>
+          <span>{ctaText}</span>
           <ArrowRight size={14} />
         </button>
       </div>
@@ -210,7 +238,7 @@ export const PendingPaymentBanner: React.FC<PendingPaymentBannerProps> = ({
             marginTop: '0.1rem',
           }}
         >
-          {isVerifying ? <FileCheck2 size={20} /> : <Clock size={20} />}
+          {isGatewayBroken ? <AlertTriangle size={20} /> : isVerifying ? <FileCheck2 size={20} /> : <Clock size={20} />}
         </div>
 
         <div style={{ minWidth: 0, flex: 1 }}>
@@ -230,7 +258,7 @@ export const PendingPaymentBanner: React.FC<PendingPaymentBannerProps> = ({
                 whiteSpace: 'nowrap',
               }}
             >
-              {isVerifying ? 'Dalam Verifikasi' : 'Belum Dibayar'}
+              {statusBadgeText}
             </span>
           </div>
 
@@ -262,7 +290,7 @@ export const PendingPaymentBanner: React.FC<PendingPaymentBannerProps> = ({
         }}
       >
         <CreditCard size={15} />
-        <span>{isVerifying ? 'Lihat Status Tagihan' : 'Selesaikan Pembayaran'}</span>
+        <span>{ctaText}</span>
         <ArrowRight size={14} />
       </button>
     </div>

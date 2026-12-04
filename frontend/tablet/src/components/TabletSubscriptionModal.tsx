@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import {
   X,
@@ -47,10 +47,17 @@ import {
   resolveEnabledPaymentFamilies,
   resolveOrderPaymentModeForManual,
   type ActiveCheckoutFamily,
+  type AulaaGatewayReadinessStatus,
   type AulaaMethodOption,
   type ManualMethodId,
 } from '../../../shared/finance/checkoutPaymentUtils';
 import { CombinedPaymentMethodPicker } from '../../../shared/finance/PaymentChannelSelectors';
+import {
+  GatewayDisruptionPanel,
+  GatewayProcessingStepperCard,
+  type GatewayDisruptionState,
+  type GatewayFlowPhase,
+} from '../../../shared/finance/GatewayCheckoutExperience';
 import { ManualPaymentDestinationBox } from '../../../shared/finance/ManualPaymentDestinationBox';
 import { downloadManualQrisPoster } from '../../../shared/finance/qrisPosterDownload';
 import { resolveManualQrisDisplayData } from '../../../shared/finance/qrisPosterTemplate';
@@ -174,7 +181,27 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
   const [aulaaChannel, setAulaaChannel] = useState<string>('qris');
   const [selectedPaymentFamily, setSelectedPaymentFamily] = useState<ActiveCheckoutFamily>('gateway_aulaa');
   const [liveAulaaMethods, setLiveAulaaMethods] = useState<AulaaMethodOption[] | null>(null);
+  const [aulaaGatewayReady, setAulaaGatewayReady] = useState<boolean | undefined>(undefined);
+  const [aulaaGatewayStatus, setAulaaGatewayStatus] = useState<AulaaGatewayReadinessStatus>('loading');
+  const userPickedFamilyRef = useRef(false);
+  const [gatewayPhase, setGatewayPhase] = useState<GatewayFlowPhase>('idle');
+  const [gatewayRedirectUrl, setGatewayRedirectUrl] = useState<string | null>(null);
+  const [gatewayDisruption, setGatewayDisruption] = useState<GatewayDisruptionState | null>(null);
   const [submittingOrder, setSubmittingOrder] = useState<boolean>(false);
+
+  const handleSelectPaymentFamily = (next: ActiveCheckoutFamily) => {
+    userPickedFamilyRef.current = true;
+    setSelectedPaymentFamily(next);
+    setGatewayDisruption(null);
+    setGatewayPhase('idle');
+  };
+
+  const handleSelectAulaaChannel = (next: string) => {
+    userPickedFamilyRef.current = true;
+    setAulaaChannel(next);
+    setGatewayDisruption(null);
+    setGatewayPhase('idle');
+  };
   const [orderInvoice, setOrderInvoice] = useState<any | null>(null);
   const [copiedAccount, setCopiedAccount] = useState<boolean>(false);
 
@@ -242,8 +269,18 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
           setPlatformSettings((prev: Record<string, string>) => ({ ...prev, ...data }));
         }
       }
-      if (methodsRes?.methods) {
-        setLiveAulaaMethods(methodsRes.methods);
+      if (methodsRes) {
+        if (methodsRes.methods) {
+          setLiveAulaaMethods(methodsRes.methods);
+        }
+        if (typeof methodsRes.gateway_ready === 'boolean') {
+          setAulaaGatewayReady(methodsRes.gateway_ready);
+        }
+        if (methodsRes.gateway_status) {
+          setAulaaGatewayStatus(methodsRes.gateway_status);
+        } else if (typeof methodsRes.gateway_ready === 'boolean') {
+          setAulaaGatewayStatus(methodsRes.gateway_ready ? 'ready' : 'unconfigured');
+        }
       }
     } catch {
       // Abaikan kegagalan jaringan sementara pada refresh pengaturan latar belakang
@@ -255,6 +292,14 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
       fetchPlatformSettings();
     }
   }, [isOpen, checkoutStep, fetchPlatformSettings]);
+
+  useEffect(() => {
+    if (userPickedFamilyRef.current) return;
+    const fam = resolveEnabledPaymentFamilies(platformSettings);
+    if (fam.isCombined && fam.manualEnabled && aulaaGatewayReady === false) {
+      setSelectedPaymentFamily('manual');
+    }
+  }, [aulaaGatewayReady, platformSettings]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -673,6 +718,11 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
         : paymentMethod;
 
     setSubmittingOrder(true);
+    if (isGateway && finalPrice > 0) {
+      setGatewayDisruption(null);
+      setGatewayRedirectUrl(null);
+      setGatewayPhase('connecting');
+    }
     try {
       const res = await fetch('/api/subscription/order', {
         method: 'POST',
@@ -701,21 +751,54 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
       if (res.ok && json.success) {
         const ord = json.data || json.order;
         if (ord?.gateway_payment_link) {
-          window.location.href = ord.gateway_payment_link;
+          setGatewayRedirectUrl(ord.gateway_payment_link);
+          setGatewayPhase('redirecting');
+          window.setTimeout(() => {
+            window.location.href = ord.gateway_payment_link;
+          }, 450);
           return;
         }
         if (isGateway && finalPrice > 0) {
-          showToast('Gagal mendapatkan tautan pembayaran Aulaa. Saluran pembayaran sedang tidak tersedia atau hubungi admin.', 'error');
+          setGatewayDisruption({
+            code: 'GATEWAY_LINK_MISSING',
+            channel: aulaaChannel,
+            message: 'Tautan tujuan pembayaran Aulaa tidak dapat diterbitkan. Saldo Anda belum terpotong; silakan pilih Pembayaran Manual atau coba lagi.',
+            manualFallbackAvailable: resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+          });
+          setGatewayPhase('disrupted');
           return;
         }
         setOrderInvoice(ord);
         showToast('Pesanan langganan berhasil dibuat!', 'success');
         if (onSuccessUpgrade) onSuccessUpgrade();
       } else {
+        if (isGateway && finalPrice > 0 && (json?.gateway_error || json?.code === 'GATEWAY_NOT_CONFIGURED' || json?.code === 'GATEWAY_UNAVAILABLE')) {
+          setGatewayDisruption({
+            code: json?.code,
+            channel: aulaaChannel,
+            message: json?.message || 'Saluran pembayaran otomatis Aulaa sedang mengalami kendala koneksi. Saldo Anda belum terpotong; silakan pilih Pembayaran Manual.',
+            manualFallbackAvailable: typeof json?.manual_fallback_available === 'boolean'
+              ? json.manual_fallback_available
+              : resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+          });
+          setGatewayPhase('disrupted');
+          return;
+        }
+        setGatewayPhase('idle');
         showToast(json.message || 'Gagal memproses pesanan langganan', 'error');
       }
     } catch {
-      showToast('Terjadi kesalahan jaringan saat memproses pesanan', 'error');
+      if (isGateway && finalPrice > 0) {
+        setGatewayDisruption({
+          code: 'NETWORK_ERROR',
+          channel: aulaaChannel,
+          message: 'Koneksi ke server pembayaran terputus. Saldo Anda belum terpotong; silakan coba kembali atau gunakan Pembayaran Manual.',
+          manualFallbackAvailable: resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+        });
+        setGatewayPhase('disrupted');
+      } else {
+        showToast('Terjadi kesalahan jaringan saat memproses pesanan', 'error');
+      }
     } finally {
       setSubmittingOrder(false);
     }
@@ -2192,38 +2275,82 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                             <CombinedPaymentMethodPicker
                               selectedFamily={activePaymentFamily}
-                              onSelectFamily={setSelectedPaymentFamily}
+                              onSelectFamily={handleSelectPaymentFamily}
                               aulaaChannel={aulaaChannel}
-                              onSelectAulaaChannel={setAulaaChannel}
+                              onSelectAulaaChannel={handleSelectAulaaChannel}
                               manualMethod={paymentMethod}
                               onSelectManualMethod={setPaymentMethod}
                               settings={platformSettings}
                               liveMethods={liveAulaaMethods}
+                              gatewayReady={aulaaGatewayReady}
+                              gatewayStatus={aulaaGatewayStatus}
                               compact
                             />
 
                             {activePaymentFamily === 'gateway_aulaa' ? (
-                              <div style={{
-                                padding: '1rem',
-                                borderRadius: '0.75rem',
-                                backgroundColor: 'var(--bg-deep)',
-                                border: '1px solid var(--border-light)',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '0.75rem'
-                              }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary)', fontWeight: 800 }}>
-                                    <Zap size={16} />
-                                    <span style={{ fontSize: '0.9rem' }}>Gerbang Pembayaran Instan (Aulaa)</span>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                {(gatewayPhase === 'connecting' || gatewayPhase === 'redirecting') && (
+                                  <GatewayProcessingStepperCard
+                                    phase={gatewayPhase}
+                                    channel={aulaaChannel}
+                                    planName={selectedPlan?.name}
+                                    amountRupiah={finalPrice}
+                                    redirectUrl={gatewayRedirectUrl}
+                                    compact
+                                  />
+                                )}
+                                {gatewayPhase === 'disrupted' && gatewayDisruption && (
+                                  <GatewayDisruptionPanel
+                                    disruption={gatewayDisruption}
+                                    retrying={submittingOrder}
+                                    onSwitchToManual={
+                                      resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+                                        ? () => handleSelectPaymentFamily('manual')
+                                        : undefined
+                                    }
+                                    onRetryGateway={handleCreateOrder}
+                                    compact
+                                  />
+                                )}
+                                {gatewayPhase === 'idle' && (
+                                  <div style={{
+                                    padding: '1rem',
+                                    borderRadius: '0.75rem',
+                                    backgroundColor: 'var(--bg-deep)',
+                                    border: aulaaGatewayReady === false ? '1px solid rgba(245, 158, 11, 0.45)' : '1px solid var(--border-light)',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '0.75rem'
+                                  }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem' }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: aulaaGatewayReady === false ? '#f59e0b' : 'var(--primary)', fontWeight: 800 }}>
+                                        <Zap size={16} />
+                                        <span style={{ fontSize: '0.9rem' }}>
+                                          {aulaaGatewayReady === false ? 'Gerbang Otomatis Aulaa Sedang Gangguan' : 'Gerbang Pembayaran Instan (Aulaa)'}
+                                        </span>
+                                      </div>
+                                      <span style={{
+                                        fontSize: '0.68rem',
+                                        fontWeight: 700,
+                                        padding: '0.2rem 0.55rem',
+                                        borderRadius: '9999px',
+                                        backgroundColor: aulaaGatewayReady === false ? 'rgba(245, 158, 11, 0.14)' : 'rgba(16, 185, 129, 0.12)',
+                                        border: aulaaGatewayReady === false ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid rgba(16, 185, 129, 0.3)',
+                                        color: aulaaGatewayReady === false ? '#f59e0b' : '#10b981',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '0.25rem'
+                                      }}>
+                                        <CheckCircle2 size={12} /> {aulaaGatewayReady === false ? 'Gangguan Saluran' : 'Otomatis & Real-time'}
+                                      </span>
+                                    </div>
+                                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                                      {aulaaGatewayReady === false
+                                        ? 'Saluran pembayaran otomatis Aulaa sedang tidak tersedia sementara waktu. Pilih Pembayaran Manual di atas atau coba hubungi gateway kembali.'
+                                        : 'Setelah menekan tombol bayar, Anda akan diarahkan ke antarmuka aman Aulaa sesuai saluran di atas. Paket toko Anda akan langsung aktif otomatis seketika setelah pembayaran terkonfirmasi tanpa verifikasi manual.'}
+                                    </p>
                                   </div>
-                                  <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.2rem 0.55rem', borderRadius: '9999px', backgroundColor: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.3)', color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                                    <CheckCircle2 size={12} /> Otomatis &amp; Real-time
-                                  </span>
-                                </div>
-                                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-                                  Setelah menekan tombol bayar, Anda akan diarahkan ke antarmuka aman Aulaa sesuai saluran di atas. Paket toko Anda akan langsung aktif otomatis seketika setelah pembayaran terkonfirmasi tanpa verifikasi manual.
-                                </p>
+                                )}
                               </div>
                             ) : (
                               /* Manual Pembayaran Dinamis (QRIS, Transfer Bank, E-Wallet) */
@@ -2315,6 +2442,9 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
 
                     {(() => {
                       const isGateway = activePaymentFamily === 'gateway_aulaa';
+                      if (isGateway && finalPrice > 0 && gatewayPhase !== 'idle') {
+                        return null;
+                      }
                       const isProofRequired = !isGateway && finalPrice > 0;
                       const isSubmitDisabled = submittingOrder || isUploadingProof || (isProofRequired && !paymentProofUrl);
 

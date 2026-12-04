@@ -1000,6 +1000,30 @@ func (h *SubscriptionHandler) CreateOrder(c *fiber.Ctx) error {
 				"message": "Sistem transaksi pembayaran sedang dalam masa pemeliharaan berkala. Silakan coba kembali beberapa saat lagi.",
 			})
 		}
+		if strings.Contains(err.Error(), "GATEWAY_NOT_CONFIGURED:") {
+			cleanMsg := strings.TrimSpace(strings.TrimPrefix(err.Error(), "GATEWAY_NOT_CONFIGURED:"))
+			policy := services.LoadPlatformPaymentPolicy(h.db)
+			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+				"success":                   false,
+				"code":                      "GATEWAY_NOT_CONFIGURED",
+				"gateway_error":             true,
+				"gateway_provider":          "aulaa",
+				"manual_fallback_available": policy.ManualEnabled,
+				"message":                   cleanMsg,
+			})
+		}
+		if strings.Contains(err.Error(), "GATEWAY_UNAVAILABLE:") {
+			cleanMsg := strings.TrimSpace(strings.TrimPrefix(err.Error(), "GATEWAY_UNAVAILABLE:"))
+			policy := services.LoadPlatformPaymentPolicy(h.db)
+			return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+				"success":                   false,
+				"code":                      "GATEWAY_UNAVAILABLE",
+				"gateway_error":             true,
+				"gateway_provider":          "aulaa",
+				"manual_fallback_available": policy.ManualEnabled,
+				"message":                   cleanMsg,
+			})
+		}
 		if strings.Contains(err.Error(), "PENDING_ORDER_EXISTS") {
 			cleanMsg := strings.TrimSpace(strings.TrimPrefix(err.Error(), "PENDING_ORDER_EXISTS:"))
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{

@@ -120,6 +120,12 @@ import { ProofLightbox } from './ProofLightbox';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { PendingPaymentBanner } from '../../../shared/finance/PendingPaymentBanner';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
+import { isGatewayOrderSessionMissing } from '../../../shared/finance/checkoutPaymentUtils';
+import {
+  GatewaySyncFeedbackBanner,
+  UninitializedGatewayOrderNotice,
+  type GatewaySyncFeedback,
+} from '../../../shared/finance/GatewayCheckoutExperience';
 import { RichTextarea, FormattedText } from './RichTextarea';
 import {
   normalizeQuickWANumber,
@@ -3643,6 +3649,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         throw new Error(data.message || 'Gagal membatalkan tagihan langganan.');
       }
       showToast(data.message || 'Tagihan berhasil dibatalkan. Anda kini dapat memilih paket lain.', 'success');
+      setTabletSyncFeedback(null);
+      if (selectedTabletOrder && selectedTabletOrder.id === orderId) {
+        setSelectedTabletOrder(null);
+      }
       fetchQuota(true);
       fetchSubscriptionOrders();
     } catch (err: any) {
@@ -3894,19 +3904,40 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   tabletFetchSubscriptionOrdersRef.current = fetchSubscriptionOrders;
 
   const [syncingOrderId, setSyncingOrderId] = useState<number | string | null>(null);
+  const [tabletSyncFeedback, setTabletSyncFeedback] = useState<GatewaySyncFeedback | null>(null);
 
   const handleSyncOrder = async (orderId: number | string) => {
     setSyncingOrderId(orderId);
+    setTabletSyncFeedback(null);
     try {
       const res = await fetch(`/api/subscription/orders/${encodeURIComponent(String(orderId))}/sync`, {
         method: 'POST',
         headers: {
-          'Accept': 'application/json'
+          'Accept': 'application/json',
+          ...(storeSlug ? { 'X-Store-Slug': storeSlug } : {})
         }
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      const updatedOrd = data.order || data.data;
+      if (updatedOrd && selectedTabletOrder && String(selectedTabletOrder.id) === String(orderId)) {
+        setSelectedTabletOrder((prev: any) => (prev ? { ...prev, ...updatedOrd } : prev));
+      }
       if (res.ok && data.success) {
-        showToast(data.message || 'Status pesanan berhasil disinkronkan', 'success');
+        const msg = data.message || 'Status pesanan berhasil disinkronkan';
+        const isPaid = updatedOrd?.payment_status === 'paid';
+        const isSessionRecovered = data.sync_action === 'session_created';
+        setTabletSyncFeedback({
+          orderId,
+          tone: isPaid || isSessionRecovered ? 'success' : 'info',
+          title: isPaid
+            ? 'Pembayaran Terverifikasi Lunas'
+            : isSessionRecovered
+              ? 'Sesi Pembayaran Aulaa Diterbitkan'
+              : 'Hasil Sinkronisasi Gateway Aulaa',
+          message: msg,
+          paymentUrl: data.payment_url || updatedOrd?.gateway_payment_link || undefined
+        });
+        showToast(msg, 'success');
         if (data.quota) {
           applyTabletQuotaSnapshot(data.quota);
         }
@@ -3914,10 +3945,26 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         fetchUserStores(true);
         fetchSubscriptionOrders();
       } else {
-        showToast(data.message || 'Gagal menyinkronkan status pesanan', 'error');
+        const errMsg = data.message || 'Gagal menyinkronkan status pesanan';
+        setTabletSyncFeedback({
+          orderId,
+          tone: data.code === 'GATEWAY_SESSION_UNINITIALIZED' ? 'warning' : 'error',
+          title: data.code === 'GATEWAY_SESSION_UNINITIALIZED'
+            ? 'Sesi Pembayaran Gateway Belum Terbentuk'
+            : 'Sinkronisasi Gateway Gagal',
+          message: errMsg
+        });
+        showToast(errMsg, 'error');
       }
     } catch {
-      showToast('Gagal menghubungi server sinkronisasi', 'error');
+      const errMsg = 'Gagal menghubungi server sinkronisasi';
+      setTabletSyncFeedback({
+        orderId,
+        tone: 'error',
+        title: 'Koneksi Sinkronisasi Terputus',
+        message: errMsg
+      });
+      showToast(errMsg, 'error');
     } finally {
       setSyncingOrderId(null);
     }
@@ -11924,30 +11971,100 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   </div>
                                 )}
 
-                                {isPending && selectedTabletOrder.gateway_payment_link && (
-                                  <a
-                                    href={selectedTabletOrder.gateway_payment_link}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    style={{
-                                      padding: '0.75rem 1rem',
-                                      borderRadius: '0.6rem',
-                                      background: 'var(--primary)',
-                                      color: '#ffffff',
-                                      fontWeight: 800,
-                                      fontSize: '0.84rem',
-                                      textAlign: 'center',
-                                      textDecoration: 'none',
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      gap: '0.45rem',
-                                      boxShadow: '0 4px 12px var(--primary-glow)'
-                                    }}
-                                  >
-                                    <ExternalLink size={16} />
-                                    <span>Lanjutkan Pembayaran di Aulaa.co</span>
-                                  </a>
+                                {isPending && isGatewayOrderSessionMissing(selectedTabletOrder) && (
+                                  <UninitializedGatewayOrderNotice
+                                    orderNumber={selectedTabletOrder.order_number}
+                                    cancelling={cancellingPendingOrderId === selectedTabletOrder.id}
+                                    onCancelOrder={() => handleCancelPendingOrder(selectedTabletOrder.id)}
+                                    compact
+                                  />
+                                )}
+
+                                {tabletSyncFeedback && String(tabletSyncFeedback.orderId) === String(selectedTabletOrder.id) && (
+                                  <GatewaySyncFeedbackBanner
+                                    feedback={tabletSyncFeedback}
+                                    onDismiss={() => setTabletSyncFeedback(null)}
+                                  />
+                                )}
+
+                                {isPending && (
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+                                    {selectedTabletOrder.gateway_payment_link && (
+                                      <a
+                                        href={selectedTabletOrder.gateway_payment_link}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        style={{
+                                          flex: 1,
+                                          minHeight: '44px',
+                                          padding: '0.65rem 1rem',
+                                          borderRadius: '0.6rem',
+                                          background: 'var(--primary)',
+                                          color: '#ffffff',
+                                          fontWeight: 800,
+                                          fontSize: '0.84rem',
+                                          textAlign: 'center',
+                                          textDecoration: 'none',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          gap: '0.45rem',
+                                          boxShadow: '0 4px 12px var(--primary-glow)'
+                                        }}
+                                      >
+                                        <ExternalLink size={16} />
+                                        <span>Lanjutkan Pembayaran di Aulaa.co</span>
+                                      </a>
+                                    )}
+                                    <button
+                                      type="button"
+                                      disabled={syncingOrderId === selectedTabletOrder.id}
+                                      onClick={() => handleSyncOrder(selectedTabletOrder.id)}
+                                      style={{
+                                        minHeight: '44px',
+                                        padding: '0.6rem 1rem',
+                                        borderRadius: '0.6rem',
+                                        background: 'var(--bg-card)',
+                                        border: '1px solid var(--border-light)',
+                                        color: 'var(--text-primary)',
+                                        fontSize: '0.82rem',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: '0.4rem'
+                                      }}
+                                    >
+                                      <RefreshCw size={15} className={syncingOrderId === selectedTabletOrder.id ? 'animate-spin' : ''} />
+                                      <span>{syncingOrderId === selectedTabletOrder.id ? 'Menyinkronkan...' : 'Sinkronkan Status Gateway'}</span>
+                                    </button>
+                                    {!isGatewayOrderSessionMissing(selectedTabletOrder) && (
+                                      <button
+                                        type="button"
+                                        disabled={cancellingPendingOrderId === selectedTabletOrder.id}
+                                        onClick={() => handleCancelPendingOrder(selectedTabletOrder.id)}
+                                        style={{
+                                          minHeight: '44px',
+                                          padding: '0.6rem 1rem',
+                                          borderRadius: '0.6rem',
+                                          background: 'rgba(239, 68, 68, 0.12)',
+                                          border: '1px solid rgba(239, 68, 68, 0.35)',
+                                          color: '#ef4444',
+                                          fontSize: '0.8rem',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          gap: '0.4rem'
+                                        }}
+                                      >
+                                        <XCircle size={15} />
+                                        <span>{cancellingPendingOrderId === selectedTabletOrder.id ? 'Membatalkan...' : 'Batalkan Tagihan'}</span>
+                                      </button>
+                                    )}
+                                  </div>
                                 )}
                               </div>
                             );

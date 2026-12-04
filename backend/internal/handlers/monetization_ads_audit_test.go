@@ -405,6 +405,7 @@ func TestAdHandler_CreateCampaignValidationAndAdminOpsWorkflow(t *testing.T) {
 		IsActive:            true,
 	}
 	_ = db.Create(&slotStoreOnly).Error
+	_ = db.Create(&models.Setting{Key: "payment_system_mode", Value: "manual_bank"}).Error
 
 	app := fiber.New()
 	app.Post("/api/public/ads/impressions/batch", h.RecordImpressionBatch)

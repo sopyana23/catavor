@@ -481,8 +481,16 @@ func TestRegister_SQLite(t *testing.T) {
 	})
 
 	t.Run("paket_pro_tanpa_kupon_pending", func(t *testing.T) {
+		t.Setenv("AULAA_ALLOW_LOCAL_HTTP", "true")
+		mockAulaa := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"id":"pay_sqlite_pro_1","status":"pending","payment_link":"https://pay.aulaa.co/pay_sqlite_pro_1"}`))
+		}))
+		defer mockAulaa.Close()
 		db := newTestDB(t)
 		seedRegistrationToken(t, db, "budi@example.com", "vt_test_valid")
+		mustCreate(t, db, &models.Setting{Key: "aulaa_api_key", Value: "test_sqlite_key"})
+		mustCreate(t, db, &models.Setting{Key: "aulaa_base_url", Value: mockAulaa.URL})
 		mustCreate(t, db, &models.SubscriptionPlan{
 			Code: "pro_starter", Name: "Pro Starter", PriceMonthly: security.MoneyFromRupiah(49000), PriceAnnual: security.MoneyFromRupiah(490000),
 		})

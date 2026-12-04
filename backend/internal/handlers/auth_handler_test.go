@@ -225,13 +225,16 @@ func TestVerifyCoupon_RejectsFreeAndResolvesDynamicPlan(t *testing.T) {
 	}
 }
 
-func TestRegister_GatewayAulaaFallbackSetsRequiresPaymentAction(t *testing.T) {
+func TestRegister_GatewayAulaaFailFastAndMockSuccess(t *testing.T) {
+	t.Setenv("AULAA_ALLOW_LOCAL_HTTP", "true")
+	t.Setenv("AULAA_API_KEY", "")
 	db := newTestDB(t)
 	seedHardeningPlans(t, db)
 	seedRegistrationToken(t, db, "aulaa@catavor.test", "vt_aulaa_fb")
 	mustCreate(t, db, &models.Setting{Key: "payment_system_mode", Value: "gateway_aulaa"})
 
 	app := newTestApp(db)
+	// 1. When Aulaa API key is unconfigured, Register must fail-fast 503 without creating orphan stores or consuming OTP
 	r := call(t, app, http.MethodPost, "/api/auth/register", map[string]interface{}{
 		"name":               "Merchant Aulaa",
 		"email":              "aulaa@catavor.test",
@@ -243,14 +246,43 @@ func TestRegister_GatewayAulaaFallbackSetsRequiresPaymentAction(t *testing.T) {
 		"plan":               "pro_starter",
 		"payment_method":     "qris",
 	})
-	if r.Status != http.StatusOK {
-		t.Fatalf("status = %d, want 200 (%s)", r.Status, r.Raw)
+	if r.Status != http.StatusServiceUnavailable {
+		t.Fatalf("unconfigured status = %d, want 503 (%s)", r.Status, r.Raw)
 	}
-	if r.Body["requires_payment_action"] != true {
-		t.Fatalf("requires_payment_action = %v, want true when gateway fails to return payment_url", r.Body["requires_payment_action"])
+	if r.Body["code"] != "GATEWAY_NOT_CONFIGURED" || r.Body["gateway_error"] != true {
+		t.Fatalf("unexpected error payload: %+v", r.Body)
 	}
-	if po, ok := r.Body["pending_order"].(map[string]any); !ok || po["order_number"] == "" {
-		t.Fatalf("pending_order missing order_number: %v", r.Body["pending_order"])
+	var orphanCount int64
+	db.Model(&models.Store{}).Where("slug = ?", "toko-aulaa-fb").Count(&orphanCount)
+	if orphanCount != 0 {
+		t.Fatalf("expected 0 orphan stores when gateway unconfigured, got %d", orphanCount)
+	}
+
+	// 2. Once Aulaa is configured, the preserved OTP token immediately succeeds and returns payment_url
+	mockAulaa := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"pay_reg_ok_1","status":"pending","payment_link":"https://pay.aulaa.co/pay_reg_ok_1"}`))
+	}))
+	defer mockAulaa.Close()
+	mustCreate(t, db, &models.Setting{Key: "aulaa_api_key", Value: "test_aulaa_live_key"})
+	mustCreate(t, db, &models.Setting{Key: "aulaa_base_url", Value: mockAulaa.URL})
+
+	r2 := call(t, app, http.MethodPost, "/api/auth/register", map[string]interface{}{
+		"name":               "Merchant Aulaa",
+		"email":              "aulaa@catavor.test",
+		"password":           "KombinasiAman123!",
+		"verification_token": "vt_aulaa_fb",
+		"store_slug":         "toko-aulaa-fb",
+		"store_title":        "Toko Aulaa",
+		"whatsapp_number":    "081234567890",
+		"plan":               "pro_starter",
+		"payment_method":     "qris",
+	})
+	if r2.Status != http.StatusOK {
+		t.Fatalf("configured status = %d, want 200 (%s)", r2.Status, r2.Raw)
+	}
+	if r2.Body["payment_url"] != "https://pay.aulaa.co/pay_reg_ok_1" {
+		t.Fatalf("payment_url = %v, want https://pay.aulaa.co/pay_reg_ok_1", r2.Body["payment_url"])
 	}
 }
 

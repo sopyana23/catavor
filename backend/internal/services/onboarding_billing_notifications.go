@@ -314,7 +314,7 @@ func DispatchRegistrationOnboarding(db *gorm.DB, user *models.User, store *model
 	}
 	EnsureStoreOnboardingNotifications(db, store, pendingOrder)
 	NotifyTelegramStoreRegistered(user, store, pendingOrder)
-	if pendingOrder != nil {
+	if pendingOrder != nil && strings.EqualFold(strings.TrimSpace(pendingOrder.PaymentStatus), "pending_verification") {
 		NotifyTelegramSubscriptionPendingVerification(db, pendingOrder)
 	}
 

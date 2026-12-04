@@ -1,9 +1,10 @@
 import React from 'react';
-import { Building2, Check, CreditCard, QrCode, ShieldCheck, Wallet, Zap } from 'lucide-react';
+import { AlertTriangle, Building2, Check, CreditCard, QrCode, ShieldCheck, Wallet, Zap } from 'lucide-react';
 import {
   resolveAvailableAulaaCategories,
   resolveAvailableManualMethods,
   resolveEnabledPaymentFamilies,
+  type AulaaGatewayReadinessStatus,
   type AulaaMethodOption,
   type ManualMethodId,
 } from './checkoutPaymentUtils';
@@ -130,6 +131,8 @@ export interface AulaaChannelSelectorProps {
   onChange: (next: string) => void;
   settings?: Record<string, any> | null;
   liveMethods?: AulaaMethodOption[] | null;
+  gatewayReady?: boolean;
+  gatewayStatus?: AulaaGatewayReadinessStatus;
   isDark?: boolean;
   compact?: boolean;
   selected?: boolean;
@@ -141,6 +144,8 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
   onChange,
   settings,
   liveMethods,
+  gatewayReady,
+  gatewayStatus,
   isDark,
   compact = false,
   selected = true,
@@ -148,6 +153,10 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
 }) => {
   const availability = resolveAvailableAulaaCategories(settings, liveMethods);
   const palette = resolvePaymentUiPalette(isDark);
+  const isGatewayDisrupted =
+    gatewayReady === false ||
+    gatewayStatus === 'unconfigured' ||
+    gatewayStatus === 'unreachable';
 
   const cleanVal = String(value || '').trim().toLowerCase();
   const activeCat =
@@ -234,6 +243,30 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
             </span>
           )}
         </label>
+      )}
+
+      {!hideLabel && isGatewayDisrupted && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            padding: compact ? '0.6rem 0.7rem' : '0.7rem 0.85rem',
+            borderRadius: '0.6rem',
+            border: isDark ? '1px solid rgba(245, 158, 11, 0.38)' : '1px solid rgba(217, 119, 6, 0.35)',
+            backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#fffbeb',
+            color: isDark ? '#fde68a' : '#92400e',
+            fontSize: compact ? '0.71rem' : '0.76rem',
+            lineHeight: 1.45,
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '0.5rem',
+          }}
+        >
+          <AlertTriangle size={15} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
+          <span>
+            Koneksi gerbang pembayaran otomatis Aulaa sedang mengalami gangguan sementara. Apabila terjadi kegagalan penerbitan tagihan, saldo Anda tidak akan terpotong.
+          </span>
+        </div>
       )}
 
       <div
@@ -351,6 +384,8 @@ export interface CombinedPaymentMethodPickerProps {
   onSelectManualMethod: (next: ManualMethodId) => void;
   settings?: Record<string, any> | null;
   liveMethods?: AulaaMethodOption[] | null;
+  gatewayReady?: boolean;
+  gatewayStatus?: AulaaGatewayReadinessStatus;
   isDark?: boolean;
   compact?: boolean;
 }
@@ -364,11 +399,17 @@ export const CombinedPaymentMethodPicker: React.FC<CombinedPaymentMethodPickerPr
   onSelectManualMethod,
   settings,
   liveMethods,
+  gatewayReady,
+  gatewayStatus,
   isDark,
   compact = false,
 }) => {
   const { gatewayAulaaEnabled, manualEnabled, isCombined } = resolveEnabledPaymentFamilies(settings);
   const palette = resolvePaymentUiPalette(isDark);
+  const isGatewayDisrupted =
+    gatewayReady === false ||
+    gatewayStatus === 'unconfigured' ||
+    gatewayStatus === 'unreachable';
 
   if (!isCombined) {
     if (gatewayAulaaEnabled) {
@@ -381,6 +422,8 @@ export const CombinedPaymentMethodPicker: React.FC<CombinedPaymentMethodPickerPr
           }}
           settings={settings}
           liveMethods={liveMethods}
+          gatewayReady={gatewayReady}
+          gatewayStatus={gatewayStatus}
           isDark={isDark}
           compact={compact}
         />
@@ -412,10 +455,10 @@ export const CombinedPaymentMethodPicker: React.FC<CombinedPaymentMethodPickerPr
             padding: compact ? '0.75rem' : '0.9rem',
             borderRadius: '0.7rem',
             border: selectedFamily === 'gateway_aulaa'
-              ? '1.5px solid #10b981'
+              ? (isGatewayDisrupted ? '1.5px solid #d97706' : '1.5px solid #10b981')
               : `1px solid ${palette.border}`,
             backgroundColor: selectedFamily === 'gateway_aulaa'
-              ? palette.activeCardBg('#10b981')
+              ? palette.activeCardBg(isGatewayDisrupted ? '#d97706' : '#10b981')
               : palette.surface,
             display: 'flex',
             flexDirection: 'column',
@@ -424,24 +467,66 @@ export const CombinedPaymentMethodPicker: React.FC<CombinedPaymentMethodPickerPr
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Zap size={compact ? 15 : 16} color="#10b981" />
+              <Zap size={compact ? 15 : 16} color={isGatewayDisrupted ? '#d97706' : '#10b981'} strokeWidth={1.75} />
               <span style={{ fontSize: compact ? '0.78rem' : '0.84rem', fontWeight: 800, color: palette.textPrimary }}>
                 Pembayaran Otomatis (Aulaa)
               </span>
             </div>
-            <span
+            {isGatewayDisrupted ? (
+              <span
+                style={{
+                  fontSize: '0.66rem',
+                  fontWeight: 700,
+                  padding: '0.18rem 0.52rem',
+                  borderRadius: '9999px',
+                  backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : '#fef3c7',
+                  color: isDark ? '#fcd34d' : '#b45309',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.28rem',
+                }}
+              >
+                <AlertTriangle size={11} strokeWidth={2} />
+                <span>Saluran Sedang Gangguan</span>
+              </span>
+            ) : (
+              <span
+                style={{
+                  fontSize: '0.66rem',
+                  fontWeight: 700,
+                  padding: '0.18rem 0.5rem',
+                  borderRadius: '9999px',
+                  backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#dcfce7',
+                  color: isDark ? '#6ee7b7' : '#15803d',
+                }}
+              >
+                Aktivasi Instan
+              </span>
+            )}
+          </div>
+          {isGatewayDisrupted && (
+            <div
+              role="status"
+              aria-live="polite"
               style={{
-                fontSize: '0.66rem',
-                fontWeight: 700,
-                padding: '0.18rem 0.5rem',
-                borderRadius: '9999px',
-                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#dcfce7',
-                color: isDark ? '#6ee7b7' : '#15803d',
+                padding: compact ? '0.55rem 0.65rem' : '0.62rem 0.78rem',
+                borderRadius: '0.55rem',
+                border: isDark ? '1px solid rgba(245, 158, 11, 0.32)' : '1px solid rgba(217, 119, 6, 0.28)',
+                backgroundColor: isDark ? 'rgba(245, 158, 11, 0.1)' : '#fffbeb',
+                color: isDark ? '#fde68a' : '#92400e',
+                fontSize: compact ? '0.69rem' : '0.73rem',
+                lineHeight: 1.45,
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '0.45rem',
               }}
             >
-              Aktivasi Instan
-            </span>
-          </div>
+              <AlertTriangle size={14} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
+              <span>
+                Koneksi ke gerbang otomatis Aulaa sedang tidak tersedia sementara waktu. Kami menyarankan memilih <strong>Pembayaran Manual</strong> di bawah agar transaksi dapat segera diproses.
+              </span>
+            </div>
+          )}
           <AulaaChannelSelector
             value={aulaaChannel}
             onChange={(next) => {
@@ -450,6 +535,8 @@ export const CombinedPaymentMethodPicker: React.FC<CombinedPaymentMethodPickerPr
             }}
             settings={settings}
             liveMethods={liveMethods}
+            gatewayReady={gatewayReady}
+            gatewayStatus={gatewayStatus}
             isDark={isDark}
             compact={compact}
             selected={selectedFamily === 'gateway_aulaa'}

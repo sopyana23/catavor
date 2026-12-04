@@ -50,8 +50,16 @@ func TestPhase0To4SecurityReauditRegressions(t *testing.T) {
 		attackerStore := models.Store{UserID: attackerUser.ID, Slug: "toko-penyerang", StoreTitle: "Toko Penyerang", Plan: "free"}
 		db.Create(&victimStore)
 		db.Create(&attackerStore)
+		t.Setenv("AULAA_ALLOW_LOCAL_HTTP", "true")
+		mockAulaa := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"id":"pay_sec_01","status":"pending","payment_link":"https://pay.aulaa.co/pay_sec_01"}`))
+		}))
+		defer mockAulaa.Close()
 		db.Create(&models.SubscriptionPlan{Code: "pro_starter", Name: "Pro Starter", PriceMonthly: security.MoneyFromRupiah(49000)})
 		db.Create(&models.Setting{Key: "payment_system_mode", Value: "gateway_aulaa"})
+		db.Create(&models.Setting{Key: "aulaa_api_key", Value: "test_sec_key"})
+		db.Create(&models.Setting{Key: "aulaa_base_url", Value: mockAulaa.URL})
 
 		// 1. CreateSubscriptionOrder pada mode gateway_aulaa WAJIB mengosongkan PaymentProofURL liar.
 		smuggledOrder, _, err := services.CreateSubscriptionOrder(db, attackerStore.ID, attackerUser.ID, services.CreateOrderRequest{

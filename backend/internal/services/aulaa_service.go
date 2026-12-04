@@ -239,31 +239,62 @@ func validateAulaaBaseURLScheme(baseURL string) error {
 	return nil
 }
 
+// IsAulaaConfigured reports whether a real (non-empty, non-placeholder) Aulaa API key is configured.
+func IsAulaaConfigured(cfg AulaaConfig) bool {
+	k := strings.TrimSpace(cfg.APIKey)
+	if k == "" {
+		return false
+	}
+	lower := strings.ToLower(k)
+	if strings.Contains(lower, "****") || strings.Contains(lower, "xxxxxxxx") {
+		return false
+	}
+	return true
+}
+
 // GetAulaaConfig retrieves active Aulaa credentials from the database settings
+// with automatic fallback to environment variables (AULAA_API_KEY, AULAA_WEBHOOK_SECRET, AULAA_BASE_URL).
 func GetAulaaConfig(db *gorm.DB) AulaaConfig {
 	cfg := AulaaConfig{
 		BaseURL: DefaultAulaaBaseURL,
 	}
-	if db == nil {
-		return cfg
-	}
-
-	var settings []models.Setting
-	if err := db.Where("key IN ?", []string{
-		"aulaa_base_url",
-		"aulaa_api_key",
-		"aulaa_webhook_secret",
-	}).Find(&settings).Error; err == nil {
-		for _, s := range settings {
-			switch s.Key {
-			case "aulaa_base_url":
-				if validURL, valErr := ValidateAulaaBaseURL(s.Value); valErr == nil && validURL != "" {
-					cfg.BaseURL = validURL
+	dbBaseURLSet := false
+	if db != nil {
+		var settings []models.Setting
+		if err := db.Where("key IN ?", []string{
+			"aulaa_base_url",
+			"aulaa_api_key",
+			"aulaa_webhook_secret",
+		}).Find(&settings).Error; err == nil {
+			for _, s := range settings {
+				switch s.Key {
+				case "aulaa_base_url":
+					if validURL, valErr := ValidateAulaaBaseURL(s.Value); valErr == nil && validURL != "" {
+						cfg.BaseURL = validURL
+						dbBaseURLSet = true
+					}
+				case "aulaa_api_key":
+					cfg.APIKey = strings.TrimSpace(s.Value)
+				case "aulaa_webhook_secret":
+					cfg.WebhookSecret = strings.TrimSpace(s.Value)
 				}
-			case "aulaa_api_key":
-				cfg.APIKey = strings.TrimSpace(s.Value)
-			case "aulaa_webhook_secret":
-				cfg.WebhookSecret = strings.TrimSpace(s.Value)
+			}
+		}
+	}
+	if !IsAulaaConfigured(cfg) {
+		if envKey := strings.TrimSpace(os.Getenv("AULAA_API_KEY")); envKey != "" {
+			cfg.APIKey = envKey
+		}
+	}
+	if strings.TrimSpace(cfg.WebhookSecret) == "" {
+		if envSecret := strings.TrimSpace(os.Getenv("AULAA_WEBHOOK_SECRET")); envSecret != "" {
+			cfg.WebhookSecret = envSecret
+		}
+	}
+	if !dbBaseURLSet {
+		if envBase := strings.TrimSpace(os.Getenv("AULAA_BASE_URL")); envBase != "" {
+			if validURL, valErr := ValidateAulaaBaseURL(envBase); valErr == nil && validURL != "" {
+				cfg.BaseURL = validURL
 			}
 		}
 	}

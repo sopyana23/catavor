@@ -2,6 +2,8 @@ package services
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -459,11 +461,19 @@ func TestCreateSubscriptionOrder_BlocksDuplicatePendingOrder(t *testing.T) {
 }
 
 func TestCancelPendingSubscriptionOrder_RulesAndIDOR(t *testing.T) {
+	t.Setenv("AULAA_ALLOW_LOCAL_HTTP", "true")
+	mockAulaa := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"pay_cancel_test","status":"pending","payment_link":"https://pay.aulaa.co/pay_cancel_test"}`))
+	}))
+	defer mockAulaa.Close()
 	db := newHardeningDB(t)
 	_ = db.Where("key = ?", "payment_system_mode").Delete(&models.Setting{}).Error
 	if err := db.Create(&models.Setting{Key: "payment_system_mode", Value: "gateway_aulaa"}).Error; err != nil {
 		t.Fatalf("seed mode: %v", err)
 	}
+	_ = db.Create(&models.Setting{Key: "aulaa_api_key", Value: "test_cancel_key"}).Error
+	_ = db.Create(&models.Setting{Key: "aulaa_base_url", Value: mockAulaa.URL}).Error
 
 	uA, stA := seedHardeningUserStore(t, db, "cancel-a", "free", nil)
 	_, stB := seedHardeningUserStore(t, db, "cancel-b", "free", nil)
