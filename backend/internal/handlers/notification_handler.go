@@ -915,13 +915,16 @@ func (h *NotificationHandler) IssueStreamTicket(c *fiber.Ctx) error {
 	user, _ := c.Locals("user").(*models.User)
 	mfaVerified := claims != nil && claims.MfaVerified
 	sessionTokenID := ""
+	if activeID, ok := c.Locals("active_session_token_id").(string); ok && strings.TrimSpace(activeID) != "" {
+		sessionTokenID = strings.TrimSpace(activeID)
+	}
 	tokenVer := 0
 	if user != nil {
 		tokenVer = user.TokenVersion
 	} else if claims != nil {
 		tokenVer = claims.TokenVersion
 	}
-	if claims != nil {
+	if sessionTokenID == "" && claims != nil {
 		sessionTokenID = claims.ID
 	}
 

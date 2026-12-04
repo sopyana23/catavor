@@ -462,6 +462,7 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 			c.Locals("user_id", user.ID)
 			c.Locals("claims", ticketClaims)
 			c.Locals("sse_ticket_auth", true)
+			c.Locals("active_session_token_id", ticketSessionTokenID)
 
 			var activeStore *models.Store
 			if requestedSlug := strings.TrimSpace(c.Query("slug")); requestedSlug != "" {
@@ -673,6 +674,7 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 		c.Locals("user", &user)
 		c.Locals("user_id", user.ID)
 		c.Locals("claims", claims)
+		c.Locals("active_session_token_id", activeSessionTokenID)
 
 		// Determine initial store context
 		var activeStore *models.Store

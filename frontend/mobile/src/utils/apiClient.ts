@@ -63,9 +63,18 @@ interface CacheEntry<T> {
 const memoryCache = new Map<string, CacheEntry<any>>();
 const inFlightRequests = new Map<string, Promise<any>>();
 
-// Global Unauthorized Event Dispatcher
+// Preserve unwrapped fetch so internal apiClient & silent recovery do not self-trigger the global interceptor
+const nativeFetch: typeof fetch =
+  typeof window !== 'undefined' && typeof window.fetch === 'function'
+    ? window.fetch.bind(window)
+    : fetch;
+
+// Global Unauthorized Event Dispatcher (debounced per session epoch to avoid eviction storms)
 type UnauthorizedListener = (message?: string) => void;
 const unauthorizedListeners = new Set<UnauthorizedListener>();
+let lastUnauthorizedNotifyAt = 0;
+let lastUnauthorizedNotifyEpoch = -1;
+const UNAUTHORIZED_DEBOUNCE_MS = 1500;
 
 export function onApiUnauthorized(listener: UnauthorizedListener): () => void {
   unauthorizedListeners.add(listener);
@@ -75,6 +84,13 @@ export function onApiUnauthorized(listener: UnauthorizedListener): () => void {
 }
 
 export function notifyUnauthorized(message?: string) {
+  const currentEpoch = getClientSessionEpoch();
+  const now = Date.now();
+  if (currentEpoch === lastUnauthorizedNotifyEpoch && now - lastUnauthorizedNotifyAt < UNAUTHORIZED_DEBOUNCE_MS) {
+    return;
+  }
+  lastUnauthorizedNotifyAt = now;
+  lastUnauthorizedNotifyEpoch = currentEpoch;
   unauthorizedListeners.forEach(listener => {
     try {
       listener(message || 'Sesi Anda telah berakhir. Silakan login kembali.');
@@ -183,7 +199,7 @@ export async function request<T = any>(
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const res = await fetch(url, {
+    const res = await nativeFetch(url, {
       ...customOptions,
       credentials: customOptions.credentials || 'include',
       headers,
@@ -198,39 +214,62 @@ export async function request<T = any>(
       broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
     }
 
+    let activeRes = res;
+
     // Global 401 Unauthorized Interception
-    if (res.status === 401) {
-      if (getClientSessionEpoch() !== epochAtStart) {
-        throw new ApiError('Sesi akun telah diperbarui.', 401, 'STALE_SESSION');
+    if (activeRes.status === 401) {
+      let errData: any = {};
+      try { errData = await activeRes.clone().json(); } catch {}
+      const errCode = String(errData?.code || '');
+
+      if (isAuthOrStepUpEndpoint(url) || NON_SESSION_EVICTING_401_CODES.has(errCode)) {
+        throw new ApiError(errData?.message || 'Autentikasi gagal.', 401, errCode || 'UNAUTHORIZED', errData);
       }
-      if (!skipAuth && !isAuthOrStepUpEndpoint(url)) {
-        const refreshed = await trySilentCookieRefresh();
-        if (refreshed) {
-          const retryRes = await fetch(url, {
-            ...customOptions,
-            credentials: customOptions.credentials || 'include',
-            headers,
-            signal: customOptions.signal
-          });
-          if (retryRes.ok) {
-            const ct = retryRes.headers.get('content-type') || '';
-            if (ct.includes('application/json')) return await retryRes.json();
-            return (await retryRes.text()) as unknown as T;
+
+      if (!skipAuth && !hasExplicitBearerHeader(url, { headers })) {
+        const verified = getClientSessionEpoch() !== epochAtStart
+          ? COOKIE_SESSION_MARKER
+          : await trySilentCookieRefresh();
+        if (verified) {
+          const retryController = new AbortController();
+          const retryTimeoutId = setTimeout(() => retryController.abort(), timeoutMs);
+          try {
+            activeRes = await nativeFetch(url, {
+              ...customOptions,
+              credentials: customOptions.credentials || 'include',
+              headers,
+              signal: customOptions.signal || retryController.signal
+            });
+          } finally {
+            clearTimeout(retryTimeoutId);
+          }
+          if (activeRes.headers.get('X-Refreshed-Token')) {
+            markClientSessionActive();
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
           }
         }
       }
-      let data: any = {};
-      try { data = await res.json(); } catch {}
-      if (!isAuthOrStepUpEndpoint(url) && !NON_SESSION_EVICTING_401_CODES.has(String(data?.code || ''))) {
-        notifyUnauthorized(data?.message);
+
+      if (activeRes.status === 401) {
+        let finalData: any = errData;
+        if (activeRes !== res) {
+          try { finalData = await activeRes.json(); } catch {}
+        }
+        const finalCode = String(finalData?.code || '');
+        if (getClientSessionEpoch() !== epochAtStart) {
+          throw new ApiError('Sesi akun telah diperbarui.', 401, 'STALE_SESSION', finalData);
+        }
+        if (!NON_SESSION_EVICTING_401_CODES.has(finalCode)) {
+          notifyUnauthorized(finalData?.message);
+        }
+        throw new ApiError(finalData?.message || 'Sesi login tidak valid.', 401, finalCode || 'UNAUTHORIZED', finalData);
       }
-      throw new ApiError(data?.message || 'Sesi login tidak valid.', 401, data?.code || 'UNAUTHORIZED', data);
     }
 
     // Global 403 Forbidden Interception
-    if (res.status === 403) {
+    if (activeRes.status === 403) {
       let data: any = {};
-      try { data = await res.json(); } catch {}
+      try { data = await activeRes.json(); } catch {}
       if (data?.code === 'STORE_BANNED_SWITCH_REQUIRED') {
         notifyStoreBanned({
           message: data?.message,
@@ -255,20 +294,20 @@ export async function request<T = any>(
       throw new ApiError(data?.message || 'Akses ditolak.', 403, data?.code || 'FORBIDDEN', data);
     }
 
-    const contentType = res.headers.get('content-type') || '';
+    const contentType = activeRes.headers.get('content-type') || '';
     if (contentType.includes('application/json')) {
-      const data = await res.json();
-      if (!res.ok && data.success === false) {
-        throw new ApiError(data.message || `Request gagal dengan status ${res.status}`, res.status, data.code, data);
+      const data = await activeRes.json();
+      if (!activeRes.ok && data.success === false) {
+        throw new ApiError(data.message || `Request gagal dengan status ${activeRes.status}`, activeRes.status, data.code, data);
       }
       return data;
     }
 
-    if (!res.ok) {
-      throw new ApiError(`Request gagal dengan status ${res.status}`, res.status);
+    if (!activeRes.ok) {
+      throw new ApiError(`Request gagal dengan status ${activeRes.status}`, activeRes.status);
     }
 
-    return (await res.text()) as unknown as T;
+    return (await activeRes.text()) as unknown as T;
   } catch (err: any) {
     clearTimeout(timeoutId);
     if (err.name === 'AbortError') {
@@ -542,6 +581,9 @@ function isAuthOrStepUpEndpoint(urlStr: string): boolean {
     urlStr.includes('/api/register') ||
     urlStr.includes('/api/auth/register') ||
     urlStr.includes('/api/auth/google') ||
+    urlStr.includes('/api/auth/refresh') ||
+    urlStr.includes('/api/auth/verify') ||
+    urlStr.includes('/api/auth/me') ||
     urlStr.includes('/api/auth/mfa/') ||
     urlStr.includes('/api/auth/verify-registration-otp') ||
     urlStr.includes('/api/verify-register-otp') ||
@@ -553,15 +595,51 @@ function isAuthOrStepUpEndpoint(urlStr: string): boolean {
   );
 }
 
+function isSameOriginApiUrl(urlStr: string): boolean {
+  if (!urlStr) return false;
+  if (urlStr.startsWith('/api/')) return true;
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return urlStr.startsWith(`${window.location.origin}/api/`);
+  }
+  return false;
+}
+
+function hasExplicitBearerHeader(input: RequestInfo | URL, init?: RequestInit): boolean {
+  try {
+    const initAuth = init?.headers ? new Headers(init.headers).get('Authorization') : null;
+    if (initAuth && /^bearer\s+/i.test(initAuth.trim())) {
+      return true;
+    }
+    if (typeof Request !== 'undefined' && input instanceof Request) {
+      const reqAuth = input.headers.get('Authorization');
+      if (reqAuth && /^bearer\s+/i.test(reqAuth.trim())) {
+        return true;
+      }
+    }
+  } catch {}
+  return false;
+}
+
+function isReplayableRequest(input: RequestInfo | URL, init?: RequestInit): boolean {
+  try {
+    if (typeof ReadableStream !== 'undefined' && init?.body instanceof ReadableStream) {
+      return false;
+    }
+    if (typeof Request !== 'undefined' && input instanceof Request && input.bodyUsed) {
+      return false;
+    }
+  } catch {}
+  return true;
+}
+
 let isFetchInterceptorInstalled = false;
 export function setupGlobalAuthInterceptor() {
   if (isFetchInterceptorInstalled || typeof window === 'undefined') return;
   isFetchInterceptorInstalled = true;
 
-  const originalFetch = window.fetch;
   window.fetch = async function (input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const epochAtRequest = getClientSessionEpoch();
-    const res = await originalFetch.apply(this, arguments as any);
+    const res = await nativeFetch(input as any, init);
 
     if (res.headers.get('X-Refreshed-Token')) {
       markClientSessionActive();
@@ -575,32 +653,60 @@ export function setupGlobalAuthInterceptor() {
         ? input.toString()
         : (input as Request)?.url || '';
 
-      const isAuthAttempt = isAuthOrStepUpEndpoint(urlStr);
-      const hasSession = hasClientSessionMarker();
-
-      if (!isAuthAttempt && hasSession) {
+      if (
+        isSameOriginApiUrl(urlStr) &&
+        !isAuthOrStepUpEndpoint(urlStr) &&
+        !hasExplicitBearerHeader(input, init) &&
+        hasClientSessionMarker()
+      ) {
+        let data: any = {};
         try {
-          const clone = res.clone();
-          clone.json().then(data => {
-            if (getClientSessionEpoch() !== epochAtRequest) {
-              return;
-            }
-            if (NON_SESSION_EVICTING_401_CODES.has(String(data?.code || ''))) {
-              return;
-            }
-            const msg = data?.code === 'TOKEN_EXPIRED'
-              ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
-              : (data?.message || 'Sesi login tidak valid. Silakan login kembali.');
-            notifyUnauthorized(msg);
-          }).catch(() => {
-            if (getClientSessionEpoch() !== epochAtRequest) {
-              return;
-            }
-            notifyUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
-          });
-        } catch {
-          notifyUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
+          data = await res.clone().json();
+        } catch {}
+
+        if (NON_SESSION_EVICTING_401_CODES.has(String(data?.code || ''))) {
+          return res;
         }
+
+        const verified = getClientSessionEpoch() !== epochAtRequest
+          ? COOKIE_SESSION_MARKER
+          : await trySilentCookieRefresh();
+        if (verified) {
+          if (isReplayableRequest(input, init)) {
+            const retryRes = await nativeFetch(input as any, init);
+            if (retryRes.headers.get('X-Refreshed-Token')) {
+              markClientSessionActive();
+              broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
+            }
+            if (retryRes.status !== 401) {
+              return retryRes;
+            }
+            let retryData: any = {};
+            try {
+              retryData = await retryRes.clone().json();
+            } catch {}
+            if (getClientSessionEpoch() !== epochAtRequest || (await trySilentCookieRefresh())) {
+              return retryRes;
+            }
+            if (!NON_SESSION_EVICTING_401_CODES.has(String(retryData?.code || ''))) {
+              const msg = retryData?.code === 'TOKEN_EXPIRED'
+                ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
+                : (retryData?.message || 'Sesi login tidak valid. Silakan login kembali.');
+              notifyUnauthorized(msg);
+            }
+            return retryRes;
+          }
+          return res;
+        }
+
+        if (getClientSessionEpoch() !== epochAtRequest) {
+          return res;
+        }
+
+        const msg = data?.code === 'TOKEN_EXPIRED'
+          ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
+          : (data?.message || 'Sesi login tidak valid. Silakan login kembali.');
+        notifyUnauthorized(msg);
       }
     }
 

@@ -8,6 +8,8 @@ import { isPlatformAdmin } from './rbac';
 import {
   COOKIE_SESSION_MARKER,
   CLIENT_SESSION_FLAG_KEY,
+  bumpClientSessionEpoch,
+  getClientSessionEpoch,
   hasClientSessionMarker,
   markClientSessionActive,
   isEphemeralJwtToken,
@@ -19,6 +21,7 @@ export interface AuthSyncEvent {
   token?: string;
   slug?: string;
   senderTabId?: string;
+  eventId?: string;
 }
 
 type AuthSyncCallback = (event: AuthSyncEvent) => void;
@@ -31,8 +34,61 @@ export const TAB_ID = typeof crypto !== 'undefined' && typeof crypto.randomUUID 
 let channel: BroadcastChannel | null = null;
 const listeners = new Set<AuthSyncCallback>();
 
-// Timestamp of the last received/processed cross-tab logout to debounce storage events
+// Cross-tab deduplication & debounce state
 let lastRemoteLogoutTime = 0;
+let lastRemoteLoginTime = 0;
+let lastRemoteLoginUserKey = '';
+const seenSyncEventIds = new Set<string>();
+
+function generateSyncEventId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${TAB_ID}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function dispatchIncomingSyncEvent(event: AuthSyncEvent): void {
+  if (!event || !event.type) return;
+  if (event.senderTabId && event.senderTabId === TAB_ID) {
+    return;
+  }
+  if (event.eventId) {
+    if (seenSyncEventIds.has(event.eventId)) return;
+    seenSyncEventIds.add(event.eventId);
+    if (seenSyncEventIds.size > 64) {
+      const oldest = seenSyncEventIds.values().next().value;
+      if (oldest !== undefined) seenSyncEventIds.delete(oldest);
+    }
+  }
+
+  const now = Date.now();
+  if (event.type === 'LOGOUT') {
+    if (now - lastRemoteLogoutTime < 1500) return;
+    lastRemoteLogoutTime = now;
+    bumpClientSessionEpoch();
+  } else if (event.type === 'LOGIN_SUCCESS') {
+    const userKey = event.userId !== undefined ? String(event.userId) : '';
+    if (event.senderTabId === 'storage_event' && now - lastRemoteLoginTime < 500) {
+      return;
+    }
+    if (now - lastRemoteLoginTime < 250 && userKey === lastRemoteLoginUserKey) {
+      return;
+    }
+    lastRemoteLoginTime = now;
+    lastRemoteLoginUserKey = userKey;
+    bumpClientSessionEpoch();
+  } else if (event.type === 'STORE_CHANGED') {
+    bumpClientSessionEpoch();
+  }
+
+  listeners.forEach((cb) => {
+    try {
+      cb(event);
+    } catch (err) {
+      console.error('[AuthSync] Callback error:', err);
+    }
+  });
+}
 
 /**
  * Checks if a JWT token is expired using pure base64 decoding (5-second safety buffer).
@@ -148,24 +204,7 @@ function initChannel(): BroadcastChannel | null {
     try {
       channel = new BroadcastChannel('catavor_auth_sync');
       channel.onmessage = (e: MessageEvent<AuthSyncEvent>) => {
-        if (!e.data || !e.data.type) return;
-
-        // Echo suppression: Ignore broadcasts originating from THIS tab/window instance
-        if (e.data.senderTabId && e.data.senderTabId === TAB_ID) {
-          return;
-        }
-
-        if (e.data.type === 'LOGOUT') {
-          lastRemoteLogoutTime = Date.now();
-        }
-
-        listeners.forEach((cb) => {
-          try {
-            cb(e.data);
-          } catch (err) {
-            console.error('[AuthSync] Callback error:', err);
-          }
-        });
+        dispatchIncomingSyncEvent(e.data);
       };
     } catch (err) {
       console.warn('[AuthSync] Failed to initialize BroadcastChannel:', err);
@@ -301,6 +340,7 @@ export function broadcastAuthEvent(event: AuthSyncEvent): void {
     const payload: AuthSyncEvent = {
       ...event,
       senderTabId: TAB_ID,
+      eventId: event.eventId || generateSyncEventId(),
     };
     ch?.postMessage(payload);
 
@@ -327,29 +367,14 @@ export function subscribeAuthSync(callback: AuthSyncCallback): () => void {
     if (e.key === 'catavor_auth_sync_ping' && e.newValue) {
       try {
         const payload: AuthSyncEvent = JSON.parse(e.newValue);
-        if (payload.senderTabId && payload.senderTabId === TAB_ID) return;
-        if (payload.type === 'LOGOUT') {
-          if (Date.now() - lastRemoteLogoutTime < 1500) return;
-          lastRemoteLogoutTime = Date.now();
-        }
-        listeners.forEach((cb) => {
-          try {
-            cb(payload);
-          } catch (err) {
-            console.error('[AuthSync] Callback error:', err);
-          }
-        });
+        dispatchIncomingSyncEvent(payload);
       } catch {}
       return;
     }
 
     if (e.key === CLIENT_SESSION_FLAG_KEY) {
       if (!e.newValue && e.oldValue) {
-        if (Date.now() - lastRemoteLogoutTime < 1500) {
-          return;
-        }
-        lastRemoteLogoutTime = Date.now();
-        listeners.forEach((cb) => cb({ type: 'LOGOUT', senderTabId: 'storage_event' }));
+        dispatchIncomingSyncEvent({ type: 'LOGOUT', senderTabId: 'storage_event' });
       } else if (e.newValue && e.newValue !== e.oldValue) {
         const rawUser = localStorage.getItem('catavor_user');
         let userId: number | string = '';
@@ -359,7 +384,7 @@ export function subscribeAuthSync(callback: AuthSyncCallback): () => void {
             userId = parsed.id || '';
           } catch {}
         }
-        listeners.forEach((cb) => cb({ type: 'LOGIN_SUCCESS', userId, token: COOKIE_SESSION_MARKER, senderTabId: 'storage_event' }));
+        dispatchIncomingSyncEvent({ type: 'LOGIN_SUCCESS', userId, token: COOKIE_SESSION_MARKER, senderTabId: 'storage_event' });
       }
     }
   };
@@ -373,36 +398,58 @@ export function subscribeAuthSync(callback: AuthSyncCallback): () => void {
 }
 
 let silentRefreshInFlight: Promise<string | null> | null = null;
+let lastFailedVerifyAt = 0;
+let lastFailedVerifyEpoch = -1;
+const FAILED_VERIFY_COOLDOWN_MS = 1500;
 
 /**
- * Attempts a single-flight silent session refresh from the server-side HttpOnly cookie.
+ * Attempts a single-flight non-destructive session verification from the server-side HttpOnly cookie.
+ * Uses GET /api/auth/verify so concurrent tabs never rotate/revoke active JTIs behind in-flight requests.
  */
 export async function trySilentCookieRefresh(): Promise<string | null> {
   if (silentRefreshInFlight) {
     return silentRefreshInFlight;
   }
+  const currentEpoch = getClientSessionEpoch();
+  if (currentEpoch === lastFailedVerifyEpoch && Date.now() - lastFailedVerifyAt < FAILED_VERIFY_COOLDOWN_MS) {
+    return null;
+  }
   silentRefreshInFlight = (async () => {
     try {
-      const res = await fetch('/api/auth/refresh', {
-        method: 'POST',
+      const hadSessionBefore = hasClientSessionMarker();
+      const res = await fetch('/api/auth/verify', {
+        method: 'GET',
         credentials: 'include',
         headers: {
-          'Content-Type': 'application/json',
           'Accept': 'application/json'
         }
       });
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
-        if (data?.success !== false) {
+        if (data?.success !== false && data?.valid !== false) {
+          lastFailedVerifyAt = 0;
+          lastFailedVerifyEpoch = -1;
           markClientSessionActive();
-          broadcastAuthEvent({
-            type: 'LOGIN_SUCCESS',
-            token: COOKIE_SESSION_MARKER,
-            userId: data.user?.id
-          });
+          try {
+            if (data?.user && (!hadSessionBefore || localStorage.getItem('catavor_user') === null)) {
+              localStorage.setItem('catavor_user', JSON.stringify(data.user));
+            }
+            if (Array.isArray(data?.stores) && (!hadSessionBefore || localStorage.getItem('catavor_stores') === null)) {
+              localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
+            }
+          } catch {}
+          if (!hadSessionBefore || Boolean(res.headers.get('X-Refreshed-Token'))) {
+            broadcastAuthEvent({
+              type: 'LOGIN_SUCCESS',
+              token: COOKIE_SESSION_MARKER,
+              userId: data.user?.id
+            });
+          }
           return COOKIE_SESSION_MARKER;
         }
       }
+      lastFailedVerifyAt = Date.now();
+      lastFailedVerifyEpoch = getClientSessionEpoch();
       return null;
     } catch {
       return null;

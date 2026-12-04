@@ -12764,6 +12764,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
         }
         if (data.success && !data.requires_store_info && data.user && (data.user.store_slug || data.active_store?.slug || isPlatformAdmin(data.user))) {
           // Existing User with complete store -> Immediate Auto Login to Admin Dashboard
+          desktopLastTokenCheckTimeRef.current = Date.now();
+          desktopVerifiedTokenRef.current = COOKIE_SESSION_MARKER;
           markClientSessionActive();
           localStorage.setItem('catavor_user', JSON.stringify(data.user));
           if (data.stores) {
