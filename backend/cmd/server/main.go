@@ -40,10 +40,13 @@ func main() {
 		log.Fatal().Err(err).Msg("Fatal: Database initialization failed")
 	}
 
-	// 3.0 Initialize Redis Connection (with Graceful Fallback)
+	// 3.0 Initialize Redis Connection (with Graceful Fallback) & Root Worker Context
+	workerCtx, workerCancel := context.WithCancel(context.Background())
+	defer workerCancel()
+
 	database.InitRedis()
 	services.InitDistributedSSETicketStore()
-	services.GetNotificationHub().StartRedisPubSubBridge(context.Background())
+	services.GetNotificationHub().StartRedisPubSubBridge(workerCtx)
 
 	// 3.1 Seed Default Subscription Plans
 	if cfg.DBAutoMigrate {
@@ -77,20 +80,20 @@ func main() {
 	services.InitOTPService(database.DB)
 
 	// Start RBAC Redis cache invalidation subscriber when Redis is available
-	services.StartRBACCacheSubscriber(context.Background())
+	services.StartRBACCacheSubscriber(workerCtx)
 
 	// Start Background Notification Cleaner Worker & Scheduled Broadcast Publisher
-	services.StartNotificationCleaner(context.Background(), database.DB, 1*time.Hour)
-	services.StartBroadcastScheduler(context.Background(), database.DB, 30*time.Second)
+	services.StartNotificationCleaner(workerCtx, database.DB, 1*time.Hour)
+	services.StartBroadcastScheduler(workerCtx, database.DB, 30*time.Second)
 
 	// Start Background Storage Sweeper Worker (Audits store disk storage and purges orphaned uploads every hour)
-	services.StartStorageSweeper(context.Background(), database.DB, 1*time.Hour)
+	services.StartStorageSweeper(workerCtx, database.DB, 1*time.Hour)
 
 	// Start Background Activity Log Retention Cleaner Worker (Runs daily)
-	services.StartActivityLogCleaner(context.Background(), database.DB, 24*time.Hour)
+	services.StartActivityLogCleaner(workerCtx, database.DB, 24*time.Hour)
 
 	// Start Background Dormancy & Free Tier Lifecycle Worker (Runs on boot and every 1 hour)
-	services.StartDormancyWorker(context.Background(), database.DB, storageService, 1*time.Hour)
+	services.StartDormancyWorker(workerCtx, database.DB, storageService, 1*time.Hour)
 
 	// Start Background Support Ticket Enterprise Lifecycle Worker (Stale Reminder 3d, Auto-Resolve 5d, Auto-Close 7d, SLA Breach)
 	supportHandler.StartSupportLifecycleWorker()
@@ -170,7 +173,7 @@ func main() {
 
 	// Start Background Rolling 7-Day Velocity Worker (Recalculates product/store trending scores every 2 hours)
 	services.StartTrendingCalculatorWorker(database.DB, 2*time.Hour)
-	services.StartProductViewFlusher(context.Background(), database.DB, 15*time.Second)
+	services.StartProductViewFlusher(workerCtx, database.DB, 15*time.Second)
 
 	// Start Background Custom Domain Periodic DNS Re-Verification Worker (every 6h; rechecks domains > 12h old, revokes after 24h persistent failure)
 	services.SafeGo("custom_domain_reverify_worker", func() {
@@ -247,6 +250,11 @@ func main() {
 	<-quit
 
 	log.Info().Msg("Gracefully shutting down server...")
+	// 1. Drain in-flight HTTP requests first so handlers can still enqueue telemetry/emails/alerts
+	_ = app.ShutdownWithTimeout(5 * time.Second)
+	// 2. Cancel context-aware background subscribers/workers (stops RBAC/SSE Redis loops before CloseRedis)
+	workerCancel()
+	// 3. Flush and stop telemetry, transactional email queue, view deltas, and Telegram notifier
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer shutdownCancel()
 	if svc := services.GetStoreTelemetryService(); svc != nil {
@@ -259,7 +267,7 @@ func main() {
 	_ = services.GetAdTelemetryService().FlushToDatabase(database.DB)
 	_, _ = services.FlushProductViewDeltas(shutdownCtx, database.DB)
 	services.ShutdownTelegramNotifier(shutdownCtx)
-	_ = app.ShutdownWithTimeout(5 * time.Second)
+	// 4. Close Redis last after all subscribers and flushers are stopped
 	database.CloseRedis()
 	log.Info().Msg("Server stopped.")
 }
@@ -539,7 +547,6 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 
 	// Multi-Tenant Public Store Endpoints
 	api.Get("/stores/featured", storeHandler.FeaturedStores)
-	api.Get("/check-slug/:slug", storeHandler.CheckSlug)
 	api.Get("/u/:slug", storeHandler.ShowStore)
 	api.Get("/u/:slug/qr", storeHandler.GetStoreQR)
 	api.Get("/u/:slug/products", storeHandler.IndexProducts)
@@ -636,7 +643,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 
 		// Multi-Store User Management
 		authOnly.Get("/user/stores", storeHandler.GetMyStores)
-		authOnly.Get("/user/stores/check-slug", storeHandler.CheckSlug)
+		authOnly.Get("/user/stores/check-slug", middleware.SlugCheckRateLimiter(), storeHandler.CheckSlug)
 		authOnly.Post("/user/stores", middleware.AuthRateLimiter(), storeHandler.CreateStore)
 		authOnly.Post("/user/stores/create", middleware.AuthRateLimiter(), storeHandler.CreateStore)
 		authOnly.Post("/user/stores/switch", storeHandler.SwitchStore)
@@ -689,10 +696,9 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 		guardedMutations.Delete("/categories/:id", categoryHandler.Destroy)
 
 		// Catalog Data Portability & Export
-		// Catatan: /api/products/export sudah didaftarkan di atas :id wildcard; di sini daftarkan alias /admin/* & /catalog/export.
-		guarded.Get("/admin/products/export", middleware.ExportRateLimiter(), catalogExportHandler.ExportProducts)
+		// Catatan: /api/products/export sudah didaftarkan di atas :id wildcard;
+		// route /api/admin/{products,catalog}/export khusus adminApi agar RequireAdmin + MFA + RBAC aktif (AUDIT-HIGH-06).
 		guarded.Get("/catalog/export", middleware.ExportRateLimiter(), catalogExportHandler.ExportCatalog)
-		guarded.Get("/admin/catalog/export", middleware.ExportRateLimiter(), catalogExportHandler.ExportCatalog)
 
 		// Support Tickets & Live Chat Conversations (with normalized attachments)
 		guarded.Get("/support/tickets", supportHandler.ListMyTickets)

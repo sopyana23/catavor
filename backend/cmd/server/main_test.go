@@ -1,10 +1,12 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -265,4 +267,161 @@ func TestBuildServerApp_RouteWiringStorageAndRBAC_Wave14(t *testing.T) {
 		t.Fatal("buildServerApp local driver returned nil")
 	}
 	t.Cleanup(func() { _ = appLocal.Shutdown() })
+}
+
+// TestBuildServerApp_NoDuplicateRoutesAndSlugRateLimitActive verifies DYN-03 & AUDIT-HIGH-08:
+//  1. Duplicate shadowed route registrations (/api/check-slug/:slug, /api/admin/products/export,
+//     /api/admin/catalog/export) must not exist in the Fiber route table.
+//  2. Merchant JWT must receive 403 on /api/admin/products/export and /api/admin/catalog/export.
+//  3. /api/check-slug/:slug must enforce SlugCheckRateLimiter (60 req/min -> 429 on burst of 70).
+func TestBuildServerApp_NoDuplicateRoutesAndSlugRateLimitActive(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open("file:p0_main_routes?mode=memory&cache=shared"), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	if err := db.AutoMigrate(
+		&models.User{},
+		&models.UserSession{},
+		&models.Store{},
+		&models.BlacklistedSlug{},
+		&models.Category{},
+		&models.MasterCategory{},
+		&models.MasterPreset{},
+		&models.Product{},
+		&models.ProductImage{},
+		&models.ProductVariant{},
+		&models.Setting{},
+		&models.PolicyVersion{},
+		&models.SafeDomain{},
+		&models.SubscriptionPlan{},
+		&models.AdSlot{},
+		&models.ActivityLog{},
+	); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+	prevDB := database.DB
+	database.DB = db
+	t.Cleanup(func() { database.DB = prevDB })
+
+	tmp := t.TempDir()
+	staticTmp, err := os.MkdirTemp("", "catavor-p0-static-*")
+	if err != nil {
+		t.Fatalf("MkdirTemp staticTmp: %v", err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(staticTmp) })
+	for _, sub := range []string{"desktop", "tablet", "mobile"} {
+		dir := filepath.Join(staticTmp, sub)
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatalf("mkdir %s: %v", dir, err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("<!doctype html><html></html>"), 0644); err != nil {
+			t.Fatalf("write index.html: %v", err)
+		}
+	}
+
+	cfg := &config.Config{
+		AppEnv:             "local",
+		Port:               "8000",
+		AppURL:             "http://localhost:8000",
+		JWTSecret:          "p0-server-routes-secret-0123456789abcdef",
+		JWTExpirationHours: 12,
+		MFAEncryptionKey:   "p0-server-mfa-secret-0123456789abcdef",
+		StorageDriver:      "local",
+		StorageLocalRoot:   filepath.Join(tmp, "public", "storage"),
+		StoragePrivateRoot: filepath.Join(tmp, "private"),
+		StoragePublicURL:   "http://localhost:8000/storage",
+		DesktopDistDir:     filepath.Join(staticTmp, "desktop"),
+		TabletDistDir:      filepath.Join(staticTmp, "tablet"),
+		MobileDistDir:      filepath.Join(staticTmp, "mobile"),
+	}
+	localStore := storage.NewLocalStorageService(cfg)
+	app, _ := buildServerApp(cfg, db, localStore)
+	t.Cleanup(func() { _ = app.Shutdown() })
+
+	// 1. Verify no duplicate (Method, Path) registrations on the previously shadowed endpoints
+	//    nor anywhere else on /api/* GET/POST/PUT/PATCH/DELETE handlers.
+	routeCounts := make(map[string]int)
+	for _, r := range app.GetRoutes(true) {
+		if r.Method == http.MethodHead || r.Method == http.MethodOptions {
+			continue
+		}
+		if !strings.HasPrefix(r.Path, "/api/") {
+			continue
+		}
+		// Skip group middleware entries that bind to prefix "/" or bare "/api"
+		if r.Path == "/api" || r.Path == "/api/" {
+			continue
+		}
+		key := r.Method + " " + r.Path
+		routeCounts[key]++
+	}
+	for _, guardedPath := range []string{
+		"GET /api/check-slug/:slug",
+		"GET /api/admin/products/export",
+		"GET /api/admin/catalog/export",
+	} {
+		if routeCounts[guardedPath] != 1 {
+			t.Fatalf("route %q count=%d, want exactly 1 (shadowed route detected)", guardedPath, routeCounts[guardedPath])
+		}
+	}
+
+	// 2. Merchant JWT must receive 403 Forbidden on /api/admin/products/export & /api/admin/catalog/export
+	merchant := models.User{Name: "Merch P0", Email: "merch-p0-routes@catavor.test", Password: "x", PlatformRole: "merchant"}
+	if err := db.Create(&merchant).Error; err != nil {
+		t.Fatalf("create merchant: %v", err)
+	}
+	store := models.Store{UserID: merchant.ID, Slug: "merch-p0-toko", StoreTitle: "Merch P0 Toko", Plan: "free"}
+	if err := db.Create(&store).Error; err != nil {
+		t.Fatalf("create store: %v", err)
+	}
+	signedTok, jti, exp, err := middleware.GenerateTokenWithOptions(&merchant, &store, cfg, middleware.TokenOptions{})
+	if err != nil {
+		t.Fatalf("GenerateTokenWithOptions: %v", err)
+	}
+	if err := db.Create(&models.UserSession{
+		UserID:       merchant.ID,
+		TokenID:      jti,
+		IPAddress:    "127.0.0.1",
+		DeviceName:   "P0 Test",
+		DeviceType:   "desktop",
+		LastActiveAt: time.Now().UTC(),
+		ExpiresAt:    exp,
+	}).Error; err != nil {
+		t.Fatalf("create user session: %v", err)
+	}
+
+	for _, adminExportPath := range []string{"/api/admin/products/export", "/api/admin/catalog/export"} {
+		req := httptest.NewRequest(http.MethodGet, adminExportPath, nil)
+		req.Host = "localhost:8000"
+		req.Header.Set("Authorization", "Bearer "+signedTok)
+		resp, err := app.Test(req, -1)
+		if err != nil {
+			t.Fatalf("request %s err=%v", adminExportPath, err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusForbidden {
+			t.Fatalf("merchant on %s status=%d, want 403 Forbidden", adminExportPath, resp.StatusCode)
+		}
+	}
+
+	// 3. SlugCheckRateLimiter must throttle bursts on GET /api/check-slug/:slug (60 req/min)
+	rateLimited := 0
+	for i := 0; i < 70; i++ {
+		req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/api/check-slug/p0-slug-probe-%d", i), nil)
+		req.Host = "localhost:8000"
+		req.RemoteAddr = "203.0.113.55:12345"
+		resp, err := app.Test(req, -1)
+		if err != nil {
+			t.Fatalf("slug probe %d err=%v", i, err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode == http.StatusTooManyRequests {
+			rateLimited++
+		}
+	}
+	if rateLimited < 10 {
+		t.Fatalf("GET /api/check-slug/:slug rate-limited count=%d/70, want >= 10 (DYN-03)", rateLimited)
+	}
 }

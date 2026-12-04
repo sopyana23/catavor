@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -2857,10 +2858,14 @@ func (h *SupportHandler) GetSupportTicketsPing(c *fiber.Ctx) error {
 	}
 
 	var latestTime time.Time
+	var latestNull sql.NullTime
 	if canReadSupportStaff {
-		h.db.Model(&models.SupportTicket{}).Select("MAX(last_message_at)").Scan(&latestTime)
+		_ = h.db.Model(&models.SupportTicket{}).Select("MAX(last_message_at)").Row().Scan(&latestNull)
 	} else if !isStaff {
-		h.db.Model(&models.SupportTicket{}).Where("user_id = ?", user.ID).Select("MAX(last_message_at)").Scan(&latestTime)
+		_ = h.db.Model(&models.SupportTicket{}).Where("user_id = ?", user.ID).Select("MAX(last_message_at)").Row().Scan(&latestNull)
+	}
+	if latestNull.Valid {
+		latestTime = latestNull.Time.UTC()
 	}
 
 	return c.JSON(fiber.Map{

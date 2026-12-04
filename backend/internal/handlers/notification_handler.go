@@ -671,6 +671,66 @@ func (h *NotificationHandler) upsertNotificationReadWithDB(db *gorm.DB, storeID,
 		storePtr = &sid
 	}
 
+	if db.Dialector.Name() == "postgres" {
+		var clickedPtr, dismissedPtr *time.Time
+		if setClick {
+			clickedPtr = &now
+		}
+		if setDismiss {
+			dismissedPtr = &now
+		}
+		if storeID > 0 {
+			if setRead {
+				return db.Exec(
+					`INSERT INTO notification_reads (notification_id, store_id, user_id, read_at, clicked_at, dismissed_at, created_at, updated_at)
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+					 ON CONFLICT (notification_id, store_id) WHERE store_id IS NOT NULL
+					 DO UPDATE SET
+					   user_id = CASE WHEN EXCLUDED.user_id > 0 THEN EXCLUDED.user_id ELSE notification_reads.user_id END,
+					   read_at = EXCLUDED.read_at,
+					   clicked_at = COALESCE(notification_reads.clicked_at, EXCLUDED.clicked_at),
+					   dismissed_at = COALESCE(notification_reads.dismissed_at, EXCLUDED.dismissed_at),
+					   updated_at = EXCLUDED.updated_at`,
+					notifID, storePtr, userID, now, clickedPtr, dismissedPtr, now, now,
+				).Error
+			}
+			return db.Exec(
+				`INSERT INTO notification_reads (notification_id, store_id, user_id, read_at, clicked_at, dismissed_at, created_at, updated_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+				 ON CONFLICT (notification_id, store_id) WHERE store_id IS NOT NULL
+				 DO UPDATE SET
+				   user_id = CASE WHEN EXCLUDED.user_id > 0 THEN EXCLUDED.user_id ELSE notification_reads.user_id END,
+				   clicked_at = COALESCE(notification_reads.clicked_at, EXCLUDED.clicked_at),
+				   dismissed_at = COALESCE(notification_reads.dismissed_at, EXCLUDED.dismissed_at),
+				   updated_at = EXCLUDED.updated_at`,
+				notifID, storePtr, userID, now, clickedPtr, dismissedPtr, now, now,
+			).Error
+		}
+		if setRead {
+			return db.Exec(
+				`INSERT INTO notification_reads (notification_id, store_id, user_id, read_at, clicked_at, dismissed_at, created_at, updated_at)
+				 VALUES (?, NULL, ?, ?, ?, ?, ?, ?)
+				 ON CONFLICT (notification_id, user_id) WHERE store_id IS NULL
+				 DO UPDATE SET
+				   read_at = EXCLUDED.read_at,
+				   clicked_at = COALESCE(notification_reads.clicked_at, EXCLUDED.clicked_at),
+				   dismissed_at = COALESCE(notification_reads.dismissed_at, EXCLUDED.dismissed_at),
+				   updated_at = EXCLUDED.updated_at`,
+				notifID, userID, now, clickedPtr, dismissedPtr, now, now,
+			).Error
+		}
+		return db.Exec(
+			`INSERT INTO notification_reads (notification_id, store_id, user_id, read_at, clicked_at, dismissed_at, created_at, updated_at)
+			 VALUES (?, NULL, ?, ?, ?, ?, ?, ?)
+			 ON CONFLICT (notification_id, user_id) WHERE store_id IS NULL
+			 DO UPDATE SET
+			   clicked_at = COALESCE(notification_reads.clicked_at, EXCLUDED.clicked_at),
+			   dismissed_at = COALESCE(notification_reads.dismissed_at, EXCLUDED.dismissed_at),
+			   updated_at = EXCLUDED.updated_at`,
+			notifID, userID, now, clickedPtr, dismissedPtr, now, now,
+		).Error
+	}
+
 	applyFields := func(rec *models.NotificationRead) {
 		if setRead && rec.ReadAt.IsZero() {
 			rec.ReadAt = now
