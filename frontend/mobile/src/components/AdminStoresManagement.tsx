@@ -26,6 +26,7 @@ import {
 import { useModalBackHandler } from '../utils/navigation';
 import { SafeImage } from './SafeImage';
 import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
+import { resolveStoreDisplayWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 
 export interface AdminStoreItem {
   id: number;
@@ -1050,6 +1051,7 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{
+                        minHeight: '44px',
                         fontSize: '0.78rem',
                         color: '#10b981',
                         textDecoration: 'none',
@@ -1082,20 +1084,25 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                   <span style={{ color: isDark ? '#9ca3af' : '#6b7280' }}>Pemilik:</span>
                   <strong style={{ color: isDark ? '#f3f4f6' : '#111827' }}>{item.user_name || '-'}</strong>
                 </div>
-                {item.whatsapp_number && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: isDark ? '#9ca3af' : '#6b7280' }}>WhatsApp:</span>
-                    <a
-                      href={`https://wa.me/${item.whatsapp_number.replace(/\D/g, '')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: '#10b981', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
-                    >
-                      <Phone size={11} />
-                      +{item.whatsapp_number}
-                    </a>
-                  </div>
-                )}
+                {(() => {
+                  const wa = resolveStoreDisplayWhatsApp(item.whatsapp_number);
+                  if (!wa) return null;
+                  return (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ color: isDark ? '#9ca3af' : '#6b7280' }}>WhatsApp:</span>
+                      <a
+                        href={`https://wa.me/${wa.cleanDigits}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={wa.label}
+                        style={{ minHeight: '44px', color: '#10b981', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', whiteSpace: 'nowrap' }}
+                      >
+                        <Phone size={11} />
+                        <span>{wa.displayText}{wa.extraCount > 0 ? ` (+${wa.extraCount})` : ''}</span>
+                      </a>
+                    </div>
+                  );
+                })()}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ color: isDark ? '#9ca3af' : '#6b7280' }}>Item Terdaftar:</span>
                   <span style={{ color: '#10b981', fontWeight: 700 }}>

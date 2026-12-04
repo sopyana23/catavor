@@ -29,6 +29,7 @@ import { TabletCustomSelect, type TabletSelectOption } from './TabletCustomSelec
 import { useModalBackHandler } from '../utils/navigation';
 import { SafeImage } from './SafeImage';
 import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
+import { resolveStoreDisplayWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 
 export interface AdminStoreItem {
   id: number;
@@ -1502,27 +1503,33 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                             >
                               {item.user_email}
                             </div>
-                            {item.whatsapp_number && (
-                              <a
-                                href={`https://wa.me/${item.whatsapp_number.replace(/\D/g, '')}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{
-                                  fontSize: '0.78rem',
-                                  color: '#10b981',
-                                  textDecoration: 'none',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.25rem',
-                                  marginTop: '0.1rem',
-                                  fontWeight: 600,
-                                  whiteSpace: 'nowrap'
-                                }}
-                              >
-                                <Phone size={12} />
-                                +{item.whatsapp_number}
-                              </a>
-                            )}
+                            {(() => {
+                              const wa = resolveStoreDisplayWhatsApp(item.whatsapp_number);
+                              if (!wa) return null;
+                              return (
+                                <a
+                                  href={`https://wa.me/${wa.cleanDigits}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={wa.label}
+                                  style={{
+                                    minHeight: '44px',
+                                    fontSize: '0.78rem',
+                                    color: '#10b981',
+                                    textDecoration: 'none',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.25rem',
+                                    marginTop: '0.1rem',
+                                    fontWeight: 600,
+                                    whiteSpace: 'nowrap'
+                                  }}
+                                >
+                                  <Phone size={12} />
+                                  <span>{wa.displayText}{wa.extraCount > 0 ? ` (+${wa.extraCount})` : ''}</span>
+                                </a>
+                              );
+                            })()}
                           </div>
                         </td>
 
@@ -1912,20 +1919,25 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
                         <span style={{ color: 'var(--text-muted)' }}>Email:</span>
                         <span style={{ color: 'var(--text-secondary)' }}>{item.user_email}</span>
                       </div>
-                      {item.whatsapp_number && (
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ color: 'var(--text-muted)' }}>WhatsApp:</span>
-                          <a
-                            href={`https://wa.me/${item.whatsapp_number.replace(/\D/g, '')}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{ color: '#10b981', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
-                          >
-                            <Phone size={12} />
-                            +{item.whatsapp_number}
-                          </a>
-                        </div>
-                      )}
+                      {(() => {
+                        const wa = resolveStoreDisplayWhatsApp(item.whatsapp_number);
+                        if (!wa) return null;
+                        return (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ color: 'var(--text-muted)' }}>WhatsApp:</span>
+                            <a
+                              href={`https://wa.me/${wa.cleanDigits}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={wa.label}
+                              style={{ minHeight: '44px', color: '#10b981', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem', whiteSpace: 'nowrap' }}
+                            >
+                              <Phone size={12} />
+                              <span>{wa.displayText}{wa.extraCount > 0 ? ` (+${wa.extraCount})` : ''}</span>
+                            </a>
+                          </div>
+                        );
+                      })()}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ color: 'var(--text-muted)' }}>Katalog:</span>
                         <span style={{ color: '#10b981', fontWeight: 700 }}>

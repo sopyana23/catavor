@@ -386,6 +386,11 @@ export const isReservedStoreSlug = (slug?: string | null): boolean => {
   return reserved.includes(s);
 };
 
+export const isPlatformAdminPathname = (rawPath?: string | null): boolean => {
+  const curPath = (rawPath ?? (typeof window !== 'undefined' ? window.location.pathname : '')).toLowerCase();
+  return !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
+};
+
 // Top-level Store Slug Resolver (Accessible before component mount)
 export function getStoreSlug(): string | null {
   if (typeof window === 'undefined') return null;
@@ -4685,8 +4690,14 @@ function App() {
         }
         return;
       }
-      setActivityLoading(true);
       const slug = storeSlug || getStoreSlug() || '';
+      if (isPlatformAdminPathname() || !slug || isReservedStoreSlug(slug)) {
+        if (reqSeq === activityRequestSeqRef.current) {
+          setActivityLoading(false);
+        }
+        return;
+      }
+      setActivityLoading(true);
       const endpoint = '/api/activity-logs';
 
       const queryParams = new URLSearchParams({
@@ -9899,6 +9910,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
     token &&
     view === 'admin' &&
     !isSuspendedAccount &&
+    !isPlatformAdminPathname() &&
+    storeSlug &&
+    !isReservedStoreSlug(storeSlug) &&
     (adminTab === 'audit_logs' || (adminTab === 'profile' && profileSubTab === 'logs'))
   );
   const prevDesktopAuditLogsKeyRef = useRef<string>('');

@@ -145,3 +145,68 @@ export async function saveQuickStoreWhatsApp(params: {
     store: storeData
   };
 }
+
+export interface StoreDisplayWhatsApp {
+  cleanDigits: string;
+  displayText: string;
+  label: string;
+  totalContacts: number;
+  extraCount: number;
+}
+
+/**
+ * Parse store `whatsapp_number` (JSON contact array, comma-separated, or plain phone string)
+ * into a clean single primary WhatsApp target for directory/admin UI rendering.
+ */
+export function resolveStoreDisplayWhatsApp(raw: string | null | undefined): StoreDisplayWhatsApp | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  const parseCandidates = (): Array<{ number: string; label: string; preferred: boolean }> => {
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .map((entry, idx) => {
+              const obj = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+              const num = String(obj.number ?? obj.phone ?? obj.whatsapp ?? '').trim();
+              const lbl = String(obj.label ?? obj.name ?? (idx === 0 ? 'WhatsApp Utama' : `WhatsApp ${idx + 1}`)).trim();
+              const preferred = Boolean(obj.use_for_storefront || obj.is_default || idx === 0);
+              return { number: num, label: lbl || 'WhatsApp Utama', preferred };
+            })
+            .filter((c) => normalizeQuickWANumber(c.number).length >= 7);
+        }
+      } catch {
+        // Fall through to delimiter/plain parsing below if JSON is malformed.
+      }
+    }
+
+    const parts = trimmed.includes(',')
+      ? trimmed.split(',').map((p) => p.trim()).filter(Boolean)
+      : [trimmed];
+    return parts
+      .map((part, idx) => ({
+        number: part,
+        label: idx === 0 ? 'WhatsApp Utama' : `WhatsApp ${idx + 1}`,
+        preferred: idx === 0,
+      }))
+      .filter((c) => normalizeQuickWANumber(c.number).length >= 7);
+  };
+
+  const candidates = parseCandidates();
+  if (candidates.length === 0) return null;
+
+  const primary = candidates.find((c) => c.preferred) || candidates[0];
+  const cleanDigits = normalizeQuickWANumber(primary.number);
+  if (!cleanDigits) return null;
+
+  return {
+    cleanDigits,
+    displayText: `+${cleanDigits}`,
+    label: primary.label,
+    totalContacts: candidates.length,
+    extraCount: Math.max(0, candidates.length - 1),
+  };
+}

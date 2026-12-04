@@ -388,6 +388,11 @@ export const isReservedStoreSlug = (slug?: string | null): boolean => {
   return reserved.includes(s);
 };
 
+export const isPlatformAdminPathname = (rawPath?: string | null): boolean => {
+  const curPath = (rawPath ?? (typeof window !== 'undefined' ? window.location.pathname : '')).toLowerCase();
+  return !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
+};
+
 export interface AnalyticsData {
   period: string;
   total_store_views: number;
@@ -4918,8 +4923,14 @@ function App() {
         }
         return;
       }
-      setActivityLoading(true);
       const slug = storeSlug || getStoreSlug() || '';
+      if (isPlatformAdminPathname() || !slug || isReservedStoreSlug(slug)) {
+        if (reqSeq === activityRequestSeqRef.current) {
+          setActivityLoading(false);
+        }
+        return;
+      }
+      setActivityLoading(true);
       const endpoint = '/api/activity-logs';
 
       const queryParams = new URLSearchParams({
@@ -9892,6 +9903,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
     token &&
     activeTab === 'admin' &&
     !isSuspendedAccountState &&
+    !isPlatformAdminPathname() &&
+    storeSlug &&
+    !isReservedStoreSlug(storeSlug) &&
     (adminSubTab === 'audit_logs' ||
       (adminSubTab === 'settings' && mobileSettingsTab === 'account' && mobileAccountSubTab === 'audit_logs'))
   );
@@ -17144,7 +17158,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             setPortalTab('login');
                           }}
                           style={{
-                            height: '36px',
+                            minHeight: '44px',
+                            height: '44px',
                             padding: '0 0.85rem',
                             borderRadius: '0.55rem',
                             border: '1px solid #e2e8f0',
@@ -17169,9 +17184,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         aria-expanded={showMobilePortalMenu}
                         onClick={() => setShowMobilePortalMenu((v) => !v)}
                         style={{
-                          width: '40px',
-                          height: '40px',
-                          minWidth: '40px',
+                          width: '44px',
+                          height: '44px',
+                          minWidth: '44px',
                           borderRadius: '0.55rem',
                           border: showMobilePortalMenu ? '1px solid #bfdbfe' : '1px solid transparent',
                           backgroundColor: showMobilePortalMenu ? '#eff6ff' : 'transparent',
@@ -26246,7 +26261,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                             setRegisterStep(1);
                           }}
                           style={{
-                            padding: '0.4rem 0.75rem',
+                            minHeight: '44px',
+                            padding: '0.5rem 0.85rem',
                             fontSize: '0.7rem',
                             fontWeight: 800,
                             borderRadius: '0.5rem',
@@ -28196,10 +28212,11 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                         type="button"
                                         onClick={openStoreChooserModal}
                                         style={{
+                                          minHeight: '44px',
                                           display: 'inline-flex',
                                           alignItems: 'center',
                                           gap: '0.3rem',
-                                          padding: '0.28rem 0.55rem',
+                                          padding: '0.35rem 0.75rem',
                                           borderRadius: '20px',
                                           fontSize: '0.68rem',
                                           fontWeight: 700,
@@ -28337,7 +28354,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                               fetchAnalytics('7d');
                                             }}
                                             style={{
-                                              padding: '0.15rem 0.45rem',
+                                              minHeight: '44px',
+                                              display: 'inline-flex',
+                                              alignItems: 'center',
+                                              padding: '0.25rem 0.65rem',
                                               fontSize: '0.62rem',
                                               fontWeight: 700,
                                               borderRadius: '0.3rem',
@@ -28356,7 +28376,10 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                               fetchAnalytics('30d');
                                             }}
                                             style={{
-                                              padding: '0.15rem 0.45rem',
+                                              minHeight: '44px',
+                                              display: 'inline-flex',
+                                              alignItems: 'center',
+                                              padding: '0.25rem 0.65rem',
                                               fontSize: '0.62rem',
                                               fontWeight: 700,
                                               borderRadius: '0.3rem',
@@ -28376,6 +28399,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                             if (storeSlug) window.history.pushState({}, '', `/${storeSlug}/admin/analytics`);
                                           }}
                                           style={{
+                                            minHeight: '44px',
                                             background: 'none',
                                             border: 'none',
                                             color: 'var(--primary)',

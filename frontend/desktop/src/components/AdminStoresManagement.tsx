@@ -36,6 +36,7 @@ import { useModalBackHandler } from '../utils/navigation';
 import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { DesktopCustomSelect } from './DesktopCustomSelect';
 import { SafeImage } from './SafeImage';
+import { resolveStoreDisplayWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 
 export interface AdminStoreItem {
   id: number;
@@ -1801,27 +1802,32 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                           >
                             {item.user_email}
                           </div>
-                          {item.whatsapp_number && (
-                            <a
-                              href={`https://wa.me/${item.whatsapp_number.replace(/\D/g, '')}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={{
-                                fontSize: '0.75rem',
-                                color: '#10b981',
-                                textDecoration: 'none',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.25rem',
-                                marginTop: '0.1rem',
-                                fontWeight: 600,
-                                whiteSpace: 'nowrap'
-                              }}
-                            >
-                              <Phone size={12} />
-                              +{item.whatsapp_number}
-                            </a>
-                          )}
+                          {(() => {
+                            const wa = resolveStoreDisplayWhatsApp(item.whatsapp_number);
+                            if (!wa) return null;
+                            return (
+                              <a
+                                href={`https://wa.me/${wa.cleanDigits}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={wa.label}
+                                style={{
+                                  fontSize: '0.75rem',
+                                  color: '#10b981',
+                                  textDecoration: 'none',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.25rem',
+                                  marginTop: '0.1rem',
+                                  fontWeight: 600,
+                                  whiteSpace: 'nowrap'
+                                }}
+                              >
+                                <Phone size={12} />
+                                <span>{wa.displayText}{wa.extraCount > 0 ? ` (+${wa.extraCount})` : ''}</span>
+                              </a>
+                            );
+                          })()}
                         </div>
                       </td>
 
@@ -2475,24 +2481,29 @@ export const AdminStoresManagement: React.FC<AdminStoresManagementProps> = ({
                               Kunjungi /{s.slug}
                               <ExternalLink size={13} />
                             </a>
-                            {s.whatsapp_number && (
-                              <a
-                                href={`https://wa.me/${s.whatsapp_number.replace(/\D/g, '')}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{
-                                  fontSize: '0.82rem',
-                                  color: isDark ? '#9ca3af' : '#6b7280',
-                                  textDecoration: 'none',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.25rem'
-                                }}
-                              >
-                                <Phone size={13} />
-                                +{s.whatsapp_number}
-                              </a>
-                            )}
+                            {(() => {
+                              const wa = resolveStoreDisplayWhatsApp(s.whatsapp_number);
+                              if (!wa) return null;
+                              return (
+                                <a
+                                  href={`https://wa.me/${wa.cleanDigits}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={wa.label}
+                                  style={{
+                                    fontSize: '0.82rem',
+                                    color: isDark ? '#9ca3af' : '#6b7280',
+                                    textDecoration: 'none',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.25rem'
+                                  }}
+                                >
+                                  <Phone size={13} />
+                                  <span>{wa.displayText}{wa.extraCount > 0 ? ` (+${wa.extraCount})` : ''}</span>
+                                </a>
+                              );
+                            })()}
                           </div>
                         </div>
                       </div>
