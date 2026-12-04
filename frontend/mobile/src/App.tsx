@@ -25901,6 +25901,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                               type="button"
                               onClick={openStoreChooserModal}
                               style={{
+                                minHeight: '44px',
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '0.55rem',
@@ -25968,8 +25969,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                       alignItems: 'center',
                                       justifyContent: 'center',
                                       gap: '0.35rem',
-                                      height: '32px',
-                                      padding: '0 0.65rem',
+                                      minHeight: '44px',
+                                      padding: '0 0.75rem',
                                       background: 'var(--primary-glow, rgba(16, 185, 129, 0.12))',
                                       border: '1px solid var(--primary, #10b981)',
                                       borderRadius: '0.55rem',
@@ -28406,7 +28407,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                             if (storeSlug) window.history.pushState({}, '', `/${storeSlug}/admin/analytics`);
                                           }}
                                           style={{
+                                            minWidth: '44px',
                                             minHeight: '44px',
+                                            padding: '0 0.35rem',
                                             background: 'none',
                                             border: 'none',
                                             color: 'var(--primary)',
@@ -28415,6 +28418,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                             cursor: 'pointer',
                                             display: 'flex',
                                             alignItems: 'center',
+                                            justifyContent: 'center',
                                             gap: '0.2rem'
                                           }}
                                         >
