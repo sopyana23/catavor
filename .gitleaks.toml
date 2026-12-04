@@ -13,5 +13,6 @@ paths = [
   '''legacy/laravel/composer\.lock'''
 ]
 regexes = [
-  '''847403664953-ef7k9h5n99mtlnbdpr4a6300dt83efk5\.apps\.googleusercontent\.com'''
+  '''847403664953-ef7k9h5n99mtlnbdpr4a6300dt83efk5\.apps\.googleusercontent\.com''',
+  '''test_ad_exp_fail_secret_64chars'''
 ]
