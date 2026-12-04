@@ -810,6 +810,13 @@ func ReleaseCouponRedemptionInTx(tx *gorm.DB, orderID uint, couponCode string) e
 		}
 		return nil
 	}
+	if orderID > 0 {
+		var anyRedemptionCount int64
+		if err := tx.Model(&models.CouponRedemption{}).Where("order_id = ?", orderID).Count(&anyRedemptionCount).Error; err == nil && anyRedemptionCount > 0 {
+			// Coupon quota for this order was already released; never double-decrement coupons.used_count.
+			return nil
+		}
+	}
 	return DecrementCouponUsageInTx(tx, couponCode)
 }
 

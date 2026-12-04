@@ -38,6 +38,17 @@ var customDomainPublicStorefrontPrefixes = []string{
 	"/api/public/ads/impressions/batch",
 }
 
+var customDomainPublicStorefrontPostPrefixes = []string{
+	"/api/reports",
+	"/api/analytics/track",
+	"/api/telemetry/search",
+	"/api/client-logs",
+	"/api/ads/click",
+	"/api/public/ads/click",
+	"/api/ads/impressions/batch",
+	"/api/public/ads/impressions/batch",
+}
+
 func isAllowedPublicCustomDomainAPI(lowerPath string) bool {
 	if lowerPath == "/api/u" || strings.HasPrefix(lowerPath, "/api/u/") {
 		return true
@@ -48,6 +59,22 @@ func isAllowedPublicCustomDomainAPI(lowerPath string) bool {
 		}
 	}
 	return false
+}
+
+func isAllowedPublicCustomDomainMethod(method, lowerPath string) bool {
+	switch strings.ToUpper(strings.TrimSpace(method)) {
+	case fiber.MethodGet, fiber.MethodHead, fiber.MethodOptions:
+		return true
+	case fiber.MethodPost:
+		for _, prefix := range customDomainPublicStorefrontPostPrefixes {
+			if lowerPath == prefix || strings.HasPrefix(lowerPath, prefix+"/") {
+				return true
+			}
+		}
+		return false
+	default:
+		return false
+	}
 }
 
 // CustomDomainTenantIsolation mengisolasi host custom domain dari seluruh endpoint
@@ -71,11 +98,21 @@ func CustomDomainTenantIsolation(db *gorm.DB, cfg *config.Config) fiber.Handler 
 		}
 
 		// Tolak seluruh endpoint sensitif platform/auth/admin/billing/multi-store pada host custom domain.
-		if !isAllowedPublicCustomDomainAPI(lowerPath) || lowerPath == "/api/products/export" {
+		if !isAllowedPublicCustomDomainAPI(lowerPath) ||
+			lowerPath == "/api/products/export" ||
+			lowerPath == "/api/settings/policy-audit-logs" {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"success": false,
 				"code":    "CUSTOM_DOMAIN_ENDPOINT_RESTRICTED",
 				"message": "Endpoint ini hanya dapat diakses melalui domain resmi platform.",
+			})
+		}
+
+		if !isAllowedPublicCustomDomainMethod(c.Method(), lowerPath) {
+			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+				"success": false,
+				"code":    "CUSTOM_DOMAIN_METHOD_RESTRICTED",
+				"message": "Metode permintaan ini tidak diizinkan melalui custom domain etalase.",
 			})
 		}
 

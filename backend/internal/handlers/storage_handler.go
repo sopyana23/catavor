@@ -9,12 +9,14 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 
 	"catavor-backend/internal/config"
@@ -24,7 +26,6 @@ import (
 	"catavor-backend/internal/services"
 	"catavor-backend/internal/storage"
 
-	"github.com/disintegration/imaging"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -43,6 +44,29 @@ func NewStorageHandler(cfg *config.Config, storage storage.StorageService, db *g
 		storage: storage,
 		db:      db,
 	}
+}
+
+func fitImageWithinBounds(src image.Image, maxW, maxH int) image.Image {
+	if src == nil || maxW <= 0 || maxH <= 0 {
+		return src
+	}
+	b := src.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if w <= 0 || h <= 0 || (w <= maxW && h <= maxH) {
+		return src
+	}
+	scale := math.Min(float64(maxW)/float64(w), float64(maxH)/float64(h))
+	dstW := int(math.Round(float64(w) * scale))
+	dstH := int(math.Round(float64(h) * scale))
+	if dstW < 1 {
+		dstW = 1
+	}
+	if dstH < 1 {
+		dstH = 1
+	}
+	dst := image.NewNRGBA(image.Rect(0, 0, dstW, dstH))
+	draw.CatmullRom.Scale(dst, dst.Bounds(), src, b, draw.Over, nil)
+	return dst
 }
 
 func imageHasAlphaTransparency(img image.Image) bool {
@@ -246,7 +270,7 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 			}
 		}
 		if bounds.Dx() > maxW || bounds.Dy() > maxH {
-			img = imaging.Fit(img, maxW, maxH, imaging.Lanczos)
+			img = fitImageWithinBounds(img, maxW, maxH)
 		}
 
 		// 5. Re-encode cleanly tanpa EXIF/webshell sambil mempertahankan alpha transparency untuk PNG/platform_branding
@@ -313,6 +337,22 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 				query = query.Where("user_id = ?", userID)
 			}
 			if err := query.First(&s).Error; err == nil {
+				if !isSuper {
+					if (s.DormancyStatus == "banned" || s.IsBlacklisted) && category != "support" {
+						return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+							"success": false,
+							"code":    "STORE_BANNED",
+							"message": "Operasional toko telah ditangguhkan secara permanen.",
+						})
+					}
+					if (s.DormancyStatus == "suspended" || s.IsSuspended) && category != "support" && category != "billing" {
+						return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+							"success": false,
+							"code":    "STORE_SUSPENDED",
+							"message": "Operasional toko sedang dibekukan sementara. Unggah file produk atau branding ditangguhkan. Silakan ajukan banding melalui Pusat Bantuan.",
+						})
+					}
+				}
 				storeID = s.ID
 			} else if !isSuper {
 				return c.Status(fiber.StatusForbidden).JSON(fiber.Map{

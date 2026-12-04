@@ -1811,9 +1811,17 @@ func RejectSubscriptionOrder(db *gorm.DB, orderID uint, adminID uint, reason str
 		cleanReason = "Bukti transfer tidak valid atau dana belum masuk mutasi rekening."
 	}
 
+	alreadyRejected := false
 	txErr := db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&order, orderID).Error; err != nil {
 			return fmt.Errorf("invoice langganan tidak ditemukan: %w", err)
+		}
+		switch strings.ToLower(strings.TrimSpace(order.PaymentStatus)) {
+		case "rejected":
+			alreadyRejected = true
+			return nil
+		case "cancelled", "expired", "refunded":
+			return fmt.Errorf("invoice berstatus %s tidak dapat ditolak", order.PaymentStatus)
 		}
 		wasPaid := order.PaymentStatus == "paid"
 		order.PaymentStatus = "rejected"
@@ -1835,6 +1843,9 @@ func RejectSubscriptionOrder(db *gorm.DB, orderID uint, adminID uint, reason str
 	})
 	if txErr != nil {
 		return nil, txErr
+	}
+	if alreadyRejected {
+		return &order, nil
 	}
 
 	log.Info().

@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -163,6 +164,17 @@ func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 	return h.processAdOrderWebhook(c, tx, &adOrder, payload, rawBody, cleanStatus)
 }
 
+var errOrderTerminalNonPayable = errors.New("order is in terminal non-payable state")
+
+func isTerminalNonPayableStatus(st string) bool {
+	switch strings.ToLower(strings.TrimSpace(st)) {
+	case "refunded", "cancelled", "rejected", "expired", "failed":
+		return true
+	default:
+		return false
+	}
+}
+
 func (h *PaymentHandler) processSubscriptionWebhook(
 	c *fiber.Ctx,
 	tx *gorm.DB,
@@ -178,6 +190,10 @@ func (h *PaymentHandler) processSubscriptionWebhook(
 	if order.PaymentStatus == "paid" && cleanStatus != "refunded" {
 		tx.Rollback()
 		return webhookAck(c, "Pesanan sudah berstatus lunas sebelumnya.")
+	}
+	if cleanStatus == "paid" && isTerminalNonPayableStatus(order.PaymentStatus) {
+		tx.Rollback()
+		return webhookAck(c, "Pesanan sudah berstatus terminal dan tidak dapat diaktifkan kembali.")
 	}
 
 	switch {
@@ -379,6 +395,10 @@ func (h *PaymentHandler) processAdOrderWebhook(
 	if adOrder.PaymentStatus == "paid" && cleanStatus != "refunded" {
 		tx.Rollback()
 		return webhookAck(c, "Pesanan sewa iklan sudah berstatus lunas sebelumnya.")
+	}
+	if cleanStatus == "paid" && isTerminalNonPayableStatus(adOrder.PaymentStatus) {
+		tx.Rollback()
+		return webhookAck(c, "Pesanan sewa iklan sudah berstatus terminal dan tidak dapat diaktifkan kembali.")
 	}
 
 	switch {
@@ -823,6 +843,13 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 				"quota":         quota,
 			})
 		}
+		if isTerminalNonPayableStatus(lockedOrder.PaymentStatus) {
+			tx.Rollback()
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+				"success": false,
+				"message": "Pesanan sudah berstatus terminal dan tidak dapat diaktifkan kembali.",
+			})
+		}
 
 		now := services.ParseAulaaPaidAt(statusResp.PaidAt, time.Now().UTC())
 		lockedOrder.PaymentStatus = "paid"
@@ -1097,6 +1124,9 @@ func (h *PaymentHandler) SyncAdOrderStatus(c *fiber.Ctx) error {
 				adOrder = locked
 				return nil
 			}
+			if isTerminalNonPayableStatus(locked.PaymentStatus) {
+				return errOrderTerminalNonPayable
+			}
 			now := services.ParseAulaaPaidAt(statusResp.PaidAt, time.Now().UTC())
 			locked.PaymentStatus = "paid"
 			locked.PaidAt = &now
@@ -1129,6 +1159,12 @@ func (h *PaymentHandler) SyncAdOrderStatus(c *fiber.Ctx) error {
 			return nil
 		})
 		if err != nil {
+			if errors.Is(err, errOrderTerminalNonPayable) {
+				return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+					"success": false,
+					"message": "Pesanan sewa iklan sudah berstatus terminal dan tidak dapat diaktifkan kembali.",
+				})
+			}
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"success": false,
 				"message": "Gagal menyimpan status pelunasan sewa iklan.",

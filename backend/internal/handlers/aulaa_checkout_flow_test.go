@@ -49,9 +49,19 @@ func setupAulaaCheckoutFlowDB(t *testing.T) (*gorm.DB, models.User, models.Store
 		&models.EmailVerificationOTP{},
 		&models.UserSession{},
 		&models.BlacklistedSlug{},
+		&models.PlatformRole{},
+		&models.PlatformPermission{},
+		&models.PlatformRolePermission{},
 	); err != nil {
 		t.Fatalf("failed to migrate sqlite db: %v", err)
 	}
+
+	finPerm := models.PlatformPermission{Key: "finance:orders:read", Group: "finance", Name: "Lihat Order"}
+	finRole := models.PlatformRole{Slug: "finance", Name: "Finance"}
+	db.Create(&finPerm)
+	db.Create(&finRole)
+	db.Create(&models.PlatformRolePermission{RoleID: finRole.ID, PermissionID: finPerm.ID})
+	services.InitRBACService(db)
 
 	db.Create(&models.Setting{Key: "payment_system_mode", Value: "combined"})
 	db.Create(&models.Setting{Key: "payment_gateway_aulaa_enabled", Value: "1"})

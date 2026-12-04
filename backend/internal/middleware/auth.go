@@ -1013,9 +1013,19 @@ func StoreOwnerRequired() fiber.Handler {
 				}
 			}
 
-			// Platform Admins: Superadmin has global oversight; other platform staff only have read-only inspection access via GET/HEAD
+			// Platform Admins: Superadmin has global oversight; other platform staff require explicit oversight RBAC permission for read-only GET/HEAD inspection
 			if matchedStore == nil && isPlatformAdminUser && database.DB != nil {
-				if user.IsSuperadmin() || c.Method() == fiber.MethodGet || c.Method() == fiber.MethodHead {
+				canInspectTenant := user.IsSuperadmin()
+				if !canInspectTenant && (c.Method() == fiber.MethodGet || c.Method() == fiber.MethodHead) {
+					rbac := services.GetRBACServiceForDB(database.DB)
+					canInspectTenant = rbac.HasPermission(user, "compliance:reports:manage") ||
+						rbac.HasPermission(user, "compliance:stores:suspend") ||
+						rbac.HasPermission(user, "compliance:dormancy:manage") ||
+						rbac.HasPermission(user, "finance:orders:read") ||
+						rbac.HasPermission(user, "support:tickets:read") ||
+						rbac.HasPermission(user, "audit:logs:read")
+				}
+				if canInspectTenant {
 					var dbStore models.Store
 					if err := database.DB.Where("LOWER(slug) = ?", strings.ToLower(targetSlug)).First(&dbStore).Error; err == nil {
 						matchedStore = &dbStore

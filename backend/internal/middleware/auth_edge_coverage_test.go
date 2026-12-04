@@ -11,6 +11,7 @@ import (
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/mfa"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/services"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -358,6 +359,15 @@ func TestStoreOwnerAndOperationalRequired(t *testing.T) {
 		u.Email = "staff@example.test"
 		u.PlatformRole = "support"
 	})
+	if err := db.AutoMigrate(&models.PlatformRole{}, &models.PlatformPermission{}, &models.PlatformRolePermission{}); err != nil {
+		t.Fatalf("migrate rbac tables: %v", err)
+	}
+	supRole := models.PlatformRole{Slug: "support", Name: "Support"}
+	supPerm := models.PlatformPermission{Key: "support:tickets:read", Group: "support", Name: "Read Tickets"}
+	_ = db.Create(&supRole).Error
+	_ = db.Create(&supPerm).Error
+	_ = db.Create(&models.PlatformRolePermission{RoleID: supRole.ID, PermissionID: supPerm.ID}).Error
+	services.InitRBACService(db)
 
 	activeStore := models.Store{UserID: merchant.ID, Slug: "toko-aktif", StoreTitle: "Toko Aktif", DormancyStatus: "active"}
 	bannedStore := models.Store{UserID: merchant.ID, Slug: "toko-banned", StoreTitle: "Toko Banned", DormancyStatus: "banned", IsBlacklisted: true}

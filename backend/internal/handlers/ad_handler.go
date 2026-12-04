@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -852,19 +853,52 @@ func (h *AdHandler) UploadPaymentProof(c *fiber.Ctx) error {
 		}
 	}
 
-	// 4. Perbarui status pesanan menjadi 'pending_verification'
+	// 4. Perbarui status pesanan menjadi 'pending_verification' secara atomik (FOR UPDATE)
 	senderName := strings.TrimSpace(c.FormValue("sender_name"))
 	senderBank := strings.TrimSpace(c.FormValue("sender_bank"))
 
-	order.PaymentProofURL = storageKey
-	order.PaymentStatus = "pending_verification"
-	if senderName != "" {
-		order.SenderAccountName = senderName
+	errAdOrderNotPayable := errors.New("ad order not in payable state")
+	txErr := h.db.Transaction(func(tx *gorm.DB) error {
+		var locked models.AdOrder
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("id = ? AND store_id = ?", order.ID, store.ID).
+			First(&locked).Error; err != nil {
+			return err
+		}
+		st := strings.ToLower(strings.TrimSpace(locked.PaymentStatus))
+		if st != "pending" && st != "pending_verification" && st != "rejected" {
+			return errAdOrderNotPayable
+		}
+		locked.PaymentProofURL = storageKey
+		locked.PaymentStatus = "pending_verification"
+		if senderName != "" {
+			locked.SenderAccountName = senderName
+		}
+		if senderBank != "" {
+			locked.SenderBankName = senderBank
+		}
+		if err := tx.Save(&locked).Error; err != nil {
+			return err
+		}
+		order = locked
+		return nil
+	})
+	if txErr != nil {
+		if h.storage != nil {
+			_ = h.storage.Delete(c.Context(), storageKey)
+		}
+		if errors.Is(txErr, errAdOrderNotPayable) {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+				"success": false,
+				"message": "Status pesanan iklan sudah final dan tidak dapat menerima bukti pembayaran baru.",
+			})
+		}
+		log.Error().Err(txErr).Uint64("order_id", order.ID).Msg("Gagal menyimpan status bukti bayar iklan")
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"success": false,
+			"message": "Gagal menyimpan status bukti pembayaran iklan.",
+		})
 	}
-	if senderBank != "" {
-		order.SenderBankName = senderBank
-	}
-	_ = h.db.Save(&order)
 	services.NotifyTelegramAdOrderPending(order.ID, store.ID, store.StoreTitle, order.FinalAmount)
 
 	return c.JSON(fiber.Map{

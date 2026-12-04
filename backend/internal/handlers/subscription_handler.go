@@ -785,6 +785,7 @@ func (h *SubscriptionHandler) VerifyCustomDomain(c *fiber.Ctx) error {
 		}
 	} else {
 		store.CustomDomainStatus = "failed"
+		store.CustomDomainVerifiedAt = nil
 		store.CustomDomainError = dnsRes.ErrorMessage
 		if err := h.db.Save(&store).Error; err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -1137,22 +1138,7 @@ func (h *SubscriptionHandler) GetOrderProof(c *fiber.Ctx) error {
 		query = query.Where("LOWER(order_number) = LOWER(?)", idParam)
 	}
 
-	if err := query.First(&order).Error; err != nil {
-		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"success": false,
-			"message": "Pesanan langganan tidak ditemukan.",
-		})
-	}
-
-	proofURL := strings.TrimSpace(order.PaymentProofURL)
-	if proofURL == "" {
-		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"success": false,
-			"message": "Bukti pembayaran belum diunggah untuk pesanan ini.",
-		})
-	}
-
-	// 1. Resolve User and Authenticate (SECURITY R3-2: strictly enforced by middleware.AuthRequired; no unvalidated fallback)
+	// 1. Resolve User and Authenticate first (SECURITY R3-2: strictly enforced by middleware.AuthRequired; no unvalidated fallback)
 	user, _ := c.Locals("user").(*models.User)
 	if user == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -1161,10 +1147,18 @@ func (h *SubscriptionHandler) GetOrderProof(c *fiber.Ctx) error {
 		})
 	}
 
-	// 2. Strict RBAC / Ownership Authorization Check (SECURITY R3-3: platform staff MUST hold finance:orders:read permission)
+	if err := query.First(&order).Error; err != nil {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Pesanan langganan tidak ditemukan.",
+		})
+	}
+
+	// 2. Strict RBAC / Ownership Authorization Check BEFORE inspecting proof presence
+	// (prevents 404-vs-403 cross-tenant order existence & payment proof upload state oracles)
 	canReadAllProofs := false
 	if user.IsPlatformStaff() {
-		canReadAllProofs = user.IsSuperadmin() || services.GetRBACService().HasPermission(user, "finance:orders:read")
+		canReadAllProofs = user.IsSuperadmin() || services.GetRBACServiceForDB(h.db).HasPermission(user, "finance:orders:read")
 	}
 	isOwner := user.ID == order.UserID
 
@@ -1181,9 +1175,23 @@ func (h *SubscriptionHandler) GetOrderProof(c *fiber.Ctx) error {
 	}
 
 	if !canReadAllProofs && !isOwner {
+		if !user.IsPlatformStaff() {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+				"success": false,
+				"message": "Pesanan langganan tidak ditemukan.",
+			})
+		}
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 			"success": false,
 			"message": "Akses ditolak: Anda tidak memiliki izin untuk melihat bukti transfer pesanan ini.",
+		})
+	}
+
+	proofURL := strings.TrimSpace(order.PaymentProofURL)
+	if proofURL == "" {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"success": false,
+			"message": "Bukti pembayaran belum diunggah untuk pesanan ini.",
 		})
 	}
 

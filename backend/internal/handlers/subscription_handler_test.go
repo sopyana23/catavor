@@ -397,8 +397,8 @@ func TestSubscriptionHandler_PlansQuotaDowngradeOrdersCouponsAndProof(t *testing
 		curUser = &stranger
 		rCross, _ := app.Test(httptest.NewRequest("GET", "/orders/INV-PNG-W8/proof", nil), 10000)
 		_ = rCross.Body.Close()
-		if rCross.StatusCode != 403 {
-			t.Errorf("cross-tenant GetOrderProof = %d, want 403", rCross.StatusCode)
+		if rCross.StatusCode != 404 {
+			t.Errorf("cross-tenant GetOrderProof = %d, want 404 (anti-existence-oracle)", rCross.StatusCode)
 		}
 
 		curUser = &owner

@@ -466,6 +466,9 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 		Where(whereSQL, whereArgs...).
 		Where("notification_reads.dismissed_at IS NULL").
 		Where("notification_reads.read_at IS NULL OR notification_reads.read_at >= ?", thirtyDaysAgo)
+	if isPlatformStaff && !h.staffCanReadFinancialPlatformNotifications(user) {
+		baseQuery = baseQuery.Where("NOT (notifications.target_type IN ? AND UPPER(COALESCE(notifications.category, '')) = 'KEUANGAN')", []string{"superadmin", "platform_role", "role"})
+	}
 
 	orderSQL := "notifications.created_at DESC"
 	if storeID == 0 {
@@ -860,6 +863,19 @@ func (h *NotificationHandler) TrackClick(c *fiber.Ctx) error {
 	})
 }
 
+func (h *NotificationHandler) staffCanReadFinancialPlatformNotifications(user *models.User) bool {
+	if user == nil {
+		return false
+	}
+	if user.IsSuperadmin() {
+		return true
+	}
+	rbac := services.GetRBACServiceForDB(h.DB)
+	return rbac.HasPermission(user, "finance:orders:read") ||
+		rbac.HasPermission(user, "finance:orders:manage") ||
+		rbac.HasPermission(user, "finance:revenue:read")
+}
+
 // MarkAllAsRead marks all currently unread visible notifications as read for the store.
 func (h *NotificationHandler) MarkAllAsRead(c *fiber.Ctx) error {
 	user, _ := c.Locals("user").(*models.User)
@@ -890,6 +906,9 @@ func (h *NotificationHandler) MarkAllAsRead(c *fiber.Ctx) error {
 		query = query.Joins("LEFT JOIN notification_reads ON notification_reads.notification_id = notifications.id AND ((notification_reads.store_id IS NULL AND notification_reads.user_id = ?) OR notification_reads.store_id IN (SELECT id FROM stores WHERE user_id = ?))", userID, userID)
 	}
 
+	if isPlatformStaff && !h.staffCanReadFinancialPlatformNotifications(user) {
+		query = query.Where("NOT (notifications.target_type IN ? AND UPPER(COALESCE(notifications.category, '')) = 'KEUANGAN')", []string{"superadmin", "platform_role", "role"})
+	}
 	err := query.
 		Where(whereSQL, whereArgs...).
 		Where("notification_reads.id IS NULL").
