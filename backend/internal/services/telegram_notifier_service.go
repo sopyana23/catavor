@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -190,6 +192,20 @@ func enqueueTelegramJob(target telegramTarget, text string) {
 	}(telegramMessageJob{target: target, text: text})
 }
 
+var telegramBotTokenPathRe = regexp.MustCompile(`/bot[^/\s"']+`)
+
+// redactTelegramErr ensures Telegram Bot API tokens embedded in *url.Error paths never leak into logs (AUDIT-CRIT-04).
+func redactTelegramErr(err error, botToken string) error {
+	if err == nil {
+		return nil
+	}
+	msg := telegramBotTokenPathRe.ReplaceAllString(err.Error(), "/bot[REDACTED]")
+	if trimmed := strings.TrimSpace(botToken); trimmed != "" {
+		msg = strings.ReplaceAll(msg, trimmed, "[REDACTED]")
+	}
+	return errors.New(msg)
+}
+
 func postTelegramMessageOnce(target telegramTarget, bodyBytes []byte) (statusCode int, retryAfterSec int, err error) {
 	endpoint := fmt.Sprintf("%s/bot%s/sendMessage", strings.TrimRight(telegramAPIBaseURL, "/"), target.BotToken)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -197,13 +213,13 @@ func postTelegramMessageOnce(target telegramTarget, bodyBytes []byte) (statusCod
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(bodyBytes))
 	if err != nil {
-		return 0, 0, err
+		return 0, 0, redactTelegramErr(err, target.BotToken)
 	}
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := telegramHTTPClient.Do(req)
 	if err != nil {
-		return 0, 0, err
+		return 0, 0, redactTelegramErr(err, target.BotToken)
 	}
 	rawResp, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	_ = resp.Body.Close()

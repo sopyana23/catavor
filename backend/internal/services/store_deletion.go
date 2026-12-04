@@ -232,7 +232,7 @@ func RemoveClosedAccountMedia(ctx context.Context, db *gorm.DB, driver storage.S
 
 func storeMediaKey(raw string, storeID uint) string {
 	key := ExtractStorageKey(raw)
-	if storeID == 0 || key == "" || strings.ContainsAny(key, "\\\\:") || filepath.ToSlash(filepath.Clean(key)) != key {
+	if storeID == 0 || key == "" || strings.ContainsAny(key, "\\:") || filepath.ToSlash(filepath.Clean(key)) != key {
 		return ""
 	}
 	id := strconv.FormatUint(uint64(storeID), 10) + "/"
@@ -240,4 +240,71 @@ func storeMediaKey(raw string, storeID uint) string {
 		return key
 	}
 	return ""
+}
+
+// IsInternalStorageReference reports whether rawURL references any Catavor internal storage namespace
+// (/storage/..., stores/..., platform/..., private/..., billing/..., support/..., articles/..., ad_proofs/...).
+func IsInternalStorageReference(rawURL string) bool {
+	trimmed := strings.TrimSpace(rawURL)
+	if trimmed == "" {
+		return false
+	}
+	lower := strings.ToLower(filepath.ToSlash(trimmed))
+	key := strings.ToLower(strings.TrimLeft(filepath.ToSlash(ExtractStorageKey(trimmed)), "/"))
+	return strings.HasPrefix(lower, "/storage/") ||
+		strings.HasPrefix(lower, "storage/") ||
+		strings.Contains(lower, "/storage/") ||
+		strings.HasPrefix(key, "stores/") ||
+		strings.HasPrefix(key, "platform/") ||
+		strings.HasPrefix(key, "private/") ||
+		strings.HasPrefix(key, "billing/") ||
+		strings.HasPrefix(key, "support/") ||
+		strings.HasPrefix(key, "articles/") ||
+		strings.HasPrefix(key, "ad_proofs/")
+}
+
+// StoreScopedPublicMediaKey extracts and validates a public storage key strictly confined to
+// stores/<storeID>/<subdir>/ for one of allowedSubdirs (never private/, never billing/, never another tenant/platform).
+// Query strings (?...) and fragments (#...) are stripped by ExtractStorageKey BEFORE prefix verification.
+func StoreScopedPublicMediaKey(rawURL string, storeID uint, allowedSubdirs ...string) string {
+	if storeID == 0 || len(allowedSubdirs) == 0 {
+		return ""
+	}
+	key := ExtractStorageKey(rawURL)
+	if key == "" || strings.ContainsAny(key, "\\:") || strings.Contains(key, "..") || filepath.ToSlash(filepath.Clean(key)) != key {
+		return ""
+	}
+	lowerKey := strings.ToLower(key)
+	if strings.HasPrefix(lowerKey, strings.ToLower(storage.PrivateKeyPrefix)) {
+		return ""
+	}
+	storePrefix := fmt.Sprintf("stores/%d/", storeID)
+	if !strings.HasPrefix(lowerKey, storePrefix) {
+		return ""
+	}
+	if strings.HasPrefix(lowerKey, storePrefix+"billing/") {
+		return ""
+	}
+	rest := lowerKey[len(storePrefix):]
+	for _, sub := range allowedSubdirs {
+		cleanSub := strings.ToLower(strings.Trim(strings.TrimSpace(sub), "/"))
+		if cleanSub == "" || cleanSub == "billing" || cleanSub == "private" {
+			continue
+		}
+		if strings.HasPrefix(lowerKey, storePrefix+cleanSub+"/") ||
+			(cleanSub == "products" && rest != "" && !strings.Contains(rest, "/")) {
+			return key
+		}
+	}
+	return ""
+}
+
+// HardDeleteStorePublicMedia deletes a public store media file strictly scoped to stores/<storeID>/<allowedSubdir>/.
+// Any foreign tenant key, platform key, private key, or query-string spoof is ignored safely without deletion.
+func HardDeleteStorePublicMedia(rawURL string, storeID uint, allowedSubdir string, strg ...storage.StorageService) (int64, error) {
+	scopedKey := StoreScopedPublicMediaKey(rawURL, storeID, allowedSubdir)
+	if scopedKey == "" {
+		return 0, nil
+	}
+	return HardDeleteFile(scopedKey, strg...)
 }

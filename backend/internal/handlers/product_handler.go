@@ -877,32 +877,24 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 		IsActive:            true,
 	}
 
-	// Pre-validate multi-images gallery if provided (direct or fallback to detailed_info.images)
+	// Pre-validate multi-images gallery AND detailed_info media unconditionally (AUDIT-CRIT-02).
+	detailedInfoImages := extractDetailedInfoMediaURLs(req.DetailedInfo)
 	galleryImages := req.GalleryImages
-	if len(galleryImages) == 0 && req.DetailedInfo != nil {
-		if rawImgs, ok := req.DetailedInfo["images"].([]string); ok {
-			for _, str := range rawImgs {
-				if strings.TrimSpace(str) != "" {
-					galleryImages = append(galleryImages, strings.TrimSpace(str))
-				}
-			}
-		} else if rawImgs, ok := req.DetailedInfo["images"].([]interface{}); ok {
-			for _, item := range rawImgs {
-				if str, ok := item.(string); ok && strings.TrimSpace(str) != "" {
-					galleryImages = append(galleryImages, strings.TrimSpace(str))
-				}
-			}
-		}
+	if len(galleryImages) == 0 && len(detailedInfoImages) > 0 {
+		galleryImages = append(galleryImages, detailedInfoImages...)
 	}
 
 	const maxImages = 10
-	if len(galleryImages) > maxImages {
+	if len(galleryImages) > maxImages || len(detailedInfoImages) > maxImages {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": fmt.Sprintf("Jumlah foto melebihi batas maksimal (%d foto per produk).", maxImages),
 		})
 	}
-	if err := validateStoreScopedProductMedia(store.ID, product.ImageURL, galleryImages); err != nil {
+	allMediaToValidate := make([]string, 0, len(galleryImages)+len(detailedInfoImages))
+	allMediaToValidate = append(allMediaToValidate, galleryImages...)
+	allMediaToValidate = append(allMediaToValidate, detailedInfoImages...)
+	if err := validateStoreScopedProductMedia(store.ID, product.ImageURL, allMediaToValidate); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": err.Error(),
@@ -1269,31 +1261,23 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 	}
 	hasExplicitGalleryUpdate := hasGalleryField || hasDetailedImages
 
+	detailedUpdateImages := extractDetailedInfoMediaURLs(req.DetailedInfo)
 	updateGallery := req.GalleryImages
-	if len(updateGallery) == 0 && req.DetailedInfo != nil {
-		if rawImgs, ok := req.DetailedInfo["images"].([]string); ok {
-			for _, str := range rawImgs {
-				if strings.TrimSpace(str) != "" {
-					updateGallery = append(updateGallery, strings.TrimSpace(str))
-				}
-			}
-		} else if rawImgs, ok := req.DetailedInfo["images"].([]interface{}); ok {
-			for _, item := range rawImgs {
-				if str, ok := item.(string); ok && strings.TrimSpace(str) != "" {
-					updateGallery = append(updateGallery, strings.TrimSpace(str))
-				}
-			}
-		}
+	if len(updateGallery) == 0 && len(detailedUpdateImages) > 0 {
+		updateGallery = append(updateGallery, detailedUpdateImages...)
 	}
 
 	const maxImages = 10
-	if len(updateGallery) > maxImages {
+	if len(updateGallery) > maxImages || len(detailedUpdateImages) > maxImages {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": fmt.Sprintf("Jumlah foto melebihi batas maksimal (%d foto per produk).", maxImages),
 		})
 	}
-	if err := validateStoreScopedProductMedia(store.ID, req.ImageURL, updateGallery); err != nil {
+	allUpdateMedia := make([]string, 0, len(updateGallery)+len(detailedUpdateImages))
+	allUpdateMedia = append(allUpdateMedia, updateGallery...)
+	allUpdateMedia = append(allUpdateMedia, detailedUpdateImages...)
+	if err := validateStoreScopedProductMedia(store.ID, req.ImageURL, allUpdateMedia); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"success": false,
 			"message": err.Error(),
@@ -1490,7 +1474,7 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 	for oldImg := range oldImagesMap {
 		if !newImagesMap[oldImg] && isOwnedStoreMediaKey(store.ID, oldImg) {
 			if !isMediaURLReferencedElsewhere(h.db, product.ID, oldImg) {
-				_, _ = services.HardDeleteFile(oldImg, h.storage)
+				_, _ = services.HardDeleteStorePublicMedia(oldImg, store.ID, "products", h.storage)
 			}
 		}
 	}
@@ -1680,6 +1664,38 @@ func (h *ProductHandler) Destroy(c *fiber.Ctx) error {
 		"success": true,
 		"message": "Produk berhasil dihapus dari katalog.",
 	})
+}
+
+// extractDetailedInfoMediaURLs mengekstrak seluruh URL gambar pada detailed_info ("images", "image_url", "cover_image")
+// secara tanpa syarat agar validasi isolasi media lintas-tenant tidak pernah terlewati saat gallery_images terisi.
+func extractDetailedInfoMediaURLs(detailedInfo map[string]interface{}) []string {
+	if detailedInfo == nil {
+		return nil
+	}
+	var out []string
+	if rawImgs, ok := detailedInfo["images"].([]string); ok {
+		for _, str := range rawImgs {
+			if trimmed := strings.TrimSpace(str); trimmed != "" {
+				out = append(out, trimmed)
+			}
+		}
+	} else if rawImgs, ok := detailedInfo["images"].([]interface{}); ok {
+		for _, item := range rawImgs {
+			if str, ok := item.(string); ok {
+				if trimmed := strings.TrimSpace(str); trimmed != "" {
+					out = append(out, trimmed)
+				}
+			}
+		}
+	}
+	for _, field := range []string{"image_url", "cover_image"} {
+		if str, ok := detailedInfo[field].(string); ok {
+			if trimmed := strings.TrimSpace(str); trimmed != "" {
+				out = append(out, trimmed)
+			}
+		}
+	}
+	return out
 }
 
 // isOwnedStoreMediaKey memverifikasi bahwa URL/key penyimpanan internal benar-benar

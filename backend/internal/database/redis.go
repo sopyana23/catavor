@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -747,6 +748,12 @@ func IsTokenBlacklisted(jti string) bool {
 			}
 			return true
 		}
+		if err != nil && !errors.Is(err, redis.Nil) && isProductionEnv() {
+			// SECURITY (AUDIT-CRIT-03 / M3): gangguan runtime Redis (timeout/disconnect/OOM)
+			// pasca-boot WAJIB fail closed di production agar token yang sudah dicabut tidak lolos.
+			log.Error().Err(err).Str("jti", jti).Msg("M3: gangguan runtime Redis saat cek blacklist token di production — menolak token (fail closed)")
+			return true
+		}
 	} else if isProductionEnv() {
 		// SECURITY (M3): fail closed. Di production tanpa Redis kita TIDAK bisa
 		// memastikan token sudah di-revoke atau belum. Perlakukan sebagai revoked
@@ -803,16 +810,33 @@ func IsAccountLoginLocked(email string) (bool, time.Duration) {
 		return false, 0
 	}
 
-	if IsRedisAvailable() {
+	redisMu.RLock()
+	client := RedisClient
+	redisMu.RUnlock()
+
+	if IsRedisAvailable() && client != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
 		defer cancel()
 		key := "auth:fail:" + cleaned
-		val, err := RedisClient.Get(ctx, key).Int()
-		if err == nil && val >= 5 {
-			ttl, _ := RedisClient.TTL(ctx, key).Result()
-			if ttl > 0 {
-				return true, ttl
+		val, err := client.Get(ctx, key).Int()
+		if err == nil {
+			if val >= 5 {
+				ttl, ttlErr := client.TTL(ctx, key).Result()
+				if ttlErr != nil && isProductionEnv() {
+					log.Error().Err(ttlErr).Str("email", logutil.MaskEmail(cleaned)).Msg("M3: gagal membaca TTL lockout Redis di production — menolak login (fail closed)")
+					return true, 30 * time.Second
+				}
+				if ttl > 0 {
+					return true, ttl
+				}
 			}
+			return false, 0
+		}
+		if !errors.Is(err, redis.Nil) && isProductionEnv() {
+			// SECURITY (AUDIT-CRIT-03 / M3): gangguan runtime Redis pasca-boot WAJIB fail closed
+			// agar brute-force login tidak pernah lolos saat Redis putus sementara.
+			log.Error().Err(err).Str("email", logutil.MaskEmail(cleaned)).Msg("M3: gangguan runtime Redis saat cek lockout login di production — menolak login (fail closed)")
+			return true, 30 * time.Second
 		}
 	} else if isProductionEnv() {
 		// SECURITY (M3): fail closed. Tanpa Redis di production kita tidak dapat

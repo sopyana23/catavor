@@ -103,7 +103,7 @@ func TestStreamTicketIssuedDuringGraceWindowStaysBoundToNewSession(t *testing.T)
 	}
 
 	// SSE ticket minted during grace window must STILL succeed because it is bound to tok2.
-	stSSE, sseBody, _ := doJSONReq(t, app, "GET", "/api/notifications/probe?ticket="+sseTicket, "", nil)
+	stSSE, sseBody, _ := doJSONReq(t, app, "GET", "/api/notifications/stream?ticket="+sseTicket, "", nil)
 	if stSSE != fiber.StatusOK {
 		t.Fatalf("tiket SSE yang terikat ke sesi baru harus tetap 200 pasca-grace tok1 habis, dapat %d: %v", stSSE, sseBody)
 	}
@@ -116,7 +116,7 @@ func TestStreamTicketIssuedDuringGraceWindowStaysBoundToNewSession(t *testing.T)
 	if err := services.RevokeSessionByTokenID(db, claims2.ID); err != nil {
 		t.Fatalf("RevokeSessionByTokenID: %v", err)
 	}
-	stSSEAfterRevoke, _, _ := doJSONReq(t, app, "GET", "/api/notifications/probe?ticket="+sseTicket, "", nil)
+	stSSEAfterRevoke, _, _ := doJSONReq(t, app, "GET", "/api/notifications/stream?ticket="+sseTicket, "", nil)
 	if stSSEAfterRevoke != fiber.StatusUnauthorized {
 		t.Fatalf("tiket SSE setelah sesi aktif dicabut harus 401, dapat %d", stSSEAfterRevoke)
 	}

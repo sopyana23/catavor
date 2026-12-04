@@ -463,12 +463,37 @@ func TestAuthRequired(t *testing.T) {
 			t.Fatalf("issue ticket: %v", err)
 		}
 		app := newApp()
+		app.Get("/api/notifications/stream", AuthRequired(cfg), func(c *fiber.Ctx) error {
+			return c.SendStatus(200)
+		})
+		code, body := doPath(t, app, "/api/notifications/stream?ticket="+ticket, nil)
+		if code != 200 {
+			t.Errorf("got %d %v", code, body)
+		}
+	})
+
+	t.Run("tiket_sse_di_luar_stream_ditolak_401", func(t *testing.T) {
+		db := testDB(t)
+		u := seedUser(t, db, nil)
+		ticket, _, err := security.IssueSSETicket(u.ID)
+		if err != nil {
+			t.Fatalf("issue ticket: %v", err)
+		}
+		app := newApp()
 		app.Get("/protected", AuthRequired(cfg), func(c *fiber.Ctx) error {
 			return c.SendStatus(200)
 		})
+		app.Get("/api/notifications/stream", AuthRequired(cfg), func(c *fiber.Ctx) error {
+			return c.SendStatus(200)
+		})
 		code, body := doPath(t, app, "/protected?ticket="+ticket, nil)
-		if code != 200 {
-			t.Errorf("got %d %v", code, body)
+		if code != 401 || body["code"] != "SSE_TICKET_SCOPE_VIOLATION" {
+			t.Fatalf("tiket di luar stream harus 401 SSE_TICKET_SCOPE_VIOLATION: got %d %v", code, body)
+		}
+		// Tiket tidak boleh terkonsumsi oleh request ilegal di luar endpoint stream.
+		codeStream, bodyStream := doPath(t, app, "/api/notifications/stream?ticket="+ticket, nil)
+		if codeStream != 200 {
+			t.Fatalf("tiket yang belum dipakai pada stream harus tetap sah (200), got %d %v", codeStream, bodyStream)
 		}
 	})
 
@@ -480,13 +505,13 @@ func TestAuthRequired(t *testing.T) {
 			t.Fatalf("issue ticket: %v", err)
 		}
 		app := newApp()
-		app.Get("/protected", AuthRequired(cfg), func(c *fiber.Ctx) error {
+		app.Get("/api/notifications/stream", AuthRequired(cfg), func(c *fiber.Ctx) error {
 			return c.SendStatus(200)
 		})
-		if code, _ := doPath(t, app, "/protected?ticket="+ticket, nil); code != 200 {
+		if code, _ := doPath(t, app, "/api/notifications/stream?ticket="+ticket, nil); code != 200 {
 			t.Fatalf("pemakaian pertama harus lolos, got %d", code)
 		}
-		code, body := doPath(t, app, "/protected?ticket="+ticket, nil)
+		code, body := doPath(t, app, "/api/notifications/stream?ticket="+ticket, nil)
 		if code != 401 || body["code"] != "INVALID_TICKET" {
 			t.Errorf("tiket sekali pakai: got %d %v", code, body)
 		}
@@ -494,7 +519,11 @@ func TestAuthRequired(t *testing.T) {
 
 	t.Run("tiket_sse_palsu_401", func(t *testing.T) {
 		testDB(t)
-		code, body := doPath(t, makeApp(), "/protected?ticket=palsu", nil)
+		app := newApp()
+		app.Get("/api/notifications/stream", AuthRequired(cfg), func(c *fiber.Ctx) error {
+			return c.SendStatus(200)
+		})
+		code, body := doPath(t, app, "/api/notifications/stream?ticket=palsu", nil)
 		if code != 401 || body["code"] != "INVALID_TICKET" {
 			t.Errorf("got %d %v", code, body)
 		}
@@ -972,11 +1001,11 @@ func TestSSETicket_RejectedAfterSessionRevoked(t *testing.T) {
 	}
 
 	app := newApp()
-	app.Get("/stream", AuthRequired(cfg), func(c *fiber.Ctx) error {
+	app.Get("/api/notifications/stream", AuthRequired(cfg), func(c *fiber.Ctx) error {
 		return c.SendString("connected")
 	})
 
-	req := httptest.NewRequest("GET", "/stream?ticket="+ticket, nil)
+	req := httptest.NewRequest("GET", "/api/notifications/stream?ticket="+ticket, nil)
 	resp, err := app.Test(req, -1)
 	if err != nil {
 		t.Fatalf("app.Test: %v", err)

@@ -1344,11 +1344,18 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 	oldBanner := store.PromoBanner
 	if val, ok := payload["promo_banner"].(string); ok {
 		cleanBanner := security.SanitizeRichText(val, 2000)
+		if services.IsInternalStorageReference(cleanBanner) && services.StoreScopedPublicMediaKey(cleanBanner, store.ID, "branding", "products") == "" {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"success": false,
+				"message": "URL media banner toko tidak sah: hanya berkas milik toko Anda sendiri yang diizinkan.",
+			})
+		}
 		if cleanBanner != oldBanner {
-			// Zero Orphan Objects: catat berkas banner lama untuk dihapus dari Cloudflare R2 / storage
-			// HANYA SETELAH transaksi database berhasil di-commit (AGENTS.md Rule 10).
-			if oldBanner != "" && strings.Contains(oldBanner, fmt.Sprintf("stores/%d/branding/", store.ID)) {
-				filesToDelete = append(filesToDelete, oldBanner)
+			// Zero Orphan Objects: verifikasi ownership SETELAH ExtractStorageKey (anti query-string bypass AUDIT-CRIT-01).
+			oldBannerKey := services.StoreScopedPublicMediaKey(oldBanner, store.ID, "branding")
+			newBannerKey := services.StoreScopedPublicMediaKey(cleanBanner, store.ID, "branding")
+			if oldBannerKey != "" && oldBannerKey != newBannerKey {
+				filesToDelete = append(filesToDelete, oldBannerKey)
 			}
 			store.PromoBanner = cleanBanner
 		}
@@ -1368,11 +1375,18 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 	oldLogo := store.StoreLogoURL
 	if val, ok := payload["store_logo_url"].(string); ok {
 		cleanLogoURL := security.SanitizeURL(val)
+		if cleanLogoURL != "" && services.IsInternalStorageReference(cleanLogoURL) && services.StoreScopedPublicMediaKey(cleanLogoURL, store.ID, "branding", "products") == "" {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"success": false,
+				"message": "URL logo toko tidak sah: hanya berkas milik toko Anda sendiri yang diizinkan.",
+			})
+		}
 		if cleanLogoURL != oldLogo {
-			// Zero Orphan Objects: catat berkas logo lama untuk dihapus dari Cloudflare R2 / storage
-			// HANYA SETELAH transaksi database berhasil di-commit (AGENTS.md Rule 10).
-			if oldLogo != "" && strings.Contains(oldLogo, fmt.Sprintf("stores/%d/branding/", store.ID)) {
-				filesToDelete = append(filesToDelete, oldLogo)
+			// Zero Orphan Objects: verifikasi ownership SETELAH ExtractStorageKey (anti query-string bypass AUDIT-CRIT-01).
+			oldLogoKey := services.StoreScopedPublicMediaKey(oldLogo, store.ID, "branding")
+			newLogoKey := services.StoreScopedPublicMediaKey(cleanLogoURL, store.ID, "branding")
+			if oldLogoKey != "" && oldLogoKey != newLogoKey {
+				filesToDelete = append(filesToDelete, oldLogoKey)
 			}
 			store.StoreLogoURL = cleanLogoURL
 		}
@@ -1551,11 +1565,12 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 	// Multi-Layer Rollback: Berkas fisik lama (lokal maupun R2/S3) DIHAPUS HANYA
 	// setelah transaksi basis data berhasil di-commit (AGENTS.md Rule 10).
 	if len(filesToDelete) > 0 {
+		storeIDCopy := store.ID
 		for _, f := range filesToDelete {
 			fileToDel := f
 			strg := h.storage
 			services.SafeGo("store_update_media_delete", func() {
-				_, _ = services.HardDeleteFile(fileToDel, strg)
+				_, _ = services.HardDeleteStorePublicMedia(fileToDel, storeIDCopy, "branding", strg)
 			})
 		}
 	}
@@ -2534,10 +2549,10 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 		"authenticated": true,
 		"message":       "Profil katalog baru berhasil dibuat!",
 		"user":          buildSwitchUserPayload(user, &newStore),
-		"stores":       storeSummaries,
-		"data":         storeSummaries,
-		"store":        activeStoreSummary,
-		"active_store": activeStoreSummary,
+		"stores":        storeSummaries,
+		"data":          storeSummaries,
+		"store":         activeStoreSummary,
+		"active_store":  activeStoreSummary,
 	})
 }
 
@@ -2641,8 +2656,8 @@ func (h *StoreHandler) SwitchStore(c *fiber.Ctx) error {
 		"authenticated": true,
 		"message":       "Berhasil beralih profil katalog.",
 		"user":          buildSwitchUserPayload(user, &targetStore),
-		"stores":  storeSummaries,
-		"data":    storeSummaries,
+		"stores":        storeSummaries,
+		"data":          storeSummaries,
 		"active_store": fiber.Map{
 			"id":              targetStore.ID,
 			"slug":            targetStore.Slug,

@@ -243,13 +243,9 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 			})
 
 			// Multi-Layer Rollback (AGENTS.md Rule 10): Prune unreferenced media files ONLY AFTER DB commit
+			// SECURITY (AUDIT-CRIT-02): strictly scope physical deletion to stores/<storeID>/products/.
 			for _, rawImg := range filesToPrune {
-				_, _ = HardDeleteLocalStorageFile(rawImg)
-				if strg != nil {
-					if k := storeMediaKey(rawImg, p.StoreID); k != "" {
-						_ = strg.Delete(ctx, k)
-					}
-				}
+				_, _ = HardDeleteStorePublicMedia(rawImg, p.StoreID, "products", strg)
 			}
 
 			// Recalculate store storage used and invalidate quota + product caches
@@ -374,13 +370,9 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 			}
 
 			// Multi-Layer Rollback (AGENTS.md Rule 10): Delete remaining images ONLY AFTER DB commit
+			// SECURITY (AUDIT-CRIT-02): strictly scope physical deletion to stores/<storeID>/products/.
 			for _, imgURL := range filesToDelete {
-				_, _ = HardDeleteLocalStorageFile(imgURL)
-				if strg != nil {
-					if k := storeMediaKey(imgURL, p.StoreID); k != "" {
-						_ = strg.Delete(ctx, k)
-					}
-				}
+				_, _ = HardDeleteStorePublicMedia(imgURL, p.StoreID, "products", strg)
 			}
 
 			// Log Hard Delete in Activity Logs
@@ -493,13 +485,11 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 			}
 
 			// Multi-Layer Rollback (AGENTS.md Rule 10): Delete physical files ONLY AFTER DB commit
+			// SECURITY (AUDIT-CRIT-02): strictly scope physical deletion to stores/<storeID>/products/.
 			for _, imgURL := range confirmedFilesToDelete {
-				if _, errDel := HardDeleteLocalStorageFile(imgURL); errDel == nil {
-					stats.PurgedFiles++
-				}
-				if strg != nil {
-					if k := storeMediaKey(imgURL, p.StoreID); k != "" {
-						_ = strg.Delete(ctx, k)
+				if StoreScopedPublicMediaKey(imgURL, p.StoreID, "products") != "" {
+					if _, errDel := HardDeleteStorePublicMedia(imgURL, p.StoreID, "products", strg); errDel == nil {
+						stats.PurgedFiles++
 					}
 				}
 			}

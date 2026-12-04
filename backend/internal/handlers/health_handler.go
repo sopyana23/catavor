@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"context"
+	"os"
+	"strings"
 	"time"
 
 	"catavor-backend/internal/config"
@@ -10,6 +12,21 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/gorm"
 )
+
+func isProductionReadinessEnv() bool {
+	env := ""
+	if config.AppConfig != nil && strings.TrimSpace(config.AppConfig.AppEnv) != "" {
+		env = config.AppConfig.AppEnv
+	} else {
+		env = os.Getenv("APP_ENV")
+	}
+	switch strings.ToLower(strings.TrimSpace(env)) {
+	case "production", "prod", "staging":
+		return true
+	default:
+		return false
+	}
+}
 
 // startedAt dipakai untuk melaporkan uptime pada liveness probe.
 var startedAt = time.Now()
@@ -83,6 +100,15 @@ func (h *HealthHandler) Readiness(c *fiber.Ctx) error {
 		} else {
 			redisStatus = "ok"
 		}
+	}
+
+	if isProductionReadinessEnv() && redisStatus != "ok" {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"status": "not_ready",
+			"db":     "ok",
+			"redis":  redisStatus,
+			"reason": "redis unavailable",
+		})
 	}
 
 	return c.JSON(fiber.Map{

@@ -369,8 +369,20 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 			})
 		}
 
-		// SECURITY (M1/SSE): tiket sekali pakai untuk EventSource.
+		// SECURITY (M1/SSE, AUDIT-HIGH-02): tiket sekali pakai HANYA sah pada endpoint GET SSE stream.
+		// Menolak ?ticket= pada route lain mencegah tiket URL yang bocor mengeksekusi mutasi atau API admin.
 		if ticket := strings.TrimSpace(c.Query("ticket")); ticket != "" {
+			normPath := strings.ToLower(strings.TrimRight(strings.TrimSpace(c.Path()), "/"))
+			isAllowedSSEStream := c.Method() == fiber.MethodGet &&
+				(normPath == "/api/notifications/stream" || normPath == "/api/v1/notifications/stream")
+			if !isAllowedSSEStream {
+				return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+					"success": false,
+					"code":    "SSE_TICKET_SCOPE_VIOLATION",
+					"message": "Tiket stream hanya berlaku untuk kanal notifikasi SSE.",
+				})
+			}
+
 			meta, ok := security.ConsumeSSETicketWithMeta(ticket)
 			if !ok || meta.UserID == 0 {
 				return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -408,6 +420,17 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 					"code":    "ACCOUNT_BANNED",
 					"message": "Akun Anda telah dinonaktifkan.",
 				})
+			}
+			if !isTicketAdmin && len(user.Stores) == 0 && user.Store == nil {
+				var totalStoresCount int64
+				database.DB.Model(&models.Store{}).Where("user_id = ?", user.ID).Count(&totalStoresCount)
+				if totalStoresCount > 0 {
+					return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+						"success": false,
+						"code":    "ACCOUNT_BANNED",
+						"message": "Seluruh profil katalog Anda telah dinonaktifkan secara permanen oleh platform.",
+					})
+				}
 			}
 
 			var ticketSessionTokenID string

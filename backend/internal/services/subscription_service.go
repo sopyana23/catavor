@@ -2225,11 +2225,10 @@ func HardDeleteFile(rawURL string, strg ...storage.StorageService) (int64, error
 	}
 
 	// 1. Delete from Cloud Storage (R2 / S3 / MinIO)
+	// SECURITY (AUDIT-CRIT-01): Never blindly delete "private/"+cleanKey when deleting a public key;
+	// private objects must only be removed via explicit private-namespace deletion flows.
 	if activeStrg != nil {
 		_ = activeStrg.Delete(ctx, cleanKey)
-		if !strings.HasPrefix(cleanKey, storage.PrivateKeyPrefix) {
-			_ = activeStrg.Delete(ctx, storage.PrivateKeyPrefix+cleanKey)
-		}
 	}
 
 	// 2. Also remove from local disk if file or gzip twin exists locally (strictly confined inside storage root)

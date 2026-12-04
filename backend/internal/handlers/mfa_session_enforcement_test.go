@@ -66,7 +66,7 @@ func newFullMFARoutingApp(t *testing.T, db *gorm.DB, cfg *config.Config) (*fiber
 	authOnly.Post("/profile/request-password-otp", authHandler.RequestProfilePasswordOTP)
 	authOnly.Post("/user/stores/switch", storeHandler.SwitchStore)
 	authOnly.Post("/notifications/stream-ticket", notifHandler.IssueStreamTicket)
-	authOnly.Get("/notifications/probe", func(c *fiber.Ctx) error {
+	authOnly.Get("/notifications/stream", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{"success": true, "sse": c.Locals("sse_ticket_auth") == true})
 	})
 	authOnly.Get("/merchant/ping", func(c *fiber.Ctx) error {
@@ -497,7 +497,7 @@ func TestAllSessionIssuersEnforceSharedMFAPolicy(t *testing.T) {
 		t.Fatalf("stream-ticket harus 200, dapat %d", stTicket)
 	}
 	sseTicket, _ := ticketBody["ticket"].(string)
-	stSSE, _, _ := doJSONReq(t, app, "GET", "/api/notifications/probe?ticket="+sseTicket, "", nil)
+	stSSE, _, _ := doJSONReq(t, app, "GET", "/api/notifications/stream?ticket="+sseTicket, "", nil)
 	if stSSE != fiber.StatusOK {
 		t.Fatalf("tiket SSE dari sesi MFA harus lolos AuthRequired, dapat %d", stSSE)
 	}
