@@ -111,7 +111,7 @@ export interface TabletSubscriptionModalProps {
   onSuccessUpgrade?: () => void;
   onViewOrders?: () => void;
   onOpenHelp?: () => void;
-  showToast: (msg: string, type?: 'success' | 'error') => void;
+  showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
   onLogout?: () => void;
   onUnauthorized?: (msg?: string) => void;
 }
@@ -553,7 +553,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
 
   const handleProceedToPayment = () => {
     if (hasActivePendingOrder) {
-      showToast(`Tagihan ${activePendingOrder?.order_number || ''} masih aktif (${isPendingVerifying ? 'dalam verifikasi' : 'menunggu pembayaran'}). Harap selesaikan atau tunggu verifikasi selesai.`, 'error');
+      showToast(`Tagihan ${activePendingOrder?.order_number || ''} ${isPendingVerifying ? 'sedang diverifikasi' : 'menunggu pembayaran'}`, 'info');
       return;
     }
     if (selectedPlan?.code === 'free') {
@@ -562,7 +562,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
     }
     const currentCode = currentQuota?.plan?.code || 'free';
     if (selectedPlan?.code === currentCode && currentCode !== 'free' && !canRenewCurrentPlan) {
-      showToast(`Paket Anda masih aktif (${currentQuota?.days_remaining || 0} hari tersisa). Perpanjangan baru dapat dilakukan saat memasuki masa kedaluwarsa (H-3).`, 'error');
+      showToast(`Paket masih aktif (sisa ${currentQuota?.days_remaining || 0} hari)`, 'info');
       return;
     }
     setCheckoutStep('payment_detail');

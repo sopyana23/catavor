@@ -2,8 +2,6 @@ import React from 'react';
 import {
   Store as StoreIcon,
   LogOut,
-  CheckCircle,
-  AlertCircle,
   Lock,
   ShieldAlert,
   EyeOff,
@@ -14,6 +12,7 @@ import {
 } from 'lucide-react';
 import { TabletHelpdeskView } from './TabletHelpdeskView';
 import { StoreChooserModal, type CatalogStoreItem } from './StoreChooserModal';
+import { SwipeableToast, type ToastItem } from './SwipeableToast';
 
 export interface TabletSuspendedLockViewProps {
   token: string;
@@ -23,8 +22,9 @@ export interface TabletSuspendedLockViewProps {
   userStores: CatalogStoreItem[];
   suspendedViewMode: 'summary' | 'appeal';
   setSuspendedViewMode: (mode: 'summary' | 'appeal') => void;
-  showToast: (msg: string, type?: 'success' | 'error') => void;
-  toast: { msg: string; type: 'success' | 'error' } | null;
+  showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  toast: ToastItem | null;
+  onCloseToast?: () => void;
   openStoreChooserModal: () => void;
   showStoreChooserModal: boolean;
   handleCloseStoreChooserModal: () => void;
@@ -47,6 +47,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
   setSuspendedViewMode,
   showToast,
   toast,
+  onCloseToast,
   openStoreChooserModal,
   showStoreChooserModal,
   handleCloseStoreChooserModal,
@@ -75,27 +76,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
         color: 'var(--text-primary)'
       }}
     >
-      {toast && (
-        <div style={{
-          position: 'fixed',
-          top: '20px',
-          right: '20px',
-          zIndex: 9999,
-          padding: '0.75rem 1.25rem',
-          borderRadius: '0.65rem',
-          backgroundColor: toast.type === 'success' ? '#10b981' : '#ef4444',
-          color: '#ffffff',
-          fontWeight: 700,
-          fontSize: '0.88rem',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          boxShadow: '0 10px 25px rgba(0,0,0,0.2)'
-        }}>
-          {toast.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
-          {toast.msg}
-        </div>
-      )}
+      <SwipeableToast toast={toast} onClose={() => onCloseToast?.()} position="top" />
 
       {/* Top Bar Tablet */}
       <header style={{

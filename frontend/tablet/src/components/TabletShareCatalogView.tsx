@@ -50,7 +50,7 @@ export const TabletShareCatalogView: React.FC<TabletShareCatalogViewProps> = ({
 
   const handleDownload = async () => {
     if (!qrImageUrl) {
-      if (onToast) onToast('Slug katalog belum tersedia, QR tidak dapat dibuat.', 'error');
+      if (onToast) onToast('Slug belum siap untuk membuat QR', 'error');
       return;
     }
     setDownloading(true);
@@ -79,13 +79,13 @@ export const TabletShareCatalogView: React.FC<TabletShareCatalogViewProps> = ({
 
   const handleCopy = async () => {
     if (!fullUrl) {
-      if (onToast) onToast('Slug katalog belum tersedia, tautan tidak dapat disalin.', 'error');
+      if (onToast) onToast('Tautan katalog belum tersedia', 'error');
       return;
     }
     const ok = await copyCatalogShareUrl(fullUrl);
     if (ok) {
       setCopied(true);
-      if (onToast) onToast('Tautan katalog berhasil disalin ke clipboard!', 'success');
+      if (onToast) onToast('Tautan katalog disalin', 'success');
       setTimeout(() => setCopied(false), 3000);
     } else if (onToast) {
       onToast('Gagal menyalin tautan katalog.', 'error');

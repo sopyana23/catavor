@@ -823,7 +823,7 @@ export interface TabletStoreSettingsViewProps {
   token: string | null;
   quota: StoreQuotaData | null;
   onThemeChange?: (theme: string) => void;
-  showToast: (msg: string, type?: 'success' | 'error') => void;
+  showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
   onOpenSubscriptionModal: () => void;
   onRefreshQuota?: () => Promise<void> | void;
   onViewPublicCatalog?: () => void;
@@ -1113,7 +1113,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   const handleSettingsSave = async (e?: React.FormEvent, forceConfirmSlug: boolean = false) => {
     if (e) e.preventDefault();
     if (settingsForm.is_paused) {
-      showToast('Operasional katalog sedang dibekukan sementara. Perubahan pengaturan dinonaktifkan.', 'error');
+      showToast('Pengaturan nonaktif: toko dibekukan', 'error');
       return;
     }
 
@@ -1341,7 +1341,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
       }
       setPendingLogoSelection(staged.selection);
       setSettingsForm(prev => ({ ...prev, store_logo_url: staged.selection.previewUrl }));
-      showToast('Pratinjau logo siap! Klik "Simpan" untuk mengunggah & menerapkan.');
+      showToast('Logo siap. Klik Simpan', 'info');
     } finally {
       setLogoUploading(false);
     }
@@ -1363,7 +1363,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
       }
       setPendingBannerSelection(staged.selection);
       setSettingsForm(prev => ({ ...prev, promo_banner: staged.selection.previewUrl }));
-      showToast('Pratinjau sampul siap! Klik "Simpan" untuk mengunggah & menerapkan.');
+      showToast('Sampul siap. Klik Simpan', 'info');
     } finally {
       setBannerUploading(false);
     }

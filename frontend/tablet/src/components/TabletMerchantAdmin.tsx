@@ -109,6 +109,7 @@ import { TabletAuditLogsView } from './TabletAuditLogsView';
 import { TabletDangerZoneView } from './TabletDangerZoneView';
 import { TabletHelpdeskView } from './TabletHelpdeskView';
 import { TabletSuspendedLockView } from './TabletSuspendedLockView';
+import { SwipeableToast, type ToastItem } from './SwipeableToast';
 import { TabletPoliciesView } from './TabletPoliciesView';
 import { ErrorBoundary } from './ErrorBoundary';
 import { TabletProductFilterSheet, type TabletProductFilterValues } from './TabletProductFilterSheet';
@@ -561,7 +562,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const [isNavExpanded, setIsNavExpanded] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
-  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+  const [toast, setToast] = useState<ToastItem | null>(null);
 
   // Store Chooser & Switcher Modal State (Tablet Native)
   const [userStores, setUserStores] = useState<CatalogStoreItem[]>(() => {
@@ -936,14 +937,10 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     }
   }, [storeSlug, token, currentUser, onThemeChange, onTokenUpdate, onUnauthorized, handleCloseStoreChooserModal]);
 
-  const tabletToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showToast = useCallback((msg: string, type: string = 'success') => {
-    if (tabletToastTimerRef.current) clearTimeout(tabletToastTimerRef.current);
-    setToast({ msg, type: type === 'error' ? 'error' : 'success' });
-    tabletToastTimerRef.current = setTimeout(() => {
-      setToast(null);
-      tabletToastTimerRef.current = null;
-    }, 3800);
+    const normalizedType: ToastItem['type'] =
+      type === 'error' ? 'error' : type === 'info' ? 'info' : 'success';
+    setToast({ message: msg, type: normalizedType });
   }, []);
 
   const tabletFetchQuotaRef = useRef<((forceRefresh?: boolean) => void) | null>(null);
@@ -1052,13 +1049,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 });
               } else if (effStatus === 'cancelled' || effStatus === 'canceled' || effStatus === 'rejected') {
                 tabletFetchNotificationsRef.current?.();
-                showToast(`Tagihan ${ord} telah dibatalkan atau ditutup. Anda dapat membuat tagihan baru kapan saja di menu Langganan.`, 'info');
+                showToast(`Tagihan ${ord} telah dibatalkan`, 'info');
               } else {
-                showToast(`Tagihan ${ord} masih menunggu penyelesaian pembayaran. Paket akan otomatis aktif segera setelah pembayaran terkonfirmasi.`, 'info');
+                showToast(`Tagihan ${ord} menunggu pembayaran`, 'info');
               }
             })
             .catch(() => {
-              showToast(`Memeriksa status pembayaran tagihan ${ord}. Anda dapat memantaunya di menu Langganan.`, 'info');
+              showToast(`Memeriksa status tagihan ${ord}...`, 'info');
             });
         }
         params.delete('payment');
@@ -1905,7 +1902,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         return next;
       });
       clearProductFieldError('photos');
-      showToast('Pratinjau foto siap! Klik "Simpan Item" untuk mengunggah & menyimpan.');
+      showToast('Foto siap. Klik Simpan Item', 'info');
     } finally {
       setUploadingPhotoIndex(null);
     }
@@ -1945,7 +1942,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           return combined.length > 0 ? combined : [''];
         });
         clearProductFieldError('photos');
-        showToast(`${previewUrls.length} foto siap! Klik "Simpan Item" untuk mengunggah & menyimpan.`);
+        showToast(`${previewUrls.length} foto siap. Klik Simpan Item`, 'info');
       }
     } finally {
       setIsBatchUploading(false);
@@ -4951,6 +4948,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         setSuspendedViewMode={setSuspendedViewMode}
         showToast={showToast}
         toast={toast}
+        onCloseToast={() => setToast(null)}
         openStoreChooserModal={openStoreChooserModal}
         showStoreChooserModal={showStoreChooserModal}
         handleCloseStoreChooserModal={handleCloseStoreChooserModal}
@@ -5013,77 +5011,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       )}
 
       {/* Toast Alert */}
-      {toast && (() => {
-        const isSuccess = toast.type === 'success';
-        const accent = isSuccess ? '#10b981' : '#ef4444';
-        const accentBg = isSuccess ? 'rgba(16, 185, 129, 0.16)' : 'rgba(239, 68, 68, 0.16)';
-        const borderCol = isSuccess ? 'rgba(16, 185, 129, 0.5)' : 'rgba(239, 68, 68, 0.55)';
-        return (
-        <div
-          role="alert"
-          style={{
-            position: 'fixed',
-            top: '20px',
-            right: '20px',
-            zIndex: 9999,
-            padding: '0.6rem 0.75rem 0.6rem 0.8rem',
-            borderRadius: '1rem',
-            backgroundColor: `color-mix(in srgb, var(--bg-card, #0f172a) 92%, ${accent} 8%)`,
-            border: `1.5px solid ${borderCol}`,
-            color: 'var(--text-primary, #ffffff)',
-            fontWeight: 700,
-            fontSize: '0.84rem',
-            lineHeight: 1.35,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.6rem',
-            maxWidth: 'min(440px, 90vw)',
-            backdropFilter: 'blur(16px)',
-            WebkitBackdropFilter: 'blur(16px)',
-            boxShadow: '0 14px 32px rgba(0, 0, 0, 0.28)'
-          }}
-        >
-          <div style={{
-            width: '28px',
-            height: '28px',
-            borderRadius: '0.55rem',
-            backgroundColor: accentBg,
-            border: `1px solid ${borderCol}`,
-            color: accent,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0
-          }}>
-            {isSuccess ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
-          </div>
-          <span style={{ flex: 1, minWidth: 0, overflowWrap: 'break-word' }}>{toast.msg}</span>
-          <button
-            type="button"
-            onClick={() => {
-              if (tabletToastTimerRef.current) clearTimeout(tabletToastTimerRef.current);
-              setToast(null);
-            }}
-            aria-label="Tutup Notifikasi"
-            style={{
-              width: '32px',
-              height: '32px',
-              borderRadius: '0.55rem',
-              backgroundColor: 'rgba(148, 163, 184, 0.14)',
-              border: '1px solid var(--border-light, rgba(148, 163, 184, 0.25))',
-              color: 'var(--text-secondary, #cbd5e1)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              flexShrink: 0
-            }}
-          >
-            <X size={15} />
-          </button>
-        </div>
-        );
-      })()}
+      <SwipeableToast toast={toast} onClose={() => setToast(null)} position="top" />
 
       {/* 1. ADAPTIVE TABLET ICON-RAIL (74px or 250px expanded) */}
       <aside style={{

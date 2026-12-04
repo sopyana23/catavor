@@ -3371,13 +3371,13 @@ export function ShareCatalogCard({
 
   const handleCopy = async () => {
     if (!fullUrl) {
-      if (onToast) onToast('Slug katalog belum tersedia, link tidak dapat disalin.', 'error');
+      if (onToast) onToast('Tautan katalog belum tersedia', 'error');
       return;
     }
     const ok = await copyCatalogShareUrl(fullUrl);
     if (ok) {
       setCopied(true);
-      if (onToast) onToast('Link katalog berhasil disalin ke clipboard!', 'success');
+      if (onToast) onToast('Tautan katalog disalin', 'success');
       setTimeout(() => setCopied(false), 3000);
     } else if (onToast) {
       onToast('Gagal menyalin link katalog.', 'error');
@@ -3458,7 +3458,7 @@ export function QRCodeMobileSubPage({
 
   const handleDownload = async () => {
     if (!qrImageUrl) {
-      if (onToast) onToast('Slug katalog belum tersedia, QR tidak dapat dibuat.', 'error');
+      if (onToast) onToast('Slug belum siap untuk membuat QR', 'error');
       return;
     }
     setDownloading(true);
@@ -3487,13 +3487,13 @@ export function QRCodeMobileSubPage({
 
   const handleCopy = async () => {
     if (!fullUrl) {
-      if (onToast) onToast('Slug katalog belum tersedia, link tidak dapat disalin.', 'error');
+      if (onToast) onToast('Tautan katalog belum tersedia', 'error');
       return;
     }
     const ok = await copyCatalogShareUrl(fullUrl);
     if (ok) {
       setCopied(true);
-      if (onToast) onToast('Link katalog berhasil disalin ke clipboard!', 'success');
+      if (onToast) onToast('Tautan katalog disalin', 'success');
       setTimeout(() => setCopied(false), 3000);
     } else if (onToast) {
       onToast('Gagal menyalin link katalog.', 'error');
@@ -6644,13 +6644,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
                 });
               } else if (effStatus === 'cancelled' || effStatus === 'canceled' || effStatus === 'rejected') {
                 fetchNotificationsFromBackend(1, false);
-                showToast(`Tagihan ${ord} telah dibatalkan atau ditutup. Anda dapat membuat tagihan baru kapan saja di menu Langganan.`, 'info');
+                showToast(`Tagihan ${ord} telah dibatalkan`, 'info');
               } else {
-                showToast(`Tagihan ${ord} masih menunggu penyelesaian pembayaran. Paket akan otomatis aktif segera setelah pembayaran terkonfirmasi.`, 'info');
+                showToast(`Tagihan ${ord} menunggu pembayaran`, 'info');
               }
             })
             .catch(() => {
-              showToast(`Memeriksa status pembayaran tagihan ${ord}. Anda dapat memantaunya di menu Langganan.`, 'info');
+              showToast(`Memeriksa status tagihan ${ord}...`, 'info');
             })
         }
         params.delete('payment')
@@ -10194,7 +10194,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       const maxActive = storeQuota?.max_items ?? (settings.plan === 'free' ? 15 : -1);
       const currentActive = storeQuota?.active_items_count ?? faunas.filter(f => (f as any).is_active !== false).length;
       if (maxActive !== -1 && currentActive >= maxActive) {
-        showToast?.(`Batas katalog aktif untuk paket ${storeQuota?.plan?.name || 'Anda'} (${maxActive} item) telah tercapai. Silakan upgrade paket langganan!`, 'error');
+        showToast?.(`Kuota penuh (${maxActive} item). Upgrade paket`, 'error');
         return;
       }
     }
@@ -15079,7 +15079,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const handleSettingsSave = async (e?: React.FormEvent, forceConfirmSlug: boolean = false) => {
     if (e) e.preventDefault()
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
-      showToast('Toko Anda sedang dibekukan sementara sehubungan dengan peninjauan kepatuhan platform. Perubahan pengaturan tidak dapat disimpan.', 'error');
+      showToast('Pengaturan nonaktif: toko dibekukan', 'error');
       return;
     }
 
@@ -15305,7 +15305,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       }
       setPendingStoreLogo(staged.selection)
       setSettingsForm(prev => ({ ...prev, store_logo_url: staged.selection.previewUrl }))
-      showToast('Pratinjau logo siap! Klik "Simpan Pengaturan" di bawah untuk mengunggah & menerapkan logo katalog.')
+      showToast('Logo siap. Klik Simpan Pengaturan', 'info')
     } finally {
       setLogoUploading(false)
     }
@@ -15315,13 +15315,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
   // Open Create Form with Dynamic Quota Guard
   const openCreateSheet = () => {
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
-      showToast('Toko Anda sedang dibekukan sementara sehubungan dengan peninjauan kepatuhan platform. Penambahan produk baru dinonaktifkan.', 'error');
+      showToast('Tambah item nonaktif: toko dibekukan', 'error');
       return;
     }
     const maxActive = storeQuota?.max_items ?? (settings.plan === 'free' ? 15 : -1);
     const currentActive = storeQuota?.active_items_count ?? faunas.filter(f => (f as any).is_active !== false).length;
     if (maxActive !== -1 && currentActive >= maxActive) {
-      showToast(`Batas katalog aktif (${maxActive} item) telah tercapai. Silakan upgrade paket langganan!`, 'error');
+      showToast(`Kuota penuh (${maxActive} item). Upgrade paket`, 'error');
       setActiveTab('admin');
       setAdminSubTab('subscription');
       const slug = getStoreSlug();
@@ -15438,7 +15438,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
   // Open Edit Form with Anti-Cheat Protection + On-Demand Single-Item Hydration
   const openEditSheet = async (rawItem: Fauna) => {
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
-      showToast('Toko Anda sedang dibekukan sementara sehubungan dengan peninjauan kepatuhan platform. Pengeditan produk dinonaktifkan.', 'error');
+      showToast('Edit item nonaktif: toko dibekukan', 'error');
       return;
     }
     const itemModMeta = getItemModerationMeta((rawItem as any).moderation_status);
@@ -15450,7 +15450,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
       const maxActive = storeQuota?.max_items ?? (settings.plan === 'free' ? 15 : -1);
       const currentActive = storeQuota?.active_items_count ?? catalogMetrics?.active_items ?? 0;
       if (maxActive !== -1 && currentActive >= maxActive) {
-        showToast(`Item ini berstatus DIARSIPKAN. Kuota aktif katalog Anda (${currentActive}/${maxActive}) sudah penuh. Upgrade paket atau arsipkan item lain untuk mengedit/mengaktifkan item ini.`, 'error');
+        showToast(`Kuota aktif penuh (${currentActive}/${maxActive}). Arsipkan item lain`, 'error');
         setActiveTab('admin');
         setAdminSubTab('subscription');
         const slug = getStoreSlug();
@@ -16161,7 +16161,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
   // Delete Item
   const handleFaunaDelete = async (id: number): Promise<boolean> => {
     if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
-      showToast('Toko Anda sedang dibekukan sementara sehubungan dengan peninjauan kepatuhan platform. Penghapusan produk dinonaktifkan.', 'error');
+      showToast('Hapus item nonaktif: toko dibekukan', 'error');
       return false;
     }
     try {
