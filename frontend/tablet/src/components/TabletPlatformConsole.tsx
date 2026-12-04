@@ -7245,7 +7245,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                                       type="button"
                                       onClick={() => setSelectedOrderId(ord.id)}
                                       style={{
-                                        minHeight: '36px',
+                                        minHeight: '44px',
                                         padding: '0.25rem 0.6rem',
                                         borderRadius: '0.5rem',
                                         backgroundColor: 'var(--bg-deep)',
@@ -7275,7 +7275,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                                               setShowRejectModal(true);
                                             }}
                                             style={{
-                                              minHeight: '36px',
+                                              minHeight: '44px',
                                               padding: '0.25rem 0.6rem',
                                               borderRadius: '0.5rem',
                                               backgroundColor: 'rgba(239, 68, 68, 0.12)',
@@ -7295,7 +7295,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                                             disabled={actionLoadingOrder}
                                             onClick={() => handleUpdateOrderStatus(ord.id, 'active')}
                                             style={{
-                                              minHeight: '36px',
+                                              minHeight: '44px',
                                               padding: '0.25rem 0.65rem',
                                               borderRadius: '0.5rem',
                                               backgroundColor: '#10b981',
@@ -7315,7 +7315,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                                             disabled={actionLoadingOrder}
                                             onClick={() => handleUpdateOrderStatus(ord.id, 'pending_verification')}
                                             style={{
-                                              minHeight: '36px',
+                                              minHeight: '44px',
                                               padding: '0.25rem 0.6rem',
                                               borderRadius: '0.5rem',
                                               backgroundColor: 'rgba(245, 158, 11, 0.12)',
@@ -11250,7 +11250,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                         ]}
                         variant="compact"
                         triggerStyle={{
-                          minHeight: '38px',
+                          minHeight: '44px',
                           padding: '0 0.65rem',
                           width: 'auto',
                           minWidth: '110px'
@@ -11278,8 +11278,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                       disabled={auditPage <= 1 || isLoadingAudit}
                       onClick={() => setAuditPage(1)}
                       style={{
-                        minHeight: '40px',
-                        minWidth: '40px',
+                        minHeight: '44px',
+                        minWidth: '44px',
                         padding: '0.4rem 0.65rem',
                         borderRadius: '0.55rem',
                         border: '1px solid var(--border-light)',
@@ -11305,8 +11305,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                       disabled={auditPage <= 1 || isLoadingAudit}
                       onClick={() => setAuditPage(auditPage - 1)}
                       style={{
-                        minHeight: '40px',
-                        minWidth: '40px',
+                        minHeight: '44px',
+                        minWidth: '44px',
                         padding: '0.4rem 0.65rem',
                         borderRadius: '0.55rem',
                         border: '1px solid var(--border-light)',
@@ -11357,8 +11357,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                             type="button"
                             onClick={() => setAuditPage(p)}
                             style={{
-                              minWidth: '40px',
-                              height: '40px',
+                              minWidth: '44px',
+                              height: '44px',
                               borderRadius: '0.55rem',
                               border: `1px solid ${isCur ? 'var(--primary)' : 'var(--border-light)'}`,
                               backgroundColor: isCur ? 'var(--primary)' : 'var(--bg-card)',
@@ -11384,8 +11384,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                       disabled={auditPage >= Math.ceil(auditTotal / auditLimit) || isLoadingAudit}
                       onClick={() => setAuditPage(auditPage + 1)}
                       style={{
-                        minHeight: '40px',
-                        minWidth: '40px',
+                        minHeight: '44px',
+                        minWidth: '44px',
                         padding: '0.4rem 0.65rem',
                         borderRadius: '0.55rem',
                         border: '1px solid var(--border-light)',
@@ -11411,8 +11411,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                       disabled={auditPage >= Math.ceil(auditTotal / auditLimit) || isLoadingAudit}
                       onClick={() => setAuditPage(Math.max(1, Math.ceil(auditTotal / auditLimit)))}
                       style={{
-                        minHeight: '40px',
-                        minWidth: '40px',
+                        minHeight: '44px',
+                        minWidth: '44px',
                         padding: '0.4rem 0.65rem',
                         borderRadius: '0.55rem',
                         border: '1px solid var(--border-light)',
@@ -11457,7 +11457,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                         placeholder="Hal"
                         style={{
                           width: '48px',
-                          minHeight: '40px',
+                          minHeight: '44px',
                           padding: '0.25rem 0.4rem',
                           borderRadius: '0.55rem',
                           border: '1px solid var(--border-light)',

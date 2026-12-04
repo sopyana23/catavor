@@ -6421,7 +6421,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 onClick={() => handleOpenProductDetail(item)}
                                 title="Lihat Detail Item"
                                 style={{
-                                  minHeight: '34px',
+                                  minHeight: '44px',
                                   padding: '0.35rem 0.7rem',
                                   borderRadius: '0.5rem',
                                   border: '1px solid var(--border-light)',
@@ -6446,7 +6446,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   onClick={() => openArchiveConfirmModal(item, false)}
                                   title="Arsipkan Item (Sembunyikan dari pembeli)"
                                   style={{
-                                    minHeight: '34px',
+                                    minHeight: '44px',
                                     padding: '0.35rem 0.7rem',
                                     borderRadius: '0.5rem',
                                     border: '1px solid rgba(245, 158, 11, 0.3)',
@@ -6473,7 +6473,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                       onClick={() => handleSelectProduct(item)}
                                       title={rowModMeta.title}
                                       style={{
-                                        minHeight: '34px',
+                                        minHeight: '44px',
                                         padding: '0.35rem 0.7rem',
                                         borderRadius: '0.5rem',
                                         border: `1px solid ${rowModMeta.border}`,
@@ -6501,7 +6501,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                       aria-disabled="true"
                                       title={rowModMeta.title}
                                       style={{
-                                        minHeight: '34px',
+                                        minHeight: '44px',
                                         padding: '0.35rem 0.7rem',
                                         borderRadius: '0.5rem',
                                         border: `1px solid ${rowModMeta.border}`,
@@ -6528,7 +6528,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                     onClick={() => openArchiveConfirmModal(item, true)}
                                     title="Aktifkan Kembali ke Katalog"
                                     style={{
-                                      minHeight: '34px',
+                                      minHeight: '44px',
                                       padding: '0.35rem 0.7rem',
                                       borderRadius: '0.5rem',
                                       border: '1px solid rgba(16, 185, 129, 0.3)',

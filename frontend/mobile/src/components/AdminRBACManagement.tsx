@@ -764,7 +764,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
           type="button"
           onClick={() => setActiveTab('staff')}
           style={{
-            minHeight: '36px',
+            minHeight: '44px',
             borderRadius: '0.55rem',
             backgroundColor: activeTab === 'staff' ? theme.tabActiveBg : 'transparent',
             color: activeTab === 'staff' ? theme.tabActiveText : theme.tabInactiveText,
@@ -788,7 +788,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
           type="button"
           onClick={() => setActiveTab('matrix')}
           style={{
-            minHeight: '36px',
+            minHeight: '44px',
             borderRadius: '0.55rem',
             backgroundColor: activeTab === 'matrix' ? theme.tabActiveBg : 'transparent',
             color: activeTab === 'matrix' ? theme.tabActiveText : theme.tabInactiveText,
@@ -815,7 +815,7 @@ export const AdminRBACManagement: React.FC<AdminRBACManagementProps> = ({
           type="button"
           onClick={() => setActiveTab('create_role')}
           style={{
-            minHeight: '36px',
+            minHeight: '44px',
             borderRadius: '0.55rem',
             backgroundColor: activeTab === 'create_role' ? theme.tabActiveBg : 'transparent',
             color: activeTab === 'create_role' ? theme.tabActiveText : theme.tabInactiveText,

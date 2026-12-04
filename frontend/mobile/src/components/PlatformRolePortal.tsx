@@ -9488,7 +9488,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                             onClick={() => setSelectedProofOrder(o)}
                             style={{
                               flex: 1,
-                              minHeight: '42px',
+                              minHeight: '44px',
                               padding: '0.45rem 0.65rem',
                               borderRadius: '0.65rem',
                               backgroundColor: theme.cardAlt,
@@ -9513,7 +9513,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                               disabled={syncingOrderId === o.id}
                               onClick={() => handleSyncOrderWithAulaa(o.id)}
                               style={{
-                                minHeight: '42px',
+                                minHeight: '44px',
                                 padding: '0.45rem 0.75rem',
                                 borderRadius: '0.65rem',
                                 backgroundColor: 'rgba(16, 185, 129, 0.12)',
@@ -9543,7 +9543,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                                   setRejectReasonInput(d.isManualQRIS ? 'Dana scan QRIS belum masuk ke mutasi merchant' : d.isAulaaGateway ? 'Pembayaran gateway melewati batas waktu / dibatalkan' : 'Dana transfer belum masuk ke mutasi rekening bank');
                                 }}
                                 style={{
-                                  minHeight: '42px',
+                                  minHeight: '44px',
                                   padding: '0.45rem',
                                   borderRadius: '0.65rem',
                                   backgroundColor: 'rgba(239, 68, 68, 0.14)',
@@ -9565,7 +9565,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                                 type="button"
                                 onClick={() => handleUpdateOrderStatus(o.id, 'active')}
                                 style={{
-                                  minHeight: '42px',
+                                  minHeight: '44px',
                                   padding: '0.45rem',
                                   borderRadius: '0.65rem',
                                   backgroundColor: '#10b981',
@@ -9590,7 +9590,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                                 type="button"
                                 onClick={() => handleUpdateOrderStatus(o.id, 'pending_verification')}
                                 style={{
-                                  minHeight: '40px',
+                                  minHeight: '44px',
                                   padding: '0.4rem',
                                   borderRadius: '0.6rem',
                                   backgroundColor: theme.cardAlt,
@@ -9615,7 +9615,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                                   setRejectReasonInput('Pembatalan verifikasi oleh admin keuangan');
                                 }}
                                 style={{
-                                  minHeight: '40px',
+                                  minHeight: '44px',
                                   padding: '0.4rem',
                                   borderRadius: '0.6rem',
                                   backgroundColor: 'rgba(239, 68, 68, 0.1)',
@@ -11323,10 +11323,11 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   type="button"
                   onClick={() => setAuditCategoryFilter(cat.key)}
                   style={{
+                    minHeight: '44px',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.35rem',
-                    padding: '0.4rem 0.75rem',
+                    padding: '0.45rem 0.8rem',
                     borderRadius: '999px',
                     border: `1.5px solid ${isActive ? '#3b82f6' : theme.border}`,
                     backgroundColor: isActive ? (isDark ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)') : theme.surface,
@@ -11365,7 +11366,10 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   type="button"
                   onClick={() => setAuditRoleFilter(r.value)}
                   style={{
-                    padding: '0.25rem 0.6rem',
+                    minHeight: '44px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '0.4rem 0.75rem',
                     borderRadius: '0.5rem',
                     border: `1px solid ${isActive ? (isDark ? '#60a5fa' : '#3b82f6') : theme.border}`,
                     backgroundColor: isActive ? (isDark ? 'rgba(59, 130, 246, 0.25)' : 'rgba(59, 130, 246, 0.12)') : 'transparent',
@@ -11596,6 +11600,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                     onClick={() => fetchAuditLogs(auditPage + 1, true)}
                     style={{
                       width: '100%',
+                      minHeight: '44px',
                       padding: '0.7rem 1rem',
                       borderRadius: '0.85rem',
                       border: `1.5px solid ${theme.border}`,

@@ -3541,7 +3541,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               type="button"
               onClick={handleShareStore}
               style={{
-                minHeight: '40px',
+                minHeight: '44px',
                 padding: '0 1rem',
                 borderRadius: '0.55rem',
                 backgroundColor: 'var(--bg-card-hover)',
@@ -3565,7 +3565,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               type="button"
               onClick={handleReportStore}
               style={{
-                minHeight: '40px',
+                minHeight: '44px',
                 padding: '0 0.85rem',
                 borderRadius: '0.55rem',
                 backgroundColor: 'var(--bg-card-hover)',
