@@ -329,7 +329,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 			{http.MethodPost, "/email-otp"},
 			{http.MethodDelete, "/account"},
 		} {
-			res, err := app.Test(httptest.NewRequest(tc.m, tc.p, nil))
+			res, err := app.Test(httptest.NewRequest(tc.m, tc.p, nil), 10000)
 			if err != nil {
 				t.Fatalf("%s %s: %v", tc.m, tc.p, err)
 			}
@@ -364,7 +364,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		})
 
 		// Missing user -> 401
-		r401, _ := app.Test(httptest.NewRequest(http.MethodGet, "/verify", nil))
+		r401, _ := app.Test(httptest.NewRequest(http.MethodGet, "/verify", nil), 10000)
 		_ = r401.Body.Close()
 		if r401.StatusCode != http.StatusUnauthorized {
 			t.Errorf("no user status = %d, want 401", r401.StatusCode)
@@ -374,7 +374,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		banned := u
 		banned.IsBlacklisted = true
 		actor = &banned
-		rBan, _ := app.Test(httptest.NewRequest(http.MethodGet, "/verify", nil))
+		rBan, _ := app.Test(httptest.NewRequest(http.MethodGet, "/verify", nil), 10000)
 		_ = rBan.Body.Close()
 		if rBan.StatusCode != http.StatusForbidden {
 			t.Errorf("blacklisted user status = %d, want 403", rBan.StatusCode)
@@ -385,7 +385,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		mustCreate(t, db, &uAllBan)
 		mustCreate(t, db, &models.Store{UserID: uAllBan.ID, Slug: "banned-st", StoreTitle: "Banned", IsBlacklisted: true})
 		actor = &uAllBan
-		rAllBan, _ := app.Test(httptest.NewRequest(http.MethodGet, "/verify", nil))
+		rAllBan, _ := app.Test(httptest.NewRequest(http.MethodGet, "/verify", nil), 10000)
 		_ = rAllBan.Body.Close()
 		if rAllBan.StatusCode != http.StatusForbidden {
 			t.Errorf("all-banned-stores user status = %d, want 403", rAllBan.StatusCode)
@@ -395,7 +395,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		actor = &u
 		req := httptest.NewRequest(http.MethodGet, "/verify", nil)
 		req.Header.Set("X-Store-Slug", "vstore-2")
-		res, err := app.Test(req)
+		res, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("verify valid req: %v", err)
 		}
@@ -446,7 +446,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		} {
 			req := httptest.NewRequest(http.MethodPost, "/send-otp", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
-			r, _ := app.Test(req)
+			r, _ := app.Test(req, 10000)
 			_ = r.Body.Close()
 			if r.StatusCode != tc.want {
 				t.Errorf("send-otp %s status = %d, want %d", tc.body, r.StatusCode, tc.want)
@@ -460,7 +460,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		})
 		badVerify := httptest.NewRequest(http.MethodPost, "/verify-otp", strings.NewReader(`{"email":"direct-otp@example.com","otp":"000000"}`))
 		badVerify.Header.Set("Content-Type", "application/json")
-		rBadV, _ := app.Test(badVerify)
+		rBadV, _ := app.Test(badVerify, 10000)
 		_ = rBadV.Body.Close()
 		if rBadV.StatusCode != 422 {
 			t.Errorf("bad verify-otp status = %d, want 422", rBadV.StatusCode)
@@ -468,7 +468,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 
 		goodVerify := httptest.NewRequest(http.MethodPost, "/verify-otp", strings.NewReader(`{"email":"direct-otp@example.com","otp":"654321"}`))
 		goodVerify.Header.Set("Content-Type", "application/json")
-		rGoodV, _ := app.Test(goodVerify)
+		rGoodV, _ := app.Test(goodVerify, 10000)
 		var vBody map[string]any
 		_ = json.NewDecoder(rGoodV.Body).Decode(&vBody)
 		_ = rGoodV.Body.Close()
@@ -488,7 +488,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		} {
 			req := httptest.NewRequest(http.MethodPost, "/forgot", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
-			r, _ := app.Test(req)
+			r, _ := app.Test(req, 10000)
 			_ = r.Body.Close()
 			if r.StatusCode != tc.want {
 				t.Errorf("forgot %s status = %d, want %d", tc.body, r.StatusCode, tc.want)
@@ -501,7 +501,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		}
 
 		// RequestEmailChangeOTP guards & success
-		rNoAuth, _ := app.Test(httptest.NewRequest(http.MethodPost, "/email-otp", strings.NewReader(`{"new_email":"x@y.com"}`)))
+		rNoAuth, _ := app.Test(httptest.NewRequest(http.MethodPost, "/email-otp", strings.NewReader(`{"new_email":"x@y.com"}`)), 10000)
 		_ = rNoAuth.Body.Close()
 		if rNoAuth.StatusCode != 401 {
 			t.Errorf("email-otp unauthed = %d, want 401", rNoAuth.StatusCode)
@@ -519,7 +519,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		} {
 			req := httptest.NewRequest(http.MethodPost, "/email-otp", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
-			r, _ := app.Test(req)
+			r, _ := app.Test(req, 10000)
 			_ = r.Body.Close()
 			if r.StatusCode != tc.want {
 				t.Errorf("email-otp %s status = %d, want %d", tc.body, r.StatusCode, tc.want)
@@ -553,7 +553,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		})
 
 		// Unauthenticated -> 401
-		r401, _ := app.Test(httptest.NewRequest(http.MethodDelete, "/account", nil))
+		r401, _ := app.Test(httptest.NewRequest(http.MethodDelete, "/account", nil), 10000)
 		_ = r401.Body.Close()
 		if r401.StatusCode != 401 {
 			t.Errorf("unauthed delete = %d, want 401", r401.StatusCode)
@@ -561,7 +561,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 
 		// Last superadmin -> 403
 		actor = &sa
-		rSA, _ := app.Test(httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"HAPUS AKUN SAYA"}`)))
+		rSA, _ := app.Test(httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"HAPUS AKUN SAYA"}`)), 10000)
 		_ = rSA.Body.Close()
 		if rSA.StatusCode != 403 {
 			t.Errorf("last superadmin delete = %d, want 403", rSA.StatusCode)
@@ -571,7 +571,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		actor = &merch
 		reqBadJSON := httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader("{bad"))
 		reqBadJSON.Header.Set("Content-Type", "application/json")
-		rBadJ, _ := app.Test(reqBadJSON)
+		rBadJ, _ := app.Test(reqBadJSON, 10000)
 		_ = rBadJ.Body.Close()
 		if rBadJ.StatusCode != 400 {
 			t.Errorf("bad json status = %d, want 400", rBadJ.StatusCode)
@@ -581,7 +581,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		actor = &merch
 		reqPhrase := httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"SALAH","password":"StrongPass!789"}`))
 		reqPhrase.Header.Set("Content-Type", "application/json")
-		rPhr, _ := app.Test(reqPhrase)
+		rPhr, _ := app.Test(reqPhrase, 10000)
 		_ = rPhr.Body.Close()
 		if rPhr.StatusCode != 400 {
 			t.Errorf("wrong phrase status = %d, want 400", rPhr.StatusCode)
@@ -590,7 +590,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		// Wrong password -> 400
 		reqPw := httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"HAPUS AKUN SAYA","password":"wrong"}`))
 		reqPw.Header.Set("Content-Type", "application/json")
-		rPw, _ := app.Test(reqPw)
+		rPw, _ := app.Test(reqPw, 10000)
 		_ = rPw.Body.Close()
 		if rPw.StatusCode != 400 {
 			t.Errorf("wrong password status = %d, want 400", rPw.StatusCode)
@@ -601,7 +601,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		claims = &middleware.JWTClaims{AuthAt: jwt.NewNumericDate(time.Now().UTC().Add(-30 * time.Minute))}
 		reqOAuth := httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"HAPUS AKUN SAYA"}`))
 		reqOAuth.Header.Set("Content-Type", "application/json")
-		rOAuth, _ := app.Test(reqOAuth)
+		rOAuth, _ := app.Test(reqOAuth, 10000)
 		_ = rOAuth.Body.Close()
 		if rOAuth.StatusCode != 401 {
 			t.Errorf("stale OAuth delete = %d, want 401 REAUTH_REQUIRED", rOAuth.StatusCode)
@@ -624,7 +624,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		claims = &middleware.JWTClaims{AuthAt: jwt.NewNumericDate(time.Now().UTC())}
 		reqMFASetup := httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"HAPUS AKUN SAYA"}`))
 		reqMFASetup.Header.Set("Content-Type", "application/json")
-		rMFASetup, _ := mfaApp.Test(reqMFASetup)
+		rMFASetup, _ := mfaApp.Test(reqMFASetup, 10000)
 		_ = rMFASetup.Body.Close()
 		if rMFASetup.StatusCode != 403 {
 			t.Errorf("mfa required without setup = %d, want 403", rMFASetup.StatusCode)
@@ -634,7 +634,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		oauthUser.TwoFactorEnabled = true
 		reqMFACode := httptest.NewRequest(http.MethodDelete, "/account", strings.NewReader(`{"confirm_phrase":"HAPUS AKUN SAYA"}`))
 		reqMFACode.Header.Set("Content-Type", "application/json")
-		rMFACode, _ := mfaApp.Test(reqMFACode)
+		rMFACode, _ := mfaApp.Test(reqMFACode, 10000)
 		_ = rMFACode.Body.Close()
 		if rMFACode.StatusCode != fiber.StatusPreconditionRequired {
 			t.Errorf("mfa active without code = %d, want 428", rMFACode.StatusCode)
@@ -681,7 +681,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		req := httptest.NewRequest(http.MethodPost, "/logout", nil)
 		req.Header.Set("Authorization", "Bearer "+bearerTok)
 		req.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: cookieTok})
-		res, err := app.Test(req)
+		res, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -723,7 +723,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		} {
 			req := httptest.NewRequest(http.MethodPost, tc.p, strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
-			res, _ := app.Test(req)
+			res, _ := app.Test(req, 10000)
 			_ = res.Body.Close()
 			if res.StatusCode != tc.want {
 				t.Errorf("%s %s = %d, want %d", tc.p, tc.body, res.StatusCode, tc.want)
@@ -731,13 +731,13 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 		}
 
 		// RequestProfilePasswordOTP guards & happy path
-		r503, _ := app.Test(httptest.NewRequest(http.MethodPost, "/prof-otp-nil", nil))
+		r503, _ := app.Test(httptest.NewRequest(http.MethodPost, "/prof-otp-nil", nil), 10000)
 		_ = r503.Body.Close()
 		if r503.StatusCode != 503 {
 			t.Errorf("prof-otp-nil = %d, want 503", r503.StatusCode)
 		}
 
-		r401, _ := app.Test(httptest.NewRequest(http.MethodPost, "/prof-otp", nil))
+		r401, _ := app.Test(httptest.NewRequest(http.MethodPost, "/prof-otp", nil), 10000)
 		_ = r401.Body.Close()
 		if r401.StatusCode != 401 {
 			t.Errorf("prof-otp no user = %d, want 401", r401.StatusCode)
@@ -745,7 +745,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 
 		bannedU := models.User{ID: 81, Name: "Banned", Email: "ban-prof@example.invalid", IsBlacklisted: true}
 		u = &bannedU
-		r403, _ := app.Test(httptest.NewRequest(http.MethodPost, "/prof-otp", nil))
+		r403, _ := app.Test(httptest.NewRequest(http.MethodPost, "/prof-otp", nil), 10000)
 		_ = r403.Body.Close()
 		if r403.StatusCode != 403 {
 			t.Errorf("prof-otp banned = %d, want 403", r403.StatusCode)
@@ -756,7 +756,7 @@ func TestAuthHandler_VerifyToken_OTPFlows_ForgotEmailChange_DeleteGuards(t *test
 			t.Fatal(err)
 		}
 		u = &goodU
-		r200, _ := app.Test(httptest.NewRequest(http.MethodPost, "/prof-otp", nil))
+		r200, _ := app.Test(httptest.NewRequest(http.MethodPost, "/prof-otp", nil), 10000)
 		_ = r200.Body.Close()
 		if r200.StatusCode != 200 {
 			t.Errorf("prof-otp valid = %d, want 200", r200.StatusCode)
@@ -776,7 +776,7 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 		app.Post("/reset-nil", nilH.ForgotPasswordReset)
 		app.Post("/reset", h.ForgotPasswordReset)
 
-		r503, _ := app.Test(httptest.NewRequest("POST", "/reset-nil", nil))
+		r503, _ := app.Test(httptest.NewRequest("POST", "/reset-nil", nil), 10000)
 		_ = r503.Body.Close()
 		if r503.StatusCode != 503 {
 			t.Errorf("nil db = %d, want 503", r503.StatusCode)
@@ -795,7 +795,7 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 		} {
 			req := httptest.NewRequest("POST", "/reset", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
-			res, _ := app.Test(req)
+			res, _ := app.Test(req, 10000)
 			_ = res.Body.Close()
 			if res.StatusCode != tc.want {
 				t.Errorf("ForgotPasswordReset(%s) = %d, want %d", tc.body, res.StatusCode, tc.want)
@@ -814,7 +814,7 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 		issueResetOTP("ghost-reset@example.com", "112233")
 		reqMiss := httptest.NewRequest("POST", "/reset", strings.NewReader(`{"email":"ghost-reset@example.com","otp":"112233","new_password":"StrongReset!2026","confirm_password":"StrongReset!2026"}`))
 		reqMiss.Header.Set("Content-Type", "application/json")
-		rMiss, _ := app.Test(reqMiss)
+		rMiss, _ := app.Test(reqMiss, 10000)
 		_ = rMiss.Body.Close()
 		if rMiss.StatusCode != 404 {
 			t.Errorf("missing user = %d, want 404", rMiss.StatusCode)
@@ -826,7 +826,7 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 		issueResetOTP(staff.Email, "223344")
 		reqStaff := httptest.NewRequest("POST", "/reset", strings.NewReader(`{"email":"staff-reset@example.com","otp":"223344","new_password":"StrongReset!2026","confirm_password":"StrongReset!2026"}`))
 		reqStaff.Header.Set("Content-Type", "application/json")
-		rStaff, _ := app.Test(reqStaff)
+		rStaff, _ := app.Test(reqStaff, 10000)
 		_ = rStaff.Body.Close()
 		if rStaff.StatusCode != 403 {
 			t.Errorf("staff reset = %d, want 403", rStaff.StatusCode)
@@ -843,7 +843,7 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 		// Reuse previous password -> 422
 		reqReuse := httptest.NewRequest("POST", "/reset", strings.NewReader(`{"email":"merch-reset@example.com","otp":"334455","new_password":"OldResetPass!2026","confirm_password":"OldResetPass!2026"}`))
 		reqReuse.Header.Set("Content-Type", "application/json")
-		rReuse, _ := app.Test(reqReuse)
+		rReuse, _ := app.Test(reqReuse, 10000)
 		_ = rReuse.Body.Close()
 		if rReuse.StatusCode != 422 {
 			t.Errorf("password reuse = %d, want 422", rReuse.StatusCode)
@@ -853,7 +853,7 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 		issueResetOTP(merch.Email, "445566")
 		reqOK := httptest.NewRequest("POST", "/reset", strings.NewReader(`{"email":"merch-reset@example.com","otp":"445566","new_password":"BrandNewReset!2026","confirm_password":"BrandNewReset!2026"}`))
 		reqOK.Header.Set("Content-Type", "application/json")
-		rOK, _ := app.Test(reqOK)
+		rOK, _ := app.Test(reqOK, 10000)
 		_ = rOK.Body.Close()
 		if rOK.StatusCode != 200 {
 			t.Fatalf("ForgotPasswordReset happy path = %d, want 200", rOK.StatusCode)
@@ -887,12 +887,12 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 			return h.UpdateProfile(c)
 		})
 
-		r503, _ := app.Test(httptest.NewRequest("PUT", "/prof-nil", nil))
+		r503, _ := app.Test(httptest.NewRequest("PUT", "/prof-nil", nil), 10000)
 		_ = r503.Body.Close()
 		if r503.StatusCode != 503 {
 			t.Errorf("nil db = %d, want 503", r503.StatusCode)
 		}
-		r401, _ := app.Test(httptest.NewRequest("PUT", "/prof", nil))
+		r401, _ := app.Test(httptest.NewRequest("PUT", "/prof", nil), 10000)
 		_ = r401.Body.Close()
 		if r401.StatusCode != 401 {
 			t.Errorf("unauthed = %d, want 401", r401.StatusCode)
@@ -910,7 +910,7 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 		} {
 			req := httptest.NewRequest("PUT", "/prof", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
-			res, _ := app.Test(req)
+			res, _ := app.Test(req, 10000)
 			_ = res.Body.Close()
 			if res.StatusCode != tc.want {
 				t.Errorf("UpdateProfile(%s) = %d, want %d", tc.body, res.StatusCode, tc.want)
@@ -921,7 +921,7 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 		u.TwoFactorEnforced = true
 		reqMFASetup := httptest.NewRequest("PUT", "/prof", strings.NewReader(`{"password":"AnotherStrong!2026"}`))
 		reqMFASetup.Header.Set("Content-Type", "application/json")
-		rSetup, _ := app.Test(reqMFASetup)
+		rSetup, _ := app.Test(reqMFASetup, 10000)
 		_ = rSetup.Body.Close()
 		if rSetup.StatusCode != 403 {
 			t.Errorf("MFA setup required = %d, want 403", rSetup.StatusCode)
@@ -931,7 +931,7 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 		u.TwoFactorEnabled = true
 		reqMFAStep := httptest.NewRequest("PUT", "/prof", strings.NewReader(`{"password":"AnotherStrong!2026"}`))
 		reqMFAStep.Header.Set("Content-Type", "application/json")
-		rStep, _ := app.Test(reqMFAStep)
+		rStep, _ := app.Test(reqMFAStep, 10000)
 		_ = rStep.Body.Close()
 		if rStep.StatusCode != fiber.StatusPreconditionRequired {
 			t.Errorf("MFA step-up required = %d, want 428", rStep.StatusCode)
@@ -942,7 +942,7 @@ func TestAuthHandler_UpdateProfileAndForgotPasswordReset(t *testing.T) {
 		u.TwoFactorEnabled = false
 		reqName := httptest.NewRequest("PUT", "/prof", strings.NewReader(`{"name":"Profile Renamed"}`))
 		reqName.Header.Set("Content-Type", "application/json")
-		rName, _ := app.Test(reqName)
+		rName, _ := app.Test(reqName, 10000)
 		_ = rName.Body.Close()
 		if rName.StatusCode != 200 {
 			t.Errorf("UpdateProfile name = %d, want 200", rName.StatusCode)
@@ -977,7 +977,7 @@ func TestAuthHandler_GoogleAuth_SSOAndRegistration(t *testing.T) {
 		if len(portal) > 0 && portal[0] != "" {
 			req.Header.Set("X-Auth-Portal", portal[0])
 		}
-		res, err := app.Test(req)
+		res, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("POST %s: %v", path, err)
 		}

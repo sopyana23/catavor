@@ -770,10 +770,11 @@ func AuthRequired(cfg *config.Config) fiber.Handler {
 			}
 		}
 
-		// Heartbeat / Last Seen Tracking (Throttled 5 menit di dalam TouchUserSession)
+		// Heartbeat / Last Seen Tracking (Throttled 5 menit di dalam TouchUserSession;
+		// dipanggil sinkron agar snapshot database.DB dibaca di goroutine request sebelum runBackground).
 		if activeSessionTokenID != "" {
 			clientIP := c.IP()
-			go services.TouchUserSession(activeSessionTokenID, clientIP)
+			services.TouchUserSession(activeSessionTokenID, clientIP)
 		}
 
 		return c.Next()

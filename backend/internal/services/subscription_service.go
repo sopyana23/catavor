@@ -2188,7 +2188,7 @@ func ExtractStorageKey(rawURL string) string {
 	if qIdx := strings.IndexAny(clean, "?#"); qIdx != -1 {
 		clean = clean[:qIdx]
 	}
-	clean = strings.TrimLeft(filepath.ToSlash(clean), "/")
+	clean = strings.TrimLeft(strings.ReplaceAll(filepath.ToSlash(clean), "\\", "/"), "/")
 	if idx := strings.Index(clean, "storage/"); idx != -1 {
 		clean = clean[idx+len("storage/"):]
 	} else if idx := strings.Index(clean, "uploads/"); idx != -1 {

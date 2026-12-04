@@ -55,9 +55,15 @@ type StorageService interface {
 // pada prefix di luar "private/".
 const PrivateKeyPrefix = "private/"
 
+// normalizeStorageKey menormalisasi pemisah direktori "\" maupun "/" pada semua OS
+// (termasuk Linux di mana filepath.ToSlash tidak mengubah backslash) sebelum pengecekan prefix.
+func normalizeStorageKey(raw string) string {
+	return strings.TrimLeft(strings.ReplaceAll(filepath.ToSlash(strings.TrimSpace(raw)), "\\", "/"), "/")
+}
+
 // IsPrivateKey melaporkan apakah key termasuk namespace privat.
 func IsPrivateKey(key string) bool {
-	clean := strings.TrimLeft(filepath.ToSlash(strings.TrimSpace(key)), "/")
+	clean := normalizeStorageKey(key)
 	return strings.HasPrefix(clean, PrivateKeyPrefix)
 }
 
@@ -83,7 +89,7 @@ func NewLocalStorageService(cfg *config.Config) *LocalStorageService {
 // Key privat membuang prefix "private/" saat dipetakan ke disk agar struktur
 // direktori privat identik dengan struktur key publik.
 func (s *LocalStorageService) targetFor(key string) (string, string, bool) {
-	cleanKey := strings.TrimLeft(filepath.ToSlash(strings.TrimSpace(key)), "/")
+	cleanKey := normalizeStorageKey(key)
 	if IsPrivateKey(cleanKey) {
 		return s.privateRoot, strings.TrimPrefix(cleanKey, PrivateKeyPrefix), true
 	}
@@ -92,7 +98,7 @@ func (s *LocalStorageService) targetFor(key string) (string, string, bool) {
 
 func (s *LocalStorageService) Upload(ctx context.Context, key string, r io.Reader, size int64, contentType string) (string, error) {
 	root, relKey, _ := s.targetFor(key)
-	cleanKey := strings.TrimLeft(filepath.ToSlash(strings.TrimSpace(relKey)), "/")
+	cleanKey := normalizeStorageKey(relKey)
 	if cleanKey == "" || root == "" {
 		return "", fmt.Errorf("refusing to upload with empty storage key: %q", key)
 	}

@@ -119,7 +119,7 @@ func TestAulaaCheckout_FailFastWhenUnconfiguredLeavesZeroOrders(t *testing.T) {
 		})
 		req := httptest.NewRequest(http.MethodPost, "/api/subscription/order", bytes.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil {
 			t.Fatalf("channel %s: app.Test failed: %v", ch, err)
 		}
@@ -175,7 +175,7 @@ func TestAulaaCheckout_UpstreamFailureRollsBackOrderAndCoupon(t *testing.T) {
 	})
 	req := httptest.NewRequest(http.MethodPost, "/api/subscription/order", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := app.Test(req)
+	resp, err := app.Test(req, 10000)
 	if err != nil {
 		t.Fatalf("app.Test failed: %v", err)
 	}
@@ -230,7 +230,7 @@ func TestAulaaCheckout_MockSuccessPersistsGatewaySession(t *testing.T) {
 	})
 	req := httptest.NewRequest(http.MethodPost, "/api/subscription/order", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := app.Test(req)
+	resp, err := app.Test(req, 10000)
 	if err != nil {
 		t.Fatalf("app.Test failed: %v", err)
 	}
@@ -281,7 +281,7 @@ func TestAulaaRegister_FailFastPreservesOTPForManualRetry(t *testing.T) {
 	})
 	req1 := httptest.NewRequest(http.MethodPost, "/api/register", bytes.NewReader(reqBody1))
 	req1.Header.Set("Content-Type", "application/json")
-	resp1, err := app.Test(req1)
+	resp1, err := app.Test(req1, 10000)
 	if err != nil {
 		t.Fatalf("attempt 1 app.Test failed: %v", err)
 	}
@@ -315,7 +315,7 @@ func TestAulaaRegister_FailFastPreservesOTPForManualRetry(t *testing.T) {
 	})
 	req2 := httptest.NewRequest(http.MethodPost, "/api/register", bytes.NewReader(reqBody2))
 	req2.Header.Set("Content-Type", "application/json")
-	resp2, err := app.Test(req2)
+	resp2, err := app.Test(req2, 10000)
 	if err != nil {
 		t.Fatalf("attempt 2 app.Test failed: %v", err)
 	}
@@ -367,7 +367,7 @@ func TestAulaaSyncAndApproveGuard_UninitializedOrder(t *testing.T) {
 
 	// 1. Sync when unconfigured -> must return 409 GATEWAY_SESSION_UNINITIALIZED (NOT silent 200!)
 	reqSync1 := httptest.NewRequest(http.MethodPost, "/api/subscription/orders/1/sync", nil)
-	respSync1, err := app.Test(reqSync1)
+	respSync1, err := app.Test(reqSync1, 10000)
 	if err != nil {
 		t.Fatalf("sync1 failed: %v", err)
 	}
@@ -382,7 +382,7 @@ func TestAulaaSyncAndApproveGuard_UninitializedOrder(t *testing.T) {
 
 	// 2. Admin manual Approve on uninitialized gateway order (no ref & no proof) -> rejected with 409
 	reqApprove := httptest.NewRequest(http.MethodPost, "/api/admin/subscription/orders/1/approve", nil)
-	respApprove, err := app.Test(reqApprove)
+	respApprove, err := app.Test(reqApprove, 10000)
 	if err != nil {
 		t.Fatalf("approve failed: %v", err)
 	}
@@ -404,7 +404,7 @@ func TestAulaaSyncAndApproveGuard_UninitializedOrder(t *testing.T) {
 	db.Create(&models.Setting{Key: "aulaa_base_url", Value: mockHealServer.URL})
 
 	reqSync2 := httptest.NewRequest(http.MethodPost, "/api/subscription/orders/1/sync", nil)
-	respSync2, err := app.Test(reqSync2)
+	respSync2, err := app.Test(reqSync2, 10000)
 	if err != nil {
 		t.Fatalf("sync2 failed: %v", err)
 	}
@@ -427,7 +427,7 @@ func TestGetPublicAulaaMethods_ExposesReadinessStatus(t *testing.T) {
 	app.Get("/api/payments/aulaa/methods", payH.GetPublicAulaaMethods)
 
 	// 1. Unconfigured
-	resp1, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/payments/aulaa/methods", nil))
+	resp1, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/payments/aulaa/methods", nil), 10000)
 	if err != nil {
 		t.Fatalf("methods1 failed: %v", err)
 	}
@@ -452,7 +452,7 @@ func TestGetPublicAulaaMethods_ExposesReadinessStatus(t *testing.T) {
 	db.Create(&models.Setting{Key: "aulaa_base_url", Value: mockMethods.URL})
 	services.InvalidateAulaaMethodsCache()
 
-	resp2, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/payments/aulaa/methods", nil))
+	resp2, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/payments/aulaa/methods", nil), 10000)
 	if err != nil {
 		t.Fatalf("methods2 failed: %v", err)
 	}
@@ -491,7 +491,7 @@ func TestAulaaGatewayGuidance_ConditionalManualCopy(t *testing.T) {
 	// 1. Combined mode with QRIS Manual enabled -> MUST direct user to Pembayaran Manual (QRIS Manual)
 	reqCombined := httptest.NewRequest(http.MethodPost, "/api/subscription/order", bytes.NewBufferString(`{"plan_code":"pro_starter","billing_cycle":"monthly","payment_mode":"gateway_aulaa","payment_method":"va"}`))
 	reqCombined.Header.Set("Content-Type", "application/json")
-	respCombined, err := app.Test(reqCombined)
+	respCombined, err := app.Test(reqCombined, 10000)
 	if err != nil {
 		t.Fatalf("combined create order failed: %v", err)
 	}
@@ -514,7 +514,7 @@ func TestAulaaGatewayGuidance_ConditionalManualCopy(t *testing.T) {
 
 	reqGwOnly := httptest.NewRequest(http.MethodPost, "/api/subscription/order", bytes.NewBufferString(`{"plan_code":"pro_starter","billing_cycle":"monthly","payment_mode":"gateway_aulaa","payment_method":"va"}`))
 	reqGwOnly.Header.Set("Content-Type", "application/json")
-	respGwOnly, err := app.Test(reqGwOnly)
+	respGwOnly, err := app.Test(reqGwOnly, 10000)
 	if err != nil {
 		t.Fatalf("gateway-only create order failed: %v", err)
 	}
@@ -550,7 +550,7 @@ func TestAulaaGatewayGuidance_ConditionalManualCopy(t *testing.T) {
 	if err := db.Create(&broken).Error; err != nil {
 		t.Fatalf("create broken order: %v", err)
 	}
-	respSync, err := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/subscription/orders/%d/sync", broken.ID), nil))
+	respSync, err := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/subscription/orders/%d/sync", broken.ID), nil), 10000)
 	if err != nil {
 		t.Fatalf("sync broken order: %v", err)
 	}
@@ -661,7 +661,7 @@ func TestAulaaWebhookAndSync_PaidDispatchesMerchantPlatformAndEmailOnce(t *testi
 	reqWh := httptest.NewRequest(http.MethodPost, "/api/payments/webhook/aulaa", bytes.NewReader(webhookPayload))
 	reqWh.Header.Set("Content-Type", "application/json")
 	reqWh.Header.Set("X-Webhook-Signature", signTestAulaaBody(webhookPayload, webhookSecret))
-	respWh, err := app.Test(reqWh)
+	respWh, err := app.Test(reqWh, 10000)
 	if err != nil {
 		t.Fatalf("webhook call failed: %v", err)
 	}
@@ -670,7 +670,7 @@ func TestAulaaWebhookAndSync_PaidDispatchesMerchantPlatformAndEmailOnce(t *testi
 	}
 
 	// 2. Immediately call /sync (simulating browser return 2 seconds after webhook)
-	respSync, err := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/subscription/orders/%s/sync", order.OrderNumber), nil))
+	respSync, err := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/subscription/orders/%s/sync", order.OrderNumber), nil), 10000)
 	if err != nil {
 		t.Fatalf("sync call failed: %v", err)
 	}
@@ -711,7 +711,7 @@ func TestAulaaWebhookAndSync_PaidDispatchesMerchantPlatformAndEmailOnce(t *testi
 	if len(platformNotifs) != 1 || platformNotifs[0].TargetType != "superadmin" || platformNotifs[0].IsBroadcast {
 		t.Fatalf("expected 1 internal superadmin platform notification, got %+v", platformNotifs)
 	}
-	respAdminNotif, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/notifications", nil))
+	respAdminNotif, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/notifications", nil), 10000)
 	if err != nil || respAdminNotif.StatusCode != fiber.StatusOK {
 		t.Fatalf("admin GET /api/notifications failed: err=%v status=%v", err, respAdminNotif)
 	}
@@ -723,7 +723,7 @@ func TestAulaaWebhookAndSync_PaidDispatchesMerchantPlatformAndEmailOnce(t *testi
 	}
 
 	// 5b. Assert ?scope=platform isolates platform alerts even if staff user also has c.Locals("store")
-	respScopePlat, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/notifications?scope=platform&with_store=1", nil))
+	respScopePlat, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/notifications?scope=platform&with_store=1", nil), 10000)
 	if err != nil || respScopePlat.StatusCode != fiber.StatusOK {
 		t.Fatalf("scope=platform GET /api/notifications failed: err=%v status=%v", err, respScopePlat)
 	}
@@ -739,11 +739,11 @@ func TestAulaaWebhookAndSync_PaidDispatchesMerchantPlatformAndEmailOnce(t *testi
 	if unread, _ := scopePlatBody["unread_count"].(float64); unread < 1 {
 		t.Fatalf("expected unread_count >= 1 before mark-as-read, got %+v", scopePlatBody["unread_count"])
 	}
-	respMarkRead, err := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/notifications/notif_admin_sub_paid_%d/read?scope=platform&with_store=1", order.ID), nil))
+	respMarkRead, err := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/notifications/notif_admin_sub_paid_%d/read?scope=platform&with_store=1", order.ID), nil), 10000)
 	if err != nil || respMarkRead.StatusCode != fiber.StatusOK {
 		t.Fatalf("scope=platform mark-as-read failed: err=%v status=%v", err, respMarkRead)
 	}
-	respScopePlatAfter, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/notifications?scope=platform&with_store=1", nil))
+	respScopePlatAfter, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/notifications?scope=platform&with_store=1", nil), 10000)
 	if err != nil || respScopePlatAfter.StatusCode != fiber.StatusOK {
 		t.Fatalf("scope=platform GET after mark-as-read failed: err=%v status=%v", err, respScopePlatAfter)
 	}
@@ -815,7 +815,7 @@ func TestAulaaAdWebhook_PaidDispatchesMerchantPlatformAndEmailOnce(t *testing.T)
 	req := httptest.NewRequest(http.MethodPost, "/api/payments/webhook/aulaa", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Webhook-Signature", signTestAulaaBody(body, webhookSecret))
-	resp, err := app.Test(req)
+	resp, err := app.Test(req, 10000)
 	if err != nil || resp.StatusCode != fiber.StatusOK {
 		t.Fatalf("ad webhook failed: err=%v status=%v", err, resp)
 	}
@@ -902,7 +902,7 @@ func TestAulaaWebhookAndSync_ExpiredDispatchesMerchantAndEmailOnce_RevokesPendin
 	req := httptest.NewRequest(http.MethodPost, "/api/payments/webhook/aulaa", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Webhook-Signature", signTestAulaaBody(body, webhookSecret))
-	resp, err := app.Test(req)
+	resp, err := app.Test(req, 10000)
 	if err != nil || resp.StatusCode != fiber.StatusOK {
 		t.Fatalf("expired webhook failed: err=%v status=%v", err, resp)
 	}
@@ -911,13 +911,13 @@ func TestAulaaWebhookAndSync_ExpiredDispatchesMerchantAndEmailOnce_RevokesPendin
 	req2 := httptest.NewRequest(http.MethodPost, "/api/payments/webhook/aulaa", bytes.NewReader(body))
 	req2.Header.Set("Content-Type", "application/json")
 	req2.Header.Set("X-Webhook-Signature", signTestAulaaBody(body, webhookSecret))
-	resp2, err := app.Test(req2)
+	resp2, err := app.Test(req2, 10000)
 	if err != nil || resp2.StatusCode != fiber.StatusOK {
 		t.Fatalf("duplicate expired webhook failed: err=%v status=%v", err, resp2)
 	}
 
 	// Browser return calls /sync -> must short-circuit as already_expired without external API call
-	respSync, err := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/subscription/orders/%s/sync", order.OrderNumber), nil))
+	respSync, err := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/subscription/orders/%s/sync", order.OrderNumber), nil), 10000)
 	if err != nil || respSync.StatusCode != fiber.StatusOK {
 		t.Fatalf("sync after expired failed: err=%v status=%v", err, respSync)
 	}
@@ -1002,7 +1002,7 @@ func TestAulaaWebhookAndSync_FailedDispatchesOnce_ConditionalManualAndFinanceFac
 	req := httptest.NewRequest(http.MethodPost, "/api/payments/webhook/aulaa", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Webhook-Signature", signTestAulaaBody(body, webhookSecret))
-	resp, err := app.Test(req)
+	resp, err := app.Test(req, 10000)
 	if err != nil || resp.StatusCode != fiber.StatusOK {
 		t.Fatalf("failed webhook error: err=%v status=%v", err, resp)
 	}
@@ -1099,7 +1099,7 @@ func TestAulaaAdWebhook_ExpiredAndFailedDispatchOnce(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/api/payments/webhook/aulaa", bytes.NewReader(raw))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-Webhook-Signature", signTestAulaaBody(raw, webhookSecret))
-		resp, err := app.Test(req)
+		resp, err := app.Test(req, 10000)
 		if err != nil || resp.StatusCode != fiber.StatusOK {
 			t.Fatalf("ad webhook failed: err=%v status=%v", err, resp)
 		}

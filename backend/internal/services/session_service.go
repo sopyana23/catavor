@@ -262,43 +262,45 @@ func RevokeUserSessionsTx(tx *gorm.DB, userID uint, exceptTokenID string, now ti
 
 // RecordUserSession creates an active user session record for device tracking.
 func RecordUserSession(userID uint, tokenID string, expiresAt time.Time, ip string, userAgent string) {
-	if userID == 0 || tokenID == "" {
+	db := database.DB
+	if userID == 0 || tokenID == "" || db == nil {
 		return
 	}
 	runBackground("RecordUserSession", func() {
-		recordUserSession(userID, tokenID, expiresAt, ip, userAgent)
+		recordUserSession(db, userID, tokenID, expiresAt, ip, userAgent)
 	})
 }
 
-func recordUserSession(userID uint, tokenID string, expiresAt time.Time, ip string, userAgent string) {
-	if database.DB == nil {
+func recordUserSession(db *gorm.DB, userID uint, tokenID string, expiresAt time.Time, ip string, userAgent string) {
+	if db == nil {
 		return
 	}
-	if _, err := CreateDurableUserSession(database.DB, userID, tokenID, expiresAt, ip, userAgent); err != nil {
+	if _, err := CreateDurableUserSession(db, userID, tokenID, expiresAt, ip, userAgent); err != nil {
 		log.Warn().Err(err).Uint("user_id", userID).Msg("Failed to record user session in database")
 	}
 }
 
 // TouchUserSession updates last_active_at for an active session (throttled to avoid heavy write load).
 func TouchUserSession(tokenID string, ip string) {
-	if tokenID == "" || database.DB == nil {
+	db := database.DB
+	if tokenID == "" || db == nil {
 		return
 	}
 
 	runBackground("TouchUserSession", func() {
-		touchUserSession(tokenID, ip)
+		touchUserSession(db, tokenID, ip)
 	})
 }
 
-func touchUserSession(tokenID string, ip string) {
-	if tokenID == "" || database.DB == nil {
+func touchUserSession(db *gorm.DB, tokenID string, ip string) {
+	if tokenID == "" || db == nil {
 		return
 	}
 	// Update if last_active_at is older than 5 minutes
 	now := time.Now().UTC()
 	threshold := now.Add(-5 * time.Minute)
 
-	_ = database.DB.Model(&models.UserSession{}).
+	_ = db.Model(&models.UserSession{}).
 		Where("token_id = ? AND is_revoked = false AND last_active_at < ?", tokenID, threshold).
 		Updates(map[string]interface{}{
 			"last_active_at": now,
@@ -593,4 +595,3 @@ func RotateUserSessionTokenStrictWithGrace(db *gorm.DB, userID uint, oldTokenID,
 	GetNotificationHub().UpdateClientSessionToken(oldTokenID, newTokenID)
 	return nil
 }
-
