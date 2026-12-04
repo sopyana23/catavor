@@ -209,6 +209,8 @@ function getOrderStatusLabel(status?: string): string {
   if (s === 'paid') return 'Lunas';
   if (s === 'rejected') return 'Bukti Ditolak';
   if (s === 'expired') return 'Kedaluwarsa';
+  if (s === 'failed') return 'Pembayaran Gagal';
+  if (s === 'cancelled' || s === 'canceled') return 'Dibatalkan';
   if (s === 'refunded') return 'Dikembalikan';
   return status || 'Menunggu';
 }

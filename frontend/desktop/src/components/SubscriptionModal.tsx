@@ -953,18 +953,28 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
       }
       if (res.ok && data.success) {
         const msg = data.message || `Sinkronisasi berhasil: Status pesanan #${updatedOrd?.order_number || orderId} adalah ${(updatedOrd?.payment_status || 'UNKNOWN').toUpperCase()}.`;
-        const isPaid = updatedOrd?.payment_status === 'paid';
+        const syncedSt = String(updatedOrd?.payment_status || data.remote_status || '').toLowerCase();
+        const isPaid = syncedSt === 'paid';
         const isSessionRecovered = data.sync_action === 'session_created';
+        const isFailed = syncedSt === 'failed';
+        const isExpired = syncedSt === 'expired';
+        const isCancelled = syncedSt === 'cancelled' || syncedSt === 'canceled';
         setSyncFeedback({
           orderId,
-          tone: isPaid || isSessionRecovered ? 'success' : 'info',
+          tone: isPaid || isSessionRecovered ? 'success' : isFailed ? 'error' : (isExpired || isCancelled) ? 'warning' : 'info',
           title: isPaid
             ? (data.plan_name ? `Pembayaran Selesai — Paket ${data.plan_name} Aktif` : 'Pembayaran Terverifikasi Lunas')
             : isSessionRecovered
               ? 'Sesi Pembayaran Aulaa Berhasil Diterbitkan'
-              : 'Hasil Sinkronisasi Gateway Aulaa',
+              : isExpired
+                ? 'Tagihan Telah Kedaluwarsa'
+                : isFailed
+                  ? 'Pembayaran Gagal di Gateway'
+                  : isCancelled
+                    ? 'Tagihan Dibatalkan'
+                    : 'Hasil Sinkronisasi Gateway Aulaa',
           message: msg,
-          paymentUrl: data.payment_url || updatedOrd?.gateway_payment_link || undefined
+          paymentUrl: (!isPaid && !isFailed && !isExpired && !isCancelled) ? (data.payment_url || updatedOrd?.gateway_payment_link || undefined) : undefined
         });
         setActionSuccess(msg);
         fetchOrders();
@@ -2902,16 +2912,18 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 {orders.map((ord: any) => {
-                  const status = ord.payment_status || ord.status || 'pending';
+                  const status = String(ord.payment_status || ord.status || 'pending').toLowerCase();
                   const isPaid = status === 'paid';
                   const isPending = status === 'pending';
                   const isPendingVerification = status === 'pending_verification';
                   const isRejected = status === 'rejected';
+                  const isFailed = status === 'failed';
                   const isExpired = status === 'expired';
+                  const isCancelled = status === 'cancelled' || status === 'canceled';
 
-                  const statusBg = isPaid ? 'rgba(16, 185, 129, 0.12)' : isPending ? 'rgba(245, 158, 11, 0.12)' : isPendingVerification ? 'rgba(59, 130, 246, 0.12)' : isRejected ? 'rgba(239, 68, 68, 0.12)' : 'rgba(100, 116, 139, 0.12)';
-                  const statusColor = isPaid ? '#10b981' : isPending ? '#f59e0b' : isPendingVerification ? '#3b82f6' : isRejected ? '#ef4444' : '#64748b';
-                  const statusLabel = isPaid ? 'Lunas / Aktif' : isPending ? 'Menunggu Pembayaran' : isPendingVerification ? 'Verifikasi Admin' : isRejected ? 'Ditolak' : isExpired ? 'Kedaluwarsa' : status;
+                  const statusBg = isPaid ? 'rgba(16, 185, 129, 0.12)' : isPending ? 'rgba(245, 158, 11, 0.12)' : isPendingVerification ? 'rgba(59, 130, 246, 0.12)' : (isRejected || isFailed) ? 'rgba(239, 68, 68, 0.12)' : 'rgba(100, 116, 139, 0.12)';
+                  const statusColor = isPaid ? '#10b981' : isPending ? '#f59e0b' : isPendingVerification ? '#3b82f6' : (isRejected || isFailed) ? '#ef4444' : '#64748b';
+                  const statusLabel = isPaid ? 'Lunas / Aktif' : isPending ? 'Menunggu Pembayaran' : isPendingVerification ? 'Verifikasi Admin' : isRejected ? 'Ditolak' : isFailed ? 'Pembayaran Gagal' : isExpired ? 'Kedaluwarsa' : isCancelled ? 'Dibatalkan' : status;
 
                   const mode = ord.payment_mode || (ord.final_amount === 0 ? 'coupon_free' : 'gateway_aulaa');
                   const isCoupon = mode === 'coupon_free' || ord.final_amount === 0;

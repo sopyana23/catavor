@@ -1357,6 +1357,11 @@ func ProcessExpiredPendingOrders(db *gorm.DB) error {
 
 	// Expire stale pending AdOrders and mark finished active AdCampaigns completed.
 	if db.Migrator().HasTable(&models.AdOrder{}) && db.Migrator().HasTable(&models.AdCampaign{}) {
+		type expiredAdItem struct {
+			order        models.AdOrder
+			campaignName string
+		}
+		var expiredAdItems []expiredAdItem
 		_ = db.Transaction(func(tx *gorm.DB) error {
 			var expiredAds []models.AdOrder
 			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
@@ -1371,12 +1376,19 @@ func ProcessExpiredPendingOrders(db *gorm.DB) error {
 				}).Error; err != nil {
 					return err
 				}
+				var camp models.AdCampaign
+				campName := ""
+				if err := tx.Select("campaign_name").First(&camp, adOrd.CampaignID).Error; err == nil {
+					campName = camp.CampaignName
+				}
 				_ = tx.Model(&models.AdCampaign{}).
 					Where("id = ? AND status = ?", adOrd.CampaignID, "pending_payment").
 					Updates(map[string]interface{}{
 						"status":     "cancelled",
 						"updated_at": now,
 					}).Error
+				adOrd.PaymentStatus = "expired"
+				expiredAdItems = append(expiredAdItems, expiredAdItem{order: adOrd, campaignName: campName})
 			}
 			_ = tx.Model(&models.AdCampaign{}).
 				Where("status = ? AND end_at <= ?", "active", now).
@@ -1386,6 +1398,10 @@ func ProcessExpiredPendingOrders(db *gorm.DB) error {
 				}).Error
 			return nil
 		})
+		for i := range expiredAdItems {
+			item := expiredAdItems[i]
+			DispatchAdOrderExpiredOrFailed(db, &item.order, item.campaignName, "expired")
+		}
 	}
 	return nil
 }
@@ -2055,6 +2071,7 @@ func CancelPendingSubscriptionOrder(db *gorm.DB, storeID uint, orderID uint) (*m
 	if freshQuota != nil {
 		emitStoreQuotaRealtimeSync(db, storeID, freshQuota)
 	}
+	DispatchSubscriptionOrderCancelled(db, &order, false)
 	return &order, freshQuota, nil
 }
 

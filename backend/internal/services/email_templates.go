@@ -1837,44 +1837,238 @@ func BuildSubscriptionOrderRejectedEmail(ownerName, storeTitle, storeSlug string
 }
 
 // BuildSubscriptionOrderExpiredEmail notifies a merchant when an unpaid pending invoice expires after its payment deadline.
-func BuildSubscriptionOrderExpiredEmail(ownerName, storeTitle, storeSlug string, order *models.SubscriptionOrder, targetPlanName string) (subject string, bodyHTML string) {
+func BuildSubscriptionOrderExpiredEmail(ownerName, storeTitle, storeSlug string, order *models.SubscriptionOrder, targetPlanName string, manualMethodsLabel ...string) (subject string, bodyHTML string) {
 	safeOwner := strings.TrimSpace(ownerName)
 	if safeOwner == "" {
 		safeOwner = "Pengelola Toko"
 	}
 	orderNum := "-"
-	couponLine := ""
+	amountLabel := "-"
+	channelLabel := "Gateway Pembayaran"
+	couponRow := ""
 	if order != nil {
 		if strings.TrimSpace(order.OrderNumber) != "" {
 			orderNum = order.OrderNumber
 		}
+		if order.FinalAmount.IsPositive() {
+			amountLabel = formatEmailRupiah(order.FinalAmount)
+		}
+		channelLabel = FormatOrderPaymentChannelLabel(order.PaymentMode, order.PaymentMethod, order.GatewayProvider)
 		if strings.TrimSpace(order.CouponCode) != "" {
-			couponLine = fmt.Sprintf(` Kuota kupon <strong>%s</strong> telah dilepaskan kembali dan dapat dipakai pada transaksi baru.`, html.EscapeString(order.CouponCode))
+			couponRow = fmt.Sprintf(`<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Kuota Kupon</td><td align="right" style="padding: 6px 0; font-weight: 600; color: #059669; font-size: 12.5px;">Kupon %s telah dilepaskan otomatis</td></tr>`, html.EscapeString(order.CouponCode))
 		}
 	}
 
-	subject = fmt.Sprintf("[Catavor Tagihan] Invoice %s Kedaluwarsa (%s)", orderNum, storeTitle)
-	title := "Batas Waktu Tagihan Telah Berakhir"
-	subtitle := fmt.Sprintf("Invoice %s untuk paket %s tidak menerima pembayaran tepat waktu", orderNum, targetPlanName)
+	manualHintHTML := ""
+	if len(manualMethodsLabel) > 0 && strings.TrimSpace(manualMethodsLabel[0]) != "" {
+		manualHintHTML = fmt.Sprintf(`<p style="margin: 12px 0 0 0; font-size: 12.5px; line-height: 1.6; color: #334155;">Anda dapat membuat sesi pembayaran baru melalui menu Langganan atau menggunakan metode <strong>Pembayaran Manual yang tersedia (%s)</strong>.</p>`, html.EscapeString(strings.TrimSpace(manualMethodsLabel[0])))
+	} else {
+		manualHintHTML = `<p style="margin: 12px 0 0 0; font-size: 12.5px; line-height: 1.6; color: #334155;">Anda dapat membuat tagihan baru kapan saja melalui menu Paket &amp; Langganan di dashboard toko Anda.</p>`
+	}
+
+	subject = fmt.Sprintf("[Catavor Tagihan] Invoice %s Kedaluwarsa — Paket %s (%s)", orderNum, targetPlanName, storeTitle)
+	title := "Batas Waktu Pembayaran Telah Berakhir"
+	subtitle := fmt.Sprintf("Invoice %s untuk Paket %s ditutup otomatis karena melewati batas waktu", orderNum, targetPlanName)
 
 	mainContent := fmt.Sprintf(`
 	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
-	<p style="margin: 0 0 16px 0;">Tagihan langganan <strong>%s</strong> untuk peningkatan ke paket <strong>%s</strong> pada toko <strong>%s</strong> telah melewati batas waktu pembayaran dan otomatis ditutup sebagai kedaluwarsa.</p>
+	<p style="margin: 0 0 16px 0;">Tagihan langganan <strong>%s</strong> untuk peningkatan ke <strong>Paket %s</strong> pada toko <strong>%s</strong> telah melewati batas waktu pembayaran sehingga sesi transaksi ditutup otomatis sebagai kedaluwarsa.</p>
 
-	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
+	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
 		<tr>
-			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #334155;">
-				Katalog toko Anda tetap berjalan normal sesuai paket aktif saat ini tanpa gangguan.%s Anda dapat membuat invoice baru kapan saja dari menu Langganan.
+			<td class="inner-card-pad" style="padding: 16px 18px;">
+				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Nomor Invoice</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px; font-family: monospace;">%s</td></tr>
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Status Transaksi</td><td align="right" style="padding: 6px 0; font-weight: 800; color: #64748b; font-size: 12.5px;">KEDALUWARSA</td></tr>
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Paket Tujuan</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px;">Paket %s</td></tr>
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Nominal Tagihan</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px;">%s</td></tr>
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Saluran Pembayaran</td><td align="right" style="padding: 6px 0; font-weight: 600; color: #334155; font-size: 12.5px;">%s</td></tr>
+					%s
+				</table>
 			</td>
 		</tr>
-	</table>`,
+	</table>
+
+	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f0fdf4; border-radius: 8px; border-left: 4px solid #10b981; margin-bottom: 14px;">
+		<tr>
+			<td class="inner-card-pad" style="padding: 13px 16px; font-size: 12.5px; line-height: 1.6; color: #166534;">
+				<strong>Katalog Anda Tetap Aman &amp; Aktif:</strong> Tidak ada saldo yang terpotong dari tagihan ini dan etalase toko Anda tetap berjalan normal sesuai paket aktif saat ini.
+			</td>
+		</tr>
+	</table>
+	%s`,
 		html.EscapeString(safeOwner),
 		html.EscapeString(orderNum),
 		html.EscapeString(targetPlanName),
 		html.EscapeString(storeTitle),
-		couponLine,
+		html.EscapeString(orderNum),
+		html.EscapeString(targetPlanName),
+		html.EscapeString(amountLabel),
+		html.EscapeString(channelLabel),
+		couponRow,
+		manualHintHTML,
 	)
 
-	bodyHTML = wrapEmailLayout("INVOICE KEDALUWARSA", "#64748b", title, subtitle, mainContent, "Buat Tagihan Baru →", subscriptionStoreAdminURL(storeSlug))
+	bodyHTML = wrapEmailLayout("INVOICE KEDALUWARSA", "#64748b", title, subtitle, mainContent, "Buat Tagihan Baru", subscriptionStoreAdminURL(storeSlug))
+	return
+}
+
+// BuildSubscriptionOrderFailedEmail notifies a merchant when an automated gateway subscription payment fails.
+func BuildSubscriptionOrderFailedEmail(ownerName, storeTitle, storeSlug string, order *models.SubscriptionOrder, targetPlanName string, manualMethodsLabel ...string) (subject string, bodyHTML string) {
+	safeOwner := strings.TrimSpace(ownerName)
+	if safeOwner == "" {
+		safeOwner = "Pengelola Toko"
+	}
+	orderNum := "-"
+	amountLabel := "-"
+	channelLabel := "Aulaa Payment Gateway"
+	refRow := ""
+	couponRow := ""
+	if order != nil {
+		if strings.TrimSpace(order.OrderNumber) != "" {
+			orderNum = order.OrderNumber
+		}
+		if order.FinalAmount.IsPositive() {
+			amountLabel = formatEmailRupiah(order.FinalAmount)
+		}
+		channelLabel = FormatOrderPaymentChannelLabel(order.PaymentMode, order.PaymentMethod, order.GatewayProvider)
+		if ref := strings.TrimSpace(order.GatewayReference); ref != "" {
+			refRow = fmt.Sprintf(`<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Referensi Gateway</td><td align="right" style="padding: 6px 0; font-weight: 600; color: #334155; font-size: 12.5px; font-family: monospace;">%s</td></tr>`, html.EscapeString(ref))
+		}
+		if strings.TrimSpace(order.CouponCode) != "" {
+			couponRow = fmt.Sprintf(`<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Kuota Kupon</td><td align="right" style="padding: 6px 0; font-weight: 600; color: #059669; font-size: 12.5px;">Kupon %s telah dilepaskan otomatis</td></tr>`, html.EscapeString(order.CouponCode))
+		}
+	}
+
+	nextStepHTML := `<p style="margin: 12px 0 0 0; font-size: 12.5px; line-height: 1.6; color: #334155;">Anda dapat mencoba mengajukan pembayaran kembali atau memilih saluran pembayaran lain melalui menu Paket &amp; Langganan.</p>`
+	if len(manualMethodsLabel) > 0 && strings.TrimSpace(manualMethodsLabel[0]) != "" {
+		nextStepHTML = fmt.Sprintf(`<p style="margin: 12px 0 0 0; font-size: 12.5px; line-height: 1.6; color: #334155;">Anda dapat mencoba ulang pembayaran otomatis di menu Langganan atau beralih ke metode <strong>Pembayaran Manual yang tersedia (%s)</strong>.</p>`, html.EscapeString(strings.TrimSpace(manualMethodsLabel[0])))
+	}
+
+	subject = fmt.Sprintf("[Catavor Tagihan] Pembayaran Invoice %s Gagal Diproses — Paket %s (%s)", orderNum, targetPlanName, storeTitle)
+	title := "Pembayaran Tidak Berhasil Diproses"
+	subtitle := fmt.Sprintf("Transaksi %s untuk Paket %s tidak dapat diselesaikan oleh penyedia pembayaran", orderNum, targetPlanName)
+
+	mainContent := fmt.Sprintf(`
+	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
+	<p style="margin: 0 0 16px 0;">Pembayaran untuk invoice <strong>%s</strong> (<strong>Paket %s</strong>) pada toko <strong>%s</strong> dinyatakan gagal oleh penyedia saluran pembayaran.</p>
+
+	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
+		<tr>
+			<td class="inner-card-pad" style="padding: 16px 18px;">
+				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Nomor Invoice</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px; font-family: monospace;">%s</td></tr>
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Status Transaksi</td><td align="right" style="padding: 6px 0; font-weight: 800; color: #dc2626; font-size: 12.5px;">GAGAL DIPROSES</td></tr>
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Paket Tujuan</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px;">Paket %s</td></tr>
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Nominal Tagihan</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px;">%s</td></tr>
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Saluran Pembayaran</td><td align="right" style="padding: 6px 0; font-weight: 600; color: #334155; font-size: 12.5px;">%s</td></tr>
+					%s
+					%s
+				</table>
+			</td>
+		</tr>
+	</table>
+
+	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #fef2f2; border-radius: 8px; border-left: 4px solid #dc2626; margin-bottom: 14px;">
+		<tr>
+			<td class="inner-card-pad" style="padding: 13px 16px; font-size: 12.5px; line-height: 1.6; color: #991b1b;">
+				<strong>Keamanan Saldo &amp; Katalog:</strong> Katalog toko Anda tetap berjalan normal sesuai paket aktif saat ini. Apabila dana sempat terdebet pada rekening atau dompet digital Anda, sistem penyedia pembayaran umumnya melakukan pengembalian otomatis. Jika membutuhkan bantuan, hubungi Pusat Bantuan dengan menyertakan nomor invoice di atas.
+			</td>
+		</tr>
+	</table>
+	%s`,
+		html.EscapeString(safeOwner),
+		html.EscapeString(orderNum),
+		html.EscapeString(targetPlanName),
+		html.EscapeString(storeTitle),
+		html.EscapeString(orderNum),
+		html.EscapeString(targetPlanName),
+		html.EscapeString(amountLabel),
+		html.EscapeString(channelLabel),
+		refRow,
+		couponRow,
+		nextStepHTML,
+	)
+
+	bodyHTML = wrapEmailLayout("PEMBAYARAN GAGAL", "#dc2626", title, subtitle, mainContent, "Coba Bayar Kembali", subscriptionStoreAdminURL(storeSlug))
+	return
+}
+
+// BuildAdOrderExpiredOrFailedEmail notifies a merchant when a sponsored ad order expires or fails at the gateway.
+func BuildAdOrderExpiredOrFailedEmail(ownerName, storeTitle, storeSlug, campaignName string, adOrder *models.AdOrder, failureStatus string, manualMethodsLabel ...string) (subject string, bodyHTML string) {
+	safeOwner := strings.TrimSpace(ownerName)
+	if safeOwner == "" {
+		safeOwner = "Pengelola Toko"
+	}
+	safeCampaign := strings.TrimSpace(campaignName)
+	if safeCampaign == "" {
+		safeCampaign = "Kampanye Promosi"
+	}
+	orderNum := "-"
+	amountLabel := "-"
+	channelLabel := "Aulaa Payment Gateway"
+	if adOrder != nil {
+		if strings.TrimSpace(adOrder.OrderNumber) != "" {
+			orderNum = adOrder.OrderNumber
+		}
+		if adOrder.FinalAmount.IsPositive() {
+			amountLabel = formatEmailRupiah(adOrder.FinalAmount)
+		}
+		channelLabel = FormatOrderPaymentChannelLabel(adOrder.PaymentMode, adOrder.PaymentMethod, adOrder.GatewayProvider)
+	}
+
+	isFailed := strings.EqualFold(strings.TrimSpace(failureStatus), "failed")
+	bannerLabel := "INVOICE IKLAN KEDALUWARSA"
+	bannerColor := "#64748b"
+	statusBadge := "KEDALUWARSA"
+	title := "Tagihan Promosi Iklan Kedaluwarsa"
+	subtitle := fmt.Sprintf("Invoice iklan %s untuk %s melewati batas waktu pembayaran", orderNum, safeCampaign)
+	subject = fmt.Sprintf("[Catavor Promosi] Invoice Iklan %s Kedaluwarsa (%s)", orderNum, storeTitle)
+	leadSentence := fmt.Sprintf("Tagihan promosi <strong>%s</strong> untuk kampanye <strong>%s</strong> pada toko <strong>%s</strong> telah melewati batas waktu pembayaran sehingga kampanye ditutup otomatis.", html.EscapeString(orderNum), html.EscapeString(safeCampaign), html.EscapeString(storeTitle))
+	if isFailed {
+		bannerLabel = "PEMBAYARAN IKLAN GAGAL"
+		bannerColor = "#dc2626"
+		statusBadge = "GAGAL DIPROSES"
+		title = "Pembayaran Promosi Iklan Gagal Diproses"
+		subtitle = fmt.Sprintf("Transaksi %s untuk kampanye %s tidak berhasil diproses penyedia pembayaran", orderNum, safeCampaign)
+		subject = fmt.Sprintf("[Catavor Promosi] Pembayaran Iklan %s Gagal Diproses (%s)", orderNum, storeTitle)
+		leadSentence = fmt.Sprintf("Pembayaran promosi <strong>%s</strong> untuk kampanye <strong>%s</strong> pada toko <strong>%s</strong> dinyatakan gagal oleh penyedia saluran pembayaran.", html.EscapeString(orderNum), html.EscapeString(safeCampaign), html.EscapeString(storeTitle))
+	}
+
+	nextStepHTML := `<p style="margin: 12px 0 0 0; font-size: 12.5px; line-height: 1.6; color: #334155;">Anda dapat mengajukan kampanye promosi baru kapan saja melalui menu Promosi &amp; Iklan di dashboard toko Anda.</p>`
+	if len(manualMethodsLabel) > 0 && strings.TrimSpace(manualMethodsLabel[0]) != "" {
+		nextStepHTML = fmt.Sprintf(`<p style="margin: 12px 0 0 0; font-size: 12.5px; line-height: 1.6; color: #334155;">Anda dapat mengajukan kembali kampanye promosi melalui pembayaran otomatis atau menggunakan metode <strong>Pembayaran Manual yang tersedia (%s)</strong>.</p>`, html.EscapeString(strings.TrimSpace(manualMethodsLabel[0])))
+	}
+
+	mainContent := fmt.Sprintf(`
+	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
+	<p style="margin: 0 0 16px 0;">%s</p>
+
+	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 16px;">
+		<tr>
+			<td class="inner-card-pad" style="padding: 16px 18px;">
+				<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0">
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Nomor Invoice</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px; font-family: monospace;">%s</td></tr>
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Status Transaksi</td><td align="right" style="padding: 6px 0; font-weight: 800; color: %s; font-size: 12.5px;">%s</td></tr>
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Kampanye</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px;">%s</td></tr>
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Nominal Tagihan</td><td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 12.5px;">%s</td></tr>
+					<tr><td style="padding: 6px 0; color: #64748b; font-size: 12.5px;">Saluran Pembayaran</td><td align="right" style="padding: 6px 0; font-weight: 600; color: #334155; font-size: 12.5px;">%s</td></tr>
+				</table>
+			</td>
+		</tr>
+	</table>
+	%s`,
+		html.EscapeString(safeOwner),
+		leadSentence,
+		html.EscapeString(orderNum),
+		bannerColor,
+		statusBadge,
+		html.EscapeString(safeCampaign),
+		html.EscapeString(amountLabel),
+		html.EscapeString(channelLabel),
+		nextStepHTML,
+	)
+
+	bodyHTML = wrapEmailLayout(bannerLabel, bannerColor, title, subtitle, mainContent, "Kelola Promosi & Iklan", subscriptionStoreAdminURL(storeSlug))
 	return
 }

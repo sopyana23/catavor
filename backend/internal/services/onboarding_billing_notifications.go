@@ -702,7 +702,73 @@ func DispatchSubscriptionOrderRejected(db *gorm.DB, order *models.SubscriptionOr
 	NotifyTelegramSubscriptionRejected(db, order)
 }
 
-// DispatchSubscriptionOrderExpired emits in-app + email notifications when an unpaid invoice expires.
+func activeManualMethodsIfAllowed(db *gorm.DB) string {
+	if db == nil {
+		return ""
+	}
+	policy := LoadPlatformPaymentPolicy(db)
+	if !policy.AllowsManual() || policy.FirstEnabledManualMethod() == "" {
+		return ""
+	}
+	return strings.TrimSpace(policy.DescribeActiveManualMethods())
+}
+
+func revokePendingSubscriptionNotifsAndRestoreWelcome(db *gorm.DB, store *models.Store, orderID uint) {
+	if db == nil || store == nil || store.ID == 0 || !db.Migrator().HasTable(&models.Notification{}) {
+		return
+	}
+	now := time.Now().UTC()
+	if orderID > 0 {
+		pendingID := fmt.Sprintf("notif_sub_pending_%d", orderID)
+		var stalePending models.Notification
+		if err := db.Where("id = ? AND revoked_at IS NULL", pendingID).First(&stalePending).Error; err == nil {
+			_ = db.Model(&models.Notification{}).Where("id = ?", pendingID).Updates(map[string]interface{}{
+				"status":     "revoked",
+				"revoked_at": now,
+				"updated_at": now,
+			}).Error
+			GetNotificationHub().BroadcastRemoval(pendingID, &stalePending)
+		}
+	}
+
+	// Restore registration welcome notification from warning ("Menunggu Pembayaran") back to actual store plan
+	// when no other pending/verifying subscription order remains open.
+	var remainingPending int64
+	if db.Migrator().HasTable(&models.SubscriptionOrder{}) {
+		_ = db.Model(&models.SubscriptionOrder{}).
+			Where("store_id = ? AND payment_status IN ?", store.ID, []string{"pending", "pending_verification"}).
+			Count(&remainingPending).Error
+	}
+	if remainingPending > 0 {
+		return
+	}
+
+	welcomeID := fmt.Sprintf("notif_welcome_%d", store.ID)
+	var staleWelcome models.Notification
+	if err := db.Where("id = ? AND type = ?", welcomeID, "warning").First(&staleWelcome).Error; err == nil {
+		currCode := strings.ToLower(strings.TrimSpace(store.Plan))
+		if currCode == "" {
+			currCode = "free"
+		}
+		currName := resolveFriendlyPlanName(db, currCode)
+		notifType := "info"
+		category := "PANDUAN"
+		if currCode == "pro_starter" || currCode == "pro_business" {
+			notifType = "success"
+			category = "LANGGANAN"
+		}
+		_ = db.Model(&models.Notification{}).Where("id = ?", welcomeID).Updates(map[string]interface{}{
+			"title":      fmt.Sprintf("Selamat Datang di Catavor (Paket %s)", currName),
+			"category":   category,
+			"type":       notifType,
+			"message":    fmt.Sprintf("Katalog \"%s\" berjalan normal pada Paket %s. Anda dapat mengajukan peningkatan paket kapan saja melalui menu Langganan.", store.StoreTitle, currName),
+			"updated_at": now,
+		}).Error
+	}
+}
+
+// DispatchSubscriptionOrderExpired emits idempotent in-app + email notifications when an unpaid invoice expires,
+// revoking stale pending notifications and conditionally noting active manual methods only when enabled.
 func DispatchSubscriptionOrderExpired(db *gorm.DB, order *models.SubscriptionOrder) {
 	if db == nil || order == nil || order.ID == 0 {
 		return
@@ -711,30 +777,198 @@ func DispatchSubscriptionOrderExpired(db *gorm.DB, order *models.SubscriptionOrd
 	if store == nil {
 		return
 	}
+	revokePendingSubscriptionNotifsAndRestoreWelcome(db, store, order.ID)
+
 	targetName := resolveFriendlyPlanName(db, order.PlanCode)
+	channelLabel := FormatOrderPaymentChannelLabel(order.PaymentMode, order.PaymentMethod, order.GatewayProvider)
+	manualLabel := activeManualMethodsIfAllowed(db)
+
+	guidanceMsg := "Anda dapat membuat tagihan baru kapan saja di menu Paket & Langganan."
+	if manualLabel != "" {
+		guidanceMsg = fmt.Sprintf("Anda dapat membuat tagihan baru atau menggunakan metode Pembayaran Manual yang tersedia (%s) di menu Paket & Langganan.", manualLabel)
+	}
+	couponLine := ""
+	if strings.TrimSpace(order.CouponCode) != "" {
+		couponLine = fmt.Sprintf("\n- Kuota Kupon: Kupon %s telah dilepaskan kembali secara otomatis.", strings.TrimSpace(order.CouponCode))
+	}
 
 	now := time.Now().UTC()
 	_, _ = CreateStoreSystemNotification(db, models.Notification{
 		ID:             fmt.Sprintf("notif_sub_expired_%d", order.ID),
 		TargetType:     "single_store",
 		TargetID:       store.ID,
+		TargetName:     store.StoreTitle,
 		Title:          fmt.Sprintf("Tagihan %s Kedaluwarsa", order.OrderNumber),
 		Category:       "TAGIHAN",
-		Message:        fmt.Sprintf("Invoice %s untuk paket %s melewati batas waktu pembayaran. Silakan buat tagihan baru jika masih ingin meningkatkan paket.", order.OrderNumber, targetName),
-		DetailContent:  fmt.Sprintf("Batas waktu pembayaran invoice %s (%s) telah berakhir.\n\nOperasional katalog Anda tetap berjalan normal sesuai paket aktif saat ini. Anda dapat membuat invoice baru kapan saja di menu Paket & Langganan.", order.OrderNumber, targetName),
-		Type:           "info",
+		Message:        fmt.Sprintf("Invoice %s (%s) untuk Paket %s melalui %s melewati batas waktu pembayaran. %s", order.OrderNumber, formatEmailRupiah(order.FinalAmount), targetName, channelLabel, guidanceMsg),
+		DetailContent:  fmt.Sprintf("Batas waktu pembayaran invoice %s telah berakhir.\n\nRingkasan Tagihan:\n- Nomor Invoice: %s\n- Paket Tujuan: Paket %s\n- Nominal: %s\n- Saluran Pembayaran: %s\n- Status: KEDALUWARSA%s\n\nOperasional katalog Anda tetap berjalan normal sesuai paket aktif saat ini dan tidak ada saldo yang terpotong. %s", order.OrderNumber, order.OrderNumber, targetName, formatEmailRupiah(order.FinalAmount), channelLabel, couponLine, guidanceMsg),
+		Type:           "warning",
 		ActionEnabled:  true,
 		ActionType:     "detail",
 		LinkSubTab:     "subscription",
-		ActionLabel:    "Buat Tagihan Baru ->",
+		ActionLabel:    "Buat Tagihan Baru",
 		RetentionHours: 720,
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}, true)
 
 	if user != nil && strings.TrimSpace(user.Email) != "" {
-		subj, body := BuildSubscriptionOrderExpiredEmail(user.Name, store.StoreTitle, store.Slug, order, targetName)
+		subj, body := BuildSubscriptionOrderExpiredEmail(user.Name, store.StoreTitle, store.Slug, order, targetName, manualLabel)
 		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_expired", fmt.Sprintf("sub_expired_%d", order.ID))
+	}
+}
+
+// DispatchSubscriptionOrderFailed emits idempotent in-app + email notifications when a gateway payment fails.
+func DispatchSubscriptionOrderFailed(db *gorm.DB, order *models.SubscriptionOrder) {
+	if db == nil || order == nil || order.ID == 0 {
+		return
+	}
+	store, user := loadStoreAndOwner(db, order.StoreID)
+	if store == nil {
+		return
+	}
+	revokePendingSubscriptionNotifsAndRestoreWelcome(db, store, order.ID)
+
+	targetName := resolveFriendlyPlanName(db, order.PlanCode)
+	channelLabel := FormatOrderPaymentChannelLabel(order.PaymentMode, order.PaymentMethod, order.GatewayProvider)
+	manualLabel := activeManualMethodsIfAllowed(db)
+
+	guidanceMsg := "Anda dapat mencoba mengajukan pembayaran kembali di menu Paket & Langganan."
+	if manualLabel != "" {
+		guidanceMsg = fmt.Sprintf("Anda dapat mencoba kembali atau memilih metode Pembayaran Manual yang tersedia (%s) di menu Paket & Langganan.", manualLabel)
+	}
+	refLine := ""
+	if ref := strings.TrimSpace(order.GatewayReference); ref != "" {
+		refLine = fmt.Sprintf("\n- Referensi Gateway: %s", ref)
+	}
+	couponLine := ""
+	if strings.TrimSpace(order.CouponCode) != "" {
+		couponLine = fmt.Sprintf("\n- Kuota Kupon: Kupon %s telah dilepaskan kembali secara otomatis.", strings.TrimSpace(order.CouponCode))
+	}
+
+	now := time.Now().UTC()
+	_, _ = CreateStoreSystemNotification(db, models.Notification{
+		ID:             fmt.Sprintf("notif_sub_failed_%d", order.ID),
+		TargetType:     "single_store",
+		TargetID:       store.ID,
+		TargetName:     store.StoreTitle,
+		Title:          fmt.Sprintf("Pembayaran Paket %s Gagal Diproses (%s)", targetName, order.OrderNumber),
+		Category:       "TAGIHAN",
+		Message:        fmt.Sprintf("Pembayaran invoice %s (%s) melalui %s gagal diproses penyedia saluran. Katalog Anda tetap berjalan normal. %s", order.OrderNumber, formatEmailRupiah(order.FinalAmount), channelLabel, guidanceMsg),
+		DetailContent:  fmt.Sprintf("Penyedia saluran pembayaran melaporkan transaksi tidak berhasil diproses.\n\nRingkasan Tagihan:\n- Nomor Invoice: %s\n- Paket Tujuan: Paket %s\n- Nominal: %s\n- Saluran Pembayaran: %s%s\n- Status: GAGAL DIPROSES%s\n\nKatalog toko Anda tetap aktif normal sesuai paket saat ini. %s", order.OrderNumber, targetName, formatEmailRupiah(order.FinalAmount), channelLabel, refLine, couponLine, guidanceMsg),
+		Type:           "warning",
+		ActionEnabled:  true,
+		ActionType:     "detail",
+		LinkSubTab:     "subscription",
+		ActionLabel:    "Coba Bayar Kembali",
+		RetentionHours: 720,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}, true)
+
+	if user != nil && strings.TrimSpace(user.Email) != "" {
+		subj, body := BuildSubscriptionOrderFailedEmail(user.Name, store.StoreTitle, store.Slug, order, targetName, manualLabel)
+		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_failed", fmt.Sprintf("sub_failed_%d", order.ID))
+	}
+}
+
+// DispatchSubscriptionOrderCancelled revokes stale pending notifications and optionally records an in-app notice
+// when a payment session is cancelled directly on the external payment gateway.
+func DispatchSubscriptionOrderCancelled(db *gorm.DB, order *models.SubscriptionOrder, byGateway bool) {
+	if db == nil || order == nil || order.ID == 0 {
+		return
+	}
+	store, _ := loadStoreAndOwner(db, order.StoreID)
+	if store == nil {
+		return
+	}
+	revokePendingSubscriptionNotifsAndRestoreWelcome(db, store, order.ID)
+	if !byGateway {
+		return
+	}
+
+	targetName := resolveFriendlyPlanName(db, order.PlanCode)
+	channelLabel := FormatOrderPaymentChannelLabel(order.PaymentMode, order.PaymentMethod, order.GatewayProvider)
+	now := time.Now().UTC()
+	_, _ = CreateStoreSystemNotification(db, models.Notification{
+		ID:             fmt.Sprintf("notif_sub_cancelled_%d", order.ID),
+		TargetType:     "single_store",
+		TargetID:       store.ID,
+		TargetName:     store.StoreTitle,
+		Title:          fmt.Sprintf("Sesi Pembayaran %s Dibatalkan", order.OrderNumber),
+		Category:       "TAGIHAN",
+		Message:        fmt.Sprintf("Sesi pembayaran %s untuk Paket %s melalui %s telah dibatalkan. Anda dapat membuat tagihan baru kapan saja di menu Langganan.", order.OrderNumber, targetName, channelLabel),
+		DetailContent:  fmt.Sprintf("Transaksi %s (Paket %s, %s) dibatalkan pada saluran %s. Tidak ada saldo yang terpotong dan katalog Anda tetap aktif normal.", order.OrderNumber, targetName, formatEmailRupiah(order.FinalAmount), channelLabel),
+		Type:           "info",
+		ActionEnabled:  true,
+		ActionType:     "detail",
+		LinkSubTab:     "subscription",
+		ActionLabel:    "Lihat Menu Langganan",
+		RetentionHours: 720,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}, true)
+}
+
+// DispatchAdOrderExpiredOrFailed emits idempotent in-app + email notifications when an ad order expires or fails.
+func DispatchAdOrderExpiredOrFailed(db *gorm.DB, adOrder *models.AdOrder, campaignName, status string) {
+	if db == nil || adOrder == nil || adOrder.ID == 0 {
+		return
+	}
+	cleanStatus := strings.ToLower(strings.TrimSpace(status))
+	if cleanStatus != "expired" && cleanStatus != "failed" {
+		return
+	}
+	store, user := loadStoreAndOwner(db, adOrder.StoreID)
+	if store == nil {
+		return
+	}
+	safeCampaign := strings.TrimSpace(campaignName)
+	if safeCampaign == "" {
+		safeCampaign = fmt.Sprintf("Kampanye Iklan #%d", adOrder.CampaignID)
+	}
+	channelLabel := FormatOrderPaymentChannelLabel(adOrder.PaymentMode, adOrder.PaymentMethod, adOrder.GatewayProvider)
+	manualLabel := activeManualMethodsIfAllowed(db)
+
+	notifID := fmt.Sprintf("notif_ad_expired_%d", adOrder.ID)
+	emailRef := fmt.Sprintf("ad_expired_%d", adOrder.ID)
+	emailCat := "ad_order_expired"
+	title := fmt.Sprintf("Tagihan Iklan %s Kedaluwarsa", adOrder.OrderNumber)
+	msg := fmt.Sprintf("Invoice iklan %s (%s) untuk kampanye \"%s\" melalui %s melewati batas waktu pembayaran.", adOrder.OrderNumber, formatEmailRupiah(adOrder.FinalAmount), safeCampaign, channelLabel)
+	if cleanStatus == "failed" {
+		notifID = fmt.Sprintf("notif_ad_failed_%d", adOrder.ID)
+		emailRef = fmt.Sprintf("ad_failed_%d", adOrder.ID)
+		emailCat = "ad_order_failed"
+		title = fmt.Sprintf("Pembayaran Iklan %s Gagal Diproses", adOrder.OrderNumber)
+		msg = fmt.Sprintf("Pembayaran invoice iklan %s (%s) untuk kampanye \"%s\" melalui %s gagal diproses penyedia saluran.", adOrder.OrderNumber, formatEmailRupiah(adOrder.FinalAmount), safeCampaign, channelLabel)
+	}
+	if manualLabel != "" {
+		msg += fmt.Sprintf(" Anda dapat mengajukan kembali atau memakai metode Pembayaran Manual yang tersedia (%s).", manualLabel)
+	}
+
+	now := time.Now().UTC()
+	_, _ = CreateStoreSystemNotification(db, models.Notification{
+		ID:             notifID,
+		TargetType:     "single_store",
+		TargetID:       store.ID,
+		TargetName:     store.StoreTitle,
+		Title:          title,
+		Category:       "PROMOSI",
+		Message:        msg,
+		DetailContent:  fmt.Sprintf("%s\n\nRincian:\n- Invoice: %s\n- Kampanye: %s\n- Nominal: %s\n- Saluran: %s", msg, adOrder.OrderNumber, safeCampaign, formatEmailRupiah(adOrder.FinalAmount), channelLabel),
+		Type:           "warning",
+		ActionEnabled:  true,
+		ActionType:     "navigate",
+		LinkSubTab:     "ads",
+		ActionLabel:    "Buka Menu Promosi & Iklan",
+		RetentionHours: 720,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}, true)
+
+	if user != nil && strings.TrimSpace(user.Email) != "" {
+		subj, body := BuildAdOrderExpiredOrFailedEmail(user.Name, store.StoreTitle, store.Slug, safeCampaign, adOrder, cleanStatus, manualLabel)
+		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, emailCat, emailRef)
 	}
 }
 

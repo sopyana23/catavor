@@ -15,7 +15,7 @@ import (
 )
 
 const financeStatusSQL = `CASE WHEN o.payment_status IN ('pending','pending_payment','pending_verification') THEN 'pending'
- WHEN o.payment_status IN ('active','paid') THEN 'paid' WHEN o.payment_status IN ('rejected','cancelled','expired') THEN 'rejected'
+ WHEN o.payment_status IN ('active','paid') THEN 'paid' WHEN o.payment_status IN ('rejected','cancelled','expired','failed') THEN 'rejected'
  ELSE o.payment_status END`
 
 // Keep older invoices without payment_mode classifiable, just like the portal's paymentChannel.

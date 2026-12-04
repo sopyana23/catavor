@@ -2988,7 +2988,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     const rawStatus = (o?.payment_status || o?.status || 'pending').toLowerCase();
     const isPending = rawStatus === 'pending' || rawStatus === 'pending_verification';
     const isActive = rawStatus === 'paid' || rawStatus === 'active';
-    const isRejected = rawStatus === 'rejected' || rawStatus === 'expired' || rawStatus === 'cancelled';
+    const isRejected = rawStatus === 'rejected' || rawStatus === 'expired' || rawStatus === 'cancelled' || rawStatus === 'failed';
 
     const finalAmount = Number(o?.final_amount ?? o?.amount ?? o?.price ?? 0);
     const originalAmount = Number(o?.original_amount ?? (finalAmount > 0 ? finalAmount : 99000));
@@ -3109,13 +3109,29 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   bg: 'rgba(148, 163, 184, 0.15)',
                   border: 'rgba(148, 163, 184, 0.35)'
                 }
-              : {
-                  label: 'DITOLAK / DIBATALKAN',
-                  shortLabel: 'Ditolak',
-                  color: '#f87171',
-                  bg: 'rgba(239, 68, 68, 0.15)',
-                  border: 'rgba(239, 68, 68, 0.35)'
-                };
+              : rawStatus === 'failed'
+                ? {
+                    label: 'PEMBAYARAN GAGAL',
+                    shortLabel: 'Gagal Bayar',
+                    color: '#f87171',
+                    bg: 'rgba(239, 68, 68, 0.15)',
+                    border: 'rgba(239, 68, 68, 0.35)'
+                  }
+                : rawStatus === 'cancelled' || rawStatus === 'canceled'
+                  ? {
+                      label: 'DIBATALKAN',
+                      shortLabel: 'Dibatalkan',
+                      color: '#94a3b8',
+                      bg: 'rgba(148, 163, 184, 0.15)',
+                      border: 'rgba(148, 163, 184, 0.35)'
+                    }
+                  : {
+                      label: 'DITOLAK / DIBATALKAN',
+                      shortLabel: 'Ditolak',
+                      color: '#f87171',
+                      bg: 'rgba(239, 68, 68, 0.15)',
+                      border: 'rgba(239, 68, 68, 0.35)'
+                    };
 
     const planCode = (o?.plan_code || o?.plan_name || 'pro').toLowerCase();
     const planLabel =
@@ -3205,15 +3221,18 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       }
       if (res.ok && data.success) {
         const msg = data.message || 'Status pembayaran berhasil disinkronkan dengan Aulaa';
-        const isPaid = updatedOrd?.payment_status === 'paid';
+        const syncedSt = String(updatedOrd?.payment_status || data.remote_status || '').toLowerCase();
+        const isPaid = syncedSt === 'paid';
+        const isFailed = syncedSt === 'failed';
+        const isExpiredOrCancel = syncedSt === 'expired' || syncedSt === 'cancelled' || syncedSt === 'canceled';
         setAdminSyncFeedback({
           orderId,
-          tone: isPaid || data.sync_action === 'session_created' ? 'success' : 'info',
-          title: isPaid ? 'Pembayaran Lunas Terverifikasi' : 'Hasil Sinkronisasi Aulaa',
+          tone: isPaid || data.sync_action === 'session_created' ? 'success' : isFailed ? 'error' : isExpiredOrCancel ? 'warning' : 'info',
+          title: isPaid ? 'Pembayaran Lunas Terverifikasi' : isFailed ? 'Pembayaran Gagal di Gateway' : syncedSt === 'expired' ? 'Tagihan Kedaluwarsa' : 'Hasil Sinkronisasi Aulaa',
           message: msg,
-          paymentUrl: data.payment_url || undefined
+          paymentUrl: (!isPaid && !isFailed && !isExpiredOrCancel) ? (data.payment_url || undefined) : undefined
         });
-        showToast(msg, 'success');
+        showToast(msg, isPaid || data.sync_action === 'session_created' ? 'success' : isFailed ? 'error' : 'info');
         await loadData();
       } else {
         const errMsg = data.message || 'Gagal sinkronisasi status dengan Aulaa';

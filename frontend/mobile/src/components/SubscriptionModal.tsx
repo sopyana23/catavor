@@ -1145,18 +1145,28 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
       }
       if (res.ok && data.success) {
         const msg = data.message || 'Sinkronisasi status berhasil.';
-        const isPaid = updatedOrd?.payment_status === 'paid';
+        const syncedSt = String(updatedOrd?.payment_status || data.remote_status || '').toLowerCase();
+        const isPaid = syncedSt === 'paid';
         const isSessionRecovered = data.sync_action === 'session_created';
+        const isFailed = syncedSt === 'failed';
+        const isExpired = syncedSt === 'expired';
+        const isCancelled = syncedSt === 'cancelled' || syncedSt === 'canceled';
         setSyncFeedback({
           orderId,
-          tone: isPaid || isSessionRecovered ? 'success' : 'info',
+          tone: isPaid || isSessionRecovered ? 'success' : isFailed ? 'error' : (isExpired || isCancelled) ? 'warning' : 'info',
           title: isPaid
             ? (data.plan_name ? `Pembayaran Selesai — Paket ${data.plan_name} Aktif` : 'Pembayaran Terverifikasi Lunas')
             : isSessionRecovered
               ? 'Sesi Pembayaran Aulaa Diterbitkan'
-              : 'Hasil Sinkronisasi Gateway Aulaa',
+              : isExpired
+                ? 'Tagihan Telah Kedaluwarsa'
+                : isFailed
+                  ? 'Pembayaran Gagal di Gateway'
+                  : isCancelled
+                    ? 'Tagihan Dibatalkan'
+                    : 'Hasil Sinkronisasi Gateway Aulaa',
           message: msg,
-          paymentUrl: data.payment_url || updatedOrd?.gateway_payment_link || undefined
+          paymentUrl: (!isPaid && !isFailed && !isExpired && !isCancelled) ? (data.payment_url || updatedOrd?.gateway_payment_link || undefined) : undefined
         });
         setActionSuccess(msg);
         fetchOrders();
@@ -3058,12 +3068,14 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                   {orders.map((ord: any) => {
-                    const status = ord.payment_status || ord.status || 'pending';
+                    const status = String(ord.payment_status || ord.status || 'pending').toLowerCase();
                     const isPaid = status === 'paid';
                     const isPendingVerification = status === 'pending_verification';
                     const isPending = status === 'pending';
                     const isRejected = status === 'rejected';
+                    const isFailed = status === 'failed';
                     const isExpired = status === 'expired';
+                    const isCancelled = status === 'cancelled' || status === 'canceled';
 
                     let badgeColor = '#f59e0b';
                     let badgeBg = 'rgba(245, 158, 11, 0.12)';
@@ -3081,10 +3093,18 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                       badgeColor = '#ef4444';
                       badgeBg = 'rgba(239, 68, 68, 0.12)';
                       badgeLabel = 'Ditolak';
+                    } else if (isFailed) {
+                      badgeColor = '#ef4444';
+                      badgeBg = 'rgba(239, 68, 68, 0.12)';
+                      badgeLabel = 'Gagal';
                     } else if (isExpired) {
                       badgeColor = '#64748b';
                       badgeBg = 'rgba(100, 116, 139, 0.12)';
                       badgeLabel = 'Kedaluwarsa';
+                    } else if (isCancelled) {
+                      badgeColor = '#64748b';
+                      badgeBg = 'rgba(100, 116, 139, 0.12)';
+                      badgeLabel = 'Dibatalkan';
                     }
 
                     const planTitle = (() => {
@@ -3459,11 +3479,13 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                   </div>
 
                   {(() => {
-                    const status = selectedDetailOrder.payment_status || selectedDetailOrder.status || 'pending';
+                    const status = String(selectedDetailOrder.payment_status || selectedDetailOrder.status || 'pending').toLowerCase();
                     const isPaid = status === 'paid';
                     const isPendingVerif = status === 'pending_verification';
-                    const isPending = status === 'pending';
                     const isRejected = status === 'rejected';
+                    const isFailed = status === 'failed';
+                    const isExpired = status === 'expired';
+                    const isCancelled = status === 'cancelled' || status === 'canceled';
 
                     if (isPaid) {
                       return (
@@ -3495,7 +3517,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                         </span>
                       );
                     }
-                    if (isRejected) {
+                    if (isRejected || isFailed) {
                       return (
                         <span style={{
                           fontSize: '0.65rem',
@@ -3506,7 +3528,22 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                           color: '#ef4444',
                           border: '1px solid #ef4444'
                         }}>
-                          Ditolak
+                          {isFailed ? 'Gagal' : 'Ditolak'}
+                        </span>
+                      );
+                    }
+                    if (isExpired || isCancelled) {
+                      return (
+                        <span style={{
+                          fontSize: '0.65rem',
+                          fontWeight: 800,
+                          padding: '3px 8px',
+                          borderRadius: '999px',
+                          background: 'rgba(100, 116, 139, 0.15)',
+                          color: '#94a3b8',
+                          border: '1px solid #64748b'
+                        }}>
+                          {isExpired ? 'Kedaluwarsa' : 'Dibatalkan'}
                         </span>
                       );
                     }

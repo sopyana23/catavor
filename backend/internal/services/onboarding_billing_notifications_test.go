@@ -285,7 +285,18 @@ func TestOnboardingAndBillingEmailBuilders_EscapeHTML(t *testing.T) {
 			return BuildSubscriptionOrderRejectedEmail(payloadXSS, payloadXSS, "toko-xss", order, payloadXSS)
 		}},
 		{"OrderExpired", func() (string, string) {
-			return BuildSubscriptionOrderExpiredEmail(payloadXSS, payloadXSS, "toko-xss", order, payloadXSS)
+			return BuildSubscriptionOrderExpiredEmail(payloadXSS, payloadXSS, "toko-xss", order, payloadXSS, "QRIS Manual")
+		}},
+		{"OrderFailed", func() (string, string) {
+			return BuildSubscriptionOrderFailedEmail(payloadXSS, payloadXSS, "toko-xss", order, payloadXSS, "QRIS Manual")
+		}},
+		{"AdOrderExpired", func() (string, string) {
+			adOrd := &models.AdOrder{OrderNumber: order.OrderNumber, FinalAmount: order.FinalAmount, PaymentMode: "gateway_aulaa", PaymentMethod: "qris"}
+			return BuildAdOrderExpiredOrFailedEmail(payloadXSS, payloadXSS, "toko-xss", payloadXSS, adOrd, "expired", "QRIS Manual")
+		}},
+		{"AdOrderFailed", func() (string, string) {
+			adOrd := &models.AdOrder{OrderNumber: order.OrderNumber, FinalAmount: order.FinalAmount, PaymentMode: "gateway_aulaa", PaymentMethod: "dana"}
+			return BuildAdOrderExpiredOrFailedEmail(payloadXSS, payloadXSS, "toko-xss", payloadXSS, adOrd, "failed")
 		}},
 	}
 

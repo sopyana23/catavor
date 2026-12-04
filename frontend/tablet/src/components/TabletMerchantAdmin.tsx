@@ -120,12 +120,14 @@ import { ProofLightbox } from './ProofLightbox';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { PendingPaymentBanner } from '../../../shared/finance/PendingPaymentBanner';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
-import { describeAulaaChannelLabel, isGatewayOrderSessionMissing, resolveEnabledPaymentFamilies } from '../../../shared/finance/checkoutPaymentUtils';
+import { describeActiveManualChannels, describeAulaaChannelLabel, isGatewayOrderSessionMissing, resolveEnabledPaymentFamilies } from '../../../shared/finance/checkoutPaymentUtils';
 import {
   GatewayActivationSuccessModal,
+  GatewayOrderTerminalModal,
   GatewaySyncFeedbackBanner,
   UninitializedGatewayOrderNotice,
   type GatewayActivationSuccessData,
+  type GatewayOrderTerminalData,
   type GatewaySyncFeedback,
 } from '../../../shared/finance/GatewayCheckoutExperience';
 import { RichTextarea, FormattedText } from './RichTextarea';
@@ -957,11 +959,17 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const [tabletPlatformSettings, setTabletPlatformSettings] = useState<Record<string, any>>({});
   const [gatewayActivationSuccess, setGatewayActivationSuccess] = useState<GatewayActivationSuccessData | null>(null);
+  const [gatewayOrderTerminal, setGatewayOrderTerminal] = useState<GatewayOrderTerminalData | null>(null);
   const tabletFetchNotificationsRef = useRef<(() => void) | null>(null);
   useModalBackHandler({
     isOpen: Boolean(gatewayActivationSuccess),
     onClose: () => setGatewayActivationSuccess(null),
     modalId: 'tablet-gateway-activation-success-modal'
+  });
+  useModalBackHandler({
+    isOpen: Boolean(gatewayOrderTerminal),
+    onClose: () => setGatewayOrderTerminal(null),
+    modalId: 'tablet-gateway-order-terminal-modal'
   });
 
   useEffect(() => {
@@ -977,7 +985,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('payment') === 'success') {
+      const paymentReturnParam = (params.get('payment') || '').toLowerCase();
+      if (['success', 'failed', 'expired', 'cancelled', 'canceled'].includes(paymentReturnParam)) {
         const ord = params.get('order_number');
         if (ord) {
           fetch(`/api/subscription/orders/${encodeURIComponent(ord)}/sync`, {
@@ -987,13 +996,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             }
           })
             .then(res => res.json())
-            .then(data => {
+            .then(async (data) => {
               const ordObj = data?.order || data?.data;
+              const effStatus = String(ordObj?.payment_status || data?.remote_status || '').toLowerCase();
               const isPaid = Boolean(
                 data?.success && (
                   data?.sync_action === 'paid' ||
                   data?.sync_action === 'already_paid' ||
-                  ordObj?.payment_status === 'paid'
+                  effStatus === 'paid'
                 )
               );
               if (data && data.quota) {
@@ -1005,9 +1015,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               }
               if (tabletFetchQuotaRef.current) tabletFetchQuotaRef.current(true);
               if (tabletFetchSubscriptionOrdersRef.current) tabletFetchSubscriptionOrdersRef.current();
+              const resolvedPlanName = data?.plan_name || data?.quota?.plan?.name || (ordObj?.plan_code === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter');
               if (isPaid) {
                 tabletFetchNotificationsRef.current?.();
-                const resolvedPlanName = data?.plan_name || data?.quota?.plan?.name || (ordObj?.plan_code === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter');
                 const validUntil = data?.quota?.plan_expires_at
                   ? new Date(data.quota.plan_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
                   : undefined;
@@ -1019,6 +1029,30 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   paymentChannelLabel: describeAulaaChannelLabel(ordObj?.payment_method),
                   validUntilLabel: validUntil,
                 });
+              } else if (effStatus === 'expired' || effStatus === 'failed') {
+                tabletFetchNotificationsRef.current?.();
+                let liveSettings: Record<string, any> = { ...tabletPlatformSettings };
+                try {
+                  const sRes = await fetch('/api/settings', { cache: 'no-store' });
+                  if (sRes.ok) {
+                    const sJson = await sRes.json();
+                    const sData = sJson?.data || sJson;
+                    if (sData && typeof sData === 'object') liveSettings = { ...liveSettings, ...sData };
+                  }
+                } catch {}
+                const manualAvail = resolveEnabledPaymentFamilies(liveSettings).manualEnabled;
+                setGatewayOrderTerminal({
+                  kind: effStatus,
+                  orderNumber: ordObj?.order_number || ord,
+                  planName: resolvedPlanName,
+                  amountRupiah: Number(ordObj?.final_amount || 0),
+                  paymentChannelLabel: describeAulaaChannelLabel(ordObj?.payment_method),
+                  manualFallbackAvailable: manualAvail,
+                  manualChannelsLabel: manualAvail ? describeActiveManualChannels(liveSettings) : '',
+                });
+              } else if (effStatus === 'cancelled' || effStatus === 'canceled' || effStatus === 'rejected') {
+                tabletFetchNotificationsRef.current?.();
+                showToast(`Tagihan ${ord} telah dibatalkan atau ditutup. Anda dapat membuat tagihan baru kapan saja di menu Langganan.`, 'info');
               } else {
                 showToast(`Tagihan ${ord} masih menunggu penyelesaian pembayaran. Paket akan otomatis aktif segera setelah pembayaran terkonfirmasi.`, 'info');
               }
@@ -3971,27 +4005,37 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       }
       if (res.ok && data.success) {
         const msg = data.message || 'Status pesanan berhasil disinkronkan';
-        const isPaid = updatedOrd?.payment_status === 'paid';
+        const syncedSt = String(updatedOrd?.payment_status || data.remote_status || '').toLowerCase();
+        const isPaid = syncedSt === 'paid';
         const isSessionRecovered = data.sync_action === 'session_created';
+        const isFailed = syncedSt === 'failed';
+        const isExpired = syncedSt === 'expired';
+        const isCancelled = syncedSt === 'cancelled' || syncedSt === 'canceled';
         setTabletSyncFeedback({
           orderId,
-          tone: isPaid || isSessionRecovered ? 'success' : 'info',
+          tone: isPaid || isSessionRecovered ? 'success' : isFailed ? 'error' : (isExpired || isCancelled) ? 'warning' : 'info',
           title: isPaid
             ? (data.plan_name ? `Pembayaran Selesai — Paket ${data.plan_name} Aktif` : 'Pembayaran Terverifikasi Lunas')
             : isSessionRecovered
               ? 'Sesi Pembayaran Aulaa Diterbitkan'
-              : 'Hasil Sinkronisasi Gateway Aulaa',
+              : isExpired
+                ? 'Tagihan Telah Kedaluwarsa'
+                : isFailed
+                  ? 'Pembayaran Gagal di Gateway'
+                  : isCancelled
+                    ? 'Tagihan Dibatalkan'
+                    : 'Hasil Sinkronisasi Gateway Aulaa',
           message: msg,
-          paymentUrl: data.payment_url || updatedOrd?.gateway_payment_link || undefined
+          paymentUrl: (!isPaid && !isFailed && !isExpired && !isCancelled) ? (data.payment_url || updatedOrd?.gateway_payment_link || undefined) : undefined
         });
-        showToast(msg, 'success');
+        showToast(msg, isPaid || isSessionRecovered ? 'success' : isFailed ? 'error' : 'info');
         if (data.quota) {
           applyTabletQuotaSnapshot(data.quota);
         }
         fetchQuota(true);
         fetchUserStores(true);
         fetchSubscriptionOrders();
-        if (isPaid) fetchNotifications();
+        if (isPaid || isExpired || isFailed || isCancelled) fetchNotifications();
       } else {
         const errMsg = data.message || 'Gagal menyinkronkan status pesanan';
         setTabletSyncFeedback({
@@ -11206,12 +11250,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                   {subscriptionOrders.map(order => {
-                    const st = order.payment_status || order.status || 'pending';
+                    const st = String(order.payment_status || order.status || 'pending').toLowerCase();
                     const isPaid = st === 'paid';
                     const isPending = st === 'pending';
                     const isPendingVerification = st === 'pending_verification';
                     const isRejected = st === 'rejected';
+                    const isFailed = st === 'failed';
                     const isExpired = st === 'expired';
+                    const isCancelled = st === 'cancelled' || st === 'canceled';
 
                     const statusBg = isPaid
                       ? 'rgba(16, 185, 129, 0.12)'
@@ -11219,7 +11265,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       ? 'rgba(245, 158, 11, 0.12)'
                       : isPendingVerification
                       ? 'rgba(59, 130, 246, 0.12)'
-                      : isRejected
+                      : (isRejected || isFailed)
                       ? 'rgba(239, 68, 68, 0.12)'
                       : 'rgba(100, 116, 139, 0.12)';
 
@@ -11229,7 +11275,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       ? '#f59e0b'
                       : isPendingVerification
                       ? '#3b82f6'
-                      : isRejected
+                      : (isRejected || isFailed)
                       ? '#ef4444'
                       : '#64748b';
 
@@ -11241,8 +11287,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                       ? 'Verifikasi Admin'
                       : isRejected
                       ? 'Ditolak'
+                      : isFailed
+                      ? 'Pembayaran Gagal'
                       : isExpired
                       ? 'Kedaluwarsa'
+                      : isCancelled
+                      ? 'Dibatalkan'
                       : st || 'Selesai';
 
                     const planTitle = (() => {
@@ -15658,6 +15708,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         isDark={(storeSettings?.store_theme || 'navy') !== 'cream'}
         onClose={() => setGatewayActivationSuccess(null)}
         onManageSubscription={() => setActiveTab('subscription')}
+      />
+      <GatewayOrderTerminalModal
+        data={gatewayOrderTerminal}
+        device="tablet"
+        isDark={(storeSettings?.store_theme || 'navy') !== 'cream'}
+        onClose={() => setGatewayOrderTerminal(null)}
+        onRetryUpgrade={() => setActiveTab('subscription')}
       />
       <SharedNotificationDeleteDialog
         action={pendingNotifDelete}

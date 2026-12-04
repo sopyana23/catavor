@@ -36,12 +36,31 @@ func webhookAck(c *fiber.Ctx, message string) error {
 	})
 }
 
+func normalizeAulaaStatus(raw string) string {
+	clean := strings.ToLower(strings.TrimSpace(raw))
+	if clean == "canceled" {
+		return "cancelled"
+	}
+	return clean
+}
+
 func isAulaaFailureStatus(status string) bool {
-	switch status {
+	switch normalizeAulaaStatus(status) {
 	case "expired", "cancelled", "failed":
 		return true
 	default:
 		return false
+	}
+}
+
+func dispatchSubscriptionTerminalNotification(db *gorm.DB, order *models.SubscriptionOrder, status string, byGateway bool) {
+	switch normalizeAulaaStatus(status) {
+	case "expired":
+		services.DispatchSubscriptionOrderExpired(db, order)
+	case "failed":
+		services.DispatchSubscriptionOrderFailed(db, order)
+	case "cancelled":
+		services.DispatchSubscriptionOrderCancelled(db, order, byGateway)
 	}
 }
 
@@ -119,7 +138,7 @@ func (h *PaymentHandler) HandleAulaaWebhook(c *fiber.Ctx) error {
 		}
 	}()
 
-	cleanStatus := strings.ToLower(strings.TrimSpace(payload.Status))
+	cleanStatus := normalizeAulaaStatus(payload.Status)
 
 	// 1. Cari di SubscriptionOrder dengan row-level lock
 	var order models.SubscriptionOrder
@@ -291,7 +310,18 @@ func (h *PaymentHandler) processSubscriptionWebhook(
 		return webhookAck(c, "Status pesanan diperbarui menjadi refunded.")
 
 	case isAulaaFailureStatus(cleanStatus):
+		if order.PaymentStatus == cleanStatus {
+			tx.Rollback()
+			return webhookAck(c, fmt.Sprintf("Status pesanan %s sudah tercatat sebelumnya.", cleanStatus))
+		}
+		if order.PaymentStatus != "pending" && order.PaymentStatus != "pending_verification" {
+			tx.Rollback()
+			return webhookAck(c, "Status pesanan sudah bersifat final dan tidak berubah.")
+		}
 		order.PaymentStatus = cleanStatus
+		if payload.PaymentMethod != "" {
+			order.PaymentMethod = strings.ToLower(strings.TrimSpace(payload.PaymentMethod))
+		}
 		order.GatewayRawResponse = datatypes.JSON(rawBody)
 		if err := tx.Save(order).Error; err != nil {
 			tx.Rollback()
@@ -308,6 +338,24 @@ func (h *PaymentHandler) processSubscriptionWebhook(
 			})
 		}
 		services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
+		services.BroadcastStoreQuotaSync(h.db, order.StoreID)
+		dispatchSubscriptionTerminalNotification(h.db, order, cleanStatus, true)
+		sID := order.StoreID
+		oID := order.ID
+		services.RecordActivity(services.RecordActivityParams{
+			DB:          h.db,
+			StoreID:     &sID,
+			ActorRole:   "system",
+			ActorName:   "Aulaa Webhook",
+			Action:      "billing.subscription_webhook_" + cleanStatus,
+			Category:    "billing",
+			EntityType:  "subscription_order",
+			EntityID:    &oID,
+			EntityTitle: order.OrderNumber,
+			Description: fmt.Sprintf("Webhook Aulaa memperbarui status invoice %s (%s) menjadi %s.", order.OrderNumber, services.ResolveFriendlyPlanName(h.db, order.PlanCode), strings.ToUpper(cleanStatus)),
+			IPAddress:   c.IP(),
+			UserAgent:   c.Get("User-Agent"),
+		})
 		return webhookAck(c, fmt.Sprintf("Status pesanan diperbarui menjadi %s.", cleanStatus))
 
 	default:
@@ -427,8 +475,19 @@ func (h *PaymentHandler) processAdOrderWebhook(
 		return webhookAck(c, "Webhook pembayaran sewa iklan berhasil diproses dan kampanye telah aktif.")
 
 	case cleanStatus == "refunded" || isAulaaFailureStatus(cleanStatus):
+		if adOrder.PaymentStatus == cleanStatus {
+			tx.Rollback()
+			return webhookAck(c, fmt.Sprintf("Status pesanan iklan %s sudah tercatat sebelumnya.", cleanStatus))
+		}
+		if cleanStatus != "refunded" && adOrder.PaymentStatus != "pending" && adOrder.PaymentStatus != "pending_verification" {
+			tx.Rollback()
+			return webhookAck(c, "Status pesanan iklan sudah bersifat final dan tidak berubah.")
+		}
 		now := time.Now().UTC()
 		adOrder.PaymentStatus = cleanStatus
+		if payload.PaymentMethod != "" {
+			adOrder.PaymentMethod = strings.ToLower(strings.TrimSpace(payload.PaymentMethod))
+		}
 		adOrder.GatewayRawResponse = datatypes.JSON(rawBody)
 		if err := tx.Save(adOrder).Error; err != nil {
 			tx.Rollback()
@@ -455,6 +514,30 @@ func (h *PaymentHandler) processAdOrderWebhook(
 				"message": "Gagal commit status pesanan iklan.",
 			})
 		}
+		campaignName := fmt.Sprintf("Kampanye Iklan #%d", adOrder.CampaignID)
+		var adCamp models.AdCampaign
+		if err := h.db.Select("campaign_name").First(&adCamp, adOrder.CampaignID).Error; err == nil && strings.TrimSpace(adCamp.CampaignName) != "" {
+			campaignName = adCamp.CampaignName
+		}
+		if cleanStatus == "expired" || cleanStatus == "failed" {
+			services.DispatchAdOrderExpiredOrFailed(h.db, adOrder, campaignName, cleanStatus)
+		}
+		adStoreID := adOrder.StoreID
+		adOID := uint(adOrder.ID)
+		services.RecordActivity(services.RecordActivityParams{
+			DB:          h.db,
+			StoreID:     &adStoreID,
+			ActorRole:   "system",
+			ActorName:   "Aulaa Webhook",
+			Action:      "billing.ad_webhook_" + cleanStatus,
+			Category:    "billing",
+			EntityType:  "ad_order",
+			EntityID:    &adOID,
+			EntityTitle: adOrder.OrderNumber,
+			Description: fmt.Sprintf("Webhook Aulaa memperbarui status tagihan iklan %s (%s) menjadi %s.", adOrder.OrderNumber, campaignName, strings.ToUpper(cleanStatus)),
+			IPAddress:   c.IP(),
+			UserAgent:   c.Get("User-Agent"),
+		})
 		return webhookAck(c, fmt.Sprintf("Status pesanan iklan diperbarui menjadi %s.", cleanStatus))
 
 	default:
@@ -551,6 +634,35 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 			"remote_status": "paid",
 			"plan_name":     planName,
 			"message":       fmt.Sprintf("Pembayaran telah selesai diverifikasi. Paket %s untuk toko Anda sudah aktif.", planName),
+			"data":          order,
+			"order":         order,
+			"quota":         quota,
+		})
+	}
+
+	if terminalSt := normalizeAulaaStatus(order.PaymentStatus); terminalSt == "expired" || terminalSt == "failed" || terminalSt == "cancelled" || terminalSt == "rejected" {
+		if terminalSt == "expired" || terminalSt == "failed" {
+			dispatchSubscriptionTerminalNotification(h.db, &order, terminalSt, true)
+		}
+		quota, _ := services.GetStoreQuotaInfo(h.db, order.StoreID)
+		planName := services.ResolveFriendlyPlanName(h.db, order.PlanCode)
+		termMsg := fmt.Sprintf("Tagihan %s telah berstatus %s.", order.OrderNumber, strings.ToUpper(terminalSt))
+		switch terminalSt {
+		case "expired":
+			termMsg = fmt.Sprintf("Tagihan %s untuk Paket %s telah melewati batas waktu pembayaran (kedaluwarsa).", order.OrderNumber, planName)
+		case "failed":
+			termMsg = fmt.Sprintf("Pembayaran tagihan %s untuk Paket %s dinyatakan gagal oleh penyedia saluran.", order.OrderNumber, planName)
+		case "cancelled":
+			termMsg = fmt.Sprintf("Tagihan %s untuk Paket %s telah dibatalkan.", order.OrderNumber, planName)
+		case "rejected":
+			termMsg = fmt.Sprintf("Tagihan %s untuk Paket %s berstatus ditolak.", order.OrderNumber, planName)
+		}
+		return c.JSON(fiber.Map{
+			"success":       true,
+			"sync_action":   "already_" + terminalSt,
+			"remote_status": terminalSt,
+			"plan_name":     planName,
+			"message":       termMsg,
 			"data":          order,
 			"order":         order,
 			"quota":         quota,
@@ -792,46 +904,62 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 		})
 	}
 
-	remoteStatus := strings.ToLower(strings.TrimSpace(statusResp.Status))
+	remoteStatus := normalizeAulaaStatus(statusResp.Status)
 	if isAulaaFailureStatus(remoteStatus) && order.PaymentStatus == "pending" {
+		transitioned := false
 		_ = h.db.Transaction(func(tx *gorm.DB) error {
 			var lockedOrder models.SubscriptionOrder
 			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&lockedOrder, order.ID).Error; err != nil {
 				return err
 			}
 			if lockedOrder.PaymentStatus != "pending" {
+				order = lockedOrder
 				return nil
 			}
 			rawB, _ := json.Marshal(statusResp)
 			lockedOrder.PaymentStatus = remoteStatus
+			if statusResp.PaymentMethod != "" {
+				lockedOrder.PaymentMethod = strings.ToLower(strings.TrimSpace(statusResp.PaymentMethod))
+			}
 			lockedOrder.GatewayRawResponse = datatypes.JSON(rawB)
 			if err := tx.Save(&lockedOrder).Error; err != nil {
 				return err
 			}
 			_ = services.ReleaseCouponRedemptionInTx(tx, lockedOrder.ID, lockedOrder.CouponCode)
 			order = lockedOrder
+			transitioned = true
 			return nil
 		})
-		services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
+		if transitioned {
+			services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
+			services.BroadcastStoreQuotaSync(h.db, order.StoreID)
+			dispatchSubscriptionTerminalNotification(h.db, &order, remoteStatus, true)
+		}
 	}
 
+	quota, _ := services.GetStoreQuotaInfo(h.db, order.StoreID)
+	planName := services.ResolveFriendlyPlanName(h.db, order.PlanCode)
 	syncMsg := fmt.Sprintf("Sinkronisasi Aulaa berhasil: Tagihan %s (Ref: %s) berstatus %s.", order.OrderNumber, order.GatewayReference, strings.ToUpper(remoteStatus))
 	switch remoteStatus {
 	case "pending", "unpaid", "open":
 		syncMsg = fmt.Sprintf("Sinkronisasi Aulaa berhasil: Tagihan %s (Ref: %s) masih berstatus MENUNGGU PEMBAYARAN dari pelanggan.", order.OrderNumber, order.GatewayReference)
 	case "expired":
-		syncMsg = fmt.Sprintf("Sinkronisasi Aulaa selesai: Tagihan %s telah KEDALUWARSA di gateway Aulaa.", order.OrderNumber)
-	case "failed", "cancelled", "canceled":
-		syncMsg = fmt.Sprintf("Sinkronisasi Aulaa selesai: Tagihan %s berstatus GAGAL/DIBATALKAN di gateway Aulaa.", order.OrderNumber)
+		syncMsg = fmt.Sprintf("Sinkronisasi Aulaa selesai: Tagihan %s untuk Paket %s telah KEDALUWARSA di gateway Aulaa.", order.OrderNumber, planName)
+	case "failed":
+		syncMsg = fmt.Sprintf("Sinkronisasi Aulaa selesai: Pembayaran tagihan %s untuk Paket %s GAGAL diproses di gateway Aulaa.", order.OrderNumber, planName)
+	case "cancelled":
+		syncMsg = fmt.Sprintf("Sinkronisasi Aulaa selesai: Tagihan %s untuk Paket %s telah DIBATALKAN di gateway Aulaa.", order.OrderNumber, planName)
 	}
 
 	return c.JSON(fiber.Map{
 		"success":       true,
 		"sync_action":   "checked_" + remoteStatus,
 		"remote_status": remoteStatus,
+		"plan_name":     planName,
 		"message":       syncMsg,
 		"data":          order,
 		"order":         order,
+		"quota":         quota,
 	})
 }
 
@@ -895,6 +1023,16 @@ func (h *PaymentHandler) SyncAdOrderStatus(c *fiber.Ctx) error {
 			"order":         adOrder,
 		})
 	}
+	if terminalAdSt := normalizeAulaaStatus(adOrder.PaymentStatus); terminalAdSt == "expired" || terminalAdSt == "failed" || terminalAdSt == "cancelled" || terminalAdSt == "rejected" {
+		return c.JSON(fiber.Map{
+			"success":       true,
+			"sync_action":   "already_" + terminalAdSt,
+			"remote_status": terminalAdSt,
+			"message":       fmt.Sprintf("Tagihan iklan %s telah berstatus %s.", adOrder.OrderNumber, strings.ToUpper(terminalAdSt)),
+			"data":          adOrder,
+			"order":         adOrder,
+		})
+	}
 	isAulaaAdOrder := strings.EqualFold(strings.TrimSpace(adOrder.PaymentMode), "gateway_aulaa") ||
 		strings.EqualFold(strings.TrimSpace(adOrder.GatewayProvider), "aulaa")
 	if !isAulaaAdOrder {
@@ -939,7 +1077,7 @@ func (h *PaymentHandler) SyncAdOrderStatus(c *fiber.Ctx) error {
 		})
 	}
 
-	remoteStatus := strings.ToLower(strings.TrimSpace(statusResp.Status))
+	remoteStatus := normalizeAulaaStatus(statusResp.Status)
 	if remoteStatus == "paid" {
 		if isGatewayAmountUnderpaid(statusResp.Amount, adOrder.FinalAmount) {
 			services.NotifyTelegramSystemError("ad_sync_underpayment", fmt.Sprintf("AdOrder %s ditolak: nominal %.0f < tagihan %s", adOrder.OrderNumber, statusResp.Amount, adOrder.FinalAmount.FormatDecimal()))
@@ -1031,12 +1169,15 @@ func (h *PaymentHandler) SyncAdOrderStatus(c *fiber.Ctx) error {
 	}
 
 	if (remoteStatus == "refunded" || isAulaaFailureStatus(remoteStatus)) && adOrder.PaymentStatus == "pending" {
+		transitioned := false
+		var campName string
 		_ = h.db.Transaction(func(tx *gorm.DB) error {
 			var locked models.AdOrder
 			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&locked, adOrder.ID).Error; err != nil {
 				return err
 			}
 			if locked.PaymentStatus != "pending" {
+				adOrder = locked
 				return nil
 			}
 			now := time.Now().UTC()
@@ -1046,19 +1187,30 @@ func (h *PaymentHandler) SyncAdOrderStatus(c *fiber.Ctx) error {
 			if err := tx.Save(&locked).Error; err != nil {
 				return err
 			}
+			var camp models.AdCampaign
+			if err := tx.Select("campaign_name").First(&camp, locked.CampaignID).Error; err == nil {
+				campName = camp.CampaignName
+			}
 			_ = tx.Model(&models.AdCampaign{}).Where("id = ?", locked.CampaignID).Updates(map[string]interface{}{
 				"status":     "cancelled",
 				"updated_at": now,
 			}).Error
 			adOrder = locked
+			transitioned = true
 			return nil
 		})
+		if transitioned && (remoteStatus == "expired" || remoteStatus == "failed") {
+			services.DispatchAdOrderExpiredOrFailed(h.db, &adOrder, campName, remoteStatus)
+		}
 	}
 
 	return c.JSON(fiber.Map{
-		"success": true,
-		"message": fmt.Sprintf("Status tagihan iklan saat ini: %s", statusResp.Status),
-		"order":   adOrder,
+		"success":       true,
+		"sync_action":   "checked_" + remoteStatus,
+		"remote_status": remoteStatus,
+		"message":       fmt.Sprintf("Status tagihan iklan saat ini: %s", strings.ToUpper(remoteStatus)),
+		"data":          adOrder,
+		"order":         adOrder,
 	})
 }
 

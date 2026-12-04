@@ -3093,8 +3093,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     const isPendingPayment = rawStatus === 'pending';
     const isPending = isPendingVerification || isPendingPayment;
     const isPaid = rawStatus === 'paid' || rawStatus === 'active';
-    const isRejected = rawStatus === 'rejected';
-    const isExpired = rawStatus === 'expired' || rawStatus === 'cancelled';
+    const isRejected = rawStatus === 'rejected' || rawStatus === 'failed';
+    const isExpired = rawStatus === 'expired' || rawStatus === 'cancelled' || rawStatus === 'canceled';
 
     const statusLabel = isPaid
       ? 'LUNAS & AKTIF'
@@ -3102,11 +3102,15 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         ? 'MENUNGGU VERIFIKASI'
         : isPendingPayment
           ? 'MENUNGGU PEMBAYARAN'
-          : isRejected
-            ? 'DITOLAK'
-            : isExpired
-              ? 'KEDALUWARSA'
-              : rawStatus.toUpperCase();
+          : rawStatus === 'failed'
+            ? 'PEMBAYARAN GAGAL'
+            : rawStatus === 'rejected'
+              ? 'DITOLAK'
+              : rawStatus === 'cancelled' || rawStatus === 'canceled'
+                ? 'DIBATALKAN'
+                : isExpired
+                  ? 'KEDALUWARSA'
+                  : rawStatus.toUpperCase();
 
     const payMode = String(o?.payment_mode || '').toLowerCase();
     const payMethod = String(o?.payment_method || 'bank').toLowerCase();
@@ -3323,15 +3327,18 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       }
       if (res.ok && d.success) {
         const msg = d.message || 'Sinkronisasi status gateway Aulaa selesai';
-        const isPaid = updatedOrder?.payment_status === 'paid';
+        const syncedSt = String(updatedOrder?.payment_status || d.remote_status || '').toLowerCase();
+        const isPaid = syncedSt === 'paid';
+        const isFailed = syncedSt === 'failed';
+        const isExpiredOrCancel = syncedSt === 'expired' || syncedSt === 'cancelled' || syncedSt === 'canceled';
         setAdminSyncFeedback({
           orderId,
-          tone: isPaid || d.sync_action === 'session_created' ? 'success' : 'info',
-          title: isPaid ? 'Pembayaran Lunas Terverifikasi' : 'Hasil Sinkronisasi Aulaa',
+          tone: isPaid || d.sync_action === 'session_created' ? 'success' : isFailed ? 'error' : isExpiredOrCancel ? 'warning' : 'info',
+          title: isPaid ? 'Pembayaran Lunas Terverifikasi' : isFailed ? 'Pembayaran Gagal di Gateway' : syncedSt === 'expired' ? 'Tagihan Kedaluwarsa' : 'Hasil Sinkronisasi Aulaa',
           message: msg,
-          paymentUrl: d.payment_url || undefined
+          paymentUrl: (!isPaid && !isFailed && !isExpiredOrCancel) ? (d.payment_url || undefined) : undefined
         });
-        showToast(msg, 'success');
+        showToast(msg, isPaid || d.sync_action === 'session_created' ? 'success' : isFailed ? 'error' : 'info');
         await loadData();
       } else {
         const errMsg = d.message || 'Gagal menyinkronkan status ke gateway Aulaa';

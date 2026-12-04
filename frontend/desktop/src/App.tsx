@@ -255,8 +255,8 @@ import { MerchantAdsView } from '../../shared/monetization/MerchantAdsView'
 import { SharedCatalogEmptyState } from '../../shared/catalog/SharedCatalogEmptyState'
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../shared/monetization/featureFlags'
 import { PendingPaymentBanner } from '../../shared/finance/PendingPaymentBanner'
-import { describeAulaaChannelLabel, resolveEnabledPaymentFamilies } from '../../shared/finance/checkoutPaymentUtils'
-import { GatewayActivationSuccessModal, type GatewayActivationSuccessData } from '../../shared/finance/GatewayCheckoutExperience'
+import { describeActiveManualChannels, describeAulaaChannelLabel, resolveEnabledPaymentFamilies } from '../../shared/finance/checkoutPaymentUtils'
+import { GatewayActivationSuccessModal, GatewayOrderTerminalModal, type GatewayActivationSuccessData, type GatewayOrderTerminalData } from '../../shared/finance/GatewayCheckoutExperience'
 import {
   deriveCatalogFacets,
   hasFullProductDetail,
@@ -4811,7 +4811,8 @@ function App() {
         }));
       }
 
-      if (params.get('payment') === 'success') {
+      const paymentReturnParam = (params.get('payment') || '').toLowerCase();
+      if (['success', 'failed', 'expired', 'cancelled', 'canceled'].includes(paymentReturnParam)) {
         const ord = params.get('order_number');
         if (ord) {
           fetch(`/api/subscription/orders/${encodeURIComponent(ord)}/sync`, {
@@ -4821,13 +4822,14 @@ function App() {
             }
           })
             .then(res => res.json())
-            .then(data => {
+            .then(async (data) => {
               const ordObj = data?.order || data?.data;
+              const effStatus = String(ordObj?.payment_status || data?.remote_status || '').toLowerCase();
               const isPaid = Boolean(
                 data?.success && (
                   data?.sync_action === 'paid' ||
                   data?.sync_action === 'already_paid' ||
-                  ordObj?.payment_status === 'paid'
+                  effStatus === 'paid'
                 )
               );
               if (data && data.quota) {
@@ -4840,9 +4842,9 @@ function App() {
               if (desktopFetchMyQuotaRef.current) {
                 desktopFetchMyQuotaRef.current(true);
               }
+              const resolvedPlanName = data?.plan_name || data?.quota?.plan?.name || (ordObj?.plan_code === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter');
               if (isPaid) {
                 fetchNotificationsFromBackend(1, false);
-                const resolvedPlanName = data?.plan_name || data?.quota?.plan?.name || (ordObj?.plan_code === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter');
                 const validUntil = data?.quota?.plan_expires_at
                   ? new Date(data.quota.plan_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
                   : undefined;
@@ -4854,6 +4856,30 @@ function App() {
                   paymentChannelLabel: describeAulaaChannelLabel(ordObj?.payment_method),
                   validUntilLabel: validUntil,
                 });
+              } else if (effStatus === 'expired' || effStatus === 'failed') {
+                fetchNotificationsFromBackend(1, false);
+                let liveSettings: Record<string, any> = { ...settings, ...platformSettings };
+                try {
+                  const sRes = await fetch('/api/settings', { cache: 'no-store' });
+                  if (sRes.ok) {
+                    const sJson = await sRes.json();
+                    const sData = sJson?.data || sJson;
+                    if (sData && typeof sData === 'object') liveSettings = { ...liveSettings, ...sData };
+                  }
+                } catch {}
+                const manualAvail = resolveEnabledPaymentFamilies(liveSettings).manualEnabled;
+                setGatewayOrderTerminal({
+                  kind: effStatus,
+                  orderNumber: ordObj?.order_number || ord,
+                  planName: resolvedPlanName,
+                  amountRupiah: Number(ordObj?.final_amount || 0),
+                  paymentChannelLabel: describeAulaaChannelLabel(ordObj?.payment_method),
+                  manualFallbackAvailable: manualAvail,
+                  manualChannelsLabel: manualAvail ? describeActiveManualChannels(liveSettings) : '',
+                });
+              } else if (effStatus === 'cancelled' || effStatus === 'canceled' || effStatus === 'rejected') {
+                fetchNotificationsFromBackend(1, false);
+                showToast(`Tagihan ${ord} telah dibatalkan atau ditutup. Anda dapat membuat tagihan baru kapan saja di menu Langganan.`, 'info');
               } else {
                 showToast(`Tagihan ${ord} masih menunggu penyelesaian pembayaran. Paket akan otomatis aktif segera setelah pembayaran terkonfirmasi.`, 'info');
               }
@@ -6853,10 +6879,16 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   const desktopIdentity = resolvePlatformIdentity(platformSettings);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false)
   const [gatewayActivationSuccess, setGatewayActivationSuccess] = useState<GatewayActivationSuccessData | null>(null)
+  const [gatewayOrderTerminal, setGatewayOrderTerminal] = useState<GatewayOrderTerminalData | null>(null)
   useModalBackHandler({
     isOpen: Boolean(gatewayActivationSuccess),
     onClose: () => setGatewayActivationSuccess(null),
     modalId: 'desktop-gateway-activation-success-modal'
+  })
+  useModalBackHandler({
+    isOpen: Boolean(gatewayOrderTerminal),
+    onClose: () => setGatewayOrderTerminal(null),
+    modalId: 'desktop-gateway-order-terminal-modal'
   })
   const [initialSubscriptionOrders, setInitialSubscriptionOrders] = useState<any[] | null>(null);
   const [initialProofOrder, setInitialProofOrder] = useState<any | null>(null);
@@ -35948,6 +35980,16 @@ Terima kasih atas perhatian dan kerja samanya.`;
         isDark={themeMode === 'dark'}
         onClose={() => setGatewayActivationSuccess(null)}
         onManageSubscription={() => {
+          setAdminTab('subscription');
+          setShowSubscriptionModal(true);
+        }}
+      />
+      <GatewayOrderTerminalModal
+        data={gatewayOrderTerminal}
+        device="desktop"
+        isDark={themeMode === 'dark'}
+        onClose={() => setGatewayOrderTerminal(null)}
+        onRetryUpgrade={() => {
           setAdminTab('subscription');
           setShowSubscriptionModal(true);
         }}

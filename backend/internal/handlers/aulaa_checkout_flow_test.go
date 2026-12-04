@@ -828,3 +828,295 @@ func TestAulaaAdWebhook_PaidDispatchesMerchantPlatformAndEmailOnce(t *testing.T)
 		t.Fatalf("expected 1 merchant notif, 1 platform notif, 1 email job for ad order; got m=%d p=%d e=%d", mCount, pCount, eCount)
 	}
 }
+
+func TestAulaaWebhookAndSync_ExpiredDispatchesMerchantAndEmailOnce_RevokesPending(t *testing.T) {
+	db, user, store := setupAulaaCheckoutFlowDB(t)
+	webhookSecret := "test_expired_webhook_secret_64chars"
+	for k, v := range map[string]string{
+		"aulaa_webhook_secret":          webhookSecret,
+		"payment_system_mode":           "combined",
+		"payment_gateway_aulaa_enabled": "1",
+		"payment_manual_enabled":        "1",
+		"payment_manual_qris_enabled":   "1",
+		"payment_manual_bank_enabled":   "0",
+	} {
+		var s models.Setting
+		db.Where("key = ?", k).Assign(models.Setting{Key: k, Value: v}).FirstOrCreate(&s)
+	}
+
+	order := models.SubscriptionOrder{
+		OrderNumber:      "INV-SUB-WEBHOOK-EXP-001",
+		StoreID:          store.ID,
+		UserID:           user.ID,
+		PlanCode:         "pro_starter",
+		DurationMonths:   1,
+		OriginalAmount:   security.MoneyFromRupiah(30000),
+		FinalAmount:      security.MoneyFromRupiah(30000),
+		PaymentMode:      "gateway_aulaa",
+		PaymentMethod:    "qris",
+		PaymentStatus:    "pending",
+		GatewayProvider:  "aulaa",
+		GatewayReference: "pay_aulaa_exp_001",
+	}
+	if err := db.Create(&order).Error; err != nil {
+		t.Fatalf("create pending order: %v", err)
+	}
+
+	now := time.Now().UTC()
+	db.Create(&models.Notification{
+		ID:         fmt.Sprintf("notif_sub_pending_%d", order.ID),
+		TargetType: "single_store",
+		TargetID:   store.ID,
+		Title:      "Tagihan Pro Starter Menunggu Pembayaran",
+		Category:   "TAGIHAN",
+		Message:    "Menunggu pembayaran.",
+		Type:       "warning",
+		Status:     "published",
+		CreatedAt:  now,
+		UpdatedAt:  now,
+	})
+	db.Create(&models.Notification{
+		ID:         fmt.Sprintf("notif_welcome_%d", store.ID),
+		TargetType: "single_store",
+		TargetID:   store.ID,
+		Title:      "Status Pembayaran Paket Pro Starter: Menunggu Pembayaran",
+		Category:   "TAGIHAN",
+		Message:    "Menunggu pembayaran.",
+		Type:       "warning",
+		Status:     "published",
+		CreatedAt:  now,
+		UpdatedAt:  now,
+	})
+
+	payH := NewPaymentHandler(db)
+	app := fiber.New()
+	app.Post("/api/payments/webhook/aulaa", payH.HandleAulaaWebhook)
+	app.Post("/api/subscription/orders/:id/sync", func(c *fiber.Ctx) error {
+		c.Locals("user", &user)
+		c.Locals("user_id", user.ID)
+		c.Locals("store_id", store.ID)
+		return payH.SyncOrderStatus(c)
+	})
+
+	body := []byte(`{"event":"payment.expired","data":{"id":"pay_aulaa_exp_001","order_id":"INV-SUB-WEBHOOK-EXP-001","amount":30000,"status":"expired","payment_method":"qris"}}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/payments/webhook/aulaa", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Webhook-Signature", signTestAulaaBody(body, webhookSecret))
+	resp, err := app.Test(req)
+	if err != nil || resp.StatusCode != fiber.StatusOK {
+		t.Fatalf("expired webhook failed: err=%v status=%v", err, resp)
+	}
+
+	// Replay duplicate webhook -> idempotent 200 OK
+	req2 := httptest.NewRequest(http.MethodPost, "/api/payments/webhook/aulaa", bytes.NewReader(body))
+	req2.Header.Set("Content-Type", "application/json")
+	req2.Header.Set("X-Webhook-Signature", signTestAulaaBody(body, webhookSecret))
+	resp2, err := app.Test(req2)
+	if err != nil || resp2.StatusCode != fiber.StatusOK {
+		t.Fatalf("duplicate expired webhook failed: err=%v status=%v", err, resp2)
+	}
+
+	// Browser return calls /sync -> must short-circuit as already_expired without external API call
+	respSync, err := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/subscription/orders/%s/sync", order.OrderNumber), nil))
+	if err != nil || respSync.StatusCode != fiber.StatusOK {
+		t.Fatalf("sync after expired failed: err=%v status=%v", err, respSync)
+	}
+	var syncPayload map[string]interface{}
+	_ = json.NewDecoder(respSync.Body).Decode(&syncPayload)
+	if syncPayload["sync_action"] != "already_expired" || syncPayload["remote_status"] != "expired" || syncPayload["plan_name"] != "Pro Starter" {
+		t.Fatalf("unexpected already_expired sync payload: %+v", syncPayload)
+	}
+
+	// Assert stale pending revoked & welcome restored from warning
+	var stalePending models.Notification
+	db.Where("id = ?", fmt.Sprintf("notif_sub_pending_%d", order.ID)).First(&stalePending)
+	if stalePending.Status != "revoked" || stalePending.RevokedAt == nil {
+		t.Fatalf("expected stale pending notif revoked, got status=%q revoked_at=%v", stalePending.Status, stalePending.RevokedAt)
+	}
+	var welcomeNotif models.Notification
+	db.Where("id = ?", fmt.Sprintf("notif_welcome_%d", store.ID)).First(&welcomeNotif)
+	if welcomeNotif.Type == "warning" {
+		t.Fatalf("expected welcome notif restored out of warning state, got type=%q title=%q", welcomeNotif.Type, welcomeNotif.Title)
+	}
+
+	// Assert expired notif & email created ONCE and include manual guidance because combined mode is active
+	var expNotifs []models.Notification
+	db.Where("id = ?", fmt.Sprintf("notif_sub_expired_%d", order.ID)).Find(&expNotifs)
+	if len(expNotifs) != 1 || !strings.Contains(expNotifs[0].Message, "Pembayaran Manual") || !strings.Contains(expNotifs[0].Message, "QRIS Manual") {
+		t.Fatalf("expected 1 expired notif mentioning QRIS Manual, got %+v", expNotifs)
+	}
+	var expEmails []models.EmailJob
+	db.Where("reference_id = ?", fmt.Sprintf("sub_expired_%d", order.ID)).Find(&expEmails)
+	if len(expEmails) != 1 || !strings.Contains(expEmails[0].BodyHTML, "KEDALUWARSA") || !strings.Contains(expEmails[0].BodyHTML, "Pembayaran Manual") {
+		t.Fatalf("expected 1 expired email mentioning KEDALUWARSA & Pembayaran Manual, got %d", len(expEmails))
+	}
+
+	// Assert Audit Trail recorded ONCE
+	var auditCount int64
+	db.Model(&models.ActivityLog{}).Where("action = ? AND entity_title = ?", "billing.subscription_webhook_expired", order.OrderNumber).Count(&auditCount)
+	if auditCount != 1 {
+		t.Fatalf("expected 1 billing.subscription_webhook_expired audit log, got %d", auditCount)
+	}
+}
+
+func TestAulaaWebhookAndSync_FailedDispatchesOnce_ConditionalManualAndFinanceFacet(t *testing.T) {
+	db, user, store := setupAulaaCheckoutFlowDB(t)
+	webhookSecret := "test_failed_webhook_secret_64chars"
+	// Gateway-only mode: manual payment DISABLED -> ZERO mention of "Pembayaran Manual" allowed!
+	for k, v := range map[string]string{
+		"aulaa_webhook_secret":           webhookSecret,
+		"payment_system_mode":            "gateway_aulaa",
+		"payment_gateway_aulaa_enabled":  "1",
+		"payment_manual_enabled":         "0",
+		"payment_manual_qris_enabled":    "0",
+		"payment_manual_bank_enabled":    "0",
+		"payment_manual_ewallet_enabled": "0",
+	} {
+		var s models.Setting
+		db.Where("key = ?", k).Assign(models.Setting{Key: k, Value: v}).FirstOrCreate(&s)
+	}
+
+	order := models.SubscriptionOrder{
+		OrderNumber:      "INV-SUB-WEBHOOK-FAIL-001",
+		StoreID:          store.ID,
+		UserID:           user.ID,
+		PlanCode:         "pro_business",
+		DurationMonths:   1,
+		OriginalAmount:   security.MoneyFromRupiah(99000),
+		FinalAmount:      security.MoneyFromRupiah(99000),
+		PaymentMode:      "gateway_aulaa",
+		PaymentMethod:    "dana",
+		PaymentStatus:    "pending",
+		GatewayProvider:  "aulaa",
+		GatewayReference: "pay_aulaa_fail_001",
+	}
+	if err := db.Create(&order).Error; err != nil {
+		t.Fatalf("create pending order: %v", err)
+	}
+
+	payH := NewPaymentHandler(db)
+	app := fiber.New()
+	app.Post("/api/payments/webhook/aulaa", payH.HandleAulaaWebhook)
+
+	body := []byte(`{"event":"payment.failed","data":{"id":"pay_aulaa_fail_001","order_id":"INV-SUB-WEBHOOK-FAIL-001","amount":99000,"status":"failed","payment_method":"dana"}}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/payments/webhook/aulaa", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Webhook-Signature", signTestAulaaBody(body, webhookSecret))
+	resp, err := app.Test(req)
+	if err != nil || resp.StatusCode != fiber.StatusOK {
+		t.Fatalf("failed webhook error: err=%v status=%v", err, resp)
+	}
+
+	var failNotifs []models.Notification
+	db.Where("id = ?", fmt.Sprintf("notif_sub_failed_%d", order.ID)).Find(&failNotifs)
+	if len(failNotifs) != 1 {
+		t.Fatalf("expected 1 failed notif, got %d", len(failNotifs))
+	}
+	if strings.Contains(failNotifs[0].Message, "Pembayaran Manual") || strings.Contains(failNotifs[0].DetailContent, "Pembayaran Manual") {
+		t.Fatalf("gateway-only failed notif must NOT mention Pembayaran Manual: %q", failNotifs[0].Message)
+	}
+
+	var failEmails []models.EmailJob
+	db.Where("reference_id = ?", fmt.Sprintf("sub_failed_%d", order.ID)).Find(&failEmails)
+	if len(failEmails) != 1 || !strings.Contains(failEmails[0].BodyHTML, "GAGAL DIPROSES") {
+		t.Fatalf("expected 1 failed email with GAGAL DIPROSES, got %d", len(failEmails))
+	}
+	if strings.Contains(failEmails[0].BodyHTML, "Pembayaran Manual") {
+		t.Fatalf("gateway-only failed email must NOT mention Pembayaran Manual")
+	}
+
+	// Assert financeStatusSQL buckets 'failed' under 'rejected' facet (never pending)
+	var buckets []financeBucket
+	if err := db.Table("subscription_orders AS o").
+		Select(financeStatusSQL + " AS state, " + financeChannelSQL + " AS kind, o.payment_status AS raw, count(*) AS n").
+		Where("o.order_number = ?", order.OrderNumber).
+		Group("1,2,3").
+		Scan(&buckets).Error; err != nil {
+		t.Fatalf("financeStatusSQL scan failed: %v", err)
+	}
+	if len(buckets) != 1 || buckets[0].State != "rejected" || buckets[0].Kind != "gateway_aulaa" {
+		t.Fatalf("expected failed order bucketed under state=rejected kind=gateway_aulaa, got %+v", buckets)
+	}
+	agg := (financeQuery{Page: 1, Limit: 10, Status: "rejected"}).aggregate(buckets, "channel")
+	if agg.Summary["rejected"] != 1 || agg.Summary["pending"] != 0 {
+		t.Fatalf("expected finance summary rejected=1 pending=0, got %+v", agg.Summary)
+	}
+}
+
+func TestAulaaAdWebhook_ExpiredAndFailedDispatchOnce(t *testing.T) {
+	db, user, store := setupAulaaCheckoutFlowDB(t)
+	webhookSecret := "test_ad_exp_fail_secret_64chars"
+	db.Create(&models.Setting{Key: "aulaa_webhook_secret", Value: webhookSecret})
+
+	makeAd := func(code, ordNum, ref string) (models.AdCampaign, models.AdOrder) {
+		c := models.AdCampaign{
+			CampaignCode: code,
+			StoreID:      store.ID,
+			TargetType:   "store",
+			TargetID:     uint64(store.ID),
+			CampaignName: "Promo " + code,
+			Status:       "pending_payment",
+			BudgetAmount: security.MoneyFromRupiah(40000),
+		}
+		if err := db.Create(&c).Error; err != nil {
+			t.Fatalf("create ad camp: %v", err)
+		}
+		o := models.AdOrder{
+			OrderNumber:      ordNum,
+			CampaignID:       c.ID,
+			StoreID:          store.ID,
+			UserID:           user.ID,
+			SlotNameSnapshot: "Banner Atas",
+			DurationDays:     5,
+			OriginalAmount:   security.MoneyFromRupiah(40000),
+			FinalAmount:      security.MoneyFromRupiah(40000),
+			PaymentMode:      "gateway_aulaa",
+			PaymentMethod:    "qris",
+			PaymentStatus:    "pending",
+			GatewayProvider:  "aulaa",
+			GatewayReference: ref,
+		}
+		if err := db.Create(&o).Error; err != nil {
+			t.Fatalf("create ad order: %v", err)
+		}
+		return c, o
+	}
+
+	campExp, ordExp := makeAd("CMP-EXP-1", "INV-AD-EXP-001", "pay_ad_exp_1")
+	campFail, ordFail := makeAd("CMP-FAIL-1", "INV-AD-FAIL-001", "pay_ad_fail_1")
+
+	payH := NewPaymentHandler(db)
+	app := fiber.New()
+	app.Post("/api/payments/webhook/aulaa", payH.HandleAulaaWebhook)
+
+	for _, tc := range []struct {
+		body string
+	}{
+		{`{"event":"payment.expired","data":{"id":"pay_ad_exp_1","order_id":"INV-AD-EXP-001","amount":40000,"status":"expired","payment_method":"qris"}}`},
+		{`{"event":"payment.failed","data":{"id":"pay_ad_fail_1","order_id":"INV-AD-FAIL-001","amount":40000,"status":"failed","payment_method":"dana"}}`},
+	} {
+		raw := []byte(tc.body)
+		req := httptest.NewRequest(http.MethodPost, "/api/payments/webhook/aulaa", bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Webhook-Signature", signTestAulaaBody(raw, webhookSecret))
+		resp, err := app.Test(req)
+		if err != nil || resp.StatusCode != fiber.StatusOK {
+			t.Fatalf("ad webhook failed: err=%v status=%v", err, resp)
+		}
+	}
+
+	var c1, c2 models.AdCampaign
+	db.First(&c1, campExp.ID)
+	db.First(&c2, campFail.ID)
+	if c1.Status != "cancelled" || c2.Status != "cancelled" {
+		t.Fatalf("expected both ad campaigns cancelled, got %q and %q", c1.Status, c2.Status)
+	}
+	var nExp, eExp, nFail, eFail int64
+	db.Model(&models.Notification{}).Where("id = ?", fmt.Sprintf("notif_ad_expired_%d", ordExp.ID)).Count(&nExp)
+	db.Model(&models.EmailJob{}).Where("reference_id = ?", fmt.Sprintf("ad_expired_%d", ordExp.ID)).Count(&eExp)
+	db.Model(&models.Notification{}).Where("id = ?", fmt.Sprintf("notif_ad_failed_%d", ordFail.ID)).Count(&nFail)
+	db.Model(&models.EmailJob{}).Where("reference_id = ?", fmt.Sprintf("ad_failed_%d", ordFail.ID)).Count(&eFail)
+	if nExp != 1 || eExp != 1 || nFail != 1 || eFail != 1 {
+		t.Fatalf("expected 1 notif & 1 email each for expired/failed ads; got exp=(%d,%d) fail=(%d,%d)", nExp, eExp, nFail, eFail)
+	}
+}

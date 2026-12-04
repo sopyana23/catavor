@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CalendarCheck,
   CheckCircle2,
+  Clock,
   ExternalLink,
   Info,
   Layers,
@@ -955,6 +956,333 @@ export const GatewayActivationSuccessModal: React.FC<GatewayActivationSuccessMod
             <span>Mulai Kelola Katalog</span>
             <ArrowRight size={15} strokeWidth={1.75} />
           </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export interface GatewayOrderTerminalData {
+  kind: 'expired' | 'failed';
+  orderNumber: string;
+  planName: string;
+  amountRupiah?: number;
+  paymentChannelLabel?: string;
+  manualFallbackAvailable?: boolean;
+  manualChannelsLabel?: string;
+}
+
+export interface GatewayOrderTerminalModalProps {
+  data: GatewayOrderTerminalData | null;
+  device: 'desktop' | 'tablet' | 'mobile';
+  isDark?: boolean;
+  onClose: () => void;
+  onRetryUpgrade?: () => void;
+}
+
+export const GatewayOrderTerminalModal: React.FC<GatewayOrderTerminalModalProps> = ({
+  data,
+  device,
+  isDark = false,
+  onClose,
+  onRetryUpgrade,
+}) => {
+  useEffect(() => {
+    if (!data) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [data, onClose]);
+
+  if (!data) return null;
+
+  const palette = resolvePaymentUiPalette(isDark);
+  const isMobile = device === 'mobile';
+  const isFailed = data.kind === 'failed';
+  const accentColor = isFailed ? (isDark ? '#f87171' : '#dc2626') : (isDark ? '#fbbf24' : '#d97706');
+  const badgeBg = isFailed
+    ? (isDark ? 'rgba(239, 68, 68, 0.16)' : '#fee2e2')
+    : (isDark ? 'rgba(245, 158, 11, 0.16)' : '#fef3c7');
+  const badgeText = isFailed
+    ? (isDark ? '#fca5a5' : '#b91c1c')
+    : (isDark ? '#fde68a' : '#b45309');
+  const HeaderIcon = isFailed ? AlertTriangle : Clock;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gateway-order-terminal-title"
+      data-testid="gateway-order-terminal-modal"
+      onClick={onClose}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 99995,
+        backgroundColor: isDark ? 'rgba(2, 6, 23, 0.78)' : 'rgba(15, 23, 42, 0.56)',
+        backdropFilter: 'blur(6px)',
+        WebkitBackdropFilter: 'blur(6px)',
+        display: 'flex',
+        alignItems: isMobile ? 'flex-end' : 'center',
+        justifyContent: 'center',
+        padding: isMobile ? '0' : '1.25rem',
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: '100%',
+          maxWidth: isMobile ? '100%' : '500px',
+          maxHeight: isMobile ? '90vh' : '88vh',
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
+          backgroundColor: isDark ? '#0f172a' : '#ffffff',
+          border: `1px solid ${palette.border}`,
+          borderRadius: isMobile ? '1.25rem 1.25rem 0 0' : '1rem',
+          boxShadow: isDark
+            ? '0 24px 64px rgba(0, 0, 0, 0.65)'
+            : '0 24px 56px rgba(15, 23, 42, 0.2)',
+          padding: isMobile ? '0.85rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px))' : '1.5rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem',
+        }}
+      >
+        {isMobile && (
+          <div style={{ display: 'flex', justifyContent: 'center', paddingBottom: '0.15rem', touchAction: 'none' }}>
+            <div
+              style={{
+                width: '40px',
+                height: '4px',
+                borderRadius: '9999px',
+                backgroundColor: isDark ? 'rgba(148, 163, 184, 0.4)' : '#cbd5e1',
+              }}
+            />
+          </div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.85rem' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.8rem', minWidth: 0 }}>
+            <div
+              style={{
+                width: '46px',
+                height: '46px',
+                borderRadius: '0.85rem',
+                backgroundColor: badgeBg,
+                border: `1px solid ${isFailed ? 'rgba(239, 68, 68, 0.35)' : 'rgba(245, 158, 11, 0.38)'}`,
+                color: accentColor,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <HeaderIcon size={23} strokeWidth={1.75} />
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  fontSize: '0.68rem',
+                  fontWeight: 800,
+                  letterSpacing: '0.04em',
+                  padding: '0.18rem 0.55rem',
+                  borderRadius: '9999px',
+                  backgroundColor: badgeBg,
+                  color: badgeText,
+                }}
+              >
+                <span>{isFailed ? 'PEMBAYARAN GAGAL' : 'INVOICE KEDALUWARSA'}</span>
+              </span>
+              <h3
+                id="gateway-order-terminal-title"
+                style={{
+                  margin: '0.4rem 0 0',
+                  fontSize: isMobile ? '1rem' : '1.1rem',
+                  fontWeight: 800,
+                  color: palette.textPrimary,
+                  lineHeight: 1.3,
+                }}
+              >
+                {isFailed ? 'Pembayaran Tidak Berhasil Diproses' : 'Batas Waktu Pembayaran Telah Berakhir'}
+              </h3>
+              <p
+                style={{
+                  margin: '0.3rem 0 0',
+                  fontSize: '0.79rem',
+                  color: palette.textSecondary,
+                  lineHeight: 1.5,
+                }}
+              >
+                {isFailed
+                  ? `Transaksi untuk Paket ${data.planName} dinyatakan gagal oleh penyedia saluran pembayaran.`
+                  : `Sesi pembayaran untuk Paket ${data.planName} telah melewati batas waktu dan ditutup secara otomatis.`}
+              </p>
+            </div>
+          </div>
+
+          {!isMobile && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup dialog"
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '0.55rem',
+                border: `1px solid ${palette.border}`,
+                backgroundColor: 'transparent',
+                color: palette.textSecondary,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              <X size={16} strokeWidth={1.75} />
+            </button>
+          )}
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+            gap: '0.65rem',
+            padding: '0.9rem',
+            borderRadius: '0.75rem',
+            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.7)' : '#f8fafc',
+            border: `1px solid ${palette.border}`,
+          }}
+        >
+          <div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 600, color: palette.textSecondary }}>Nomor Invoice</div>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: palette.textPrimary, fontFamily: 'monospace', marginTop: '0.12rem', wordBreak: 'break-all' }}>
+              {data.orderNumber}
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 600, color: palette.textSecondary }}>Status Transaksi</div>
+            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: accentColor, marginTop: '0.12rem' }}>
+              {isFailed ? 'GAGAL DIPROSES' : 'KEDALUWARSA'}
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 600, color: palette.textSecondary }}>Paket Tujuan</div>
+            <div style={{ fontSize: '0.8rem', fontWeight: 700, color: palette.textPrimary, marginTop: '0.12rem' }}>
+              Paket {data.planName}
+            </div>
+          </div>
+          {typeof data.amountRupiah === 'number' && data.amountRupiah > 0 && (
+            <div>
+              <div style={{ fontSize: '0.68rem', fontWeight: 600, color: palette.textSecondary }}>Nominal Tagihan</div>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: palette.textPrimary, marginTop: '0.12rem' }}>
+                Rp {Math.round(data.amountRupiah).toLocaleString('id-ID')}
+              </div>
+            </div>
+          )}
+          <div style={{ gridColumn: isMobile ? undefined : '1 / -1' }}>
+            <div style={{ fontSize: '0.68rem', fontWeight: 600, color: palette.textSecondary }}>Saluran Pembayaran</div>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: palette.textPrimary, marginTop: '0.12rem' }}>
+              {data.paymentChannelLabel || 'Aulaa Payment Gateway'}
+            </div>
+          </div>
+        </div>
+
+        <div
+          style={{
+            padding: '0.8rem 0.9rem',
+            borderRadius: '0.75rem',
+            backgroundColor: isDark ? 'rgba(16, 185, 129, 0.1)' : '#f0fdf4',
+            border: isDark ? '1px solid rgba(16, 185, 129, 0.28)' : '1px solid #bbf7d0',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '0.5rem',
+            fontSize: '0.75rem',
+            lineHeight: 1.5,
+            color: isDark ? '#d1fae5' : '#166534',
+          }}
+        >
+          <ShieldCheck size={16} strokeWidth={1.85} color="#10b981" style={{ flexShrink: 0, marginTop: '0.1rem' }} />
+          <span>
+            <strong>Katalog Anda tetap aktif normal.</strong> Tidak ada saldo yang terpotong dari tagihan ini dan rincian status juga telah kami kirim ke notifikasi serta email Anda.
+          </span>
+        </div>
+
+        {data.manualFallbackAvailable && (
+          <div
+            style={{
+              padding: '0.78rem 0.9rem',
+              borderRadius: '0.75rem',
+              backgroundColor: isDark ? 'rgba(56, 189, 248, 0.1)' : '#f0f9ff',
+              border: isDark ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid #bae6fd',
+              fontSize: '0.75rem',
+              lineHeight: 1.5,
+              color: isDark ? '#bae6fd' : '#075985',
+            }}
+          >
+            Anda dapat membuat sesi pembayaran otomatis baru atau memilih metode <strong>Pembayaran Manual yang tersedia{data.manualChannelsLabel ? ` (${data.manualChannelsLabel})` : ''}</strong> melalui menu Paket &amp; Langganan.
+          </div>
+        )}
+
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: isMobile ? 'column' : 'row',
+            justifyContent: 'flex-end',
+            gap: '0.6rem',
+            paddingTop: '0.2rem',
+          }}
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              minHeight: '44px',
+              padding: '0.6rem 1rem',
+              borderRadius: '0.65rem',
+              border: `1px solid ${palette.border}`,
+              backgroundColor: palette.surface,
+              color: palette.textPrimary,
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Tutup
+          </button>
+          {onRetryUpgrade && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onRetryUpgrade();
+              }}
+              style={{
+                minHeight: '44px',
+                padding: '0.6rem 1.25rem',
+                borderRadius: '0.65rem',
+                border: 'none',
+                backgroundColor: isFailed ? '#dc2626' : '#0284c7',
+                color: '#ffffff',
+                fontSize: '0.82rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.4rem',
+              }}
+            >
+              <span>{isFailed ? 'Coba Bayar Kembali' : 'Buat Tagihan Baru'}</span>
+              <ArrowRight size={15} strokeWidth={1.75} />
+            </button>
+          )}
         </div>
       </div>
     </div>

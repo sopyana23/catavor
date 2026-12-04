@@ -156,6 +156,7 @@ import {
   resolveAvailableManualMethods,
   resolveEffectiveCheckoutFamily,
   buildGatewayIssueCopy,
+  describeActiveManualChannels,
   describeAulaaChannelLabel,
   resolveEnabledPaymentFamilies,
   resolveOrderPaymentModeForManual,
@@ -167,10 +168,12 @@ import {
 import {
   GatewayActivationSuccessModal,
   GatewayDisruptionPanel,
+  GatewayOrderTerminalModal,
   GatewayProcessingStepperCard,
   type GatewayActivationSuccessData,
   type GatewayDisruptionState,
   type GatewayFlowPhase,
+  type GatewayOrderTerminalData,
 } from '../../shared/finance/GatewayCheckoutExperience'
 import { CombinedPaymentMethodPicker } from '../../shared/finance/PaymentChannelSelectors'
 import { ManualPaymentDestinationBox } from '../../shared/finance/ManualPaymentDestinationBox'
@@ -4508,10 +4511,16 @@ function App() {
   const [mobileGatewayRedirectUrl, setMobileGatewayRedirectUrl] = useState<string | null>(null);
   const [mobileGatewayDisruption, setMobileGatewayDisruption] = useState<GatewayDisruptionState | null>(null);
   const [gatewayActivationSuccess, setGatewayActivationSuccess] = useState<GatewayActivationSuccessData | null>(null);
+  const [gatewayOrderTerminal, setGatewayOrderTerminal] = useState<GatewayOrderTerminalData | null>(null);
   useModalBackHandler({
     isOpen: Boolean(gatewayActivationSuccess),
     onClose: () => setGatewayActivationSuccess(null),
     modalId: 'mobile-gateway-activation-success-sheet'
+  });
+  useModalBackHandler({
+    isOpen: Boolean(gatewayOrderTerminal),
+    onClose: () => setGatewayOrderTerminal(null),
+    modalId: 'mobile-gateway-order-terminal-sheet'
   });
 
   const handleSelectMobilePaymentFamily = (next: ActiveCheckoutFamily) => {
@@ -6567,7 +6576,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
           last_activity_at: new Date().toISOString()
         }))
       }
-      if (params.get('payment') === 'success') {
+      const paymentReturnParam = (params.get('payment') || '').toLowerCase()
+      if (['success', 'failed', 'expired', 'cancelled', 'canceled'].includes(paymentReturnParam)) {
         const ord = params.get('order_number')
         if (ord) {
           fetch(`/api/subscription/orders/${encodeURIComponent(ord)}/sync`, {
@@ -6577,13 +6587,14 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
             }
           })
             .then(res => res.json())
-            .then(data => {
+            .then(async (data) => {
               const ordObj = data?.order || data?.data;
+              const effStatus = String(ordObj?.payment_status || data?.remote_status || '').toLowerCase();
               const isPaid = Boolean(
                 data?.success && (
                   data?.sync_action === 'paid' ||
                   data?.sync_action === 'already_paid' ||
-                  ordObj?.payment_status === 'paid'
+                  effStatus === 'paid'
                 )
               );
               if (data && data.quota) {
@@ -6596,9 +6607,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
               if (mobileFetchMyQuotaRef.current) {
                 mobileFetchMyQuotaRef.current(true)
               }
+              const resolvedPlanName = data?.plan_name || data?.quota?.plan?.name || (ordObj?.plan_code === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter');
               if (isPaid) {
                 fetchNotificationsFromBackend(1, false);
-                const resolvedPlanName = data?.plan_name || data?.quota?.plan?.name || (ordObj?.plan_code === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter');
                 const validUntil = data?.quota?.plan_expires_at
                   ? new Date(data.quota.plan_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
                   : undefined;
@@ -6610,6 +6621,30 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
                   paymentChannelLabel: describeAulaaChannelLabel(ordObj?.payment_method),
                   validUntilLabel: validUntil,
                 });
+              } else if (effStatus === 'expired' || effStatus === 'failed') {
+                fetchNotificationsFromBackend(1, false);
+                let liveSettings: Record<string, any> = { ...settings, ...platformSettings };
+                try {
+                  const sRes = await fetch('/api/settings', { cache: 'no-store' });
+                  if (sRes.ok) {
+                    const sJson = await sRes.json();
+                    const sData = sJson?.data || sJson;
+                    if (sData && typeof sData === 'object') liveSettings = { ...liveSettings, ...sData };
+                  }
+                } catch {}
+                const manualAvail = resolveEnabledPaymentFamilies(liveSettings).manualEnabled;
+                setGatewayOrderTerminal({
+                  kind: effStatus,
+                  orderNumber: ordObj?.order_number || ord,
+                  planName: resolvedPlanName,
+                  amountRupiah: Number(ordObj?.final_amount || 0),
+                  paymentChannelLabel: describeAulaaChannelLabel(ordObj?.payment_method),
+                  manualFallbackAvailable: manualAvail,
+                  manualChannelsLabel: manualAvail ? describeActiveManualChannels(liveSettings) : '',
+                });
+              } else if (effStatus === 'cancelled' || effStatus === 'canceled' || effStatus === 'rejected') {
+                fetchNotificationsFromBackend(1, false);
+                showToast(`Tagihan ${ord} telah dibatalkan atau ditutup. Anda dapat membuat tagihan baru kapan saja di menu Langganan.`, 'info');
               } else {
                 showToast(`Tagihan ${ord} masih menunggu penyelesaian pembayaran. Paket akan otomatis aktif segera setelah pembayaran terkonfirmasi.`, 'info');
               }
@@ -38502,6 +38537,15 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
         isDark={themeMode === 'dark'}
         onClose={() => setGatewayActivationSuccess(null)}
         onManageSubscription={() => {
+          setAdminSubTab('subscription');
+        }}
+      />
+      <GatewayOrderTerminalModal
+        data={gatewayOrderTerminal}
+        device="mobile"
+        isDark={themeMode === 'dark'}
+        onClose={() => setGatewayOrderTerminal(null)}
+        onRetryUpgrade={() => {
           setAdminSubTab('subscription');
         }}
       />
