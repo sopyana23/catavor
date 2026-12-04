@@ -120,10 +120,12 @@ import { ProofLightbox } from './ProofLightbox';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { PendingPaymentBanner } from '../../../shared/finance/PendingPaymentBanner';
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
-import { isGatewayOrderSessionMissing } from '../../../shared/finance/checkoutPaymentUtils';
+import { describeAulaaChannelLabel, isGatewayOrderSessionMissing, resolveEnabledPaymentFamilies } from '../../../shared/finance/checkoutPaymentUtils';
 import {
+  GatewayActivationSuccessModal,
   GatewaySyncFeedbackBanner,
   UninitializedGatewayOrderNotice,
+  type GatewayActivationSuccessData,
   type GatewaySyncFeedback,
 } from '../../../shared/finance/GatewayCheckoutExperience';
 import { RichTextarea, FormattedText } from './RichTextarea';
@@ -953,12 +955,30 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const tabletActiveTicketIdRef = useRef<number | 'new' | null>(null);
   const tabletTicketDebounceRef = useRef<any>(null);
 
+  const [tabletPlatformSettings, setTabletPlatformSettings] = useState<Record<string, any>>({});
+  const [gatewayActivationSuccess, setGatewayActivationSuccess] = useState<GatewayActivationSuccessData | null>(null);
+  const tabletFetchNotificationsRef = useRef<(() => void) | null>(null);
+  useModalBackHandler({
+    isOpen: Boolean(gatewayActivationSuccess),
+    onClose: () => setGatewayActivationSuccess(null),
+    modalId: 'tablet-gateway-activation-success-modal'
+  });
+
+  useEffect(() => {
+    fetch('/api/settings', { cache: 'no-store' })
+      .then(res => (res.ok ? res.json() : null))
+      .then(json => {
+        const d = json?.data || json;
+        if (d && typeof d === 'object') setTabletPlatformSettings(d);
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get('payment') === 'success') {
         const ord = params.get('order_number');
-        showToast(ord ? `Pembayaran Anda (${ord}) berhasil diverifikasi! Paket toko telah aktif.` : 'Pembayaran Anda berhasil diverifikasi! Paket toko telah aktif.', 'success');
         if (ord) {
           fetch(`/api/subscription/orders/${encodeURIComponent(ord)}/sync`, {
             method: 'POST',
@@ -968,6 +988,14 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           })
             .then(res => res.json())
             .then(data => {
+              const ordObj = data?.order || data?.data;
+              const isPaid = Boolean(
+                data?.success && (
+                  data?.sync_action === 'paid' ||
+                  data?.sync_action === 'already_paid' ||
+                  ordObj?.payment_status === 'paid'
+                )
+              );
               if (data && data.quota) {
                 if (tabletApplyQuotaSnapshotRef.current) {
                   tabletApplyQuotaSnapshotRef.current(data.quota);
@@ -977,8 +1005,27 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               }
               if (tabletFetchQuotaRef.current) tabletFetchQuotaRef.current(true);
               if (tabletFetchSubscriptionOrdersRef.current) tabletFetchSubscriptionOrdersRef.current();
+              if (isPaid) {
+                tabletFetchNotificationsRef.current?.();
+                const resolvedPlanName = data?.plan_name || data?.quota?.plan?.name || (ordObj?.plan_code === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter');
+                const validUntil = data?.quota?.plan_expires_at
+                  ? new Date(data.quota.plan_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+                  : undefined;
+                setGatewayActivationSuccess({
+                  orderNumber: ordObj?.order_number || ord,
+                  planCode: ordObj?.plan_code || data?.quota?.plan?.code,
+                  planName: resolvedPlanName,
+                  amountRupiah: Number(ordObj?.final_amount || 0),
+                  paymentChannelLabel: describeAulaaChannelLabel(ordObj?.payment_method),
+                  validUntilLabel: validUntil,
+                });
+              } else {
+                showToast(`Tagihan ${ord} masih menunggu penyelesaian pembayaran. Paket akan otomatis aktif segera setelah pembayaran terkonfirmasi.`, 'info');
+              }
             })
-            .catch(() => {});
+            .catch(() => {
+              showToast(`Memeriksa status pembayaran tagihan ${ord}. Anda dapat memantaunya di menu Langganan.`, 'info');
+            });
         }
         params.delete('payment');
         params.delete('order_number');
@@ -3930,7 +3977,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           orderId,
           tone: isPaid || isSessionRecovered ? 'success' : 'info',
           title: isPaid
-            ? 'Pembayaran Terverifikasi Lunas'
+            ? (data.plan_name ? `Pembayaran Selesai — Paket ${data.plan_name} Aktif` : 'Pembayaran Terverifikasi Lunas')
             : isSessionRecovered
               ? 'Sesi Pembayaran Aulaa Diterbitkan'
               : 'Hasil Sinkronisasi Gateway Aulaa',
@@ -3944,6 +3991,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         fetchQuota(true);
         fetchUserStores(true);
         fetchSubscriptionOrders();
+        if (isPaid) fetchNotifications();
       } else {
         const errMsg = data.message || 'Gagal menyinkronkan status pesanan';
         setTabletSyncFeedback({
@@ -3969,6 +4017,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       setSyncingOrderId(null);
     }
   };
+
+  tabletFetchNotificationsRef.current = () => { fetchNotifications(); };
 
   // SSE Real-Time Quota Listener for Tablet
   useEffect(() => {
@@ -5536,6 +5586,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 <PendingPaymentBanner
                   device="tablet"
                   compact={isNarrowScreen || isNavExpanded}
+                  manualFallbackAvailable={resolveEnabledPaymentFamilies(tabletPlatformSettings).manualEnabled}
                   pendingOrder={quota.pending_order}
                   currentPlanCode={quota?.plan?.code || 'free'}
                   onOpenSubscription={() => {
@@ -10910,6 +10961,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                 <SubscriptionPendingStatusCard
                   device="tablet"
                   compact={isNarrowScreen || isNavExpanded}
+                  manualFallbackAvailable={resolveEnabledPaymentFamilies(tabletPlatformSettings).manualEnabled}
                   pendingOrder={quota.pending_order}
                   currentPlanCode={quota?.plan?.code || 'free'}
                   currentPlanName={quota?.plan?.name}
@@ -11976,6 +12028,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                     orderNumber={selectedTabletOrder.order_number}
                                     cancelling={cancellingPendingOrderId === selectedTabletOrder.id}
                                     onCancelOrder={() => handleCancelPendingOrder(selectedTabletOrder.id)}
+                                    manualFallbackAvailable={resolveEnabledPaymentFamilies(tabletPlatformSettings).manualEnabled}
                                     compact
                                   />
                                 )}
@@ -15599,6 +15652,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           </div>
         </div>
       )}
+      <GatewayActivationSuccessModal
+        data={gatewayActivationSuccess}
+        device="tablet"
+        isDark={(storeSettings?.store_theme || 'navy') !== 'cream'}
+        onClose={() => setGatewayActivationSuccess(null)}
+        onManageSubscription={() => setActiveTab('subscription')}
+      />
       <SharedNotificationDeleteDialog
         action={pendingNotifDelete}
         touchFriendly

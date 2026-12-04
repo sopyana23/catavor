@@ -31,6 +31,7 @@ import {
   resolveActiveStoreSlugFromEnv,
 } from './adsenseRuntime';
 import {
+  buildGatewayIssueCopy,
   fetchPublicAulaaMethods,
   manualMethodNeedsUniqueCode,
   pickFallbackAulaaChannel,
@@ -495,13 +496,14 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
       const json = await res.json();
       if (!res.ok || !json?.success) {
         if (isGateway && (json?.gateway_error || json?.code === 'GATEWAY_NOT_CONFIGURED' || json?.code === 'GATEWAY_UNAVAILABLE')) {
+          const fallbackCopy = buildGatewayIssueCopy(effectiveSettings, 'disruption', {
+            serverManualFallback: typeof json?.manual_fallback_available === 'boolean' ? json.manual_fallback_available : undefined,
+          });
           setAdGatewayDisruption({
             code: json?.code,
             channel: aulaaChannel,
-            message: json?.message || 'Saluran pembayaran otomatis Aulaa sedang mengalami kendala koneksi. Saldo Anda belum terpotong; silakan pilih Pembayaran Manual.',
-            manualFallbackAvailable: typeof json?.manual_fallback_available === 'boolean'
-              ? json.manual_fallback_available
-              : resolveEnabledPaymentFamilies(effectiveSettings).manualEnabled,
+            message: json?.message || fallbackCopy.message,
+            manualFallbackAvailable: fallbackCopy.manualAvailable,
           });
           return;
         }

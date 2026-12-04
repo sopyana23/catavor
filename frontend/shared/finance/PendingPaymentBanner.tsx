@@ -24,6 +24,7 @@ export interface PendingPaymentBannerProps {
   currentPlanCode?: string;
   device: 'desktop' | 'tablet' | 'mobile';
   compact?: boolean;
+  manualFallbackAvailable?: boolean;
   onOpenSubscription: () => void;
 }
 
@@ -45,6 +46,7 @@ export const PendingPaymentBanner: React.FC<PendingPaymentBannerProps> = ({
   currentPlanCode = 'free',
   device,
   compact = false,
+  manualFallbackAvailable = false,
   onOpenSubscription,
 }) => {
   if (!pendingOrder) return null;
@@ -80,7 +82,9 @@ export const PendingPaymentBanner: React.FC<PendingPaymentBannerProps> = ({
       : `Menunggu Pembayaran Paket ${targetPlanLabel}`;
 
   const description = isGatewayBroken
-    ? `Tautan pembayaran Gateway Aulaa untuk invoice ${pendingOrder.order_number} gagal diterbitkan karena kendala saluran otomatis. Saldo Anda belum terpotong; buka menu Langganan untuk membatalkan tagihan ini dan memilih metode pembayaran lain.`
+    ? manualFallbackAvailable
+      ? `Tautan pembayaran gerbang otomatis untuk invoice ${pendingOrder.order_number} gagal diterbitkan karena kendala saluran. Saldo Anda belum terpotong; buka menu Langganan untuk membatalkan tagihan ini lalu gunakan metode Pembayaran Manual yang tersedia.`
+      : `Tautan pembayaran gerbang otomatis untuk invoice ${pendingOrder.order_number} gagal diterbitkan karena kendala saluran. Saldo Anda belum terpotong; buka menu Langganan untuk membatalkan tagihan ini sebelum mengajukan ulang.`
     : isVerifying
       ? isCurrentlyFree
         ? `Invoice ${pendingOrder.order_number} (${formatRupiah(pendingOrder.final_amount)}) telah kami terima dan sedang ditinjau Tim Finance (est. 1x24 jam). Selama verifikasi berjalan, katalog aktif sementara pada paket Gratis Terbatas dan otomatis beralih setelah disetujui.`
@@ -95,7 +99,9 @@ export const PendingPaymentBanner: React.FC<PendingPaymentBannerProps> = ({
       ? 'Dalam Verifikasi'
       : 'Belum Dibayar';
   const ctaText = isGatewayBroken
-    ? 'Batalkan / Pilih Metode Lain'
+    ? manualFallbackAvailable
+      ? 'Batalkan & Beralih ke Manual'
+      : 'Batalkan Tagihan Gagal'
     : isVerifying
       ? 'Lihat Status Tagihan'
       : 'Selesaikan Pembayaran';

@@ -44,6 +44,7 @@ import {
   resolveAvailableAulaaCategories,
   resolveAvailableManualMethods,
   resolveEffectiveCheckoutFamily,
+  buildGatewayIssueCopy,
   resolveEnabledPaymentFamilies,
   resolveOrderPaymentModeForManual,
   type ActiveCheckoutFamily,
@@ -759,11 +760,12 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
           return;
         }
         if (isGateway && finalPrice > 0) {
+          const copy = buildGatewayIssueCopy(platformSettings, 'link_missing');
           setGatewayDisruption({
             code: 'GATEWAY_LINK_MISSING',
             channel: aulaaChannel,
-            message: 'Tautan tujuan pembayaran Aulaa tidak dapat diterbitkan. Saldo Anda belum terpotong; silakan pilih Pembayaran Manual atau coba lagi.',
-            manualFallbackAvailable: resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+            message: copy.message,
+            manualFallbackAvailable: copy.manualAvailable
           });
           setGatewayPhase('disrupted');
           return;
@@ -773,13 +775,14 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
         if (onSuccessUpgrade) onSuccessUpgrade();
       } else {
         if (isGateway && finalPrice > 0 && (json?.gateway_error || json?.code === 'GATEWAY_NOT_CONFIGURED' || json?.code === 'GATEWAY_UNAVAILABLE')) {
+          const copy = buildGatewayIssueCopy(platformSettings, 'disruption', {
+            serverManualFallback: typeof json?.manual_fallback_available === 'boolean' ? json.manual_fallback_available : undefined
+          });
           setGatewayDisruption({
             code: json?.code,
             channel: aulaaChannel,
-            message: json?.message || 'Saluran pembayaran otomatis Aulaa sedang mengalami kendala koneksi. Saldo Anda belum terpotong; silakan pilih Pembayaran Manual.',
-            manualFallbackAvailable: typeof json?.manual_fallback_available === 'boolean'
-              ? json.manual_fallback_available
-              : resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+            message: json?.message || copy.message,
+            manualFallbackAvailable: copy.manualAvailable
           });
           setGatewayPhase('disrupted');
           return;
@@ -789,11 +792,12 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
       }
     } catch {
       if (isGateway && finalPrice > 0) {
+        const copy = buildGatewayIssueCopy(platformSettings, 'network');
         setGatewayDisruption({
           code: 'NETWORK_ERROR',
           channel: aulaaChannel,
-          message: 'Koneksi ke server pembayaran terputus. Saldo Anda belum terpotong; silakan coba kembali atau gunakan Pembayaran Manual.',
-          manualFallbackAvailable: resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+          message: copy.message,
+          manualFallbackAvailable: copy.manualAvailable
         });
         setGatewayPhase('disrupted');
       } else {
@@ -920,6 +924,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                   <SubscriptionPendingStatusCard
                     device="tablet"
                     compact={isTabletMini}
+                    manualFallbackAvailable={resolveEnabledPaymentFamilies(platformSettings).manualEnabled}
                     pendingOrder={activePendingOrder}
                     currentPlanCode={currentQuota?.plan?.code || 'free'}
                     currentPlanName={currentQuota?.plan?.name}
@@ -2346,7 +2351,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                                     </div>
                                     <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
                                       {aulaaGatewayReady === false
-                                        ? 'Saluran pembayaran otomatis Aulaa sedang tidak tersedia sementara waktu. Pilih Pembayaran Manual di atas atau coba hubungi gateway kembali.'
+                                        ? buildGatewayIssueCopy(platformSettings, 'advisory').message
                                         : 'Setelah menekan tombol bayar, Anda akan diarahkan ke antarmuka aman Aulaa sesuai saluran di atas. Paket toko Anda akan langsung aktif otomatis seketika setelah pembayaran terkonfirmasi tanpa verifikasi manual.'}
                                     </p>
                                   </div>

@@ -255,6 +255,8 @@ import { MerchantAdsView } from '../../shared/monetization/MerchantAdsView'
 import { SharedCatalogEmptyState } from '../../shared/catalog/SharedCatalogEmptyState'
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../shared/monetization/featureFlags'
 import { PendingPaymentBanner } from '../../shared/finance/PendingPaymentBanner'
+import { describeAulaaChannelLabel, resolveEnabledPaymentFamilies } from '../../shared/finance/checkoutPaymentUtils'
+import { GatewayActivationSuccessModal, type GatewayActivationSuccessData } from '../../shared/finance/GatewayCheckoutExperience'
 import {
   deriveCatalogFacets,
   hasFullProductDetail,
@@ -4811,9 +4813,7 @@ function App() {
 
       if (params.get('payment') === 'success') {
         const ord = params.get('order_number');
-        showToast(ord ? `Pembayaran Anda (${ord}) berhasil diverifikasi! Paket toko telah aktif.` : 'Pembayaran Anda berhasil diverifikasi! Paket toko telah aktif.', 'success');
         if (ord) {
-          const liveToken = getClientSessionMarker() || token;
           fetch(`/api/subscription/orders/${encodeURIComponent(ord)}/sync`, {
             method: 'POST',
             headers: {
@@ -4822,6 +4822,14 @@ function App() {
           })
             .then(res => res.json())
             .then(data => {
+              const ordObj = data?.order || data?.data;
+              const isPaid = Boolean(
+                data?.success && (
+                  data?.sync_action === 'paid' ||
+                  data?.sync_action === 'already_paid' ||
+                  ordObj?.payment_status === 'paid'
+                )
+              );
               if (data && data.quota) {
                 if (desktopApplyQuotaSnapshotRef.current) {
                   desktopApplyQuotaSnapshotRef.current(data.quota);
@@ -4832,8 +4840,27 @@ function App() {
               if (desktopFetchMyQuotaRef.current) {
                 desktopFetchMyQuotaRef.current(true);
               }
+              if (isPaid) {
+                fetchNotificationsFromBackend(1, false);
+                const resolvedPlanName = data?.plan_name || data?.quota?.plan?.name || (ordObj?.plan_code === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter');
+                const validUntil = data?.quota?.plan_expires_at
+                  ? new Date(data.quota.plan_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+                  : undefined;
+                setGatewayActivationSuccess({
+                  orderNumber: ordObj?.order_number || ord,
+                  planCode: ordObj?.plan_code || data?.quota?.plan?.code,
+                  planName: resolvedPlanName,
+                  amountRupiah: Number(ordObj?.final_amount || 0),
+                  paymentChannelLabel: describeAulaaChannelLabel(ordObj?.payment_method),
+                  validUntilLabel: validUntil,
+                });
+              } else {
+                showToast(`Tagihan ${ord} masih menunggu penyelesaian pembayaran. Paket akan otomatis aktif segera setelah pembayaran terkonfirmasi.`, 'info');
+              }
             })
-            .catch(() => {});
+            .catch(() => {
+              showToast(`Memeriksa status pembayaran tagihan ${ord}. Anda dapat memantaunya di menu Langganan.`, 'info');
+            });
         }
         params.delete('payment');
         params.delete('order_number');
@@ -6825,6 +6852,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   const [dynamicFaqs, setDynamicFaqs] = useState<PlatformFaqItem[]>([])
   const desktopIdentity = resolvePlatformIdentity(platformSettings);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false)
+  const [gatewayActivationSuccess, setGatewayActivationSuccess] = useState<GatewayActivationSuccessData | null>(null)
+  useModalBackHandler({
+    isOpen: Boolean(gatewayActivationSuccess),
+    onClose: () => setGatewayActivationSuccess(null),
+    modalId: 'desktop-gateway-activation-success-modal'
+  })
   const [initialSubscriptionOrders, setInitialSubscriptionOrders] = useState<any[] | null>(null);
   const [initialProofOrder, setInitialProofOrder] = useState<any | null>(null);
   const [initialProofUrl, setInitialProofUrl] = useState<string | null>(null);
@@ -24012,6 +24045,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
               {storeQuota?.pending_order && adminTab !== 'subscription' && (
                 <PendingPaymentBanner
                   device="desktop"
+                  manualFallbackAvailable={resolveEnabledPaymentFamilies({ ...settings, ...platformSettings }).manualEnabled}
                   pendingOrder={storeQuota.pending_order}
                   currentPlanCode={storeQuota?.plan?.code || settings.plan || 'free'}
                   onOpenSubscription={() => {
@@ -35906,6 +35940,17 @@ Terima kasih atas perhatian dan kerja samanya.`;
         customDomain={(settings as any).custom_domain || storeQuota?.custom_domain}
         customDomainStatus={(settings as any).custom_domain_status || storeQuota?.custom_domain_status}
         onToast={showToast} 
+      />
+
+      <GatewayActivationSuccessModal
+        data={gatewayActivationSuccess}
+        device="desktop"
+        isDark={themeMode === 'dark'}
+        onClose={() => setGatewayActivationSuccess(null)}
+        onManageSubscription={() => {
+          setAdminTab('subscription');
+          setShowSubscriptionModal(true);
+        }}
       />
 
       {/* Subscription Modal for Upgrade Triggers */}

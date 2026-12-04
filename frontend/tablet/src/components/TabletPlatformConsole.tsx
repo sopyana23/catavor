@@ -164,6 +164,7 @@ import { smartBack, useModalBackHandler } from '../utils/navigation';
 import { broadcastAuthEvent } from '../utils/authSync';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
+import { PlatformNotificationBell } from '../../../shared/finance/PlatformNotificationBell';
 import {
   interpolateCannedTemplate,
   resolveTicketMessageCount,
@@ -1430,9 +1431,12 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
   const hasSseToken = Boolean(token);
 
-  // Global Real-Time SSE listener for Tablet Admin Console (without reconnect on ticket switch or token rotation)
+  const [platformNotifRefreshSignal, setPlatformNotifRefreshSignal] = useState(0);
+  const tabletOrderPageRefreshRef = useRef<(() => void) | null>(null);
+
+  // Global Real-Time SSE listener for Tablet Admin Console (without reconnect on ticket/finance switch or token rotation)
   useEffect(() => {
-    if (!hasSseToken || !canAccessSupport) {
+    if (!hasSseToken || (!canAccessSupport && !canReadOrders)) {
       setSseStatus('idle');
       return;
     }
@@ -1446,6 +1450,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         try {
           const ev = payload?.event;
           const tk = payload?.ticket;
+          const notif = payload?.notification;
           if (ev === 'session_revoked') {
             unsubscribeStream();
             onLogout?.();
@@ -1463,6 +1468,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
             if (activeId && tk && (tk.ticket_id === activeId || tk.id === activeId)) {
               fetchTicketDetailRef.current?.(activeId);
             }
+          } else if (ev === 'notification' && notif) {
+            setPlatformNotifRefreshSignal((n) => n + 1);
+            if ((notif.category === 'KEUANGAN' || notif.link_sub_tab === 'finance') && canReadOrders) {
+              showToast(`${notif.title}: ${notif.message}`, 'success');
+              tabletOrderPageRefreshRef.current?.();
+              loadPlatformStats();
+            }
           }
         } catch { }
       },
@@ -1471,7 +1483,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       unsubscribeStream();
       setSseStatus('idle');
     };
-  }, [hasSseToken, canAccessSupport]);
+  }, [hasSseToken, canAccessSupport, canReadOrders]);
 
   const handleSendTicketReply = async (isNote = false) => {
     if (!selectedTicketId || isSendingTicketReply || (!ticketReply.trim() && ticketReplyAttachments.length === 0)) return;
@@ -1754,6 +1766,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const canManagePlans = canManagePaymentSettings || canManageSystemSettings;
   const [financeSubTab, setFinanceSubTab] = useFinanceSection(activeView === 'finance', canManagePaymentSettings, canManageCoupons, canReadOrders, canManagePlans);
   const orderPage = useFinancePage('orders', activeView === 'finance' && financeSubTab === 'orders' && canReadOrders, token);
+  tabletOrderPageRefreshRef.current = orderPage.refresh;
   orderPageProvidesTotals.current = activeView === 'finance' && financeSubTab === 'orders' && !orderPage.keyword;
   useEffect(() => {
     if (orderPageProvidesTotals.current && orderPage.ready) {
@@ -3797,6 +3810,19 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
+            <PlatformNotificationBell
+              device="tablet"
+              isDark={isDark}
+              refreshSignal={platformNotifRefreshSignal}
+              onNavigateSubTab={(sub) => {
+                if (sub === 'finance' && canReadOrders) {
+                  handleSwitchView('finance');
+                  setFinanceSubTab('orders');
+                } else if (sub === 'support' && canAccessSupport) {
+                  handleSwitchView('support');
+                }
+              }}
+            />
             {!(activeView === 'broadcast' && broadcastSubView !== 'list') && (
               <button
                 type="button"

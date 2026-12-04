@@ -205,6 +205,118 @@ export function resolveOrderPaymentModeForManual(method: string): string {
   return 'manual_qris';
 }
 
+export function describeActiveManualChannels(settings?: Record<string, any> | null): string {
+  const { manualEnabled } = resolveEnabledPaymentFamilies(settings);
+  if (!manualEnabled) return '';
+  const active = resolveAvailableManualMethods(settings);
+  const labels = active.map((m) => {
+    if (m === 'qris') return 'QRIS Manual';
+    if (m === 'bank') return 'Transfer Bank';
+    return 'E-Wallet Manual';
+  });
+  if (labels.length === 0) return '';
+  if (labels.length === 1) return labels[0];
+  if (labels.length === 2) return `${labels[0]} atau ${labels[1]}`;
+  return `${labels.slice(0, -1).join(', ')}, atau ${labels[labels.length - 1]}`;
+}
+
+export type GatewayIssueVariant = 'advisory' | 'disruption' | 'network' | 'link_missing' | 'uninitialized';
+
+/**
+ * Generates policy-aware Indonesian copy for external payment gateway issues.
+ * Mentions Manual Payment ONLY when Admin Pengelola actually enabled Manual Payment.
+ */
+export function buildGatewayIssueCopy(
+  settings: Record<string, any> | null | undefined,
+  variant: GatewayIssueVariant,
+  opts?: { allowFreePlan?: boolean; serverManualFallback?: boolean }
+): { message: string; manualAvailable: boolean; manualChannelsLabel: string } {
+  const families = resolveEnabledPaymentFamilies(settings);
+  const manualAvailable =
+    typeof opts?.serverManualFallback === 'boolean'
+      ? opts.serverManualFallback && families.manualEnabled
+      : families.manualEnabled;
+  const manualChannelsLabel = manualAvailable ? describeActiveManualChannels(settings) : '';
+  const manualDirective = manualAvailable
+    ? manualChannelsLabel
+      ? `silakan gunakan metode Pembayaran Manual yang tersedia (${manualChannelsLabel})`
+      : 'silakan gunakan metode Pembayaran Manual yang tersedia'
+    : '';
+  const freeClause = opts?.allowFreePlan ? ', atau lanjutkan dengan Paket Gratis terlebih dahulu' : '';
+
+  switch (variant) {
+    case 'advisory':
+      if (manualAvailable) {
+        return {
+          manualAvailable: true,
+          manualChannelsLabel,
+          message: `Koneksi gerbang pembayaran otomatis sedang mengalami kendala sementara. Jika transaksi tidak dapat diproses, ${manualDirective} agar pembayaran tetap dapat dilanjutkan.`,
+        };
+      }
+      return {
+        manualAvailable: false,
+        manualChannelsLabel: '',
+        message: 'Koneksi gerbang pembayaran otomatis sedang mengalami gangguan sementara. Apabila sesi gagal diterbitkan, saldo Anda tidak akan terpotong; silakan coba beberapa saat lagi.',
+      };
+
+    case 'link_missing':
+      if (manualAvailable) {
+        return {
+          manualAvailable: true,
+          manualChannelsLabel,
+          message: `Tautan tujuan pembayaran dari gerbang otomatis tidak dapat diterbitkan. Saldo Anda belum terpotong; ${manualDirective} atau coba kembali${freeClause}.`,
+        };
+      }
+      return {
+        manualAvailable: false,
+        manualChannelsLabel: '',
+        message: `Tautan tujuan pembayaran dari gerbang otomatis tidak dapat diterbitkan. Saldo Anda belum terpotong; silakan coba kembali beberapa saat lagi${freeClause}.`,
+      };
+
+    case 'network':
+      if (manualAvailable) {
+        return {
+          manualAvailable: true,
+          manualChannelsLabel,
+          message: `Koneksi ke server pembayaran terputus sebelum sesi diterbitkan. Saldo Anda belum terpotong; ${manualDirective} atau coba kembali${freeClause}.`,
+        };
+      }
+      return {
+        manualAvailable: false,
+        manualChannelsLabel: '',
+        message: `Koneksi ke server pembayaran terputus sebelum sesi diterbitkan. Saldo Anda belum terpotong; silakan coba kembali beberapa saat lagi${freeClause}.`,
+      };
+
+    case 'uninitialized':
+      if (manualAvailable) {
+        return {
+          manualAvailable: true,
+          manualChannelsLabel,
+          message: `Sesi tujuan pembayaran gerbang otomatis gagal diterbitkan saat pengajuan. Saldo Anda belum terpotong; batalkan tagihan ini lalu ${manualDirective}.`,
+        };
+      }
+      return {
+        manualAvailable: false,
+        manualChannelsLabel: '',
+        message: 'Sesi tujuan pembayaran gerbang otomatis gagal diterbitkan saat pengajuan. Saldo Anda belum terpotong; silakan batalkan tagihan ini lalu coba ajukan ulang beberapa saat lagi.',
+      };
+
+    default: // 'disruption'
+      if (manualAvailable) {
+        return {
+          manualAvailable: true,
+          manualChannelsLabel,
+          message: `Saluran pembayaran otomatis sedang mengalami kendala sementara. Saldo Anda belum terpotong; ${manualDirective}${freeClause}.`,
+        };
+      }
+      return {
+        manualAvailable: false,
+        manualChannelsLabel: '',
+        message: `Saluran pembayaran otomatis sedang mengalami kendala sementara. Saldo Anda belum terpotong; silakan coba beberapa saat lagi atau hubungi tim dukungan${freeClause}.`,
+      };
+  }
+}
+
 export async function fetchPublicAulaaMethods(): Promise<PublicAulaaMethodsResponse | null> {
   try {
     const res = await fetch('/api/payments/aulaa/methods', { cache: 'no-store' });

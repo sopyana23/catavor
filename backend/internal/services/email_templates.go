@@ -1630,36 +1630,52 @@ func BuildSubscriptionActivatedEmail(ownerName, storeTitle, storeSlug string, or
 
 	orderNum := "-"
 	amountPaid := "-"
+	paymentChannel := "Pembayaran Terverifikasi"
+	gatewayRefRow := ""
+	paidAtLabel := ""
 	if order != nil {
 		if strings.TrimSpace(order.OrderNumber) != "" {
 			orderNum = order.OrderNumber
 		}
 		amountPaid = formatEmailRupiah(order.FinalAmount)
+		paymentChannel = FormatOrderPaymentChannelLabel(order.PaymentMode, order.PaymentMethod, order.GatewayProvider)
+		if ref := strings.TrimSpace(order.GatewayReference); ref != "" {
+			gatewayRefRow = fmt.Sprintf(`<div style="margin-bottom: 6px;"><strong>Referensi Gateway:</strong> <span style="font-family: monospace;">%s</span></div>`, html.EscapeString(ref))
+		}
+		if order.PaidAt != nil && !order.PaidAt.IsZero() {
+			paidAtLabel = FormatTimestampInTimezone(*order.PaidAt, targetTz, "02 January 2006 15:04")
+		}
+	}
+	paidAtRow := ""
+	if paidAtLabel != "" {
+		paidAtRow = fmt.Sprintf(`<div style="margin-bottom: 6px;"><strong>Waktu Pembayaran:</strong> %s</div>`, html.EscapeString(paidAtLabel))
 	}
 
-	extraBenefits := "• Bebas iklan sponsor & dilengkapi Lencana Terverifikasi resmi."
+	extraBenefits := "&bull; Bebas iklan sponsor &amp; dilengkapi Lencana Terverifikasi resmi."
 	if hasCustomDomain {
-		extraBenefits += "<br>• Akses Custom Domain pribadi untuk alamat katalog Anda."
+		extraBenefits += "<br>&bull; Akses Custom Domain pribadi untuk alamat katalog Anda."
 	}
 	if hasPrioritySupport {
-		extraBenefits += "<br>• Jalur dukungan prioritas VIP pada Pusat Bantuan."
+		extraBenefits += "<br>&bull; Jalur dukungan prioritas VIP pada Pusat Bantuan."
 	}
 
-	subject = fmt.Sprintf("[Catavor] Pembayaran Disetujui: Paket %s Toko '%s' Kini Aktif", planName, storeTitle)
-	title := fmt.Sprintf("Paket %s Resmi Diaktifkan", planName)
-	subtitle := fmt.Sprintf("Pembayaran terkonfirmasi untuk profil katalog '%s'", storeTitle)
+	subject = fmt.Sprintf("[Catavor] Pembayaran Selesai: Paket %s Toko '%s' Kini Aktif", planName, storeTitle)
+	title := fmt.Sprintf("Paket %s Resmi Aktif", planName)
+	subtitle := fmt.Sprintf("Pembayaran selesai &amp; terkonfirmasi untuk katalog '%s'", storeTitle)
 
 	mainContent := fmt.Sprintf(`
 	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
-	<p style="margin: 0 0 16px 0;">Kabar baik! Pembayaran langganan untuk toko <strong>%s</strong> telah diverifikasi dan disetujui. Seluruh fitur paket <strong>%s</strong> kini sudah aktif di katalog Anda.</p>
+	<p style="margin: 0 0 16px 0;">Pembayaran langganan untuk katalog <strong>%s</strong> telah berhasil kami terima dan proses aktivasi telah selesai. Paket toko Anda kini resmi meningkat menjadi <strong>Paket %s</strong>.</p>
 
 	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
 		<tr>
 			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.65; color: #334155;">
 				<div style="margin-bottom: 6px;"><strong>Nomor Invoice:</strong> %s</div>
-				<div style="margin-bottom: 6px;"><strong>Paket Aktif:</strong> <span style="color: #10b981; font-weight: 700;">%s</span></div>
+				<div style="margin-bottom: 6px;"><strong>Status Pembayaran:</strong> <span style="color: #059669; font-weight: 700;">LUNAS &amp; TERVERIFIKASI</span></div>
+				<div style="margin-bottom: 6px;"><strong>Metode Pembayaran:</strong> %s</div>
+				%s%s<div style="margin-bottom: 6px;"><strong>Paket Aktif:</strong> <span style="color: #059669; font-weight: 700;">Paket %s</span></div>
 				<div style="margin-bottom: 6px;"><strong>Total Dibayarkan:</strong> %s</div>
-				<div><strong>Berlaku Hingga:</strong> %s</div>
+				<div><strong>Masa Aktif Hingga:</strong> %s</div>
 			</td>
 		</tr>
 	</table>
@@ -1667,8 +1683,8 @@ func BuildSubscriptionActivatedEmail(ownerName, storeTitle, storeSlug string, or
 	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f0fdf4; border-radius: 8px; border-left: 4px solid #10b981; margin-bottom: 18px;">
 		<tr>
 			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 12.5px; line-height: 1.65; color: #166534;">
-				<strong style="display: block; margin-bottom: 6px; font-size: 13px;">Kapasitas &amp; Fitur yang Terbuka:</strong>
-				• Kuota katalog: %s | Penyimpanan media: %s.<br>
+				<strong style="display: block; margin-bottom: 6px; font-size: 13px;">Kapasitas &amp; Fitur Paket %s yang Terbuka:</strong>
+				&bull; Kuota katalog: %s | Penyimpanan media: %s.<br>
 				%s
 			</td>
 		</tr>
@@ -1677,15 +1693,93 @@ func BuildSubscriptionActivatedEmail(ownerName, storeTitle, storeSlug string, or
 		html.EscapeString(storeTitle),
 		html.EscapeString(planName),
 		html.EscapeString(orderNum),
+		html.EscapeString(paymentChannel),
+		gatewayRefRow,
+		paidAtRow,
 		html.EscapeString(planName),
 		html.EscapeString(amountPaid),
 		html.EscapeString(validUntil),
+		html.EscapeString(planName),
 		html.EscapeString(formatEmailQuotaItems(maxItems)),
 		html.EscapeString(formatEmailStorageLimit(storageBytes)),
 		extraBenefits,
 	)
 
-	bodyHTML = wrapEmailLayout("PEMBAYARAN BERHASIL", "#10b981", title, subtitle, mainContent, "Kelola Katalog & Langganan →", subscriptionStoreAdminURL(storeSlug))
+	bodyHTML = wrapEmailLayout("PEMBAYARAN SELESAI & PAKET AKTIF", "#10b981", title, subtitle, mainContent, "Buka Dashboard & Kelola Katalog", subscriptionStoreAdminURL(storeSlug))
+	return
+}
+
+// BuildAdOrderActivatedEmail notifies a merchant when an internal ad-campaign payment settles and the campaign goes live.
+func BuildAdOrderActivatedEmail(ownerName, storeTitle, storeSlug, campaignName string, adOrder *models.AdOrder, tz ...string) (subject string, bodyHTML string) {
+	safeOwner := strings.TrimSpace(ownerName)
+	if safeOwner == "" {
+		safeOwner = "Pengelola Toko"
+	}
+	safeCampaign := strings.TrimSpace(campaignName)
+	if safeCampaign == "" && adOrder != nil {
+		safeCampaign = fmt.Sprintf("Kampanye Iklan #%d", adOrder.CampaignID)
+	}
+	targetTz := DefaultStoreTimezone
+	if len(tz) > 0 && strings.TrimSpace(tz[0]) != "" {
+		targetTz = tz[0]
+	}
+
+	orderNum := "-"
+	slotName := "Slot Promosi Catavor"
+	amountPaid := "-"
+	durationDays := 1
+	paymentChannel := "Pembayaran Terverifikasi"
+	paidAtRow := ""
+	if adOrder != nil {
+		if strings.TrimSpace(adOrder.OrderNumber) != "" {
+			orderNum = adOrder.OrderNumber
+		}
+		if strings.TrimSpace(adOrder.SlotNameSnapshot) != "" {
+			slotName = adOrder.SlotNameSnapshot
+		}
+		amountPaid = formatEmailRupiah(adOrder.FinalAmount)
+		if adOrder.DurationDays > 0 {
+			durationDays = adOrder.DurationDays
+		}
+		paymentChannel = FormatOrderPaymentChannelLabel(adOrder.PaymentMode, adOrder.PaymentMethod, adOrder.GatewayProvider)
+		if adOrder.PaidAt != nil && !adOrder.PaidAt.IsZero() {
+			paidAtRow = fmt.Sprintf(`<div style="margin-bottom: 6px;"><strong>Waktu Pembayaran:</strong> %s</div>`, html.EscapeString(FormatTimestampInTimezone(*adOrder.PaidAt, targetTz, "02 January 2006 15:04")))
+		}
+	}
+
+	subject = fmt.Sprintf("[Catavor] Pembayaran Iklan Selesai: Kampanye '%s' Kini Aktif", safeCampaign)
+	title := "Kampanye Iklan Resmi Tayang"
+	subtitle := fmt.Sprintf("Pembayaran promosi selesai untuk katalog '%s'", storeTitle)
+
+	mainContent := fmt.Sprintf(`
+	<p style="margin: 0 0 14px 0;">Halo <strong>%s</strong>,</p>
+	<p style="margin: 0 0 16px 0;">Pembayaran sewa promosi Anda telah berhasil diverifikasi. Kampanye iklan <strong>%s</strong> untuk toko <strong>%s</strong> kini sudah aktif dan mulai tayang di etalase platform.</p>
+
+	<table role="presentation" width="100%%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 18px;">
+		<tr>
+			<td class="inner-card-pad" style="padding: 14px 16px; font-size: 13px; line-height: 1.65; color: #334155;">
+				<div style="margin-bottom: 6px;"><strong>Nomor Invoice:</strong> %s</div>
+				<div style="margin-bottom: 6px;"><strong>Status Pembayaran:</strong> <span style="color: #059669; font-weight: 700;">LUNAS &amp; AKTIF</span></div>
+				<div style="margin-bottom: 6px;"><strong>Kampanye:</strong> %s (%s)</div>
+				<div style="margin-bottom: 6px;"><strong>Durasi Tayang:</strong> %d Hari</div>
+				<div style="margin-bottom: 6px;"><strong>Metode Pembayaran:</strong> %s</div>
+				%s<div><strong>Total Dibayarkan:</strong> %s</div>
+			</td>
+		</tr>
+	</table>`,
+		html.EscapeString(safeOwner),
+		html.EscapeString(safeCampaign),
+		html.EscapeString(storeTitle),
+		html.EscapeString(orderNum),
+		html.EscapeString(safeCampaign),
+		html.EscapeString(slotName),
+		durationDays,
+		html.EscapeString(paymentChannel),
+		paidAtRow,
+		html.EscapeString(amountPaid),
+	)
+
+	bodyHTML = wrapEmailLayout("PEMBAYARAN IKLAN SELESAI", "#10b981", title, subtitle, mainContent, "Pantau Performa Iklan", subscriptionStoreAdminURL(storeSlug))
 	return
 }
 

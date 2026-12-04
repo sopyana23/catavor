@@ -2,11 +2,16 @@ package handlers
 
 import (
 	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/models"
@@ -34,6 +39,12 @@ func setupAulaaCheckoutFlowDB(t *testing.T) (*gorm.DB, models.User, models.Store
 		&models.CouponRedemption{},
 		&models.Setting{},
 		&models.Notification{},
+		&models.NotificationRead{},
+		&models.NotificationRecipient{},
+		&models.EmailJob{},
+		&models.AdSlot{},
+		&models.AdCampaign{},
+		&models.AdOrder{},
 		&models.ActivityLog{},
 		&models.EmailVerificationOTP{},
 		&models.UserSession{},
@@ -449,5 +460,371 @@ func TestGetPublicAulaaMethods_ExposesReadinessStatus(t *testing.T) {
 	_ = json.NewDecoder(resp2.Body).Decode(&m2)
 	if m2["gateway_configured"] != true || m2["gateway_ready"] != true || m2["gateway_status"] != "ready" {
 		t.Fatalf("expected ready status, got %+v", m2)
+	}
+}
+
+func signTestAulaaBody(body []byte, secret string) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write(body)
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+func TestAulaaGatewayGuidance_ConditionalManualCopy(t *testing.T) {
+	t.Setenv("AULAA_API_KEY", "")
+	db, user, store := setupAulaaCheckoutFlowDB(t)
+	db.Create(&models.Setting{Key: "payment_manual_bank_enabled", Value: "0"})
+	db.Create(&models.Setting{Key: "payment_manual_ewallet_enabled", Value: "0"})
+
+	subH := NewSubscriptionHandler(db, nil)
+	payH := NewPaymentHandler(db)
+
+	app := fiber.New()
+	app.Use(func(c *fiber.Ctx) error {
+		c.Locals("user", &user)
+		c.Locals("user_id", user.ID)
+		c.Locals("store_id", store.ID)
+		return c.Next()
+	})
+	app.Post("/api/subscription/order", subH.CreateOrder)
+	app.Post("/api/subscription/orders/:id/sync", payH.SyncOrderStatus)
+
+	// 1. Combined mode with QRIS Manual enabled -> MUST direct user to Pembayaran Manual (QRIS Manual)
+	reqCombined := httptest.NewRequest(http.MethodPost, "/api/subscription/order", bytes.NewBufferString(`{"plan_code":"pro_starter","billing_cycle":"monthly","payment_mode":"gateway_aulaa","payment_method":"va"}`))
+	reqCombined.Header.Set("Content-Type", "application/json")
+	respCombined, err := app.Test(reqCombined)
+	if err != nil {
+		t.Fatalf("combined create order failed: %v", err)
+	}
+	if respCombined.StatusCode != fiber.StatusServiceUnavailable {
+		t.Fatalf("combined status = %d, want 503", respCombined.StatusCode)
+	}
+	var bodyCombined map[string]interface{}
+	_ = json.NewDecoder(respCombined.Body).Decode(&bodyCombined)
+	msgCombined, _ := bodyCombined["message"].(string)
+	if bodyCombined["manual_fallback_available"] != true {
+		t.Fatalf("combined: expected manual_fallback_available=true, got %+v", bodyCombined)
+	}
+	if !strings.Contains(msgCombined, "Pembayaran Manual") || !strings.Contains(msgCombined, "QRIS Manual") {
+		t.Fatalf("combined: expected Pembayaran Manual (QRIS Manual) guidance, got %q", msgCombined)
+	}
+
+	// 2. Gateway-only mode (Manual disabled by Admin Pengelola) -> MUST NOT mention Pembayaran Manual!
+	db.Model(&models.Setting{}).Where("key = ?", "payment_system_mode").Update("value", "gateway_aulaa")
+	db.Model(&models.Setting{}).Where("key = ?", "payment_manual_enabled").Update("value", "0")
+
+	reqGwOnly := httptest.NewRequest(http.MethodPost, "/api/subscription/order", bytes.NewBufferString(`{"plan_code":"pro_starter","billing_cycle":"monthly","payment_mode":"gateway_aulaa","payment_method":"va"}`))
+	reqGwOnly.Header.Set("Content-Type", "application/json")
+	respGwOnly, err := app.Test(reqGwOnly)
+	if err != nil {
+		t.Fatalf("gateway-only create order failed: %v", err)
+	}
+	if respGwOnly.StatusCode != fiber.StatusServiceUnavailable {
+		t.Fatalf("gateway-only status = %d, want 503", respGwOnly.StatusCode)
+	}
+	var bodyGwOnly map[string]interface{}
+	_ = json.NewDecoder(respGwOnly.Body).Decode(&bodyGwOnly)
+	msgGwOnly, _ := bodyGwOnly["message"].(string)
+	if bodyGwOnly["manual_fallback_available"] != false {
+		t.Fatalf("gateway-only: expected manual_fallback_available=false, got %+v", bodyGwOnly)
+	}
+	if strings.Contains(strings.ToLower(msgGwOnly), "pembayaran manual") || strings.Contains(strings.ToLower(msgGwOnly), "manual") {
+		t.Fatalf("gateway-only: MUST NOT mention manual payment when disabled, got %q", msgGwOnly)
+	}
+
+	// 3. Uninitialized sync in gateway-only mode -> also MUST NOT mention Pembayaran Manual!
+	broken := models.SubscriptionOrder{
+		StoreID:         store.ID,
+		UserID:          user.ID,
+		OrderNumber:     "INV-SUB-GWONLY-BROKEN-1",
+		Type:            "upgrade",
+		PlanCode:        "pro_starter",
+		BillingCycle:    "monthly",
+		DurationMonths:  1,
+		OriginalAmount:  security.MoneyFromRupiah(30000),
+		FinalAmount:     security.MoneyFromRupiah(30000),
+		PaymentMode:     "gateway_aulaa",
+		PaymentMethod:   "va",
+		PaymentStatus:   "pending",
+		GatewayProvider: "aulaa",
+	}
+	if err := db.Create(&broken).Error; err != nil {
+		t.Fatalf("create broken order: %v", err)
+	}
+	respSync, err := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/subscription/orders/%d/sync", broken.ID), nil))
+	if err != nil {
+		t.Fatalf("sync broken order: %v", err)
+	}
+	if respSync.StatusCode != fiber.StatusConflict {
+		t.Fatalf("sync broken status = %d, want 409", respSync.StatusCode)
+	}
+	var syncBody map[string]interface{}
+	_ = json.NewDecoder(respSync.Body).Decode(&syncBody)
+	syncMsg, _ := syncBody["message"].(string)
+	if syncBody["manual_fallback_available"] != false || strings.Contains(strings.ToLower(syncMsg), "manual") {
+		t.Fatalf("gateway-only sync: expected no manual fallback mention, got %+v", syncBody)
+	}
+}
+
+func TestAulaaWebhookAndSync_PaidDispatchesMerchantPlatformAndEmailOnce(t *testing.T) {
+	t.Setenv("AULAA_ALLOW_LOCAL_HTTP", "true")
+	db, user, store := setupAulaaCheckoutFlowDB(t)
+	webhookSecret := "test_aulaa_webhook_secret_64chars_secure_value"
+	db.Create(&models.Setting{Key: "aulaa_api_key", Value: "test_live_key"})
+	db.Create(&models.Setting{Key: "aulaa_webhook_secret", Value: webhookSecret})
+
+	adminUser := models.User{
+		Name:         "Finance Staff",
+		Email:        "finance@catavor.test",
+		PlatformRole: "finance",
+	}
+	if err := db.Create(&adminUser).Error; err != nil {
+		t.Fatalf("create admin user: %v", err)
+	}
+
+	order := models.SubscriptionOrder{
+		StoreID:            store.ID,
+		UserID:             user.ID,
+		OrderNumber:        "INV-SUB-WEBHOOK-PAID-001",
+		Type:               "upgrade",
+		PlanCode:           "pro_starter",
+		BillingCycle:       "monthly",
+		DurationMonths:     1,
+		OriginalAmount:     security.MoneyFromRupiah(30000),
+		FinalAmount:        security.MoneyFromRupiah(30000),
+		PaymentMode:        "gateway_aulaa",
+		PaymentMethod:      "dana",
+		PaymentStatus:      "pending",
+		GatewayProvider:    "aulaa",
+		GatewayReference:   "pay_aulaa_live_001",
+		GatewayPaymentLink: "https://pay.aulaa.co/checkout/pay_aulaa_live_001",
+	}
+	if err := db.Create(&order).Error; err != nil {
+		t.Fatalf("create pending order: %v", err)
+	}
+
+	// Seed stale pending notification + pending registration welcome notification
+	now := time.Now().UTC()
+	db.Create(&models.Notification{
+		ID:         fmt.Sprintf("notif_sub_pending_%d", order.ID),
+		TargetType: "single_store",
+		TargetID:   store.ID,
+		Title:      "Tagihan Pro Starter Menunggu Pembayaran",
+		Category:   "TAGIHAN",
+		Message:    "Menunggu pembayaran.",
+		Type:       "warning",
+		Status:     "published",
+		CreatedAt:  now,
+		UpdatedAt:  now,
+	})
+	db.Create(&models.Notification{
+		ID:         fmt.Sprintf("notif_welcome_%d", store.ID),
+		TargetType: "single_store",
+		TargetID:   store.ID,
+		Title:      "Status Pembayaran Paket Pro Starter: Menunggu Pembayaran",
+		Category:   "TAGIHAN",
+		Message:    "Menunggu pembayaran.",
+		Type:       "warning",
+		Status:     "published",
+		CreatedAt:  now,
+		UpdatedAt:  now,
+	})
+
+	payH := NewPaymentHandler(db)
+	notifH := NewNotificationHandler(db)
+	app := fiber.New()
+	app.Post("/api/payments/webhook/aulaa", payH.HandleAulaaWebhook)
+	app.Post("/api/subscription/orders/:id/sync", func(c *fiber.Ctx) error {
+		c.Locals("user", &user)
+		c.Locals("user_id", user.ID)
+		c.Locals("store_id", store.ID)
+		return payH.SyncOrderStatus(c)
+	})
+	app.Get("/api/notifications", func(c *fiber.Ctx) error {
+		c.Locals("user", &adminUser)
+		c.Locals("user_id", adminUser.ID)
+		if c.Query("with_store") == "1" {
+			c.Locals("store", &store)
+		}
+		return notifH.GetNotifications(c)
+	})
+	app.Post("/api/notifications/:id/read", func(c *fiber.Ctx) error {
+		c.Locals("user", &adminUser)
+		c.Locals("user_id", adminUser.ID)
+		if c.Query("with_store") == "1" {
+			c.Locals("store", &store)
+		}
+		return notifH.MarkAsRead(c)
+	})
+
+	// 1. Fire signed Aulaa webhook (paid)
+	webhookPayload := []byte(`{"event":"payment.paid","data":{"id":"pay_aulaa_live_001","order_id":"INV-SUB-WEBHOOK-PAID-001","amount":30000,"status":"paid","payment_method":"dana","paid_at":"2026-12-04T11:58:10Z"}}`)
+	reqWh := httptest.NewRequest(http.MethodPost, "/api/payments/webhook/aulaa", bytes.NewReader(webhookPayload))
+	reqWh.Header.Set("Content-Type", "application/json")
+	reqWh.Header.Set("X-Webhook-Signature", signTestAulaaBody(webhookPayload, webhookSecret))
+	respWh, err := app.Test(reqWh)
+	if err != nil {
+		t.Fatalf("webhook call failed: %v", err)
+	}
+	if respWh.StatusCode != fiber.StatusOK {
+		t.Fatalf("webhook status = %d, want 200", respWh.StatusCode)
+	}
+
+	// 2. Immediately call /sync (simulating browser return 2 seconds after webhook)
+	respSync, err := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/subscription/orders/%s/sync", order.OrderNumber), nil))
+	if err != nil {
+		t.Fatalf("sync call failed: %v", err)
+	}
+	if respSync.StatusCode != fiber.StatusOK {
+		t.Fatalf("sync status = %d, want 200", respSync.StatusCode)
+	}
+	var syncPayload map[string]interface{}
+	_ = json.NewDecoder(respSync.Body).Decode(&syncPayload)
+	if syncPayload["sync_action"] != "already_paid" || syncPayload["remote_status"] != "paid" || syncPayload["plan_name"] != "Pro Starter" {
+		t.Fatalf("unexpected already_paid sync payload: %+v", syncPayload)
+	}
+
+	// 3. Assert Merchant in-app notification created ONCE & mentions upgraded paid plan + Aulaa channel
+	var merchantNotifs []models.Notification
+	db.Where("id = ?", fmt.Sprintf("notif_sub_active_%d", order.ID)).Find(&merchantNotifs)
+	if len(merchantNotifs) != 1 {
+		t.Fatalf("expected 1 merchant activation notification, got %d", len(merchantNotifs))
+	}
+	if !strings.Contains(merchantNotifs[0].Title, "Pro Starter") || !strings.Contains(merchantNotifs[0].Message, "Aulaa Payment Gateway (DANA)") {
+		t.Fatalf("merchant notification copy missing plan/channel: title=%q msg=%q", merchantNotifs[0].Title, merchantNotifs[0].Message)
+	}
+
+	// 4. Assert stale pending notification revoked & welcome upgraded to success
+	var stalePending models.Notification
+	db.Where("id = ?", fmt.Sprintf("notif_sub_pending_%d", order.ID)).First(&stalePending)
+	if stalePending.Status != "revoked" || stalePending.RevokedAt == nil {
+		t.Fatalf("expected stale pending notification to be revoked, got status=%q revoked_at=%v", stalePending.Status, stalePending.RevokedAt)
+	}
+	var welcomeNotif models.Notification
+	db.Where("id = ?", fmt.Sprintf("notif_welcome_%d", store.ID)).First(&welcomeNotif)
+	if welcomeNotif.Type != "success" || !strings.Contains(welcomeNotif.Title, "Pro Starter") {
+		t.Fatalf("expected welcome notification upgraded to Pro Starter success, got type=%q title=%q", welcomeNotif.Type, welcomeNotif.Title)
+	}
+
+	// 5. Assert Platform Admin in-app notification created ONCE and visible to Finance staff on GET /api/notifications
+	var platformNotifs []models.Notification
+	db.Where("id = ?", fmt.Sprintf("notif_admin_sub_paid_%d", order.ID)).Find(&platformNotifs)
+	if len(platformNotifs) != 1 || platformNotifs[0].TargetType != "superadmin" || platformNotifs[0].IsBroadcast {
+		t.Fatalf("expected 1 internal superadmin platform notification, got %+v", platformNotifs)
+	}
+	respAdminNotif, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/notifications", nil))
+	if err != nil || respAdminNotif.StatusCode != fiber.StatusOK {
+		t.Fatalf("admin GET /api/notifications failed: err=%v status=%v", err, respAdminNotif)
+	}
+	var adminNotifBody map[string]interface{}
+	_ = json.NewDecoder(respAdminNotif.Body).Decode(&adminNotifBody)
+	rawAdminJSON, _ := json.Marshal(adminNotifBody)
+	if !strings.Contains(string(rawAdminJSON), fmt.Sprintf("notif_admin_sub_paid_%d", order.ID)) {
+		t.Fatalf("expected finance staff GET /api/notifications to include platform paid notification, got %s", string(rawAdminJSON))
+	}
+
+	// 5b. Assert ?scope=platform isolates platform alerts even if staff user also has c.Locals("store")
+	respScopePlat, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/notifications?scope=platform&with_store=1", nil))
+	if err != nil || respScopePlat.StatusCode != fiber.StatusOK {
+		t.Fatalf("scope=platform GET /api/notifications failed: err=%v status=%v", err, respScopePlat)
+	}
+	var scopePlatBody map[string]interface{}
+	_ = json.NewDecoder(respScopePlat.Body).Decode(&scopePlatBody)
+	rawScopePlatJSON, _ := json.Marshal(scopePlatBody)
+	if !strings.Contains(string(rawScopePlatJSON), fmt.Sprintf("notif_admin_sub_paid_%d", order.ID)) {
+		t.Fatalf("expected scope=platform to include notif_admin_sub_paid, got %s", string(rawScopePlatJSON))
+	}
+	if strings.Contains(string(rawScopePlatJSON), fmt.Sprintf("notif_sub_active_%d", order.ID)) {
+		t.Fatalf("expected scope=platform NOT to leak merchant store notification, got %s", string(rawScopePlatJSON))
+	}
+	if unread, _ := scopePlatBody["unread_count"].(float64); unread < 1 {
+		t.Fatalf("expected unread_count >= 1 before mark-as-read, got %+v", scopePlatBody["unread_count"])
+	}
+	respMarkRead, err := app.Test(httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/notifications/notif_admin_sub_paid_%d/read?scope=platform&with_store=1", order.ID), nil))
+	if err != nil || respMarkRead.StatusCode != fiber.StatusOK {
+		t.Fatalf("scope=platform mark-as-read failed: err=%v status=%v", err, respMarkRead)
+	}
+	respScopePlatAfter, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/notifications?scope=platform&with_store=1", nil))
+	if err != nil || respScopePlatAfter.StatusCode != fiber.StatusOK {
+		t.Fatalf("scope=platform GET after mark-as-read failed: err=%v status=%v", err, respScopePlatAfter)
+	}
+	var scopePlatAfterBody map[string]interface{}
+	_ = json.NewDecoder(respScopePlatAfter.Body).Decode(&scopePlatAfterBody)
+	if unread, _ := scopePlatAfterBody["unread_count"].(float64); unread != 0 {
+		t.Fatalf("expected unread_count == 0 after mark-as-read, got %+v", scopePlatAfterBody["unread_count"])
+	}
+
+	// 6. Assert Transactional Email job queued ONCE with upgraded plan, LUNAS, and Aulaa channel
+	var emailJobs []models.EmailJob
+	db.Where("reference_id = ?", fmt.Sprintf("sub_active_%d", order.ID)).Find(&emailJobs)
+	if len(emailJobs) != 1 {
+		t.Fatalf("expected 1 activation email job, got %d", len(emailJobs))
+	}
+	if !strings.Contains(emailJobs[0].Subject, "Pro Starter") || !strings.Contains(emailJobs[0].BodyHTML, "LUNAS") || !strings.Contains(emailJobs[0].BodyHTML, "Aulaa Payment Gateway (DANA)") {
+		t.Fatalf("activation email missing expected receipt details: subject=%q", emailJobs[0].Subject)
+	}
+
+	// 7. Assert Audit Trail entry recorded for Aulaa webhook
+	var auditCount int64
+	db.Model(&models.ActivityLog{}).Where("action = ? AND entity_title = ?", "billing.subscription_webhook_paid", order.OrderNumber).Count(&auditCount)
+	if auditCount != 1 {
+		t.Fatalf("expected 1 billing.subscription_webhook_paid audit log, got %d", auditCount)
+	}
+}
+
+func TestAulaaAdWebhook_PaidDispatchesMerchantPlatformAndEmailOnce(t *testing.T) {
+	db, user, store := setupAulaaCheckoutFlowDB(t)
+	webhookSecret := "test_ad_webhook_secret_64chars_secure"
+	db.Create(&models.Setting{Key: "aulaa_webhook_secret", Value: webhookSecret})
+
+	camp := models.AdCampaign{
+		CampaignCode: "CMP-E2E-001",
+		StoreID:      store.ID,
+		TargetType:   "store",
+		TargetID:     uint64(store.ID),
+		CampaignName: "Promo Kopi Unggulan",
+		Status:       "pending_payment",
+		BudgetAmount: security.MoneyFromRupiah(50000),
+	}
+	if err := db.Create(&camp).Error; err != nil {
+		t.Fatalf("create ad campaign: %v", err)
+	}
+	adOrder := models.AdOrder{
+		OrderNumber:      "INV-AD-20261204-001",
+		CampaignID:       camp.ID,
+		StoreID:          store.ID,
+		UserID:           user.ID,
+		SlotNameSnapshot: "Banner Utama",
+		DurationDays:     7,
+		OriginalAmount:   security.MoneyFromRupiah(50000),
+		FinalAmount:      security.MoneyFromRupiah(50000),
+		PaymentMode:      "gateway_aulaa",
+		PaymentMethod:    "qris",
+		PaymentStatus:    "pending",
+		GatewayProvider:  "aulaa",
+		GatewayReference: "pay_ad_001",
+	}
+	if err := db.Create(&adOrder).Error; err != nil {
+		t.Fatalf("create ad order: %v", err)
+	}
+
+	payH := NewPaymentHandler(db)
+	app := fiber.New()
+	app.Post("/api/payments/webhook/aulaa", payH.HandleAulaaWebhook)
+
+	body := []byte(`{"event":"payment.paid","data":{"id":"pay_ad_001","order_id":"INV-AD-20261204-001","amount":50000,"status":"paid","payment_method":"qris","paid_at":"2026-12-04T12:00:00Z"}}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/payments/webhook/aulaa", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Webhook-Signature", signTestAulaaBody(body, webhookSecret))
+	resp, err := app.Test(req)
+	if err != nil || resp.StatusCode != fiber.StatusOK {
+		t.Fatalf("ad webhook failed: err=%v status=%v", err, resp)
+	}
+
+	var mCount, pCount, eCount int64
+	db.Model(&models.Notification{}).Where("id = ?", fmt.Sprintf("notif_ad_active_%d", adOrder.ID)).Count(&mCount)
+	db.Model(&models.Notification{}).Where("id = ?", fmt.Sprintf("notif_admin_ad_paid_%d", adOrder.ID)).Count(&pCount)
+	db.Model(&models.EmailJob{}).Where("reference_id = ?", fmt.Sprintf("ad_active_%d", adOrder.ID)).Count(&eCount)
+	if mCount != 1 || pCount != 1 || eCount != 1 {
+		t.Fatalf("expected 1 merchant notif, 1 platform notif, 1 email job for ad order; got m=%d p=%d e=%d", mCount, pCount, eCount)
 	}
 }

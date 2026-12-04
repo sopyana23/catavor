@@ -1,6 +1,8 @@
 import React from 'react';
 import { AlertTriangle, Building2, Check, CreditCard, QrCode, ShieldCheck, Wallet, Zap } from 'lucide-react';
 import {
+  buildGatewayIssueCopy,
+  describeActiveManualChannels,
   resolveAvailableAulaaCategories,
   resolveAvailableManualMethods,
   resolveEnabledPaymentFamilies,
@@ -264,7 +266,7 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
         >
           <AlertTriangle size={15} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
           <span>
-            Koneksi gerbang pembayaran otomatis Aulaa sedang mengalami gangguan sementara. Apabila terjadi kegagalan penerbitan tagihan, saldo Anda tidak akan terpotong.
+            {buildGatewayIssueCopy(settings, 'advisory').message}
           </span>
         </div>
       )}
@@ -522,9 +524,15 @@ export const CombinedPaymentMethodPicker: React.FC<CombinedPaymentMethodPickerPr
               }}
             >
               <AlertTriangle size={14} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
-              <span>
-                Koneksi ke gerbang otomatis Aulaa sedang tidak tersedia sementara waktu. Kami menyarankan memilih <strong>Pembayaran Manual</strong> di bawah agar transaksi dapat segera diproses.
-              </span>
+              {manualEnabled ? (
+                <span>
+                  Koneksi ke gerbang otomatis Aulaa sedang tidak tersedia sementara waktu. Silakan gunakan metode <strong>Pembayaran Manual yang tersedia{describeActiveManualChannels(settings) ? ` (${describeActiveManualChannels(settings)})` : ''}</strong> di bawah agar transaksi tetap dapat diproses.
+                </span>
+              ) : (
+                <span>
+                  Koneksi ke gerbang otomatis Aulaa sedang tidak tersedia sementara waktu. Apabila sesi gagal diterbitkan, saldo Anda tidak akan terpotong; silakan coba beberapa saat lagi.
+                </span>
+              )}
             </div>
           )}
           <AulaaChannelSelector

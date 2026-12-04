@@ -204,7 +204,6 @@ func (h *PaymentHandler) processSubscriptionWebhook(
 				"message": "Gagal mengaktifkan paket toko.",
 			})
 		}
-		_ = quota
 
 		if err := tx.Commit().Error; err != nil {
 			log.Error().Err(err).Msg("payment_webhook: commit transaksi gagal")
@@ -215,7 +214,30 @@ func (h *PaymentHandler) processSubscriptionWebhook(
 		}
 
 		services.InvalidateStoreBillingCaches(context.Background(), h.db, order.StoreID)
-		services.NotifyTelegramSubscriptionPaid(h.db, order, "aulaa_webhook")
+		services.BroadcastStoreQuotaSync(h.db, order.StoreID)
+		var activatedPlan *models.SubscriptionPlan
+		var planExpiresAt *time.Time
+		if quota != nil {
+			activatedPlan = &quota.Plan
+			planExpiresAt = quota.PlanExpiresAt
+		}
+		services.DispatchSubscriptionOrderActivated(h.db, order, activatedPlan, planExpiresAt, "aulaa_webhook")
+		sID := order.StoreID
+		oID := order.ID
+		services.RecordActivity(services.RecordActivityParams{
+			DB:          h.db,
+			StoreID:     &sID,
+			ActorRole:   "system",
+			ActorName:   "Aulaa Webhook",
+			Action:      "billing.subscription_webhook_paid",
+			Category:    "billing",
+			EntityType:  "subscription_order",
+			EntityID:    &oID,
+			EntityTitle: order.OrderNumber,
+			Description: fmt.Sprintf("Webhook Aulaa mengonfirmasi pelunasan invoice %s dan mengaktifkan Paket %s.", order.OrderNumber, services.ResolveFriendlyPlanName(h.db, order.PlanCode)),
+			IPAddress:   c.IP(),
+			UserAgent:   c.Get("User-Agent"),
+		})
 		log.Info().
 			Uint("order_id", order.ID).
 			Str("order_number", order.OrderNumber).
@@ -374,12 +396,33 @@ func (h *PaymentHandler) processAdOrderWebhook(
 			})
 		}
 
+		campaignName := fmt.Sprintf("Campaign #%d", adOrder.CampaignID)
+		var adCamp models.AdCampaign
+		if err := h.db.Select("campaign_name").First(&adCamp, adOrder.CampaignID).Error; err == nil && strings.TrimSpace(adCamp.CampaignName) != "" {
+			campaignName = adCamp.CampaignName
+		}
 		log.Info().
 			Uint64("ad_order_id", adOrder.ID).
 			Str("order_number", adOrder.OrderNumber).
 			Uint64("campaign_id", adOrder.CampaignID).
 			Msg("payment_webhook: transaksi sewa iklan Aulaa sukses diverifikasi & kampanye aktif")
-		services.NotifyTelegramAdOrderPaid(adOrder.ID, adOrder.StoreID, fmt.Sprintf("Campaign #%d", adOrder.CampaignID), adOrder.FinalAmount, adOrder.DurationDays)
+		services.DispatchAdOrderActivated(h.db, adOrder, campaignName)
+		adStoreID := adOrder.StoreID
+		adOID := uint(adOrder.ID)
+		services.RecordActivity(services.RecordActivityParams{
+			DB:          h.db,
+			StoreID:     &adStoreID,
+			ActorRole:   "system",
+			ActorName:   "Aulaa Webhook",
+			Action:      "billing.ad_webhook_paid",
+			Category:    "billing",
+			EntityType:  "ad_order",
+			EntityID:    &adOID,
+			EntityTitle: adOrder.OrderNumber,
+			Description: fmt.Sprintf("Webhook Aulaa mengonfirmasi pembayaran iklan %s (%s).", adOrder.OrderNumber, campaignName),
+			IPAddress:   c.IP(),
+			UserAgent:   c.Get("User-Agent"),
+		})
 
 		return webhookAck(c, "Webhook pembayaran sewa iklan berhasil diproses dan kampanye telah aktif.")
 
@@ -494,11 +537,20 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 
 	if order.PaymentStatus == "paid" {
 		quota, _ := services.GetStoreQuotaInfo(h.db, order.StoreID)
+		var activatedPlan *models.SubscriptionPlan
+		var planExpiresAt *time.Time
+		if quota != nil {
+			activatedPlan = &quota.Plan
+			planExpiresAt = quota.PlanExpiresAt
+		}
+		services.DispatchSubscriptionOrderActivated(h.db, &order, activatedPlan, planExpiresAt, "aulaa_verify")
+		planName := services.ResolveFriendlyPlanName(h.db, order.PlanCode)
 		return c.JSON(fiber.Map{
 			"success":       true,
 			"sync_action":   "already_paid",
 			"remote_status": "paid",
-			"message":       "Pesanan sudah berstatus lunas dan paket telah aktif.",
+			"plan_name":     planName,
+			"message":       fmt.Sprintf("Pembayaran telah selesai diverifikasi. Paket %s untuk toko Anda sudah aktif.", planName),
 			"data":          order,
 			"order":         order,
 			"quota":         quota,
@@ -568,13 +620,16 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 			}
 		}
 
+		policy := services.LoadPlatformPaymentPolicy(h.db)
+		uninitMsg, manualAvail := services.FormatGatewayIssueGuidance(policy, "uninitialized", false)
 		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
-			"success":    false,
-			"code":       "GATEWAY_SESSION_UNINITIALIZED",
-			"can_cancel": order.PaymentStatus == "pending",
-			"message":    "Sesi tujuan pembayaran pada Gateway Aulaa belum terbentuk karena saluran pembayaran otomatis sedang mengalami kendala koneksi. Saldo pelanggan belum terpotong; silakan batalkan tagihan ini dan pilih metode pembayaran lain.",
-			"data":       order,
-			"order":      order,
+			"success":                   false,
+			"code":                      "GATEWAY_SESSION_UNINITIALIZED",
+			"can_cancel":                order.PaymentStatus == "pending",
+			"manual_fallback_available": manualAvail,
+			"message":                   uninitMsg,
+			"data":                      order,
+			"order":                     order,
 		})
 	}
 
@@ -637,12 +692,23 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 		if lockedOrder.PaymentStatus == "paid" {
 			tx.Rollback()
 			quota, _ := services.GetStoreQuotaInfo(h.db, lockedOrder.StoreID)
+			var activatedPlan *models.SubscriptionPlan
+			var planExpiresAt *time.Time
+			if quota != nil {
+				activatedPlan = &quota.Plan
+				planExpiresAt = quota.PlanExpiresAt
+			}
+			services.DispatchSubscriptionOrderActivated(h.db, &lockedOrder, activatedPlan, planExpiresAt, "aulaa_verify")
+			planName := services.ResolveFriendlyPlanName(h.db, lockedOrder.PlanCode)
 			return c.JSON(fiber.Map{
-				"success": true,
-				"message": "Pesanan sudah berstatus lunas.",
-				"data":    lockedOrder,
-				"order":   lockedOrder,
-				"quota":   quota,
+				"success":       true,
+				"sync_action":   "already_paid",
+				"remote_status": "paid",
+				"plan_name":     planName,
+				"message":       fmt.Sprintf("Pembayaran telah selesai diverifikasi. Paket %s untuk toko Anda sudah aktif.", planName),
+				"data":          lockedOrder,
+				"order":         lockedOrder,
+				"quota":         quota,
 			})
 		}
 
@@ -680,7 +746,15 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 		}
 
 		services.InvalidateStoreBillingCaches(context.Background(), h.db, lockedOrder.StoreID)
-		services.NotifyTelegramSubscriptionPaid(h.db, &lockedOrder, "aulaa_verify")
+		services.BroadcastStoreQuotaSync(h.db, lockedOrder.StoreID)
+		var activatedPlan *models.SubscriptionPlan
+		var planExpiresAt *time.Time
+		if quota != nil {
+			activatedPlan = &quota.Plan
+			planExpiresAt = quota.PlanExpiresAt
+		}
+		services.DispatchSubscriptionOrderActivated(h.db, &lockedOrder, activatedPlan, planExpiresAt, "aulaa_verify")
+		planName := services.ResolveFriendlyPlanName(h.db, lockedOrder.PlanCode)
 
 		if isPlatformStaff {
 			if staffUser, ok := c.Locals("user").(*models.User); ok && staffUser != nil {
@@ -710,7 +784,8 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 			"success":       true,
 			"sync_action":   "paid",
 			"remote_status": "paid",
-			"message":       "Pembayaran berhasil diverifikasi langsung dari Aulaa.co dan paket Anda telah aktif.",
+			"plan_name":     planName,
+			"message":       fmt.Sprintf("Pembayaran selesai diverifikasi melalui Aulaa. Paket %s untuk toko Anda kini telah aktif.", planName),
 			"data":          lockedOrder,
 			"order":         lockedOrder,
 			"quota":         quota,
@@ -834,12 +909,15 @@ func (h *PaymentHandler) SyncAdOrderStatus(c *fiber.Ctx) error {
 
 	aulaaCfg := services.GetAulaaConfig(h.db)
 	if strings.TrimSpace(adOrder.GatewayReference) == "" {
+		policy := services.LoadPlatformPaymentPolicy(h.db)
+		uninitMsg, manualAvail := services.FormatGatewayIssueGuidance(policy, "uninitialized", false)
 		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
-			"success": false,
-			"code":    "GATEWAY_SESSION_UNINITIALIZED",
-			"message": "Sesi tujuan pembayaran sewa iklan pada Gateway Aulaa belum terbentuk. Silakan buat pengajuan baru atau gunakan metode pembayaran manual.",
-			"data":    adOrder,
-			"order":   adOrder,
+			"success":                   false,
+			"code":                      "GATEWAY_SESSION_UNINITIALIZED",
+			"manual_fallback_available": manualAvail,
+			"message":                   uninitMsg,
+			"data":                      adOrder,
+			"order":                     adOrder,
 		})
 	}
 	if !services.IsAulaaConfigured(aulaaCfg) {
@@ -921,7 +999,7 @@ func (h *PaymentHandler) SyncAdOrderStatus(c *fiber.Ctx) error {
 		if campaignName == "" {
 			campaignName = fmt.Sprintf("Campaign #%d", adOrder.CampaignID)
 		}
-		services.NotifyTelegramAdOrderPaid(adOrder.ID, adOrder.StoreID, campaignName, adOrder.FinalAmount, adOrder.DurationDays)
+		services.DispatchAdOrderActivated(h.db, &adOrder, campaignName)
 		if isPlatformStaff {
 			if staffUser, ok := c.Locals("user").(*models.User); ok && staffUser != nil {
 				sID := adOrder.StoreID

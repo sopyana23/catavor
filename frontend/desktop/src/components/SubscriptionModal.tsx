@@ -58,6 +58,7 @@ import {
   resolveAvailableAulaaCategories,
   resolveAvailableManualMethods,
   resolveEffectiveCheckoutFamily,
+  buildGatewayIssueCopy,
   resolveEnabledPaymentFamilies,
   resolveOrderPaymentModeForManual,
   type ActiveCheckoutFamily,
@@ -868,13 +869,14 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
       const data = await res.json();
       if (!res.ok || !data.success) {
         if (isGateway && (data?.gateway_error || data?.code === 'GATEWAY_NOT_CONFIGURED' || data?.code === 'GATEWAY_UNAVAILABLE')) {
+          const copy = buildGatewayIssueCopy(effectiveSettings, 'disruption', {
+            serverManualFallback: typeof data?.manual_fallback_available === 'boolean' ? data.manual_fallback_available : undefined
+          });
           setGatewayDisruption({
             code: data?.code,
             channel: aulaaChannel,
-            message: data?.message || 'Saluran pembayaran otomatis Aulaa sedang tidak tersedia. Saldo Anda belum terpotong; silakan pilih Pembayaran Manual.',
-            manualFallbackAvailable: typeof data?.manual_fallback_available === 'boolean'
-              ? data.manual_fallback_available
-              : resolveEnabledPaymentFamilies(effectiveSettings).manualEnabled
+            message: data?.message || copy.message,
+            manualFallbackAvailable: copy.manualAvailable
           });
           setGatewayPhase('disrupted');
           return;
@@ -895,11 +897,12 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
       // If gateway order with non-zero price, but no gateway payment link was generated
       if (isGateway && finalPrice > 0) {
+        const copy = buildGatewayIssueCopy(effectiveSettings, 'link_missing');
         setGatewayDisruption({
           code: 'GATEWAY_LINK_MISSING',
           channel: aulaaChannel,
-          message: 'Tautan tujuan pembayaran Aulaa tidak dapat diterbitkan. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual atau coba beberapa saat lagi.',
-          manualFallbackAvailable: resolveEnabledPaymentFamilies(effectiveSettings).manualEnabled
+          message: copy.message,
+          manualFallbackAvailable: copy.manualAvailable
         });
         setGatewayPhase('disrupted');
         return;
@@ -913,11 +916,12 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
       if (onSuccessUpgrade && finalPrice === 0) onSuccessUpgrade();
     } catch (err: any) {
       if (isGateway) {
+        const copy = buildGatewayIssueCopy(effectiveSettings, 'network');
         setGatewayDisruption({
           code: 'NETWORK_ERROR',
           channel: aulaaChannel,
-          message: err?.message || 'Koneksi ke gerbang pembayaran terputus. Saldo Anda belum terpotong; silakan coba kembali atau gunakan Pembayaran Manual.',
-          manualFallbackAvailable: resolveEnabledPaymentFamilies(effectiveSettings).manualEnabled
+          message: err?.message || copy.message,
+          manualFallbackAvailable: copy.manualAvailable
         });
         setGatewayPhase('disrupted');
       } else {
@@ -955,7 +959,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
           orderId,
           tone: isPaid || isSessionRecovered ? 'success' : 'info',
           title: isPaid
-            ? 'Pembayaran Terverifikasi Lunas'
+            ? (data.plan_name ? `Pembayaran Selesai — Paket ${data.plan_name} Aktif` : 'Pembayaran Terverifikasi Lunas')
             : isSessionRecovered
               ? 'Sesi Pembayaran Aulaa Berhasil Diterbitkan'
               : 'Hasil Sinkronisasi Gateway Aulaa',
@@ -1561,6 +1565,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
             {hasActivePendingOrder && (
               <SubscriptionPendingStatusCard
                 device="desktop"
+                manualFallbackAvailable={resolveEnabledPaymentFamilies(effectiveSettings).manualEnabled}
                 pendingOrder={activePendingOrder}
                 currentPlanCode={currentPlanCode}
                 currentPlanName={effectiveQuota?.plan?.name}
@@ -2480,7 +2485,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
                                 <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #cbd5e1)', margin: 0, lineHeight: 1.5 }}>
                                   {aulaaGatewayReady === false
-                                    ? 'Saluran pembayaran otomatis Aulaa sedang mengalami kendala koneksi. Kami menyarankan memilih Pembayaran Manual di atas atau mencoba menghubungi gateway kembali.'
+                                    ? buildGatewayIssueCopy(effectiveSettings, 'advisory').message
                                     : 'Anda akan diarahkan ke halaman gerbang pembayaran resmi Aulaa sesuai saluran di atas. Paket toko Anda akan langsung aktif otomatis seketika setelah pembayaran berhasil tanpa perlu konfirmasi manual.'}
                                 </p>
                               </div>
@@ -3368,6 +3373,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                                 orderNumber={selectedDesktopOrder.order_number}
                                 cancelling={cancellingOrderId === selectedDesktopOrder.id}
                                 onCancelOrder={() => handleCancelPendingOrder(selectedDesktopOrder.id)}
+                                manualFallbackAvailable={resolveEnabledPaymentFamilies(effectiveSettings).manualEnabled}
                               />
                             )}
 

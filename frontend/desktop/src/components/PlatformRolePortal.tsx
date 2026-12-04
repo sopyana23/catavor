@@ -163,6 +163,7 @@ import { ConnectedDevicesView } from './ConnectedDevicesView';
 import { broadcastAuthEvent } from '../utils/authSync';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
+import { PlatformNotificationBell } from '../../../shared/finance/PlatformNotificationBell';
 import { ErrorBoundary } from './ErrorBoundary';
 import { RichTextarea, FormattedText } from './RichTextarea';
 import { SafeImage } from './SafeImage';
@@ -2188,9 +2189,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   sseTokenRef.current = token;
   const hasSseToken = Boolean(token);
 
-  // Real-Time Global SSE Stream Subscription (stable connection across view/ticket switches & token rotation)
+  const [platformNotifRefreshSignal, setPlatformNotifRefreshSignal] = useState(0);
+  const orderPageRefreshRef = useRef(orderPage.refresh);
+  orderPageRefreshRef.current = orderPage.refresh;
+
+  // Real-Time Global SSE Stream Subscription (stable connection across view/ticket/finance switches & token rotation)
   useEffect(() => {
-    if (!hasSseToken || (!isSuperAdmin && !canAccessSupport)) return;
+    if (!hasSseToken || (!caps.isSuperAdmin && !canAccessSupport && !canReadOrders)) return;
 
     let unsubscribeStream: () => void = () => {};
     unsubscribeStream = subscribeSharedNotificationStream({
@@ -2250,10 +2255,16 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             } else if (event === 'ticket_status_updated') {
               fetchTickets(1, false);
             } else if (event === 'notification' && notification) {
+              setPlatformNotifRefreshSignal((n) => n + 1);
               if (notification.type === 'ticket' || notification.link_sub_tab === 'support') {
                 playSupportChime();
                 sendSupportNotification(notification.title, notification.message);
                 fetchTickets(1, false);
+              } else if ((notification.category === 'KEUANGAN' || notification.link_sub_tab === 'finance') && (caps.isSuperAdmin || canReadOrders)) {
+                playSupportChime();
+                showToast(`${notification.title}: ${notification.message}`, 'success');
+                sendSupportNotification(notification.title, notification.message);
+                orderPageRefreshRef.current?.();
               }
             }
         } catch {
@@ -2265,7 +2276,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     return () => {
       unsubscribeStream();
     };
-  }, [hasSseToken, isSuperAdmin, canAccessSupport]);
+  }, [hasSseToken, caps.isSuperAdmin, canAccessSupport, canReadOrders]);
 
   const loadData = async (refreshLists = true) => {
     if (!token) return;
@@ -4558,6 +4569,17 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             }
       }
       isRefreshing={loading}
+      headerAction={
+        <PlatformNotificationBell
+          device="desktop"
+          isDark={isDark}
+          refreshSignal={platformNotifRefreshSignal}
+          onNavigateSubTab={(sub) => {
+            if (sub === 'finance' && canAccessFinance) handleSwitchView('finance', 'orders');
+            else if (sub === 'support' && canAccessSupport) handleSwitchView('support');
+          }}
+        />
+      }
     >
       <div
         className={`catavor-platform-portal ${isDark ? 'portal-dark' : 'portal-light'}`}

@@ -66,6 +66,53 @@ func CreateStoreSystemNotification(db *gorm.DB, notif models.Notification, broad
 	return inserted, nil
 }
 
+// CreatePlatformSystemNotification persists an internal platform-staff notification idempotently and broadcasts over SSE.
+// IsBroadcast stays false and CreatedBy stays 0 so it never pollutes the Superadmin broadcast campaign manager.
+func CreatePlatformSystemNotification(db *gorm.DB, notif models.Notification, broadcast bool) (bool, error) {
+	if db == nil || !db.Migrator().HasTable(&models.Notification{}) {
+		return false, nil
+	}
+	if strings.TrimSpace(notif.ID) == "" {
+		return false, fmt.Errorf("notification id is required")
+	}
+	now := time.Now().UTC()
+	if notif.CreatedAt.IsZero() {
+		notif.CreatedAt = now
+	}
+	if notif.UpdatedAt.IsZero() {
+		notif.UpdatedAt = now
+	}
+	if notif.PublishedAt == nil {
+		pub := notif.CreatedAt
+		notif.PublishedAt = &pub
+	}
+	notif.TargetType = "superadmin"
+	notif.Status = "published"
+	notif.IsBroadcast = false
+	notif.CreatedBy = 0
+	if notif.RetentionHours <= 0 {
+		notif.RetentionHours = 168
+	}
+
+	res := db.Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "id"}},
+		DoNothing: true,
+	}).Create(&notif)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	inserted := res.RowsAffected > 0
+	if inserted && broadcast {
+		GetNotificationHub().Broadcast(&notif)
+	}
+	return inserted, nil
+}
+
+// ResolveFriendlyPlanName returns the user-facing display name for a subscription plan code.
+func ResolveFriendlyPlanName(db *gorm.DB, planCode string) string {
+	return resolveFriendlyPlanName(db, planCode)
+}
+
 // EnsureStoreOnboardingNotifications seeds deterministic, plan-specific onboarding notifications for a store.
 func EnsureStoreOnboardingNotifications(db *gorm.DB, store *models.Store, pendingOrder *models.SubscriptionOrder) {
 	if db == nil || store == nil || store.ID == 0 || !db.Migrator().HasTable(&models.Notification{}) {
@@ -402,8 +449,9 @@ func DispatchSubscriptionOrderPending(db *gorm.DB, order *models.SubscriptionOrd
 	}
 }
 
-// DispatchSubscriptionOrderActivated emits in-app + email notifications when a subscription invoice is confirmed and plan features unlock.
-func DispatchSubscriptionOrderActivated(db *gorm.DB, order *models.SubscriptionOrder, plan *models.SubscriptionPlan, expiresAt *time.Time) {
+// DispatchSubscriptionOrderActivated emits idempotent Merchant in-app, Platform Admin in-app,
+// transactional Email, and deduplicated Telegram notifications when a subscription payment succeeds.
+func DispatchSubscriptionOrderActivated(db *gorm.DB, order *models.SubscriptionOrder, plan *models.SubscriptionPlan, expiresAt *time.Time, source ...string) {
 	if db == nil || order == nil || order.ID == 0 {
 		return
 	}
@@ -417,28 +465,89 @@ func DispatchSubscriptionOrderActivated(db *gorm.DB, order *models.SubscriptionO
 	planName := resolveFriendlyPlanName(db, order.PlanCode)
 	_, storeTz := ResolveStoreLocation(store)
 	validUntil := "30 hari ke depan"
-	if expiresAt != nil {
+	if expiresAt != nil && !expiresAt.IsZero() {
 		validUntil = FormatTimestampInTimezone(*expiresAt, storeTz, "02 January 2006 15:04")
+	} else if store.PlanExpiresAt != nil && !store.PlanExpiresAt.IsZero() {
+		validUntil = FormatTimestampInTimezone(*store.PlanExpiresAt, storeTz, "02 January 2006 15:04")
+	}
+
+	channelLabel := FormatOrderPaymentChannelLabel(order.PaymentMode, order.PaymentMethod, order.GatewayProvider)
+	maxItems := 150
+	var storageBytes int64 = 2 * 1024 * 1024 * 1024
+	hasCustomDomain := strings.EqualFold(strings.TrimSpace(order.PlanCode), "pro_business")
+	hasPrioritySupport := hasCustomDomain
+	if plan != nil {
+		maxItems = plan.MaxItems
+		if plan.StorageLimitBytes > 0 {
+			storageBytes = plan.StorageLimitBytes
+		}
+		hasCustomDomain = plan.HasCustomDomain
+		hasPrioritySupport = plan.HasPrioritySupport
+	}
+
+	benefitsLines := []string{
+		fmt.Sprintf("- Kuota Katalog: %s", formatEmailQuotaItems(maxItems)),
+		fmt.Sprintf("- Penyimpanan Media: %s", formatEmailStorageLimit(storageBytes)),
+		"- Etalase 100% bebas iklan sponsor & Lencana Terverifikasi resmi",
+	}
+	if hasCustomDomain {
+		benefitsLines = append(benefitsLines, "- Akses Custom Domain pribadi untuk alamat katalog")
+	}
+	if hasPrioritySupport {
+		benefitsLines = append(benefitsLines, "- Jalur Dukungan Prioritas VIP pada Pusat Bantuan")
+	}
+
+	refLine := ""
+	if ref := strings.TrimSpace(order.GatewayReference); ref != "" {
+		refLine = fmt.Sprintf("\n- Referensi Transaksi: %s", ref)
+	}
+
+	now := time.Now().UTC()
+
+	// 0. Supersede stale pending notification for this order & refresh pending registration welcome card if any.
+	if db.Migrator().HasTable(&models.Notification{}) {
+		pendingID := fmt.Sprintf("notif_sub_pending_%d", order.ID)
+		var stalePending models.Notification
+		if err := db.Where("id = ? AND revoked_at IS NULL", pendingID).First(&stalePending).Error; err == nil {
+			_ = db.Model(&models.Notification{}).Where("id = ?", pendingID).Updates(map[string]interface{}{
+				"status":     "revoked",
+				"revoked_at": now,
+				"updated_at": now,
+			}).Error
+			GetNotificationHub().BroadcastRemoval(pendingID, &stalePending)
+		}
+
+		welcomeID := fmt.Sprintf("notif_welcome_%d", store.ID)
+		var staleWelcome models.Notification
+		if err := db.Where("id = ? AND type = ?", welcomeID, "warning").First(&staleWelcome).Error; err == nil {
+			_ = db.Model(&models.Notification{}).Where("id = ?", welcomeID).Updates(map[string]interface{}{
+				"title":      fmt.Sprintf("Selamat Datang di Paket %s Catavor", planName),
+				"category":   "LANGGANAN",
+				"type":       "success",
+				"message":    fmt.Sprintf("Pembayaran selesai. Katalog \"%s\" kini resmi aktif pada Paket %s hingga %s.", store.StoreTitle, planName, validUntil),
+				"updated_at": now,
+			}).Error
+		}
 	}
 
 	linkTab := "subscription"
 	linkMobileSettings := ""
-	actionLabel := "Lihat Detail Paket Aktif ->"
+	actionLabel := fmt.Sprintf("Lihat Detail Paket %s", planName)
 	if strings.EqualFold(strings.TrimSpace(order.PlanCode), "pro_business") {
 		linkTab = "settings"
 		linkMobileSettings = "domain"
-		actionLabel = "Atur Custom Domain & Fitur Bisnis ->"
+		actionLabel = "Atur Custom Domain & Fitur Bisnis"
 	}
 
-	now := time.Now().UTC()
-	_, _ = CreateStoreSystemNotification(db, models.Notification{
+	merchantInserted, _ := CreateStoreSystemNotification(db, models.Notification{
 		ID:                    fmt.Sprintf("notif_sub_active_%d", order.ID),
 		TargetType:            "single_store",
 		TargetID:              store.ID,
-		Title:                 fmt.Sprintf("Pembayaran Disetujui: Paket %s Aktif", planName),
+		TargetName:            store.StoreTitle,
+		Title:                 fmt.Sprintf("Pembayaran Selesai — Paket %s Resmi Aktif", planName),
 		Category:              "LANGGANAN",
-		Message:               fmt.Sprintf("Invoice %s telah dikonfirmasi. Katalog \"%s\" kini menikmati paket %s sampai %s.", order.OrderNumber, store.StoreTitle, planName, validUntil),
-		DetailContent:         fmt.Sprintf("Pembayaran Anda untuk invoice %s (%s) telah diverifikasi.\n\nRingkasan Aktivasi:\n• Paket Aktif: %s\n• Berlaku Hingga: %s\n• Seluruh kuota dan fitur paket %s kini otomatis terbuka.", order.OrderNumber, formatEmailRupiah(order.FinalAmount), planName, validUntil, planName),
+		Message:               fmt.Sprintf("Pembayaran invoice %s sebesar %s melalui %s telah berhasil. Paket katalog \"%s\" kini resmi meningkat menjadi Paket %s hingga %s.", order.OrderNumber, formatEmailRupiah(order.FinalAmount), channelLabel, store.StoreTitle, planName, validUntil),
+		DetailContent:         fmt.Sprintf("Pembayaran Anda telah selesai diverifikasi secara resmi.\n\nRingkasan Transaksi:\n- Nomor Invoice: %s\n- Status Pembayaran: LUNAS\n- Metode Pembayaran: %s%s\n- Total Dibayarkan: %s\n- Paket Aktif: Paket %s\n- Berlaku Hingga: %s\n\nKapasitas & Fitur Paket %s yang Terbuka:\n%s", order.OrderNumber, channelLabel, refLine, formatEmailRupiah(order.FinalAmount), planName, validUntil, planName, strings.Join(benefitsLines, "\n")),
 		Type:                  "success",
 		ActionEnabled:         true,
 		ActionType:            "detail",
@@ -450,11 +559,106 @@ func DispatchSubscriptionOrderActivated(db *gorm.DB, order *models.SubscriptionO
 		UpdatedAt:             now,
 	}, true)
 
+	// 2. Platform / Admin Pengelola in-app & realtime SSE notification (Superadmin & Finance staff)
+	_, _ = CreatePlatformSystemNotification(db, models.Notification{
+		ID:             fmt.Sprintf("notif_admin_sub_paid_%d", order.ID),
+		Title:          fmt.Sprintf("Pembayaran Langganan Lunas: %s — Paket %s", store.StoreTitle, planName),
+		Category:       "KEUANGAN",
+		Message:        fmt.Sprintf("Invoice %s sebesar %s via %s telah selesai. Paket toko \"%s\" otomatis aktif sebagai Paket %s hingga %s.", order.OrderNumber, formatEmailRupiah(order.FinalAmount), channelLabel, store.StoreTitle, planName, validUntil),
+		DetailContent:  fmt.Sprintf("Transaksi langganan merchant berhasil dikonfirmasi.\n\nRincian:\n- Toko: %s (%s)\n- Nomor Invoice: %s\n- Metode: %s%s\n- Total: %s\n- Paket Aktif: Paket %s\n- Berlaku Hingga: %s", store.StoreTitle, store.Slug, order.OrderNumber, channelLabel, refLine, formatEmailRupiah(order.FinalAmount), planName, validUntil),
+		Type:           "success",
+		ActionEnabled:  true,
+		ActionType:     "navigate",
+		LinkSubTab:     "finance",
+		ActionLabel:    "Lihat Transaksi Keuangan",
+		ActionURL:      "/admin?tab=finance&sub=orders",
+		RetentionHours: 720,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}, true)
+
+	// 3. Transactional Email to Merchant Owner (idempotent via referenceID = sub_active_<id>)
 	if user != nil && strings.TrimSpace(user.Email) != "" {
 		subj, body := BuildSubscriptionActivatedEmail(user.Name, store.StoreTitle, store.Slug, order, plan, expiresAt, storeTz)
 		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "subscription_activated", fmt.Sprintf("sub_active_%d", order.ID))
 	}
-	NotifyTelegramSubscriptionPaid(db, order, "subscription_activated")
+
+	// 4. Deduplicated Telegram alert (only emit once when activation notification first records)
+	if merchantInserted {
+		src := "subscription_activated"
+		if len(source) > 0 && strings.TrimSpace(source[0]) != "" {
+			src = strings.TrimSpace(source[0])
+		}
+		NotifyTelegramSubscriptionPaid(db, order, src)
+	}
+}
+
+// DispatchAdOrderActivated emits idempotent Merchant in-app, Platform Admin in-app,
+// transactional Email, and deduplicated Telegram notifications when an Ad Order settles.
+func DispatchAdOrderActivated(db *gorm.DB, adOrder *models.AdOrder, campaignName string) {
+	if db == nil || adOrder == nil || adOrder.ID == 0 {
+		return
+	}
+	store, user := loadStoreAndOwner(db, adOrder.StoreID)
+	if store == nil {
+		return
+	}
+	safeCampaign := strings.TrimSpace(campaignName)
+	if safeCampaign == "" {
+		safeCampaign = fmt.Sprintf("Kampanye Iklan #%d", adOrder.CampaignID)
+	}
+	_, storeTz := ResolveStoreLocation(store)
+	channelLabel := FormatOrderPaymentChannelLabel(adOrder.PaymentMode, adOrder.PaymentMethod, adOrder.GatewayProvider)
+	days := adOrder.DurationDays
+	if days < 1 {
+		days = 1
+	}
+	now := time.Now().UTC()
+
+	merchantInserted, _ := CreateStoreSystemNotification(db, models.Notification{
+		ID:             fmt.Sprintf("notif_ad_active_%d", adOrder.ID),
+		TargetType:     "single_store",
+		TargetID:       store.ID,
+		TargetName:     store.StoreTitle,
+		Title:          fmt.Sprintf("Pembayaran Iklan Selesai — %s Aktif", safeCampaign),
+		Category:       "PROMOSI",
+		Message:        fmt.Sprintf("Invoice iklan %s sebesar %s via %s telah lunas. Kampanye \"%s\" kini aktif tayang selama %d hari.", adOrder.OrderNumber, formatEmailRupiah(adOrder.FinalAmount), channelLabel, safeCampaign, days),
+		DetailContent:  fmt.Sprintf("Pembayaran sewa promosi Anda telah selesai diverifikasi.\n\nRingkasan:\n- Nomor Invoice: %s\n- Kampanye: %s (%s)\n- Durasi Tayang: %d Hari\n- Metode Pembayaran: %s\n- Total Dibayarkan: %s", adOrder.OrderNumber, safeCampaign, adOrder.SlotNameSnapshot, days, channelLabel, formatEmailRupiah(adOrder.FinalAmount)),
+		Type:           "success",
+		ActionEnabled:  true,
+		ActionType:     "navigate",
+		LinkSubTab:     "ads",
+		ActionLabel:    "Pantau Kampanye Iklan",
+		RetentionHours: 720,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}, true)
+
+	_, _ = CreatePlatformSystemNotification(db, models.Notification{
+		ID:             fmt.Sprintf("notif_admin_ad_paid_%d", adOrder.ID),
+		Title:          fmt.Sprintf("Pembayaran Iklan Lunas: %s (%s)", store.StoreTitle, safeCampaign),
+		Category:       "KEUANGAN",
+		Message:        fmt.Sprintf("Invoice iklan %s sebesar %s via %s telah lunas dan kampanye \"%s\" aktif selama %d hari.", adOrder.OrderNumber, formatEmailRupiah(adOrder.FinalAmount), channelLabel, safeCampaign, days),
+		DetailContent:  fmt.Sprintf("Pembayaran promosi merchant berhasil dikonfirmasi.\n\n- Toko: %s (%s)\n- Invoice: %s\n- Kampanye: %s\n- Metode: %s\n- Total: %s", store.StoreTitle, store.Slug, adOrder.OrderNumber, safeCampaign, channelLabel, formatEmailRupiah(adOrder.FinalAmount)),
+		Type:           "success",
+		ActionEnabled:  true,
+		ActionType:     "navigate",
+		LinkSubTab:     "finance",
+		ActionLabel:    "Lihat Transaksi Promosi",
+		ActionURL:      "/admin?tab=monetization",
+		RetentionHours: 720,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}, true)
+
+	if user != nil && strings.TrimSpace(user.Email) != "" {
+		subj, body := BuildAdOrderActivatedEmail(user.Name, store.StoreTitle, store.Slug, safeCampaign, adOrder, storeTz)
+		enqueueEmailIfSupported(db, user.Email, user.Name, "Catavor Billing", subj, body, "ad_order_activated", fmt.Sprintf("ad_active_%d", adOrder.ID))
+	}
+
+	if merchantInserted {
+		NotifyTelegramAdOrderPaid(adOrder.ID, adOrder.StoreID, safeCampaign, adOrder.FinalAmount, days)
+	}
 }
 
 // DispatchSubscriptionOrderRejected emits in-app + email notifications when Finance rejects a subscription payment.

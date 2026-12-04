@@ -47,6 +47,7 @@ import {
   resolveAvailableAulaaCategories,
   resolveAvailableManualMethods,
   resolveEffectiveCheckoutFamily,
+  buildGatewayIssueCopy,
   resolveEnabledPaymentFamilies,
   resolveOrderPaymentModeForManual,
   type ActiveCheckoutFamily,
@@ -678,11 +679,12 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
         }
 
         if (data.requires_payment_action || (isAulaa && !isFreeBypass && finalPrice > 0)) {
+          const copy = buildGatewayIssueCopy(platformSettings, 'link_missing', { allowFreePlan: true });
           setGatewayDisruption({
             code: 'GATEWAY_LINK_MISSING',
             channel: aulaaChannel,
-            message: 'Tautan tujuan pembayaran dari Aulaa tidak dapat diterbitkan. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual atau coba kembali.',
-            manualFallbackAvailable: resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+            message: copy.message,
+            manualFallbackAvailable: copy.manualAvailable
           });
           setGatewayPhase('disrupted');
           return;
@@ -706,13 +708,15 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
           return;
         }
         if (isAulaa && !isFreeBypass && (data?.gateway_error || data?.code === 'GATEWAY_NOT_CONFIGURED' || data?.code === 'GATEWAY_UNAVAILABLE')) {
+          const copy = buildGatewayIssueCopy(platformSettings, 'disruption', {
+            allowFreePlan: true,
+            serverManualFallback: typeof data?.manual_fallback_available === 'boolean' ? data.manual_fallback_available : undefined
+          });
           setGatewayDisruption({
             code: data?.code,
             channel: aulaaChannel,
-            message: data?.message || 'Saluran pembayaran otomatis Aulaa sedang mengalami kendala koneksi. Saldo Anda belum terpotong; silakan gunakan Pembayaran Manual.',
-            manualFallbackAvailable: typeof data?.manual_fallback_available === 'boolean'
-              ? data.manual_fallback_available
-              : resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+            message: data?.message || copy.message,
+            manualFallbackAvailable: copy.manualAvailable
           });
           setGatewayPhase('disrupted');
           return;
@@ -722,11 +726,12 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
       }
     } catch {
       if (isAulaaSelected && !isFreeBypass && finalPrice > 0) {
+        const copy = buildGatewayIssueCopy(platformSettings, 'network', { allowFreePlan: true });
         setGatewayDisruption({
           code: 'NETWORK_ERROR',
           channel: aulaaChannel,
-          message: 'Koneksi ke server pembayaran terputus sebelum sesi diterbitkan. Saldo Anda belum terpotong; silakan coba kembali atau gunakan Pembayaran Manual.',
-          manualFallbackAvailable: resolveEnabledPaymentFamilies(platformSettings).manualEnabled
+          message: copy.message,
+          manualFallbackAvailable: copy.manualAvailable
         });
         setGatewayPhase('disrupted');
       } else {
@@ -1851,7 +1856,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                             </div>
                             <p style={{ fontSize: '0.78rem', color: aulaaGatewayReady === false ? '#92400e' : '#14532d', margin: 0, lineHeight: 1.45 }}>
                               {aulaaGatewayReady === false
-                                ? 'Koneksi ke Aulaa Gateway sedang mengalami gangguan sementara. Anda dapat memilih Pembayaran Manual di atas atau mencoba menghubungi gateway kembali.'
+                                ? buildGatewayIssueCopy(platformSettings, 'advisory').message
                                 : 'Pembayaran diproses otomatis melalui Aulaa Gateway. Anda akan diarahkan ke halaman instruksi tujuan pembayaran dan akun langsung aktif setelah terkonfirmasi.'}
                             </p>
                           </div>

@@ -604,13 +604,14 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 	if effectiveMode == "gateway_aulaa" && finalAmount.IsPositive() {
 		aulaaCfg := services.GetAulaaConfig(h.db)
 		if !services.IsAulaaConfigured(aulaaCfg) {
+			msg, manualAvail := services.FormatGatewayIssueGuidance(policy, "ad_not_configured", false)
 			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
 				"success":                   false,
 				"code":                      "GATEWAY_NOT_CONFIGURED",
 				"gateway_error":             true,
 				"gateway_provider":          "aulaa",
-				"manual_fallback_available": policy.ManualEnabled,
-				"message":                   "Saluran pembayaran otomatis Aulaa sedang tidak tersedia sementara waktu. Silakan gunakan metode Pembayaran Manual.",
+				"manual_fallback_available": manualAvail,
+				"message":                   msg,
 			})
 		}
 	}
@@ -690,13 +691,14 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 		}
 		if !services.IsAulaaConfigured(aulaaCfg) {
 			rollbackAdOrder()
+			msg, manualAvail := services.FormatGatewayIssueGuidance(policy, "ad_not_configured", false)
 			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
 				"success":                   false,
 				"code":                      "GATEWAY_NOT_CONFIGURED",
 				"gateway_error":             true,
 				"gateway_provider":          "aulaa",
-				"manual_fallback_available": policy.ManualEnabled,
-				"message":                   "Saluran pembayaran otomatis Aulaa sedang tidak tersedia sementara waktu. Silakan gunakan metode Pembayaran Manual.",
+				"manual_fallback_available": manualAvail,
+				"message":                   msg,
 			})
 		}
 		redirectURL := fmt.Sprintf("/%s/admin?tab=ads&payment=success&order_number=%s", store.Slug, orderNumber)
@@ -712,13 +714,14 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 		if aErr != nil || aulaaResp == nil || strings.TrimSpace(aulaaResp.PaymentLink) == "" {
 			log.Warn().Err(aErr).Str("order_number", orderNumber).Msg("Aulaa CreatePayment untuk ad_order gagal; membatalkan ad_order agar tidak ada tagihan menggantung")
 			rollbackAdOrder()
+			msg, manualAvail := services.FormatGatewayIssueGuidance(policy, "ad_unavailable", false)
 			return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
 				"success":                   false,
 				"code":                      "GATEWAY_UNAVAILABLE",
 				"gateway_error":             true,
 				"gateway_provider":          "aulaa",
-				"manual_fallback_available": policy.ManualEnabled,
-				"message":                   "Gagal menerbitkan tautan tujuan pembayaran iklan pada Gateway Aulaa. Saldo Anda belum terpotong; silakan coba kembali atau gunakan metode Pembayaran Manual.",
+				"manual_fallback_available": manualAvail,
+				"message":                   msg,
 			})
 		}
 		rawB, _ := json.Marshal(aulaaResp)
@@ -1096,7 +1099,12 @@ func (h *AdHandler) VerifyAdPayment(c *fiber.Ctx) error {
 	})
 
 	if req.Action == "approve" {
-		services.NotifyTelegramAdOrderPaid(orderID, verifiedStoreID, verifiedCampaignName, verifiedAmount, verifiedDurationDays)
+		var verifiedOrder models.AdOrder
+		if err := h.db.First(&verifiedOrder, orderID).Error; err == nil {
+			services.DispatchAdOrderActivated(h.db, &verifiedOrder, verifiedCampaignName)
+		} else {
+			services.NotifyTelegramAdOrderPaid(orderID, verifiedStoreID, verifiedCampaignName, verifiedAmount, verifiedDurationDays)
+		}
 	} else {
 		services.NotifyTelegramAdOrderRejected(orderID, verifiedStoreID, verifiedCampaignName, verifiedAmount, req.RejectionReason)
 	}

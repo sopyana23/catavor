@@ -381,3 +381,141 @@ func ValidatePaidCheckoutSelection(policy PlatformPaymentPolicy, requestedMode s
 	}
 	return "manual", ManualPaymentModeForMethod(normManual), normManual, nil
 }
+
+// DescribeActiveManualMethods formats active manual payment channels into natural Indonesian copy.
+func (p PlatformPaymentPolicy) DescribeActiveManualMethods() string {
+	if !p.AllowsManual() {
+		return ""
+	}
+	var channels []string
+	if p.ManualQRISEnabled {
+		channels = append(channels, "QRIS Manual")
+	}
+	if p.ManualBankEnabled {
+		channels = append(channels, "Transfer Bank")
+	}
+	if p.ManualEWalletEnabled {
+		channels = append(channels, "E-Wallet Manual")
+	}
+	switch len(channels) {
+	case 0:
+		return ""
+	case 1:
+		return channels[0]
+	case 2:
+		return channels[0] + " atau " + channels[1]
+	default:
+		return strings.Join(channels[:len(channels)-1], ", ") + ", atau " + channels[len(channels)-1]
+	}
+}
+
+// FormatGatewayIssueGuidance returns a consistent, policy-aware Indonesian disruption message.
+// It directs buyers/merchants to Manual Payment ONLY when Admin Pengelola has enabled Manual Payment.
+func FormatGatewayIssueGuidance(policy PlatformPaymentPolicy, kind string, allowFreeFallback bool) (string, bool) {
+	manualAvailable := policy.AllowsManual() && policy.FirstEnabledManualMethod() != ""
+	manualChannels := policy.DescribeActiveManualMethods()
+
+	manualSuffix := ""
+	if manualAvailable {
+		if manualChannels != "" {
+			manualSuffix = fmt.Sprintf("silakan selesaikan pembayaran melalui metode Pembayaran Manual yang tersedia (%s)", manualChannels)
+		} else {
+			manualSuffix = "silakan selesaikan pembayaran melalui metode Pembayaran Manual yang tersedia"
+		}
+	}
+
+	switch kind {
+	case "uninitialized":
+		if manualAvailable {
+			return fmt.Sprintf("Sesi tujuan pembayaran pada gerbang otomatis belum terbentuk karena saluran sedang mengalami kendala. Saldo Anda belum terpotong; silakan batalkan tagihan ini lalu %s.", manualSuffix), true
+		}
+		return "Sesi tujuan pembayaran pada gerbang otomatis belum terbentuk karena saluran sedang mengalami kendala. Saldo Anda belum terpotong; silakan batalkan tagihan ini lalu coba ajukan kembali beberapa saat lagi atau hubungi tim dukungan.", false
+
+	case "ad_not_configured":
+		if manualAvailable {
+			return fmt.Sprintf("Saluran pembayaran otomatis sedang tidak tersedia sementara waktu. Saldo Anda belum terpotong; %s.", manualSuffix), true
+		}
+		return "Saluran pembayaran otomatis sedang tidak tersedia sementara waktu. Saldo Anda belum terpotong; silakan coba beberapa saat lagi atau hubungi tim dukungan platform.", false
+
+	case "ad_unavailable":
+		if manualAvailable {
+			return fmt.Sprintf("Gagal menerbitkan tautan tujuan pembayaran iklan pada gerbang otomatis. Saldo Anda belum terpotong; %s atau coba kembali beberapa saat lagi.", manualSuffix), true
+		}
+		return "Gagal menerbitkan tautan tujuan pembayaran iklan pada gerbang otomatis. Saldo Anda belum terpotong; silakan coba kembali beberapa saat lagi atau hubungi tim dukungan platform.", false
+
+	case "unavailable":
+		if manualAvailable {
+			if allowFreeFallback {
+				return fmt.Sprintf("Gagal menerbitkan tautan tujuan pembayaran pada gerbang otomatis. Saldo Anda belum terpotong; %s, coba kembali, atau lanjutkan dengan Paket Gratis terlebih dahulu.", manualSuffix), true
+			}
+			return fmt.Sprintf("Gagal menerbitkan tautan tujuan pembayaran pada gerbang otomatis. Saldo Anda belum terpotong; %s atau coba kembali beberapa saat lagi.", manualSuffix), true
+		}
+		if allowFreeFallback {
+			return "Gagal menerbitkan tautan tujuan pembayaran pada gerbang otomatis. Saldo Anda belum terpotong; silakan coba beberapa saat lagi atau lanjutkan dengan Paket Gratis terlebih dahulu.", false
+		}
+		return "Gagal menerbitkan tautan tujuan pembayaran pada gerbang otomatis. Saldo Anda belum terpotong; silakan coba kembali beberapa saat lagi atau hubungi tim dukungan platform.", false
+
+	default: // "not_configured"
+		if manualAvailable {
+			if allowFreeFallback {
+				return fmt.Sprintf("Saluran pembayaran otomatis sedang tidak tersedia sementara waktu. Saldo Anda belum terpotong; %s atau lanjutkan dengan Paket Gratis terlebih dahulu.", manualSuffix), true
+			}
+			return fmt.Sprintf("Saluran pembayaran otomatis sedang tidak tersedia sementara waktu. Saldo Anda belum terpotong; %s.", manualSuffix), true
+		}
+		if allowFreeFallback {
+			return "Saluran pembayaran otomatis sedang tidak tersedia sementara waktu. Saldo Anda belum terpotong; silakan coba beberapa saat lagi atau lanjutkan dengan Paket Gratis terlebih dahulu.", false
+		}
+		return "Saluran pembayaran otomatis sedang tidak tersedia sementara waktu. Saldo Anda belum terpotong; silakan coba beberapa saat lagi atau hubungi tim dukungan platform.", false
+	}
+}
+
+// FormatOrderPaymentChannelLabel formats payment_mode/payment_method/gateway_provider into a professional Indonesian label.
+func FormatOrderPaymentChannelLabel(paymentMode, paymentMethod, gatewayProvider string) string {
+	mode := strings.ToLower(strings.TrimSpace(paymentMode))
+	method := strings.ToLower(strings.TrimSpace(paymentMethod))
+	provider := strings.ToLower(strings.TrimSpace(gatewayProvider))
+
+	if mode == "coupon_free" || method == "coupon_free" {
+		return "Kupon Aktivasi Gratis"
+	}
+	if mode == "gateway_aulaa" || provider == "aulaa" {
+		subLabel := "Pembayaran Otomatis"
+		switch {
+		case method == "qris":
+			subLabel = "QRIS"
+		case method == "dana":
+			subLabel = "DANA"
+		case method == "ovo":
+			subLabel = "OVO"
+		case method == "gopay":
+			subLabel = "GoPay"
+		case method == "shopeepay" || method == "shopee_pay":
+			subLabel = "ShopeePay"
+		case method == "linkaja":
+			subLabel = "LinkAja"
+		case method == "ewallet":
+			subLabel = "Dompet Digital (E-Wallet)"
+		case method == "va":
+			subLabel = "Virtual Account"
+		case strings.HasSuffix(method, "_va"):
+			bank := strings.ToUpper(strings.ReplaceAll(strings.TrimSuffix(method, "_va"), "_", " "))
+			subLabel = "Virtual Account " + bank
+		case method == "cc" || method == "credit_card":
+			subLabel = "Kartu Kredit"
+		case method == "alfamart":
+			subLabel = "Alfamart"
+		case method == "indomaret":
+			subLabel = "Indomaret"
+		case method != "":
+			subLabel = strings.ToUpper(strings.ReplaceAll(method, "_", " "))
+		}
+		return fmt.Sprintf("Aulaa Payment Gateway (%s)", subLabel)
+	}
+	if mode == "manual_qris" || method == "qris" {
+		return "QRIS Manual (Verifikasi Finance)"
+	}
+	if mode == "manual_ewallet" || method == "ewallet" {
+		return "E-Wallet Manual (Verifikasi Finance)"
+	}
+	return "Transfer Bank Manual (Verifikasi Finance)"
+}

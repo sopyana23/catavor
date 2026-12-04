@@ -1566,7 +1566,8 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 	} else if paymentMode == "gateway_aulaa" {
 		aulaaPrecheckCfg := GetAulaaConfig(db)
 		if !IsAulaaConfigured(aulaaPrecheckCfg) {
-			return nil, nil, fmt.Errorf("GATEWAY_NOT_CONFIGURED: Saluran pembayaran otomatis Aulaa sedang tidak tersedia atau belum terhubung. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual.")
+			msg, _ := FormatGatewayIssueGuidance(policy, "not_configured", false)
+			return nil, nil, fmt.Errorf("GATEWAY_NOT_CONFIGURED: %s", msg)
 		}
 		req.PaymentProofURL = ""
 		gatewayProvider = "aulaa"
@@ -1669,7 +1670,8 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 		}
 		if !IsAulaaConfigured(aulaaCfg) {
 			rollbackUninitializedGatewayOrder()
-			return nil, nil, fmt.Errorf("GATEWAY_NOT_CONFIGURED: Saluran pembayaran otomatis Aulaa sedang tidak tersedia atau belum terhubung. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual.")
+			msg, _ := FormatGatewayIssueGuidance(policy, "not_configured", false)
+			return nil, nil, fmt.Errorf("GATEWAY_NOT_CONFIGURED: %s", msg)
 		}
 		redirectURL := strings.TrimSpace(req.RedirectURL)
 		if redirectURL == "" {
@@ -1700,7 +1702,8 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 		if aErr != nil || aulaaResp == nil || strings.TrimSpace(aulaaResp.PaymentLink) == "" {
 			log.Warn().Err(aErr).Str("order_number", order.OrderNumber).Msg("Aulaa CreatePayment gagal atau tanpa payment_link; membatalkan tagihan gateway agar toko tidak terkunci")
 			rollbackUninitializedGatewayOrder()
-			return nil, nil, fmt.Errorf("GATEWAY_UNAVAILABLE: Gagal menerbitkan tautan tujuan pembayaran pada Gateway Aulaa. Saldo Anda belum terpotong; silakan coba kembali atau gunakan metode Pembayaran Manual.")
+			msg, _ := FormatGatewayIssueGuidance(policy, "unavailable", false)
+			return nil, nil, fmt.Errorf("GATEWAY_UNAVAILABLE: %s", msg)
 		}
 		order.GatewayReference = aulaaResp.ID
 		order.GatewayPaymentLink = aulaaResp.PaymentLink

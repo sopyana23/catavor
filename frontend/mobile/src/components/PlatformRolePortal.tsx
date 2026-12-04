@@ -162,6 +162,7 @@ import { ConnectedDevicesView } from './ConnectedDevicesView';
 import { broadcastAuthEvent } from '../utils/authSync';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
+import { PlatformNotificationBell } from '../../../shared/finance/PlatformNotificationBell';
 import { ErrorBoundary } from './ErrorBoundary';
 import { DocumentPreviewModal, type DocumentPreviewData } from './DocumentPreviewModal';
 import { RichTextarea, FormattedText } from './RichTextarea';
@@ -2250,9 +2251,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   sseTokenRef.current = token;
   const hasSseToken = Boolean(token);
 
-  // Real-Time Global SSE Stream Subscription (stable across ticket/tab switches & token rotation)
+  const [platformNotifRefreshSignal, setPlatformNotifRefreshSignal] = useState(0);
+  const orderPageRefreshRef = useRef(orderPage.refresh);
+  orderPageRefreshRef.current = orderPage.refresh;
+
+  // Real-Time Global SSE Stream Subscription (stable across ticket/finance/tab switches & token rotation)
   useEffect(() => {
-    if (!hasSseToken || (!isSuperAdmin && !canAccessSupport)) return;
+    if (!hasSseToken || (!caps.isSuperAdmin && !canAccessSupport && !canReadOrders)) return;
 
     let unsubscribeStream: () => void = () => {};
     unsubscribeStream = subscribeSharedNotificationStream({
@@ -2312,10 +2317,16 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             } else if (event === 'ticket_status_updated') {
               fetchTickets(1, false);
             } else if (event === 'notification' && notification) {
+              setPlatformNotifRefreshSignal((n) => n + 1);
               if (notification.type === 'ticket' || notification.link_sub_tab === 'support') {
                 playSupportChime();
                 sendSupportNotification(notification.title, notification.message);
                 fetchTickets(1, false);
+              } else if ((notification.category === 'KEUANGAN' || notification.link_sub_tab === 'finance') && (caps.isSuperAdmin || canReadOrders)) {
+                playSupportChime();
+                showToast(`${notification.title}: ${notification.message}`, 'success');
+                sendSupportNotification(notification.title, notification.message);
+                orderPageRefreshRef.current?.();
               }
             }
         } catch {
@@ -2327,7 +2338,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     return () => {
       unsubscribeStream();
     };
-  }, [hasSseToken, isSuperAdmin, canAccessSupport]);
+  }, [hasSseToken, caps.isSuperAdmin, canAccessSupport, canReadOrders]);
 
   const loadData = async (refreshLists = true) => {
     if (!token) return;
@@ -5036,9 +5047,18 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               </div>
             </div>
 
-            {/* Right Side: Contextual Options Menu & Primary Action */}
+            {/* Right Side: Platform Notifications, Contextual Options Menu & Primary Action */}
             {headerConfig.showMenu && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                <PlatformNotificationBell
+                  device="mobile"
+                  isDark={isDark}
+                  refreshSignal={platformNotifRefreshSignal}
+                  onNavigateSubTab={(sub) => {
+                    if (sub === 'finance' && canAccessFinance) handleSwitchView('finance', null, 'orders');
+                    else if (sub === 'support' && canAccessSupport) handleSwitchView('support');
+                  }}
+                />
                 {headerConfig.primaryAction && (
                   <button
                     type="button"
@@ -5286,9 +5306,18 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 })()}
               </div>
 
-              {/* Right: Contextual Quick Actions + Options Menu Button */}
+              {/* Right: Platform Notifications + Contextual Quick Actions + Options Menu Button */}
               {(headerConfig.primaryAction || headerConfig.showMenu) ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                  <PlatformNotificationBell
+                    device="mobile"
+                    isDark={isDark}
+                    refreshSignal={platformNotifRefreshSignal}
+                    onNavigateSubTab={(sub) => {
+                      if (sub === 'finance' && canAccessFinance) handleSwitchView('finance', null, 'orders');
+                      else if (sub === 'support' && canAccessSupport) handleSwitchView('support');
+                    }}
+                  />
                   {headerConfig.primaryAction && (
                     <button
                       type="button"

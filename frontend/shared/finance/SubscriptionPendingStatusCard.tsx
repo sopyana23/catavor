@@ -20,6 +20,7 @@ export interface SubscriptionPendingStatusCardProps {
   currentPlanName?: string;
   device: 'desktop' | 'tablet' | 'mobile';
   compact?: boolean;
+  manualFallbackAvailable?: boolean;
   onViewOrderDetail: () => void;
   onContactSupport?: () => void;
   onCancelPendingOrder?: (orderId: number) => Promise<void>;
@@ -46,6 +47,7 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
   currentPlanName,
   device,
   compact = false,
+  manualFallbackAvailable = false,
   onViewOrderDetail,
   onContactSupport,
   onCancelPendingOrder,
@@ -92,7 +94,9 @@ export const SubscriptionPendingStatusCard: React.FC<SubscriptionPendingStatusCa
       : `Tagihan Paket ${targetPlanLabel} Menunggu Pembayaran`;
 
   const description = isGatewayBroken
-    ? `Tautan tujuan pembayaran pada Gateway Aulaa tidak berhasil diterbitkan saat pengajuan tagihan ini. Saldo Anda belum terpotong; silakan klik "Batalkan Tagihan & Pilih Metode Lain" di bawah agar Anda dapat memilih metode pembayaran yang tersedia.`
+    ? manualFallbackAvailable
+      ? `Tautan tujuan pembayaran pada gerbang otomatis tidak berhasil diterbitkan saat pengajuan tagihan ini. Saldo Anda belum terpotong; silakan batalkan tagihan ini lalu selesaikan pembayaran melalui metode Pembayaran Manual yang tersedia.`
+      : `Tautan tujuan pembayaran pada gerbang otomatis tidak berhasil diterbitkan saat pengajuan tagihan ini. Saldo Anda belum terpotong; silakan batalkan tagihan ini terlebih dahulu lalu coba ajukan kembali setelah saluran pulih.`
     : isVerifying
       ? `Bukti transfer Anda sedang ditinjau Tim Finance (estimasi maks. 1x24 jam). Pemilihan atau perubahan paket lain dikunci sementara guna mencegah duplikasi tagihan${isCurrentlyFree ? ', sementara katalog tetap dapat dioperasikan pada paket Gratis Terbatas' : ''}.`
       : `Anda masih memiliki tagihan aktif yang belum diselesaikan. Selesaikan pembayaran di bawah ini atau batalkan tagihan terlebih dahulu jika ingin memilih paket lain.`;

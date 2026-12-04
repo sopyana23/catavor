@@ -155,6 +155,8 @@ import {
   resolveAvailableAulaaCategories,
   resolveAvailableManualMethods,
   resolveEffectiveCheckoutFamily,
+  buildGatewayIssueCopy,
+  describeAulaaChannelLabel,
   resolveEnabledPaymentFamilies,
   resolveOrderPaymentModeForManual,
   type ActiveCheckoutFamily,
@@ -163,8 +165,10 @@ import {
   type ManualMethodId,
 } from '../../shared/finance/checkoutPaymentUtils'
 import {
+  GatewayActivationSuccessModal,
   GatewayDisruptionPanel,
   GatewayProcessingStepperCard,
+  type GatewayActivationSuccessData,
   type GatewayDisruptionState,
   type GatewayFlowPhase,
 } from '../../shared/finance/GatewayCheckoutExperience'
@@ -4503,6 +4507,12 @@ function App() {
   const [mobileGatewayPhase, setMobileGatewayPhase] = useState<GatewayFlowPhase>('idle');
   const [mobileGatewayRedirectUrl, setMobileGatewayRedirectUrl] = useState<string | null>(null);
   const [mobileGatewayDisruption, setMobileGatewayDisruption] = useState<GatewayDisruptionState | null>(null);
+  const [gatewayActivationSuccess, setGatewayActivationSuccess] = useState<GatewayActivationSuccessData | null>(null);
+  useModalBackHandler({
+    isOpen: Boolean(gatewayActivationSuccess),
+    onClose: () => setGatewayActivationSuccess(null),
+    modalId: 'mobile-gateway-activation-success-sheet'
+  });
 
   const handleSelectMobilePaymentFamily = (next: ActiveCheckoutFamily) => {
     mobilePickedFamilyRef.current = true;
@@ -6559,9 +6569,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       }
       if (params.get('payment') === 'success') {
         const ord = params.get('order_number')
-        showToast(ord ? `Pembayaran Anda (${ord}) berhasil diverifikasi! Paket toko telah aktif.` : 'Pembayaran Anda berhasil diverifikasi! Paket toko telah aktif.', 'success')
         if (ord) {
-          const liveToken = getClientSessionMarker() || token
           fetch(`/api/subscription/orders/${encodeURIComponent(ord)}/sync`, {
             method: 'POST',
             headers: {
@@ -6570,6 +6578,14 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
           })
             .then(res => res.json())
             .then(data => {
+              const ordObj = data?.order || data?.data;
+              const isPaid = Boolean(
+                data?.success && (
+                  data?.sync_action === 'paid' ||
+                  data?.sync_action === 'already_paid' ||
+                  ordObj?.payment_status === 'paid'
+                )
+              );
               if (data && data.quota) {
                 if (mobileApplyQuotaSnapshotRef.current) {
                   mobileApplyQuotaSnapshotRef.current(data.quota)
@@ -6580,8 +6596,27 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
               if (mobileFetchMyQuotaRef.current) {
                 mobileFetchMyQuotaRef.current(true)
               }
+              if (isPaid) {
+                fetchNotificationsFromBackend(1, false);
+                const resolvedPlanName = data?.plan_name || data?.quota?.plan?.name || (ordObj?.plan_code === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter');
+                const validUntil = data?.quota?.plan_expires_at
+                  ? new Date(data.quota.plan_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+                  : undefined;
+                setGatewayActivationSuccess({
+                  orderNumber: ordObj?.order_number || ord,
+                  planCode: ordObj?.plan_code || data?.quota?.plan?.code,
+                  planName: resolvedPlanName,
+                  amountRupiah: Number(ordObj?.final_amount || 0),
+                  paymentChannelLabel: describeAulaaChannelLabel(ordObj?.payment_method),
+                  validUntilLabel: validUntil,
+                });
+              } else {
+                showToast(`Tagihan ${ord} masih menunggu penyelesaian pembayaran. Paket akan otomatis aktif segera setelah pembayaran terkonfirmasi.`, 'info');
+              }
             })
-            .catch(() => {})
+            .catch(() => {
+              showToast(`Memeriksa status pembayaran tagihan ${ord}. Anda dapat memantaunya di menu Langganan.`, 'info');
+            })
         }
         params.delete('payment')
         params.delete('order_number')
@@ -14191,11 +14226,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
           return;
         }
         if (data.requires_payment_action || (isAulaa && !isFreeCoupon)) {
+          const copy = buildGatewayIssueCopy(mergedCheckoutSettings, 'link_missing', { allowFreePlan: true });
           setMobileGatewayDisruption({
             code: 'GATEWAY_LINK_MISSING',
             channel: mobileAulaaChannel,
-            message: 'Tautan tujuan pembayaran Aulaa tidak dapat diterbitkan. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual atau coba kembali.',
-            manualFallbackAvailable: resolveEnabledPaymentFamilies(mergedCheckoutSettings).manualEnabled
+            message: copy.message,
+            manualFallbackAvailable: copy.manualAvailable
           });
           setMobileGatewayPhase('disrupted');
           return;
@@ -14222,13 +14258,15 @@ Terima kasih atas perhatian dan kerja samanya.`;
           return;
         }
         if (isAulaa && !isFreeCoupon && (data?.gateway_error || data?.code === 'GATEWAY_NOT_CONFIGURED' || data?.code === 'GATEWAY_UNAVAILABLE')) {
+          const copy = buildGatewayIssueCopy(mergedCheckoutSettings, 'disruption', {
+            allowFreePlan: true,
+            serverManualFallback: typeof data?.manual_fallback_available === 'boolean' ? data.manual_fallback_available : undefined
+          });
           setMobileGatewayDisruption({
             code: data?.code,
             channel: mobileAulaaChannel,
-            message: data?.message || 'Saluran pembayaran otomatis Aulaa sedang mengalami kendala koneksi. Saldo Anda belum terpotong; silakan pilih Pembayaran Manual.',
-            manualFallbackAvailable: typeof data?.manual_fallback_available === 'boolean'
-              ? data.manual_fallback_available
-              : resolveEnabledPaymentFamilies(mergedCheckoutSettings).manualEnabled
+            message: data?.message || copy.message,
+            manualFallbackAvailable: copy.manualAvailable
           });
           setMobileGatewayPhase('disrupted');
           return;
@@ -19606,7 +19644,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                       </div>
                                       <p style={{ fontSize: '0.72rem', color: aulaaGatewayReady === false ? '#92400e' : '#14532d', margin: 0, lineHeight: 1.4 }}>
                                         {aulaaGatewayReady === false
-                                          ? 'Koneksi ke Aulaa Gateway sedang terkendala. Kami menyarankan memilih Pembayaran Manual di atas atau mencoba kembali.'
+                                          ? buildGatewayIssueCopy(mergedCheckoutSettings, 'advisory').message
                                           : 'Pembayaran diproses instan melalui Aulaa Gateway. Anda akan diarahkan ke halaman tujuan pembayaran dan akun langsung aktif setelah terkonfirmasi.'}
                                       </p>
                                     </div>
@@ -28323,6 +28361,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                   {storeQuota?.pending_order && (
                                     <PendingPaymentBanner
                                       device="mobile"
+                                      manualFallbackAvailable={resolveEnabledPaymentFamilies({ ...settings, ...platformSettings }).manualEnabled}
                                       pendingOrder={storeQuota.pending_order}
                                       currentPlanCode={storeQuota?.plan?.code || settings.plan || 'free'}
                                       onOpenSubscription={() => {
@@ -38456,6 +38495,15 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
           !showPurchaseOptions &&
           !actionMenuData
         )}
+      />
+      <GatewayActivationSuccessModal
+        data={gatewayActivationSuccess}
+        device="mobile"
+        isDark={themeMode === 'dark'}
+        onClose={() => setGatewayActivationSuccess(null)}
+        onManageSubscription={() => {
+          setAdminSubTab('subscription');
+        }}
       />
       <MobileNotificationDeleteSheet
         action={pendingNotifDelete}

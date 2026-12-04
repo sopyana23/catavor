@@ -1243,7 +1243,8 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 			if resolvedFamily == "gateway_aulaa" {
 				aulaaCfg := services.GetAulaaConfig(tx)
 				if !services.IsAulaaConfigured(aulaaCfg) {
-					return errors.New("GATEWAY_NOT_CONFIGURED: Saluran pembayaran otomatis Aulaa sedang tidak tersedia sementara waktu. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual atau lanjutkan dengan Paket Gratis terlebih dahulu.")
+					msg, _ := services.FormatGatewayIssueGuidance(policy, "not_configured", true)
+					return fmt.Errorf("GATEWAY_NOT_CONFIGURED: %s", msg)
 				}
 			}
 			if err := tx.Model(&newStore).Updates(map[string]interface{}{
@@ -1329,7 +1330,8 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		if requestedPlan != "free" && resolvedFamily == "gateway_aulaa" && createdSubOrder.ID > 0 && createdSubOrder.FinalAmount.IsPositive() {
 			aulaaCfg := services.GetAulaaConfig(tx)
 			if !services.IsAulaaConfigured(aulaaCfg) {
-				return errors.New("GATEWAY_NOT_CONFIGURED: Saluran pembayaran otomatis Aulaa sedang tidak tersedia sementara waktu. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual atau lanjutkan dengan Paket Gratis terlebih dahulu.")
+				msg, _ := services.FormatGatewayIssueGuidance(policy, "not_configured", true)
+				return fmt.Errorf("GATEWAY_NOT_CONFIGURED: %s", msg)
 			}
 			baseOrigin := ""
 			if h.cfg != nil && strings.TrimSpace(h.cfg.AppURL) != "" {
@@ -1346,7 +1348,8 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 			})
 			if aErr != nil || aulaaResp == nil || strings.TrimSpace(aulaaResp.PaymentLink) == "" {
 				log.Warn().Err(aErr).Str("order_number", createdSubOrder.OrderNumber).Msg("Aulaa payment initiation gagal saat registrasi; membatalkan transaksi agar OTP tetap utuh")
-				return errors.New("GATEWAY_UNAVAILABLE: Gagal menerbitkan tautan tujuan pembayaran pada Gateway Aulaa. Saldo Anda belum terpotong; silakan pilih metode Pembayaran Manual atau coba beberapa saat lagi.")
+				msg, _ := services.FormatGatewayIssueGuidance(policy, "unavailable", true)
+				return fmt.Errorf("GATEWAY_UNAVAILABLE: %s", msg)
 			}
 			rawB, _ := json.Marshal(aulaaResp)
 			createdSubOrder.GatewayReference = aulaaResp.ID
