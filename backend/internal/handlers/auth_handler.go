@@ -1014,7 +1014,6 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	}
 
 	policy := services.LoadPlatformPaymentPolicy(h.db)
-	paymentSystemMode := policy.SystemMode
 	if requestedPlan != "free" && policy.IsMaintenance() {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
 			"success": false,
@@ -1361,7 +1360,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		}
 	}
 
-	if requestedPlan != "free" && paymentSystemMode == "gateway_aulaa" && createdSubOrder.ID > 0 && createdSubOrder.FinalAmount.IsPositive() {
+	if requestedPlan != "free" && resolvedFamily == "gateway_aulaa" && createdSubOrder.ID > 0 && createdSubOrder.FinalAmount.IsPositive() {
 		aulaaCfg := services.GetAulaaConfig(h.db)
 		if aulaaCfg.APIKey != "" && !strings.Contains(aulaaCfg.APIKey, "xxxxxxxx") {
 			baseOrigin := ""
@@ -1440,8 +1439,8 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		"authenticated": true,
 		"message":       regMsg,
 		"payment_url":   paymentURL,
-		"stores":       []StoreSummary{singleSummary},
-		"active_store": singleSummary,
+		"stores":        []StoreSummary{singleSummary},
+		"active_store":  singleSummary,
 		"user": fiber.Map{
 			"id":                  targetUser.ID,
 			"name":                targetUser.Name,
@@ -1455,7 +1454,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 		},
 	}
 	if createdSubOrder.ID > 0 && createdSubOrder.PaymentStatus != "paid" {
-		if paymentSystemMode == "gateway_aulaa" && createdSubOrder.FinalAmount.IsPositive() && paymentURL == "" {
+		if createdSubOrder.PaymentMode == "gateway_aulaa" && createdSubOrder.FinalAmount.IsPositive() && paymentURL == "" {
 			respPayload["requires_payment_action"] = true
 		}
 		respPayload["pending_order"] = fiber.Map{

@@ -8,8 +8,28 @@ export function buildPaymentSettingsPayload(
     return raw === '0' || raw === 'false' ? '0' : '1';
   };
 
+  const rawMode = String(settings.payment_system_mode || 'gateway_aulaa').trim().toLowerCase();
+  const isMaintenance = rawMode === 'maintenance';
+  const gwDefault = rawMode === 'gateway_aulaa' || rawMode === 'combined' || rawMode === 'hybrid' || rawMode === 'all' || isMaintenance;
+  const manDefault = rawMode === 'combined' || rawMode === 'hybrid' || rawMode === 'all' || rawMode.startsWith('manual');
+  const gatewayEnabled = boolVal('payment_gateway_aulaa_enabled', gwDefault);
+  const manualEnabled = boolVal('payment_manual_enabled', manDefault);
+
+  let derivedMode = rawMode || 'gateway_aulaa';
+  if (!isMaintenance) {
+    if (gatewayEnabled === '1' && manualEnabled === '1') {
+      derivedMode = 'combined';
+    } else if (gatewayEnabled === '1') {
+      derivedMode = 'gateway_aulaa';
+    } else if (manualEnabled === '1') {
+      derivedMode = rawMode.startsWith('manual') ? rawMode : 'manual_qris';
+    }
+  }
+
   return {
-    payment_system_mode: settings.payment_system_mode || 'gateway_aulaa',
+    payment_system_mode: derivedMode,
+    payment_gateway_aulaa_enabled: gatewayEnabled,
+    payment_manual_enabled: manualEnabled,
     payment_maintenance_title:
       settings.payment_maintenance_title || 'Sistem Pembayaran Dalam Pemeliharaan',
     payment_maintenance_message:

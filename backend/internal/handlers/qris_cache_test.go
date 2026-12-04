@@ -137,3 +137,82 @@ func TestSettingHandler_ManualQrisVersioningAndETag(t *testing.T) {
 		t.Fatalf("expected new versioned image URL, got %q", parsed2.Data["payment_qris_manual_image"])
 	}
 }
+
+func TestSettingHandler_CombinedPaymentModeValidationAndSync(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open("file:TestCombinedSettingsSync?mode=memory&cache=shared"), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	if err := db.AutoMigrate(&models.User{}, &models.Setting{}, &models.ActivityLog{}); err != nil {
+		t.Fatalf("automigrate: %v", err)
+	}
+	db.Exec("DELETE FROM settings")
+	db.Exec("DELETE FROM users")
+
+	admin := models.User{
+		Name:         "Superadmin Combined Test",
+		Email:        "superadmin-combined@catavor.com",
+		Password:     "x",
+		PlatformRole: "superadmin",
+	}
+	if err := db.Create(&admin).Error; err != nil {
+		t.Fatalf("create admin: %v", err)
+	}
+
+	h := NewSettingHandler(db)
+	app := fiber.New()
+	app.Get("/api/settings", h.PublicIndex)
+	app.Post("/api/admin/settings", func(c *fiber.Ctx) error {
+		c.Locals("user", &admin)
+		return h.Store(c)
+	})
+
+	// 1. Enable BOTH Gateway Aulaa and Manual QRIS via independent checkboxes -> derives payment_system_mode='combined'
+	combinedPayload := `{"payment_gateway_aulaa_enabled":"1","payment_manual_enabled":"1","payment_manual_qris_enabled":"1","payment_manual_bank_enabled":"0","payment_manual_ewallet_enabled":"0","payment_aulaa_channel_qris":"1","payment_aulaa_channel_va":"1","payment_aulaa_channel_ewallet":"1","payment_aulaa_channel_cc":"0"}`
+	req1 := httptest.NewRequest(http.MethodPost, "/api/admin/settings", strings.NewReader(combinedPayload))
+	req1.Header.Set("Content-Type", "application/json")
+	resp1, err := app.Test(req1, -1)
+	if err != nil || resp1.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp1.Body)
+		t.Fatalf("save combined failed: status=%d err=%v body=%s", resp1.StatusCode, err, string(body))
+	}
+
+	get1 := httptest.NewRequest(http.MethodGet, "/api/settings", nil)
+	getResp1, err := app.Test(get1, -1)
+	if err != nil || getResp1.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/settings failed: status=%d err=%v", getResp1.StatusCode, err)
+	}
+	var parsed1 struct {
+		Data map[string]string `json:"data"`
+	}
+	raw1, _ := io.ReadAll(getResp1.Body)
+	if err := json.Unmarshal(raw1, &parsed1); err != nil {
+		t.Fatalf("unmarshal 1: %v", err)
+	}
+	if parsed1.Data["payment_system_mode"] != "combined" {
+		t.Fatalf("payment_system_mode = %q, want combined", parsed1.Data["payment_system_mode"])
+	}
+	if parsed1.Data["payment_gateway_aulaa_enabled"] != "1" || parsed1.Data["payment_manual_enabled"] != "1" {
+		t.Fatalf("expected both family flags = 1, got gw=%q man=%q", parsed1.Data["payment_gateway_aulaa_enabled"], parsed1.Data["payment_manual_enabled"])
+	}
+
+	// 2. Reject disabling both Gateway and Manual when not in maintenance
+	invalidPayload := `{"payment_system_mode":"gateway_aulaa","payment_gateway_aulaa_enabled":"0","payment_manual_enabled":"0"}`
+	reqBad := httptest.NewRequest(http.MethodPost, "/api/admin/settings", strings.NewReader(invalidPayload))
+	reqBad.Header.Set("Content-Type", "application/json")
+	respBad, err := app.Test(reqBad, -1)
+	if err != nil || respBad.StatusCode == http.StatusOK {
+		t.Fatalf("expected disabling both payment families to fail, got status=%d err=%v", respBad.StatusCode, err)
+	}
+
+	// 3. Maintenance saves cleanly while preserving underlying checked families
+	maintPayload := `{"payment_system_mode":"maintenance","payment_gateway_aulaa_enabled":"1","payment_manual_enabled":"1"}`
+	reqMaint := httptest.NewRequest(http.MethodPost, "/api/admin/settings", strings.NewReader(maintPayload))
+	reqMaint.Header.Set("Content-Type", "application/json")
+	respMaint, err := app.Test(reqMaint, -1)
+	if err != nil || respMaint.StatusCode != http.StatusOK {
+		t.Fatalf("save maintenance failed: status=%d err=%v", respMaint.StatusCode, err)
+	}
+}

@@ -151,15 +151,17 @@ import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCh
 import {
   fetchPublicAulaaMethods,
   manualMethodNeedsUniqueCode,
-  normalizeSystemPaymentFamily,
   pickFallbackAulaaChannel,
   resolveAvailableAulaaCategories,
   resolveAvailableManualMethods,
+  resolveEffectiveCheckoutFamily,
+  resolveEnabledPaymentFamilies,
   resolveOrderPaymentModeForManual,
+  type ActiveCheckoutFamily,
   type AulaaMethodOption,
   type ManualMethodId,
 } from '../../shared/finance/checkoutPaymentUtils'
-import { AulaaChannelSelector, ManualMethodSelector } from '../../shared/finance/PaymentChannelSelectors'
+import { CombinedPaymentMethodPicker } from '../../shared/finance/PaymentChannelSelectors'
 import { ManualPaymentDestinationBox } from '../../shared/finance/ManualPaymentDestinationBox'
 import {
   formatCouponPlanMismatchNotice,
@@ -4486,6 +4488,7 @@ function App() {
     return 'qris';
   });
   const [liveAulaaMethods, setLiveAulaaMethods] = useState<AulaaMethodOption[] | null>(null);
+  const [selectedPaymentFamily, setSelectedPaymentFamily] = useState<ActiveCheckoutFamily>('gateway_aulaa');
   const [paymentProofPreview, setPaymentProofPreview] = useState<string | null>(null);
   const [paymentProofNote, setPaymentProofNote] = useState<string>('');
   const [showPaymentSuccessModal, setShowPaymentSuccessModal] = useState<boolean>(false);
@@ -14099,14 +14102,17 @@ Terima kasih atas perhatian dan kerja samanya.`;
   };
 
   const processCheckoutSubmission = async (isFreeCoupon: boolean, overrideToken?: string, planOverride?: string) => {
-    const paymentFamily = normalizeSystemPaymentFamily({ ...(settings || {}), ...platformSettings });
-    if (!isFreeCoupon && paymentFamily === 'maintenance') {
+    const mergedCheckoutSettings = { ...(settings || {}), ...platformSettings };
+    const { isMaintenance: checkoutMaintenance } = resolveEnabledPaymentFamilies(mergedCheckoutSettings);
+    const activeFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, mergedCheckoutSettings);
+    const isAulaaSelected = !checkoutMaintenance && activeFamily === 'gateway_aulaa';
+    if (!isFreeCoupon && checkoutMaintenance) {
       const msg = 'Sistem pembayaran sedang dalam pemeliharaan sementara.';
       setRegisterError(msg);
       showToast(msg, 'error');
       return;
     }
-    if (!isFreeCoupon && paymentFamily === 'manual' && !paymentProofPreview) {
+    if (!isFreeCoupon && !isAulaaSelected && !paymentProofPreview) {
       const msg = 'Bukti transfer / pembayaran wajib diunggah sebelum melanjutkan.';
       setRegisterError(msg);
       showToast(msg, 'error');
@@ -14148,7 +14154,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setRegisterLoading(true);
     setRegisterError(null);
     try {
-      const isAulaa = paymentFamily === 'gateway_aulaa';
+      const isAulaa = isAulaaSelected;
       const payload = {
         ...registerForm,
         verification_token: !registerForm.google_id ? effectiveToken : undefined,
@@ -19316,9 +19322,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                         </div>
                       ) : (() => {
                         const mergedCheckoutSettings = { ...(settings || {}), ...platformSettings };
-                        const paymentFamily = normalizeSystemPaymentFamily(mergedCheckoutSettings);
-                        const isMaintenance = paymentFamily === 'maintenance';
-                        const isAulaa = paymentFamily === 'gateway_aulaa';
+                        const { isMaintenance } = resolveEnabledPaymentFamilies(mergedCheckoutSettings);
+                        const activeCheckoutFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, mergedCheckoutSettings);
+                        const isAulaa = !isMaintenance && activeCheckoutFamily === 'gateway_aulaa';
 
                         // 1. Maintenance Mode with Best-Practice Guidance & Action CTAs
                         if (isMaintenance) {
@@ -19519,101 +19525,95 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                           );
                         }
 
-                        // 2. Mode Aulaa Payment Gateway
-                        if (isAulaa) {
-                          return (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                              {/* Banner Aulaa Mobile */}
-                              <div style={{ padding: '0.85rem', borderRadius: '0.65rem', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                  <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#166534' }}>Gerbang Pembayaran Instan</span>
-                                  <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '9999px', backgroundColor: '#dcfce7', color: '#15803d', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                                    <Zap size={11} /> Otomatis &amp; Terenkripsi
-                                  </span>
-                                </div>
-                                <p style={{ fontSize: '0.72rem', color: '#14532d', margin: 0, lineHeight: 1.4 }}>
-                                  Pembayaran diproses instan melalui Aulaa Gateway. Transaksi Anda otomatis terverifikasi tanpa upload bukti manual.
-                                </p>
-                              </div>
-
-                              <AulaaChannelSelector
-                                value={mobileAulaaChannel}
-                                onChange={(ch) => {
-                                  setMobileAulaaChannel(ch);
-                                  try { sessionStorage.setItem('catavor_aulaa_channel', ch); } catch {}
-                                }}
-                                settings={mergedCheckoutSettings}
-                                liveMethods={liveAulaaMethods}
-                                compact
-                              />
-
-                              <div style={{ padding: '0.65rem', borderRadius: '0.5rem', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '0.72rem', color: '#64748b', lineHeight: 1.4 }}>
-                                Klik tombol di bawah ini untuk membuat akun dan Anda akan diarahkan ke halaman pembayaran resmi yang aman dan terenkripsi.
-                              </div>
-
-                              <button
-                                type="button"
-                                className="btn-portal-primary"
-                                style={{
-                                  width: '100%',
-                                  minHeight: '44px',
-                                  padding: '0.7rem 1rem',
-                                  justifyContent: 'center',
-                                  fontSize: '0.85rem',
-                                  fontWeight: 800,
-                                  background: '#2563eb',
-                                  boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)',
-                                  border: 'none',
-                                  whiteSpace: 'nowrap',
-                                  boxSizing: 'border-box',
-                                  cursor: registerLoading ? 'not-allowed' : 'pointer'
-                                }}
-                                onClick={() => processCheckoutSubmission(false)}
-                                disabled={registerLoading}
-                              >
-                                {registerLoading ? <Loader2 size={16} className="animate-spin" style={{ flexShrink: 0 }} /> : <Zap size={16} style={{ flexShrink: 0 }} />}
-                                <span>{registerLoading ? 'Memproses...' : 'Lanjut Pembayaran'}</span>
-                              </button>
-
-                              <div style={{ display: 'flex', gap: '0.5rem', width: '100%', boxSizing: 'border-box' }}>
-                                <button
-                                  type="button"
-                                  className="btn-portal-secondary"
-                                  style={{ flex: 1, minWidth: 0, minHeight: '44px', padding: '0.65rem 0.85rem', justifyContent: 'center', fontSize: '0.78rem', whiteSpace: 'nowrap', boxSizing: 'border-box' }}
-                                  onClick={handleBackToPlanSelect}
-                                >
-                                  <ArrowLeft size={14} style={{ flexShrink: 0 }} />
-                                  <span>Ubah Paket</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn-portal-secondary"
-                                  style={{ flexShrink: 0, minHeight: '44px', padding: '0.65rem 0.9rem', justifyContent: 'center', fontSize: '0.78rem', color: '#64748b', whiteSpace: 'nowrap', boxSizing: 'border-box' }}
-                                  onClick={handleCancelRegistration}
-                                  title="Hapus draf pendaftaran dan kembali ke Beranda"
-                                >
-                                  <span>Batal</span>
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        }
-
-                        // 3. Manual Pembayaran Dinamis (Transfer Bank, QRIS, E-Wallet)
                         return (
-                          <>
-                            <ManualMethodSelector
-                              value={paymentMethod}
-                              onChange={setPaymentMethod}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                            <CombinedPaymentMethodPicker
+                              selectedFamily={activeCheckoutFamily}
+                              onSelectFamily={setSelectedPaymentFamily}
+                              aulaaChannel={mobileAulaaChannel}
+                              onSelectAulaaChannel={(ch) => {
+                                setMobileAulaaChannel(ch);
+                                try { sessionStorage.setItem('catavor_aulaa_channel', ch); } catch {}
+                              }}
+                              manualMethod={paymentMethod}
+                              onSelectManualMethod={setPaymentMethod}
                               settings={mergedCheckoutSettings}
+                              liveMethods={liveAulaaMethods}
                               compact
                             />
 
-                            <ManualPaymentDestinationBox
-                              method={paymentMethod}
-                              settings={mergedCheckoutSettings}
-                              compact
-                            />
+                            {isAulaa ? (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                                {/* Banner Aulaa Mobile */}
+                                <div style={{ padding: '0.85rem', borderRadius: '0.65rem', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                    <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#166534' }}>Gerbang Pembayaran Instan</span>
+                                    <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '9999px', backgroundColor: '#dcfce7', color: '#15803d', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                                      <Zap size={11} /> Otomatis &amp; Terenkripsi
+                                    </span>
+                                  </div>
+                                  <p style={{ fontSize: '0.72rem', color: '#14532d', margin: 0, lineHeight: 1.4 }}>
+                                    Pembayaran diproses instan melalui Aulaa Gateway. Transaksi Anda otomatis terverifikasi tanpa upload bukti manual.
+                                  </p>
+                                </div>
+
+                                <div style={{ padding: '0.65rem', borderRadius: '0.5rem', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '0.72rem', color: '#64748b', lineHeight: 1.4 }}>
+                                  Klik tombol di bawah ini untuk membuat akun dan Anda akan diarahkan ke halaman pembayaran resmi yang aman dan terenkripsi.
+                                </div>
+
+                                <button
+                                  type="button"
+                                  className="btn-portal-primary"
+                                  style={{
+                                    width: '100%',
+                                    minHeight: '44px',
+                                    padding: '0.7rem 1rem',
+                                    justifyContent: 'center',
+                                    fontSize: '0.85rem',
+                                    fontWeight: 800,
+                                    background: '#2563eb',
+                                    boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)',
+                                    border: 'none',
+                                    whiteSpace: 'nowrap',
+                                    boxSizing: 'border-box',
+                                    cursor: registerLoading ? 'not-allowed' : 'pointer'
+                                  }}
+                                  onClick={() => processCheckoutSubmission(false)}
+                                  disabled={registerLoading}
+                                >
+                                  {registerLoading ? <Loader2 size={16} className="animate-spin" style={{ flexShrink: 0 }} /> : <Zap size={16} style={{ flexShrink: 0 }} />}
+                                  <span>{registerLoading ? 'Memproses...' : 'Lanjut Pembayaran'}</span>
+                                </button>
+
+                                <div style={{ display: 'flex', gap: '0.5rem', width: '100%', boxSizing: 'border-box' }}>
+                                  <button
+                                    type="button"
+                                    className="btn-portal-secondary"
+                                    style={{ flex: 1, minWidth: 0, minHeight: '44px', padding: '0.65rem 0.85rem', justifyContent: 'center', fontSize: '0.78rem', whiteSpace: 'nowrap', boxSizing: 'border-box' }}
+                                    onClick={handleBackToPlanSelect}
+                                  >
+                                    <ArrowLeft size={14} style={{ flexShrink: 0 }} />
+                                    <span>Ubah Paket</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn-portal-secondary"
+                                    style={{ flexShrink: 0, minHeight: '44px', padding: '0.65rem 0.9rem', justifyContent: 'center', fontSize: '0.78rem', color: '#64748b', whiteSpace: 'nowrap', boxSizing: 'border-box' }}
+                                    onClick={handleCancelRegistration}
+                                    title="Hapus draf pendaftaran dan kembali ke Beranda"
+                                  >
+                                    <span>Batal</span>
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              /* Manual Pembayaran Dinamis (Transfer Bank, QRIS, E-Wallet) */
+                              <>
+                                <ManualPaymentDestinationBox
+                                  method={paymentMethod}
+                                  settings={mergedCheckoutSettings}
+                                  compact
+                                />
 
                             {/* Unique nominal info for manual transfer/e-wallet verification */}
                             {manualMethodNeedsUniqueCode(paymentMethod) && (
@@ -19757,7 +19757,9 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                 </button>
                               </div>
                             </form>
-                          </>
+                              </>
+                            )}
+                          </div>
                         );
                       })()}
                     </>

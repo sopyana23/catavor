@@ -1,5 +1,17 @@
 export type ManualMethodId = 'bank' | 'qris' | 'ewallet';
 export type AulaaCategoryId = 'qris' | 'va' | 'ewallet' | 'cc';
+export type ActiveCheckoutFamily = 'gateway_aulaa' | 'manual';
+
+export function resolveEffectiveCheckoutFamily(
+  selectedFamily: ActiveCheckoutFamily,
+  settings?: Record<string, any> | null,
+): ActiveCheckoutFamily {
+  const { gatewayAulaaEnabled, manualEnabled, isCombined } =
+    resolveEnabledPaymentFamilies(settings);
+  if (isCombined) return selectedFamily;
+  if (manualEnabled && !gatewayAulaaEnabled) return 'manual';
+  return 'gateway_aulaa';
+}
 
 export interface AulaaMethodOption {
   code: string;
@@ -16,16 +28,65 @@ export interface PublicAulaaMethodsResponse {
   methods?: AulaaMethodOption[];
 }
 
-export function normalizeSystemPaymentFamily(
+export interface EnabledPaymentFamilies {
+  isMaintenance: boolean;
+  gatewayAulaaEnabled: boolean;
+  manualEnabled: boolean;
+  isCombined: boolean;
+}
+
+export function resolveEnabledPaymentFamilies(
   settings?: Record<string, any> | null,
-): 'gateway_aulaa' | 'manual' | 'maintenance' {
+): EnabledPaymentFamilies {
   const mode = String(settings?.payment_system_mode || 'gateway_aulaa')
     .trim()
     .toLowerCase();
-  if (mode === 'maintenance') return 'maintenance';
-  if (mode === 'manual_qris' || mode === 'manual_bank' || mode === 'manual_ewallet' || mode === 'manual') {
-    return 'manual';
+  if (mode === 'maintenance') {
+    return {
+      isMaintenance: true,
+      gatewayAulaaEnabled: false,
+      manualEnabled: false,
+      isCombined: false,
+    };
   }
+  if (mode === 'combined' || mode === 'hybrid' || mode === 'all') {
+    const gatewayAulaaEnabled = settings?.payment_gateway_aulaa_enabled !== '0';
+    const manualEnabled = settings?.payment_manual_enabled !== '0';
+    return {
+      isMaintenance: false,
+      gatewayAulaaEnabled,
+      manualEnabled,
+      isCombined: gatewayAulaaEnabled && manualEnabled,
+    };
+  }
+  if (
+    mode === 'manual_qris' ||
+    mode === 'manual_bank' ||
+    mode === 'manual_ewallet' ||
+    mode === 'manual'
+  ) {
+    return {
+      isMaintenance: false,
+      gatewayAulaaEnabled: false,
+      manualEnabled: true,
+      isCombined: false,
+    };
+  }
+  return {
+    isMaintenance: false,
+    gatewayAulaaEnabled: true,
+    manualEnabled: false,
+    isCombined: false,
+  };
+}
+
+export function normalizeSystemPaymentFamily(
+  settings?: Record<string, any> | null,
+): 'gateway_aulaa' | 'manual' | 'combined' | 'maintenance' {
+  const fam = resolveEnabledPaymentFamilies(settings);
+  if (fam.isMaintenance) return 'maintenance';
+  if (fam.isCombined) return 'combined';
+  if (fam.manualEnabled && !fam.gatewayAulaaEnabled) return 'manual';
   return 'gateway_aulaa';
 }
 

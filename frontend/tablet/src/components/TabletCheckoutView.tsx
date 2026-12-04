@@ -43,15 +43,17 @@ import { resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../share
 import {
   fetchPublicAulaaMethods,
   manualMethodNeedsUniqueCode,
-  normalizeSystemPaymentFamily,
   pickFallbackAulaaChannel,
   resolveAvailableAulaaCategories,
   resolveAvailableManualMethods,
+  resolveEffectiveCheckoutFamily,
+  resolveEnabledPaymentFamilies,
   resolveOrderPaymentModeForManual,
+  type ActiveCheckoutFamily,
   type AulaaMethodOption,
   type ManualMethodId,
 } from '../../../shared/finance/checkoutPaymentUtils';
-import { AulaaChannelSelector, ManualMethodSelector } from '../../../shared/finance/PaymentChannelSelectors';
+import { CombinedPaymentMethodPicker } from '../../../shared/finance/PaymentChannelSelectors';
 import { ManualPaymentDestinationBox } from '../../../shared/finance/ManualPaymentDestinationBox';
 import { downloadManualQrisPoster } from '../../../shared/finance/qrisPosterDownload';
 import { resolveManualQrisDisplayData } from '../../../shared/finance/qrisPosterTemplate';
@@ -231,6 +233,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
     return 'qris';
   });
   const [liveAulaaMethods, setLiveAulaaMethods] = useState<AulaaMethodOption[] | null>(null);
+  const [selectedPaymentFamily, setSelectedPaymentFamily] = useState<ActiveCheckoutFamily>('gateway_aulaa');
 
   const handleSelectAulaaChannel = (channel: string) => {
     setAulaaChannel(channel);
@@ -522,12 +525,14 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
       setRegisterPlan('free');
     }
 
-    const paymentFamily = normalizeSystemPaymentFamily(platformSettings);
-    if (!isFreeBypass && paymentFamily === 'maintenance') {
+    const { isMaintenance: checkoutMaintenance } = resolveEnabledPaymentFamilies(platformSettings);
+    const activeCheckoutFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, platformSettings);
+    const isAulaaSelected = !checkoutMaintenance && activeCheckoutFamily === 'gateway_aulaa';
+    if (!isFreeBypass && checkoutMaintenance) {
       setRegisterError('Sistem pembayaran sedang dalam pemeliharaan sementara.');
       return;
     }
-    if (!isFreeBypass && paymentFamily === 'manual' && !paymentProofPreview) {
+    if (!isFreeBypass && !isAulaaSelected && !paymentProofPreview) {
       setRegisterError('Bukti transfer / scan QRIS / E-Wallet wajib diunggah sebelum mengirim konfirmasi.');
       return;
     }
@@ -565,7 +570,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
         } catch {}
       }
 
-      const isAulaa = paymentFamily === 'gateway_aulaa';
+      const isAulaa = isAulaaSelected;
       const effectivePaymentMethod = isFreeBypass
         ? 'free'
         : isAulaa
@@ -702,9 +707,9 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
   const cleanWaNumber = officialWa.replace(/[^0-9]/g, '');
   const waUrl = `https://wa.me/${cleanWaNumber}?text=${encodeURIComponent('Halo Tim Support Catavor, saya membutuhkan bantuan terkait proses checkout pembayaran pendaftaran toko.')}`;
 
-  const paymentFamily = normalizeSystemPaymentFamily(platformSettings);
-  const isMaintenance = paymentFamily === 'maintenance';
-  const isAulaa = paymentFamily === 'gateway_aulaa';
+  const { isMaintenance } = resolveEnabledPaymentFamilies(platformSettings);
+  const activeCheckoutFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, platformSettings);
+  const isAulaa = !isMaintenance && activeCheckoutFamily === 'gateway_aulaa';
 
   return (
     <div style={{
@@ -1699,102 +1704,100 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                     </button>
                   </div>
                 </div>
-              ) : isAulaa ? (
-                /* Scenario 3: Aulaa Payment Gateway Mode */
+              ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  <div style={{
-                    padding: '0.95rem 1.15rem',
-                    borderRadius: '0.75rem',
-                    backgroundColor: '#f0fdf4',
-                    border: '1px solid #bbf7d0',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.45rem'
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#166534' }}>
-                        Gerbang Pembayaran Instan
-                      </span>
-                      <span style={{
-                        fontSize: '0.7rem',
-                        fontWeight: 700,
-                        padding: '0.2rem 0.55rem',
-                        borderRadius: '9999px',
-                        backgroundColor: '#dcfce7',
-                        color: '#15803d',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.25rem'
-                      }}>
-                        <Zap size={12} /> Otomatis &amp; Terenkripsi
-                      </span>
-                    </div>
-                    <p style={{ fontSize: '0.78rem', color: '#14532d', margin: 0, lineHeight: 1.45 }}>
-                      Pembayaran diproses otomatis melalui Aulaa Gateway. Akun toko langsung aktif seketika setelah pembayaran terkonfirmasi.
-                    </p>
-                  </div>
-
-                  <AulaaChannelSelector
-                    value={aulaaChannel}
-                    onChange={handleSelectAulaaChannel}
+                  <CombinedPaymentMethodPicker
+                    selectedFamily={activeCheckoutFamily}
+                    onSelectFamily={setSelectedPaymentFamily}
+                    aulaaChannel={aulaaChannel}
+                    onSelectAulaaChannel={handleSelectAulaaChannel}
+                    manualMethod={paymentMethod}
+                    onSelectManualMethod={setPaymentMethod}
                     settings={platformSettings}
                     liveMethods={liveAulaaMethods}
                     compact
                   />
 
-                  <button
-                    type="button"
-                    disabled={registerLoading}
-                    onClick={() => handleSubmitCheckout(false)}
-                    style={{
-                      width: '100%',
-                      minHeight: '48px',
-                      padding: '0.85rem',
-                      borderRadius: '0.65rem',
-                      backgroundColor: '#2563eb',
-                      color: '#ffffff',
-                      border: 'none',
-                      fontWeight: 800,
-                      fontSize: '0.92rem',
-                      cursor: registerLoading ? 'not-allowed' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.5rem',
-                      boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)'
-                    }}
-                  >
-                    {registerLoading ? (
-                      <>
-                        <Loader2 size={18} className="animate-spin" />
-                        <span>Menghubungkan ke Gerbang Aulaa...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Zap size={18} />
-                        <span>
-                          {`Lanjutkan ke Pembayaran Aman (Rp ${finalPrice.toLocaleString('id-ID')})`}
-                        </span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              ) : (
-                /* Scenario 4: Manual Pembayaran Dinamis (Transfer Bank, QRIS, E-Wallet) */
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  <ManualMethodSelector
-                    value={paymentMethod}
-                    onChange={setPaymentMethod}
-                    settings={platformSettings}
-                    compact
-                  />
+                  {isAulaa ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                      <div style={{
+                        padding: '0.95rem 1.15rem',
+                        borderRadius: '0.75rem',
+                        backgroundColor: '#f0fdf4',
+                        border: '1px solid #bbf7d0',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.45rem'
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#166534' }}>
+                            Gerbang Pembayaran Instan
+                          </span>
+                          <span style={{
+                            fontSize: '0.7rem',
+                            fontWeight: 700,
+                            padding: '0.2rem 0.55rem',
+                            borderRadius: '9999px',
+                            backgroundColor: '#dcfce7',
+                            color: '#15803d',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem'
+                          }}>
+                            <Zap size={12} /> Otomatis &amp; Terenkripsi
+                          </span>
+                        </div>
+                        <p style={{ fontSize: '0.78rem', color: '#14532d', margin: 0, lineHeight: 1.45 }}>
+                          Pembayaran diproses otomatis melalui Aulaa Gateway. Akun toko langsung aktif seketika setelah pembayaran terkonfirmasi.
+                        </p>
+                      </div>
 
-                  <ManualPaymentDestinationBox
-                    method={paymentMethod}
-                    settings={platformSettings}
-                    onDownloadQris={handleDownloadQRIS}
-                    compact
-                  />
+                      <button
+                        type="button"
+                        disabled={registerLoading}
+                        onClick={() => handleSubmitCheckout(false)}
+                        style={{
+                          width: '100%',
+                          minHeight: '48px',
+                          padding: '0.85rem',
+                          borderRadius: '0.65rem',
+                          backgroundColor: '#2563eb',
+                          color: '#ffffff',
+                          border: 'none',
+                          fontWeight: 800,
+                          fontSize: '0.92rem',
+                          cursor: registerLoading ? 'not-allowed' : 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.5rem',
+                          boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)'
+                        }}
+                      >
+                        {registerLoading ? (
+                          <>
+                            <Loader2 size={18} className="animate-spin" />
+                            <span>Menghubungkan ke Gerbang Aulaa...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Zap size={18} />
+                            <span>
+                              {`Lanjutkan ke Pembayaran Aman (Rp ${finalPrice.toLocaleString('id-ID')})`}
+                            </span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  ) : (
+                    /* Manual Pembayaran Dinamis (Transfer Bank, QRIS, E-Wallet) */
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                      <ManualPaymentDestinationBox
+                        method={paymentMethod}
+                        settings={platformSettings}
+                        onDownloadQris={handleDownloadQRIS}
+                        compact
+                      />
 
                   {/* Unique Code Info (Transfer Bank & E-Wallet Manual) */}
                   {manualMethodNeedsUniqueCode(paymentMethod) && (
@@ -1937,6 +1940,8 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
                       )}
                     </button>
                   </div>
+                </div>
+                  )}
                 </div>
               )}
             </div>

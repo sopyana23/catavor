@@ -183,10 +183,12 @@ func (h *SettingHandler) PublicIndex(c *fiber.Ctx) error {
 		"rekber_template_fauna":         true,
 		"maintenance_mode":              true,
 		"maintenance_message":           true,
-		"payment_system_mode":           true,
-		"payment_maintenance_title":     true,
-		"payment_maintenance_message":   true,
-		"payment_manual_qris_enabled":   true,
+		"payment_system_mode":            true,
+		"payment_gateway_aulaa_enabled":  true,
+		"payment_manual_enabled":         true,
+		"payment_maintenance_title":      true,
+		"payment_maintenance_message":    true,
+		"payment_manual_qris_enabled":    true,
 		"payment_manual_bank_enabled":    true,
 		"payment_manual_ewallet_enabled": true,
 		"payment_qris_manual_image":      true,
@@ -286,6 +288,8 @@ var allowedAdminSettingKeys = map[string]bool{
 	"market_intel_enabled":           true,
 	"internal_sponsored_ads_enabled": true,
 	"payment_system_mode":            true,
+	"payment_gateway_aulaa_enabled":  true,
+	"payment_manual_enabled":         true,
 	"payment_maintenance_title":      true,
 	"payment_maintenance_message":    true,
 	"payment_manual_qris_enabled":    true,
@@ -551,6 +555,21 @@ func (h *SettingHandler) applyFallbacks(res map[string]string) {
 	// Master Settings: Platform Payment System
 	if _, ok := res["payment_system_mode"]; !ok {
 		res["payment_system_mode"] = "gateway_aulaa"
+	}
+	paymentFamilyMode := services.PaymentModeFamily(res["payment_system_mode"])
+	if _, ok := res["payment_gateway_aulaa_enabled"]; !ok {
+		if paymentFamilyMode == "gateway_aulaa" || paymentFamilyMode == "combined" || paymentFamilyMode == "maintenance" {
+			res["payment_gateway_aulaa_enabled"] = "1"
+		} else {
+			res["payment_gateway_aulaa_enabled"] = "0"
+		}
+	}
+	if _, ok := res["payment_manual_enabled"]; !ok {
+		if paymentFamilyMode == "manual" || paymentFamilyMode == "combined" {
+			res["payment_manual_enabled"] = "1"
+		} else {
+			res["payment_manual_enabled"] = "0"
+		}
 	}
 	if _, ok := res["payment_maintenance_title"]; !ok {
 		res["payment_maintenance_title"] = "Sistem Pembayaran Dalam Pemeliharaan"
@@ -974,6 +993,8 @@ func validateAndPreparePaymentSettings(db *gorm.DB, payload map[string]string) e
 	}
 
 	flagKeys := []string{
+		"payment_gateway_aulaa_enabled",
+		"payment_manual_enabled",
 		"payment_manual_qris_enabled",
 		"payment_manual_bank_enabled",
 		"payment_manual_ewallet_enabled",
@@ -988,8 +1009,11 @@ func validateAndPreparePaymentSettings(db *gorm.DB, payload map[string]string) e
 
 	if rawMode, exists := payload["payment_system_mode"]; exists {
 		normMode := strings.ToLower(strings.TrimSpace(rawMode))
+		if normMode == "hybrid" || normMode == "all" {
+			normMode = "combined"
+		}
 		switch normMode {
-		case "gateway_aulaa", "manual_qris", "manual_bank", "manual_ewallet", "maintenance":
+		case "gateway_aulaa", "manual_qris", "manual_bank", "manual_ewallet", "manual", "combined", "maintenance":
 			payload["payment_system_mode"] = normMode
 		default:
 			return fmt.Errorf("mode sistem pembayaran '%s' tidak valid", rawMode)
@@ -1026,15 +1050,71 @@ func validateAndPreparePaymentSettings(db *gorm.DB, payload map[string]string) e
 			break
 		}
 	}
+	_, touchedGatewayFamily := payload["payment_gateway_aulaa_enabled"]
+	_, touchedManualFamily := payload["payment_manual_enabled"]
 	_, touchedMode := payload["payment_system_mode"]
-	if !touchedManualToggle && !touchedGatewayToggle && !touchedMode {
+	if !touchedManualToggle && !touchedGatewayToggle && !touchedGatewayFamily && !touchedManualFamily && !touchedMode {
 		return nil
 	}
 
 	effective := services.LoadPlatformPaymentPolicy(db)
 	if v, ok := payload["payment_system_mode"]; ok {
 		effective.SystemMode = v
+		switch services.PaymentModeFamily(v) {
+		case "combined":
+			effective.GatewayAulaaEnabled = true
+			effective.ManualEnabled = true
+			if !touchedGatewayFamily {
+				payload["payment_gateway_aulaa_enabled"] = "1"
+			}
+			if !touchedManualFamily {
+				payload["payment_manual_enabled"] = "1"
+			}
+		case "gateway_aulaa":
+			effective.GatewayAulaaEnabled = true
+			effective.ManualEnabled = false
+			if !touchedGatewayFamily {
+				payload["payment_gateway_aulaa_enabled"] = "1"
+			}
+			if !touchedManualFamily {
+				payload["payment_manual_enabled"] = "0"
+			}
+		case "manual":
+			effective.GatewayAulaaEnabled = false
+			effective.ManualEnabled = true
+			if !touchedGatewayFamily {
+				payload["payment_gateway_aulaa_enabled"] = "0"
+			}
+			if !touchedManualFamily {
+				payload["payment_manual_enabled"] = "1"
+			}
+		}
 	}
+	if v, ok := payload["payment_gateway_aulaa_enabled"]; ok {
+		effective.GatewayAulaaEnabled = v == "1"
+	}
+	if v, ok := payload["payment_manual_enabled"]; ok {
+		effective.ManualEnabled = v == "1"
+	}
+	// If family checkboxes were explicitly updated and mode is not maintenance, sync payment_system_mode cleanly
+	if (touchedGatewayFamily || touchedManualFamily) && effective.SystemMode != "maintenance" {
+		if !effective.GatewayAulaaEnabled && !effective.ManualEnabled {
+			return fmt.Errorf("Minimal satu metode pembayaran (Gateway Aulaa atau Pembayaran Manual) harus diaktifkan, atau aktifkan Mode Pemeliharaan.")
+		}
+		if effective.GatewayAulaaEnabled && effective.ManualEnabled {
+			effective.SystemMode = "combined"
+			payload["payment_system_mode"] = "combined"
+		} else if effective.GatewayAulaaEnabled {
+			effective.SystemMode = "gateway_aulaa"
+			payload["payment_system_mode"] = "gateway_aulaa"
+		} else {
+			if services.PaymentModeFamily(effective.SystemMode) != "manual" {
+				effective.SystemMode = "manual_qris"
+			}
+			payload["payment_system_mode"] = effective.SystemMode
+		}
+	}
+
 	if v, ok := payload["payment_manual_qris_enabled"]; ok {
 		effective.ManualQRISEnabled = v == "1"
 	}
@@ -1066,7 +1146,7 @@ func validateAndPreparePaymentSettings(db *gorm.DB, payload map[string]string) e
 		effective.AulaaCC = v == "1"
 	}
 
-	if touchedManualToggle || services.PaymentModeFamily(effective.SystemMode) == "manual" {
+	if touchedManualToggle || effective.AllowsManual() {
 		if !effective.ManualQRISEnabled && !effective.ManualBankEnabled && !effective.ManualEWalletEnabled {
 			return fmt.Errorf("Minimal satu metode pembayaran manual (QRIS, Transfer Bank, atau E-Wallet) harus tetap aktif.")
 		}
@@ -1077,7 +1157,7 @@ func validateAndPreparePaymentSettings(db *gorm.DB, payload map[string]string) e
 		}
 	}
 
-	if touchedGatewayToggle || services.PaymentModeFamily(effective.SystemMode) == "gateway_aulaa" {
+	if touchedGatewayToggle || effective.AllowsGatewayAulaa() {
 		if !effective.AulaaQRIS && !effective.AulaaVA && !effective.AulaaEWallet && !effective.AulaaCC {
 			return fmt.Errorf("Minimal satu kanal pembayaran Gateway Aulaa harus tetap aktif.")
 		}
@@ -1324,6 +1404,14 @@ func (h *SettingHandler) persistPlatformSettings(c *fiber.Ctx, payload map[strin
 			"success": false,
 			"message": "Gagal menyimpan pengaturan platform.",
 		})
+	}
+
+	// Segarkan cache metode pembayaran Aulaa jika kredensial atau kanal gateway diperbarui
+	for k := range generalChanges {
+		if strings.HasPrefix(k, "aulaa_") || strings.HasPrefix(k, "payment_aulaa_") {
+			services.InvalidateAulaaMethodsCache()
+			break
+		}
 	}
 
 	// Catat audit trail perubahan konfigurasi platform (monetisasi maupun umum)

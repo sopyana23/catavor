@@ -302,13 +302,16 @@ func ResolveAulaaChannelCategory(code string, methodType string) string {
 	c := strings.ToLower(strings.TrimSpace(code))
 	t := strings.ToLower(strings.TrimSpace(methodType))
 	switch {
-	case c == "qris" || t == "qr_code" || t == "qris":
+	case c == "qris" || t == "qr_code" || t == "qris" || strings.Contains(c, "qris"):
 		return "qris"
-	case c == "cc" || c == "credit_card" || c == "card" || t == "card" || strings.Contains(c, "card"):
+	case c == "cc" || c == "credit_card" || c == "card" || t == "card" || t == "credit_card" || strings.Contains(c, "card"):
 		return "cc"
-	case c == "va" || t == "virtual_account" || strings.HasSuffix(c, "_va") || strings.HasPrefix(c, "va_") || strings.Contains(c, "virtual_account"):
+	case c == "va" || t == "virtual_account" || t == "bank_transfer" || t == "va" ||
+		strings.HasSuffix(c, "_va") || strings.HasPrefix(c, "va_") || strings.Contains(c, "virtual_account") ||
+		c == "bca" || c == "bni" || c == "bri" || c == "mandiri" || c == "permata" || c == "cimb" || c == "bsi" || c == "danamon" || c == "maybank":
 		return "va"
-	case c == "ewallet" || t == "ewallet" || c == "dana" || c == "ovo" || c == "gopay" || c == "shopeepay" || c == "linkaja" || c == "astrapay":
+	case c == "ewallet" || t == "ewallet" || t == "e_wallet" || t == "e-wallet" ||
+		c == "dana" || c == "ovo" || c == "gopay" || c == "shopeepay" || c == "linkaja" || c == "astrapay":
 		return "ewallet"
 	default:
 		return ""

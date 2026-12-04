@@ -215,3 +215,70 @@ func TestProcessExpiredPendingOrders_ExpiresAdOrdersAndCompletesCampaigns(t *tes
 		t.Fatalf("campEnded.Status = %q, want completed", refreshedEndedCamp.Status)
 	}
 }
+
+func TestPlatformPaymentPolicy_CombinedModeAndSecurityTamper(t *testing.T) {
+	db := newPaymentPolicyTestDB(t)
+
+	// Combined mode: Manual QRIS active + Aulaa Gateway (QRIS, VA, E-Wallet active, CC disabled)
+	seed := []models.Setting{
+		{Key: "payment_system_mode", Value: "combined"},
+		{Key: "payment_gateway_aulaa_enabled", Value: "1"},
+		{Key: "payment_manual_enabled", Value: "1"},
+		{Key: "payment_manual_qris_enabled", Value: "1"},
+		{Key: "payment_manual_bank_enabled", Value: "0"},
+		{Key: "payment_manual_ewallet_enabled", Value: "0"},
+		{Key: "payment_aulaa_channel_qris", Value: "1"},
+		{Key: "payment_aulaa_channel_va", Value: "1"},
+		{Key: "payment_aulaa_channel_ewallet", Value: "1"},
+		{Key: "payment_aulaa_channel_cc", Value: "0"},
+	}
+	for _, s := range seed {
+		db.Where("key = ?", s.Key).Assign(models.Setting{Value: s.Value}).FirstOrCreate(&models.Setting{Key: s.Key, Value: s.Value})
+	}
+
+	policy := LoadPlatformPaymentPolicy(db)
+	if !policy.AllowsGatewayAulaa() || !policy.AllowsManual() || policy.IsMaintenance() {
+		t.Fatalf("expected both gateway and manual enabled in combined mode, got %+v", policy)
+	}
+
+	// 1. Both QRIS manual AND Aulaa non-QRIS/QRIS must pass with explicit modes
+	if fam, mode, meth, err := ValidatePaidCheckoutSelection(policy, "manual_qris", "qris"); err != nil || fam != "manual" || mode != "manual_qris" || meth != "qris" {
+		t.Fatalf("combined manual qris failed: fam=%q mode=%q meth=%q err=%v", fam, mode, meth, err)
+	}
+	if fam, mode, meth, err := ValidatePaidCheckoutSelection(policy, "gateway_aulaa", "qris"); err != nil || fam != "gateway_aulaa" || mode != "gateway_aulaa" || meth != "qris" {
+		t.Fatalf("combined aulaa qris failed: fam=%q mode=%q meth=%q err=%v", fam, mode, meth, err)
+	}
+	if fam, mode, meth, err := ValidatePaidCheckoutSelection(policy, "gateway_aulaa", "va"); err != nil || fam != "gateway_aulaa" || mode != "gateway_aulaa" || meth != "va" {
+		t.Fatalf("combined aulaa va failed: fam=%q mode=%q meth=%q err=%v", fam, mode, meth, err)
+	}
+	if fam, mode, meth, err := ValidatePaidCheckoutSelection(policy, "gateway_aulaa", "bca_va"); err != nil || fam != "gateway_aulaa" || mode != "gateway_aulaa" || meth != "bca_va" {
+		t.Fatalf("combined aulaa bca_va failed: fam=%q mode=%q meth=%q err=%v", fam, mode, meth, err)
+	}
+	if fam, mode, meth, err := ValidatePaidCheckoutSelection(policy, "gateway_aulaa", "dana"); err != nil || fam != "gateway_aulaa" || mode != "gateway_aulaa" || meth != "dana" {
+		t.Fatalf("combined aulaa dana failed: fam=%q mode=%q meth=%q err=%v", fam, mode, meth, err)
+	}
+
+	// 2. Disabled sub-channels and invalid mode names must still fail strictly
+	if _, _, _, err := ValidatePaidCheckoutSelection(policy, "manual_bank", "bank"); err == nil {
+		t.Fatal("disabled manual bank should fail in combined mode")
+	}
+	if _, _, _, err := ValidatePaidCheckoutSelection(policy, "gateway_aulaa", "credit_card"); err == nil {
+		t.Fatal("disabled aulaa cc should fail in combined mode")
+	}
+	if _, _, _, err := ValidatePaidCheckoutSelection(policy, "combined", "qris"); err == nil {
+		t.Fatal("ambiguous 'combined' as checkout payment_mode should fail")
+	}
+
+	// 3. Maintenance overrides even if family flags remain '1'
+	db.Model(&models.Setting{}).Where("key = ?", "payment_system_mode").Update("value", "maintenance")
+	maintPolicy := LoadPlatformPaymentPolicy(db)
+	if !maintPolicy.IsMaintenance() || maintPolicy.AllowsGatewayAulaa() || maintPolicy.AllowsManual() {
+		t.Fatalf("maintenance mode must block both families: %+v", maintPolicy)
+	}
+	if _, _, _, err := ValidatePaidCheckoutSelection(maintPolicy, "gateway_aulaa", "qris"); err == nil {
+		t.Fatal("maintenance must block gateway checkout")
+	}
+	if _, _, _, err := ValidatePaidCheckoutSelection(maintPolicy, "manual_qris", "qris"); err == nil {
+		t.Fatal("maintenance must block manual checkout")
+	}
+}

@@ -52,22 +52,118 @@ export function FinanceNav({ section, select, settings, coupons, pending, orders
   })}</nav>
 }
 
-const paymentModes = [
+const paymentFamilies = [
   ['gateway_aulaa', 'Gateway Aulaa', 'Pembayaran otomatis via QRIS, VA, E-Wallet, atau Kartu.'],
-  ['manual_qris', 'Pembayaran manual', 'Aktifkan 1–3 metode manual (QRIS, Transfer Bank, E-Wallet).'],
-  ['maintenance', 'Pemeliharaan', 'Tutup sementara checkout paket berbayar.']
+  ['manual', 'Pembayaran manual', 'Aktifkan 1–3 metode manual (QRIS, Transfer Bank, E-Wallet).'],
 ] as const
 
-export function PaymentModePicker({ value, select }: { value: string, select: (value: string) => void }) {
-  const normalizedValue = (value === 'manual_bank' || value === 'manual_ewallet') ? 'manual_qris' : value;
+export function resolvePickerFamilyState(
+  value: string,
+  gatewayEnabled?: string,
+  manualEnabled?: string,
+) {
+  const cleanMode = String(value || 'gateway_aulaa').trim().toLowerCase()
+  const isMaintenance = cleanMode === 'maintenance'
+  const gwOn = gatewayEnabled === '1' || gatewayEnabled === '0'
+    ? gatewayEnabled === '1'
+    : (cleanMode === 'gateway_aulaa' || cleanMode === 'combined' || cleanMode === 'hybrid' || cleanMode === 'all' || cleanMode === 'maintenance')
+  const manOn = manualEnabled === '1' || manualEnabled === '0'
+    ? manualEnabled === '1'
+    : (cleanMode === 'combined' || cleanMode === 'hybrid' || cleanMode === 'all' || cleanMode.startsWith('manual'))
+  return { isMaintenance, gwOn, manOn }
+}
+
+export function derivePaymentSystemMode(
+  gwOn: boolean,
+  manOn: boolean,
+  isMaintenance: boolean,
+  currentMode?: string,
+): string {
+  if (isMaintenance) return 'maintenance'
+  if (gwOn && manOn) return 'combined'
+  if (gwOn) return 'gateway_aulaa'
+  const clean = String(currentMode || '').trim().toLowerCase()
+  if (clean === 'manual_bank' || clean === 'manual_ewallet' || clean === 'manual_qris') {
+    return clean
+  }
+  return 'manual_qris'
+}
+
+export function PaymentModePicker({
+  value,
+  gatewayEnabled,
+  manualEnabled,
+  select,
+  onPatch,
+  onError,
+}: {
+  value: string
+  gatewayEnabled?: string
+  manualEnabled?: string
+  select?: (value: string) => void
+  onPatch?: (patch: Record<string, string>) => void
+  onError?: (message: string) => void
+}) {
+  const { isMaintenance, gwOn, manOn } = resolvePickerFamilyState(value, gatewayEnabled, manualEnabled)
+
+  const commit = (nextGw: boolean, nextMan: boolean, nextMaint: boolean) => {
+    const nextMode = derivePaymentSystemMode(nextGw, nextMan, nextMaint, value)
+    if (onPatch) {
+      onPatch({
+        payment_gateway_aulaa_enabled: nextGw ? '1' : '0',
+        payment_manual_enabled: nextMan ? '1' : '0',
+        payment_system_mode: nextMode,
+      })
+    } else if (select) {
+      select(nextMode)
+    }
+  }
+
+  const toggleFamily = (id: 'gateway_aulaa' | 'manual') => {
+    const nextGw = id === 'gateway_aulaa' ? !gwOn : gwOn
+    const nextMan = id === 'manual' ? !manOn : manOn
+    if (!nextGw && !nextMan && !isMaintenance) {
+      onError?.('Minimal satu metode pembayaran (Gateway Aulaa atau Pembayaran manual) harus tetap aktif, atau aktifkan Mode Pemeliharaan.')
+      return
+    }
+    commit(nextGw, nextMan, isMaintenance)
+  }
+
+  const toggleMaintenance = () => {
+    const nextMaint = !isMaintenance
+    if (!nextMaint && !gwOn && !manOn) {
+      commit(true, false, false)
+      return
+    }
+    commit(gwOn, manOn, nextMaint)
+  }
+
   return <fieldset className="finance-modes">
     <legend>Metode checkout</legend>
-    <p>Pilih mode untuk dikonfigurasi. Perubahan berlaku setelah Anda menyimpan pengaturan.</p>
-    <div>{paymentModes.map(([id, label, description]) =>
-      <label key={id} className={normalizedValue === id ? 'selected' : ''}>
-        <input type="radio" name="payment-checkout-mode" value={id} checked={normalizedValue === id} onChange={() => select(id)}/>
-        <span><strong>{label}</strong><small>{description}</small></span>
-      </label>)}</div>
+    <p>Centang satu atau kombinasikan keduanya agar metode otomatis dan manual tampil bersamaan di checkout. Perubahan berlaku setelah Anda menyimpan pengaturan.</p>
+    <div>
+      {paymentFamilies.map(([id, label, description]) => {
+        const checked = id === 'gateway_aulaa' ? gwOn : manOn
+        return <label key={id} className={checked ? 'selected' : ''}>
+          <input type="checkbox" checked={checked} onChange={() => toggleFamily(id)}/>
+          <span><strong>{label}</strong><small>{description}</small></span>
+        </label>
+      })}
+      <label className={isMaintenance ? 'selected' : ''}>
+        <input type="checkbox" checked={isMaintenance} onChange={toggleMaintenance}/>
+        <span><strong>Pemeliharaan</strong><small>Tutup sementara checkout paket berbayar tanpa menghapus centang metode Anda.</small></span>
+      </label>
+    </div>
+    {!isMaintenance && gwOn && manOn && (
+      <p style={{ marginTop: '.55rem', marginBottom: 0, fontWeight: 700, color: 'var(--fin-accent)' }}>
+        Mode Kombinasi Aktif: Pengunjung dan merchant dapat memilih antara Gateway Aulaa maupun Pembayaran Manual saat checkout.
+      </p>
+    )}
+    {isMaintenance && (
+      <p style={{ marginTop: '.55rem', marginBottom: 0, fontWeight: 700, color: '#ef4444' }}>
+        Mode Pemeliharaan Aktif: Seluruh transaksi berbayar dijeda sementara. Nonaktifkan centang Pemeliharaan untuk kembali ke konfigurasi pilihan Anda.
+      </p>
+    )}
   </fieldset>
 }
 

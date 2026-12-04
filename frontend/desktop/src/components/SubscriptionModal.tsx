@@ -53,15 +53,17 @@ import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge'
 import {
   fetchPublicAulaaMethods,
   manualMethodNeedsUniqueCode,
-  normalizeSystemPaymentFamily,
   pickFallbackAulaaChannel,
   resolveAvailableAulaaCategories,
   resolveAvailableManualMethods,
+  resolveEffectiveCheckoutFamily,
+  resolveEnabledPaymentFamilies,
   resolveOrderPaymentModeForManual,
+  type ActiveCheckoutFamily,
   type AulaaMethodOption,
   type ManualMethodId,
 } from '../../../shared/finance/checkoutPaymentUtils';
-import { AulaaChannelSelector, ManualMethodSelector } from '../../../shared/finance/PaymentChannelSelectors';
+import { CombinedPaymentMethodPicker } from '../../../shared/finance/PaymentChannelSelectors';
 import { ManualPaymentDestinationBox } from '../../../shared/finance/ManualPaymentDestinationBox';
 import { downloadManualQrisPoster } from '../../../shared/finance/qrisPosterDownload';
 import { resolveManualQrisDisplayData } from '../../../shared/finance/qrisPosterTemplate';
@@ -187,6 +189,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   // Checkout Form State
   const [paymentMethod, setPaymentMethod] = useState<ManualMethodId>('qris');
   const [aulaaChannel, setAulaaChannel] = useState<string>('qris');
+  const [selectedPaymentFamily, setSelectedPaymentFamily] = useState<ActiveCheckoutFamily>('gateway_aulaa');
   const [liveAulaaMethods, setLiveAulaaMethods] = useState<AulaaMethodOption[] | null>(null);
   const [senderAccountName, setSenderAccountName] = useState('');
   const [senderPhone, setSenderPhone] = useState('');
@@ -735,14 +738,15 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   const handleSubmitOrder = async () => {
     if (!selectedTargetPlan) return;
 
-    const paymentFamily = normalizeSystemPaymentFamily(effectiveSettings);
-    if (paymentFamily === 'maintenance') {
+    const { isMaintenance: maint } = resolveEnabledPaymentFamilies(effectiveSettings);
+    if (maint) {
       setActionError('Sistem transaksi pembayaran sedang dalam masa pemeliharaan berkala.');
       return;
     }
 
+    const activeFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, effectiveSettings);
     const { finalPrice } = calculateFinalCheckoutPrice();
-    const isGateway = finalPrice > 0 && paymentFamily === 'gateway_aulaa';
+    const isGateway = finalPrice > 0 && activeFamily === 'gateway_aulaa';
 
     // For manual methods, proof is mandatory
     if (finalPrice > 0 && !isGateway && !paymentProofUrl) {
@@ -987,8 +991,8 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     }
   };
 
-  const paymentFamily = normalizeSystemPaymentFamily(effectiveSettings);
-  const isMaintenance = paymentFamily === 'maintenance';
+  const { isMaintenance } = resolveEnabledPaymentFamilies(effectiveSettings);
+  const activePaymentFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, effectiveSettings);
   const maintenanceTitle = effectiveSettings?.payment_maintenance_title || 'Sistem Pembayaran Dalam Pemeliharaan';
   const maintenanceMessage = effectiveSettings?.payment_maintenance_message || 'Layanan transaksi pembayaran sedang dalam pemeliharaan berkala untuk peningkatan keandalan jaringan. Silakan hubungi admin atau coba beberapa saat lagi.';
   const {
@@ -2246,221 +2250,218 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                     );
                   }
 
-                  const isGateway = paymentFamily === 'gateway_aulaa';
+                  const isGateway = activePaymentFamily === 'gateway_aulaa';
 
-                  if (isGateway) {
-                    return (
-                      <div style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '1.25rem'
-                      }}>
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+                      <CombinedPaymentMethodPicker
+                        selectedFamily={activePaymentFamily}
+                        onSelectFamily={setSelectedPaymentFamily}
+                        aulaaChannel={aulaaChannel}
+                        onSelectAulaaChannel={setAulaaChannel}
+                        manualMethod={paymentMethod}
+                        onSelectManualMethod={setPaymentMethod}
+                        settings={effectiveSettings}
+                        liveMethods={liveAulaaMethods}
+                      />
+
+                      {isGateway ? (
                         <div style={{
-                          padding: '1.25rem',
-                          borderRadius: '0.85rem',
-                          background: 'var(--bg-deep, #0f172a)',
-                          border: '1px solid var(--border-light, #334155)',
                           display: 'flex',
                           flexDirection: 'column',
-                          gap: '1rem'
+                          gap: '1.25rem'
                         }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                              <div style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: 'rgba(16, 185, 129, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981' }}>
-                                <Zap size={20} />
-                              </div>
-                              <div>
-                                <strong style={{ fontSize: '0.9rem', color: 'var(--text-primary, #f8fafc)', display: 'block' }}>
-                                  Gerbang Pembayaran Instan (Aulaa)
-                                </strong>
-                                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted, #94a3b8)' }}>
-                                  Aktivasi otomatis &amp; terenkripsi 256-bit
-                                </span>
-                              </div>
-                            </div>
-                            <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.25rem 0.6rem', borderRadius: '9999px', backgroundColor: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.3)', color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                              <CheckCircle2 size={12} /> Otomatis &amp; Real-time
-                            </span>
-                          </div>
-
-                          <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #cbd5e1)', margin: 0, lineHeight: 1.5 }}>
-                            Pilih salah satu saluran pembayaran di bawah. Anda akan diarahkan ke halaman gerbang pembayaran resmi Aulaa. Paket toko Anda akan langsung aktif otomatis seketika setelah pembayaran berhasil tanpa perlu konfirmasi atau unggah bukti manual.
-                          </p>
-
-                          <AulaaChannelSelector
-                            value={aulaaChannel}
-                            onChange={setAulaaChannel}
-                            settings={effectiveSettings}
-                            liveMethods={liveAulaaMethods}
-                          />
-                        </div>
-
-                        {/* Submit Button for Aulaa Gateway */}
-                        <button
-                          type="button"
-                          disabled={internalLoading}
-                          onClick={handleProcessCheckout}
-                          className="btn-primary"
-                          style={{
-                            width: '100%',
-                            padding: '0.85rem',
-                            fontWeight: 800,
-                            fontSize: '0.9rem',
-                            borderRadius: '0.65rem',
-                            cursor: 'pointer',
+                          <div style={{
+                            padding: '1.25rem',
+                            borderRadius: '0.85rem',
+                            background: 'var(--bg-deep, #0f172a)',
+                            border: '1px solid var(--border-light, #334155)',
                             display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '0.5rem'
-                          }}
-                        >
-                          <span>{internalLoading ? 'Menyiapkan Pembayaran...' : `Lanjut ke Pembayaran Aulaa (Rp ${finalPrice.toLocaleString('id-ID')})`}</span>
-                          <ArrowRight size={16} />
-                        </button>
-                      </div>
-                    );
-                  }
+                            flexDirection: 'column',
+                            gap: '1rem'
+                          }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                                <div style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: 'rgba(16, 185, 129, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981' }}>
+                                  <Zap size={20} />
+                                </div>
+                                <div>
+                                  <strong style={{ fontSize: '0.9rem', color: 'var(--text-primary, #f8fafc)', display: 'block' }}>
+                                    Gerbang Pembayaran Instan (Aulaa)
+                                  </strong>
+                                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted, #94a3b8)' }}>
+                                    Aktivasi otomatis &amp; terenkripsi 256-bit
+                                  </span>
+                                </div>
+                              </div>
+                              <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.25rem 0.6rem', borderRadius: '9999px', backgroundColor: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.3)', color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                                <CheckCircle2 size={12} /> Otomatis &amp; Real-time
+                              </span>
+                            </div>
 
-                  // Non-gateway manual mode (QRIS, Transfer Bank, E-Wallet dinamis)
-                  return (
-                    <>
-                      <ManualMethodSelector
-                        value={paymentMethod}
-                        onChange={setPaymentMethod}
-                        settings={effectiveSettings}
-                      />
-
-                      <ManualPaymentDestinationBox
-                        method={paymentMethod}
-                        settings={effectiveSettings}
-                        onDownloadQris={handleDownloadQRIS}
-                      />
-
-                      {manualMethodNeedsUniqueCode(paymentMethod) && (
-                        <div style={{
-                          padding: '0.65rem 0.85rem',
-                          borderRadius: '0.55rem',
-                          background: 'rgba(59, 130, 246, 0.08)',
-                          border: '1px solid rgba(59, 130, 246, 0.25)',
-                          fontSize: '0.74rem',
-                          color: 'var(--text-secondary)',
-                          textAlign: 'left',
-                          lineHeight: 1.45
-                        }}>
-                          Kode unik nominal 3-digit akan dialokasikan otomatis pada tagihan Anda untuk mempermudah pengecekan mutasi {paymentMethod === 'ewallet' ? 'e-wallet' : 'transfer bank'} oleh tim admin.
-                        </div>
-                      )}
-
-                      {/* Manual Verification Form: Sender Name, Phone & Proof Upload */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                          <div>
-                            <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem', display: 'block' }}>
-                              Nama Akun / Rekening Pengirim: <span style={{ color: '#ef4444' }}>*</span>
-                            </label>
-                            <input
-                              type="text"
-                              placeholder="Contoh: Budi Santoso / Akun ShopeePay"
-                              value={senderAccountName}
-                              onChange={(e) => setSenderAccountName(e.target.value)}
-                              style={{
-                                width: '100%',
-                                padding: '0.55rem 0.75rem',
-                                fontSize: '0.82rem',
-                                borderRadius: '0.5rem',
-                                background: 'var(--bg-deep)',
-                                border: '1px solid var(--border-light)',
-                                color: 'var(--text-primary)',
-                                boxSizing: 'border-box'
-                              }}
-                            />
+                            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #cbd5e1)', margin: 0, lineHeight: 1.5 }}>
+                              Anda akan diarahkan ke halaman gerbang pembayaran resmi Aulaa sesuai saluran di atas. Paket toko Anda akan langsung aktif otomatis seketika setelah pembayaran berhasil tanpa perlu konfirmasi manual.
+                            </p>
                           </div>
 
-                          <div>
-                            <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem', display: 'block' }}>
-                              Nomor WhatsApp Pengirim:
-                            </label>
-                            <input
-                              type="tel"
-                              placeholder="Contoh: 081234567890"
-                              value={senderPhone}
-                              onChange={(e) => setSenderPhone(e.target.value)}
-                              style={{
-                                width: '100%',
-                                padding: '0.55rem 0.75rem',
-                                fontSize: '0.82rem',
-                                borderRadius: '0.5rem',
-                                background: 'var(--bg-deep)',
-                                border: '1px solid var(--border-light)',
-                                color: 'var(--text-primary)',
-                                boxSizing: 'border-box'
-                              }}
-                            />
-                          </div>
-
-                          {/* Upload Proof */}
-                          <div>
-                            <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem', display: 'block' }}>
-                              Unggah Bukti Transfer: <span style={{ color: '#ef4444' }}>*</span>
-                            </label>
-                            <label style={{
+                          {/* Submit Button for Aulaa Gateway */}
+                          <button
+                            type="button"
+                            disabled={internalLoading}
+                            onClick={handleProcessCheckout}
+                            className="btn-primary"
+                            style={{
+                              width: '100%',
+                              padding: '0.85rem',
+                              fontWeight: 800,
+                              fontSize: '0.9rem',
+                              borderRadius: '0.65rem',
+                              cursor: 'pointer',
                               display: 'flex',
-                              flexDirection: 'column',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              padding: '1rem',
-                              borderRadius: '0.65rem',
-                              border: '2px dashed var(--border-light)',
-                              background: 'var(--bg-deep)',
-                              cursor: 'pointer',
-                              gap: '0.4rem'
-                            }}>
-                              <input type="file" accept="image/*" onChange={handleProofUpload} style={{ display: 'none' }} />
-                              {proofPreview ? (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                  <img src={proofPreview} alt="Bukti" style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '6px' }} />
-                                  <div style={{ textAlign: 'left' }}>
-                                    <span style={{ fontSize: '0.78rem', color: '#10b981', fontWeight: 700, display: 'block' }}>
-                                      Bukti Berhasil Dipilih
-                                    </span>
-                                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Klik untuk mengganti gambar</span>
-                                  </div>
-                                </div>
-                              ) : (
-                                <>
-                                  <Upload size={20} style={{ color: 'var(--primary)' }} />
-                                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                                    {isUploadingProof ? 'Mengunggah...' : 'Klik untuk Pilih File Foto / Struk'}
-                                  </span>
-                                  <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Format JPG, PNG, atau WebP (Maks. 5MB)</span>
-                                </>
-                              )}
-                            </label>
-                          </div>
+                              gap: '0.5rem'
+                            }}
+                          >
+                            <span>{internalLoading ? 'Menyiapkan Pembayaran...' : `Lanjut ke Pembayaran Aulaa (Rp ${finalPrice.toLocaleString('id-ID')})`}</span>
+                            <ArrowRight size={16} />
+                          </button>
                         </div>
+                      ) : (
+                        <>
+                          <ManualPaymentDestinationBox
+                            method={paymentMethod}
+                            settings={effectiveSettings}
+                            onDownloadQris={handleDownloadQRIS}
+                          />
 
-                      {/* Submit Button for Manual Payment */}
-                      <button
-                        type="button"
-                        disabled={internalLoading || isUploadingProof}
-                        onClick={handleProcessCheckout}
-                        className="btn-primary"
-                        style={{
-                          width: '100%',
-                          padding: '0.85rem',
-                          fontWeight: 800,
-                          fontSize: '0.88rem',
-                          borderRadius: '0.65rem',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '0.45rem'
-                        }}
-                      >
-                            <Sparkles size={16} />
-                        <span>{internalLoading ? 'Memproses Aktivasi...' : `Kirim Bukti Pembayaran (Rp ${finalPrice.toLocaleString('id-ID')})`}</span>
-                      </button>
-                    </>
+                          {manualMethodNeedsUniqueCode(paymentMethod) && (
+                            <div style={{
+                              padding: '0.65rem 0.85rem',
+                              borderRadius: '0.55rem',
+                              background: 'rgba(59, 130, 246, 0.08)',
+                              border: '1px solid rgba(59, 130, 246, 0.25)',
+                              fontSize: '0.74rem',
+                              color: 'var(--text-secondary)',
+                              textAlign: 'left',
+                              lineHeight: 1.45
+                            }}>
+                              Kode unik nominal 3-digit akan dialokasikan otomatis pada tagihan Anda untuk mempermudah pengecekan mutasi {paymentMethod === 'ewallet' ? 'e-wallet' : 'transfer bank'} oleh tim admin.
+                            </div>
+                          )}
+
+                          {/* Manual Verification Form: Sender Name, Phone & Proof Upload */}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                              <div>
+                                <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem', display: 'block' }}>
+                                  Nama Akun / Rekening Pengirim: <span style={{ color: '#ef4444' }}>*</span>
+                                </label>
+                                <input
+                                  type="text"
+                                  placeholder="Contoh: Budi Santoso / Akun ShopeePay"
+                                  value={senderAccountName}
+                                  onChange={(e) => setSenderAccountName(e.target.value)}
+                                  style={{
+                                    width: '100%',
+                                    padding: '0.55rem 0.75rem',
+                                    fontSize: '0.82rem',
+                                    borderRadius: '0.5rem',
+                                    background: 'var(--bg-deep)',
+                                    border: '1px solid var(--border-light)',
+                                    color: 'var(--text-primary)',
+                                    boxSizing: 'border-box'
+                                  }}
+                                />
+                              </div>
+
+                              <div>
+                                <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem', display: 'block' }}>
+                                  Nomor WhatsApp Pengirim:
+                                </label>
+                                <input
+                                  type="tel"
+                                  placeholder="Contoh: 081234567890"
+                                  value={senderPhone}
+                                  onChange={(e) => setSenderPhone(e.target.value)}
+                                  style={{
+                                    width: '100%',
+                                    padding: '0.55rem 0.75rem',
+                                    fontSize: '0.82rem',
+                                    borderRadius: '0.5rem',
+                                    background: 'var(--bg-deep)',
+                                    border: '1px solid var(--border-light)',
+                                    color: 'var(--text-primary)',
+                                    boxSizing: 'border-box'
+                                  }}
+                                />
+                              </div>
+
+                              {/* Upload Proof */}
+                              <div>
+                                <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem', display: 'block' }}>
+                                  Unggah Bukti Transfer: <span style={{ color: '#ef4444' }}>*</span>
+                                </label>
+                                <label style={{
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  padding: '1rem',
+                                  borderRadius: '0.65rem',
+                                  border: '2px dashed var(--border-light)',
+                                  background: 'var(--bg-deep)',
+                                  cursor: 'pointer',
+                                  gap: '0.4rem'
+                                }}>
+                                  <input type="file" accept="image/*" onChange={handleProofUpload} style={{ display: 'none' }} />
+                                  {proofPreview ? (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                      <img src={proofPreview} alt="Bukti" style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '6px' }} />
+                                      <div style={{ textAlign: 'left' }}>
+                                        <span style={{ fontSize: '0.78rem', color: '#10b981', fontWeight: 700, display: 'block' }}>
+                                          Bukti Berhasil Dipilih
+                                        </span>
+                                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Klik untuk mengganti gambar</span>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <>
+                                      <Upload size={20} style={{ color: 'var(--primary)' }} />
+                                      <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                                        {isUploadingProof ? 'Mengunggah...' : 'Klik untuk Pilih File Foto / Struk'}
+                                      </span>
+                                      <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Format JPG, PNG, atau WebP (Maks. 5MB)</span>
+                                    </>
+                                  )}
+                                </label>
+                              </div>
+                            </div>
+
+                          {/* Submit Button for Manual Payment */}
+                          <button
+                            type="button"
+                            disabled={internalLoading || isUploadingProof}
+                            onClick={handleProcessCheckout}
+                            className="btn-primary"
+                            style={{
+                              width: '100%',
+                              padding: '0.85rem',
+                              fontWeight: 800,
+                              fontSize: '0.88rem',
+                              borderRadius: '0.65rem',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.45rem'
+                            }}
+                          >
+                                <Sparkles size={16} />
+                            <span>{internalLoading ? 'Memproses Aktivasi...' : `Kirim Bukti Pembayaran (Rp ${finalPrice.toLocaleString('id-ID')})`}</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
                   );
                 })()}
               </div>

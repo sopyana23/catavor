@@ -33,15 +33,17 @@ import {
 import {
   fetchPublicAulaaMethods,
   manualMethodNeedsUniqueCode,
-  normalizeSystemPaymentFamily,
   pickFallbackAulaaChannel,
   resolveAvailableAulaaCategories,
   resolveAvailableManualMethods,
+  resolveEffectiveCheckoutFamily,
+  resolveEnabledPaymentFamilies,
   resolveOrderPaymentModeForManual,
+  type ActiveCheckoutFamily,
   type AulaaMethodOption,
   type ManualMethodId,
 } from '../finance/checkoutPaymentUtils';
-import { AulaaChannelSelector, ManualMethodSelector } from '../finance/PaymentChannelSelectors';
+import { CombinedPaymentMethodPicker } from '../finance/PaymentChannelSelectors';
 import { ManualPaymentDestinationBox } from '../finance/ManualPaymentDestinationBox';
 
 export interface MerchantAdsProductItem {
@@ -243,6 +245,7 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
   const [durationDays, setDurationDays] = useState<number>(3);
   const [paymentMethod, setPaymentMethod] = useState<ManualMethodId>('bank');
   const [aulaaChannel, setAulaaChannel] = useState<string>('qris');
+  const [selectedPaymentFamily, setSelectedPaymentFamily] = useState<ActiveCheckoutFamily>('gateway_aulaa');
   const [livePlatformSettings, setLivePlatformSettings] = useState<Record<string, any>>({});
   const [liveAulaaMethods, setLiveAulaaMethods] = useState<AulaaMethodOption[] | null>(null);
   const [syncingOrderId, setSyncingOrderId] = useState<number | null>(null);
@@ -418,7 +421,9 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
     () => ({ ...(settings || {}), ...livePlatformSettings }),
     [settings, livePlatformSettings]
   );
-  const paymentFamily = normalizeSystemPaymentFamily(effectiveSettings);
+  const { isMaintenance } = resolveEnabledPaymentFamilies(effectiveSettings);
+  const activePaymentFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, effectiveSettings);
+  const isGatewaySelected = !isMaintenance && activePaymentFamily === 'gateway_aulaa';
 
   useEffect(() => {
     const availableManual = resolveAvailableManualMethods(effectiveSettings);
@@ -435,7 +440,7 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
   const handleCreateCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentSlot) return;
-    if (paymentFamily === 'maintenance') {
+    if (isMaintenance) {
       notify('Sistem pembayaran sedang dalam pemeliharaan sementara.', 'error');
       return;
     }
@@ -448,7 +453,7 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
       return;
     }
 
-    const isGateway = paymentFamily === 'gateway_aulaa';
+    const isGateway = isGatewaySelected;
     setSubmitting(true);
     setBanner(null);
     try {
@@ -621,7 +626,7 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
   const btnH = device === 'desktop' ? '38px' : '44px';
 
   const bankInfoLabel =
-    paymentFamily === 'gateway_aulaa'
+    isGatewaySelected
       ? 'Gerbang Pembayaran Instan Aulaa (Verifikasi Otomatis)'
       : paymentMethod === 'ewallet'
         ? `${effectiveSettings?.payment_ewallet_provider || 'E-Wallet'} • ${effectiveSettings?.payment_ewallet_number || '-'}`
@@ -1094,7 +1099,7 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
             </div>
 
             <div>
-              {paymentFamily === 'maintenance' ? (
+              {isMaintenance ? (
                 <div
                   style={{
                     padding: '0.75rem 0.9rem',
@@ -1109,30 +1114,28 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
                   <strong>{effectiveSettings?.payment_maintenance_title || 'Sistem Pembayaran Sedang Dalam Pemeliharaan'}:</strong>{' '}
                   {effectiveSettings?.payment_maintenance_message || 'Pengajuan kampanye berbayar dinonaktifkan sementara.'}
                 </div>
-              ) : paymentFamily === 'gateway_aulaa' ? (
-                <AulaaChannelSelector
-                  value={aulaaChannel}
-                  onChange={setAulaaChannel}
-                  settings={effectiveSettings}
-                  liveMethods={liveAulaaMethods}
-                  isDark={isDark}
-                  compact={device !== 'desktop'}
-                />
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                  <ManualMethodSelector
-                    value={paymentMethod}
-                    onChange={setPaymentMethod}
+                  <CombinedPaymentMethodPicker
+                    selectedFamily={activePaymentFamily}
+                    onSelectFamily={setSelectedPaymentFamily}
+                    aulaaChannel={aulaaChannel}
+                    onSelectAulaaChannel={setAulaaChannel}
+                    manualMethod={paymentMethod}
+                    onSelectManualMethod={setPaymentMethod}
                     settings={effectiveSettings}
+                    liveMethods={liveAulaaMethods}
                     isDark={isDark}
                     compact={device !== 'desktop'}
                   />
-                  <ManualPaymentDestinationBox
-                    method={paymentMethod}
-                    settings={effectiveSettings}
-                    isDark={isDark}
-                    compact={device !== 'desktop'}
-                  />
+                  {!isGatewaySelected && (
+                    <ManualPaymentDestinationBox
+                      method={paymentMethod}
+                      settings={effectiveSettings}
+                      isDark={isDark}
+                      compact={device !== 'desktop'}
+                    />
+                  )}
                 </div>
               )}
             </div>
@@ -1249,14 +1252,14 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
               </div>
               <div style={{ fontSize: '0.69rem', color: textMuted, marginTop: '0.15rem' }}>
                 Pembayaran melalui {bankInfoLabel}
-                {paymentFamily === 'manual' && manualMethodNeedsUniqueCode(paymentMethod)
+                {!isGatewaySelected && !isMaintenance && manualMethodNeedsUniqueCode(paymentMethod)
                   ? ' (kode unik 3-digit otomatis ditambahkan pada faktur).'
                   : '.'}
               </div>
             </div>
             <button
               type="submit"
-              disabled={submitting || paymentFamily === 'maintenance' || (targetType === 'product' && activeProducts.length === 0)}
+              disabled={submitting || isMaintenance || (targetType === 'product' && activeProducts.length === 0)}
               style={{
                 minHeight: btnH,
                 padding: '0.55rem 1.25rem',
@@ -1267,10 +1270,10 @@ export const MerchantAdsView: React.FC<MerchantAdsViewProps> = ({
                 fontSize: '0.8rem',
                 fontWeight: 700,
                 cursor: submitting ? 'wait' : 'pointer',
-                opacity: submitting || paymentFamily === 'maintenance' || (targetType === 'product' && activeProducts.length === 0) ? 0.6 : 1,
+                opacity: submitting || isMaintenance || (targetType === 'product' && activeProducts.length === 0) ? 0.6 : 1,
               }}
             >
-              {submitting ? 'Memproses...' : paymentFamily === 'gateway_aulaa' ? 'Ajukan & Bayar via Aulaa' : 'Ajukan & Buat Invoice Iklan'}
+              {submitting ? 'Memproses...' : isGatewaySelected ? 'Ajukan & Bayar via Aulaa' : 'Ajukan & Buat Invoice Iklan'}
             </button>
           </div>
         </form>

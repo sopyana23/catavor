@@ -12,7 +12,9 @@ import (
 // PlatformPaymentPolicy summarizes active checkout modes, manual payment channels,
 // and Aulaa gateway categories resolved from DB settings with backward-compatible defaults.
 type PlatformPaymentPolicy struct {
-	SystemMode string
+	SystemMode          string
+	GatewayAulaaEnabled bool
+	ManualEnabled       bool
 
 	// Granular toggles for manual payment mode
 	ManualQRISEnabled    bool
@@ -38,6 +40,8 @@ type PlatformPaymentPolicy struct {
 
 var paymentPolicyKeys = []string{
 	"payment_system_mode",
+	"payment_gateway_aulaa_enabled",
+	"payment_manual_enabled",
 	"payment_manual_qris_enabled",
 	"payment_manual_bank_enabled",
 	"payment_manual_ewallet_enabled",
@@ -55,13 +59,15 @@ var paymentPolicyKeys = []string{
 	"payment_aulaa_channel_cc",
 }
 
-// PaymentModeFamily returns "gateway_aulaa", "manual", "maintenance", or "unknown".
+// PaymentModeFamily returns "gateway_aulaa", "manual", "combined", "maintenance", or "unknown".
 func PaymentModeFamily(mode string) string {
 	switch strings.ToLower(strings.TrimSpace(mode)) {
 	case "gateway_aulaa":
 		return "gateway_aulaa"
 	case "manual_qris", "manual_bank", "manual_ewallet", "manual":
 		return "manual"
+	case "combined", "hybrid", "all":
+		return "combined"
 	case "maintenance":
 		return "maintenance"
 	default:
@@ -88,20 +94,22 @@ func ParseBoolSettingFlag(raw string, defaultVal bool) bool {
 // LoadPlatformPaymentPolicy reads platform payment settings once into a normalized policy object.
 func LoadPlatformPaymentPolicy(db *gorm.DB) PlatformPaymentPolicy {
 	policy := PlatformPaymentPolicy{
-		SystemMode:           "gateway_aulaa",
-		ManualQRISEnabled:    true,
-		ManualBankEnabled:    true,
-		ManualEWalletEnabled: false,
-		ManualQRISMerchant:   "Catavor Official Store",
-		ManualBankName:       "Bank Central Asia (BCA)",
-		ManualBankAccount:    "8830-1928-3920",
-		ManualBankHolder:     "PT Catavor Media Digital",
+		SystemMode:            "gateway_aulaa",
+		GatewayAulaaEnabled:   true,
+		ManualEnabled:         false,
+		ManualQRISEnabled:     true,
+		ManualBankEnabled:     true,
+		ManualEWalletEnabled:  false,
+		ManualQRISMerchant:    "Catavor Official Store",
+		ManualBankName:        "Bank Central Asia (BCA)",
+		ManualBankAccount:     "8830-1928-3920",
+		ManualBankHolder:      "PT Catavor Media Digital",
 		ManualEWalletProvider: "DANA",
-		ManualEWalletHolder:  "PT Catavor Media Digital",
-		AulaaQRIS:            true,
-		AulaaVA:              true,
-		AulaaEWallet:         true,
-		AulaaCC:              false,
+		ManualEWalletHolder:   "PT Catavor Media Digital",
+		AulaaQRIS:             true,
+		AulaaVA:               true,
+		AulaaEWallet:          true,
+		AulaaCC:               false,
 	}
 	if db == nil {
 		return policy
@@ -119,6 +127,21 @@ func LoadPlatformPaymentPolicy(db *gorm.DB) PlatformPaymentPolicy {
 	if mode := strings.ToLower(strings.TrimSpace(m["payment_system_mode"])); mode != "" {
 		policy.SystemMode = mode
 	}
+	switch PaymentModeFamily(policy.SystemMode) {
+	case "maintenance":
+		policy.GatewayAulaaEnabled = false
+		policy.ManualEnabled = false
+	case "combined":
+		policy.GatewayAulaaEnabled = ParseBoolSettingFlag(m["payment_gateway_aulaa_enabled"], true)
+		policy.ManualEnabled = ParseBoolSettingFlag(m["payment_manual_enabled"], true)
+	case "manual":
+		policy.GatewayAulaaEnabled = false
+		policy.ManualEnabled = true
+	default:
+		policy.GatewayAulaaEnabled = true
+		policy.ManualEnabled = false
+	}
+
 	policy.ManualQRISEnabled = ParseBoolSettingFlag(m["payment_manual_qris_enabled"], true)
 	policy.ManualBankEnabled = ParseBoolSettingFlag(m["payment_manual_bank_enabled"], true)
 	policy.ManualEWalletEnabled = ParseBoolSettingFlag(m["payment_manual_ewallet_enabled"], false)
@@ -155,6 +178,16 @@ func LoadPlatformPaymentPolicy(db *gorm.DB) PlatformPaymentPolicy {
 // IsMaintenance returns true when paid checkouts are globally paused.
 func (p PlatformPaymentPolicy) IsMaintenance() bool {
 	return PaymentModeFamily(p.SystemMode) == "maintenance"
+}
+
+// AllowsGatewayAulaa reports whether Aulaa payment gateway checkout is active for buyers/merchants.
+func (p PlatformPaymentPolicy) AllowsGatewayAulaa() bool {
+	return !p.IsMaintenance() && p.GatewayAulaaEnabled
+}
+
+// AllowsManual reports whether manual payment checkout is active for buyers/merchants.
+func (p PlatformPaymentPolicy) AllowsManual() bool {
+	return !p.IsMaintenance() && p.ManualEnabled
 }
 
 // FirstEnabledManualMethod returns the first active manual payment channel ("qris", "bank", or "ewallet").
@@ -252,27 +285,69 @@ func ManualPaymentModeForMethod(method string) string {
 }
 
 // ValidatePaidCheckoutSelection enforces server-authoritative payment mode and active method availability.
-// It blocks client-side tampering across gateway vs manual families or disabled sub-channels.
+// Supports single-family mode (gateway_aulaa OR manual) and combined mode (both active simultaneously),
+// while blocking maintenance state, client-side tampering into disabled families, or disabled sub-channels.
 func ValidatePaidCheckoutSelection(policy PlatformPaymentPolicy, requestedMode string, requestedMethod string) (family string, effectiveMode string, canonicalMethod string, err error) {
 	if policy.IsMaintenance() {
 		return "maintenance", "maintenance", "", fmt.Errorf("PAYMENT_GATEWAY_MAINTENANCE: Layanan transaksi pembayaran sedang dalam masa pemeliharaan berkala.")
 	}
 
-	serverFamily := PaymentModeFamily(policy.SystemMode)
-	if serverFamily == "unknown" {
-		serverFamily = "gateway_aulaa"
+	allowGateway := policy.AllowsGatewayAulaa()
+	allowManual := policy.AllowsManual()
+	if !allowGateway && !allowManual {
+		return "", "", "", fmt.Errorf("PAYMENT_GATEWAY_MAINTENANCE: Belum ada metode pembayaran yang diaktifkan oleh platform.")
 	}
 
 	reqModeClean := strings.ToLower(strings.TrimSpace(requestedMode))
+	reqMethodClean := strings.ToLower(strings.TrimSpace(requestedMethod))
+	targetFamily := ""
 	if reqModeClean != "" {
 		reqFamily := PaymentModeFamily(reqModeClean)
-		if reqFamily == "unknown" || reqFamily != serverFamily {
+		switch reqFamily {
+		case "gateway_aulaa":
+			if !allowGateway {
+				return "", "", "", fmt.Errorf("mode pembayaran tidak sesuai dengan konfigurasi platform yang sedang aktif")
+			}
+			targetFamily = "gateway_aulaa"
+		case "manual":
+			if !allowManual {
+				return "", "", "", fmt.Errorf("mode pembayaran tidak sesuai dengan konfigurasi platform yang sedang aktif")
+			}
+			targetFamily = "manual"
+		default:
 			return "", "", "", fmt.Errorf("mode pembayaran tidak sesuai dengan konfigurasi platform yang sedang aktif")
+		}
+	} else {
+		// Backward-compatible inference when caller omits payment_mode
+		if allowGateway && !allowManual {
+			targetFamily = "gateway_aulaa"
+		} else if allowManual && !allowGateway {
+			targetFamily = "manual"
+		} else {
+			switch reqMethodClean {
+			case "bank", "bank_transfer", "transfer", "manual_bank", "manual_transfer", "manual_qris", "manual_ewallet":
+				targetFamily = "manual"
+			case "qris":
+				if policy.AulaaQRIS {
+					targetFamily = "gateway_aulaa"
+				} else {
+					targetFamily = "manual"
+				}
+			default:
+				if ResolveAulaaChannelCategory(reqMethodClean, "") != "" || reqMethodClean == "" {
+					if policy.FirstEnabledAulaaCategory() != "" {
+						targetFamily = "gateway_aulaa"
+					} else {
+						targetFamily = "manual"
+					}
+				} else {
+					targetFamily = "manual"
+				}
+			}
 		}
 	}
 
-	reqMethodClean := strings.ToLower(strings.TrimSpace(requestedMethod))
-	if serverFamily == "gateway_aulaa" {
+	if targetFamily == "gateway_aulaa" {
 		if reqMethodClean == "" || reqMethodClean == "bank" || reqMethodClean == "bank_transfer" || reqMethodClean == "manual_transfer" {
 			// Legacy callers omitting an Aulaa channel fall back to the first enabled channel.
 			reqMethodClean = policy.FirstEnabledAulaaCategory()
@@ -280,13 +355,16 @@ func ValidatePaidCheckoutSelection(policy PlatformPaymentPolicy, requestedMode s
 		if reqMethodClean == "" || !policy.IsAulaaCategoryEnabled(reqMethodClean) {
 			return "", "", "", fmt.Errorf("kanal pembayaran gateway yang dipilih sedang dinonaktifkan oleh pengelola platform")
 		}
-		// Normalize alias "credit_card" / "cc" -> stored payment_method "cc" or specific Aulaa code (e.g. "bca_va", "dana", "qris")
 		return "gateway_aulaa", "gateway_aulaa", reqMethodClean, nil
 	}
 
 	// Manual payment family
 	if reqMethodClean == "" {
-		if strings.EqualFold(policy.SystemMode, "manual_bank") && policy.ManualBankEnabled {
+		if strings.EqualFold(reqModeClean, "manual_bank") && policy.ManualBankEnabled {
+			reqMethodClean = "bank"
+		} else if strings.EqualFold(reqModeClean, "manual_ewallet") && policy.ManualEWalletEnabled {
+			reqMethodClean = "ewallet"
+		} else if strings.EqualFold(policy.SystemMode, "manual_bank") && policy.ManualBankEnabled {
 			reqMethodClean = "bank"
 		} else if strings.EqualFold(policy.SystemMode, "manual_ewallet") && policy.ManualEWalletEnabled {
 			reqMethodClean = "ewallet"

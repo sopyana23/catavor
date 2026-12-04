@@ -3,7 +3,7 @@ import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
 import { AuthenticatedProofImage } from '../../../shared/finance/AuthenticatedProofImage';
 import { formatReportStatusLabel, formatReportActionLabel } from '../../../shared/moderation/itemModerationBadge';
 import { paymentChannel, formatGatewayResponse } from '../../../shared/finance/paymentChannel';
-import { FinanceNav, CouponFilters, OrderFilters, PaymentModePicker, financeColors, useFinanceSection } from '../../../shared/finance/FinanceControls';
+import { FinanceNav, CouponFilters, OrderFilters, PaymentModePicker, financeColors, useFinanceSection, resolvePickerFamilyState } from '../../../shared/finance/FinanceControls';
 import { CouponPlanScopePicker, CouponPlanBadges } from '../../../shared/finance/CouponPlanScopePicker';
 import { fetchDynamicCouponPlanOptions, normalizeCouponPlanCodes, type CouponPlanOption } from '../../../shared/finance/couponPlanScope';
 import { ManualPaymentSettingsPanel } from '../../../shared/finance/ManualPaymentSettingsPanel';
@@ -7856,15 +7856,158 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
               ) : financeSubTab === 'settings' ? (
                 /* VIEW 2: KONFIGURASI SISTEM PEMBAYARAN PLATFORM */
                 <div className="finance-scroll-pane" style={{ flex: 1, overflowY: 'auto', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                  <PaymentModePicker value={googleSettings.payment_system_mode || 'gateway_aulaa'}
-                    select={payment_system_mode => setGoogleSettings(prev => ({ ...prev, payment_system_mode }))} />
-                  {/* Focused Configuration Panel for Selected Mode */}
+                  <PaymentModePicker
+                    value={googleSettings.payment_system_mode || 'gateway_aulaa'}
+                    gatewayEnabled={googleSettings.payment_gateway_aulaa_enabled}
+                    manualEnabled={googleSettings.payment_manual_enabled}
+                    onPatch={patch => setGoogleSettings(prev => ({ ...prev, ...patch }))}
+                    onError={msg => showToast(msg, 'error')}
+                  />
+                  {/* Configuration Panels (Supports Single Mode, Combined Mode, or Maintenance Override) */}
                   {(() => {
-                    const activeMode = googleSettings.payment_system_mode || 'gateway_aulaa';
+                    const { isMaintenance, gwOn, manOn } = resolvePickerFamilyState(
+                      googleSettings.payment_system_mode || 'gateway_aulaa',
+                      googleSettings.payment_gateway_aulaa_enabled,
+                      googleSettings.payment_manual_enabled,
+                    );
+
+                    // PANEL 3: MAINTENANCE MODE
+                    if (isMaintenance) {
+                      return (
+                        <div style={{
+                          padding: '1.25rem',
+                          backgroundColor: 'var(--bg-card)',
+                          borderRadius: '0.85rem',
+                          border: '1px solid var(--border-light)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '1.25rem'
+                        }}>
+                          {/* Active Banner */}
+                          <div style={{
+                            padding: '0.85rem 1rem',
+                            borderRadius: '0.75rem',
+                            backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                            border: '1px solid rgba(239, 68, 68, 0.25)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.65rem'
+                          }}>
+                            <ShieldAlert size={20} color="#ef4444" />
+                            <div>
+                              <strong style={{ fontSize: '0.88rem', color: '#ef4444', display: 'block' }}>
+                                Pemeliharaan checkout
+                              </strong>
+                              <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                                Jika mode ini disimpan, checkout paket berbayar ditutup dan pengunjung melihat pengumuman berikut.
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* 2-Column Grid */}
+                          <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: '1.25rem' }}>
+                            {/* Left: Inputs */}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                              <div>
+                                <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.35rem' }}>
+                                  Judul Pengumuman:
+                                </label>
+                                <input
+                                  type="text"
+                                  value={googleSettings.payment_maintenance_title || 'Sistem Pembayaran Dalam Pemeliharaan'}
+                                  onChange={(e) => setGoogleSettings(prev => ({ ...prev, payment_maintenance_title: e.target.value }))}
+                                  placeholder="Sistem Pembayaran Dalam Pemeliharaan"
+                                  style={{
+                                    width: '100%',
+                                    minHeight: '44px',
+                                    padding: '0.6rem 0.75rem',
+                                    borderRadius: '0.55rem',
+                                    backgroundColor: 'var(--bg-main)',
+                                    border: '1px solid var(--border-light)',
+                                    color: 'var(--text-primary)',
+                                    fontSize: '0.82rem'
+                                  }}
+                                />
+                              </div>
+
+                              <div>
+                                <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.35rem' }}>
+                                  Isi Pesan Peringatan Pemeliharaan:
+                                </label>
+                                <textarea
+                                  rows={4}
+                                  value={googleSettings.payment_maintenance_message || 'Layanan transaksi pembayaran sedang dalam pemeliharaan berkala untuk peningkatan keandalan jaringan. Silakan hubungi admin atau coba beberapa saat lagi.'}
+                                  onChange={(e) => setGoogleSettings(prev => ({ ...prev, payment_maintenance_message: e.target.value }))}
+                                  placeholder="Pesan pemeliharaan..."
+                                  style={{
+                                    width: '100%',
+                                    padding: '0.6rem 0.75rem',
+                                    borderRadius: '0.55rem',
+                                    backgroundColor: 'var(--bg-main)',
+                                    border: '1px solid var(--border-light)',
+                                    color: 'var(--text-primary)',
+                                    fontSize: '0.8rem',
+                                    lineHeight: 1.45,
+                                    resize: 'vertical'
+                                  }}
+                                />
+                              </div>
+                            </div>
+
+                            {/* Right: Live Preview */}
+                            <div>
+                              <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.5rem' }}>
+                                Pratinjau Halaman Checkout Pengunjung:
+                              </label>
+                              <div style={{
+                                padding: '1.5rem 1.25rem',
+                                borderRadius: '0.75rem',
+                                backgroundColor: isDark ? 'rgba(239, 68, 68, 0.05)' : '#fff7ed',
+                                border: '1px dashed rgba(239, 68, 68, 0.35)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                textAlign: 'center',
+                                gap: '0.65rem'
+                              }}>
+                                <div style={{
+                                  width: '44px',
+                                  height: '44px',
+                                  borderRadius: '50%',
+                                  backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                                  color: '#ef4444',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center'
+                                }}>
+                                  <ShieldAlert size={22} />
+                                </div>
+                                <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                  {googleSettings.payment_maintenance_title || 'Sistem Pembayaran Dalam Pemeliharaan'}
+                                </h4>
+                                <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.45, maxWidth: '280px' }}>
+                                  {googleSettings.payment_maintenance_message || 'Layanan transaksi pembayaran sedang dalam pemeliharaan berkala untuk peningkatan keandalan jaringan. Silakan hubungi admin atau coba beberapa saat lagi.'}
+                                </p>
+                                <div style={{
+                                  marginTop: '0.25rem',
+                                  fontSize: '0.7rem',
+                                  color: 'var(--text-muted)',
+                                  padding: '0.35rem 0.65rem',
+                                  backgroundColor: 'var(--bg-card)',
+                                  borderRadius: '0.45rem',
+                                  border: '1px solid var(--border-light)'
+                                }}>
+                                  Tombol checkout dinonaktifkan sementara
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
 
                     // PANEL 1: AULAA GATEWAY
-                    if (activeMode === 'gateway_aulaa') {
-                      return (
+                    const gatewayPanel = gwOn ? (
                         <div style={{
                           padding: '1.25rem',
                           backgroundColor: 'var(--bg-card)',
@@ -8190,13 +8333,11 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                             </div>
                           </div>
                         </div>
-                      );
-                    }
+                    ) : null;
 
                     // PANEL 2: MANUAL PAYMENTS (QRIS, BANK TRANSFER, E-WALLET)
-                    if (activeMode === 'manual_qris' || activeMode === 'manual_bank' || activeMode === 'manual_ewallet') {
-                      const isQrisStaged = (googleSettings.payment_qris_manual_image || '').trim() !== savedQrisImageRef.current;
-                      const qrisImageControl = (
+                    const isQrisStaged = (googleSettings.payment_qris_manual_image || '').trim() !== savedQrisImageRef.current;
+                    const qrisImageControl = (
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem', flexWrap: 'wrap', gap: '0.45rem' }}>
                             <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
@@ -8344,7 +8485,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                           </div>
                         </div>
                       );
-                      return (
+                      const manualPanel = manOn ? (
                         <ManualPaymentSettingsPanel
                           device="tablet"
                           isDark={isDark}
@@ -8353,145 +8494,14 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                           onWarnLastDisabled={(msg) => showToast(msg, 'error')}
                           qrisImageControl={qrisImageControl}
                         />
-                      );
-                    }
+                      ) : null;
 
-                    // PANEL 3: MAINTENANCE MODE
-                    if (activeMode === 'maintenance') {
                       return (
-                        <div style={{
-                          padding: '1.25rem',
-                          backgroundColor: 'var(--bg-card)',
-                          borderRadius: '0.85rem',
-                          border: '1px solid var(--border-light)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '1.25rem'
-                        }}>
-                          {/* Active Banner */}
-                          <div style={{
-                            padding: '0.85rem 1rem',
-                            borderRadius: '0.75rem',
-                            backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                            border: '1px solid rgba(239, 68, 68, 0.25)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.65rem'
-                          }}>
-                            <ShieldAlert size={20} color="#ef4444" />
-                            <div>
-                              <strong style={{ fontSize: '0.88rem', color: '#ef4444', display: 'block' }}>
-                                Pemeliharaan checkout
-                              </strong>
-                              <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                                Jika mode ini disimpan, checkout paket berbayar ditutup dan pengunjung melihat pengumuman berikut.
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* 2-Column Grid */}
-                          <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: '1.25rem' }}>
-                            {/* Left: Inputs */}
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                              <div>
-                                <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.35rem' }}>
-                                  Judul Pengumuman:
-                                </label>
-                                <input
-                                  type="text"
-                                  value={googleSettings.payment_maintenance_title || 'Sistem Pembayaran Dalam Pemeliharaan'}
-                                  onChange={(e) => setGoogleSettings(prev => ({ ...prev, payment_maintenance_title: e.target.value }))}
-                                  placeholder="Sistem Pembayaran Dalam Pemeliharaan"
-                                  style={{
-                                    width: '100%',
-                                    minHeight: '44px',
-                                    padding: '0.6rem 0.75rem',
-                                    borderRadius: '0.55rem',
-                                    backgroundColor: 'var(--bg-main)',
-                                    border: '1px solid var(--border-light)',
-                                    color: 'var(--text-primary)',
-                                    fontSize: '0.82rem'
-                                  }}
-                                />
-                              </div>
-
-                              <div>
-                                <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.35rem' }}>
-                                  Isi Pesan Peringatan Pemeliharaan:
-                                </label>
-                                <textarea
-                                  rows={4}
-                                  value={googleSettings.payment_maintenance_message || 'Layanan transaksi pembayaran sedang dalam pemeliharaan berkala untuk peningkatan keandalan jaringan. Silakan hubungi admin atau coba beberapa saat lagi.'}
-                                  onChange={(e) => setGoogleSettings(prev => ({ ...prev, payment_maintenance_message: e.target.value }))}
-                                  placeholder="Pesan pemeliharaan..."
-                                  style={{
-                                    width: '100%',
-                                    padding: '0.6rem 0.75rem',
-                                    borderRadius: '0.55rem',
-                                    backgroundColor: 'var(--bg-main)',
-                                    border: '1px solid var(--border-light)',
-                                    color: 'var(--text-primary)',
-                                    fontSize: '0.8rem',
-                                    lineHeight: 1.45,
-                                    resize: 'vertical'
-                                  }}
-                                />
-                              </div>
-                            </div>
-
-                            {/* Right: Live Preview Box */}
-                            <div>
-                              <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.35rem' }}>
-                                Pratinjau Tampilan Pengunjung (Live Preview):
-                              </label>
-                              <div style={{
-                                padding: '1.25rem',
-                                borderRadius: '0.75rem',
-                                backgroundColor: 'rgba(239, 68, 68, 0.06)',
-                                border: '1.5px solid rgba(239, 68, 68, 0.3)',
-                                textAlign: 'center',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                gap: '0.65rem'
-                              }}>
-                                <div style={{
-                                  width: '44px',
-                                  height: '44px',
-                                  borderRadius: '50%',
-                                  backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  color: '#ef4444'
-                                }}>
-                                  <ShieldAlert size={22} />
-                                </div>
-                                <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                                  {googleSettings.payment_maintenance_title || 'Sistem Pembayaran Dalam Pemeliharaan'}
-                                </h4>
-                                <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--text-secondary)', lineHeight: 1.45, maxWidth: '280px' }}>
-                                  {googleSettings.payment_maintenance_message || 'Layanan transaksi pembayaran sedang dalam pemeliharaan berkala untuk peningkatan keandalan jaringan. Silakan hubungi admin atau coba beberapa saat lagi.'}
-                                </p>
-                                <div style={{
-                                  marginTop: '0.25rem',
-                                  fontSize: '0.7rem',
-                                  color: 'var(--text-muted)',
-                                  padding: '0.35rem 0.65rem',
-                                  backgroundColor: 'var(--bg-card)',
-                                  borderRadius: '0.45rem',
-                                  border: '1px solid var(--border-light)'
-                                }}>
-                                  Tombol checkout dinonaktifkan sementara
-                                </div>
-                              </div>
-                            </div>
-                          </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                          {gatewayPanel}
+                          {manualPanel}
                         </div>
                       );
-                    }
-
-                    return null;
                   })()}
                 </div>
               ) : (

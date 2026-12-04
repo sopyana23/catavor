@@ -1,8 +1,9 @@
 import React from 'react';
-import { Building2, Check, CreditCard, QrCode, Wallet, Zap } from 'lucide-react';
+import { Building2, Check, CreditCard, QrCode, ShieldCheck, Wallet, Zap } from 'lucide-react';
 import {
   resolveAvailableAulaaCategories,
   resolveAvailableManualMethods,
+  resolveEnabledPaymentFamilies,
   type AulaaMethodOption,
   type ManualMethodId,
 } from './checkoutPaymentUtils';
@@ -14,6 +15,8 @@ export interface ManualMethodSelectorProps {
   settings?: Record<string, any> | null;
   isDark?: boolean;
   compact?: boolean;
+  selected?: boolean;
+  hideLabel?: boolean;
 }
 
 export const ManualMethodSelector: React.FC<ManualMethodSelectorProps> = ({
@@ -22,6 +25,8 @@ export const ManualMethodSelector: React.FC<ManualMethodSelectorProps> = ({
   settings,
   isDark,
   compact = false,
+  selected = true,
+  hideLabel = false,
 }) => {
   const available = resolveAvailableManualMethods(settings);
   const palette = resolvePaymentUiPalette(isDark);
@@ -54,16 +59,18 @@ export const ManualMethodSelector: React.FC<ManualMethodSelectorProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-      <label
-        style={{
-          fontSize: compact ? '0.75rem' : '0.8rem',
-          fontWeight: 700,
-          color: palette.label,
-          display: 'block',
-        }}
-      >
-        Pilih Metode Pembayaran Manual:
-      </label>
+      {!hideLabel && (
+        <label
+          style={{
+            fontSize: compact ? '0.75rem' : '0.8rem',
+            fontWeight: 700,
+            color: palette.label,
+            display: 'block',
+          }}
+        >
+          Pilih Metode Pembayaran Manual:
+        </label>
+      )}
       <div
         style={{
           display: 'grid',
@@ -78,7 +85,7 @@ export const ManualMethodSelector: React.FC<ManualMethodSelectorProps> = ({
         {available.map((id) => {
           const item = meta[id];
           const Icon = item.Icon;
-          const active = value === id;
+          const active = selected && value === id;
           return (
             <button
               key={id}
@@ -125,6 +132,8 @@ export interface AulaaChannelSelectorProps {
   liveMethods?: AulaaMethodOption[] | null;
   isDark?: boolean;
   compact?: boolean;
+  selected?: boolean;
+  hideLabel?: boolean;
 }
 
 export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
@@ -134,6 +143,8 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
   liveMethods,
   isDark,
   compact = false,
+  selected = true,
+  hideLabel = false,
 }) => {
   const availability = resolveAvailableAulaaCategories(settings, liveMethods);
   const palette = resolvePaymentUiPalette(isDark);
@@ -196,28 +207,34 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
   }>;
 
   const subOptions =
-    activeCat === 'va' ? vaMethods : activeCat === 'ewallet' ? ewalletMethods : [];
+    selected && activeCat === 'va'
+      ? vaMethods
+      : selected && activeCat === 'ewallet'
+        ? ewalletMethods
+        : [];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-      <label
-        style={{
-          fontSize: compact ? '0.74rem' : '0.8rem',
-          fontWeight: 700,
-          color: palette.label,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '0.5rem',
-        }}
-      >
-        <span>Pilih Kanal Pembayaran Aulaa:</span>
-        {cards.length > 1 && (
-          <span style={{ fontSize: '0.69rem', color: palette.textSecondary, fontWeight: 500 }}>
-            Klik untuk memilih
-          </span>
-        )}
-      </label>
+      {!hideLabel && (
+        <label
+          style={{
+            fontSize: compact ? '0.74rem' : '0.8rem',
+            fontWeight: 700,
+            color: palette.label,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.5rem',
+          }}
+        >
+          <span>Pilih Kanal Pembayaran Aulaa:</span>
+          {cards.length > 1 && (
+            <span style={{ fontSize: '0.69rem', color: palette.textSecondary, fontWeight: 500 }}>
+              Klik untuk memilih
+            </span>
+          )}
+        </label>
+      )}
 
       <div
         style={{
@@ -233,7 +250,7 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
       >
         {cards.map((ch) => {
           const Icon = ch.Icon;
-          const active = activeCat === ch.cat;
+          const active = selected && activeCat === ch.cat;
           return (
             <button
               key={ch.cat}
@@ -319,6 +336,176 @@ export const AulaaChannelSelector: React.FC<AulaaChannelSelectorProps> = ({
               );
             })}
           </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export interface CombinedPaymentMethodPickerProps {
+  selectedFamily: 'gateway_aulaa' | 'manual';
+  onSelectFamily: (next: 'gateway_aulaa' | 'manual') => void;
+  aulaaChannel: string;
+  onSelectAulaaChannel: (next: string) => void;
+  manualMethod: ManualMethodId;
+  onSelectManualMethod: (next: ManualMethodId) => void;
+  settings?: Record<string, any> | null;
+  liveMethods?: AulaaMethodOption[] | null;
+  isDark?: boolean;
+  compact?: boolean;
+}
+
+export const CombinedPaymentMethodPicker: React.FC<CombinedPaymentMethodPickerProps> = ({
+  selectedFamily,
+  onSelectFamily,
+  aulaaChannel,
+  onSelectAulaaChannel,
+  manualMethod,
+  onSelectManualMethod,
+  settings,
+  liveMethods,
+  isDark,
+  compact = false,
+}) => {
+  const { gatewayAulaaEnabled, manualEnabled, isCombined } = resolveEnabledPaymentFamilies(settings);
+  const palette = resolvePaymentUiPalette(isDark);
+
+  if (!isCombined) {
+    if (gatewayAulaaEnabled) {
+      return (
+        <AulaaChannelSelector
+          value={aulaaChannel}
+          onChange={(next) => {
+            onSelectFamily('gateway_aulaa');
+            onSelectAulaaChannel(next);
+          }}
+          settings={settings}
+          liveMethods={liveMethods}
+          isDark={isDark}
+          compact={compact}
+        />
+      );
+    }
+    return (
+      <ManualMethodSelector
+        value={manualMethod}
+        onChange={(next) => {
+          onSelectFamily('manual');
+          onSelectManualMethod(next);
+        }}
+        settings={settings}
+        isDark={isDark}
+        compact={compact}
+      />
+    );
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? '0.75rem' : '0.9rem' }}>
+      <div style={{ fontSize: compact ? '0.76rem' : '0.82rem', fontWeight: 700, color: palette.label }}>
+        Pilih Metode Pembayaran (Otomatis atau Manual):
+      </div>
+
+      {gatewayAulaaEnabled && (
+        <div
+          style={{
+            padding: compact ? '0.75rem' : '0.9rem',
+            borderRadius: '0.7rem',
+            border: selectedFamily === 'gateway_aulaa'
+              ? '1.5px solid #10b981'
+              : `1px solid ${palette.border}`,
+            backgroundColor: selectedFamily === 'gateway_aulaa'
+              ? palette.activeCardBg('#10b981')
+              : palette.surface,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.6rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <Zap size={compact ? 15 : 16} color="#10b981" />
+              <span style={{ fontSize: compact ? '0.78rem' : '0.84rem', fontWeight: 800, color: palette.textPrimary }}>
+                Pembayaran Otomatis (Aulaa)
+              </span>
+            </div>
+            <span
+              style={{
+                fontSize: '0.66rem',
+                fontWeight: 700,
+                padding: '0.18rem 0.5rem',
+                borderRadius: '9999px',
+                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.16)' : '#dcfce7',
+                color: isDark ? '#6ee7b7' : '#15803d',
+              }}
+            >
+              Aktivasi Instan
+            </span>
+          </div>
+          <AulaaChannelSelector
+            value={aulaaChannel}
+            onChange={(next) => {
+              onSelectFamily('gateway_aulaa');
+              onSelectAulaaChannel(next);
+            }}
+            settings={settings}
+            liveMethods={liveMethods}
+            isDark={isDark}
+            compact={compact}
+            selected={selectedFamily === 'gateway_aulaa'}
+            hideLabel
+          />
+        </div>
+      )}
+
+      {manualEnabled && (
+        <div
+          style={{
+            padding: compact ? '0.75rem' : '0.9rem',
+            borderRadius: '0.7rem',
+            border: selectedFamily === 'manual'
+              ? '1.5px solid #2563eb'
+              : `1px solid ${palette.border}`,
+            backgroundColor: selectedFamily === 'manual'
+              ? palette.activeCardBg('#2563eb')
+              : palette.surface,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.6rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <ShieldCheck size={compact ? 15 : 16} color="#2563eb" />
+              <span style={{ fontSize: compact ? '0.78rem' : '0.84rem', fontWeight: 800, color: palette.textPrimary }}>
+                Pembayaran Manual (Verifikasi Admin)
+              </span>
+            </div>
+            <span
+              style={{
+                fontSize: '0.66rem',
+                fontWeight: 700,
+                padding: '0.18rem 0.5rem',
+                borderRadius: '9999px',
+                backgroundColor: isDark ? 'rgba(37, 99, 235, 0.18)' : '#dbeafe',
+                color: isDark ? '#93c5fd' : '#1d4ed8',
+              }}
+            >
+              Unggah Bukti Transfer
+            </span>
+          </div>
+          <ManualMethodSelector
+            value={manualMethod}
+            onChange={(next) => {
+              onSelectFamily('manual');
+              onSelectManualMethod(next);
+            }}
+            settings={settings}
+            isDark={isDark}
+            compact={compact}
+            selected={selectedFamily === 'manual'}
+            hideLabel
+          />
         </div>
       )}
     </div>
