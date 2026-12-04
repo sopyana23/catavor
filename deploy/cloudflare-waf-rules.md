@@ -128,7 +128,7 @@ Selama merchant mengarahkan `A`/`CNAME` domain langsung ke IP edge VPS tanpa pro
 
 ## 7. Catatan Roadmap Lanjutan: Migrasi ke Cloudflare for SaaS (Opsi 1)
 
-Saat skala pengguna Pro Bisnis Custom Domain semakin besar atau muncul kebutuhan menyembunyikan IP origin VPS (`168.110.196.231`) sepenuhnya dari DNS publik:
+Saat skala pengguna Pro Bisnis Custom Domain semakin besar atau muncul kebutuhan menyembunyikan IP origin VPS (`<ORIGIN_VPS_IP>`) sepenuhnya dari DNS publik:
 
 1. **Arsitektur Target**:
    - Merchant mengarahkan `CNAME` domain kustom ke host fallback ber-proxy Cloudflare (awan oranye), bukan ke IP origin langsung.

@@ -15,7 +15,6 @@
 		timeouts {
 			read_body 30s
 			read_header 15s
-			write 60s
 			idle 300s
 		}
 	}
@@ -32,7 +31,8 @@
 		max_size 12MB
 	}
 
-	encode zstd gzip
+	@compressible not path /api/notifications/stream* /api/v1/notifications/stream*
+	encode @compressible zstd gzip
 
 	header {
 		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
@@ -84,7 +84,8 @@
 		max_size 12MB
 	}
 
-	encode zstd gzip
+	@compressible not path /api/notifications/stream* /api/v1/notifications/stream*
+	encode @compressible zstd gzip
 
 	header {
 		# Tanpa includeSubDomains/preload agar subdomain unrelated milik merchant tidak terdampak
