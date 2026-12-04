@@ -13,6 +13,7 @@ import (
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
+	"catavor-backend/internal/mfa"
 	"catavor-backend/internal/middleware"
 	"catavor-backend/internal/models"
 	"catavor-backend/internal/security"
@@ -2676,6 +2677,9 @@ type DeleteStoreRequest struct {
 	ConfirmSlug string `json:"confirm_slug"`
 	Slug        string `json:"slug,omitempty"`
 	Password    string `json:"password"`
+	MFACode     string `json:"mfa_code,omitempty"`
+	Code        string `json:"code,omitempty"`
+	FactorType  string `json:"factor_type,omitempty"`
 }
 
 // DeleteStore handles single store deletion with safe multi-tenant storage cleanup
@@ -2695,6 +2699,13 @@ func (h *StoreHandler) DeleteStore(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"success": false,
 			"message": "Sesi tidak valid. Silakan masuk kembali.",
+		})
+	}
+	if sseAuth, _ := c.Locals("sse_ticket_auth").(bool); sseAuth {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"success": false,
+			"code":    "SSE_TICKET_SCOPE_VIOLATION",
+			"message": "Tiket stream notifikasi tidak dapat digunakan untuk penghapusan katalog.",
 		})
 	}
 	storeIDStr := c.Params("id")
@@ -2771,6 +2782,76 @@ func (h *StoreHandler) DeleteStore(c *fiber.Ctx) error {
 		cfg = config.LoadConfig()
 	}
 
+	// 2a. Enforce fresh re-authentication for OAuth accounts without password & non-MFA
+	now := time.Now().UTC()
+	if (!user.HasCustomPassword || user.Password == "") && !mfa.RequiresMFAWithDB(h.db, user, cfg != nil && cfg.MFAEnabled) {
+		claims, _ := c.Locals("claims").(*middleware.JWTClaims)
+		sessionFresh := claims != nil && !claims.GetAuthTime().IsZero() && now.Sub(claims.GetAuthTime()) <= mfa.FreshReauthMaxAge
+		if !sessionFresh {
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+				"success": false,
+				"code":    "REAUTH_REQUIRED",
+				"message": "Penghapusan profil katalog memerlukan autentikasi segar (<= 10 menit). Silakan masuk ulang terlebih dahulu.",
+			})
+		}
+	}
+
+	// 2b. Enforce MFA step-up when MFA is active or mandatory on the account
+	if mfa.RequiresMFAWithDB(h.db, user, cfg != nil && cfg.MFAEnabled) {
+		if !user.TwoFactorEnabled {
+			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+				"success": false,
+				"code":    "MFA_SETUP_REQUIRED",
+				"message": "Wajib mengaktifkan MFA sebelum menghapus profil katalog.",
+			})
+		}
+		mfaCode := strings.TrimSpace(req.MFACode)
+		if mfaCode == "" {
+			mfaCode = strings.TrimSpace(req.Code)
+		}
+		if mfaCode == "" {
+			return c.Status(fiber.StatusPreconditionRequired).JSON(fiber.Map{
+				"success": false,
+				"code":    "MFA_STEP_UP_REQUIRED",
+				"message": "Masukkan kode 6 digit authenticator atau kode cadangan untuk mengonfirmasi penghapusan profil katalog.",
+			})
+		}
+		_, stepErr := mfa.VerifyStepUpAndMutate(
+			h.db,
+			cfg.MFAEncryptionKey,
+			user.ID,
+			mfaCode,
+			req.FactorType,
+			fmt.Sprintf("delstore-%d-%d", user.ID, store.ID),
+			now,
+			func(tx *gorm.DB, lockedUser *models.User, usedFactor string) error {
+				return nil
+			},
+		)
+		if stepErr != nil {
+			switch {
+			case errors.Is(stepErr, mfa.ErrFactorLocked):
+				return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+					"success": false,
+					"code":    "MFA_LOCKED",
+					"message": "Terlalu banyak kode salah. Faktor kedua sementara dikunci.",
+				})
+			case errors.Is(stepErr, mfa.ErrReplay):
+				return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+					"success": false,
+					"code":    "MFA_CODE_REUSED",
+					"message": "Kode faktor kedua sudah pernah digunakan. Tunggu kode berikutnya.",
+				})
+			default:
+				return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+					"success": false,
+					"code":    "MFA_CODE_INVALID",
+					"message": "Kode verifikasi faktor kedua salah.",
+				})
+			}
+		}
+	}
+
 	if err := h.db.Transaction(func(tx *gorm.DB) error {
 		var locked models.Store
 		q := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ? AND slug = ?", store.ID, store.Slug)
@@ -2833,12 +2914,18 @@ func (h *StoreHandler) DeleteStore(c *fiber.Ctx) error {
 		log.Warn().Err(rotErr).Uint("store_id", store.ID).Msg("store: gagal merotasi sesi pasca-penghapusan katalog")
 	}
 
+	sessionMarker := ""
+	if nextToken != "" {
+		sessionMarker = "__cookie_session__"
+	}
+
 	return c.JSON(fiber.Map{
 		"success":          true,
 		"message":          fmt.Sprintf("Profil katalog '%s' berhasil dihapus permanen.", store.StoreTitle),
 		"remaining_stores": remainingSummaries,
 		"remaining_count":  len(remainingSummaries),
-		"new_token":        nextToken,
+		"session_rotated":  nextToken != "",
+		"new_token":        sessionMarker,
 		"next_store":       nextStoreSummary,
 	})
 }

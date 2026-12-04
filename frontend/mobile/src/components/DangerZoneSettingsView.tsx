@@ -56,6 +56,8 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
 
   const [storeSlugConfirmation, setStoreSlugConfirmation] = useState<string>('');
   const [storePassword, setStorePassword] = useState<string>('');
+  const [storeMfaRequired, setStoreMfaRequired] = useState<boolean>(false);
+  const [storeMfaCode, setStoreMfaCode] = useState<string>('');
   const [isDeletingStore, setIsDeletingStore] = useState<boolean>(false);
   const [storeDeleteError, setStoreDeleteError] = useState<string | null>(null);
 
@@ -143,6 +145,8 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       setShowStoreDeleteModal(false);
       setStoreSlugConfirmation('');
       setStorePassword('');
+      setStoreMfaRequired(false);
+      setStoreMfaCode('');
       setStoreDeleteError(null);
     }
     setStoreDeleteDragY(0);
@@ -190,6 +194,8 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
         setShowStoreDeleteModal(false);
         setStoreSlugConfirmation('');
         setStorePassword('');
+        setStoreMfaRequired(false);
+        setStoreMfaCode('');
         setStoreDeleteError(null);
       });
     }
@@ -228,23 +234,37 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       return;
     }
 
+    if (storeMfaRequired && !storeMfaCode.trim()) {
+      setStoreDeleteError('Masukkan kode 6 digit authenticator atau kode cadangan untuk konfirmasi akhir.');
+      return;
+    }
+
     setIsDeletingStore(true);
     setStoreDeleteError(null);
 
     try {
+      const payload: Record<string, string> = {
+        confirm_slug: storeSlugConfirmation.trim(),
+        slug: storeSlugConfirmation.trim(),
+        password: storePassword
+      };
+      if (storeMfaCode.trim()) {
+        payload.mfa_code = storeMfaCode.trim();
+      }
       const res = await fetch(`${apiBase}/stores/${currentStore.id}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          confirm_slug: storeSlugConfirmation.trim(),
-          slug: storeSlugConfirmation.trim(),
-          password: storePassword
-        })
+        body: JSON.stringify(payload)
       });
 
       const data = await res.json();
+      if (res.status === 428 && data.code === 'MFA_STEP_UP_REQUIRED') {
+        setStoreMfaRequired(true);
+        setStoreDeleteError(data.message || 'Masukkan kode 6 digit authenticator atau kode cadangan untuk melanjutkan.');
+        return;
+      }
       if (!res.ok || !data.success) {
         throw new Error(data.message || 'Gagal menghapus profil katalog');
       }
@@ -252,6 +272,8 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       setShowStoreDeleteModal(false);
       setStoreSlugConfirmation('');
       setStorePassword('');
+      setStoreMfaRequired(false);
+      setStoreMfaCode('');
 
       if (showToast) {
         showToast('success', `Katalog "${currentStore.store_title || expectedStoreSlug}" telah berhasil dihapus permanen.`);
@@ -798,6 +820,34 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                 </div>
               )}
 
+              {storeMfaRequired && (
+                <div style={{ marginBottom: '1rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
+                    Kode Autentikator MFA (6 digit / Kode Cadangan)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={storeMfaCode}
+                    onChange={(e) => setStoreMfaCode(e.target.value)}
+                    placeholder="Masukkan kode 6 digit authenticator"
+                    disabled={isDeletingStore}
+                    style={{
+                      width: '100%',
+                      minHeight: '44px',
+                      padding: '0.65rem 0.75rem',
+                      borderRadius: '0.5rem',
+                      border: '1.5px solid #f59e0b',
+                      backgroundColor: 'rgba(0,0,0,0.15)',
+                      color: 'var(--text-primary)',
+                      fontSize: '0.84rem',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+              )}
+
               {storeDeleteError && (
                 <div style={{
                   padding: '0.5rem 0.75rem',
@@ -832,15 +882,15 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={!isStoreSlugMatched || (requiresPassword && !storePassword) || isDeletingStore}
+                  disabled={!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore}
                   style={{
                     flex: 1.3,
                     minHeight: '44px',
                     padding: '0.7rem',
                     borderRadius: '0.55rem',
                     border: 'none',
-                    background: (!isStoreSlugMatched || (requiresPassword && !storePassword) || isDeletingStore) ? 'var(--btn-secondary-bg, rgba(255,255,255,0.08))' : 'rgba(239, 68, 68, 0.85)',
-                    color: (!isStoreSlugMatched || (requiresPassword && !storePassword) || isDeletingStore) ? 'var(--text-muted)' : '#ffffff',
+                    background: (!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore) ? 'var(--btn-secondary-bg, rgba(255,255,255,0.08))' : 'rgba(239, 68, 68, 0.85)',
+                    color: (!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore) ? 'var(--text-muted)' : '#ffffff',
                     fontWeight: 800,
                     fontSize: '0.8rem'
                   }}

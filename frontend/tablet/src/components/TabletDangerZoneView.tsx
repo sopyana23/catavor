@@ -58,6 +58,8 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
   // Form states for Store Deletion
   const [storeSlugConfirmation, setStoreSlugConfirmation] = useState<string>('');
   const [storePassword, setStorePassword] = useState<string>('');
+  const [storeMfaRequired, setStoreMfaRequired] = useState<boolean>(false);
+  const [storeMfaCode, setStoreMfaCode] = useState<string>('');
   const [isDeletingStore, setIsDeletingStore] = useState<boolean>(false);
   const [storeDeleteError, setStoreDeleteError] = useState<string | null>(null);
 
@@ -132,6 +134,8 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
       setShowStoreDeleteModal(false);
       setStoreSlugConfirmation('');
       setStorePassword('');
+      setStoreMfaRequired(false);
+      setStoreMfaCode('');
       setStoreDeleteError(null);
     },
     modalId: 'tablet_delete_store_modal'
@@ -172,23 +176,37 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
       return;
     }
 
+    if (storeMfaRequired && !storeMfaCode.trim()) {
+      setStoreDeleteError('Masukkan kode 6 digit authenticator atau kode cadangan untuk konfirmasi akhir.');
+      return;
+    }
+
     setIsDeletingStore(true);
     setStoreDeleteError(null);
 
     try {
+      const payload: Record<string, string> = {
+        confirm_slug: storeSlugConfirmation.trim(),
+        slug: storeSlugConfirmation.trim(),
+        password: storePassword
+      };
+      if (storeMfaCode.trim()) {
+        payload.mfa_code = storeMfaCode.trim();
+      }
       const res = await fetch(`${apiBase}/stores/${currentStore.id}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          confirm_slug: storeSlugConfirmation.trim(),
-          slug: storeSlugConfirmation.trim(),
-          password: storePassword
-        })
+        body: JSON.stringify(payload)
       });
 
       const data = await res.json();
+      if (res.status === 428 && data.code === 'MFA_STEP_UP_REQUIRED') {
+        setStoreMfaRequired(true);
+        setStoreDeleteError(data.message || 'Masukkan kode 6 digit authenticator atau kode cadangan untuk melanjutkan.');
+        return;
+      }
       if (!res.ok || !data.success) {
         throw new Error(data.message || 'Gagal menghapus profil katalog');
       }
@@ -196,6 +214,8 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
       setShowStoreDeleteModal(false);
       setStoreSlugConfirmation('');
       setStorePassword('');
+      setStoreMfaRequired(false);
+      setStoreMfaCode('');
 
       showToast(`Profil katalog "${currentStore.store_title || expectedStoreSlug}" telah berhasil dihapus permanen.`, 'success');
 
@@ -722,6 +742,34 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                 </div>
               )}
 
+              {storeMfaRequired && (
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                    Kode Autentikator MFA (6 digit / Kode Cadangan)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={storeMfaCode}
+                    onChange={(e) => setStoreMfaCode(e.target.value)}
+                    placeholder="Masukkan kode 6 digit MFA atau kode cadangan"
+                    disabled={isDeletingStore}
+                    style={{
+                      width: '100%',
+                      padding: '0.7rem 0.85rem',
+                      borderRadius: '0.55rem',
+                      backgroundColor: 'var(--bg-deep)',
+                      border: '1.5px solid #f59e0b',
+                      color: 'var(--text-primary)',
+                      fontSize: '0.9rem',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+              )}
+
               <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '0.35rem' }}>
                 <button
                   type="button"
@@ -743,7 +791,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={!isStoreSlugMatched || (requiresPassword && !storePassword) || isDeletingStore}
+                  disabled={!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore}
                   style={{
                     minHeight: '44px',
                     padding: '0.65rem 1.25rem',
@@ -753,8 +801,8 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
                     color: '#ffffff',
                     fontSize: '0.85rem',
                     fontWeight: 800,
-                    cursor: (!isStoreSlugMatched || (requiresPassword && !storePassword) || isDeletingStore) ? 'not-allowed' : 'pointer',
-                    opacity: (!isStoreSlugMatched || (requiresPassword && !storePassword) || isDeletingStore) ? 0.6 : 1,
+                    cursor: (!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore) ? 'not-allowed' : 'pointer',
+                    opacity: (!isStoreSlugMatched || (requiresPassword && !storePassword) || (storeMfaRequired && !storeMfaCode.trim()) || isDeletingStore) ? 0.6 : 1,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.5rem'

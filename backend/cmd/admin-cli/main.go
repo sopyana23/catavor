@@ -64,6 +64,7 @@ func main() {
 	opts.PasswordEnv = os.Getenv("ADMIN_CLI_PASSWORD")
 
 	cfg := config.LoadConfig()
+	services.ConfigureAuditHMACKey(os.Getenv("AUDIT_HMAC_KEY"), cfg.JWTSecret)
 	db, err := gorm.Open(postgres.Open(cfg.GetPostgresDSN()), &gorm.Config{
 		Logger:  logger.Default.LogMode(logger.Silent),
 		NowFunc: func() time.Time { return time.Now().UTC() },
@@ -215,10 +216,15 @@ func executeCheckGoLive(db *gorm.DB, opts cliOptions, stdout, stderr io.Writer) 
 		}
 
 		if db.Migrator().HasColumn(&models.User{}, "two_factor_enforced") {
+			staffRoles, roleErr := models.ListActivePlatformStaffRoleSlugs(db)
+			if roleErr != nil {
+				fmt.Fprintf(stderr, "[GAGAL] Gagal memuat daftar role staf platform: %v\n", roleErr)
+				return 1
+			}
 			var unenforcedStaff int64
 			if err := db.Model(&models.User{}).
 				Where("LOWER(TRIM(platform_role)) IN ? AND is_blacklisted = ? AND two_factor_enforced = ?",
-					[]string{"superadmin", "admin", "compliance", "support", "finance", "content"}, false, false).
+					staffRoles, false, false).
 				Count(&unenforcedStaff).Error; err != nil {
 				fmt.Fprintf(stderr, "[GAGAL] Gagal memeriksa penegakan MFA staf: %v\n", err)
 				return 1

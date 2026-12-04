@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -486,4 +487,48 @@ func TestCLI_ListMigrateBootstrapPasswordValidationAndPromote_Wave14(t *testing.
 	errBuf.Reset()
 	// Ensure executeMigrate fails cleanly on Postgres-only migration SQL under SQLite rather than panicking
 	_ = runAdminCLI(db, cliOptions{Migrate: true}, nil, &out, &errBuf)
+}
+
+func TestExecuteCheckGoLive_FlagsCustomRBACStaffWithoutMFAEnforcement(t *testing.T) {
+	db := openCLITestDB(t)
+	if err := db.AutoMigrate(&models.PlatformRole{}); err != nil {
+		t.Fatalf("migrate platform_roles: %v", err)
+	}
+	if err := db.Create(&models.PlatformRole{Slug: "security_auditor", Name: "Security Auditor"}).Error; err != nil {
+		t.Fatalf("seed custom role: %v", err)
+	}
+	for i := 1; i <= 2; i++ {
+		sa := models.User{
+			Name:              fmt.Sprintf("Root %d", i),
+			Email:             fmt.Sprintf("root%d-custom@catavor.test", i),
+			PlatformRole:      "superadmin",
+			TwoFactorEnforced: true,
+		}
+		if err := db.Create(&sa).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	customStaff := models.User{
+		Name:              "Unenforced Custom Staff",
+		Email:             "custom-unenforced@catavor.test",
+		PlatformRole:      "security_auditor",
+		TwoFactorEnforced: false,
+	}
+	if err := db.Create(&customStaff).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	var out, errBuf bytes.Buffer
+	code := runAdminCLI(db, cliOptions{
+		CheckGoLive: true,
+		VerifySchemaFn: func(*gorm.DB) ([]string, error) {
+			return nil, nil
+		},
+	}, nil, &out, &errBuf)
+	if code == 0 {
+		t.Fatalf("expected non-zero exit when custom RBAC staff has two_factor_enforced=false; stdout=%s", out.String())
+	}
+	if !strings.Contains(errBuf.String(), "two_factor_enforced = false") {
+		t.Fatalf("expected unenforced staff warning in stderr, got: %s", errBuf.String())
+	}
 }

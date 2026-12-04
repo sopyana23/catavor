@@ -976,7 +976,6 @@ func (h *MFAHandler) SetPlatformStaffPolicy(c *fiber.Ctx) error {
 		return nil
 	}
 
-	staffRoles := []string{"superadmin", "admin", "compliance", "support", "finance", "content"}
 	valStr := "false"
 	actionName := "PLATFORM_STAFF_MFA_POLICY_DISABLED"
 	actionDesc := fmt.Sprintf("Superadmin '%s' menonaktifkan kewajiban MFA global untuk staf pengelola platform.", user.Email)
@@ -990,6 +989,10 @@ func (h *MFAHandler) SetPlatformStaffPolicy(c *fiber.Ctx) error {
 	var actorSessionRevoked bool
 
 	applyTx := func(tx *gorm.DB) error {
+		staffRoles, roleErr := models.ListActivePlatformStaffRoleSlugs(tx)
+		if roleErr != nil {
+			return roleErr
+		}
 		settingRow := models.Setting{
 			Key:   mfa.SettingKeyPlatformStaffMFARequired,
 			Value: valStr,
