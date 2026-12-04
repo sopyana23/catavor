@@ -26,7 +26,7 @@ func WithRequestID(ctx context.Context, reqID string) context.Context {
 	if clean == "" {
 		return ctx
 	}
-	return context.WithValue(ctx, ctxKeyRequestID{}, clean)
+	return context.WithValue(ctx, ctxKeyRequestID{}, strings.Clone(clean))
 }
 
 // RequestIDFromContext returns the X-Request-ID propagated into ctx, or "".
@@ -120,7 +120,7 @@ func NormalizeRouteLabel(routePattern string) string {
 	if len(clean) > 120 {
 		return "unmatched_or_static"
 	}
-	return clean
+	return strings.Clone(clean)
 }
 
 func statusClassFor(status int) string {
@@ -145,7 +145,8 @@ func (r *Registry) ObserveHTTP(method, routePattern string, status int, duration
 	if r == nil {
 		return
 	}
-	m := strings.ToUpper(strings.TrimSpace(method))
+	// Clone method so zero-copy Fiber/fasthttp request buffer reuse can never mutate Go map keys.
+	m := strings.Clone(strings.ToUpper(strings.TrimSpace(method)))
 	if m == "" {
 		m = "UNKNOWN"
 	}
@@ -279,66 +280,76 @@ func (r *Registry) RenderPrometheus(
 	b.WriteString("# TYPE catavor_http_in_flight_requests gauge\n")
 	fmt.Fprintf(&b, "catavor_http_in_flight_requests %d\n", r.inFlight.Load())
 
-	r.mu.RLock()
-	counterKeys := make([]reqCounterKey, 0, len(r.counters))
-	for k := range r.counters {
-		counterKeys = append(counterKeys, k)
-	}
-	sort.Slice(counterKeys, func(i, j int) bool {
-		if counterKeys[i].Route != counterKeys[j].Route {
-			return counterKeys[i].Route < counterKeys[j].Route
-		}
-		if counterKeys[i].Method != counterKeys[j].Method {
-			return counterKeys[i].Method < counterKeys[j].Method
-		}
-		return counterKeys[i].Status < counterKeys[j].Status
-	})
+	func() {
+		r.mu.RLock()
+		defer r.mu.RUnlock()
 
-	b.WriteString("# HELP catavor_http_requests_total Total number of HTTP requests processed.\n")
-	b.WriteString("# TYPE catavor_http_requests_total counter\n")
-	for _, k := range counterKeys {
-		fmt.Fprintf(&b, "catavor_http_requests_total{method=%q,route=%q,status_class=%q,status=%q} %d\n",
-			escapePromLabel(k.Method),
-			escapePromLabel(k.Route),
-			escapePromLabel(k.StatusClass),
-			escapePromLabel(k.Status),
-			r.counters[k],
-		)
-	}
-
-	histKeys := make([]histKey, 0, len(r.hists))
-	for k := range r.hists {
-		histKeys = append(histKeys, k)
-	}
-	sort.Slice(histKeys, func(i, j int) bool {
-		if histKeys[i].Route != histKeys[j].Route {
-			return histKeys[i].Route < histKeys[j].Route
+		counterKeys := make([]reqCounterKey, 0, len(r.counters))
+		for k := range r.counters {
+			counterKeys = append(counterKeys, k)
 		}
-		return histKeys[i].Method < histKeys[j].Method
-	})
+		sort.Slice(counterKeys, func(i, j int) bool {
+			if counterKeys[i].Route != counterKeys[j].Route {
+				return counterKeys[i].Route < counterKeys[j].Route
+			}
+			if counterKeys[i].Method != counterKeys[j].Method {
+				return counterKeys[i].Method < counterKeys[j].Method
+			}
+			return counterKeys[i].Status < counterKeys[j].Status
+		})
 
-	b.WriteString("# HELP catavor_http_request_duration_seconds HTTP request latency histogram in seconds.\n")
-	b.WriteString("# TYPE catavor_http_request_duration_seconds histogram\n")
-	for _, k := range histKeys {
-		h := r.hists[k]
-		mEsc := escapePromLabel(k.Method)
-		rEsc := escapePromLabel(k.Route)
-		for i, bound := range defaultDurationBuckets {
-			fmt.Fprintf(&b, "catavor_http_request_duration_seconds_bucket{method=%q,route=%q,le=\"%g\"} %d\n",
-				mEsc, rEsc, bound, h.buckets[i],
+		b.WriteString("# HELP catavor_http_requests_total Total number of HTTP requests processed.\n")
+		b.WriteString("# TYPE catavor_http_requests_total counter\n")
+		for _, k := range counterKeys {
+			count, ok := r.counters[k]
+			if !ok {
+				continue
+			}
+			fmt.Fprintf(&b, "catavor_http_requests_total{method=%q,route=%q,status_class=%q,status=%q} %d\n",
+				escapePromLabel(k.Method),
+				escapePromLabel(k.Route),
+				escapePromLabel(k.StatusClass),
+				escapePromLabel(k.Status),
+				count,
 			)
 		}
-		fmt.Fprintf(&b, "catavor_http_request_duration_seconds_bucket{method=%q,route=%q,le=\"+Inf\"} %d\n",
-			mEsc, rEsc, h.count,
-		)
-		fmt.Fprintf(&b, "catavor_http_request_duration_seconds_sum{method=%q,route=%q} %.6f\n",
-			mEsc, rEsc, h.sum,
-		)
-		fmt.Fprintf(&b, "catavor_http_request_duration_seconds_count{method=%q,route=%q} %d\n",
-			mEsc, rEsc, h.count,
-		)
-	}
-	r.mu.RUnlock()
+
+		histKeys := make([]histKey, 0, len(r.hists))
+		for k := range r.hists {
+			histKeys = append(histKeys, k)
+		}
+		sort.Slice(histKeys, func(i, j int) bool {
+			if histKeys[i].Route != histKeys[j].Route {
+				return histKeys[i].Route < histKeys[j].Route
+			}
+			return histKeys[i].Method < histKeys[j].Method
+		})
+
+		b.WriteString("# HELP catavor_http_request_duration_seconds HTTP request latency histogram in seconds.\n")
+		b.WriteString("# TYPE catavor_http_request_duration_seconds histogram\n")
+		for _, k := range histKeys {
+			h := r.hists[k]
+			if h == nil {
+				continue
+			}
+			mEsc := escapePromLabel(k.Method)
+			rEsc := escapePromLabel(k.Route)
+			for i, bound := range defaultDurationBuckets {
+				fmt.Fprintf(&b, "catavor_http_request_duration_seconds_bucket{method=%q,route=%q,le=\"%g\"} %d\n",
+					mEsc, rEsc, bound, h.buckets[i],
+				)
+			}
+			fmt.Fprintf(&b, "catavor_http_request_duration_seconds_bucket{method=%q,route=%q,le=\"+Inf\"} %d\n",
+				mEsc, rEsc, h.count,
+			)
+			fmt.Fprintf(&b, "catavor_http_request_duration_seconds_sum{method=%q,route=%q} %.6f\n",
+				mEsc, rEsc, h.sum,
+			)
+			fmt.Fprintf(&b, "catavor_http_request_duration_seconds_count{method=%q,route=%q} %d\n",
+				mEsc, rEsc, h.count,
+			)
+		}
+	}()
 
 	return b.String()
 }

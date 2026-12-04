@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
+	"unsafe"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -80,4 +82,59 @@ func TestRegistry_RenderPrometheusAndOverflowCap(t *testing.T) {
 			t.Errorf("prometheus output missing expected snippet %q", want)
 		}
 	}
+}
+
+func TestRegistry_UnsafeBufferMutationAndConcurrentScrape(t *testing.T) {
+	reg := NewRegistry()
+
+	// Simulate Fiber/fasthttp zero-copy string backed by a reusable mutable byte buffer.
+	methodBuf := []byte("GET")
+	routeBuf := []byte("/api/products")
+	reqIDBuf := []byte("req-fasthttp-01")
+
+	unsafeMethod := unsafe.String(&methodBuf[0], len(methodBuf))
+	unsafeRoute := unsafe.String(&routeBuf[0], len(routeBuf))
+	unsafeReqID := unsafe.String(&reqIDBuf[0], len(reqIDBuf))
+
+	ctx := WithRequestID(context.Background(), unsafeReqID)
+	reg.ObserveHTTP(unsafeMethod, unsafeRoute, 200, 15*time.Millisecond)
+
+	// Mutate backing buffers in-place just like fasthttp RequestCtx recycling.
+	copy(methodBuf, "PUT")
+	copy(routeBuf, "/api/mutated!")
+	copy(reqIDBuf, "xxxxxxxxxxxxxxx")
+
+	if got := RequestIDFromContext(ctx); got != "req-fasthttp-01" {
+		t.Fatalf("WithRequestID did not clone backing buffer: got %q, want req-fasthttp-01", got)
+	}
+
+	// RenderPrometheus must neither panic nor corrupt/miss map lookup after buffer mutation.
+	out := reg.RenderPrometheus(context.Background(), nil, nil, 0)
+	if !strings.Contains(out, `catavor_http_requests_total{method="GET",route="/api/products",status_class="2xx",status="200"} 1`) {
+		t.Fatalf("expected cloned GET /api/products metric intact, got:\n%s", out)
+	}
+	if !strings.Contains(out, `catavor_http_request_duration_seconds_count{method="GET",route="/api/products"} 1`) {
+		t.Fatalf("expected cloned histogram intact, got:\n%s", out)
+	}
+
+	// Stress concurrent ObserveHTTP (with buffer mutation) and RenderPrometheus under -race.
+	var wg sync.WaitGroup
+	for g := 0; g < 8; g++ {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			mBuf := []byte("POST")
+			rBuf := []byte(fmt.Sprintf("/api/concurrent/%d", id))
+			for i := 0; i < 40; i++ {
+				copy(mBuf, "POST")
+				reg.ObserveHTTP(unsafe.String(&mBuf[0], len(mBuf)), unsafe.String(&rBuf[0], len(rBuf)), 200, time.Millisecond)
+				copy(mBuf, "HEAD")
+				reg.ObserveHTTP(unsafe.String(&mBuf[0], len(mBuf)), unsafe.String(&rBuf[0], len(rBuf)), 200, time.Millisecond)
+				if i%4 == 0 {
+					_ = reg.RenderPrometheus(context.Background(), nil, nil, 0)
+				}
+			}
+		}(g)
+	}
+	wg.Wait()
 }

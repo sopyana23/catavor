@@ -164,7 +164,7 @@ func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
 			reqID = c.GetRespHeader("X-Request-ID")
 		}
 		if reqID != "" {
-			c.SetUserContext(observability.WithRequestID(c.UserContext(), reqID))
+			c.SetUserContext(observability.WithRequestID(c.UserContext(), strings.Clone(reqID)))
 		}
 
 		reg := observability.DefaultRegistry()
@@ -183,9 +183,9 @@ func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
 		}
 		routePattern := ""
 		if rt := c.Route(); rt != nil {
-			routePattern = rt.Path
+			routePattern = strings.Clone(rt.Path)
 		}
-		reg.ObserveHTTP(c.Method(), routePattern, status, time.Since(start))
+		reg.ObserveHTTP(strings.Clone(c.Method()), routePattern, status, time.Since(start))
 		return err
 	})
 
