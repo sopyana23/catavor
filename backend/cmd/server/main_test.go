@@ -6,7 +6,9 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -21,6 +23,37 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
+
+var sweepStaticTestDirsOnce sync.Once
+
+// newServerStaticTempDir sweeps stale static test directories left by prior exited test
+// processes on Windows (where fasthttp.FS caches open file handles briefly) and registers
+// a GC-assisted retry cleanup for the newly created directory.
+func newServerStaticTempDir(t *testing.T, pattern string) string {
+	t.Helper()
+	sweepStaticTestDirsOnce.Do(func() {
+		for _, glob := range []string{"catavor-static-test-*", "catavor-p0-static-*"} {
+			stale, _ := filepath.Glob(filepath.Join(os.TempDir(), glob))
+			for _, d := range stale {
+				_ = os.RemoveAll(d)
+			}
+		}
+	})
+	dir, err := os.MkdirTemp("", pattern)
+	if err != nil {
+		t.Fatalf("MkdirTemp %s: %v", pattern, err)
+	}
+	t.Cleanup(func() {
+		for i := 0; i < 3; i++ {
+			if err := os.RemoveAll(dir); err == nil {
+				return
+			}
+			runtime.GC()
+			time.Sleep(20 * time.Millisecond)
+		}
+	})
+	return dir
+}
 
 func TestScopedGroup_PutDeletePatch(t *testing.T) {
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
@@ -97,11 +130,7 @@ func TestBuildServerApp_RouteWiringStorageAndRBAC_Wave14(t *testing.T) {
 	html := []byte("<!doctype html><html><head><title>Catavor</title></head><body><script>window.__TEST=1;</script></body></html>")
 	// Separate temp dir for static asset mounts because fasthttp.FS holds open file descriptors briefly
 	// in its internal cache on Windows, which otherwise causes t.TempDir() cleanup RemoveAll to fail.
-	staticTmp, err := os.MkdirTemp("", "catavor-static-test-*")
-	if err != nil {
-		t.Fatalf("MkdirTemp staticTmp: %v", err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(staticTmp) })
+	staticTmp := newServerStaticTempDir(t, "catavor-static-test-*")
 
 	staticDesktopDir := filepath.Join(staticTmp, "desktop")
 	staticTabletDir := filepath.Join(staticTmp, "tablet")
@@ -306,11 +335,7 @@ func TestBuildServerApp_NoDuplicateRoutesAndSlugRateLimitActive(t *testing.T) {
 	t.Cleanup(func() { database.DB = prevDB })
 
 	tmp := t.TempDir()
-	staticTmp, err := os.MkdirTemp("", "catavor-p0-static-*")
-	if err != nil {
-		t.Fatalf("MkdirTemp staticTmp: %v", err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(staticTmp) })
+	staticTmp := newServerStaticTempDir(t, "catavor-p0-static-*")
 	for _, sub := range []string{"desktop", "tablet", "mobile"} {
 		dir := filepath.Join(staticTmp, sub)
 		if err := os.MkdirAll(dir, 0755); err != nil {

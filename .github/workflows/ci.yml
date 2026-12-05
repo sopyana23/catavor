@@ -112,8 +112,8 @@ jobs:
               ("internal/middleware", 76.0),
               ("internal/storage", 76.0),
               ("internal/database", 73.0),
-              ("internal/services", 73.0),
-              ("internal/handlers", 72.5),
+              ("internal/services", 75.5),
+              ("internal/handlers", 73.0),
               ("internal/models", 70.0),
           ]
           failed = False
