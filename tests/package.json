@@ -5,7 +5,11 @@
   "scripts": {
     "test": "playwright test",
     "test:e2e": "playwright test",
-    "test:e2e:auth": "playwright test e2e/session-from-token.spec.ts e2e/task-31-idle-resync.spec.ts"
+    "test:e2e:auth": "playwright test e2e/session-from-token.spec.ts e2e/task-31-idle-resync.spec.ts",
+    "test:firefox": "playwright test -c playwright.firefox.config.ts",
+    "test:soak:unit": "node --test soak/soak-stats.test.mjs",
+    "test:soak": "node soak/run-soak-test.mjs --duration-sec=300 --concurrency=24",
+    "test:soak:4h": "node soak/run-soak-test.mjs --duration-sec=14400 --concurrency=24"
   },
   "keywords": [],
   "author": "",

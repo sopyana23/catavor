@@ -89,9 +89,10 @@ Terpusat di [`backend/internal/security/sanitizer.go`](file:///c:/MyProject/DFau
 - [x] **Kontrol Aplikasi & Stack VPS Aktif**: structured logging `zerolog`, endpoint [`/readyz`](file:///c:/MyProject/DFauna/backend/internal/handlers/health_handler.go) (DB + Redis) & `/healthz`, audit log berantai HMAC, serta loopback Prometheus (`127.0.0.1:9090`) + Alertmanager (`127.0.0.1:9093`) + `node_exporter` (termasuk textfile collector metrik PITR `catavor_pitr.prom`, 3/3 targets UP, `11` alert rules termasuk `CatavorPITRWalShipFailure` & `CatavorPITRBasebackupStale`, notifikasi Telegram aktif) dengan `/metrics` terkunci `MetricsGuard`.
 - [ ] **Backlog APM / Error Tracking**: integrasi APM/error tracking eksternal (mis. Sentry) belum ditambahkan.
 
-### 3.7 Pipeline CI/CD, Dependensi & Pentest
-- [x] **Pipeline CI/CD Aktif di Repo**: [`ci.yml`](file:///c:/MyProject/DFauna/.github/workflows/ci.yml), [`release.yml`](file:///c:/MyProject/DFauna/.github/workflows/release.yml), [`security-audit.yml`](file:///c:/MyProject/DFauna/.github/workflows/security-audit.yml) (`gitleaks`, `govulncheck`, `npm audit --omit=dev --audit-level=high`, `go build`, `go vet`, `go test -race` + PG17, tri-build frontend, validasi skrip `deploy/*.sh`, dan Playwright E2E).
-- [ ] **Pengujian Eksternal & Beban**: belum ada *third-party penetration test* independen serta belum ada hasil benchmark *load/soak testing* di bawah beban trafik simultan.
+### 3.7 Pipeline CI/CD, Dependensi & Pengujian Beban
+- [x] **Pipeline CI/CD Aktif di Repo**: [`ci.yml`](file:///c:/MyProject/DFauna/.github/workflows/ci.yml), [`release.yml`](file:///c:/MyProject/DFauna/.github/workflows/release.yml), [`security-audit.yml`](file:///c:/MyProject/DFauna/.github/workflows/security-audit.yml) (`gitleaks`, `govulncheck`, `npm audit --omit=dev --audit-level=high`, `go build`, `go vet`, `go test -race` + PG17, tri-build frontend, validasi skrip `deploy/*.sh`, unit test soak harness, serta Playwright E2E lintas **Chromium + Firefox**).
+- [x] **Cross-Browser Firefox & 5-Menit Sustained Soak Test Terverifikasi**: Playwright Firefox 157.0 (`18/18` lulus di 6 viewport / 3 SPA, `0px` overflow, `<html lang="id">`, Smart Back OK, terpasang di CI) serta soak test campuran `300s` (`79.841` request pada `concurrency=24`, `266,1` RPS, `0` 5xx, `0` DB wait, `0` kebocoran goroutine `37 -> 61 -> 37`, heap stabil `13,5–19,9 MB`; harness `npm run test:soak:4h` tersedia di `tests/soak/`).
+- [ ] **Pengujian Eksternal & Multi-Jam**: belum ada *third-party penetration test* independen serta uji soak tanpa henti `4–12` jam penuh di staging.
 
 ---
 
@@ -106,9 +107,9 @@ Terpusat di [`backend/internal/security/sanitizer.go`](file:///c:/MyProject/DFau
 | **Edge Headers & Rate Limit** | CSP SHA-256 hash, CORS ketat, Redis rate limiter, `MetricsGuard`, HSTS | **Selesai** | **Aktif (Cloudflare + Caddy + UFW)** |
 | **Tenant & RBAC** | Fail-closed RBAC matrix + `StoreOwnerRequired` + anti-IDOR + scoped destroy | **Selesai** | **Aktif** |
 | **Payment & SSRF** | HMAC webhook Aulaa, SSRF guard, `SELECT FOR UPDATE`, `security.Money`, plan snapshot | **Selesai** | **Aktif** |
-| **CI Security Gates** | `gitleaks`, `govulncheck`, `npm audit`, `go test -race` + PG17, Playwright E2E | **Selesai** | **Aktif di GitHub Actions** |
+| **CI Security Gates** | `gitleaks`, `govulncheck`, `npm audit`, `go test -race` + PG17, Playwright Chromium + Firefox | **Selesai** | **Aktif di GitHub Actions** |
 | **Infra VPS / WAF / Backup** | Systemd non-root, Caddy, Cloudflare WAF, UFW, PG17 PITR (`archive_mode=on` -> R2, RPO <5m) + weekly restore drill | **Selesai** | **Aktif (RTO drill 4.06s dari R2)** |
-| **Observability & Pentest** | `zerolog`, `/readyz`, HMAC audit trail, Prometheus (11 rules) + Alertmanager + Telegram (loopback) | **Selesai** | **Monitoring aktif (soak test & pentest eksternal masih backlog)** |
+| **Observability & Pentest** | `zerolog`, `/readyz`, HMAC audit trail, Prometheus (11 rules) + Alertmanager + Telegram, 5m soak verified | **Selesai** | **Monitoring aktif (soak 4–12h staging & pentest eksternal masih backlog)** |
 
 ---
 

@@ -362,11 +362,19 @@ jobs:
         run: |
           set -euo pipefail
           npm ci
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox
 
-      - name: Jalankan E2E
+      - name: Unit test harness soak
+        working-directory: tests
+        run: npm run test:soak:unit
+
+      - name: Jalankan E2E (Chromium)
         working-directory: tests
         run: npx playwright test --reporter=list
+
+      - name: Jalankan Cross-Browser E2E (Firefox)
+        working-directory: tests
+        run: npm run test:firefox
 
       - name: Log server bila E2E gagal
         if: failure()
