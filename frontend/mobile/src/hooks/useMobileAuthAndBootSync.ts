@@ -1,0 +1,1740 @@
+import { clearClientSessionMarker, getClientSessionMarker, getClientSessionEpoch, COOKIE_SESSION_MARKER, markClientSessionActive, hasClientSessionMarker } from '../../../shared/auth/cookieSession';
+import { broadcastAuthEvent, clearUserActiveSlug, trySilentCookieRefresh, clearRegistrationDrafts, resolveAuthenticatedRedirect, appendViewParam, subscribeAuthSync } from '../utils/authSync';
+import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
+import { isPlatformAdmin, isSuperAdmin } from '../utils/rbac';
+import { syncQuotaToLocalStorageCaches, mergeQuotaIntoStoreList, doesQuotaEventMatchActiveSlug, shouldTriggerQuotaRefreshOnFocus, FOCUS_QUOTA_SYNC_COOLDOWN_MS, FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS } from '../../../shared/subscription/quotaSync';
+import apiClient, { API_BASE, onApiUnauthorized, onApiStoreBanned } from '../utils/apiClient';
+import { isCatalogChooserRoute, resolveActiveStoreSlug, checkIsStoreSuspended, isTokenExpired, type ItemCategoryType, DEFAULT_MASTER_CATEGORIES, cacheLogoAsBase64, getFastStoreLogo, type ShopSettings } from '../utils/mobileAppConstants';
+import React, { useEffect } from 'react';
+import { getCustomDomainMeta, getPublicStorePathPrefix } from '../../../shared/custom-domain/hostContext';
+import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
+import { resolveProofImageUrl } from '../components/MobileQuotaWidget';
+import { persistSafeRegistrationDraft } from '../../../shared/auth/ephemeralRegistrationCredentials';
+import { resolvePortalTabPath, hasRegistrationCheckoutDraft } from '../../../shared/navigation/portalTabRoute';
+import { resolveAvailableManualMethods, resolveAvailableAulaaCategories, pickFallbackAulaaChannel } from '../../../shared/finance/checkoutPaymentUtils';
+
+export function useMobileAuthAndBootSync(ctx: Record<string, any>, fwdRef: React.MutableRefObject<Record<string, any>>) {
+  const {
+    aboutSubView,
+    activeDetailItemIdRef,
+    activeTab,
+    adminSubTab,
+    adminUser,
+    adminUserRef,
+    appliedCoupon,
+    classFilter,
+    crudForm,
+    crudMode,
+    displayLimit,
+    editId,
+    error,
+    faunas,
+    fetchCatalogMetrics,
+    fetchMyStores,
+    fetchNotificationsFromBackend,
+    fetchServerCatalog,
+    fetchSupportTickets,
+    filteredFaunas,
+    getStoreSlug,
+    habitatFilter,
+    isCatalogLoading,
+    isCreatingTicket,
+    isDetailActive,
+    isFetchingMore,
+    isInitialLoadRef,
+    isPopStateRef,
+    isReservedStoreSlug,
+    isSuspendedAccountState,
+    isUserNavRef,
+    liveAulaaMethods,
+    loadingMore,
+    mobileAccountSubTab,
+    mobileApplyQuotaSnapshotRef,
+    mobileAulaaChannel,
+    mobileCheckAuthResponseRef,
+    mobileCheckTokenValidityRef,
+    mobileFetchMyQuotaRef,
+    mobileFetchSupportTicketsRef,
+    mobileHandleStoreBannedEvictionRef,
+    mobileLastLoadedSlugRef,
+    mobileLastLoadedTimeRef,
+    mobileLastQuotaFetchTimeRef,
+    mobileLastTokenCheckTimeRef,
+    mobileSettingsTab,
+    mobileSubPageView,
+    mobileVerifiedTokenRef,
+    paymentMethod,
+    platformSettings,
+    portalTab,
+    portalTabRef,
+    productTypeFilter,
+    registerBillingCycle,
+    registerForm,
+    registerPlan,
+    registerStep,
+    search,
+    selectedFauna,
+    selectedNotification,
+    selectedTicket,
+    serverAdminItems,
+    serverCatalogItems,
+    serverPagination,
+    setAboutSubView,
+    setActionMenuData,
+    setActiveTab,
+    setAdminItemsRefreshKey,
+    setAdminSubTab,
+    setAdminUser,
+    setArchiveConfirmModal,
+    setCatalogMetrics,
+    setDisplayLimit,
+    setDynamicFaqs,
+    setError,
+    setFaunas,
+    setInitialProofOrder,
+    setInitialProofUrl,
+    setInitialSubscriptionOrders,
+    setIsAppInitializing,
+    setIsDetailActive,
+    setIsPasswordChanged,
+    setLoading,
+    setLoadingMore,
+    setLoginError,
+    setLoginForm,
+    setMasterCategories,
+    setMasterClasses,
+    setMasterHabitats,
+    setMasterShippingCoverages,
+    setMasterStatuses,
+    setMobileAulaaChannel,
+    setPaymentMethod,
+    setPortalTab,
+    setSelectedFauna,
+    setSettings,
+    setSettingsForm,
+    setShowDiscardConfirmSheet,
+    setShowLightbox,
+    setShowPurchaseOptions,
+    setShowStoreSwitcherModal,
+    setStoreChooserComplianceAlert,
+    setStoreQuota,
+    setStoreSlug,
+    setSubscriptionPlans,
+    setToken,
+    setUserStores,
+    setView,
+    settings,
+    showStoreSwitcherModal,
+    showToast,
+    sortBy,
+    storeSlug,
+    storeSlugRef,
+    ticketPage,
+    token,
+    userStores,
+    view,
+  } = ctx;
+  const openDetailsSheet = (...args: any[]) => fwdRef.current.openDetailsSheet(...args);
+
+const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonaktifkan secara permanen oleh platform karena pelanggaran kepatuhan. Sesi login telah dicabut.') => {
+    try {
+      clearClientSessionMarker();
+      localStorage.removeItem('catavor_user');
+      localStorage.removeItem('catavor_stores');
+      localStorage.removeItem('catavor_password_changed');
+      localStorage.removeItem('catavor_settings');
+      localStorage.removeItem('catavor_active_slug');
+      sessionStorage.removeItem('catavor_active_slug_selected');
+      Object.keys(localStorage).forEach(key => {
+        if (key.startsWith('catavor_store_') || key.startsWith('catavor_auth') || key.startsWith('catavor_admin')) {
+          localStorage.removeItem(key);
+        }
+      });
+      sessionStorage.removeItem('catavor_auth_redirect');
+      sessionStorage.removeItem('catavor_portal_tab');
+    } catch (e) { }
+
+    document.documentElement.setAttribute('data-theme', 'navy');
+    document.body.setAttribute('data-theme', 'navy');
+    setToken(null);
+    setAdminUser(null);
+    setUserStores([]);
+    setStoreQuota(null);
+    setStoreSlug(null);
+    setIsPasswordChanged(true);
+    setActiveTab('catalog');
+    setPortalTab('home');
+    setLoginForm({ email: '', password: '' });
+    window.history.pushState({}, '', '/');
+    broadcastAuthEvent({ type: 'LOGOUT', explicit: true });
+    showToast(msg, 'error');
+  };
+
+  // Reset Auth & Industry-standard session expiration handler
+  const handleUnauthorized = (
+    msg = 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.',
+    preserveRedirect = true,
+    shouldBroadcast = true,
+    customRedirectUrl?: string
+  ) => {
+    if (preserveRedirect && typeof window !== 'undefined') {
+      try {
+        const currentPath = window.location.pathname + window.location.search;
+        sessionStorage.setItem('catavor_auth_redirect', JSON.stringify({
+          path: currentPath,
+          tab: activeTab,
+          subTab: adminSubTab,
+          settingsTab: mobileSettingsTab
+        }));
+      } catch (e) { }
+    } else {
+      try {
+        sessionStorage.removeItem('catavor_auth_redirect');
+      } catch (e) { }
+    }
+    clearClientAuthStorage(adminUser?.id);
+    clearUserActiveSlug(adminUser?.id);
+    document.documentElement.setAttribute('data-theme', 'navy');
+    document.body.setAttribute('data-theme', 'navy');
+    setToken(null);
+    setAdminUser(null);
+    setUserStores([]);
+    setStoreQuota(null);
+    setIsPasswordChanged(true);
+    setActiveTab('admin');
+    setAdminSubTab('menu');
+    setLoginForm({ email: '', password: '' });
+    setLoginError(msg);
+    const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase().split('?')[0].replace(/\/+$/, '') : '';
+    const isPlatformAdminPath = curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath === '/ops';
+    const targetUrl = customRedirectUrl || (isPlatformAdminPath ? '/admin' : (storeSlug && !isReservedStoreSlug(storeSlug) ? `/${storeSlug}/admin` : '/login'));
+    if (typeof window !== 'undefined' && window.location.pathname !== targetUrl) {
+      window.history.pushState({}, '', targetUrl);
+    }
+    if (shouldBroadcast) {
+      broadcastAuthEvent({ type: 'LOGOUT', explicit: false });
+    }
+    showToast(msg, 'error');
+  };
+
+  // Dedicated Store Banned Eviction Handler (Evicts active banned catalog profile immediately to Catalog Chooser)
+  const handleStoreBannedEviction = (bannedSlug?: string, customMessage?: string) => {
+    const slugToEvict = (bannedSlug || storeSlug || getStoreSlug() || '').toLowerCase();
+    const message = customMessage || `Profil katalog '${slugToEvict}' telah dinonaktifkan secara permanen karena pelanggaran pedoman platform. Anda dapat beralih ke profil katalog Anda yang lain di bawah ini.`;
+
+    showToast(message, 'error');
+    setStoreChooserComplianceAlert({
+      type: 'banned',
+      message: message,
+      bannedSlug: slugToEvict
+    });
+
+    try {
+      if (slugToEvict) {
+        sessionStorage.removeItem(`catavor_store_suspended_${slugToEvict}`);
+        localStorage.removeItem(`catavor_store_${slugToEvict}`);
+      }
+      sessionStorage.removeItem('catavor_active_slug_selected');
+      localStorage.removeItem('catavor_active_slug');
+    } catch { }
+
+    document.documentElement.setAttribute('data-theme', 'navy');
+    document.body.setAttribute('data-theme', 'navy');
+    setStoreSlug(null);
+    fetchMyStores();
+
+    // Dismiss overlays
+    setShowDiscardConfirmSheet(false);
+    setArchiveConfirmModal(null);
+    setActionMenuData(null);
+    setShowPurchaseOptions(false);
+    setShowLightbox(false);
+
+    setView('tabs');
+    setActiveTab('admin');
+    setAdminSubTab('menu');
+
+    window.history.pushState({ chooser: true }, '', '/catalogs');
+    setShowStoreSwitcherModal(true);
+  };
+  mobileHandleStoreBannedEvictionRef.current = handleStoreBannedEviction;
+
+  const checkAuthResponse = (res: Response, data?: any) => {
+    if (res.status === 403 && data?.code === 'STORE_BANNED_SWITCH_REQUIRED') {
+      handleStoreBannedEviction(data?.banned_slug, data?.message);
+      return false;
+    }
+    if (res.status === 403 && (data?.code === 'ACCOUNT_BANNED' || data?.code === 'USER_BLACKLISTED' || data?.code === 'ALL_STORES_BANNED')) {
+      handleAccountBanned(data?.message);
+      return false;
+    }
+    if (res.status === 401 || (data && (data.message === 'Unauthenticated.' || data.message === 'Unauthenticated' || data.code === 'TOKEN_EXPIRED' || data.code === 'INVALID_TOKEN' || data.code === 'UNAUTHENTICATED'))) {
+      const msg = data?.code === 'TOKEN_EXPIRED'
+        ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
+        : (data?.message || 'Sesi login tidak valid. Silakan login kembali.');
+      handleUnauthorized(msg);
+      return false;
+    }
+    return true;
+  };
+  mobileCheckAuthResponseRef.current = checkAuthResponse;
+
+  // Get headers helper (always reads latest rotated token from localStorage first to avoid stale closure 401s)
+  const getAuthHeaders = () => {
+    const slug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUser) ? (storeSlug || adminUser?.store_slug) : null);
+    const liveToken = (() => {
+      try {
+        return getClientSessionMarker();
+      } catch {
+        return null;
+      }
+    })() || token;
+    return {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      ...(slug ? { 'X-Store-Slug': slug } : {})
+    };
+  };
+
+  // Subscription Plans & Merchant Quota Fetchers (Mobile)
+  const applyMobileQuotaSnapshot = (quotaData: any) => {
+    if (!quotaData) return;
+    const activeCtxSlug = storeSlugRef.current || getStoreSlug() || '';
+    const { updatedPlanCode, syncedSlug } = syncQuotaToLocalStorageCaches(
+      typeof localStorage !== 'undefined' ? localStorage : null,
+      quotaData,
+      activeCtxSlug
+    );
+    if (syncedSlug) {
+      apiClient.invalidate(`/u/${syncedSlug}`);
+    }
+    setUserStores((prev: any) => {
+      const { nextStores, changed } = mergeQuotaIntoStoreList(prev, quotaData, syncedSlug);
+      return changed ? nextStores : prev;
+    });
+    if (doesQuotaEventMatchActiveSlug(quotaData, activeCtxSlug)) {
+      setStoreQuota(quotaData);
+      if (updatedPlanCode) {
+        setSettings((prev: any) => (prev.plan === updatedPlanCode ? prev : { ...prev, plan: updatedPlanCode }));
+        setSettingsForm((prev: any) => (prev.plan === updatedPlanCode ? prev : { ...prev, plan: updatedPlanCode }));
+        setAdminUser((prev: any) => {
+          if (!prev) return prev;
+          const userSlug = String(prev.store_slug || '').toLowerCase();
+          if ((!syncedSlug || !userSlug || userSlug === syncedSlug) && prev.store_plan !== updatedPlanCode) {
+            return { ...prev, store_plan: updatedPlanCode };
+          }
+          return prev;
+        });
+      }
+    }
+  };
+  mobileApplyQuotaSnapshotRef.current = applyMobileQuotaSnapshot;
+
+  const fetchMyQuota = async (force: boolean = false, overrideSlug?: string) => {
+    const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+    const isPlatformAdminPath = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
+    if (!token || isPlatformAdmin(adminUser) || isPlatformAdminPath || isSuspendedAccountState) return;
+    const effectiveSlug = (
+      overrideSlug ||
+      storeSlug ||
+      getStoreSlug() ||
+      adminUser?.store_slug ||
+      userStores.find((s: any) => s && s.slug && !isReservedStoreSlug(s.slug))?.slug ||
+      resolveActiveStoreSlug() ||
+      ''
+    ).trim().toLowerCase();
+    if (effectiveSlug && checkIsStoreSuspended(effectiveSlug)) return;
+
+    const now = Date.now();
+    if (!force && now - mobileLastQuotaFetchTimeRef.current < 30000) return;
+    mobileLastQuotaFetchTimeRef.current = now;
+    try {
+      const baseHeaders = getAuthHeaders();
+      if (effectiveSlug) {
+        baseHeaders['X-Store-Slug'] = effectiveSlug;
+      }
+      const res = await fetch(`${API_BASE}/subscription/my-quota`, {
+        cache: 'no-store',
+        headers: {
+          ...baseHeaders,
+          'Cache-Control': 'no-cache',
+        }
+      });
+      if (res.status === 403) return;
+      const data = await res.json();
+      if (data.success && data.data) {
+        applyMobileQuotaSnapshot(data.data);
+      }
+    } catch (err) {
+      console.warn('Failed to fetch quota data:', err);
+    }
+  };
+  mobileFetchMyQuotaRef.current = fetchMyQuota;
+
+  const fetchSubscriptionPlans = async (forceFresh: boolean = false) => {
+    try {
+      const { data } = await apiClient.swr<any>('/subscription/plans', {
+        ttlMs: 60 * 1000,
+        forceFresh,
+        onFresh: (freshData) => {
+          if (freshData?.success && freshData.data) {
+            setSubscriptionPlans(freshData.data);
+          }
+        }
+      });
+      if (data?.success && data.data) {
+        setSubscriptionPlans(data.data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch subscription plans:', err);
+    }
+  };
+
+  const fetchPlatformFaqs = async () => {
+    try {
+      const res = await fetch('/api/faqs', { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.success && Array.isArray(json.data)) {
+          setDynamicFaqs(json.data);
+        }
+      }
+    } catch {
+      // Graceful fallback to LANDING_FAQS
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPlansUpdated = () => {
+      fetchSubscriptionPlans(true);
+    };
+    const onFaqsUpdated = () => {
+      fetchPlatformFaqs();
+    };
+    window.addEventListener('catavor_plans_updated', onPlansUpdated);
+    window.addEventListener('catavor_faqs_updated', onFaqsUpdated);
+    return () => {
+      window.removeEventListener('catavor_plans_updated', onPlansUpdated);
+      window.removeEventListener('catavor_faqs_updated', onFaqsUpdated);
+    };
+  }, []);
+
+  useEffect(() => {
+    fetchSubscriptionPlans();
+    fetchPlatformFaqs();
+    const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+    const isPlatformAdminPath = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
+    if (token && !isPlatformAdmin(adminUser) && !isPlatformAdminPath && !isSuspendedAccountState) {
+      fetchMyQuota(true);
+      if (activeTab === 'admin') {
+        fetchMyStores(true);
+      }
+    }
+  }, [token, storeSlug, activeTab, adminUser?.id, isSuspendedAccountState]);
+
+  // Window Focus & Visibility Passive Revalidation (Mobile)
+  // Dua tingkat: >=5 detik segarkan kuota & status toko aktif (anti-stale lintas perangkat);
+  // >5 menit resync penuh (tiket/support & notifikasi) bila SSE putus saat tab idle.
+  useEffect(() => {
+    let lastFocusSync = Date.now();
+
+    const handleVisibilityOrFocus = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      const away = now - lastFocusSync;
+      if (!shouldTriggerQuotaRefreshOnFocus(lastFocusSync, now, FOCUS_QUOTA_SYNC_COOLDOWN_MS)) return;
+      lastFocusSync = now;
+
+      const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+      const isPlatformAdminPath = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
+      const liveToken = token || (getClientSessionMarker());
+      const canSync = liveToken && !isPlatformAdmin(adminUser) && !isPlatformAdminPath && !isSuspendedAccountState && !checkIsStoreSuspended(storeSlug);
+      if (!canSync) return;
+
+      fetchMyQuota(true);
+      fetchMyStores(true);
+
+      if (away > FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS) {
+        if (typeof mobileCheckTokenValidityRef.current === 'function') {
+          mobileCheckTokenValidityRef.current(true);
+        }
+        if (adminSubTab === 'help') {
+          fetchSupportTickets(true, ticketPage);
+        }
+        fetchNotificationsFromBackend(1, false);
+      }
+    };
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    return () => {
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+    };
+  }, [token, isSuspendedAccountState, storeSlug, activeTab]);
+
+  // Global API Unauthorized session interception
+  useEffect(() => {
+    const unsub = onApiUnauthorized((msg) => {
+      handleUnauthorized(msg);
+    });
+    return unsub;
+  }, []);
+
+  // Global API Store Banned session interception
+  useEffect(() => {
+    const unsub = onApiStoreBanned((payload) => {
+      handleStoreBannedEviction(payload.bannedSlug, payload.message);
+    });
+    return unsub;
+  }, []);
+
+  // Industry-standard centralized authFetch wrapper with pre-flight check and 401 interception
+  const authFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const epochAtRequest = getClientSessionEpoch();
+    let currentToken = getClientSessionMarker();
+    if (!currentToken || isTokenExpired(currentToken)) {
+      const refreshed = await trySilentCookieRefresh();
+      if (refreshed) {
+        currentToken = refreshed;
+        setToken(COOKIE_SESSION_MARKER);
+      } else {
+        handleUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
+        throw new Error('TOKEN_EXPIRED');
+      }
+    }
+
+    const headers = new Headers(init?.headers || {});
+    headers.delete('Authorization');
+    if (!headers.has('Accept')) {
+      headers.set('Accept', 'application/json');
+    }
+    const slug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUser) ? (storeSlug || adminUser?.store_slug) : null);
+    if (slug && !headers.has('X-Store-Slug')) {
+      headers.set('X-Store-Slug', slug);
+    }
+
+    const response = await fetch(input, {
+      ...init,
+      credentials: init?.credentials || 'include',
+      headers
+    });
+
+    const refreshedToken = response.headers.get('X-Refreshed-Token');
+    if (refreshedToken) {
+      markClientSessionActive();
+      setToken(COOKIE_SESSION_MARKER);
+      broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
+    }
+
+    if (response.status === 403) {
+      try {
+        const clone = response.clone();
+        const data = await clone.json();
+        if (data?.code === 'STORE_BANNED_SWITCH_REQUIRED') {
+          handleStoreBannedEviction(data?.banned_slug, data?.message);
+          throw new Error('STORE_BANNED_SWITCH_REQUIRED');
+        } else if (data?.code === 'ACCOUNT_BANNED' || data?.code === 'USER_BLACKLISTED' || data?.code === 'ALL_STORES_BANNED') {
+          handleAccountBanned(data?.message);
+          throw new Error('ACCOUNT_BANNED');
+        }
+      } catch (e: any) {
+        if (e?.message === 'ACCOUNT_BANNED' || e?.message === 'STORE_BANNED_SWITCH_REQUIRED') throw e;
+      }
+    }
+
+    if (response.status === 401) {
+      if (getClientSessionEpoch() !== epochAtRequest) {
+        setToken(COOKIE_SESSION_MARKER);
+        return response;
+      }
+      try {
+        const clone = response.clone();
+        const data = await clone.json();
+        const msg = data?.code === 'TOKEN_EXPIRED'
+          ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
+          : (data?.message || 'Sesi login tidak valid. Silakan login kembali.');
+        handleUnauthorized(msg);
+      } catch {
+        handleUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
+      }
+      throw new Error('UNAUTHORIZED');
+    }
+
+    return response;
+  };
+
+  const isStorePublicRouteValid = () => {
+    const path = window.location.pathname.toLowerCase();
+    const parts = path.split('/').filter(Boolean);
+    if (parts.length <= 1) return true;
+
+    const reservedPortal = [
+      'api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin',
+      'catavor', 'catafor', 'katavor', 'katafor', 'catabor', 'katabor',
+      'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy',
+      'acceptable_use', 'acceptable-use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan',
+      'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang',
+      'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi',
+      'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan',
+      'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan',
+      'help', 'bantuan', 'support', 'tentang-kami', 'tentang', 'about', 'kontak', 'contact', 'catalogs', 'select-catalog', 'stores'
+    ];
+
+    if (!reservedPortal.includes(parts[0])) {
+      const storeSub = parts[1];
+      const validStoreSubs = ['admin', 'about', 'sightings', 'articles'];
+      if (validStoreSubs.includes(storeSub)) {
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  // Proactive token verification & expired session check (Throttled 60 detik untuk efisiensi resource)
+  useEffect(() => {
+    const THROTTLE_MS = 60000; // Minimal jeda 60 detik antar verifikasi token di background
+
+    const checkTokenValidity = async (force: boolean = false) => {
+      const now = Date.now();
+      if (!force && now - mobileLastTokenCheckTimeRef.current < THROTTLE_MS) return;
+
+      const epochAtVerify = getClientSessionEpoch();
+      let currentToken = getClientSessionMarker() || token;
+      if (!currentToken) return;
+
+      // Anti-loop safeguard: Hindari verifikasi berulang pada token yang sama jika baru diverifikasi < THROTTLE_MS
+      if (mobileVerifiedTokenRef.current === currentToken && !force && (now - mobileLastTokenCheckTimeRef.current < THROTTLE_MS)) {
+        return;
+      }
+
+      if (isTokenExpired(currentToken)) {
+        const refreshed = await trySilentCookieRefresh();
+        if (!refreshed) {
+          handleUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
+          return;
+        }
+        currentToken = refreshed;
+        setToken(COOKIE_SESSION_MARKER);
+      }
+
+      mobileLastTokenCheckTimeRef.current = now;
+      mobileVerifiedTokenRef.current = currentToken;
+      try {
+        const res = await fetch(`${API_BASE}/auth/verify`, {
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json'
+          }
+        });
+
+        const refreshedToken = res.headers.get('X-Refreshed-Token');
+        if (refreshedToken) {
+          markClientSessionActive();
+          setToken(COOKIE_SESSION_MARKER);
+          broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
+        }
+
+        if (res.status === 403) {
+          const data = await res.json().catch(() => ({}));
+          if (data?.code === 'ACCOUNT_BANNED' || data?.code === 'USER_BLACKLISTED' || data?.code === 'ALL_STORES_BANNED') {
+            handleAccountBanned(data?.message);
+            return;
+          }
+        } else if (res.status === 401) {
+          if (getClientSessionEpoch() !== epochAtVerify) {
+            setToken(COOKIE_SESSION_MARKER);
+            return;
+          }
+          const data = await res.json().catch(() => ({}));
+          const msg = data.code === 'TOKEN_EXPIRED'
+            ? 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.'
+            : 'Sesi login tidak valid. Silakan login kembali.';
+          handleUnauthorized(msg);
+        } else if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (data.success) {
+            if (data.stores && Array.isArray(data.stores)) {
+              setUserStores((prev: any) => {
+                const mapped = data.stores.map((st: any) => {
+                  const existing = prev.find((p: any) => p.id === st.id || p.slug === st.slug);
+                  return {
+                    ...st,
+                    item_count: st.item_count ?? existing?.item_count ?? 0
+                  };
+                });
+                if (prev.length === mapped.length && prev.every((p: any, idx: number) => p.id === mapped[idx].id && p.slug === mapped[idx].slug && p.plan === mapped[idx].plan && p.payment_status === mapped[idx].payment_status && p.item_count === mapped[idx].item_count && p.is_suspended === mapped[idx].is_suspended)) {
+                  return prev;
+                }
+                return mapped;
+              });
+              localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
+
+              // Active store eviction check: If current active store was banned/removed
+              const activeSlug = (storeSlugRef.current || resolveActiveStoreSlug() || getStoreSlug() || '').toLowerCase();
+              if (activeSlug && !isReservedStoreSlug(activeSlug)) {
+                const stillExists = data.stores.some((s: any) => s.slug?.toLowerCase() === activeSlug);
+                if (!stillExists) {
+                  handleStoreBannedEviction(activeSlug);
+                  return;
+                }
+              }
+            }
+            if (data.user) {
+              setAdminUser((prev: any) => {
+                const prevPerms = Array.isArray(prev?.permissions) ? [...prev.permissions].sort().join(',') : '';
+                const nextPerms = Array.isArray(data.user.permissions) ? [...data.user.permissions].sort().join(',') : '';
+                if (
+                  prev &&
+                  prev.id === data.user.id &&
+                  prev.email === data.user.email &&
+                  prev.platform_role === data.user.platform_role &&
+                  Boolean(prev.is_admin) === Boolean(data.user.is_admin) &&
+                  Boolean(prev.is_superadmin) === Boolean(data.user.is_superadmin) &&
+                  prevPerms === nextPerms &&
+                  prev.store_slug === data.user.store_slug &&
+                  prev.store_plan === data.user.store_plan &&
+                  prev.is_password_changed === data.user.is_password_changed
+                ) {
+                  return prev;
+                }
+                return data.user;
+              });
+              localStorage.setItem('catavor_user', JSON.stringify(data.user));
+              const isPassChanged = Boolean(
+                data.user?.email === 'admin@catavor.local' && data.user?.is_password_changed === false
+                  ? false
+                  : true
+              );
+              setIsPasswordChanged(isPassChanged);
+              localStorage.setItem('catavor_password_changed', isPassChanged ? 'true' : 'false');
+            }
+          }
+        }
+      } catch (err) {
+        // Network offline or error - do not force logout on temporary network drop
+      }
+    };
+
+    if (token) {
+      const now = Date.now();
+      if (mobileVerifiedTokenRef.current !== token || now - mobileLastTokenCheckTimeRef.current >= THROTTLE_MS) {
+        checkTokenValidity(false);
+      }
+    }
+
+    // Ekspos ke effect resync idle (>5 menit) yang dideklarasikan lebih awal.
+    mobileCheckTokenValidityRef.current = (force?: boolean) => {
+      void checkTokenValidity(force === true);
+    };
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        const storedToken = getClientSessionMarker();
+        if (storedToken && !isTokenExpired(storedToken)) {
+          if (storedToken !== token) {
+            setToken(COOKIE_SESSION_MARKER);
+            const rawUser = localStorage.getItem('catavor_user');
+            let parsedUser: any = null;
+            try { parsedUser = rawUser ? JSON.parse(rawUser) : null; } catch { }
+            if (parsedUser) setAdminUser(parsedUser);
+            const rawStores = localStorage.getItem('catavor_stores');
+            if (rawStores) {
+              try { setUserStores(JSON.parse(rawStores)); } catch { }
+            }
+          }
+          const currentP = window.location.pathname.toLowerCase();
+          const isCustomHost = Boolean(getCustomDomainMeta().slug);
+          const isOnPlatformRoute = currentP === '/admin' || currentP.startsWith('/admin/') || currentP === '/platform' || currentP.startsWith('/platform/') || currentP === '/ops' || currentP.startsWith('/ops/');
+          const isGenericAuthOrRoot = currentP === '/login' || currentP.endsWith('/login') || portalTabRef.current === 'login' || ((currentP === '/' || currentP === '') && !isCustomHost) || isOnPlatformRoute || currentP === '/catalogs' || currentP === '/register' || currentP.startsWith('/register/') || currentP === '/checkout' || currentP.startsWith('/checkout/') || portalTabRef.current === 'register' || portalTabRef.current === 'checkout';
+          if (isGenericAuthOrRoot) {
+            const rawUser = localStorage.getItem('catavor_user');
+            let parsedUser: any = adminUserRef.current;
+            if (!parsedUser && rawUser) {
+              try { parsedUser = JSON.parse(rawUser); } catch { }
+            }
+            if (isOnPlatformRoute && !parsedUser) {
+              return;
+            }
+            if (!(isOnPlatformRoute && isPlatformAdmin(parsedUser))) {
+              clearRegistrationDrafts();
+            }
+            const redirectUrl = resolveAuthenticatedRedirect(parsedUser);
+            const pathOnly = redirectUrl.split('?')[0];
+            if (pathOnly === '/admin') {
+              if (isPlatformAdmin(parsedUser)) {
+                setView('tabs');
+                setActiveTab('admin');
+                setStoreSlug(null);
+                setPortalTab('home');
+                if (!isOnPlatformRoute) {
+                  window.history.replaceState({}, '', redirectUrl);
+                }
+              } else {
+                let userStoresList: any[] = [];
+                try {
+                  const s = localStorage.getItem('catavor_stores');
+                  if (s) userStoresList = JSON.parse(s);
+                } catch { }
+                if (!userStoresList.length && Array.isArray((parsedUser as any)?.stores)) {
+                  userStoresList = (parsedUser as any).stores;
+                }
+                userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
+                const fallbackSlug = userStoresList[0]?.slug || (parsedUser as any)?.store_slug || localStorage.getItem('catavor_active_slug');
+                if (fallbackSlug) {
+                  const targetUrl = appendViewParam(`/${fallbackSlug}/admin`);
+                  setStoreSlug(fallbackSlug);
+                  setView('tabs');
+                  setActiveTab('admin');
+                  setAdminSubTab('menu');
+                  setPortalTab('home');
+                  window.history.replaceState({}, '', targetUrl);
+                  loadData(fallbackSlug);
+                } else {
+                  setStoreSlug(null);
+                  setShowStoreSwitcherModal(true);
+                  setPortalTab('home');
+                  window.history.replaceState({}, '', appendViewParam('/catalogs'));
+                }
+              }
+            } else if (pathOnly === '/catalogs') {
+              let userStoresList: any[] = [];
+              try {
+                const s = localStorage.getItem('catavor_stores');
+                if (s) userStoresList = JSON.parse(s);
+              } catch { }
+              if (!userStoresList.length && Array.isArray((parsedUser as any)?.stores)) {
+                userStoresList = (parsedUser as any).stores;
+              }
+              userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
+              if (userStoresList.length === 1 && userStoresList[0]?.slug) {
+                const singleSlug = userStoresList[0].slug;
+                const targetUrl = appendViewParam(`/${singleSlug}/admin`);
+                setStoreSlug(singleSlug);
+                setView('tabs');
+                setActiveTab('admin');
+                setAdminSubTab('menu');
+                setPortalTab('home');
+                window.history.replaceState({}, '', targetUrl);
+                loadData(singleSlug);
+              } else {
+                setStoreSlug(null);
+                setShowStoreSwitcherModal(true);
+                setPortalTab('home');
+                window.history.replaceState({}, '', appendViewParam('/catalogs'));
+              }
+            } else {
+              const targetSlug = pathOnly.replace(/^\//, '').replace(/\/admin.*$/, '');
+              setStoreSlug(targetSlug);
+              setView('tabs');
+              setActiveTab('admin');
+              setAdminSubTab('menu');
+              setPortalTab('home');
+              window.history.replaceState({}, '', redirectUrl);
+              loadData(targetSlug);
+            }
+            return;
+          }
+          checkTokenValidity(false);
+        }
+      }
+    };
+
+    window.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+
+    return () => {
+      window.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+    };
+  }, [token]);
+
+  // Industry Best Practice: Cross-Tab Session & Store Synchronization
+  useEffect(() => {
+    const unsubscribe = subscribeAuthSync((event) => {
+      if (event.type === 'LOGOUT') {
+        if (token) {
+          const isStaff = isPlatformAdmin(adminUser) || isSuperAdmin(adminUser);
+          const targetUrl = event.explicit === true ? (isStaff ? '/admin' : '/login') : undefined;
+          if (event.explicit === true && !isStaff) {
+            setStoreSlug(null);
+            setPortalTab('login');
+          }
+          // Pass shouldBroadcast = false so this tab DOES NOT re-broadcast LOGOUT back to other tabs!
+          handleUnauthorized('Sesi akun telah keluar dari tab lain.', false, false, targetUrl);
+        }
+      } else if (event.type === 'LOGIN_SUCCESS') {
+        const storedToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
+        if (storedToken) {
+          if (storedToken !== token) {
+            setToken(COOKIE_SESSION_MARKER);
+            const rawUser = localStorage.getItem('catavor_user');
+            let parsedUser: any = null;
+            try { parsedUser = rawUser ? JSON.parse(rawUser) : null; } catch { }
+            if (parsedUser) setAdminUser(parsedUser);
+            const rawStores = localStorage.getItem('catavor_stores');
+            if (rawStores) {
+              try { setUserStores(JSON.parse(rawStores)); } catch { }
+            }
+          }
+
+          const currentP = window.location.pathname.toLowerCase();
+          const isCustomHost = Boolean(getCustomDomainMeta().slug);
+          const isOnPlatformRoute = currentP === '/admin' || currentP.startsWith('/admin/') || currentP === '/platform' || currentP.startsWith('/platform/') || currentP === '/ops' || currentP.startsWith('/ops/');
+          const isGenericAuthOrRoot = currentP === '/login' || currentP.endsWith('/login') || portalTab === 'login' || ((currentP === '/' || currentP === '') && !isCustomHost) || isOnPlatformRoute || currentP === '/catalogs' || currentP === '/register' || currentP.startsWith('/register/') || currentP === '/checkout' || currentP.startsWith('/checkout/') || portalTab === 'register' || portalTab === 'checkout';
+          if (isGenericAuthOrRoot) {
+            const rawUser = localStorage.getItem('catavor_user');
+            let parsedUser: any = adminUser;
+            if (!parsedUser && rawUser) {
+              try { parsedUser = JSON.parse(rawUser); } catch { }
+            }
+            if (isOnPlatformRoute && !parsedUser) {
+              return;
+            }
+            if (!(isOnPlatformRoute && isPlatformAdmin(parsedUser))) {
+              clearRegistrationDrafts();
+            }
+            const redirectUrl = resolveAuthenticatedRedirect(parsedUser);
+            const pathOnly = redirectUrl.split('?')[0];
+            if (pathOnly === '/admin') {
+              if (isPlatformAdmin(parsedUser)) {
+                setView('tabs');
+                setActiveTab('admin');
+                setStoreSlug(null);
+                setPortalTab('home');
+                if (!isOnPlatformRoute) {
+                  window.history.replaceState({}, '', redirectUrl);
+                }
+              } else {
+                let userStoresList: any[] = [];
+                try {
+                  const s = localStorage.getItem('catavor_stores');
+                  if (s) userStoresList = JSON.parse(s);
+                } catch { }
+                if (!userStoresList.length && Array.isArray((parsedUser as any)?.stores)) {
+                  userStoresList = (parsedUser as any).stores;
+                }
+                userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
+                const fallbackSlug = userStoresList[0]?.slug || (parsedUser as any)?.store_slug || localStorage.getItem('catavor_active_slug');
+                if (fallbackSlug) {
+                  const targetUrl = appendViewParam(`/${fallbackSlug}/admin`);
+                  setStoreSlug(fallbackSlug);
+                  setView('tabs');
+                  setActiveTab('admin');
+                  setAdminSubTab('menu');
+                  setPortalTab('home');
+                  window.history.replaceState({}, '', targetUrl);
+                  loadData(fallbackSlug);
+                } else {
+                  setStoreSlug(null);
+                  setShowStoreSwitcherModal(true);
+                  setPortalTab('home');
+                  window.history.replaceState({}, '', appendViewParam('/catalogs'));
+                }
+              }
+            } else if (pathOnly === '/catalogs') {
+              let userStoresList: any[] = [];
+              try {
+                const s = localStorage.getItem('catavor_stores');
+                if (s) userStoresList = JSON.parse(s);
+              } catch { }
+              if (!userStoresList.length && Array.isArray((parsedUser as any)?.stores)) {
+                userStoresList = (parsedUser as any).stores;
+              }
+              userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
+              if (userStoresList.length === 1 && userStoresList[0]?.slug) {
+                const singleSlug = userStoresList[0].slug;
+                const targetUrl = appendViewParam(`/${singleSlug}/admin`);
+                setStoreSlug(singleSlug);
+                setView('tabs');
+                setActiveTab('admin');
+                setAdminSubTab('menu');
+                setPortalTab('home');
+                window.history.replaceState({}, '', targetUrl);
+                loadData(singleSlug);
+              } else {
+                setStoreSlug(null);
+                setShowStoreSwitcherModal(true);
+                setPortalTab('home');
+                window.history.replaceState({}, '', appendViewParam('/catalogs'));
+              }
+            } else {
+              const targetSlug = pathOnly.replace(/^\//, '').replace(/\/admin.*$/, '');
+              setStoreSlug(targetSlug);
+              setView('tabs');
+              setActiveTab('admin');
+              setAdminSubTab('menu');
+              setPortalTab('home');
+              window.history.replaceState({}, '', redirectUrl);
+              loadData(targetSlug);
+            }
+            showToast('Sesi akun terhubung dari tab lain.', 'success');
+          } else if (storedToken !== token) {
+            showToast('Sesi akun telah diperbarui di tab lain.', 'info');
+          }
+          const rawToken = getClientSessionMarker() || (event.token ? COOKIE_SESSION_MARKER : null);
+          if (mobileFetchMyQuotaRef.current) {
+            mobileFetchMyQuotaRef.current(true);
+          }
+          if (rawToken) {
+            fetchMyStores(true);
+          }
+        }
+      } else if (event.type === 'STORE_CHANGED') {
+        if ((event.token || hasClientSessionMarker()) && !token) {
+          markClientSessionActive();
+          setToken(COOKIE_SESSION_MARKER);
+        }
+        if (event.slug && event.slug !== storeSlug) {
+          const rawUser = localStorage.getItem('catavor_user');
+          if (rawUser) {
+            try {
+              const u = JSON.parse(rawUser);
+              if (String(u?.id) === String(event.userId)) {
+                setAdminUser(u);
+                setStoreSlug(event.slug);
+                loadData(event.slug);
+                showToast(`Profil katalog disinkronkan ke "${event.slug}" dari tab lain`, 'info');
+              }
+            } catch { }
+          }
+        }
+      }
+    });
+
+    return () => unsubscribe();
+  }, [token, storeSlug, portalTab]);
+
+  const isInvalidRoute = () => {
+    const path = window.location.pathname.toLowerCase();
+    if (isCatalogChooserRoute(path) || path === '/admin' || path.startsWith('/admin/') || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/')) {
+      return false;
+    }
+    const parts = path.split('/').filter(Boolean);
+    const reservedPortal = ['api', 'sanctum', 'desktop', 'tablet', 'mobile', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin', 'platform', 'system', 'ops', 'dashboard', 'terms', 'privacy', 'acceptable-use', 'acceptable_use', 'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies', 'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan', 'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi', 'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan', 'notifications', 'notifikasi', 'articles', 'artikel', 'subscription', 'langganan', 'help', 'bantuan', 'support', 'tentang-kami', 'tentang', 'about', 'kontak', 'contact', 'catalogs', 'select-catalog', 'stores'];
+
+    if (parts.length === 0) return false;
+    if (parts.length === 1) return false;
+    if (parts[0] === 'register') return false;
+    if (parts[0] === 'u' && parts.length >= 2 && !reservedPortal.includes(parts[1]) && parts[1] !== 'u') {
+      if (parts.length === 2) return false;
+      const validStoreSubs = ['admin', 'about', 'sightings', 'articles', 'login'];
+      if (validStoreSubs.includes(parts[2])) {
+        return false;
+      }
+    }
+
+    if (!reservedPortal.includes(parts[0])) {
+      const storeSub = parts[1];
+      const validStoreSubs = ['admin', 'about', 'sightings', 'articles', 'login'];
+      if (validStoreSubs.includes(storeSub)) {
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  const syncMasterOptionsFromStore = (storePayload: any) => {
+    if (!storePayload) return;
+    if (storePayload.master_categories) {
+      setMasterCategories(() => {
+        const merged: Record<ItemCategoryType, string[]> = { ...DEFAULT_MASTER_CATEGORIES };
+        (Object.keys(DEFAULT_MASTER_CATEGORIES) as ItemCategoryType[]).forEach(type => {
+          const storeList = storePayload.master_categories[type];
+          if (Array.isArray(storeList) && storeList.length > 0) {
+            merged[type] = Array.from(new Set([...(DEFAULT_MASTER_CATEGORIES[type as ItemCategoryType] || []), ...storeList]));
+          }
+        });
+        return merged;
+      });
+    }
+    if (storePayload.master_classes) setMasterClasses(storePayload.master_classes);
+    if (storePayload.master_habitats) setMasterHabitats(storePayload.master_habitats);
+    if (storePayload.master_statuses) setMasterStatuses(storePayload.master_statuses);
+    if (storePayload.master_shipping_coverages) setMasterShippingCoverages(storePayload.master_shipping_coverages);
+  };
+
+  // Load Data
+  const loadData = async (overrideSlug?: string) => {
+    const path = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+    if (isCatalogChooserRoute(path)) {
+      setLoading(false);
+      setIsAppInitializing(false);
+      return;
+    }
+    const isPlatformAdminPath = !isCatalogChooserRoute(path) && (path === '/admin' || (path.startsWith('/admin/') && !isCatalogChooserRoute(path)) || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/'));
+    if (isPlatformAdminPath && isPlatformAdmin(adminUser)) {
+      setLoading(false);
+      setIsAppInitializing(false);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    const slug = isCatalogChooserRoute(path) ? null : (overrideSlug || getStoreSlug() || (path.includes('/admin') && !isPlatformAdmin(adminUser) ? (storeSlug || adminUser?.store_slug) : null));
+
+    // Deduplication guard: Hindari pemanggilan loadData berulang untuk slug yang sama dalam waktu singkat (< 1200ms)
+    const now = Date.now();
+    if (slug && slug.toLowerCase() === mobileLastLoadedSlugRef.current && (now - mobileLastLoadedTimeRef.current < 1200) && !overrideSlug) {
+      return;
+    }
+    if (slug) {
+      mobileLastLoadedSlugRef.current = slug.toLowerCase();
+      mobileLastLoadedTimeRef.current = now;
+    }
+
+    try {
+      if (slug && !isReservedStoreSlug(slug)) {
+        try { localStorage.setItem('catavor_active_slug', slug); } catch { }
+        const isMerchantAdmin = Boolean(token || window.location.pathname.toLowerCase().includes('/admin'));
+        // Fetch store-specific profile: ALWAYS force fresh (ttlMs: 0, forceFresh: true) so public viewers immediately see suspension / compliance lockdown with ZERO delay!
+        const { data: settingsData } = await apiClient.swr<any>(`/u/${slug}`, {
+          ttlMs: 0,
+          forceFresh: true,
+          slug,
+          onFresh: (freshSettings) => {
+            if (freshSettings?.success && freshSettings.data) {
+              const store = freshSettings.data;
+              const isSuspended = Boolean(store.is_suspended || freshSettings.is_suspended || store.dormancy_status === 'suspended');
+              const fetched = {
+                plan: store.plan || 'free',
+                enable_wa_direct: store.enable_wa_direct !== undefined ? store.enable_wa_direct : true,
+                enable_wa_rekber: store.enable_wa_rekber !== undefined ? store.enable_wa_rekber : true,
+                whatsapp_number: store.whatsapp_number || '',
+                store_slogan: store.store_slogan || 'Memudahkan pelanggan menjelajahi produk dan informasi bisnis.',
+                promo_banner: store.promo_banner || '',
+                articles_enabled: '0',
+                about_title: store.about_title || '',
+                about_slogan: store.about_slogan || '',
+                about_description: store.about_description || '',
+                about_cards: store.about_cards ? JSON.stringify(store.about_cards) : '',
+                about_location: store.about_location || '',
+                about_hours: store.about_hours || '',
+                show_hours: store.show_hours !== undefined ? Boolean(store.show_hours) : false,
+                about_disclaimer: store.about_disclaimer || '',
+                social_links: store.social_links ? JSON.stringify(store.social_links) : '',
+                official_website: store.official_website || '',
+                store_title: store.store_title || 'Catavor',
+                store_logo_url: store.store_logo_url || '',
+                store_theme: store.store_theme || 'navy',
+                timezone: store.timezone || DEFAULT_TIMEZONE,
+                dormancy_status: store.dormancy_status || (isSuspended ? 'suspended' : 'active'),
+                is_suspended: isSuspended,
+                suspension_reason: store.suspension_reason || 'none',
+                dormancy_suspended_at: store.dormancy_suspended_at || '',
+                last_activity_at: store.last_activity_at || '',
+                default_is_comments_enabled: '0',
+                default_require_comment_approval: '0',
+                default_require_comment_email: '0',
+                default_verify_comment_email_domain: '0'
+              };
+              setSettings(fetched);
+              setSettingsForm(fetched);
+              try {
+                localStorage.setItem(`catavor_store_${slug.toLowerCase()}`, JSON.stringify(fetched));
+                localStorage.setItem('catavor_settings', JSON.stringify(fetched));
+              } catch { }
+              if (isSuspended) {
+                apiClient.invalidate(`/u/${slug}`);
+                setFaunas([]);
+                if (adminSubTab !== 'help' && adminSubTab !== 'notifications') {
+                  setAdminSubTab('menu');
+                }
+                // Eagerly fetch support tickets so dashboard immediately knows if an appeal ticket exists
+                mobileFetchSupportTicketsRef.current?.(true);
+              }
+            }
+          }
+        });
+
+        if (settingsData && settingsData.success && settingsData.data) {
+          const store = settingsData.data;
+          const isSuspended = Boolean(store.is_suspended || settingsData.is_suspended || store.dormancy_status === 'suspended');
+          const fetchedSettings = {
+            plan: store.plan || 'free',
+            enable_wa_direct: store.enable_wa_direct !== undefined ? store.enable_wa_direct : true,
+            enable_wa_rekber: store.enable_wa_rekber !== undefined ? store.enable_wa_rekber : true,
+            whatsapp_number: store.whatsapp_number || '',
+            store_slogan: store.store_slogan || 'Memudahkan pelanggan menjelajahi produk dan informasi bisnis.',
+            promo_banner: store.promo_banner || '',
+            articles_enabled: '0', // force articles module hidden
+            about_title: store.about_title || '',
+            about_slogan: store.about_slogan || '',
+            about_description: store.about_description || '',
+            about_cards: store.about_cards ? JSON.stringify(store.about_cards) : '',
+            about_location: store.about_location || '',
+            about_hours: store.about_hours || '',
+            show_hours: store.show_hours !== undefined ? Boolean(store.show_hours) : false,
+            about_disclaimer: store.about_disclaimer || '',
+            social_links: store.social_links ? JSON.stringify(store.social_links) : '',
+            official_website: store.official_website || '',
+            store_title: store.store_title || 'Catavor',
+            store_logo_url: store.store_logo_url || '',
+            store_theme: store.store_theme || 'navy',
+            timezone: store.timezone || DEFAULT_TIMEZONE,
+            dormancy_status: store.dormancy_status || (isSuspended ? 'suspended' : 'active'),
+            is_suspended: isSuspended,
+            suspension_reason: store.suspension_reason || 'none',
+            dormancy_suspended_at: store.dormancy_suspended_at || '',
+            last_activity_at: store.last_activity_at || '',
+            default_is_comments_enabled: '0',
+            default_require_comment_approval: '0',
+            default_require_comment_email: '0',
+            default_verify_comment_email_domain: '0'
+          };
+
+          // Preload and convert custom store logo to Base64 in RAM/Storage FIRST
+          if (fetchedSettings.store_logo_url) {
+            try {
+              cacheLogoAsBase64(slug, fetchedSettings.store_logo_url);
+              await new Promise<void>((resolve) => {
+                const img = new window.Image();
+                img.onload = () => resolve();
+                img.onerror = () => resolve();
+                img.src = fetchedSettings.store_logo_url;
+                setTimeout(resolve, 300);
+              });
+            } catch { }
+            // Use fast Base64 data URI if available
+            fetchedSettings.store_logo_url = getFastStoreLogo(slug, fetchedSettings.store_logo_url);
+          }
+
+          setSettings(fetchedSettings);
+          setSettingsForm(fetchedSettings);
+          const currentTheme = fetchedSettings.store_theme || 'navy';
+          document.documentElement.setAttribute('data-theme', currentTheme);
+          document.body.setAttribute('data-theme', currentTheme);
+          try {
+            if (slug) {
+              localStorage.setItem(`catavor_store_${slug.toLowerCase()}`, JSON.stringify(fetchedSettings));
+            }
+            localStorage.setItem('catavor_settings', JSON.stringify(fetchedSettings));
+          } catch { }
+
+          syncMasterOptionsFromStore(store);
+
+          // Fetch store-scoped products catalog with SWR
+          if (isSuspended) {
+            setFaunas([]);
+            setCatalogMetrics({ total_items: 0, active_items: 0, archived_items: 0, out_of_stock_items: 0, low_stock_items: 0, by_type: {}, by_category: {}, by_subtype: {} });
+            if (adminSubTab !== 'help' && adminSubTab !== 'notifications') {
+              setAdminSubTab('menu');
+            }
+            // Eagerly fetch support tickets so dashboard immediately knows if an appeal ticket exists
+            mobileFetchSupportTicketsRef.current?.(true);
+          } else {
+            // Load lightweight SQL CatalogMetrics & trigger server-paginated admin/public fetches (zero 500-item unpaginated fetch)
+            fetchCatalogMetrics(slug);
+            setAdminItemsRefreshKey((prev: any) => prev + 1);
+          }
+        } else {
+          const emptySettings: ShopSettings = {
+            whatsapp_number: '',
+            store_slogan: '',
+            promo_banner: '',
+            store_title: 'Catavor',
+            store_logo_url: '',
+            store_theme: 'navy',
+            default_is_comments_enabled: '1',
+            default_require_comment_approval: '0',
+            default_require_comment_email: '0',
+            default_verify_comment_email_domain: '0'
+          };
+          setSettings(emptySettings);
+          setSettingsForm(emptySettings);
+          setFaunas([]);
+          try {
+            if (slug) localStorage.removeItem(`catavor_store_${slug.toLowerCase()}`);
+            localStorage.removeItem('catavor_settings');
+            localStorage.removeItem('catavor_active_slug');
+            sessionStorage.removeItem('catavor_active_slug_selected');
+          } catch { }
+          document.documentElement.setAttribute('data-theme', 'navy');
+          document.body.setAttribute('data-theme', 'navy');
+          setError(settingsData?.message || 'Katalog / Store tidak ditemukan.');
+          // If 404 and user is logged in, proactively check if account was banned or offer store switch
+          if (token && slug && !isReservedStoreSlug(slug)) {
+            const isStoreOwner = Boolean(
+              adminUser?.store_slug?.toLowerCase() === slug.toLowerCase() ||
+              (adminUser as any)?.username?.toLowerCase() === slug.toLowerCase() ||
+              (userStores && userStores.some((s: any) => s.slug?.toLowerCase() === slug.toLowerCase()))
+            );
+            if (isStoreOwner) {
+              try {
+                const verifyRes = await fetch(`${API_BASE}/auth/verify`, {
+                  headers: {
+                    'Accept': 'application/json'
+                  }
+                });
+                if (verifyRes.status === 403) {
+                  const vData = await verifyRes.json().catch(() => ({}));
+                  if (vData?.code === 'ACCOUNT_BANNED' || vData?.code === 'USER_BLACKLISTED' || vData?.code === 'ALL_STORES_BANNED') {
+                    handleAccountBanned(vData?.message);
+                    return;
+                  }
+                } else if (verifyRes.ok) {
+                  const vData = await verifyRes.json().catch(() => ({}));
+                  if (vData?.success && Array.isArray(vData?.stores) && vData.stores.length > 0) {
+                    setUserStores(vData.stores);
+                    setStoreChooserComplianceAlert({
+                      type: 'banned',
+                      message: `Profil katalog '${slug}' tidak dapat diakses atau telah dinonaktifkan oleh Tim Kepatuhan. Rincian telah dikirimkan ke email akun Anda. Anda dapat melanjutkan pengelolaan profil katalog Anda yang lain di bawah ini.`,
+                      bannedSlug: slug || undefined
+                    });
+                    // RULE: Toko sebelumnya dibanned -> reset tema ke default landing page navy & reset active slug
+                    document.documentElement.setAttribute('data-theme', 'navy');
+                    document.body.setAttribute('data-theme', 'navy');
+                    setStoreSlug(null);
+                    window.history.pushState({}, '', '/catalogs');
+                    setShowStoreSwitcherModal(true);
+                    return;
+                  }
+                }
+              } catch (e) { }
+            }
+          }
+        }
+      }
+    } catch (err: any) {
+      console.error(err);
+      if (err?.status === 404 || err?.statusCode === 404 || err?.code === 'STORE_BANNED' || err?.message?.toLowerCase().includes('tidak ditemukan') || err?.message?.toLowerCase().includes('dinonaktifkan') || err?.message?.includes('404')) {
+        const emptySettings: ShopSettings = {
+          whatsapp_number: '',
+          store_slogan: '',
+          promo_banner: '',
+          store_title: 'Catavor',
+          store_logo_url: '',
+          store_theme: 'navy',
+          default_is_comments_enabled: '1',
+          default_require_comment_approval: '0',
+          default_require_comment_email: '0',
+          default_verify_comment_email_domain: '0'
+        };
+        document.documentElement.setAttribute('data-theme', 'navy');
+        document.body.setAttribute('data-theme', 'navy');
+        setSettings(emptySettings);
+        setSettingsForm(emptySettings);
+        setFaunas([]);
+        try {
+          if (slug) localStorage.removeItem(`catavor_store_${slug.toLowerCase()}`);
+          localStorage.removeItem('catavor_settings');
+          localStorage.removeItem('catavor_active_slug');
+          sessionStorage.removeItem('catavor_active_slug_selected');
+        } catch { }
+        setError(err?.message || 'Katalog tidak ditemukan.');
+      } else {
+        setError('Koneksi terputus. Pastikan server backend aktif.');
+      }
+    } finally {
+      // If hydrating proof photo on reload (?order=...&proof=1), do NOT dismiss the initial gate
+      // until the order data is fetched AND the proof image is completely preloaded into browser memory!
+      if (typeof window !== 'undefined') {
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderParam = urlParams.get('order');
+        const proofParam = urlParams.get('proof');
+        if (orderParam && proofParam) {
+          try {
+            const effectiveToken = token || getClientSessionMarker();
+            const res = await fetch(`${API_BASE}/subscription/orders`, {
+              headers: {
+                'Accept': 'application/json',
+              }
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+              const orderList = data.data || data.orders || [];
+              setInitialSubscriptionOrders(orderList);
+              const matched = orderList.find((o: any) =>
+                String(o.order_number).toLowerCase() === orderParam.toLowerCase() ||
+                String(o.id) === orderParam
+              );
+              if (matched) {
+                setInitialProofOrder(matched);
+                const rawUrl = resolveProofImageUrl(matched, effectiveToken);
+                if (rawUrl) {
+                  setInitialProofUrl(rawUrl);
+                  // Preload the image into browser cache so it paints on frame 0
+                  await new Promise<void>((resolve) => {
+                    const img = new window.Image();
+                    img.src = rawUrl;
+                    img.onload = () => resolve();
+                    img.onerror = () => resolve();
+                    setTimeout(resolve, 3500);
+                  });
+                }
+              }
+            }
+          } catch (err) {
+            console.error('Failed to preload subscription proof image:', err);
+          }
+        }
+      }
+
+      setLoading(false);
+      setTimeout(() => setIsAppInitializing(false), 200);
+    }
+  };
+
+  // Share store link (direct to Share / QR page)
+  const handleShareStore = () => {
+    const slug = storeSlug || getStoreSlug();
+    if (activeTab === 'admin') {
+      setAdminSubTab('share');
+      if (slug) {
+        window.history.pushState({}, '', `/${slug}/admin/share`);
+      }
+    } else {
+      setActiveTab('about');
+      setAboutSubView('qrcode');
+      if (slug) {
+        window.history.pushState({}, '', `/${slug}/about/share`);
+      }
+    }
+  };
+
+  // Share specific fauna item link
+  const handleShareItem = (item: any) => {
+    const itemUrl = `${window.location.origin}/${storeSlug}?item=${item.id}`;
+    navigator.clipboard.writeText(itemUrl).then(() => {
+      showToast('Tautan produk berhasil disalin ke papan klip!');
+    }).catch(err => {
+      console.error('Failed to copy product link: ', err);
+      showToast('Gagal menyalin tautan.', 'error');
+    });
+  };
+
+  // Auto-open product detail from query params on load or refresh
+  useEffect(() => {
+    const rawItemId = activeDetailItemIdRef.current || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('item') : null);
+    if (!rawItemId) return;
+    const targetId = parseInt(rawItemId, 10);
+    if (isNaN(targetId) || targetId <= 0) return;
+
+    const localPool = [...serverCatalogItems, ...(serverAdminItems || []), ...faunas];
+    const foundLocal = localPool.find(f => f && f.id === targetId);
+    if (foundLocal) {
+      setSelectedFauna(foundLocal);
+      setIsDetailActive(true);
+      activeDetailItemIdRef.current = String(foundLocal.id);
+    }
+
+    // Direct fetch detail + recommendations cleanly
+    openDetailsSheet(targetId);
+  }, [storeSlug]);
+
+  // Trigger loading store data
+  useEffect(() => {
+    loadData()
+  }, [storeSlug])
+
+  // Sync activeTab state, admin sub-tab, sub-sub-paths, settings section, and open views/modals to browser URL
+  useEffect(() => {
+    if (!storeSlug || error || isInvalidRoute() || showStoreSwitcherModal) return;
+    const path = window.location.pathname.toLowerCase();
+    if (isCatalogChooserRoute(path)) return;
+    if (path === '/admin' || path.startsWith('/admin/') || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/')) return;
+    if (isPlatformAdmin(adminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
+
+    const isAdminFlow = view === 'product-type-selector' || view === 'fauna-editor' || activeTab === 'admin';
+    let targetPath = isAdminFlow ? `/${storeSlug}` : getPublicStorePathPrefix(storeSlug);
+    const params = new URLSearchParams();
+
+    if (view === 'product-type-selector') {
+      targetPath += `/admin/items/create`;
+    } else if (view === 'fauna-editor') {
+      const prodType = crudForm.product_type || 'physical';
+      if (crudMode === 'edit' && editId) {
+        targetPath += `/admin/items/edit/${prodType}/${editId}`;
+      } else {
+        targetPath += `/admin/items/create/${prodType}`;
+      }
+    } else if (activeTab === 'admin') {
+      if (isSuspendedAccountState) {
+        if (adminSubTab === 'help') {
+          targetPath += `/admin/appeal`;
+        } else {
+          targetPath += `/admin`;
+        }
+      } else if (adminSubTab === 'items') {
+        const curP = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+        const curQ = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+        const isInitialCrudUrl = isInitialLoadRef.current && (
+          curP.includes('/admin/items/create') ||
+          curP.includes('/admin/items/edit') ||
+          curQ?.get('action') === 'create' ||
+          curQ?.get('action') === 'new' ||
+          curQ?.get('action') === 'edit' ||
+          Boolean(curQ?.get('edit'))
+        );
+        if (isInitialCrudUrl) {
+          return;
+        }
+        targetPath += `/admin/items`;
+      } else if (adminSubTab === 'analytics') {
+        targetPath += `/admin/analytics`;
+      } else if (adminSubTab === 'ads') {
+        targetPath += `/admin/ads`;
+      } else if (adminSubTab === 'settings') {
+        if (mobileSettingsTab && mobileSettingsTab !== 'menu') {
+          if (mobileSettingsTab === 'account') {
+            if (mobileAccountSubTab && mobileAccountSubTab !== 'menu') {
+              const subPath = mobileAccountSubTab === 'audit_logs' ? 'audit-logs' : mobileAccountSubTab;
+              targetPath += `/admin/settings/account/${subPath}`;
+            } else {
+              targetPath += `/admin/settings/account`;
+            }
+          } else {
+            targetPath += `/admin/settings/${mobileSettingsTab}`;
+          }
+        } else {
+          targetPath += `/admin/settings`;
+        }
+      } else if (adminSubTab === 'profile') {
+        targetPath += `/admin/profile`;
+      } else if (adminSubTab === 'policies') {
+        targetPath += `/admin/policies`;
+      } else if (adminSubTab === 'notifications') {
+        targetPath += `/admin/notifications`;
+        const activeNotifId = selectedNotification?.id ?? (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('id') : null) ?? (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('catavor_active_notification_id') : null);
+        if (selectedNotification && activeNotifId) {
+          params.set('id', String(activeNotifId));
+        }
+      } else if (adminSubTab === 'subscription') {
+        targetPath += `/admin/subscription`;
+        const curQ = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+        const curView = (curQ?.get('view') || curQ?.get('sub') || '').toLowerCase();
+        const curOrder = curQ?.get('order');
+        const curProof = curQ?.get('proof');
+        if (mobileSubPageView === 'orders' || ['orders', 'riwayat', 'tagihan', 'billing'].includes(curView) || curOrder || curProof) {
+          params.set('view', 'orders');
+          if (curOrder) params.set('order', curOrder);
+          if (curProof) params.set('proof', curProof);
+        } else if (mobileSubPageView === 'checkout' || ['checkout', 'bayar'].includes(curView)) {
+          params.set('view', 'checkout');
+          if (curQ?.get('plan')) params.set('plan', curQ.get('plan')!);
+          if (curQ?.get('type')) params.set('type', curQ.get('type')!);
+        } else if (mobileSubPageView === 'downgrade_confirm' || ['downgrade', 'downgrade_confirm'].includes(curView)) {
+          params.set('view', 'downgrade');
+          if (curQ?.get('plan')) params.set('plan', curQ.get('plan')!);
+        }
+      } else if (adminSubTab === 'help') {
+        if (isCreatingTicket) {
+          targetPath += `/admin/help/new`;
+        } else {
+          targetPath += `/admin/help`;
+          const activeTckId = selectedTicket?.id ?? sessionStorage.getItem('catavor_merchant_active_ticket_id') ?? new URLSearchParams(window.location.search).get('ticket');
+          if (activeTckId) {
+            params.set('ticket', String(activeTckId));
+          }
+        }
+      } else if (adminSubTab === 'share') {
+        targetPath += `/admin/share`;
+      } else if (adminSubTab === 'audit_logs') {
+        targetPath += `/admin/audit-logs`;
+      } else if (adminSubTab === 'rbac') {
+        targetPath += `/admin/rbac`;
+      } else {
+        targetPath += `/admin`;
+      }
+    } else if (activeTab === 'about') {
+      if (aboutSubView === 'qrcode') {
+        targetPath += `/about/share`;
+      } else {
+        targetPath += `/about`;
+      }
+    } else if (activeTab === 'sightings') {
+      targetPath += `/sightings`;
+    }
+    if (!isAdminFlow && !targetPath) {
+      targetPath = '/';
+    }
+
+    const activeItemId = (selectedFauna && selectedFauna.id !== undefined && selectedFauna.id !== null)
+      ? String(selectedFauna.id)
+      : (isDetailActive && activeDetailItemIdRef.current ? activeDetailItemIdRef.current : null);
+
+    if (activeItemId && view !== 'fauna-editor') {
+      params.set('item', activeItemId);
+    }
+
+    const curSearchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const curViewParam = curSearchParams?.get('view');
+    if (curViewParam === 'mobile' && !params.has('view')) {
+      params.set('view', 'mobile');
+    }
+
+    const queryString = params.toString() ? `?${params.toString()}` : '';
+    const fullTarget = `${targetPath}${queryString}`;
+
+    if (window.location.pathname + window.location.search !== fullTarget) {
+      // Canonical rule: pushState ONLY for explicit user-initiated navigation to a distinct route.
+      // popstate traversal, initial mount, and same-pathname query normalization (after direct pushState)
+      // must replace rather than push duplicate history entries.
+      const samePath = window.location.pathname.toLowerCase() === targetPath.toLowerCase();
+      const samePrimaryQuery = (
+        (curSearchParams?.get('item') || '') === (params.get('item') || '') &&
+        (curSearchParams?.get('id') || '') === (params.get('id') || '') &&
+        (curSearchParams?.get('ticket') || '') === (params.get('ticket') || '') &&
+        (curSearchParams?.get('order') || '') === (params.get('order') || '') &&
+        (curSearchParams?.get('proof') || '') === (params.get('proof') || '') &&
+        ((curSearchParams?.get('view') === 'mobile' ? '' : (curSearchParams?.get('view') || '')) ===
+          (params.get('view') === 'mobile' ? '' : (params.get('view') || '')))
+      );
+      const isUserInitiated = isUserNavRef.current && !isPopStateRef.current && !isInitialLoadRef.current;
+      if (isPopStateRef.current || !isUserInitiated || (samePath && samePrimaryQuery)) {
+        window.history.replaceState(
+          { tab: activeTab, subTab: adminSubTab, isCreatingTicket, section: mobileSettingsTab, accountSubTab: mobileAccountSubTab, view, item: selectedFauna?.id, ticket: selectedTicket?.id, notifId: selectedNotification?.id },
+          '',
+          fullTarget
+        );
+      } else {
+        window.history.pushState(
+          { tab: activeTab, subTab: adminSubTab, isCreatingTicket, section: mobileSettingsTab, accountSubTab: mobileAccountSubTab, view, item: selectedFauna?.id, ticket: selectedTicket?.id, notifId: selectedNotification?.id },
+          '',
+          fullTarget
+        );
+      }
+    }
+
+    // Canonical reset after reconciliation: consume one-shot flags
+    if (isPopStateRef.current) {
+      isPopStateRef.current = false;
+    }
+    if (isInitialLoadRef.current) {
+      isInitialLoadRef.current = false;
+    }
+    isUserNavRef.current = false;
+  }, [activeTab, aboutSubView, isSuspendedAccountState, adminSubTab, isCreatingTicket, mobileSettingsTab, mobileAccountSubTab, crudMode, editId, view, isDetailActive, selectedFauna, selectedTicket, selectedNotification, storeSlug, error, showStoreSwitcherModal, mobileSubPageView]);
+
+  // Auto-redirect or recovery if authenticated user lands on /login (Mobile)
+  useEffect(() => {
+    if (portalTab === 'login' && token) {
+      const dest = resolveAuthenticatedRedirect(adminUser);
+      window.location.replace(dest);
+    }
+  }, [portalTab, token, adminUser]);
+
+  // Sync Onboarding & Portal State to Industry Standard Clean URLs in Mobile (/ , /login , /register/step-X)
+  useEffect(() => {
+    const path = window.location.pathname.toLowerCase();
+    if (storeSlug || error || isInvalidRoute() || isCatalogChooserRoute(path) || showStoreSwitcherModal) return;
+    if (token && (activeTab === 'admin' || path.includes('/admin'))) return;
+    if (path === '/admin' || path.startsWith('/admin/') || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/')) return;
+    if (token && isPlatformAdmin(adminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
+
+    sessionStorage.setItem('catavor_portal_tab', portalTab);
+    sessionStorage.setItem('catavor_register_step', String(registerStep ?? 1));
+    sessionStorage.setItem('catavor_register_plan', registerPlan);
+    sessionStorage.setItem('catavor_register_billing', registerBillingCycle);
+    persistSafeRegistrationDraft(registerForm);
+    if (appliedCoupon) {
+      sessionStorage.setItem('catavor_applied_coupon', JSON.stringify(appliedCoupon));
+    } else {
+      sessionStorage.removeItem('catavor_applied_coupon');
+    }
+    sessionStorage.setItem('catavor_payment_method', paymentMethod);
+
+    const targetPath = resolvePortalTabPath({
+      portalTab,
+      currentPath: path,
+      registerStep,
+      registerPlan,
+      registerBillingCycle,
+      hasCheckoutDraft: hasRegistrationCheckoutDraft(registerForm),
+    });
+
+    const currentFull = window.location.pathname + window.location.search;
+
+    if (currentFull !== targetPath) {
+      const isUserInitiated = isUserNavRef.current && !isPopStateRef.current && !isInitialLoadRef.current;
+      if (isPopStateRef.current || !isUserInitiated) {
+        window.history.replaceState(
+          { tab: portalTab, step: registerStep, plan: registerPlan, billing: registerBillingCycle },
+          '',
+          targetPath
+        );
+      } else {
+        window.history.pushState(
+          { tab: portalTab, step: registerStep, plan: registerPlan, billing: registerBillingCycle },
+          '',
+          targetPath
+        );
+      }
+    }
+
+    // Canonical reset for onboarding/portal: consume one-shot flags
+    if (isPopStateRef.current) {
+      isPopStateRef.current = false;
+    }
+    if (isInitialLoadRef.current) {
+      isInitialLoadRef.current = false;
+    }
+    isUserNavRef.current = false;
+  }, [portalTab, registerStep, registerPlan, registerBillingCycle, appliedCoupon, paymentMethod, registerForm, storeSlug, error]);
+
+  useEffect(() => {
+    const mergedSettings = { ...(settings || {}), ...platformSettings };
+    const availableManual = resolveAvailableManualMethods(mergedSettings);
+    if (!availableManual.includes(paymentMethod)) {
+      setPaymentMethod(availableManual[0]);
+    }
+    const availability = resolveAvailableAulaaCategories(mergedSettings, liveAulaaMethods);
+    const nextChannel = pickFallbackAulaaChannel(mobileAulaaChannel, availability, liveAulaaMethods);
+    if (nextChannel !== mobileAulaaChannel) {
+      setMobileAulaaChannel(nextChannel);
+    }
+  }, [settings, platformSettings, liveAulaaMethods]);
+
+  // Reset displayLimit on search or filter change
+  useEffect(() => {
+    setDisplayLimit(10)
+  }, [search, classFilter, habitatFilter, productTypeFilter, sortBy])
+
+  // Responsive Infinite scroll event listener (Server-Side for public catalog, Client-Side for fallback)
+  useEffect(() => {
+    const handleScroll = () => {
+      if (isDetailActive) return;
+
+      if (view === 'tabs' && activeTab === 'catalog') {
+        if (isFetchingMore || isCatalogLoading) return;
+        if (!serverPagination.hasNext) return;
+        const threshold = 250;
+        const position = window.innerHeight + window.scrollY;
+        const limit = document.documentElement.scrollHeight - threshold;
+        if (position >= limit) {
+          fetchServerCatalog(serverPagination.currentPage + 1, true);
+        }
+        return;
+      }
+
+      if (loadingMore) return;
+      if (displayLimit >= filteredFaunas.length) return;
+      const threshold = 150;
+      const position = window.innerHeight + window.scrollY;
+      const limit = document.documentElement.scrollHeight - threshold;
+      if (position >= limit) {
+        setLoadingMore(true);
+        setTimeout(() => {
+          setDisplayLimit((prev: any) => Math.min(prev + 10, filteredFaunas.length));
+          setLoadingMore(false);
+        }, 350);
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [view, activeTab, isDetailActive, isFetchingMore, isCatalogLoading, serverPagination, fetchServerCatalog, loadingMore, displayLimit, filteredFaunas.length]);
+
+  return {
+    checkAuthResponse,
+    fetchMyQuota,
+    getAuthHeaders,
+    handleShareItem,
+    handleShareStore,
+    handleStoreBannedEviction,
+    handleUnauthorized,
+    loadData,
+    syncMasterOptionsFromStore,
+  };
+}
