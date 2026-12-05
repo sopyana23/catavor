@@ -197,6 +197,9 @@ type SearchDemandGapItem struct {
 
 // GetMacroMarketSummary aggregates ecosystem-wide statistics ensuring strict K-Anonymity (Zero PII).
 func GetMacroMarketSummary(db *gorm.DB) (*MacroMarketSummary, error) {
+	if db == nil {
+		return nil, fmt.Errorf("koneksi database tidak tersedia")
+	}
 	nowUnix := time.Now().Unix()
 	globalMarketIntelCache.mu.RLock()
 	if globalMarketIntelCache.summary != nil && (nowUnix-globalMarketIntelCache.cachedAt) < 180 {
