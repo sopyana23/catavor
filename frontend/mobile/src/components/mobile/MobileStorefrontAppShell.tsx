@@ -1,0 +1,957 @@
+import { Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, ExternalLink, BookOpen, Info } from 'lucide-react';
+import { smartBack } from '../../utils/navigation';
+import { resolveActiveStoreSlug, getMobileHeaderScale } from '../../utils/mobileAppConstants';
+import { ErrorBoundary } from '../ErrorBoundary';
+import { getNotFoundCopy } from '../../../../shared/navigation/notFoundCopy';
+import React from 'react';
+import { appendViewParam } from '../../utils/authSync';
+import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
+
+const MobileStorefrontCatalogView = React.lazy(() => import('./MobileStorefrontCatalogView').then((m) => ({ default: m.MobileStorefrontCatalogView })));
+const MobileMerchantAdminShell = React.lazy(() => import('./MobileMerchantAdminShell').then((m) => ({ default: m.MobileMerchantAdminShell })));
+
+export interface MobileStorefrontAppShellProps {
+  ctx: Record<string, any>;
+}
+
+export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> = ({ ctx }) => {
+  const {
+    aboutSubView,
+    activeTab,
+    activityLoading,
+    activityLogs,
+    activityTotal,
+    adminSubTab,
+    adminUser,
+    catalogMetrics,
+    closeAllTransientOverlays,
+    error,
+    getStoreSlug,
+    goToAbout,
+    goToCatalog,
+    isBottomNavVisible,
+    isCreatingTicket,
+    isFilterHidden,
+    isPublicPreviewMode,
+    isStoreOwner,
+    isSuspendedAccountState,
+    mobileAccountSubTab,
+    mobileSettingsTab,
+    mobileSubPageView,
+    mobileTopStackRef,
+    openCreateSheet,
+    openStoreChooserModal,
+    paginatedAdminItems,
+    renderMobilePreviewBar,
+    selectedNotification,
+    selectedTicket,
+    setAboutSubView,
+    setActionMenuData,
+    setActiveTab,
+    setAdminSubTab,
+    setEditId,
+    setIsCreatingTicket,
+    setMobileAccountSubTab,
+    setMobileSettingsTab,
+    setMobileSubPageView,
+    setSelectedNotification,
+    setSelectedTicket,
+    setTicketNewAttachments,
+    settings,
+    storeQuota,
+    storeSlug,
+    tickets,
+    token,
+    totalCatalogItemsCount,
+    unreadCount,
+    unreadTicketsCount,
+  } = ctx;
+
+  return (
+    (
+        <>
+          {/* Persistent Mobile Preview Banner for Public Storefront Views */}
+          {renderMobilePreviewBar()}
+
+          {/* Unified Mobile Sticky Top Stack with Smart Auto-Hide (Hidden on Merchant Login) */}
+          {!(activeTab === 'admin' && !token) && (
+            <div ref={mobileTopStackRef} className={`mobile-sticky-top-stack ${isPublicPreviewMode ? 'has-preview-bar' : ''} ${isFilterHidden ? 'scroll-hidden' : 'scroll-visible'}`}>
+
+              {/* Mobile Top Header (Shows Catavor brand header on 404 error pages, and store header on valid pages) */}
+              {error ? (
+                <header className="mobile-header sticky-header">
+                  <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                    <a href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
+                      <span style={{
+                        fontSize: '1.25rem',
+                        fontWeight: 800,
+                        color: 'var(--text-primary)',
+                        letterSpacing: '-0.01em',
+                        fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif"
+                      }}>
+                        Catavor
+                      </span>
+                    </a>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => { window.location.href = window.location.origin; }}
+                      style={{
+                        padding: '0.35rem 0.8rem',
+                        fontSize: '0.72rem',
+                        fontWeight: 800,
+                        borderRadius: '0.45rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <Globe size={13} />
+                      <span>Portal Utama</span>
+                    </button>
+                  </div>
+                </header>
+              ) : (
+                <header className="mobile-header">
+                  <div className="container">
+                    {(() => {
+                      // About Page Sub-View: QR Code Sub-Page Header
+                      if (activeTab === 'about' && aboutSubView === 'qrcode') {
+                        return (
+                          <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', width: '100%', gap: '0.6rem' }}>
+                            <button
+                              type="button"
+                              onClick={() => smartBack(() => {
+                                setAboutSubView('main');
+                                const slug = storeSlug || getStoreSlug();
+                                if (slug) {
+                                  window.history.replaceState({}, '', `/${slug}/about`);
+                                }
+                              })}
+                              className="btn-back-circle"
+                              data-back="true"
+                              aria-label="Kembali"
+                              title="Kembali"
+                            >
+                              <ChevronLeft size={20} />
+                            </button>
+
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, minWidth: 0 }}>
+                              <span style={{
+                                fontSize: '0.94rem',
+                                fontWeight: 800,
+                                color: 'var(--text-primary)',
+                                letterSpacing: '-0.01em',
+                                fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif",
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                textAlign: 'center'
+                              }}>
+                                Bagikan Katalog
+                              </span>
+                            </div>
+
+                            {/* Right spacer to balance left back button */}
+                            <div style={{ width: '36px', height: '36px', flexShrink: 0 }} />
+                          </div>
+                        );
+                      }
+
+                      // Admin Panel Sub-Pages Header
+                      if (activeTab === 'admin' && adminSubTab !== 'menu') {
+                        const isRootMerchantTab = adminSubTab === 'items' || (adminSubTab === 'settings' && (!mobileSettingsTab || mobileSettingsTab === 'menu'));
+
+                        const getSubPageMeta = () => {
+                          switch (adminSubTab) {
+                            case 'analytics':
+                              return {
+                                title: 'Statistik & Analitika',
+                                subtitle: 'Ringkasan Trafik'
+                              };
+                            case 'ads':
+                              return {
+                                title: 'Promosi & Iklan',
+                                subtitle: 'Slot Etalase & Kampanye'
+                              };
+                            case 'items':
+                              return {
+                                title: 'Kelola Inventaris',
+                                subtitle: `${catalogMetrics?.total_items ?? totalCatalogItemsCount} Item Katalog`
+                              };
+                            case 'subscription':
+                              return {
+                                title: mobileSubPageView === 'checkout' ? 'Checkout Langganan' :
+                                  mobileSubPageView === 'downgrade_confirm' ? 'Konfirmasi Downgrade' :
+                                    mobileSubPageView === 'orders' ? 'Riwayat Tagihan' : 'Paket & Langganan',
+                                subtitle: storeQuota?.plan?.name || 'Paket Merchant'
+                              };
+                            case 'settings':
+                              if (mobileSettingsTab === 'general') return { title: 'Profil & Identitas', subtitle: '' };
+                              if (mobileSettingsTab === 'contact') return { title: 'Kontak & Saluran', subtitle: '' };
+                              if (mobileSettingsTab === 'about') return { title: 'Tentang Kami', subtitle: '' };
+                              if (mobileSettingsTab === 'theme') return { title: 'Tema & Tampilan', subtitle: '' };
+                              if (mobileSettingsTab === 'domain') return { title: 'Custom Domain', subtitle: '' };
+                              if (mobileSettingsTab === 'master') return { title: 'Master Data', subtitle: 'Kategori & Wilayah' };
+                              if (mobileSettingsTab === 'account') {
+                                if (mobileAccountSubTab === 'profile') return { title: 'Profil Pengguna', subtitle: '' };
+                                if (mobileAccountSubTab === 'devices') return { title: 'Sesi & Perangkat', subtitle: '' };
+                                if (mobileAccountSubTab === 'audit_logs') return { title: 'Riwayat Log', subtitle: activityLoading && activityLogs.length === 0 ? 'Memuat...' : `${activityTotal.toLocaleString('id-ID')} Rekaman` };
+                                if (mobileAccountSubTab === 'danger') return { title: 'Penutupan Akun', subtitle: '' };
+                                return { title: 'Akun & Keamanan', subtitle: '' };
+                              }
+                              if (mobileSettingsTab === 'security') return { title: 'Perangkat & Sesi', subtitle: '' };
+                              if (mobileSettingsTab === 'danger') return { title: 'Penutupan Akun', subtitle: '' };
+                              return { title: 'Pengaturan Katalog', subtitle: '' };
+                            case 'help':
+                              if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
+                                if (isCreatingTicket) return { title: 'Banding Kepatuhan', subtitle: '' };
+                                if (selectedTicket) return { title: `Banding #${selectedTicket.ticket_number || selectedTicket.id}`, subtitle: '' };
+                                return { title: 'Banding Kepatuhan', subtitle: '' };
+                              }
+                              if (isCreatingTicket) return { title: 'Buat Tiket Baru', subtitle: '' };
+                              if (selectedTicket) return { title: `#${selectedTicket.ticket_number || selectedTicket.id}`, subtitle: '' };
+                              return { title: 'Pusat Bantuan', subtitle: '' };
+                            case 'policies':
+                              return { title: 'Ketentuan & Kebijakan', subtitle: 'Pedoman Regulasi Platform' };
+                            case 'notifications':
+                              if (selectedNotification) {
+                                return {
+                                  title: 'Detail Notifikasi',
+                                  subtitle: ''
+                                };
+                              }
+                              return { title: 'Notifikasi', subtitle: unreadCount > 0 ? `${unreadCount} Belum Dibaca` : '' };
+                            case 'profile':
+                              return { title: 'Profil Akun', subtitle: '' };
+                            case 'audit_logs':
+                              return { title: 'Riwayat Log', subtitle: activityLoading && activityLogs.length === 0 ? 'Memuat...' : `${activityTotal.toLocaleString('id-ID')} Rekaman` };
+                            case 'share':
+                              return { title: 'Bagikan Katalog', subtitle: '' };
+                            default:
+                              return { title: 'Dashboard Admin', subtitle: '' };
+                          }
+                        };
+
+                        const subPageMeta = getSubPageMeta();
+
+                        return (
+                          <div className="mobile-header-bar" style={{ display: 'flex', alignItems: 'center', width: '100%', gap: '0.65rem' }}>
+                            {!isRootMerchantTab ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const slug = storeSlug || getStoreSlug() || resolveActiveStoreSlug();
+
+                                  // Dedicated Smart Back navigation for mobile Subscription feature
+                                  if (adminSubTab === 'subscription') {
+                                    if (mobileSubPageView !== 'plans') {
+                                      if (typeof window !== 'undefined' && window.history.state?.subView) {
+                                        window.history.back();
+                                      } else {
+                                        setMobileSubPageView('plans');
+                                        if (slug) {
+                                          window.history.replaceState({}, '', `/${slug}/admin/subscription`);
+                                        }
+                                      }
+                                      return;
+                                    }
+                                    smartBack(() => {
+                                      setAdminSubTab('menu');
+                                      if (slug) {
+                                        window.history.replaceState({}, '', `/${slug}/admin`);
+                                      }
+                                    });
+                                    return;
+                                  }
+
+                                  smartBack(() => {
+                                    if (adminSubTab === 'help') {
+                                      const isStoreSuspended = settings.dormancy_status === 'suspended' || settings.is_suspended;
+                                      if (isStoreSuspended) {
+                                        setIsCreatingTicket(false);
+                                        setSelectedTicket(null);
+                                        setTicketNewAttachments([]);
+                                        setAdminSubTab('menu');
+                                        try {
+                                          sessionStorage.removeItem('catavor_merchant_active_ticket_id');
+                                          sessionStorage.removeItem('catavor_merchant_active_ticket_data');
+                                        } catch { }
+                                        if (slug) {
+                                          window.history.replaceState({}, '', `/${slug}/admin`);
+                                        }
+                                      } else if (isCreatingTicket) {
+                                        setIsCreatingTicket(false);
+                                        setTicketNewAttachments([]);
+                                      } else if (selectedTicket) {
+                                        setSelectedTicket(null);
+                                        try {
+                                          sessionStorage.removeItem('catavor_merchant_active_ticket_id');
+                                          sessionStorage.removeItem('catavor_merchant_active_ticket_data');
+                                        } catch { }
+                                        if (slug) {
+                                          window.history.replaceState({}, '', `/${slug}/admin/help`);
+                                        }
+                                      } else {
+                                        setAdminSubTab('menu');
+                                        setSelectedTicket(null);
+                                        try {
+                                          sessionStorage.removeItem('catavor_merchant_active_ticket_id');
+                                          sessionStorage.removeItem('catavor_merchant_active_ticket_data');
+                                        } catch { }
+                                        setIsCreatingTicket(false);
+                                        if (slug) {
+                                          window.history.replaceState({}, '', `/${slug}/admin`);
+                                        }
+                                      }
+                                    } else if (adminSubTab === 'settings' && mobileSettingsTab && mobileSettingsTab !== 'menu') {
+                                      if (mobileSettingsTab === 'account' && mobileAccountSubTab !== 'menu') {
+                                        setMobileAccountSubTab('menu');
+                                        if (slug) {
+                                          window.history.replaceState({}, '', `/${slug}/admin/settings/account`);
+                                        }
+                                      } else {
+                                        setMobileSettingsTab('menu');
+                                        setMobileAccountSubTab('menu');
+                                        if (slug) {
+                                          window.history.replaceState({}, '', `/${slug}/admin/settings`);
+                                        }
+                                      }
+                                    } else if (adminSubTab === 'share') {
+                                      setAdminSubTab('menu');
+                                      if (slug) {
+                                        window.history.replaceState({}, '', `/${slug}/admin`);
+                                      }
+                                    } else if (adminSubTab === 'notifications') {
+                                      if (selectedNotification) {
+                                        setSelectedNotification(null);
+                                        if (slug) {
+                                          window.history.replaceState({}, '', `/${slug}/admin/notifications`);
+                                        }
+                                      } else {
+                                        setAdminSubTab('menu');
+                                        if (slug) {
+                                          window.history.replaceState({}, '', `/${slug}/admin`);
+                                        }
+                                      }
+                                    } else {
+                                      setAdminSubTab('menu');
+                                      setSelectedTicket(null);
+                                      setIsCreatingTicket(false);
+                                      if (slug) {
+                                        window.history.replaceState({}, '', `/${slug}/admin`);
+                                      }
+                                    }
+                                    try {
+                                      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                                    } catch {
+                                      window.scrollTo(0, 0);
+                                    }
+                                  });
+                                }}
+                                className="btn-back-circle"
+                                data-back="true"
+                                aria-label="Kembali"
+                                title="Kembali"
+                              >
+                                <ChevronLeft size={20} />
+                              </button>
+                            ) : (
+                              <div style={{
+                                width: '34px',
+                                height: '34px',
+                                borderRadius: '0.6rem',
+                                background: 'var(--primary-glow)',
+                                border: '1px solid var(--border-light)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: 'var(--primary)',
+                                flexShrink: 0
+                              }}>
+                                {adminSubTab === 'items' ? <Layers size={18} /> : <Settings size={18} />}
+                              </div>
+                            )}
+
+                            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, justifyContent: 'center' }}>
+                              <span style={{
+                                fontSize: '0.96rem',
+                                fontWeight: 800,
+                                color: 'var(--text-primary)',
+                                letterSpacing: '-0.01em',
+                                fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif",
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                textAlign: 'left'
+                              }}>
+                                {subPageMeta.title}
+                              </span>
+                              {subPageMeta.subtitle ? (
+                                <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'left', marginTop: '-1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  {subPageMeta.subtitle}
+                                </span>
+                              ) : null}
+                            </div>
+
+                            {adminSubTab === 'items' && (totalCatalogItemsCount > 0 || paginatedAdminItems.length > 0) && (
+                              <button
+                                type="button"
+                                className="btn-primary"
+                                disabled={settings.dormancy_status === 'suspended' || settings.is_suspended}
+                                style={{
+                                  padding: '0.35rem 0.65rem',
+                                  borderRadius: '0.5rem',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 800,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.2rem',
+                                  cursor: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'not-allowed' : 'pointer',
+                                  opacity: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 0.5 : 1,
+                                  whiteSpace: 'nowrap',
+                                  flexShrink: 0
+                                }}
+                                onClick={() => {
+                                  if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
+                                  openCreateSheet();
+                                }}
+                                title={(settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'Toko sedang dibekukan sementara' : ''}
+                              >
+                                <Plus size={14} />
+                                <span>{(settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'Terkunci' : 'Tambah'}</span>
+                              </button>
+                            )}
+
+                            {adminSubTab === 'help' && !isCreatingTicket && !selectedTicket && tickets.length > 0 && (
+                              <button
+                                type="button"
+                                className="btn-primary"
+                                style={{
+                                  minHeight: '44px',
+                                  padding: '0.35rem 0.85rem',
+                                  borderRadius: '0.55rem',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 800,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.2rem',
+                                  cursor: 'pointer',
+                                  whiteSpace: 'nowrap',
+                                  flexShrink: 0
+                                }}
+                                onClick={() => {
+                                  setTicketNewAttachments([]);
+                                  setIsCreatingTicket(true);
+                                }}
+                              >
+                                <Plus size={13} />
+                                <span>Tiket Baru</span>
+                              </button>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      // Merchant Dashboard Header Bar (When in Admin Main Menu)
+                      if (activeTab === 'admin' && adminSubTab === 'menu') {
+                        const planCode = storeQuota?.plan?.code || settings.plan || 'free';
+                        const planName = storeQuota?.plan?.name || (
+                          planCode === 'pro_business' ? 'Pro Bisnis' :
+                            planCode === 'pro_starter' ? 'Pro Starter' :
+                              planCode === 'pro' ? 'Pro' : 'Gratis'
+                        );
+                        const isPro = planCode === 'pro_business' || planCode === 'pro_starter' || planCode === 'pro';
+
+                        return (
+                          <div className="mobile-header-bar" style={{ gap: '0.5rem', justifyContent: 'space-between', alignItems: 'center' }}>
+                            {/* Left: Tappable Store Selector */}
+                            <button
+                              type="button"
+                              onClick={openStoreChooserModal}
+                              style={{
+                                minHeight: '44px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.55rem',
+                                background: 'none',
+                                border: 'none',
+                                padding: '0.2rem 0.3rem',
+                                borderRadius: '0.6rem',
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                                minWidth: 0,
+                                flex: 1
+                              }}
+                              title="Ganti Profil Katalog"
+                            >
+                              <div style={{
+                                width: '34px',
+                                height: '34px',
+                                borderRadius: '0.5rem',
+                                backgroundColor: 'var(--primary-glow)',
+                                color: 'var(--primary)',
+                                border: '1px solid var(--border-light)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontWeight: 800,
+                                fontSize: '0.9rem',
+                                flexShrink: 0,
+                                overflow: 'hidden'
+                              }}>
+                                {settings.store_logo_url ? (
+                                  <img src={settings.store_logo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                ) : (
+                                  <span>{(settings.store_title || storeSlug || 'K').charAt(0).toUpperCase()}</span>
+                                )}
+                              </div>
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                                  <span style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {settings.store_title || storeSlug || 'Katalog'}
+                                  </span>
+                                  <ChevronDown size={14} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
+                                </div>
+                                <span style={{
+                                  fontSize: '0.62rem',
+                                  fontWeight: 800,
+                                  color: isSuspendedAccountState ? '#e11d48' : (isPro ? 'var(--primary)' : 'var(--text-muted)'),
+                                  letterSpacing: '0.03em',
+                                  textTransform: 'uppercase'
+                                }}>
+                                  {isSuspendedAccountState ? 'Dibekukan Sementara' : planName}
+                                </span>
+                              </div>
+                            </button>
+
+                            {/* Right Action Buttons */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
+                              {isSuspendedAccountState ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={openStoreChooserModal}
+                                    title="Ganti Profil Katalog Toko"
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      gap: '0.35rem',
+                                      minHeight: '44px',
+                                      padding: '0 0.75rem',
+                                      background: 'var(--primary-glow, rgba(16, 185, 129, 0.12))',
+                                      border: '1px solid var(--primary, #10b981)',
+                                      borderRadius: '0.55rem',
+                                      color: 'var(--primary, #10b981)',
+                                      fontSize: '0.74rem',
+                                      fontWeight: 700,
+                                      cursor: 'pointer',
+                                      flexShrink: 0
+                                    }}
+                                  >
+                                    <Store size={13} style={{ strokeWidth: 2, flexShrink: 0 }} />
+                                    <span>Ganti Profil</span>
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="header-more-btn"
+                                    onClick={() => {
+                                      setAdminSubTab('notifications');
+                                      if (storeSlug) window.history.pushState({}, '', `/${storeSlug}/admin/notifications`);
+                                    }}
+                                    style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                    title="Notifikasi"
+                                  >
+                                    <Bell size={17} style={{ color: 'var(--text-secondary)' }} />
+                                    {(unreadCount > 0 || unreadTicketsCount > 0) && (
+                                      <span style={{
+                                        position: 'absolute',
+                                        top: '4px',
+                                        right: '4px',
+                                        width: '8px',
+                                        height: '8px',
+                                        borderRadius: '50%',
+                                        backgroundColor: 'var(--danger, #ef4444)',
+                                        boxShadow: '0 0 8px #ef4444',
+                                        animation: 'pulse 1.8s infinite'
+                                      }} />
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="header-more-btn"
+                                    onClick={() => setActionMenuData({ type: 'admin_menu' })}
+                                    title="Menu Opsi Katalog"
+                                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                  >
+                                    <MoreVertical size={18} style={{ color: 'var(--text-primary)' }} />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      // Standard Store Header (Shown on Store Catalog, About, Articles, etc.)
+                      const titleText = settings.store_title || 'Catavor';
+                      const scale = getMobileHeaderScale(titleText);
+                      return (
+                        <div className="mobile-header-bar" style={{ gap: scale.gap }}>
+                          <div className="mobile-header-brand" style={{ gap: scale.gap }}>
+                            {settings.store_logo_url ? (
+                              <img
+                                src={settings.store_logo_url}
+                                alt="Logo"
+                                style={{ height: `${scale.iconSize}px`, width: 'auto', maxWidth: '100px', objectFit: 'contain', borderRadius: '4px', flexShrink: 0 }}
+                              />
+                            ) : null}
+                            <div className="mobile-header-title-wrapper" style={{ gap: '0.35rem' }}>
+                              <h1
+                                className="logo-title"
+                                style={{ fontSize: scale.titleFontSize }}
+                                title={titleText}
+                              >
+                                {titleText}
+                              </h1>
+                            </div>
+                          </div>
+                          {settings.dormancy_status !== 'suspended' && !settings.is_suspended && settings.dormancy_status !== 'banned' && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                              <button
+                                type="button"
+                                className="header-more-btn"
+                                onClick={() => setActionMenuData({ type: activeTab === 'admin' ? 'admin_menu' : 'store' })}
+                                title={activeTab === 'admin' ? "Menu Opsi Pengelola" : "Menu & Opsi Katalog"}
+                              >
+                                <MoreVertical size={18} style={{ color: 'var(--primary)' }} />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </header>
+              )}
+            </div>
+          )}
+
+          <div className="animate-fade-in" style={{ paddingBottom: (isBottomNavVisible && !isSuspendedAccountState) ? '80px' : (activeTab === 'admin' && adminSubTab === 'help' && selectedTicket ? '0px' : '24px') }}>
+            {/* Tabs Content */}
+            <ErrorBoundary sectionName="Konten Utama (Mobile)">
+              <main className="container" style={{ marginTop: '0.65rem' }}>
+                {error ? (
+                  <div
+                    className="animate-fade-in"
+                    style={{
+                      padding: '2.75rem 1.5rem 2rem 1.5rem',
+                      textAlign: 'center',
+                      borderRadius: '1.25rem',
+                      backgroundColor: 'var(--bg-card, #ffffff)',
+                      border: '1px solid var(--border-light, #e2e8f0)',
+                      boxShadow: '0 10px 30px -5px rgba(15, 23, 42, 0.05), 0 4px 6px -2px rgba(15, 23, 42, 0.03)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '1.15rem',
+                      margin: '1.25rem 0 2rem 0',
+                      position: 'relative'
+                    }}
+                  >
+                    {/* Status Badge */}
+                    {(() => {
+                      const notFoundCopy = getNotFoundCopy({
+                        storeSlug,
+                        host: typeof window !== 'undefined' ? window.location.host : 'catavor.com',
+                        pathname: typeof window !== 'undefined' ? window.location.pathname : '/',
+                      });
+                      return (
+                        <>
+                          <div style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.45rem',
+                            padding: '0.28rem 0.85rem',
+                            borderRadius: '9999px',
+                            backgroundColor: 'rgba(30, 58, 138, 0.06)',
+                            border: '1px solid rgba(30, 58, 138, 0.14)',
+                            color: 'var(--primary, #1e3a8a)',
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            letterSpacing: '0.04em',
+                            textTransform: 'uppercase'
+                          }}>
+                            <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--primary, #1e3a8a)' }} />
+                            {notFoundCopy.badge}
+                          </div>
+
+                          {/* Premium Icon Badge */}
+                          <div
+                            style={{
+                              width: '76px',
+                              height: '76px',
+                              borderRadius: '1.25rem',
+                              backgroundColor: 'rgba(30, 58, 138, 0.05)',
+                              border: '1px solid rgba(30, 58, 138, 0.12)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              color: 'var(--primary, #1e3a8a)',
+                              boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 4px 12px rgba(30, 58, 138, 0.05)'
+                            }}
+                          >
+                            {notFoundCopy.isCatalogContext ? <Store size={36} strokeWidth={1.75} /> : <Compass size={36} strokeWidth={1.75} />}
+                          </div>
+
+                          {/* Text Content */}
+                          <div style={{ maxWidth: '320px', margin: '0 auto' }}>
+                            <h3 style={{
+                              fontSize: '1.35rem',
+                              fontWeight: 800,
+                              color: 'var(--text-primary, #0f172a)',
+                              marginBottom: '0.45rem',
+                              letterSpacing: '-0.02em',
+                              fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif"
+                            }}>
+                              {notFoundCopy.title}
+                            </h3>
+                            <p style={{
+                              fontSize: '0.85rem',
+                              color: 'var(--text-muted, #64748b)',
+                              lineHeight: 1.6,
+                              margin: 0
+                            }}>
+                              {notFoundCopy.prefix}
+                              <strong style={{ color: 'var(--text-primary, #0f172a)', fontWeight: 700 }}>{notFoundCopy.highlightTarget}</strong>
+                              {notFoundCopy.suffix}
+                            </p>
+                          </div>
+                        </>
+                      );
+                    })()}
+
+                    {/* Action Buttons */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', width: '100%', maxWidth: '290px', marginTop: '0.25rem' }}>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        onClick={() => { window.location.href = window.location.origin; }}
+                        style={{
+                          padding: '0.78rem 1.25rem',
+                          fontSize: '0.86rem',
+                          fontWeight: 700,
+                          borderRadius: '0.75rem',
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.5rem',
+                          cursor: 'pointer',
+                          boxShadow: '0 4px 14px rgba(30, 58, 138, 0.2)'
+                        }}
+                      >
+                        <Compass size={17} />
+                        Ke Halaman Utama Portal
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => { window.location.href = `${window.location.origin}/register`; }}
+                        style={{
+                          padding: '0.72rem 1.25rem',
+                          fontSize: '0.84rem',
+                          fontWeight: 700,
+                          borderRadius: '0.75rem',
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.45rem',
+                          backgroundColor: 'var(--bg-card, #ffffff)',
+                          border: '1px solid var(--border-light, #cbd5e1)',
+                          color: 'var(--text-primary, #0f172a)',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <Plus size={16} />
+                        Buat Katalog Anda
+                      </button>
+                    </div>
+
+                    {/* Brand Platform Footer */}
+                    <div style={{ borderTop: '1px solid var(--border-light, #f1f5f9)', paddingTop: '0.85rem', width: '100%', marginTop: '0.25rem' }}>
+                      <p style={{ fontSize: '0.72rem', color: 'var(--text-muted, #94a3b8)', margin: 0, fontWeight: 500 }}>
+                        Powered by <strong style={{ color: 'var(--text-secondary, #64748b)', fontWeight: 700 }}>Catavor</strong> • Multi-Tenant Digital Catalog Platform
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {/* Free Plan Branding Banner (Mobile) */}
+                    {(activeTab === 'catalog' || activeTab === 'about') && (
+                    <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', fontSize: '0.84rem', color: 'var(--text-muted)' }}>Memuat katalog...</div>}>
+                      <MobileStorefrontCatalogView ctx={ctx} />
+                    </React.Suspense>
+                  )}
+
+                    {/* ==========================================================
+           TAB 3: ADMIN PANEL (MOBILE) WITH STRICT MULTI-TENANT GUARD
+           ========================================================== */}
+                    {activeTab === 'admin' && (
+                    <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', fontSize: '0.84rem', color: 'var(--text-muted)' }}>Memuat panel pengelola...</div>}>
+                      <MobileMerchantAdminShell ctx={ctx} />
+                    </React.Suspense>
+                  )}
+                  </>
+                )}
+              </main>
+            </ErrorBoundary>
+          </div>
+
+          {/* PREMIUM CONFIRMATION DIALOG FOR FAUNA DELETION */}
+          
+
+          {/* Fixed Bottom Navigation Bar (Hidden on Sub-pages & Deep Views, and hidden when store is suspended or unauthenticated login) */}
+          {isBottomNavVisible && !isSuspendedAccountState && !(activeTab === 'admin' && !token) && (
+            <ErrorBoundary sectionName="Bilah Navigasi Bawah (Mobile)">
+              <nav className="bottom-nav">
+                {activeTab === 'admin' && token && (isStoreOwner || Boolean(adminUser)) ? (
+                  /* MERCHANT ADMIN BOTTOM BAR (NATIVE APP STYLE) */
+                  <>
+                    <button
+                      type="button"
+                      className={`nav-item ${adminSubTab === 'menu' ? 'active' : ''}`}
+                      onClick={() => {
+                        closeAllTransientOverlays();
+                        setAdminSubTab('menu');
+                        const slug = storeSlug || getStoreSlug() || resolveActiveStoreSlug();
+                        if (slug) window.history.pushState({}, '', appendViewParam(`/${slug}/admin`));
+                      }}
+                    >
+                      <div style={{ position: 'relative', display: 'inline-flex' }}>
+                        <LayoutDashboard size={20} />
+                        {unreadTicketsCount > 0 && (
+                          <span style={{
+                            position: 'absolute',
+                            top: '-2px',
+                            right: '-3px',
+                            width: '8px',
+                            height: '8px',
+                            borderRadius: '50%',
+                            backgroundColor: '#ef4444',
+                            border: '1.5px solid var(--bg-surface, #1e293b)',
+                            boxShadow: '0 0 6px rgba(239, 68, 68, 0.8)'
+                          }} />
+                        )}
+                      </div>
+                      <span>Menu</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`nav-item ${adminSubTab === 'items' ? 'active' : ''}`}
+                      onClick={() => {
+                        closeAllTransientOverlays();
+                        setAdminSubTab('items');
+                        setEditId(null);
+                        const slug = storeSlug || getStoreSlug() || resolveActiveStoreSlug();
+                        if (slug) window.history.pushState({}, '', appendViewParam(`/${slug}/admin/items`));
+                      }}
+                    >
+                      <Layers size={20} />
+                      <span>Inventaris</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`nav-item ${adminSubTab === 'settings' ? 'active' : ''}`}
+                      onClick={() => {
+                        closeAllTransientOverlays();
+                        setAdminSubTab('settings');
+                        setMobileSettingsTab('menu');
+                        const slug = storeSlug || getStoreSlug() || resolveActiveStoreSlug();
+                        if (slug) window.history.pushState({}, '', appendViewParam(`/${slug}/admin/settings`));
+                      }}
+                    >
+                      <Settings size={20} />
+                      <span>Pengaturan</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="nav-item"
+                      onClick={() => {
+                        closeAllTransientOverlays();
+                        setActiveTab('catalog');
+                        const slug = storeSlug || getStoreSlug() || resolveActiveStoreSlug();
+                        if (slug) window.history.pushState({}, '', appendViewParam(buildPublicStorePath(slug)));
+                      }}
+                    >
+                      <ExternalLink size={20} />
+                      <span>Lihat Katalog</span>
+                    </button>
+                  </>
+                ) : (
+                  /* PUBLIC STOREFRONT BOTTOM BAR */
+                  <>
+                    <button
+                      type="button"
+                      className={`nav-item ${activeTab === 'catalog' ? 'active' : ''}`}
+                      onClick={goToCatalog}
+                    >
+                      <BookOpen size={20} />
+                      <span>Katalog</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`nav-item ${activeTab === 'about' ? 'active' : ''}`}
+                      onClick={goToAbout}
+                    >
+                      <Info size={20} />
+                      <span>Tentang Kami</span>
+                    </button>
+                    {isStoreOwner && (
+                      <button
+                        type="button"
+                        className={`nav-item ${activeTab === 'admin' ? 'active' : ''}`}
+                        onClick={() => {
+                          closeAllTransientOverlays();
+                          setActiveTab('admin');
+                          setAdminSubTab('menu');
+                          const slug = storeSlug || getStoreSlug() || resolveActiveStoreSlug();
+                          if (slug) window.history.pushState({}, '', appendViewParam(`/${slug}/admin`));
+                        }}
+                      >
+                        <div style={{ position: 'relative', display: 'inline-flex' }}>
+                          <LayoutDashboard size={20} />
+                          {unreadTicketsCount > 0 && (
+                            <span style={{
+                              position: 'absolute',
+                              top: '-2px',
+                              right: '-3px',
+                              width: '8px',
+                              height: '8px',
+                              borderRadius: '50%',
+                              backgroundColor: '#ef4444',
+                              border: '1.5px solid var(--bg-surface, #1e293b)',
+                              boxShadow: '0 0 6px rgba(239, 68, 68, 0.8)'
+                            }} />
+                          )}
+                        </div>
+                        <span>Admin</span>
+                      </button>
+                    )}
+                  </>
+                )}
+              </nav>
+            </ErrorBoundary>
+          )}
+        </>
+      )
+  );
+};
+
+export default MobileStorefrontAppShell;
