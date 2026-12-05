@@ -22,7 +22,7 @@ type Article struct {
 	UpdatedAt                time.Time `json:"updated_at"`
 
 	// Relations
-	Comments []Comment `gorm:"foreignKey:ArticleID" json:"comments,omitempty"`
+	Comments []Comment `gorm:"foreignKey:ArticleID;constraint:OnDelete:CASCADE" json:"comments,omitempty"`
 	// Artikel platform tidak dimiliki toko mana pun. Bila toko dihapus,
 	// artikelnya tetap terbit sebagai artikel platform (ON DELETE SET NULL).
 	Store *Store `gorm:"foreignKey:StoreID;constraint:OnDelete:SET NULL" json:"store,omitempty"`
@@ -41,5 +41,5 @@ type Comment struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 
 	// Relations
-	Replies []Comment `gorm:"foreignKey:ParentID" json:"replies,omitempty"`
+	Replies []Comment `gorm:"foreignKey:ParentID;constraint:OnDelete:CASCADE" json:"replies,omitempty"`
 }

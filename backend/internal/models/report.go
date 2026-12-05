@@ -31,7 +31,7 @@ type Report struct {
 	UpdatedAt         time.Time  `json:"updated_at"`
 
 	// Relations
-	Store   *Store   `gorm:"foreignKey:StoreID" json:"store,omitempty"`
+	Store   *Store   `gorm:"foreignKey:StoreID;constraint:OnDelete:CASCADE" json:"store,omitempty"`
 	Product *Product `gorm:"foreignKey:ProductID;constraint:OnDelete:SET NULL;" json:"product,omitempty"`
 	Fauna   *Product `gorm:"foreignKey:FaunaID;constraint:OnDelete:SET NULL;" json:"fauna,omitempty"`
 }

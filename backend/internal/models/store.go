@@ -68,7 +68,7 @@ type Store struct {
 	UpdatedAt                time.Time      `json:"updated_at"`
 
 	// Relations
-	User       *User      `gorm:"foreignKey:UserID" json:"user,omitempty"`
-	Products   []Product  `gorm:"foreignKey:StoreID" json:"products,omitempty"`
-	Categories []Category `gorm:"foreignKey:StoreID" json:"categories,omitempty"`
+	User       *User      `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE" json:"user,omitempty"`
+	Products   []Product  `gorm:"foreignKey:StoreID;constraint:OnDelete:CASCADE" json:"products,omitempty"`
+	Categories []Category `gorm:"foreignKey:StoreID;constraint:OnDelete:CASCADE" json:"categories,omitempty"`
 }

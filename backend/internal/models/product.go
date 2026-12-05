@@ -139,7 +139,7 @@ type ProductImage struct {
 	UpdatedAt  time.Time `json:"updated_at"`
 
 	// Relations
-	Product *Product `gorm:"foreignKey:ProductID" json:"product,omitempty"`
+	Product *Product `gorm:"foreignKey:ProductID;constraint:OnDelete:CASCADE" json:"product,omitempty"`
 }
 
 // TableName maps to product_images table.
@@ -160,7 +160,7 @@ type ProductVariant struct {
 	UpdatedAt     time.Time       `json:"updated_at"`
 
 	// Relations
-	Product *Product `gorm:"foreignKey:ProductID" json:"product,omitempty"`
+	Product *Product `gorm:"foreignKey:ProductID;constraint:OnDelete:CASCADE" json:"product,omitempty"`
 }
 
 // TableName maps to product_variants table.

@@ -258,7 +258,7 @@ func TestStoreDeletionGuardsAndMediaCleanup(t *testing.T) {
 		t.Fatal("DeleteStoreRecords with nil tx and non-zero id must error")
 	}
 
-	db := openServicesCovDB(t, &models.Store{}, &models.AdCampaign{})
+	db := openServicesCovDB(t, &models.Store{}, &models.Product{}, &models.AdCampaign{})
 	if err := db.Exec(`CREATE TABLE IF NOT EXISTS pending_store_media_deletions (
 		store_id INTEGER PRIMARY KEY,
 		last_attempt_at DATETIME

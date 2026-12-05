@@ -165,31 +165,31 @@ func TestMigrationN77_PostgresDualDirection(t *testing.T) {
 			t.Fatalf("expected uq_categories_store_type_lower_slug in pg_indexes (exists=%v err=%v)", idxExists, err)
 		}
 
-		var dupFKCount int64
+		var dupFKs []struct {
+			TblName string
+			ACon    string
+			CCon    string
+		}
 		if err := db.Raw(`
-			SELECT COUNT(*)
+			SELECT rel.relname AS tbl_name, a.conname AS a_con, c.conname AS c_con
 			FROM pg_constraint a
 			JOIN pg_class rel ON rel.oid = a.conrelid
 			JOIN pg_namespace ns ON ns.oid = rel.relnamespace
+			JOIN pg_constraint c ON c.conrelid = a.conrelid
+			  AND c.confrelid = a.confrelid
+			  AND c.conkey = a.conkey
+			  AND c.contype = 'f'
+			  AND c.confdeltype IN ('c', 'r', 'n')
+			  AND c.oid <> a.oid
 			WHERE ns.nspname = 'public'
 			  AND rel.relkind = 'r'
 			  AND a.contype = 'f'
 			  AND a.confdeltype = 'a'
-			  AND EXISTS (
-				  SELECT 1
-				  FROM pg_constraint c
-				  WHERE c.conrelid = a.conrelid
-				    AND c.confrelid = a.confrelid
-				    AND c.conkey = a.conkey
-				    AND c.contype = 'f'
-				    AND c.confdeltype IN ('c', 'r', 'n')
-				    AND c.oid <> a.oid
-			  )
-		`).Scan(&dupFKCount).Error; err != nil {
+		`).Scan(&dupFKs).Error; err != nil {
 			t.Fatalf("query duplicate FKs: %v", err)
 		}
-		if dupFKCount != 0 {
-			t.Fatalf("expected 0 duplicate NO ACTION FKs after fresh bootstrap, got %d", dupFKCount)
+		if len(dupFKs) != 0 {
+			t.Fatalf("expected 0 duplicate NO ACTION FKs after fresh bootstrap, got %d: %+v", len(dupFKs), dupFKs)
 		}
 
 		u := models.User{Name: "N77 Owner", Email: "n77-pg@catavor.test", Password: "x", PlatformRole: "merchant"}
