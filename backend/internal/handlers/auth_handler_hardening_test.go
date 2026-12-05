@@ -330,7 +330,7 @@ func TestW5AuthHandler_VerifyRefreshAndLogoutPaths(t *testing.T) {
 			ExpiresAt: jwt.NewNumericDate(time.Now().UTC().Add(12 * time.Hour)),
 		},
 	}
-	resp, raw := doHardeningReq(t, app, http.MethodPost, "/refresh", "", nil)
+	resp, raw := w5DoReq(t, app, http.MethodPost, "/refresh", "", nil)
 	if resp.StatusCode != http.StatusOK || resp.Header.Get("X-Refreshed-Token") != "1" {
 		t.Fatalf("valid RefreshToken expected 200 + X-Refreshed-Token=1, got %d: %s", resp.StatusCode, raw)
 	}
@@ -455,7 +455,7 @@ func TestW5AuthHandler_UpdateProfileSecurityAndMFAMatrix(t *testing.T) {
 	}
 
 	// Valid password change via CurrentPassword -> 200 + X-Refreshed-Token: 1
-	resp, raw := doHardeningReq(t, app, http.MethodPut, "/profile", `{
+	resp, raw := w5DoReq(t, app, http.MethodPut, "/profile", `{
 		"current_password":"RahasiaLama123!",
 		"password":"KatalogAman#2026",
 		"confirm_password":"KatalogAman#2026"

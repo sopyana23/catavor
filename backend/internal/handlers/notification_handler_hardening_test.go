@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"fmt"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -17,9 +19,31 @@ import (
 	"gorm.io/gorm"
 )
 
+func w5DoReq(t *testing.T, app *fiber.App, method, path, body string, headers map[string]string) (*http.Response, string) {
+	t.Helper()
+	var rdr io.Reader
+	if body != "" {
+		rdr = strings.NewReader(body)
+	}
+	req := httptest.NewRequest(method, path, rdr)
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	resp, err := app.Test(req, 30000)
+	if err != nil {
+		t.Fatalf("%s %s failed: %v", method, path, err)
+	}
+	raw, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	return resp, string(raw)
+}
+
 func w5Req(t *testing.T, app *fiber.App, method, path, body string, headers map[string]string) (int, string) {
 	t.Helper()
-	resp, raw := doHardeningReq(t, app, method, path, body, headers)
+	resp, raw := w5DoReq(t, app, method, path, body, headers)
 	return resp.StatusCode, raw
 }
 
