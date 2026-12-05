@@ -714,7 +714,7 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 			"platform_role":       user.PlatformRole,
 			"is_superadmin":       user.IsSuperadmin(),
 			"is_admin":            user.IsPlatformStaff(),
-			"permissions":         services.GetRBACService().GetUserPermissions(&user),
+			"permissions":         services.GetRBACServiceForDB(h.db).GetUserPermissions(&user),
 			"is_password_changed": user.IsPasswordChanged,
 			"has_custom_password": user.HasCustomPassword,
 			"store_slug":          activeStore.Slug,
@@ -2205,7 +2205,7 @@ func (h *AuthHandler) VerifyToken(c *fiber.Ctx) error {
 			"platform_role":       user.PlatformRole,
 			"is_superadmin":       user.IsSuperadmin(),
 			"is_admin":            user.IsPlatformStaff(),
-			"permissions":         services.GetRBACService().GetUserPermissions(user),
+			"permissions":         services.GetRBACServiceForDB(h.db).GetUserPermissions(user),
 			"is_password_changed": user.IsPasswordChanged,
 			"has_custom_password": user.HasCustomPassword,
 			"store_slug":          activeStore.Slug,
@@ -2288,7 +2288,7 @@ func (h *AuthHandler) RefreshToken(c *fiber.Ctx) error {
 			"message": "Sesi telah mencapai batas maksimum (7 hari). Silakan login kembali.",
 		})
 	}
-	if decision := middleware.MfaPolicyFor(user, claims, h.cfg); decision != nil {
+	if decision := middleware.MfaPolicyForWithDB(h.db, user, claims, h.cfg); decision != nil {
 		return c.Status(decision.Status).JSON(fiber.Map{
 			"success": false,
 			"code":    decision.RequireCode,
@@ -2354,7 +2354,7 @@ func (h *AuthHandler) RefreshToken(c *fiber.Ctx) error {
 			"platform_role":       user.PlatformRole,
 			"is_superadmin":       user.IsSuperadmin(),
 			"is_admin":            user.IsPlatformStaff(),
-			"permissions":         services.GetRBACService().GetUserPermissions(user),
+			"permissions":         services.GetRBACServiceForDB(h.db).GetUserPermissions(user),
 			"is_password_changed": user.IsPasswordChanged,
 			"has_custom_password": user.HasCustomPassword,
 			"store_slug":          activeStore.Slug,

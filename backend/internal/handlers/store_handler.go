@@ -2549,7 +2549,7 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 		"success":       true,
 		"authenticated": true,
 		"message":       "Profil katalog baru berhasil dibuat!",
-		"user":          buildSwitchUserPayload(user, &newStore),
+		"user":          buildSwitchUserPayload(h.db, user, &newStore),
 		"stores":        storeSummaries,
 		"data":          storeSummaries,
 		"store":         activeStoreSummary,
@@ -2656,7 +2656,7 @@ func (h *StoreHandler) SwitchStore(c *fiber.Ctx) error {
 		"success":       true,
 		"authenticated": true,
 		"message":       "Berhasil beralih profil katalog.",
-		"user":          buildSwitchUserPayload(user, &targetStore),
+		"user":          buildSwitchUserPayload(h.db, user, &targetStore),
 		"stores":        storeSummaries,
 		"data":          storeSummaries,
 		"active_store": fiber.Map{
@@ -2927,7 +2927,7 @@ func (h *StoreHandler) DeleteStore(c *fiber.Ctx) error {
 
 // buildSwitchUserPayload membentuk ringkasan profil user dengan konteks store aktif terbaru
 // agar cache catavor_user di frontend tetap sinkron tanpa login ulang.
-func buildSwitchUserPayload(user *models.User, activeStore *models.Store) fiber.Map {
+func buildSwitchUserPayload(db *gorm.DB, user *models.User, activeStore *models.Store) fiber.Map {
 	if user == nil {
 		return nil
 	}
@@ -2949,7 +2949,7 @@ func buildSwitchUserPayload(user *models.User, activeStore *models.Store) fiber.
 		"platform_role":       user.PlatformRole,
 		"is_superadmin":       user.IsSuperadmin(),
 		"is_admin":            user.IsPlatformStaff(),
-		"permissions":         services.GetRBACService().GetUserPermissions(user),
+		"permissions":         services.GetRBACServiceForDB(db).GetUserPermissions(user),
 		"is_password_changed": user.IsPasswordChanged,
 		"has_custom_password": user.HasCustomPassword,
 		"store_slug":          storeSlug,

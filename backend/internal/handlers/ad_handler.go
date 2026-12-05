@@ -105,7 +105,10 @@ func (h *AdHandler) GetFeaturedShowcase(c *fiber.Ctx) error {
 		sessionID = c.Cookies("ctv_session", c.IP())
 	}
 
-	secret := h.cfg.JWTSecret
+	secret := ""
+	if h.cfg != nil {
+		secret = h.cfg.JWTSecret
+	}
 
 	// 1. Ambil Profil Toko Pilihan (Slot: landing_hero_showcase)
 	storeShowcase, err := services.GetRotatedShowcase(h.db, "landing_hero_showcase", "all", limit, sessionID, secret)
@@ -173,7 +176,11 @@ func (h *AdHandler) GetSectorShowcase(c *fiber.Ctx) error {
 		slotCode = "landing_spotlight_products"
 	}
 
-	showcase, err := services.GetRotatedShowcase(h.db, slotCode, pType, limit, sessionID, h.cfg.JWTSecret)
+	secret := ""
+	if h.cfg != nil {
+		secret = h.cfg.JWTSecret
+	}
+	showcase, err := services.GetRotatedShowcase(h.db, slotCode, pType, limit, sessionID, secret)
 	if err != nil {
 		log.Error().Err(err).Str("sector", pType).Msg("Gagal mengambil showcase sektor")
 	}
@@ -194,7 +201,7 @@ func (h *AdHandler) HandleAdClick(c *fiber.Ctx) error {
 	sig := strings.TrimSpace(c.Query("sig"))
 	isWAClick := c.Query("is_wa") == "1" || c.Query("is_wa") == "true"
 
-	if campaignCode == "" {
+	if campaignCode == "" || h.db == nil {
 		return c.Redirect("/", fiber.StatusTemporaryRedirect)
 	}
 
@@ -362,6 +369,12 @@ func (h *AdHandler) GetMyCampaigns(c *fiber.Ctx) error {
 			"message": "Fitur promosi & iklan internal merchant sedang dinonaktifkan sementara untuk peluncuran awal.",
 		})
 	}
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	store, ok := c.Locals("store").(*models.Store)
 	if !ok || store == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -372,9 +385,10 @@ func (h *AdHandler) GetMyCampaigns(c *fiber.Ctx) error {
 
 	user, _ := c.Locals("user").(*models.User)
 	if user != nil && user.IsPlatformStaff() && store.UserID != user.ID {
+		rbac := services.GetRBACServiceForDB(h.db)
 		canReadAds := user.IsSuperadmin() ||
-			services.GetRBACService().HasPermission(user, "finance:orders:read") ||
-			services.GetRBACService().HasPermission(user, "system:settings:manage")
+			rbac.HasPermission(user, "finance:orders:read") ||
+			rbac.HasPermission(user, "system:settings:manage")
 		if !canReadAds {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"success": false,
@@ -409,6 +423,12 @@ func (h *AdHandler) CreateCampaign(c *fiber.Ctx) error {
 			"success": false,
 			"code":    "FEATURE_DISABLED",
 			"message": "Fitur promosi & iklan internal merchant sedang dinonaktifkan sementara untuk peluncuran awal.",
+		})
+	}
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
 		})
 	}
 	store, ok := c.Locals("store").(*models.Store)
@@ -758,6 +778,12 @@ func (h *AdHandler) UploadPaymentProof(c *fiber.Ctx) error {
 			"message": "Fitur promosi & iklan internal merchant sedang dinonaktifkan sementara untuk peluncuran awal.",
 		})
 	}
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	store, ok := c.Locals("store").(*models.Store)
 	if !ok || store == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -916,6 +942,12 @@ func (h *AdHandler) GetCampaignAnalytics(c *fiber.Ctx) error {
 			"message": "Fitur promosi & iklan internal merchant sedang dinonaktifkan sementara untuk peluncuran awal.",
 		})
 	}
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	store, ok := c.Locals("store").(*models.Store)
 	if !ok || store == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -926,9 +958,10 @@ func (h *AdHandler) GetCampaignAnalytics(c *fiber.Ctx) error {
 
 	user, _ := c.Locals("user").(*models.User)
 	if user != nil && user.IsPlatformStaff() && store.UserID != user.ID {
+		rbac := services.GetRBACServiceForDB(h.db)
 		canReadAds := user.IsSuperadmin() ||
-			services.GetRBACService().HasPermission(user, "finance:orders:read") ||
-			services.GetRBACService().HasPermission(user, "system:settings:manage")
+			rbac.HasPermission(user, "finance:orders:read") ||
+			rbac.HasPermission(user, "system:settings:manage")
 		if !canReadAds {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"success": false,
@@ -972,6 +1005,12 @@ func (h *AdHandler) GetCampaignAnalytics(c *fiber.Ctx) error {
 
 // GetPendingCampaigns menyajikan antrean kampanye iklan yang membutuhkan verifikasi bayar atau moderasi.
 func (h *AdHandler) GetPendingCampaigns(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	user, ok := c.Locals("user").(*models.User)
 	if !ok || user == nil || !user.IsPlatformStaff() {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
@@ -995,6 +1034,12 @@ func (h *AdHandler) GetPendingCampaigns(c *fiber.Ctx) error {
 // VerifyAdPayment mengeksekusi verifikasi pembayaran bukti transfer dengan Row Lock SELECT FOR UPDATE
 // untuk mencegah race condition (dobel aktivasi).
 func (h *AdHandler) VerifyAdPayment(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	user, ok := c.Locals("user").(*models.User)
 	if !ok || user == nil || !user.IsPlatformStaff() {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
@@ -1538,7 +1583,7 @@ func (h *AdHandler) AdminGetOrderProof(c *fiber.Ctx) error {
 
 	allowed := false
 	if user.IsPlatformStaff() {
-		rbac := services.GetRBACService()
+		rbac := services.GetRBACServiceForDB(h.db)
 		allowed = user.IsSuperadmin() ||
 			rbac.HasPermission(user, "finance:orders:read") ||
 			rbac.HasPermission(user, "finance:orders:manage") ||

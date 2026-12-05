@@ -100,6 +100,12 @@ func encodeSanitizedImage(img image.Image, decodedFmt string, forcePNG bool) (*b
 
 // Upload handles secure, multi-tenant scoped image and support document uploads with magic-byte validation and EXIF sanitization.
 func (h *StorageHandler) Upload(c *fiber.Ctx) error {
+	if h.db == nil || h.storage == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Layanan penyimpanan belum diinisialisasi.",
+		})
+	}
 	file, err := c.FormFile("image")
 	if err != nil {
 		file, err = c.FormFile("file")
@@ -308,9 +314,10 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 			})
 		}
 		userVal, _ := c.Locals("user").(*models.User)
+		rbac := services.GetRBACServiceForDB(h.db)
 		canManagePlatform := userVal != nil && (userVal.IsSuperadmin() ||
-			services.GetRBACService().HasPermission(userVal, "system:settings:manage") ||
-			services.GetRBACService().HasPermission(userVal, "finance:settings:manage"))
+			rbac.HasPermission(userVal, "system:settings:manage") ||
+			rbac.HasPermission(userVal, "finance:settings:manage"))
 		if !canManagePlatform {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"success": false,
@@ -496,6 +503,12 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 
 // DeleteFile handles secure deletion of files with ownership authorization.
 func (h *StorageHandler) DeleteFile(c *fiber.Ctx) error {
+	if h.storage == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Layanan penyimpanan belum diinisialisasi.",
+		})
+	}
 	var payload struct {
 		Key string `json:"key"`
 	}
@@ -542,20 +555,36 @@ func (h *StorageHandler) DeleteFile(c *fiber.Ctx) error {
 	// (a) keluar dari storage root, dan (b) perpindahan antar-tenant di dalam root
 	// (mis. "stores/5/../../2/x"). Prefix diperiksa SETELAH normalisasi, jadi
 	// ".." tidak bisa dipakai untuk melewatinya.
-	absRoot, ok := services.GetStorageRootAbs()
-	if !ok {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"success": false,
-			"message": "Konfigurasi penyimpanan tidak valid.",
-		})
-	}
+	var absRoot string
+	var rootOK bool
 	if isPrivate {
-		if privateRoot, ok := services.GetStoragePrivateRootAbs(); ok {
-			absRoot = privateRoot
-		} else {
+		if h.cfg != nil && strings.TrimSpace(h.cfg.StoragePrivateRoot) != "" {
+			if abs, err := filepath.Abs(h.cfg.StoragePrivateRoot); err == nil {
+				absRoot, rootOK = abs, true
+			}
+		}
+		if !rootOK {
+			absRoot, rootOK = services.GetStoragePrivateRootAbs()
+		}
+		if !rootOK {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"success": false,
 				"message": "Konfigurasi penyimpanan privat tidak valid.",
+			})
+		}
+	} else {
+		if h.cfg != nil && strings.TrimSpace(h.cfg.StorageLocalRoot) != "" {
+			if abs, err := filepath.Abs(h.cfg.StorageLocalRoot); err == nil {
+				absRoot, rootOK = abs, true
+			}
+		}
+		if !rootOK {
+			absRoot, rootOK = services.GetStorageRootAbs()
+		}
+		if !rootOK {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"success": false,
+				"message": "Konfigurasi penyimpanan tidak valid.",
 			})
 		}
 	}
@@ -563,9 +592,10 @@ func (h *StorageHandler) DeleteFile(c *fiber.Ctx) error {
 	var expectedPrefix string
 	if isStaffDelete && (strings.HasPrefix(ownerScopedKey, "platform/") || strings.HasPrefix(ownerScopedKey, "articles/")) {
 		userVal, _ := c.Locals("user").(*models.User)
+		rbac := services.GetRBACServiceForDB(h.db)
 		canManagePlatform := userVal != nil && (userVal.IsSuperadmin() ||
-			services.GetRBACService().HasPermission(userVal, "system:settings:manage") ||
-			services.GetRBACService().HasPermission(userVal, "finance:settings:manage"))
+			rbac.HasPermission(userVal, "system:settings:manage") ||
+			rbac.HasPermission(userVal, "finance:settings:manage"))
 		if !canManagePlatform {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"success": false,

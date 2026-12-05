@@ -1065,7 +1065,7 @@ func (h *NotificationHandler) Stream(c *fiber.Ctx) error {
 
 	canReadSupport := false
 	if user != nil && user.IsPlatformStaff() {
-		canReadSupport = user.IsSuperadmin() || services.GetRBACService().HasPermission(user, "support:tickets:read")
+		canReadSupport = user.IsSuperadmin() || services.GetRBACServiceForDB(h.DB).HasPermission(user, "support:tickets:read")
 	}
 	claims, _ := c.Locals("claims").(*middleware.JWTClaims)
 	sessionTokenID := ""

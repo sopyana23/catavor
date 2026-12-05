@@ -299,6 +299,12 @@ type MfaGateDecision struct {
 // MfaPolicyFor mengevaluasi kebijakan MFA tunggal untuk semua sesi yang masuk.
 // Mengembalikan nil jika diizinkan, atau *MfaGateDecision jika wajib diblokir.
 func MfaPolicyFor(user *models.User, claims *JWTClaims, cfg *config.Config) *MfaGateDecision {
+	return MfaPolicyForWithDB(database.DB, user, claims, cfg)
+}
+
+// MfaPolicyForWithDB mengevaluasi kebijakan MFA menggunakan *gorm.DB yang disuntikkan
+// (fallback ke database.DB jika nil) agar jalur handler DI tidak bergantung pada singleton global.
+func MfaPolicyForWithDB(db *gorm.DB, user *models.User, claims *JWTClaims, cfg *config.Config) *MfaGateDecision {
 	if user == nil {
 		return &MfaGateDecision{
 			RequireCode: "INTERNAL",
@@ -306,8 +312,11 @@ func MfaPolicyFor(user *models.User, claims *JWTClaims, cfg *config.Config) *Mfa
 			Message:     "Pemeriksaan keamanan sesi gagal.",
 		}
 	}
+	if db == nil {
+		db = database.DB
+	}
 
-	mandatory := mfa.IsMFAMandatoryWithDB(database.DB, user)
+	mandatory := mfa.IsMFAMandatoryWithDB(db, user)
 	mfaEnabled := cfg != nil && cfg.MFAEnabled
 	hasMFAKey := cfg != nil && strings.TrimSpace(cfg.MFAEncryptionKey) != ""
 

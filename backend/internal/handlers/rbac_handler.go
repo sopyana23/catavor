@@ -36,25 +36,36 @@ type RBACHandler struct {
 
 func NewRBACHandler(db *gorm.DB) *RBACHandler {
 	return &RBACHandler{
-		rbacService: services.GetRBACService(),
+		rbacService: services.GetRBACServiceForDB(db),
 		db:          db,
 	}
 }
 
+func (h *RBACHandler) rbac() *services.RBACService {
+	if h != nil && h.rbacService != nil {
+		return h.rbacService
+	}
+	var db *gorm.DB
+	if h != nil {
+		db = h.db
+	}
+	return services.GetRBACServiceForDB(db)
+}
+
 // GetMyPermissions returns current user's role and permission keys.
 func (h *RBACHandler) GetMyPermissions(c *fiber.Ctx) error {
-	userVal := c.Locals("user")
-	if userVal == nil {
+	user, ok := c.Locals("user").(*models.User)
+	if !ok || user == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"success": false,
 			"message": "Autentikasi diperlukan.",
 		})
 	}
-	user := userVal.(*models.User)
 
-	perms := h.rbacService.GetUserPermissions(user)
+	rbac := h.rbac()
+	perms := rbac.GetUserPermissions(user)
 	isSuper := user.IsSuperadmin()
-	isAdmin := user.IsPlatformStaff() || services.GetRBACService().IsRegisteredStaffRole(user.PlatformRole)
+	isAdmin := user.IsPlatformStaff() || rbac.IsRegisteredStaffRole(user.PlatformRole)
 
 	return c.JSON(fiber.Map{
 		"success": true,
@@ -72,7 +83,7 @@ func (h *RBACHandler) GetMyPermissions(c *fiber.Ctx) error {
 
 // GetMatrix returns the full role-permission matrix.
 func (h *RBACHandler) GetMatrix(c *fiber.Ctx) error {
-	matrix, err := h.rbacService.GetMatrix()
+	matrix, err := h.rbac().GetMatrix()
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
@@ -93,10 +104,9 @@ type UpdateMatrixRequest struct {
 
 // UpdateMatrix modifies permissions assigned to a role.
 func (h *RBACHandler) UpdateMatrix(c *fiber.Ctx) error {
-	userVal := c.Locals("user")
 	var actor *models.User
-	if userVal != nil {
-		actor = userVal.(*models.User)
+	if u, ok := c.Locals("user").(*models.User); ok {
+		actor = u
 	}
 
 	var req UpdateMatrixRequest
@@ -114,7 +124,7 @@ func (h *RBACHandler) UpdateMatrix(c *fiber.Ctx) error {
 		})
 	}
 
-	if err := h.rbacService.UpdateRolePermissions(req.RoleSlug, req.PermissionKeys, actor); err != nil {
+	if err := h.rbac().UpdateRolePermissions(req.RoleSlug, req.PermissionKeys, actor); err != nil {
 		log.Error().Err(err).Msg("rbac: UpdateRolePermissions gagal")
 		return c.Status(rbacErrStatus(err)).JSON(fiber.Map{
 			"success": false,
@@ -130,7 +140,7 @@ func (h *RBACHandler) UpdateMatrix(c *fiber.Ctx) error {
 
 // GetStaff returns all platform admin staff.
 func (h *RBACHandler) GetStaff(c *fiber.Ctx) error {
-	staff, err := h.rbacService.GetStaffList()
+	staff, err := h.rbac().GetStaffList()
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
@@ -153,10 +163,9 @@ type CreateStaffRequest struct {
 
 // CreateStaff creates a brand new user account directly as a platform staff member.
 func (h *RBACHandler) CreateStaff(c *fiber.Ctx) error {
-	userVal := c.Locals("user")
 	var actor *models.User
-	if userVal != nil {
-		actor = userVal.(*models.User)
+	if u, ok := c.Locals("user").(*models.User); ok {
+		actor = u
 	}
 
 	var req CreateStaffRequest
@@ -167,7 +176,7 @@ func (h *RBACHandler) CreateStaff(c *fiber.Ctx) error {
 		})
 	}
 
-	createdUser, err := h.rbacService.CreateStaffUser(services.CreateStaffParams{
+	createdUser, err := h.rbac().CreateStaffUser(services.CreateStaffParams{
 		Name:     req.Name,
 		Email:    req.Email,
 		Password: req.Password,
@@ -204,10 +213,9 @@ type AssignStaffRequest struct {
 
 // AssignStaff assigns or updates a staff member's role.
 func (h *RBACHandler) AssignStaff(c *fiber.Ctx) error {
-	userVal := c.Locals("user")
 	var actor *models.User
-	if userVal != nil {
-		actor = userVal.(*models.User)
+	if u, ok := c.Locals("user").(*models.User); ok {
+		actor = u
 	}
 
 	var req AssignStaffRequest
@@ -235,7 +243,7 @@ func (h *RBACHandler) AssignStaff(c *fiber.Ctx) error {
 		})
 	}
 
-	if err := h.rbacService.AssignStaffRole(target, role, actor); err != nil {
+	if err := h.rbac().AssignStaffRole(target, role, actor); err != nil {
 		log.Error().Err(err).Msg("rbac: AssignStaffRole gagal")
 		return c.Status(rbacErrStatus(err)).JSON(fiber.Map{
 			"success": false,
@@ -262,10 +270,9 @@ func (h *RBACHandler) RevokeStaff(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	userVal := c.Locals("user")
 	var actor *models.User
-	if userVal != nil {
-		actor = userVal.(*models.User)
+	if u, ok := c.Locals("user").(*models.User); ok {
+		actor = u
 	}
 
 	var req RevokeStaffRequest
@@ -305,7 +312,7 @@ func (h *RBACHandler) RevokeStaff(c *fiber.Ctx) error {
 		})
 	}
 
-	if err := h.rbacService.RevokeStaffRole(req.UserID, actor); err != nil {
+	if err := h.rbac().RevokeStaffRole(req.UserID, actor); err != nil {
 		log.Error().Err(err).Msg("rbac: RevokeStaffRole gagal")
 		return c.Status(rbacErrStatus(err)).JSON(fiber.Map{
 			"success": false,
@@ -335,10 +342,9 @@ type UpdateRoleRequest struct {
 
 // CreateRole creates a new custom platform role.
 func (h *RBACHandler) CreateRole(c *fiber.Ctx) error {
-	userVal := c.Locals("user")
 	var actor *models.User
-	if userVal != nil {
-		actor = userVal.(*models.User)
+	if u, ok := c.Locals("user").(*models.User); ok {
+		actor = u
 	}
 
 	var req CreateRoleRequest
@@ -349,7 +355,7 @@ func (h *RBACHandler) CreateRole(c *fiber.Ctx) error {
 		})
 	}
 
-	role, err := h.rbacService.CreateCustomRole(req.Slug, req.Name, req.Description, req.PermissionKeys, actor)
+	role, err := h.rbac().CreateCustomRole(req.Slug, req.Name, req.Description, req.PermissionKeys, actor)
 	if err != nil {
 		log.Error().Err(err).Msg("rbac: CreateCustomRole gagal")
 		return c.Status(rbacErrStatus(err)).JSON(fiber.Map{
@@ -367,10 +373,9 @@ func (h *RBACHandler) CreateRole(c *fiber.Ctx) error {
 
 // UpdateRole edits metadata (and optionally permissions) for a custom non-system role.
 func (h *RBACHandler) UpdateRole(c *fiber.Ctx) error {
-	userVal := c.Locals("user")
 	var actor *models.User
-	if userVal != nil {
-		actor = userVal.(*models.User)
+	if u, ok := c.Locals("user").(*models.User); ok {
+		actor = u
 	}
 
 	slug := strings.TrimSpace(c.Params("slug"))
@@ -394,7 +399,7 @@ func (h *RBACHandler) UpdateRole(c *fiber.Ctx) error {
 		permKeysPtr = &req.PermissionKeys
 	}
 
-	role, err := h.rbacService.UpdateCustomRole(slug, req.Name, req.Description, permKeysPtr, actor)
+	role, err := h.rbac().UpdateCustomRole(slug, req.Name, req.Description, permKeysPtr, actor)
 	if err != nil {
 		log.Error().Err(err).Msg("rbac: UpdateCustomRole gagal")
 		return c.Status(rbacErrStatus(err)).JSON(fiber.Map{
@@ -412,10 +417,9 @@ func (h *RBACHandler) UpdateRole(c *fiber.Ctx) error {
 
 // DeleteRole removes a custom non-system role when no active staff holds it.
 func (h *RBACHandler) DeleteRole(c *fiber.Ctx) error {
-	userVal := c.Locals("user")
 	var actor *models.User
-	if userVal != nil {
-		actor = userVal.(*models.User)
+	if u, ok := c.Locals("user").(*models.User); ok {
+		actor = u
 	}
 
 	slug := strings.TrimSpace(c.Params("slug"))
@@ -426,7 +430,7 @@ func (h *RBACHandler) DeleteRole(c *fiber.Ctx) error {
 		})
 	}
 
-	if err := h.rbacService.DeleteCustomRole(slug, actor); err != nil {
+	if err := h.rbac().DeleteCustomRole(slug, actor); err != nil {
 		log.Error().Err(err).Msg("rbac: DeleteCustomRole gagal")
 		return c.Status(rbacErrStatus(err)).JSON(fiber.Map{
 			"success": false,

@@ -189,8 +189,8 @@ func (h *SubscriptionHandler) GetStoreQuota(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	storeIDVal := c.Locals("store_id")
-	if storeIDVal == nil {
+	storeID, hasStoreID := c.Locals("store_id").(uint)
+	if !hasStoreID || storeID == 0 {
 		user, _ := c.Locals("user").(*models.User)
 		userRole, _ := c.Locals("platform_role").(string)
 		isSuperadmin, _ := c.Locals("is_superadmin").(bool)
@@ -240,13 +240,12 @@ func (h *SubscriptionHandler) GetStoreQuota(c *fiber.Ctx) error {
 			"message": "Autentikasi toko diperlukan.",
 		})
 	}
-	storeID := storeIDVal.(uint)
 
 	// Otorisasi granular untuk staf platform: staf tanpa izin finance:orders:read tidak boleh mengintip kuota toko lain
 	if user, ok := c.Locals("user").(*models.User); ok && user != nil && user.IsPlatformStaff() {
 		store, _ := c.Locals("store").(*models.Store)
 		isStoreOwner := store != nil && store.UserID == user.ID
-		if !isStoreOwner && !user.IsSuperadmin() && !services.GetRBACService().HasPermission(user, "finance:orders:read") {
+		if !isStoreOwner && !user.IsSuperadmin() && !services.GetRBACServiceForDB(h.db).HasPermission(user, "finance:orders:read") {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"success": false,
 				"message": "Akses Ditolak: Anda memerlukan izin 'finance:orders:read' untuk melihat data kuota toko lain.",
@@ -1068,8 +1067,8 @@ func (h *SubscriptionHandler) GetOrders(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	storeIDVal := c.Locals("store_id")
-	if storeIDVal == nil {
+	storeID, hasStoreID := c.Locals("store_id").(uint)
+	if !hasStoreID || storeID == 0 {
 		user, _ := c.Locals("user").(*models.User)
 		userRole, _ := c.Locals("platform_role").(string)
 		isSuperadmin, _ := c.Locals("is_superadmin").(bool)
@@ -1085,13 +1084,12 @@ func (h *SubscriptionHandler) GetOrders(c *fiber.Ctx) error {
 			"message": "Autentikasi toko diperlukan.",
 		})
 	}
-	storeID := storeIDVal.(uint)
 
 	// Otorisasi granular untuk staf platform: staf tanpa izin finance:orders:read tidak boleh mengintip order toko lain
 	if user, ok := c.Locals("user").(*models.User); ok && user != nil && user.IsPlatformStaff() {
 		store, _ := c.Locals("store").(*models.Store)
 		isStoreOwner := store != nil && store.UserID == user.ID
-		if !isStoreOwner && !user.IsSuperadmin() && !services.GetRBACService().HasPermission(user, "finance:orders:read") {
+		if !isStoreOwner && !user.IsSuperadmin() && !services.GetRBACServiceForDB(h.db).HasPermission(user, "finance:orders:read") {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"success": false,
 				"message": "Akses Ditolak: Anda memerlukan izin 'finance:orders:read' untuk melihat riwayat transaksi toko lain.",
@@ -2053,7 +2051,7 @@ func (h *SubscriptionHandler) AdminUpdateCoupon(c *fiber.Ctx) error {
 
 	updated, err := services.UpdateCoupon(h.db, targetCode, patch)
 	if err != nil {
-		if strings.Contains(strings.ToLower(err.Error()), "tidak ditemukan") {
+		if errors.Is(err, gorm.ErrRecordNotFound) || strings.Contains(strings.ToLower(err.Error()), "tidak ditemukan") {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"success": false,
 				"message": fmt.Sprintf("Kupon \"%s\" tidak ditemukan.", targetCode),
@@ -2112,7 +2110,7 @@ func (h *SubscriptionHandler) AdminDeleteCoupon(c *fiber.Ctx) error {
 	targetCode := strings.ToUpper(strings.TrimSpace(c.Params("code")))
 	deleted, err := services.DeleteCoupon(h.db, targetCode)
 	if err != nil {
-		if strings.Contains(strings.ToLower(err.Error()), "tidak ditemukan") {
+		if errors.Is(err, gorm.ErrRecordNotFound) || strings.Contains(strings.ToLower(err.Error()), "tidak ditemukan") {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"success": false,
 				"message": fmt.Sprintf("Kupon \"%s\" tidak ditemukan.", targetCode),
@@ -2166,7 +2164,7 @@ func (h *SubscriptionHandler) AdminToggleCoupon(c *fiber.Ctx) error {
 	targetCode := strings.ToUpper(strings.TrimSpace(c.Params("code")))
 	toggled, err := services.ToggleCoupon(h.db, targetCode)
 	if err != nil {
-		if strings.Contains(strings.ToLower(err.Error()), "tidak ditemukan") {
+		if errors.Is(err, gorm.ErrRecordNotFound) || strings.Contains(strings.ToLower(err.Error()), "tidak ditemukan") {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"success": false,
 				"message": fmt.Sprintf("Kupon \"%s\" tidak ditemukan.", targetCode),

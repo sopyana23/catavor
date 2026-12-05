@@ -77,8 +77,8 @@ func parseFlexibleAuditDate(raw string, isEnd bool, loc *time.Location) *time.Ti
 func resolveMerchantAuditStore(db *gorm.DB, c *fiber.Ctx, user *models.User, isSummary bool) (*models.Store, error) {
 	storeVal := c.Locals("store")
 	var activeStore *models.Store
-	if storeVal != nil {
-		activeStore = storeVal.(*models.Store)
+	if st, ok := storeVal.(*models.Store); ok && st != nil {
+		activeStore = st
 	} else {
 		var store models.Store
 		if err := db.Where("user_id = ?", user.ID).Order("id asc").First(&store).Error; err != nil {
@@ -94,7 +94,7 @@ func resolveMerchantAuditStore(db *gorm.DB, c *fiber.Ctx, user *models.User, isS
 	isStaff := user.IsPlatformStaff()
 	if isStaff && activeStore != nil && activeStore.UserID != user.ID {
 		canReadAudit := user.IsSuperadmin() ||
-			services.GetRBACService().HasPermission(user, "audit:logs:read")
+			services.GetRBACServiceForDB(db).HasPermission(user, "audit:logs:read")
 		if !canReadAudit {
 			msg := "Akses Ditolak: Anda memerlukan izin 'audit:logs:read' untuk melihat log aktivitas toko lain."
 			if isSummary {
