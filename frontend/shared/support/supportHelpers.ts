@@ -79,3 +79,14 @@ export function interpolateCannedTemplate(content: string, ctx: CannedTemplateCo
     .replace(/\{\{\s*ticket_number\s*\}\}/gi, ticketNumber)
     .replace(/\{\{\s*agent_name\s*\}\}/gi, agentName);
 }
+
+export function generateSupportIdempotencyKey(prefix: string = 'sup'): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `${prefix}-${crypto.randomUUID()}`;
+    }
+  } catch {
+    // Fallback below
+  }
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}

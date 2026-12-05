@@ -24,18 +24,10 @@ export interface HelpArticleItem {
 type HelpFormFactor = 'desktop' | 'tablet' | 'mobile';
 
 let cachedArticles: HelpArticleItem[] | null = null;
-let inflightArticlesPromise: Promise<HelpArticleItem[]> | null = null;
+import { generateSupportIdempotencyKey } from './supportHelpers';
+export { generateSupportIdempotencyKey };
 
-export function generateSupportIdempotencyKey(prefix: string = 'sup'): string {
-  try {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      return `${prefix}-${crypto.randomUUID()}`;
-    }
-  } catch {
-    // Fallback below
-  }
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
+let inflightArticlesPromise: Promise<HelpArticleItem[]> | null = null;
 
 async function fetchPublishedHelpArticles(): Promise<HelpArticleItem[]> {
   if (cachedArticles) {

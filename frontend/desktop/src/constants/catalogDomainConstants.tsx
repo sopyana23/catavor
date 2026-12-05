@@ -19,25 +19,41 @@ import {
   Wrench
 } from 'lucide-react';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
+import {
+  type UserStoreSummary,
+  type ItemCategoryType,
+  DEFAULT_MASTER_CATEGORIES,
+  MAX_PRODUCT_PHOTOS,
+  getInitialCrudForm,
+  type Fauna,
+  type TicketAttachment,
+  type TicketMessage,
+  type SupportTicket,
+  getChatFirstName,
+  type ShopSettings,
+  type WAContactItem,
+  parseWAContacts,
+  type ResolvedWAContact,
+  getStorefrontDefaultWA,
+} from './catalogCoreDefaults';
 
-export interface UserStoreSummary {
-  id: number;
-  slug: string;
-  store_title: string;
-  store_slogan?: string;
-  store_theme?: string;
-  store_logo_url?: string;
-  plan?: string;
-  payment_status?: string;
-  whatsapp_number?: string;
-  item_count?: number;
-  dormancy_status?: string;
-  is_suspended?: boolean;
-  suspension_reason?: string;
-  is_blacklisted?: boolean;
-  last_activity_at?: string;
-  created_at?: string;
-}
+export {
+  type UserStoreSummary,
+  type ItemCategoryType,
+  DEFAULT_MASTER_CATEGORIES,
+  MAX_PRODUCT_PHOTOS,
+  getInitialCrudForm,
+  type Fauna,
+  type TicketAttachment,
+  type TicketMessage,
+  type SupportTicket,
+  getChatFirstName,
+  type ShopSettings,
+  type WAContactItem,
+  parseWAContacts,
+  type ResolvedWAContact,
+  getStorefrontDefaultWA,
+};
 
 export function isNonEmptyValue(val: any): boolean {
   if (val === undefined || val === null) return false;
@@ -54,8 +70,6 @@ export function isNonEmptyValue(val: any): boolean {
   if (typeof val === 'object') return Object.keys(val).length > 0;
   return false;
 }
-
-export type ItemCategoryType = 'physical' | 'digital' | 'fauna' | 'service' | 'food' | 'property' | 'plant';
 
 export interface ItemTypeConfig {
   type: ItemCategoryType;
@@ -90,18 +104,6 @@ export interface ItemTypeConfig {
   maxOrderLabel?: string;
   maxOrderPlaceholder?: string;
 }
-
-export const DEFAULT_MASTER_CATEGORIES: Record<ItemCategoryType, string[]> = {
-  physical: ['Pakaian & Fashion', 'Aksesoris & Gadget', 'Elektronik & Komputer', 'Perlengkapan Rumah', 'Kerajinan & Kriya', 'Koleksi & Hobi', 'Lainnya'],
-  food: ['Makanan Utama (Main Course)', 'Dessert & Manisan', 'Minuman & Olahan Kopi', 'Camilan & Kudapan (Appetizer)', 'Bakery, Roti & Pastry', 'Makanan Beku (Frozen)', 'Paket Hemat & Bundling', 'Lainnya'],
-  service: ['Perawatan & Grooming', 'Servis & Reparasi', 'Desain Grafis & Kreatif', 'Fotografi & Videografi', 'Kursus & Pelatihan', 'Konsultasi & Jasa Ahli', 'Kebersihan & Maintenance', 'Lainnya'],
-  digital: ['E-Book & PDF', 'Template Dokumen & Notion', 'Desain Grafis & UI Kit', 'Source Code & Script', 'Audio & Musik', 'Preset & Filter', 'Video & Aset 3D', 'Lisensi Software', 'Lainnya'],
-  fauna: ['Ikan Hias', 'Reptil & Amfibi', 'Burung & Unggas', 'Mamalia Kecil', 'Kucing & Anjing', 'Invertebrata & Serangga', 'Lainnya'],
-  property: ['Rumah Tinggal (Landed House)', 'Apartemen & Kondominium', 'Tanah & Kavling', 'Ruko & Komersial', 'Villa & Resort', 'Gudang & Pabrik', 'Kost & Kontrakan', 'Lainnya'],
-  plant: ['Tanaman Hias Daun', 'Tanaman Bunga & Anggrek', 'Bibit Buah & Pohon', 'Kaktus & Sukulen', 'Bonsai & Tanaman Seni', 'Tanaman Herbal & Rempah', 'Aquascape & Tanaman Air', 'Lainnya']
-};
-
-export const MAX_PRODUCT_PHOTOS = 10;
 
 export function getItemTypeFormConfig(type: ItemCategoryType = 'physical'): ItemTypeConfig {
   switch (type) {
@@ -512,224 +514,6 @@ export function getAvailabilityStatusOptions(productType: ItemCategoryType = 'ph
   }
 }
 
-export const getInitialCrudForm = (type: ItemCategoryType = 'physical') => {
-  const typeConfig = getItemTypeFormConfig(type);
-  const statusOptions = getAvailabilityStatusOptions(type);
-
-  return {
-    is_active: true,
-    name: '',
-    scientific_name: '',
-    class: typeConfig.defaultCategory,
-    habitat: 'General',
-    diet: '',
-    conservation_status: statusOptions[0].value,
-    price: 0,
-    min_order: 1,
-    max_order: '' as string | number,
-    video_url: '',
-    is_shipping_available: true,
-    description: '',
-    image_url: '',
-    native_region: '',
-    lifespan: '',
-    weight: '',
-    shipping_terms: '',
-    warranty_info: '',
-    shipping_coverage: typeConfig.deliveryOptions[0] || 'Bisa Kirim se-Indonesia',
-    purchase_links: [] as { platform: string, url: string }[],
-    enable_wa_rekber: true,
-    enable_wa_direct: true,
-    whatsapp_contact_id: 'default',
-    product_type: type,
-    attributes: {
-      condition: 'Baru' as 'Baru' | 'Bekas' | 'Refurbished',
-      weight: 100,
-      brand: '',
-      variant: '',
-      file_format: 'PDF',
-      file_size: '10 MB',
-      license_type: 'Lisensi Personal',
-      duration: '1 Sesi / 1 Jam',
-      service_location: 'Datang ke Toko',
-      service_area: '',
-      transaction_type: 'Dijual' as 'Dijual' | 'Disewakan (Tahunan)' | 'Disewakan (Bulanan)',
-      certificate: 'SHM (Sertifikat Hak Milik)',
-      land_area: '120',
-      building_area: '90',
-      bedrooms: 3,
-      bathrooms: 2,
-      floors: '2 Lantai',
-      electricity: '2200 VA',
-      water_source: 'PDAM & Sumur Bor',
-      furnishing: 'Semi-Furnished',
-      carport: '1 Mobil',
-      facing: 'Timur',
-      property_location: 'BSD City, Tangerang Selatan',
-      facilities: 'One Gate System, Keamanan 24 Jam, Taman Bermain, Akses Jalan 2 Mobil',
-      halal_status: 'Bersertifikat Halal Resmi (BPJPH / MUI)',
-      portion_size: '',
-      prep_time: '',
-      storage_temp: 'Suhu Ruang',
-      expired_info: '',
-      sunlight: 'Partial Sun (Teduh Terang)',
-      watering: 'Sedang (2-3 Hari Sekali)',
-      planting_medium: 'Tanah Subur & Kompos',
-      plant_size: 'Tinggi 25-35 cm',
-      protection_status: 'Non-Dilindungi (Aman Diperjualbelikan)',
-      delivery_condition: 'Kirim Bersama Pot & Media Tanam'
-    }
-  };
-};
-
-export interface Fauna {
-  id: number
-  name: string
-  scientific_name: string
-  class: string
-  habitat: string
-  diet: string
-  conservation_status: string
-  price: number
-  min_order?: number
-  max_order?: number | null
-  video_url: string | null
-  is_shipping_available: boolean
-  description: string
-  image_url: string
-  product_type?: ItemCategoryType
-  attributes?: {
-    condition?: 'Baru' | 'Bekas' | 'Refurbished'
-    weight?: number
-    brand?: string
-    variant?: string
-    file_format?: string
-    file_size?: string
-    license_type?: string
-    duration?: string
-    service_location?: string
-    service_area?: string
-    transaction_type?: string
-    certificate?: string
-    land_area?: string | number
-    building_area?: string | number
-    bedrooms?: number
-    bathrooms?: number
-    floors?: string | number
-    electricity?: string
-    water_source?: string
-    furnishing?: string
-    carport?: string
-    facing?: string
-    property_location?: string
-    facilities?: string
-    halal_status?: string
-    sunlight?: string
-    watering?: string
-    planting_medium?: string
-    plant_size?: string
-    protection_status?: string
-    delivery_condition?: string
-    enable_wa_rekber?: boolean
-    enable_wa_direct?: boolean
-    [key: string]: any
-  }
-  detailed_info?: {
-    native_region?: string
-    lifespan?: string
-    weight?: string
-    shipping_terms?: string
-    warranty_info?: string
-    shipping_coverage?: string
-    images?: string[]
-    purchase_links?: Array<{ platform: string, url: string }>
-    enable_wa_rekber?: boolean
-    enable_wa_direct?: boolean
-    [key: string]: any
-  }
-}
-
-export interface TicketAttachment {
-  id?: number | string;
-  file_url: string;
-  storage_key?: string;
-  file_name: string;
-  file_size?: number;
-  file_type?: string;
-  blob_url?: string;
-  blobUrl?: string;
-}
-
-export interface TicketMessage {
-  id: string | number;
-  sender: 'user' | 'support' | 'agent' | 'system';
-  sender_name?: string;
-  message: string;
-  timestamp?: string;
-  created_at?: string;
-  read_at?: string | null;
-  attachments?: TicketAttachment[];
-}
-
-export interface SupportTicket {
-  id: string | number;
-  ticket_number?: string;
-  store_id?: number | null;
-  store_slug?: string;
-  store?: {
-    id: number;
-    name: string;
-    slug: string;
-    plan?: string;
-    logo?: string;
-  } | null;
-  subject: string;
-  category: string;
-  priority: string;
-  status: string;
-  created_at: string;
-  updated_at: string;
-  last_message_at?: string;
-  raw_updated_at?: string;
-  raw_last_message_at?: string;
-  unread_count?: number;
-  has_unread?: boolean;
-  messages: TicketMessage[];
-  rating?: number;
-  rating_comment?: string;
-  rated_at?: string;
-  sla_due_at?: string;
-  sla_breached?: boolean;
-}
-
-export const getChatFirstName = (name?: string, fallback = 'Pengelola'): string => {
-  if (!name) return fallback;
-  const trimmed = name.trim();
-  if (!trimmed) return fallback;
-
-  // 1. Ambil kata pertama sebelum spasi
-  let first = trimmed.split(/\s+/)[0];
-
-  // 2. Jika mengandung separator email (@, ., _, -), ambil segmen pertama
-  if (first.includes('@')) {
-    first = first.split('@')[0];
-  }
-  if (first.includes('.') || first.includes('_') || first.includes('-')) {
-    const subParts = first.split(/[._\-+]/).filter(Boolean);
-    if (subParts.length > 0) {
-      first = subParts[0];
-    }
-  }
-
-  // 3. Hapus angka di belakang jika menyisakan nama valid (misal: "Josericardo 66" / "Josericardo66" -> "Josericardo")
-  const lettersOnly = first.replace(/\d+$/, '');
-  if (lettersOnly.length >= 2) {
-    first = lettersOnly;
-  }
-
-  return first.charAt(0).toUpperCase() + first.slice(1);
-};
-
 export const formatDisplayPrice = (val: number | string): string => {
   return formatCatalogPrice(val);
 };
@@ -944,58 +728,6 @@ export const renderStoreLogo = (logoUrl: string | undefined, className = '', siz
   return null;
 };
 
-export interface ShopSettings {
-  plan?: string
-  has_verified_badge?: boolean
-  slug?: string
-  enable_wa_direct?: boolean
-  enable_wa_rekber?: boolean
-  whatsapp_number: string
-  store_slogan: string
-  promo_banner?: string
-  about_title?: string
-  about_slogan?: string
-  about_description?: string
-  about_cards?: string
-  about_location?: string
-  about_hours?: string
-  show_hours?: boolean
-  about_disclaimer?: string
-  social_links?: string
-  official_website?: string
-  store_title?: string
-  store_logo_url?: string
-  store_theme?: string
-  timezone?: string
-  last_activity_at?: string
-  dormancy_status?: string
-  suspension_reason?: string
-  dormancy_suspended_at?: string
-  is_suspended?: boolean
-  is_blacklisted?: boolean
-  default_is_comments_enabled?: string
-  default_require_comment_approval?: string
-  default_require_comment_email?: string
-  default_verify_comment_email_domain?: string
-  payment_bank_name?: string
-  payment_bank_account?: string
-  payment_bank_holder?: string
-  payment_qris_image?: string
-  master_coupons?: string
-  payment_system_mode?: string
-  payment_maintenance_title?: string
-  payment_maintenance_message?: string
-  payment_aulaa_channel_qris?: string
-  payment_aulaa_channel_va?: string
-  payment_aulaa_channel_ewallet?: string
-  payment_aulaa_channel_cc?: string
-  payment_qris_manual_merchant?: string
-  payment_qris_manual_image?: string
-  aulaa_api_key?: string
-  aulaa_base_url?: string
-  aulaa_webhook_secret?: string
-}
-
 export interface DaySchedule {
   open: string;
   close: string;
@@ -1116,84 +848,6 @@ export function formatPhoneNumber(phone: string | null | undefined): string {
 
   const chunks = digits.match(/.{1,4}/g) || [];
   return (str.startsWith('+') ? '+' : '') + chunks.join(' ');
-}
-
-export interface WAContactItem {
-  id: string;
-  label: string;
-  number: string;
-  is_default?: boolean;
-  use_for_storefront?: boolean;
-}
-
-export function parseWAContacts(raw: string | null | undefined): WAContactItem[] {
-  if (!raw) return [];
-  const trimmed = raw.trim();
-  if (!trimmed) return [];
-
-  if (trimmed.startsWith('[')) {
-    try {
-      const parsed = JSON.parse(trimmed);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed
-          .map((item: any, idx: number) => ({
-            id: String(item.id || `wa_${idx + 1}`),
-            label: item.label || item.name || (idx === 0 ? 'WhatsApp Utama' : `WhatsApp CS ${idx + 1}`),
-            number: String(item?.number ?? item?.phone ?? item?.whatsapp ?? '').trim(),
-            is_default: Boolean(item.is_default ?? (idx === 0)),
-            use_for_storefront: Boolean(item.use_for_storefront ?? (idx === 0))
-          }))
-          .filter(item => item.number !== '');
-      }
-    } catch {}
-  }
-
-  if (trimmed.includes(',')) {
-    const parts = trimmed.split(',').map(p => p.trim()).filter(Boolean);
-    return parts.map((num, idx) => ({
-      id: `wa_${idx + 1}`,
-      label: idx === 0 ? 'WhatsApp Utama' : `WhatsApp CS ${idx + 1}`,
-      number: num,
-      is_default: idx === 0,
-      use_for_storefront: idx === 0
-    }));
-  }
-
-  return [{
-    id: 'wa_main',
-    label: 'WhatsApp Utama',
-    number: trimmed,
-    is_default: true,
-    use_for_storefront: true
-  }];
-}
-
-export interface ResolvedWAContact {
-  id: string;
-  label: string;
-  number: string;
-  cleanNumber: string;
-  isDefault: boolean;
-}
-
-export function getStorefrontDefaultWA(contacts: WAContactItem[], fallbackRaw?: string | null): ResolvedWAContact {
-  const list = contacts && contacts.length > 0 ? contacts : parseWAContacts(fallbackRaw);
-  if (!list || list.length === 0) {
-    return { id: 'default', label: 'WhatsApp', number: '', cleanNumber: '', isDefault: false };
-  }
-
-  let chosen = list.find(c => c.use_for_storefront);
-  if (!chosen) chosen = list.find(c => c.is_default);
-  if (!chosen) chosen = list[0];
-
-  const clean = (chosen.number || '').replace(/\D/g, '');
-  return {
-    id: chosen.id,
-    label: chosen.label || 'WhatsApp Official',
-    number: chosen.number,
-    cleanNumber: clean,
-    isDefault: true
-  };
 }
 
 export function resolveProductWAContact(

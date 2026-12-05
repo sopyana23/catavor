@@ -1,194 +1,19 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
-import { createPortal } from 'react-dom'
-import { 
-  Search, 
-  Plus, 
-  MapPin, 
-  X, 
-  BookOpen, 
-  ShieldAlert, 
-  Info,
-  Trash2,
-  Check,
-  CheckCircle,
-  Edit3, 
-  Edit3 as Edit,
-  Shield,
-  FileText, 
-  Loader,
-  Lock,
-  Key,
-  Inbox,
-  LogOut,
-  Upload,
-  Paperclip,
-  ZoomIn,
-  ZoomOut,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Tag,
-  ArrowLeft,
-  ArrowUp,
-  Home,
-  Sun,
-  Moon,
-  Bold,
-  Italic,
-  Underline,
-  Strikethrough,
-  Link as LinkIcon,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  List,
-  ListOrdered,
-  Heading,
-  Image,
-  ImageOff,
-  Settings,
-  ShoppingCart,
-  ShieldCheck,
-  MessageCircle,
-  MessageSquare,
-  Loader2,
-  Compass,
-  Heart,
-  Truck,
-  Sparkles,
-  Package,
-  FolderTree,
-  FolderMinus,
-  FileCode,
-  Wrench,
-  Star,
-  AlertTriangle,
-  Ban,
-  Save,
-  ArrowRight,
-  Share2,
-  Utensils,
-  Shirt,
-  Smartphone,
-  Laptop,
-  PawPrint,
-  Sprout,
-  Scissors,
-  Zap,
-  Store,
-  Layers,
-  Globe,
-  ShoppingBag,
-  Clock,
-  CreditCard,
-  QrCode,
-  Copy,
-  Download,
-  Send,
-  Bell,
-  HelpCircle,
-  Mail,
-  ExternalLink,
-  CheckCircle2,
-  AlertCircle,
-  Filter,
-  RotateCcw,
-  Calendar,
-  ChevronDown,
-  Briefcase,
-  Sliders,
-  Building2,
-  Globe2,
-  SlidersHorizontal,
-  PhoneCall,
-  MessageSquareHeart,
-  UserCheck,
-  Bot,
-  Scale,
-  FileCheck,
-  Palette,
-  Wand2,
-  Database,
-  BellRing,
-  PackageCheck,
-  BadgeCheck,
-  LifeBuoy,
-  Headphones,
-  User,
-  Trees,
-  Waves,
-  Flower2,
-  Leaf,
-  ChevronUp,
-  CheckCheck,
-  RefreshCw,
-  LayoutGrid,
-  Maximize2,
-  Minimize2,
-  Columns,
-  MoreVertical,
-  MoreHorizontal,
-  Crown,
-  Archive,
-  Flag,
-  LayoutDashboard,
-  BarChart3,
-  TrendingUp,
-  MousePointerClick,
-  Activity,
-  History,
-  Menu
-} from 'lucide-react'
+
+import { Plus, Eye, Image, Compass, Sparkles, ArrowRight, Share2, Store, Globe, Download, ExternalLink, Flag, LayoutDashboard, Menu } from 'lucide-react';
 import './App.css'
 import { getItemModerationMeta } from '../../shared/moderation/itemModerationBadge'
-import {
-  normalizeQuickWANumber,
-  validateQuickWANumber,
-  getActiveWAChannelLabels,
-  isAnyWAChannelActive,
-  saveQuickStoreWhatsApp
-} from '../../shared/whatsapp/quickStoreWhatsApp'
-import { submitPublicReport, MAX_REPORT_NOTES_LENGTH, MAX_REPORT_EMAIL_LENGTH } from '../../shared/reporting/submitReport'
-import { getCatalogReportReasons, getReportingSectorMeta } from '../../shared/reporting/reportReasons'
-import {
-  formatCatalogPrice,
-  formatCatalogPriceInput,
-  validateCatalogItemForm,
-  focusCatalogFieldError
-} from '../../shared/catalog/itemFormValidation'
-import {
-  CatalogFieldError,
-  CatalogFreePriceSwitch,
-  catalogInvalidInputStyle
-} from '../../shared/catalog/CatalogFieldValidationUI'
-import {
-  focusFieldByKey,
-  safeParseArrayJson,
-  validateCreateStoreFields,
-  validateFirstPasswordFields,
-  validateLoginFields,
-  validateProfileNameField,
-  validateStoreSettingsFields,
-  validateSupportTicketFields,
-  type AboutCardInput,
-  type FieldErrors,
-  type SocialLinkInput
-} from '../../shared/validation/commonFormValidation'
+import type { FieldErrors } from '../../shared/validation/commonFormValidation';
 const SharedForgotPasswordModal = React.lazy(() => import('../../shared/auth/SharedForgotPasswordModal').then(m => ({ default: m.SharedForgotPasswordModal })))
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword'
-const SharedPublicHelpPage = React.lazy(() => import('../../shared/support/SharedPublicHelpPage').then(m => ({ default: m.SharedPublicHelpPage })))
-const SharedPublicAboutContactPage = React.lazy(() => import('../../shared/platform/SharedPublicAboutContactPage').then(m => ({ default: m.SharedPublicAboutContactPage })))
-import { scrollToStickyAnchor } from '../../shared/navigation/scrollAnchor'
+
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../shared/navigation/smartScrollReveal'
 import { SharedBackToTopButton } from '../../shared/navigation/SharedBackToTopButton'
-import { CATALOG_PRODUCT_TYPE_DEFS, countActiveCatalogFilters, type CatalogProductTypeKey } from '../../shared/catalog/productTypePills'
-import { ActiveCatalogFilterChips } from '../../shared/catalog/ActiveCatalogFilterChips'
+
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute'
 import { getNotFoundCopy } from '../../shared/navigation/notFoundCopy'
-import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCheckoutOnboardingGate'
+
 const ResponsiveImageLightbox = React.lazy(() => import('../../shared/media/ResponsiveImageLightbox').then(m => ({ default: m.ResponsiveImageLightbox })))
-export { getCatalogReportReasons }
 import {
   buildPublicStorePath,
   getCustomDomainMeta,
@@ -201,70 +26,15 @@ import {
   seedPlatformBrandingCache,
   syncDocumentBranding
 } from '../../shared/branding/platformBranding'
-import {
-  resolveOrUploadDeferredImage,
-  revokeAttachmentBlobUrls,
-  revokePendingBlobUrl,
-  revokeRemovedAttachmentBlobUrls,
-  rollbackUploadedStorageObject,
-  stageDeferredImageFile,
-  visibleImageUrlValue,
-  type StagedImageSelection
-} from '../../shared/upload/deferredImageUpload'
-import {
-  resolveCatalogShareUrl,
-  getInternalStoreQRUrl,
-  copyCatalogShareUrl,
-  downloadInternalQrAsPng
-} from '../../shared/custom-domain/catalogShare'
-import { VideoPlayerEmbed, parseVideoUrl } from './components/VideoEmbed'
+import type { StagedImageSelection } from '../../shared/upload/deferredImageUpload';
+
 import { resolveProofImageUrl } from './utils/proofImageUrl'
 import type { StoreQuotaData, SubscriptionPlanData } from './components/SubscriptionModal'
 const SubscriptionModal = React.lazy(() => import('./components/SubscriptionModal').then(m => ({ default: m.SubscriptionModal })))
-const SubscriptionPage = React.lazy(() => import('./components/SubscriptionModal').then(m => ({ default: m.SubscriptionPage })))
-const QuotaDashboardWidget = React.lazy(() => import('./components/SubscriptionModal').then(m => ({ default: m.QuotaDashboardWidget })))
+
 const QRCodeModal = React.lazy(() => import('./components/QRCodeModal').then(m => ({ default: m.QRCodeModal })))
-import {
-  type UserStoreSummary,
-  isNonEmptyValue,
-  type ItemCategoryType,
-  type ItemTypeConfig,
-  DEFAULT_MASTER_CATEGORIES,
-  MAX_PRODUCT_PHOTOS,
-  getItemTypeFormConfig,
-  PRODUCT_TYPE_META,
-  getAvailabilityStatusOptions,
-  getInitialCrudForm,
-  type Fauna,
-  type TicketAttachment,
-  type TicketMessage,
-  type SupportTicket,
-  getChatFirstName,
-  formatDisplayPrice,
-  renderLandingItemSubtitle,
-  generateLandingWAMessage,
-  generateLandingRekberMessage,
-  renderAboutIcon,
-  SOCIAL_MEDIA_OPTIONS,
-  getPlatformBrandColor,
-  renderSocialIcon,
-  safeHref,
-  renderStoreLogo,
-  type ShopSettings,
-  type DaySchedule,
-  type OperationalHoursData,
-  INDO_DAYS_LIST,
-  DEFAULT_OPERATIONAL_HOURS,
-  parseOperationalHours,
-  formatPhoneNumber,
-  type WAContactItem,
-  parseWAContacts,
-  type ResolvedWAContact,
-  getStorefrontDefaultWA,
-  resolveProductWAContact,
-  buildWALink
-} from './constants/catalogDomainConstants'
-import { CATALOG_TYPES_INFO, LANDING_INDUSTRIES, LANDING_FAQS } from './constants/landingConstants'
+import { type UserStoreSummary, type ItemCategoryType, DEFAULT_MASTER_CATEGORIES, MAX_PRODUCT_PHOTOS, getInitialCrudForm, type Fauna, type TicketAttachment, type SupportTicket, getChatFirstName, type ShopSettings, parseWAContacts, getStorefrontDefaultWA } from './constants/catalogCoreDefaults';
+
 export interface CatalogMetricsData {
   total_items: number;
   active_items: number;
@@ -280,38 +50,36 @@ export interface CatalogMetricsData {
   subtypes_by_type?: Record<string, Record<string, number>>;
 }
 import type { DetailedAnalyticsData } from './components/AnalyticsPage'
-import { AdSenseUnit } from './components/AdSenseUnit'
-const MerchantAdminShell = React.lazy(() => import('./components/MerchantAdminShell').then(m => ({ default: m.MerchantAdminShell })))
-const DesktopShareCatalogView = React.lazy(() => import('./components/DesktopShareCatalogView').then(m => ({ default: m.DesktopShareCatalogView })))
+
 import type { DocumentPreviewData } from './components/DocumentPreviewModal'
-import type { CatalogStoreItem } from './components/StoreChooserModal'
+
 const StoreChooserModal = React.lazy(() => import('./components/StoreChooserModal').then(m => ({ default: m.StoreChooserModal })))
-import { DesktopCustomSelect } from './components/DesktopCustomSelect'
+
 import type { MFAChallengeFactor } from './components/MFAChallengeView'
 const MFAChallengeView = React.lazy(() => import('./components/MFAChallengeView').then(m => ({ default: m.MFAChallengeView })))
 const MFAOnboardingModal = React.lazy(() => import('./components/MFAOnboardingModal').then(m => ({ default: m.MFAOnboardingModal })))
 
-const AnalyticsPage = React.lazy(() => import('./components/AnalyticsPage').then(m => ({ default: m.AnalyticsPage })))
-const AdminRBACManagement = React.lazy(() => import('./components/AdminRBACManagement').then(m => ({ default: m.AdminRBACManagement })))
 const PlatformRolePortal = React.lazy(() => import('./components/PlatformRolePortal').then(m => ({ default: m.PlatformRolePortal })))
 const DocumentPreviewModal = React.lazy(() => import('./components/DocumentPreviewModal').then(m => ({ default: m.DocumentPreviewModal })))
-const DesktopLandingHomeView = React.lazy(() => import('./views/DesktopLandingHomeView').then(m => ({ default: m.DesktopLandingHomeView })))
-const DesktopRegisterWizardView = React.lazy(() => import('./views/DesktopRegisterWizardView').then(m => ({ default: m.DesktopRegisterWizardView })))
-const DesktopMerchantSettingsView = React.lazy(() => import('./views/DesktopMerchantSettingsView').then(m => ({ default: m.DesktopMerchantSettingsView })))
-const DesktopAccountSecurityView = React.lazy(() => import('./views/DesktopAccountSecurityView').then(m => ({ default: m.DesktopAccountSecurityView })))
-const DesktopMerchantNotificationsView = React.lazy(() => import('./views/DesktopMerchantNotificationsView').then(m => ({ default: m.DesktopMerchantNotificationsView })))
-const DesktopMerchantHelpView = React.lazy(() => import('./views/DesktopMerchantHelpView').then(m => ({ default: m.DesktopMerchantHelpView })))
+
 const DesktopProductCrudModal = React.lazy(() => import('./views/DesktopProductCrudModal').then(m => ({ default: m.DesktopProductCrudModal })))
-import { isSuperAdmin, hasPermission, isPlatformAdmin, getRoleBadge } from './utils/rbac'
+
+const DesktopCreateStoreModal = React.lazy(() => import('./views/DesktopCreateStoreModal').then(m => ({ default: m.DesktopCreateStoreModal })))
+const DesktopPlatformLoginGate = React.lazy(() => import('./views/DesktopPlatformLoginGate').then(m => ({ default: m.DesktopPlatformLoginGate })))
+const DesktopPublicPortalShell = React.lazy(() => import('./views/DesktopPublicPortalShell').then(m => ({ default: m.DesktopPublicPortalShell })))
+const DesktopProductDetailView = React.lazy(() => import('./views/DesktopProductDetailView').then(m => ({ default: m.DesktopProductDetailView })))
+const DesktopStorefrontQuickFilterBar = React.lazy(() => import('./views/DesktopStorefrontQuickFilterBar').then(m => ({ default: m.DesktopStorefrontQuickFilterBar })))
+const DesktopStorefrontCatalogView = React.lazy(() => import('./views/DesktopStorefrontCatalogView').then(m => ({ default: m.DesktopStorefrontCatalogView })))
+const DesktopMerchantAdminView = React.lazy(() => import('./views/DesktopMerchantAdminView').then(m => ({ default: m.DesktopMerchantAdminView })))
+const DesktopAdminConfirmModals = React.lazy(() => import('./views/DesktopAdminConfirmModals').then(m => ({ default: m.DesktopAdminConfirmModals })))
+const DesktopPublicOverlayModals = React.lazy(() => import('./views/DesktopPublicOverlayModals').then(m => ({ default: m.DesktopPublicOverlayModals })))
+import { isSuperAdmin, isPlatformAdmin } from './utils/rbac';
 import { initGoogleAnalytics, trackPageView } from './utils/googleAnalytics'
-import { initGoogleAdSense, syncGoogleAdSenseHead } from './utils/googleAdSense'
+import { syncGoogleAdSenseHead } from './utils/googleAdSense';
 import { CookieConsentBanner } from '../../shared/monetization/CookieConsentBanner'
-import { PublicFeaturedShowcase } from '../../shared/monetization/PublicFeaturedShowcase'
-const MerchantAdsView = React.lazy(() => import('../../shared/monetization/MerchantAdsView').then(m => ({ default: m.MerchantAdsView })))
-import { SharedCatalogEmptyState } from '../../shared/catalog/SharedCatalogEmptyState'
+
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../shared/monetization/featureFlags'
-import { PendingPaymentBanner } from '../../shared/finance/PendingPaymentBanner'
-import { describeActiveManualChannels, describeAulaaChannelLabel, resolveEnabledPaymentFamilies } from '../../shared/finance/checkoutPaymentUtils'
+
 import type { GatewayActivationSuccessData, GatewayOrderTerminalData } from '../../shared/finance/GatewayCheckoutExperience'
 const GatewayActivationSuccessModal = React.lazy(() => import('../../shared/finance/GatewayCheckoutExperience').then(m => ({ default: m.GatewayActivationSuccessModal })))
 const GatewayOrderTerminalModal = React.lazy(() => import('../../shared/finance/GatewayCheckoutExperience').then(m => ({ default: m.GatewayOrderTerminalModal })))
@@ -321,27 +89,19 @@ import {
   resolveRecommendationsList,
 } from '../../shared/catalog/catalogMetricsFacets'
 import { SwipeableToast } from './components/SwipeableToast'
-import { FormattedText, ExternalLinkWarningModal } from './components/FormattedText';
+const ExternalLinkWarningModal = React.lazy(() => import('./components/FormattedText').then(m => ({ default: m.ExternalLinkWarningModal })));
 import { LazyRichTextarea as RichTextarea, type RichTextareaProps } from './components/LazyRichTextarea';
 export { RichTextarea, type RichTextareaProps };
-import { SafeImage } from './components/SafeImage'
-import { checkUrlSecurity } from './utils/urlSecurity'
+
 import apiClient, { API_BASE, onApiUnauthorized, onApiStoreBanned, notifyUnauthorized } from './utils/apiClient'
 import { smartBack, useModalBackHandler } from './utils/navigation'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import {
-  SharedHelpKnowledgeBase,
-  generateSupportIdempotencyKey,
-} from '../../shared/support/SharedHelpKnowledgeBase'
-import { resolvePlatformIdentity, interpolatePlatformText, type PlatformFaqItem } from '../../shared/platform/companyProfile'
+import { generateSupportIdempotencyKey } from '../../shared/support/supportHelpers'
+import { resolvePlatformIdentity, type PlatformFaqItem } from '../../shared/platform/companyProfile';
 import type { PolicyKey } from './components/PlatformPoliciesView'
 const PlatformPoliciesView = React.lazy(() => import('./components/PlatformPoliciesView').then(m => ({ default: m.PlatformPoliciesView })))
-const DesktopCheckoutView = React.lazy(() => import('./components/DesktopCheckoutView').then(m => ({ default: m.DesktopCheckoutView })))
-import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../shared/subscription/planHelpers'
-import {
-  DEFAULT_TIMEZONE,
-  detectBrowserTimezone,
-} from '../../shared/timezone/timezoneHelpers'
+
+const DEFAULT_TIMEZONE = 'Asia/Jakarta';
 import {
   FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS,
   FOCUS_QUOTA_SYNC_COOLDOWN_MS,
@@ -350,30 +110,13 @@ import {
   shouldTriggerQuotaRefreshOnFocus,
   syncQuotaToLocalStorageCaches,
 } from '../../shared/subscription/quotaSync'
-import {
-  clearStoredRegistrationToken,
-  getStoredRegistrationToken,
-  isVerificationTokenErrorResponse,
-  normalizeRegEmail,
-  sendRegistrationOtpApi,
-  setStoredRegistrationToken
-} from '../../shared/auth/registrationOtp'
+import { clearStoredRegistrationToken, getStoredRegistrationToken, isVerificationTokenErrorResponse, sendRegistrationOtpApi, setStoredRegistrationToken } from '../../shared/auth/registrationOtp';
 const SharedRegistrationOtpModal = React.lazy(() => import('../../shared/auth/SharedRegistrationOtpModal').then(m => ({ default: m.SharedRegistrationOtpModal })))
-import { normalizeNotification } from './utils/notificationHelpers'
-import { SharedNotificationDeleteDialog } from '../../shared/broadcast/SharedNotificationDeleteDialog'
+import { normalizeNotification, parseModerationCase } from './utils/notificationHelpers'
+
+const SharedNotificationDeleteDialog = React.lazy(() => import('../../shared/broadcast/SharedNotificationDeleteDialog').then(m => ({ default: m.SharedNotificationDeleteDialog })))
 import type { PendingNotificationDeleteAction } from '../../shared/broadcast/notificationDeleteConfirm'
-import { 
-  getSavedUserSlug, 
-  saveUserActiveSlug, 
-  clearUserActiveSlug,
-  appendViewParam,
-  broadcastAuthEvent, 
-  subscribeAuthSync,
-  resolveAuthenticatedRedirect,
-  hasValidSessionToken,
-  clearRegistrationDrafts,
-  trySilentCookieRefresh
-} from './utils/authSync'
+import { getSavedUserSlug, saveUserActiveSlug, clearUserActiveSlug, appendViewParam, broadcastAuthEvent, subscribeAuthSync, resolveAuthenticatedRedirect, clearRegistrationDrafts, trySilentCookieRefresh } from './utils/authSync';
 import { clearClientAuthStorage } from '../../shared/auth/authSessionCleanup'
 import {
   persistSafeRegistrationDraft,
@@ -382,16 +125,7 @@ import {
   validateStrictOAuthState,
 } from '../../shared/auth/ephemeralRegistrationCredentials'
 import { COOKIE_SESSION_MARKER, clearClientSessionMarker, getClientSessionEpoch, getClientSessionMarker, hasClientSessionMarker, markClientSessionActive } from '../../shared/auth/cookieSession'
-import { subscribeSharedNotificationStream } from '../../shared/realtime/sharedNotificationStream'
-import {
-  createInitialTypeDrafts,
-  snapshotTypeDraft,
-  restoreTypeDraft,
-  type MultiTypeDraftBuffer
-} from './utils/catalogDraftBuffer'
-
-
-
+import { createInitialTypeDrafts, type MultiTypeDraftBuffer } from './utils/catalogDraftBuffer';
 
 export const isCatalogChooserRoute = (rawPath?: string | null): boolean => {
   if (!rawPath || typeof rawPath !== 'string') return false;
@@ -633,152 +367,6 @@ function getCatalogItemUnit(item: any): string {
   return 'Unit';
 }
 
-export function getItemActionConfig(item: any) {
-  const pType = (item?.product_type || 'physical') as ItemCategoryType;
-  
-  if (pType === 'property') {
-    return {
-      type: 'property',
-      shortLabel: 'Hubungi Agen',
-      fullLabel: 'Hubungi Agen / Janji Survey',
-      Icon: MessageCircle,
-      modalTitle: 'Pilih Jalur Komunikasi & Survey',
-      modalSubtitle: 'Pilih jalur komunikasi langsung dengan agen / pemilik properti:',
-      badgeText: 'Listing Properti',
-      directActionTitle: 'Chat WA (Janji Survey & Konsultasi)',
-      directActionSubtitle: 'Hubungi langsung untuk jadwal survey lokasi & info legalitas',
-      marketplaceTitle: 'Buka di Portal / Marketplace Properti',
-      marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} platform (${names})`,
-      rekberTitle: 'Escrow / Rekber Syariah Properti',
-      rekberSubtitle: 'Gunakan Rekber Syariah untuk jaminan transaksi properti yang aman'
-    };
-  }
-
-  if (pType === 'food') {
-    return {
-      type: 'food',
-      shortLabel: 'Pesan Menu',
-      fullLabel: 'Pesan Sekarang / Order Menu',
-      Icon: Utensils,
-      modalTitle: 'Pilih Jalur Pemesanan Kuliner',
-      modalSubtitle: 'Pilih jalur pemesanan menu kuliner & katering resmi kami:',
-      badgeText: 'Menu Kuliner',
-      directActionTitle: 'Pesan Antar / Order via WhatsApp',
-      directActionSubtitle: 'Kirim daftar pesanan, varian rasa, dan alamat pengantaran',
-      marketplaceTitle: 'Pesan via Online Food / Marketplace',
-      marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} outlet online (${names})`,
-      rekberTitle: 'Order via Rekber Syariah (Katering / Frozen)',
-      rekberSubtitle: 'Gunakan Rekening Bersama Syariah (Aman untuk pesanan katering/frozen)'
-    };
-  }
-
-  if (pType === 'service') {
-    return {
-      type: 'service',
-      shortLabel: 'Pesan Jasa',
-      fullLabel: 'Pesan Layanan / Booking Jasa',
-      Icon: ShieldCheck,
-      modalTitle: 'Pilih Jalur Pemesanan Jasa',
-      modalSubtitle: 'Pilih jalur transaksi yang paling aman dan nyaman untuk layanan ini:',
-      badgeText: 'Layanan Jasa',
-      directActionTitle: 'Chat WA (Konsultasi & Booking Langsung)',
-      directActionSubtitle: 'Konsultasikan kebutuhan, estimasi pengerjaan, & jadwal',
-      marketplaceTitle: 'Order via Platform Freelance Pihak Ketiga',
-      marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} platform (${names})`,
-      rekberTitle: 'Pesan via Rekber Syariah (Escrow Aman)',
-      rekberSubtitle: 'Dana ditahan di rekening penampung syariah sampai pengerjaan tuntas & terverifikasi'
-    };
-  }
-
-  if (pType === 'digital') {
-    return {
-      type: 'digital',
-      shortLabel: 'Beli & Unduh',
-      fullLabel: 'Beli & Dapatkan File Digital',
-      Icon: Download,
-      modalTitle: 'Pilih Metode Pembelian File Digital',
-      modalSubtitle: 'Pilih metode pembayaran resmi untuk pengiriman instan file digital:',
-      badgeText: 'Item Digital',
-      directActionTitle: 'Chat WA (Pembelian & Kirim File)',
-      directActionSubtitle: 'Dapatkan invoice pembayaran dan tautan download file berlisensi resmi',
-      marketplaceTitle: 'Beli via Toko Online / Marketplace Digital',
-      marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} platform digital (${names})`,
-      rekberTitle: 'Transaksi via Rekber Syariah',
-      rekberSubtitle: 'Dana aman di rekening bersama sampai file diterima & terverifikasi'
-    };
-  }
-
-  if (pType === 'fauna') {
-    return {
-      type: 'fauna',
-      shortLabel: 'Beli / Adopsi',
-      fullLabel: 'Beli / Adopsi Hewan Sekarang',
-      Icon: ShoppingBag,
-      modalTitle: 'Pilih Jalur Transaksi Hewan',
-      modalSubtitle: 'Pilih metode transaksi resmi dan aman untuk hewan ini:',
-      badgeText: 'Hewan Peliharaan',
-      directActionTitle: 'Chat WA (Tanya Hewan & Pembelian)',
-      directActionSubtitle: 'Tanyakan kondisi kesehatan, legalitas, serta garansi pengiriman',
-      marketplaceTitle: 'Beli via Toko Online / Marketplace',
-      marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} toko (${names})`,
-      rekberTitle: 'Chat WA & Rekber Syariah (Sangat Aman)',
-      rekberSubtitle: 'Gunakan Rekening Bersama Syariah (Proteksi dana hingga hewan tiba hidup & sehat)'
-    };
-  }
-
-  if (pType === 'plant') {
-    return {
-      type: 'plant',
-      shortLabel: 'Beli Sekarang',
-      fullLabel: 'Beli Tanaman Sekarang',
-      Icon: ShoppingCart,
-      modalTitle: 'Pilih Jalur Pembelian Tanaman',
-      modalSubtitle: 'Pilih metode transaksi resmi dan aman untuk tanaman ini:',
-      badgeText: 'Tanaman',
-      directActionTitle: 'Chat WA (Tanya Tanaman & Pembelian)',
-      directActionSubtitle: 'Tanyakan ketersediaan bibit, kondisi segar, dan opsi packing aman',
-      marketplaceTitle: 'Beli via Toko Online / Marketplace',
-      marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} toko (${names})`,
-      rekberTitle: 'Chat WA & Rekber Syariah (Sangat Aman)',
-      rekberSubtitle: 'Gunakan Rekening Bersama Syariah (Proteksi dana hingga tanaman tiba segar & aman)'
-    };
-  }
-
-  // Default: physical
-  return {
-    type: 'physical',
-    shortLabel: 'Beli Sekarang',
-    fullLabel: 'Beli Sekarang / Pilih Pembelian',
-    Icon: ShoppingCart,
-    modalTitle: 'Pilih Metode Pembelian Item',
-    modalSubtitle: 'Pilih metode transaksi resmi kami:',
-    badgeText: 'Item Fisik',
-    directActionTitle: 'Chat WA (Transaksi Langsung)',
-    directActionSubtitle: 'Konsultasi ketersediaan barang dan kirim format order',
-    marketplaceTitle: 'Beli via Online Shop / Marketplace',
-    marketplaceSubtitle: (count: number, names: string) => `Tersedia di ${count} toko (${names})`,
-    rekberTitle: 'Chat WA & Rekber Syariah',
-    rekberSubtitle: 'Gunakan Rekening Bersama Syariah (Sangat Aman)'
-  };
-}
-
-export function getReportingSectorInfo(targetType: 'store' | 'item', item?: any): { label: string; color: string; icon: any } {
-  const meta = getReportingSectorMeta(targetType, item);
-  const iconMap = {
-    store: Store,
-    service: Briefcase,
-    food: Utensils,
-    digital: Smartphone,
-    property: Building2,
-    fauna: PawPrint,
-    plant: Sprout,
-    physical: Package,
-  };
-  return { label: meta.label, color: meta.color, icon: iconMap[meta.key] || Package };
-}
-
-
-
 // Industry-standard JWT expiration validator with clock-skew buffer (5 seconds)
 export function isTokenExpired(token: string | null): boolean {
   if (!token) return true;
@@ -802,37 +390,6 @@ export function isTokenExpired(token: string | null): boolean {
     return true;
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 const INITIAL_TICKETS: SupportTicket[] = [
   {
@@ -887,21 +444,6 @@ const INITIAL_TICKETS: SupportTicket[] = [
   }
 ];
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // Helper for adaptive desktop header scale based on title length
 const getDesktopHeaderScale = (titleStr: string) => {
   const len = titleStr.trim().length
@@ -913,622 +455,6 @@ const getDesktopHeaderScale = (titleStr: string) => {
     return { titleFontSize: '1.2rem', iconSize: 26, maxWidth: '320px', badgeFontSize: '0.58rem' }
   }
 }
-
-
-
-
-
-
-
-
-
-export function OfficialWebsiteCard({ url }: { url?: string | null }) {
-  if (!url || !url.trim()) return null;
-
-  const formattedUrl = url.trim().startsWith('http://') || url.trim().startsWith('https://') 
-    ? url.trim() 
-    : `https://${url.trim()}`;
-
-  const displayDomain = url.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
-
-  return (
-    <div style={{
-      borderRadius: '0.85rem',
-      border: '1px solid var(--border-light)',
-      backgroundColor: 'var(--bg-card)',
-      overflow: 'hidden',
-      transition: 'all 0.25s ease',
-      boxShadow: '0 6px 20px rgba(0,0,0,0.06)',
-      padding: '0.85rem 1rem',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: '0.75rem'
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: 1 }}>
-        <div style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'center', 
-          width: '32px', 
-          height: '32px', 
-          borderRadius: '50%', 
-          backgroundColor: 'var(--primary-glow)', 
-          color: 'var(--primary)', 
-          flexShrink: 0, 
-          border: '1px solid var(--border-light)' 
-        }}>
-          <Globe size={16} />
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.08rem', minWidth: 0, flex: 1 }}>
-          <span style={{ fontSize: '0.65rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-            Website Resmi
-          </span>
-          <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {displayDomain}
-          </span>
-        </div>
-      </div>
-
-      <a
-        href={formattedUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '0.3rem',
-          padding: '0.35rem 0.75rem',
-          borderRadius: '0.5rem',
-          fontSize: '0.72rem',
-          fontWeight: 800,
-          backgroundColor: 'var(--primary-glow)',
-          color: 'var(--primary)',
-          border: '1px solid var(--border-light)',
-          textDecoration: 'none',
-          cursor: 'pointer',
-          transition: 'all 0.2s ease',
-          flexShrink: 0,
-          boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
-        }}
-      >
-        <span>Kunjungi</span>
-        <ExternalLink size={12} />
-      </a>
-    </div>
-  );
-}
-
-export const extractSocialHandle = (url: string, platform: string, customLabel?: string): string => {
-  if (customLabel && customLabel.trim() !== '') {
-    return customLabel.trim();
-  }
-  if (!url || typeof url !== 'string' || url.trim() === '') return platform;
-  
-  try {
-    let clean = url.trim();
-    clean = clean.replace(/^https?:\/\//i, '').replace(/^www\./i, '');
-    
-    if (clean.includes('wa.me/') || clean.includes('whatsapp.com/')) {
-      const num = clean.split('/').filter(Boolean).pop()?.split('?')[0];
-      if (num) return `+${num.replace(/\D/g, '')}`;
-    }
-    
-    const parts = clean.split('/').filter(Boolean);
-    if (parts.length >= 2) {
-      let handle = parts[parts.length - 1];
-      handle = handle.split('?')[0].split('#')[0];
-      
-      if (handle) {
-        if (handle.startsWith('@')) return handle;
-        if (handle.length < 35 && !handle.includes('.')) {
-          return `@${handle}`;
-        }
-      }
-    } else if (parts.length === 1) {
-      let handle = parts[0].split('?')[0].split('#')[0];
-      if (handle.startsWith('@')) return handle;
-    }
-  } catch (e) {
-    // fallback
-  }
-  return platform;
-};
-
-export function SocialMediaSection({ rawSocialLinks, onSafeRedirect }: { rawSocialLinks?: string | any[] | null; onSafeRedirect?: (rawUrl?: string, e?: React.MouseEvent) => void }) {
-  const validLinks = useMemo(() => {
-    if (!rawSocialLinks) return [];
-    let parsed: any[] = [];
-    if (typeof rawSocialLinks === 'string') {
-      try {
-        parsed = JSON.parse(rawSocialLinks);
-      } catch (e) {
-        parsed = [];
-      }
-    } else if (Array.isArray(rawSocialLinks)) {
-      parsed = rawSocialLinks;
-    }
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item: any) => item && item.platform && item.url && item.url.trim() !== '');
-  }, [rawSocialLinks]);
-
-  if (validLinks.length === 0) return null;
-
-  return (
-    <div style={{ marginTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', justifyContent: 'center', margin: '0.4rem 0 0.15rem 0' }}>
-        <span style={{ height: '1px', flex: 1, backgroundColor: 'var(--border-light)' }}></span>
-        <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Saluran Media Sosial Resmi</span>
-        <span style={{ height: '1px', flex: 1, backgroundColor: 'var(--border-light)' }}></span>
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-        {validLinks.map((link: any, idx: number) => {
-          const handle = extractSocialHandle(link.url, link.platform, link.label);
-          const hasHandle = handle && handle !== link.platform;
-          const rawUrl = String(link.url || '').trim();
-          const candidateUrl = (rawUrl.startsWith('http://') || rawUrl.startsWith('https://') || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawUrl))
-            ? rawUrl
-            : `https://${rawUrl}`;
-          const urlSec = checkUrlSecurity(candidateUrl);
-          if (!urlSec.isSafe) {
-            return null;
-          }
-
-          return (
-            <a
-              key={idx}
-              href={urlSec.isSafe ? urlSec.sanitizedUrl : '#'}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => {
-                if (onSafeRedirect) {
-                  onSafeRedirect(urlSec.sanitizedUrl, e);
-                } else if (!urlSec.isSafe) {
-                  e.preventDefault();
-                }
-              }}
-              className="glass-panel"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '0.75rem 1rem',
-                borderRadius: '0.75rem',
-                backgroundColor: 'var(--bg-card)',
-                border: '1px solid var(--border-light)',
-                textDecoration: 'none',
-                transition: 'all 0.2s ease',
-                gap: '1rem',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0, flex: 1 }}>
-                <div style={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center', 
-                  width: '38px', 
-                  height: '38px', 
-                  borderRadius: '50%', 
-                  backgroundColor: 'var(--primary-glow)', 
-                  color: 'var(--primary)', 
-                  border: '1px solid var(--border-light)',
-                  flexShrink: 0
-                }}>
-                  {renderSocialIcon(link.platform, 18, 'var(--primary)')}
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
-                  <span style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.3 }}>
-                    {link.platform}
-                  </span>
-                  <span style={{ 
-                    fontSize: '0.75rem', 
-                    color: hasHandle ? 'var(--primary)' : 'var(--text-secondary)', 
-                    fontWeight: hasHandle ? 700 : 500,
-                    whiteSpace: 'nowrap', 
-                    overflow: 'hidden', 
-                    textOverflow: 'ellipsis',
-                    marginTop: '0.1rem' 
-                  }}>
-                    {hasHandle ? handle : 'Kunjungi Profil Resmi'}
-                  </span>
-                </div>
-              </div>
-              
-              <div style={{ 
-                display: 'inline-flex', 
-                alignItems: 'center', 
-                gap: '0.35rem', 
-                fontSize: '0.75rem', 
-                fontWeight: 700, 
-                color: 'var(--primary)',
-                backgroundColor: 'var(--primary-glow)',
-                padding: '0.35rem 0.75rem',
-                borderRadius: '0.5rem',
-                border: '1px solid var(--border-light)',
-                flexShrink: 0
-              }}>
-                <span>Buka</span>
-                <ExternalLink size={12} />
-              </div>
-            </a>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-export { FormattedText } from './components/FormattedText';
-
-export const ProductDescriptionView: React.FC<{ description?: string; isMobile?: boolean; title?: string }> = ({ description, isMobile = false, title }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  if (!isNonEmptyValue(description)) return null;
-
-  const cleanDesc = description!.trim();
-  const isLong = cleanDesc.length > 200 || cleanDesc.split('\n').length > 3;
-
-  return (
-    <div style={{
-      marginBottom: '1.5rem',
-      paddingBottom: '1.25rem',
-      borderBottom: '1px solid var(--border-light)'
-    }}>
-      <h3 style={{
-        fontSize: '1.05rem',
-        fontWeight: 700,
-        color: 'var(--text-primary)',
-        marginBottom: '0.65rem',
-        letterSpacing: '-0.01em'
-      }}>
-        {title || 'Deskripsi'}
-      </h3>
-      
-      <div style={{
-        position: 'relative',
-        lineHeight: '1.7',
-        fontSize: '0.925rem',
-        color: 'var(--text-secondary)'
-      }}>
-        <div style={{
-          display: (!isExpanded && isLong) ? '-webkit-box' : 'block',
-          WebkitLineClamp: (!isExpanded && isLong) ? 4 : undefined,
-          WebkitBoxOrient: 'vertical',
-          overflow: (!isExpanded && isLong) ? 'hidden' : 'visible',
-          textOverflow: 'ellipsis'
-        }}>
-          <FormattedText 
-            text={cleanDesc} 
-            style={{
-              fontSize: 'inherit',
-              color: 'inherit',
-              lineHeight: 'inherit'
-            }} 
-          />
-        </div>
-      </div>
-
-      {isLong && (
-        <button
-          type="button"
-          onClick={() => setIsExpanded(!isExpanded)}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            color: 'var(--primary)',
-            fontSize: '0.88rem',
-            fontWeight: 700,
-            background: 'transparent',
-            border: 'none',
-            cursor: 'pointer',
-            padding: '0.5rem 0 0.1rem',
-            marginTop: '0.25rem',
-            transition: 'color 0.2s ease'
-          }}
-        >
-          <span>{isExpanded ? 'Sembunyikan' : 'Lihat Selengkapnya'}</span>
-          {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-        </button>
-      )}
-    </div>
-  );
-};
-
-export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boolean }> = ({ item, isMobile = false }) => {
-  const pType = item?.product_type || 'fauna';
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  const infoItems = useMemo(() => {
-    if (!item) return [];
-    const list: {
-      id: string;
-      label: string;
-      fullTitle: string;
-      icon: any;
-      content: string;
-    }[] = [];
-
-    // 1. Ketentuan Pengiriman / SOP / Akses File / Ketentuan Layanan / Akses & Survey Properti / Packing Tanaman
-    const shippingTerms = (item.detailed_info?.shipping_terms || '').trim();
-    if (isNonEmptyValue(shippingTerms) || pType === 'digital' || pType === 'service' || pType === 'property' || pType === 'food' || pType === 'plant') {
-      let label = 'Ketentuan Pengiriman';
-      let fullTitle = 'Ketentuan Pengiriman & Logistik';
-      let icon = Truck;
-      let content = shippingTerms;
-
-      if (pType === 'property') {
-        label = 'Akses & Survey';
-        fullTitle = 'Akses & Ketentuan Booking / Survey Lokasi';
-        icon = MapPin;
-        if (!content) {
-          content = 'Jadwal kunjungan dan survey unit dapat dikoordinasikan langsung bersama agen/pemilik melalui kontak WhatsApp yang tersedia.';
-        }
-      } else if (pType === 'fauna') {
-        label = 'Pengiriman Hewan';
-        fullTitle = 'Pengiriman & Garansi Live Arrival';
-        icon = Truck;
-      } else if (pType === 'plant') {
-        label = 'Pengiriman Tanaman';
-        fullTitle = 'Pengiriman & Packing Tanaman Hidup';
-        icon = Truck;
-        if (!content) {
-          content = 'Tanaman dikemas rapi dan aman dengan pengaman akar serta media tanam. Disarankan menggunakan kurir instan/sameday atau ekspedisi kilat untuk menjaga kesegaran tanaman.';
-        }
-      } else if (pType === 'service') {
-        label = 'Area & Ketentuan';
-        fullTitle = 'Area Layanan & Ketentuan Reservasi';
-        icon = Calendar;
-        if (!content) {
-          content = 'Layanan pengerjaan dilaksanakan sesuai dengan jadwal reservasi dan jangkauan wilayah operasional yang disepakati.';
-        }
-      } else if (pType === 'digital') {
-        label = 'Akses File';
-        fullTitle = 'Pengiriman & Panduan Akses File';
-        icon = Download;
-        if (!content) {
-          content = 'Tautan unduhan berkas digital akan langsung aktif atau dikirimkan secara instan setelah pesanan berhasil terverifikasi.';
-        }
-      } else if (pType === 'food') {
-        label = 'Pengiriman & Kemasan';
-        fullTitle = 'Pengiriman & Ketentuan Kemasan (F&B)';
-        icon = Truck;
-        if (!content) {
-          content = 'Pesanan dikemas rapi dan higienis dengan kemasan food-grade. Untuk pengiriman instan/sameday menggunakan kurir Gojek/Grab/Maxim, dan untuk produk frozen/tahan lama menggunakan ekspedisi khusus / Next Day.';
-        }
-      } else if (pType === 'physical') {
-        label = 'Pengiriman';
-        fullTitle = 'Ketentuan Pengiriman & Ekspedisi';
-        icon = Package;
-      }
-
-      list.push({ id: 'shipping_terms', label, fullTitle, icon, content });
-    }
-
-    // 2. Garansi / Kebijakan Toko / Lisensi / DOA / Legalitas Dokumen Properti / Kesegaran Tanaman
-    const warrantyInfo = (item.detailed_info?.warranty_info || '').trim();
-    const hasWarranty = pType !== 'service' && (isNonEmptyValue(warrantyInfo) || (pType === 'digital' && isNonEmptyValue(item.attributes?.license_type)) || pType === 'property' || pType === 'plant');
-    if (hasWarranty) {
-      let label = 'Kebijakan Garansi';
-      let fullTitle = 'Kebijakan Garansi & Klaim';
-      let icon = ShieldCheck;
-      let content = warrantyInfo;
-
-      if (pType === 'property') {
-        label = 'Legalitas Dokumen';
-        fullTitle = 'Legalitas & Kelengkapan Dokumen';
-        icon = FileCheck;
-        if (!content) {
-          content = 'Legalitas properti dan keabsahan berkas (Sertifikat SHM/HGB, IMB/PBG, PBB) siap diverifikasi bersama notaris/PPAT yang ditunjuk.';
-        }
-      } else if (pType === 'fauna') {
-        label = 'Garansi D.O.A';
-        fullTitle = 'Ketentuan Garansi D.O.A (Dead On Arrival)';
-        icon = Heart;
-      } else if (pType === 'plant') {
-        label = 'Garansi Segar';
-        fullTitle = 'Jaminan Kesegaran & Garansi Tiba Aman';
-        icon = Sprout;
-        if (!content) {
-          content = 'Garansi tanaman hidup dan segar sampai tujuan. Klaim penggantian bibit berlaku dengan menyertakan video unboxing utuh tanpa jeda maksimal 2 jam setelah paket diterima.';
-        }
-      } else if (pType === 'digital') {
-        label = 'Lisensi & Hak Cipta';
-        fullTitle = 'Ketentuan Lisensi & Hak Cipta';
-        icon = FileCheck;
-        if (!content) {
-          content = `Item digital ini dilindungi oleh hak cipta dan diberikan dengan ketentuan **${item.attributes?.license_type || 'Lisensi Standar'}**.\n\n- Penggunaan hak akses disesuaikan dengan izin lisensi yang dipilih.\n- Dilarang keras membagikan ulang, menjual kembali, atau mendistribusikan berkas tanpa izin pemilik hak cipta.`;
-        }
-      } else if (pType === 'food') {
-        label = 'Jaminan Simpan';
-        fullTitle = 'Petunjuk Penyimpanan & Jaminan Kesegaran';
-        icon = ShieldCheck;
-      }
-
-      list.push({ id: 'warranty_info', label, fullTitle, icon, content });
-    }
-
-    return list;
-  }, [item, pType]);
-
-  const [activeTabId, setActiveTabId] = useState<string>('');
-
-  useEffect(() => {
-    if (infoItems.length > 0 && !infoItems.some(it => it.id === activeTabId)) {
-      setActiveTabId(infoItems[0].id);
-    }
-  }, [infoItems, activeTabId]);
-
-  const currentItem = infoItems.find(it => it.id === activeTabId) || infoItems[0];
-  const hasMultiple = infoItems.length > 1;
-
-  // Clean redundant leading markdown header that matches or duplicates the card title
-  const cleanContent = useMemo(() => {
-    if (!currentItem?.content) return '';
-    let text = currentItem.content.trim();
-    const lines = text.split('\n');
-    if (lines.length > 0 && /^#{1,4}\s+/.test(lines[0])) {
-      const headingRaw = lines[0].replace(/^#{1,4}\s+/, '').trim().toLowerCase();
-      const titleLower = (currentItem.fullTitle || '').toLowerCase();
-      const labelLower = (currentItem.label || '').toLowerCase();
-      if (
-        titleLower.includes(headingRaw) ||
-        headingRaw.includes(titleLower) ||
-        headingRaw.includes(labelLower) ||
-        headingRaw.includes('prosedur') ||
-        headingRaw.includes('reservasi') ||
-        headingRaw.includes('layanan') ||
-        headingRaw.includes('ketentuan') ||
-        headingRaw.includes('panduan') ||
-        headingRaw.includes('jaminan') ||
-        headingRaw.includes('standar') ||
-        headingRaw.includes('syarat') ||
-        headingRaw.includes('garansi') ||
-        headingRaw.includes('pengiriman')
-      ) {
-        text = lines.slice(1).join('\n').trim();
-      }
-    }
-    return text;
-  }, [currentItem]);
-
-  // Ensure all hooks are executed unconditionally before returning null
-  if (!item || infoItems.length === 0) return null;
-
-  const isLong = cleanContent.length > 250 || cleanContent.split('\n').length > 4;
-
-  return (
-    <div style={{
-      marginBottom: isMobile ? 0 : '1.5rem',
-      padding: isMobile ? '1rem' : '0 0 1.25rem',
-      borderBottom: '1px solid var(--border-light)'
-    }}>
-      {/* Section Title */}
-      <h3 style={{
-        fontSize: isMobile ? '0.95rem' : '1.05rem',
-        fontWeight: 700,
-        color: 'var(--text-primary)',
-        marginBottom: '0.65rem',
-        letterSpacing: '-0.01em'
-      }}>
-        {hasMultiple ? 'Ketentuan & Garansi' : currentItem.fullTitle}
-      </h3>
-
-      {/* Tabs Pill Switcher (only rendered if 2+ tabs) */}
-      {hasMultiple && (
-        <div style={{
-          display: 'flex',
-          gap: '0.45rem',
-          overflowX: 'auto',
-          paddingBottom: '0.4rem',
-          marginBottom: '0.75rem',
-          scrollbarWidth: 'none'
-        }}>
-          {infoItems.map(info => {
-            const IconComp = info.icon;
-            const isActive = info.id === currentItem.id;
-            return (
-              <button
-                key={info.id}
-                type="button"
-                onClick={() => {
-                  setActiveTabId(info.id);
-                  setIsExpanded(false);
-                }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: isMobile ? '0.38rem 0.85rem' : '0.42rem 0.95rem',
-                  borderRadius: '0.5rem',
-                  fontSize: isMobile ? '0.78rem' : '0.82rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  transition: 'all 0.15s ease',
-                  backgroundColor: isActive ? 'var(--primary)' : 'rgba(255, 255, 255, 0.03)',
-                  color: isActive ? '#ffffff' : 'var(--text-secondary)',
-                  border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                  boxShadow: isActive ? '0 2px 8px rgba(var(--primary-rgb), 0.2)' : 'none',
-                  flexShrink: 0
-                }}
-              >
-                <IconComp size={13} style={{ color: isActive ? '#ffffff' : 'var(--primary)' }} />
-                <span>{info.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Clean Container (matching Spesifikasi & Deskripsi styling) */}
-      <div style={{
-        backgroundColor: 'rgba(255, 255, 255, 0.02)',
-        border: '1px solid var(--border-light)',
-        borderRadius: '0.75rem',
-        padding: isMobile ? '0.85rem 1rem' : '0.9rem 1.25rem'
-      }}>
-        <div style={{
-          position: 'relative',
-          lineHeight: '1.65',
-          fontSize: isMobile ? '0.82rem' : '0.88rem',
-          color: 'var(--text-secondary)'
-        }}>
-          <div style={{
-            display: (!isExpanded && isLong) ? '-webkit-box' : 'block',
-            WebkitLineClamp: (!isExpanded && isLong) ? (isMobile ? 3 : 4) : undefined,
-            WebkitBoxOrient: 'vertical',
-            overflow: (!isExpanded && isLong) ? 'hidden' : 'visible',
-            textOverflow: 'ellipsis'
-          }}>
-            <FormattedText 
-              text={cleanContent} 
-              style={{
-                fontSize: 'inherit',
-                color: 'inherit',
-                lineHeight: 'inherit'
-              }} 
-            />
-          </div>
-        </div>
-
-        {isLong && (
-          <button
-            type="button"
-            onClick={() => setIsExpanded(!isExpanded)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              color: 'var(--primary)',
-              fontSize: isMobile ? '0.8rem' : '0.84rem',
-              fontWeight: 700,
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              padding: '0.45rem 0 0.1rem',
-              marginTop: '0.2rem',
-              transition: 'color 0.2s ease'
-            }}
-          >
-            <span>{isExpanded ? 'Sembunyikan' : 'Lihat Selengkapnya'}</span>
-            {isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-};
-
-
-
-
-
-
-
 
 
 interface CommentItem {
@@ -1576,521 +502,6 @@ interface Article {
 /* ==========================================================================
    OPERATIONAL HOURS HELPER & DYNAMIC COMPONENTS
    ========================================================================== */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-export function WhatsAppContactsCard({ rawWhatsappNumber, onTrackClick }: { rawWhatsappNumber: string | null | undefined; onTrackClick?: () => void }) {
-  const contacts = useMemo(() => parseWAContacts(rawWhatsappNumber), [rawWhatsappNumber]);
-
-  if (contacts.length === 0) return null;
-
-  if (contacts.length === 1) {
-    const c = contacts[0];
-    const cleanNum = c.number.replace(/\D/g, '');
-    return (
-      <a 
-        href={`https://wa.me/${cleanNum}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={() => onTrackClick?.()}
-        style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: '0.85rem', 
-          padding: '0.9rem 1.15rem', 
-          borderRadius: '0.85rem', 
-          border: '1px solid var(--border-light)', 
-          backgroundColor: 'var(--bg-card)', 
-          textDecoration: 'none', 
-          transition: 'var(--transition-smooth)',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.06)'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '38px', height: '38px', borderRadius: '50%', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', flexShrink: 0, border: '1px solid var(--border-light)' }}>
-          <MessageCircle size={20} />
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: 1, textAlign: 'left', minWidth: 0 }}>
-          <span style={{ fontSize: '0.68rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{c.label || 'WhatsApp Official'}</span>
-          <span style={{ fontSize: '0.92rem', color: 'var(--text-primary)', fontWeight: 800 }}>
-            {formatPhoneNumber(c.number)}
-          </span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', backgroundColor: 'var(--primary)', color: '#ffffff', padding: '0.45rem 0.85rem', borderRadius: '0.55rem', fontSize: '0.78rem', fontWeight: 800, boxShadow: '0 2px 8px var(--primary-glow)', flexShrink: 0 }}>
-          <span>Chat</span>
-          <ChevronRight size={14} />
-        </div>
-      </a>
-    );
-  }
-
-  return (
-    <div style={{ 
-      borderRadius: '0.95rem', 
-      border: '1px solid var(--border-light)', 
-      backgroundColor: 'var(--bg-card)', 
-      padding: '1.15rem',
-      boxShadow: '0 6px 24px rgba(0,0,0,0.08)',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '0.9rem'
-    }}>
-      {/* Executive Header */}
-      <div style={{ borderBottom: '1px solid var(--border-light)', paddingBottom: '0.85rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', borderRadius: '50%', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', border: '1px solid var(--border-light)', flexShrink: 0 }}>
-            <MessageCircle size={19} />
-          </div>
-          <div>
-            <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.25 }}>
-              Kontak WhatsApp Official
-            </h4>
-            <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.72rem', color: 'var(--text-secondary)', lineHeight: 1.3 }}>
-              Layanan Customer Service Resmi
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Contacts List Grid */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-        {contacts.map((c, idx) => {
-          const cleanNum = c.number.replace(/\D/g, '');
-          return (
-            <a
-              key={idx}
-              href={`https://wa.me/${cleanNum}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => onTrackClick?.()}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '0.75rem',
-                padding: '0.75rem 0.9rem',
-                borderRadius: '0.7rem',
-                backgroundColor: 'var(--bg-card-hover)',
-                border: '1px solid var(--border-light)',
-                textDecoration: 'none',
-                transition: 'all 0.2s ease',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.02)'
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--primary)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-light)'; }}
-            >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0, flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--primary)', boxShadow: '0 0 6px var(--primary)' }} />
-                  <span style={{ fontSize: '0.72rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-                    {c.label || `CS ${idx + 1}`}
-                  </span>
-                </div>
-                <span style={{ fontSize: '0.88rem', color: 'var(--text-primary)', fontWeight: 800 }}>
-                  {formatPhoneNumber(c.number)}
-                </span>
-              </div>
-
-              <div style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '0.3rem', 
-                backgroundColor: 'var(--primary)', 
-                color: '#ffffff', 
-                padding: '0.4rem 0.8rem', 
-                borderRadius: '0.55rem', 
-                fontSize: '0.78rem', 
-                fontWeight: 800, 
-                boxShadow: '0 2px 8px var(--primary-glow)',
-                flexShrink: 0 
-              }}>
-                <span>Chat</span>
-                <ChevronRight size={13} />
-              </div>
-            </a>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-
-
-export function ShareCatalogCard({
-  storeSlug,
-  storeTitle: _storeTitle,
-  customDomain,
-  customDomainStatus,
-  onOpenQRModal,
-  onToast
-}: {
-  storeSlug: string;
-  storeTitle?: string;
-  customDomain?: string | null;
-  customDomainStatus?: string;
-  onOpenQRModal: () => void;
-  onToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
-}) {
-  const [copied, setCopied] = useState(false);
-
-  const fullUrl = useMemo(
-    () => resolveCatalogShareUrl(storeSlug, customDomain, customDomainStatus),
-    [storeSlug, customDomain, customDomainStatus]
-  );
-
-  const handleCopy = async () => {
-    if (!fullUrl) {
-      if (onToast) onToast('Tautan katalog belum tersedia', 'error');
-      return;
-    }
-    const ok = await copyCatalogShareUrl(fullUrl);
-    if (ok) {
-      setCopied(true);
-      if (onToast) onToast('Tautan katalog disalin', 'success');
-      setTimeout(() => setCopied(false), 3000);
-    } else if (onToast) {
-      onToast('Gagal menyalin link katalog.', 'error');
-    }
-  };
-
-  return (
-    <div className="glass-panel" style={{ padding: '1.35rem 1.5rem', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-light)', borderRadius: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.25rem', flexWrap: 'wrap' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-        <div style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', borderRadius: '0.65rem', width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border-light)', flexShrink: 0 }}>
-          <Share2 size={22} />
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <h4 style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-            Bagikan Katalog Digital
-          </h4>
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
-            Bagikan katalog Anda via link langsung atau tampilkan kode QR untuk dipindai pelanggan
-          </span>
-        </div>
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="btn-secondary"
-          style={{ padding: '0.6rem 1rem', fontSize: '0.82rem', fontWeight: 700, borderRadius: '0.55rem', display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}
-        >
-          {copied ? <Check size={16} style={{ color: '#10b981' }} /> : <Copy size={16} />}
-          <span>{copied ? 'Link Tersalin!' : 'Salin Link'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenQRModal}
-          className="btn-primary"
-          style={{ padding: '0.6rem 1.1rem', fontSize: '0.82rem', fontWeight: 800, borderRadius: '0.55rem', display: 'flex', alignItems: 'center', gap: '0.45rem', cursor: 'pointer' }}
-        >
-          <QrCode size={16} />
-          <span>Tampilkan QR Code</span>
-        </button>
-      </div>
-    </div>
-  );
-}
-
-
-
-export function getOperationalStatus(data: OperationalHoursData) {
-  const now = new Date();
-  const dayMap = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-  const todayName = dayMap[now.getDay()];
-  const currentMin = now.getHours() * 60 + now.getMinutes();
-
-  let todaySched: DaySchedule = { open: '08:00', close: '21:00', status: 'open' };
-
-  if (data.days && data.days[todayName]) {
-    todaySched = data.days[todayName];
-  } else if (data.mode === 'everyday') {
-    todaySched = data.everyday || { open: '08:00', close: '21:00', status: 'open' };
-  } else if (data.mode === 'weekdays_weekends') {
-    const isWeekend = todayName === 'Sabtu' || todayName === 'Minggu';
-    todaySched = isWeekend ? (data.weekends || { open: '09:00', close: '22:00', status: 'open' }) : (data.weekdays || { open: '08:00', close: '21:00', status: 'open' });
-  } else {
-    todaySched = data.everyday || { open: '08:00', close: '21:00', status: 'open' };
-  }
-
-  const isClosed = todaySched.status === 'closed';
-  const summaryText = isClosed
-    ? `Hari ini (${todayName}): Tutup`
-    : `Hari ini (${todayName}): ${todaySched.open} - ${todaySched.close} ${data.timezone || 'WIB'}`;
-
-  if (isClosed) {
-    return {
-      status: 'closed',
-      badgeText: 'Tutup',
-      badgeColor: '#ef4444',
-      badgeBg: 'rgba(239, 68, 68, 0.15)',
-      badgeBorder: 'rgba(239, 68, 68, 0.3)',
-      summaryText,
-      todayScheduleText: `Hari ini (${todayName}): Tutup`,
-      todayName
-    };
-  }
-
-  const [openH, openM] = (todaySched.open || '08:00').split(':').map(Number);
-  const [closeH, closeM] = (todaySched.close || '21:00').split(':').map(Number);
-
-  const openMin = (openH || 0) * 60 + (openM || 0);
-  const closeMin = (closeH || 0) * 60 + (closeM || 0);
-
-  if (currentMin >= openMin && currentMin < closeMin) {
-    return {
-      status: 'open',
-      badgeText: 'Buka Sekarang',
-      badgeColor: '#10b981',
-      badgeBg: 'rgba(16, 185, 129, 0.15)',
-      badgeBorder: 'rgba(16, 185, 129, 0.3)',
-      summaryText,
-      todayScheduleText: `Hari ini (${todayName}): ${todaySched.open} - ${todaySched.close} ${data.timezone || 'WIB'}`,
-      todayName
-    };
-  } else {
-    return {
-      status: 'closed',
-      badgeText: 'Tutup',
-      badgeColor: '#ef4444',
-      badgeBg: 'rgba(239, 68, 68, 0.15)',
-      badgeBorder: 'rgba(239, 68, 68, 0.3)',
-      summaryText,
-      todayScheduleText: `Hari ini (${todayName}): ${todaySched.open} - ${todaySched.close} ${data.timezone || 'WIB'}`,
-      todayName
-    };
-  }
-}
-
-export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
-  const [expanded, setExpanded] = useState(false);
-  const data = useMemo(() => parseOperationalHours(rawHours), [rawHours]);
-  const statusInfo = useMemo(() => getOperationalStatus(data), [data]);
-
-  const getDaySchedule = (dayName: string): DaySchedule => {
-    if (data.mode === 'everyday') return data.everyday || { open: '08:00', close: '21:00', status: 'open' };
-    if (data.mode === 'weekdays_weekends') {
-      const isWk = dayName === 'Sabtu' || dayName === 'Minggu';
-      return isWk ? (data.weekends || { open: '09:00', close: '22:00', status: 'open' }) : (data.weekdays || { open: '08:00', close: '21:00', status: 'open' });
-    }
-    if (data.mode === 'custom' && data.days && data.days[dayName]) {
-      return data.days[dayName];
-    }
-    return data.everyday || { open: '08:00', close: '21:00', status: 'open' };
-  };
-
-  return (
-    <div style={{ 
-      borderRadius: '0.95rem', 
-      border: '1px solid var(--border-light)', 
-      backgroundColor: 'var(--bg-card)', 
-      overflow: 'hidden', 
-      transition: 'all 0.25s ease', 
-      boxShadow: '0 6px 20px rgba(0,0,0,0.06)',
-      display: 'flex',
-      flexDirection: 'column'
-    }}>
-      {/* Top Banner */}
-      <div 
-        onClick={() => setExpanded(!expanded)}
-        style={{ 
-          padding: '1.1rem 1.15rem', 
-          cursor: 'pointer', 
-          userSelect: 'none',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.85rem',
-          backgroundColor: expanded ? 'var(--bg-card-hover)' : 'transparent',
-          transition: 'background-color 0.2s ease'
-        }}
-      >
-        {/* Header Row: Icon + Title + Status Badge Pinned Top Right */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.65rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', borderRadius: '50%', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', flexShrink: 0, border: '1px solid var(--border-light)' }}>
-              <Clock size={19} />
-            </div>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.25 }}>
-                Jam Operasional
-              </h4>
-            </div>
-          </div>
-
-          <span style={{ 
-            fontSize: '0.72rem', 
-            fontWeight: 800, 
-            padding: '0.28rem 0.7rem', 
-            borderRadius: '20px', 
-            backgroundColor: statusInfo.badgeBg, 
-            color: statusInfo.badgeColor, 
-            border: `1px solid ${statusInfo.badgeBorder}`, 
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.35rem',
-            whiteSpace: 'nowrap',
-            flexShrink: 0,
-            boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
-          }}>
-            <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: statusInfo.badgeColor, display: 'inline-block', boxShadow: `0 0 6px ${statusInfo.badgeColor}` }} />
-            {statusInfo.badgeText}
-          </span>
-        </div>
-
-        {/* Schedule Info Box */}
-        <div style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'space-between',
-          gap: '0.75rem',
-          padding: '0.75rem 0.95rem',
-          borderRadius: '0.65rem',
-          backgroundColor: 'var(--bg-card-hover)',
-          border: '1px solid var(--border-light)'
-        }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0, flex: 1 }}>
-            <span style={{ fontSize: '0.68rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-              Hari Ini ({statusInfo.todayName})
-            </span>
-            <span style={{ fontSize: '0.88rem', color: 'var(--text-primary)', fontWeight: 800 }}>
-              {statusInfo.todayScheduleText.split(': ')[1] || statusInfo.todayScheduleText}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setExpanded(!expanded);
-            }}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.35rem',
-              padding: '0.4rem 0.85rem',
-              borderRadius: '0.55rem',
-              fontSize: '0.75rem',
-              fontWeight: 800,
-              backgroundColor: expanded ? 'var(--primary)' : 'var(--primary-glow)',
-              color: expanded ? '#ffffff' : 'var(--primary)',
-              border: '1px solid var(--border-light)',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
-              flexShrink: 0,
-              boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
-            }}
-          >
-            <Calendar size={13} style={{ flexShrink: 0 }} />
-            <span>{expanded ? 'Tutup' : 'Jadwal 7 Hari'}</span>
-            <ChevronDown size={13} style={{ transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.25s ease', flexShrink: 0 }} />
-          </button>
-        </div>
-      </div>
-
-      {/* Expanded Weekly Schedule Table */}
-      {expanded && (
-        <div style={{ 
-          padding: '0.9rem 1.15rem 1.1rem', 
-          borderTop: '1px solid var(--border-light)', 
-          backgroundColor: 'var(--bg-card-hover)', 
-          display: 'flex', 
-          flexDirection: 'column', 
-          gap: '0.55rem', 
-          animation: 'fadeIn 0.2s ease' 
-        }}>
-          <div style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-            <Calendar size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-            <span>RINCIAN JADWAL MINGGUAN ({data.timezone})</span>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            {INDO_DAYS_LIST.map((day) => {
-              const isToday = day === statusInfo.todayName;
-              const daySched = getDaySchedule(day);
-              const isClosed = daySched.status === 'closed';
-
-              return (
-                <div 
-                  key={day}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '0.5rem 0.75rem',
-                    borderRadius: '0.55rem',
-                    backgroundColor: isToday ? 'var(--primary-glow)' : 'var(--bg-card)',
-                    border: isToday ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                    fontSize: '0.78rem',
-                    boxShadow: isToday ? '0 2px 8px rgba(0,0,0,0.05)' : 'none',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    {isToday && <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--primary)' }} />}
-                    <span style={{ color: isToday ? 'var(--primary)' : 'var(--text-primary)', fontWeight: isToday ? 800 : 700 }}>
-                      {day}
-                    </span>
-                  </div>
-                  <span style={{ 
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    color: isClosed ? '#ef4444' : (isToday ? 'var(--primary)' : 'var(--text-primary)'), 
-                    fontWeight: isClosed ? 800 : (isToday ? 800 : 700),
-                    fontSize: isClosed ? '0.74rem' : '0.78rem',
-                    backgroundColor: isClosed ? 'rgba(239, 68, 68, 0.1)' : 'transparent',
-                    padding: isClosed ? '0.12rem 0.5rem' : '0',
-                    borderRadius: isClosed ? '9999px' : '0',
-                    border: isClosed ? '1px solid rgba(239, 68, 68, 0.25)' : 'none'
-                  }}>
-                    {isClosed ? (
-                      <>
-                        <AlertCircle size={11} style={{ flexShrink: 0, color: '#ef4444' }} />
-                        <span>TUTUP</span>
-                      </>
-                    ) : (
-                      <>
-                        <Clock size={11} style={{ flexShrink: 0, opacity: isToday ? 0.9 : 0.45, color: isToday ? 'var(--primary)' : 'var(--text-secondary)' }} />
-                        <span>{`${daySched.open} - ${daySched.close} ${data.timezone}`}</span>
-                      </>
-                    )}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-
 
 function App() {
   // Parse path for store slug: /{slug}, /u/{slug}, or verified custom domain host
@@ -2310,30 +721,32 @@ function App() {
       e.stopPropagation();
     }
     if (!rawUrl) return;
-    const sec = checkUrlSecurity(rawUrl);
-    if (!sec.isSafe || sec.sanitizedUrl === '#') {
-      showToast('Tautan tidak valid atau diblokir demi keamanan', 'error');
-      return;
-    }
-
-    if (!sec.isExternal) {
-      if (sec.sanitizedUrl.startsWith('mailto:') || sec.sanitizedUrl.startsWith('tel:')) {
-        window.location.href = sec.sanitizedUrl;
-      } else if (sec.sanitizedUrl.startsWith('/')) {
-        window.history.pushState({}, '', sec.sanitizedUrl);
-        window.dispatchEvent(new PopStateEvent('popstate'));
-      } else {
-        window.location.href = sec.sanitizedUrl;
+    void import('./utils/urlSecurity').then(({ checkUrlSecurity }) => {
+      const sec = checkUrlSecurity(rawUrl);
+      if (!sec.isSafe || sec.sanitizedUrl === '#') {
+        showToast('Tautan tidak valid atau diblokir demi keamanan', 'error');
+        return;
       }
-      return;
-    }
 
-    if (sec.requiresWarning) {
-      setExternalUrlWarning(sec.sanitizedUrl);
-    } else {
-      const newWin = window.open(sec.sanitizedUrl, '_blank', 'noopener,noreferrer');
-      if (newWin) newWin.opener = null;
-    }
+      if (!sec.isExternal) {
+        if (sec.sanitizedUrl.startsWith('mailto:') || sec.sanitizedUrl.startsWith('tel:')) {
+          window.location.href = sec.sanitizedUrl;
+        } else if (sec.sanitizedUrl.startsWith('/')) {
+          window.history.pushState({}, '', sec.sanitizedUrl);
+          window.dispatchEvent(new PopStateEvent('popstate'));
+        } else {
+          window.location.href = sec.sanitizedUrl;
+        }
+        return;
+      }
+
+      if (sec.requiresWarning) {
+        setExternalUrlWarning(sec.sanitizedUrl);
+      } else {
+        const newWin = window.open(sec.sanitizedUrl, '_blank', 'noopener,noreferrer');
+        if (newWin) newWin.opener = null;
+      }
+    });
   };
 
   useEffect(() => {
@@ -2804,6 +1217,7 @@ function App() {
               const resolvedPlanName = data?.plan_name || data?.quota?.plan?.name || (ordObj?.plan_code === 'pro_business' ? 'Pro Bisnis' : 'Pro Starter');
               if (isPaid) {
                 fetchNotificationsFromBackend(1, false);
+                const { describeAulaaChannelLabel } = await import('../../shared/finance/checkoutPaymentUtils');
                 const validUntil = data?.quota?.plan_expires_at
                   ? new Date(data.quota.plan_expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
                   : undefined;
@@ -2817,6 +1231,7 @@ function App() {
                 });
               } else if (effStatus === 'expired' || effStatus === 'failed') {
                 fetchNotificationsFromBackend(1, false);
+                const { describeActiveManualChannels, describeAulaaChannelLabel, resolveEnabledPaymentFamilies } = await import('../../shared/finance/checkoutPaymentUtils');
                 let liveSettings: Record<string, any> = { ...settings, ...platformSettings };
                 try {
                   const sRes = await fetch('/api/settings', { cache: 'no-store' });
@@ -2901,8 +1316,11 @@ function App() {
 
     const slug = storeSlug || getStoreSlug() || '';
 
+    let cancelled = false;
     let unsubscribeStream: () => void = () => {};
-    unsubscribeStream = subscribeSharedNotificationStream({
+    void import('../../shared/realtime/sharedNotificationStream').then(({ subscribeSharedNotificationStream }) => {
+      if (cancelled) return;
+      unsubscribeStream = subscribeSharedNotificationStream({
       slug,
       onMessage: (_raw, payload) => {
         try {
@@ -3201,8 +1619,10 @@ function App() {
         } catch {}
       },
     });
+    });
 
     return () => {
+      cancelled = true;
       unsubscribeStream();
     };
   }, [storeSlug, portalTab, sseAuthEpoch]);
@@ -3335,137 +1755,6 @@ function App() {
     } catch {
       return rawUrl.replace(/^https?:\/\//i, '').split('/')[0] || 'rekbersyariah.com';
     }
-  };
-
-  const generateRekberMessage = (
-    product: any,
-    shopSettings: any,
-    pSettings: Record<string, string>
-  ) => {
-    const pType = (product?.product_type || 'physical') as string;
-    const storeTitle = shopSettings?.store_title || 'Catavor';
-    const prodName = product?.name || 'Item';
-    const prodPrice = formatRupiah(product?.price || 0);
-    const rekberUrl = pSettings?.rekber_website_url || 'https://rekbersyariah.com';
-    const rekberDomain = getCleanDomain(rekberUrl);
-    const rekberWA = (pSettings?.rekber_wa_number || '62811220227').trim();
-    const cleanWA = rekberWA.replace(/\D/g, '') || '62811220227';
-    const waLink = `https://wa.me/${cleanWA}`;
-    const waSection = ` atau hubungi WhatsApp Admin Rekber Syariah di *+${cleanWA}* agar dapat dibuatkan grup transaksi bersama`;
-
-    const typeLabels: Record<string, string> = {
-      physical: 'Barang Fisik',
-      food: 'Menu Kuliner',
-      digital: 'Item Digital',
-      service: 'Layanan Jasa',
-      plant: 'Tanaman',
-      fauna: 'Satwa / Hewan',
-      property: 'Properti',
-    };
-    const itemTypeLabel = typeLabels[pType] || 'Item';
-
-    let template = '';
-    if (pType === 'food') {
-      template = pSettings?.rekber_template_food || '';
-    } else if (pType === 'digital') {
-      template = pSettings?.rekber_template_digital || '';
-    } else if (pType === 'service') {
-      template = pSettings?.rekber_template_service || '';
-    } else if (pType === 'plant') {
-      template = pSettings?.rekber_template_plant || '';
-    } else if (pType === 'fauna') {
-      template = pSettings?.rekber_template_fauna || '';
-    } else {
-      template = pSettings?.rekber_template_physical || pSettings?.rekber_template_general || '';
-    }
-
-    if (!template) {
-      if (pType === 'food') {
-        template = `Halo *{store_title}*, saya ingin memesan menu kuliner berikut:
-
-*Menu:* {item_name}
-*Harga:* {item_price}
-
-Saya ingin bertransaksi secara aman menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})*.
-
-Mohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.
-
-Terima kasih.`;
-      } else if (pType === 'digital') {
-        template = `Halo *{store_title}*, saya ingin membeli item digital berikut:
-
-*Item:* {item_name}
-*Harga:* {item_price}
-
-Saya ingin bertransaksi menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})* agar file dan lisensi terlindungi secara aman.
-
-Mohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.
-
-Terima kasih.`;
-      } else if (pType === 'service') {
-        template = `Halo *{store_title}*, saya ingin memesan layanan jasa berikut:
-
-*Layanan:* {item_name}
-*Tarif:* {item_price}
-
-Saya ingin bertransaksi menggunakan perlindungan escrow *Rekening Bersama Syariah ({rekber_website_domain})* agar dana aman selama masa pengerjaan.
-
-Mohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.
-
-Terima kasih.`;
-      } else if (pType === 'plant') {
-        template = `Halo *{store_title}*, saya ingin membeli tanaman berikut:
-
-*Tanaman:* {item_name}
-*Harga:* {item_price}
-
-Saya ingin bertransaksi menggunakan perlindungan *Rekening Bersama Syariah ({rekber_website_domain})* agar dana aman hingga tanaman tiba dalam kondisi segar.
-
-Mohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.
-
-Terima kasih.`;
-      } else if (pType === 'fauna') {
-        template = `Halo *{store_title}*, saya berminat membeli / mengadopsi hewan berikut:
-
-*Satwa/Hewan:* {item_name}
-*Harga:* {item_price}
-
-Saya ingin bertransaksi menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})* dengan proteksi garansi hidup & kesehatan saat tiba.
-
-Mohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.
-
-Terima kasih.`;
-      } else {
-        template = `Halo *{store_title}*, saya berminat membeli produk berikut:
-
-*Produk:* {item_name}
-*Harga:* {item_price}
-
-Saya ingin bertransaksi secara aman menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})*.
-
-Mohon bantuannya untuk memproses pesanan ini melalui website {rekber_website_url} atau hubungi WhatsApp Admin Rekber Syariah di *+{rekber_wa_number}* agar dapat dibuatkan grup transaksi bersama.
-
-Terima kasih.`;
-      }
-    }
-
-    // Clean any legacy emoji icons from template
-    const cleanTemplate = template
-      .replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '')
-      .replace(/^[ \t]+/gm, '');
-
-    return cleanTemplate
-      .replace(/{store_title}/g, storeTitle)
-      .replace(/{item_name}/g, prodName)
-      .replace(/{product_name}/g, prodName)
-      .replace(/{item_price}/g, prodPrice)
-      .replace(/{product_price}/g, prodPrice)
-      .replace(/{item_type_label}/g, itemTypeLabel)
-      .replace(/{rekber_website_url}/g, rekberUrl)
-      .replace(/{rekber_website_domain}/g, rekberDomain)
-      .replace(/{rekber_wa_number}/g, cleanWA)
-      .replace(/{rekber_wa_link}/g, waLink)
-      .replace(/{rekber_wa_section}/g, waSection);
   };
 
   const fetchPlatformSettings = async () => {
@@ -3720,12 +2009,6 @@ Terima kasih.`;
     modalId: 'desktop-forgot-password-modal'
   });
 
-  // Helper to cleanly format Markdown policy content into React Elements
-  const renderFormattedPolicyContent = (text: string) => {
-    if (!text) return null;
-    return <FormattedText text={text} />;
-  };
-
   useModalBackHandler({
     isOpen: Boolean(activePolicyModal),
     onClose: () => setActivePolicyModal(null),
@@ -3926,7 +2209,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     }
     return 'catalog';
   });
-
 
   const [adminTab, setAdminTab] = useState<'items' | 'categories' | 'analytics' | 'ads' | 'notifications' | 'settings' | 'profile' | 'policies' | 'help' | 'subscription' | 'audit_logs' | 'rbac' | 'portal' | 'share'>(() => {
     if (typeof window !== 'undefined') {
@@ -5653,91 +3935,31 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   };
 
   const handleCreateStoreSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const validation = validateCreateStoreFields({
-      storeName: createStoreForm.store_name,
-      storeSlug: createStoreForm.store_slug,
-      slugUnavailable: Boolean(createStoreSlugStatus && !createStoreSlugStatus.available),
-      slugMessage: createStoreSlugStatus?.message,
+    const { runHandleCreateStoreSubmit } = await import('./actions/desktopDeferredActions');
+    return runHandleCreateStoreSubmit(e, {
+      createStoreForm,
+      createStoreSlugStatus,
+      adminUser,
+      setCreateStoreFieldErrors,
+      setCreateStoreError,
+      setCreateStoreLoading,
+      setToken,
+      setAdminUser,
+      setUserStores,
+      setSettingsForm,
+      setStoreSlug,
+      setShowCreateStoreModal,
+      setShowStoreDropdown,
+      setShowStoreSwitcherModal,
+      setCreateStoreForm,
+      setCreateStoreSlugStatus,
+      setPortalTab,
+      setView,
+      setAdminTab,
+      loadData,
+      showToast,
     });
-    if (!validation.valid) {
-      setCreateStoreFieldErrors(validation.errors);
-      setCreateStoreError(null);
-      if (validation.firstErrorKey) {
-        focusFieldByKey(`create_store_${validation.firstErrorKey}`, document);
-      }
-      return;
-    }
-    setCreateStoreFieldErrors({});
-    setCreateStoreLoading(true);
-    setCreateStoreError(null);
-    try {
-      const liveToken = (getClientSessionMarker()) || token;
-      const res = await fetch(`${API_BASE}/user/stores/create`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({
-          ...createStoreForm,
-          timezone: detectBrowserTimezone(),
-        })
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        if (!data.mfa_required && !data.mfa_setup_required) {
-          markClientSessionActive();
-          setToken(COOKIE_SESSION_MARKER);
-        }
-        if (data.user) {
-          localStorage.setItem('catavor_user', JSON.stringify(data.user));
-          setAdminUser(data.user);
-        }
-        if (data.stores) {
-          localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
-          setUserStores(data.stores);
-        }
-        const newSlug = data.store?.slug || createStoreForm.store_slug;
-        const newTheme = data.store?.store_theme || createStoreForm.store_theme || 'navy';
-        document.documentElement.setAttribute('data-theme', newTheme);
-        document.body.setAttribute('data-theme', newTheme);
-        setSettingsForm(prev => ({ ...prev, store_theme: newTheme }));
-
-        const currentUserId = data.user?.id || adminUser?.id;
-        if (currentUserId && newSlug) {
-          saveUserActiveSlug(currentUserId, newSlug);
-          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: newSlug, token: COOKIE_SESSION_MARKER });
-        } else if (newSlug) {
-          try {
-            localStorage.setItem('catavor_active_slug', newSlug);
-            sessionStorage.setItem('catavor_active_slug_selected', newSlug);
-          } catch {}
-        }
-
-        setStoreSlug(newSlug);
-        setShowCreateStoreModal(false);
-        setShowStoreDropdown(false);
-        setShowStoreSwitcherModal(false);
-        setCreateStoreForm({ store_name: '', store_slug: '', store_slogan: '', whatsapp_number: '', store_theme: 'navy' });
-        setCreateStoreSlugStatus(null);
-        setPortalTab('home');
-        setView('admin');
-        setAdminTab('items');
-        window.history.pushState({}, '', appendViewParam(`/${newSlug}/admin/items`));
-        await loadData(newSlug);
-        showToast(`Profil katalog baru "${data.store?.store_title || newSlug}" berhasil dibuat!`, 'success');
-      } else {
-        setCreateStoreError(data.message || 'Gagal membuat profil katalog baru');
-      }
-    } catch (err) {
-      setCreateStoreError('Koneksi terputus. Gagal membuat profil katalog.');
-    } finally {
-      setCreateStoreLoading(false);
-    }
   };
-
 
   // Support Ticket System State (Desktop)
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
@@ -5836,16 +4058,32 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   const prevTicketNewAttachmentsRef = useRef<TicketAttachment[]>([]);
   const prevTicketReplyAttachmentsRef = useRef<TicketAttachment[]>([]);
   useEffect(() => {
-    revokeRemovedAttachmentBlobUrls(prevTicketNewAttachmentsRef.current, ticketNewAttachments);
+    const prevNew = prevTicketNewAttachmentsRef.current;
     prevTicketNewAttachmentsRef.current = ticketNewAttachments;
+    if (prevNew.length > 0) {
+      void import('../../shared/upload/deferredImageUpload').then(({ revokeRemovedAttachmentBlobUrls }) => {
+        revokeRemovedAttachmentBlobUrls(prevNew, ticketNewAttachments);
+      });
+    }
   }, [ticketNewAttachments]);
   useEffect(() => {
-    revokeRemovedAttachmentBlobUrls(prevTicketReplyAttachmentsRef.current, ticketReplyAttachments);
+    const prevReply = prevTicketReplyAttachmentsRef.current;
     prevTicketReplyAttachmentsRef.current = ticketReplyAttachments;
+    if (prevReply.length > 0) {
+      void import('../../shared/upload/deferredImageUpload').then(({ revokeRemovedAttachmentBlobUrls }) => {
+        revokeRemovedAttachmentBlobUrls(prevReply, ticketReplyAttachments);
+      });
+    }
   }, [ticketReplyAttachments]);
   useEffect(() => () => {
-    revokeAttachmentBlobUrls(prevTicketNewAttachmentsRef.current);
-    revokeAttachmentBlobUrls(prevTicketReplyAttachmentsRef.current);
+    const newAtts = prevTicketNewAttachmentsRef.current;
+    const replyAtts = prevTicketReplyAttachmentsRef.current;
+    if (newAtts.length > 0 || replyAtts.length > 0) {
+      void import('../../shared/upload/deferredImageUpload').then(({ revokeAttachmentBlobUrls }) => {
+        revokeAttachmentBlobUrls(newAtts);
+        revokeAttachmentBlobUrls(replyAtts);
+      });
+    }
   }, []);
   const [isUploadingAttachment, setIsUploadingAttachment] = useState<boolean>(false);
   const [isSubmittingTicket, setIsSubmittingTicket] = useState<boolean>(false);
@@ -6010,8 +4248,6 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       window.open(url, '_blank', 'noopener,noreferrer');
     }
   };
-
-
 
   const supportCreateIdemRef = useRef<string>(generateSupportIdempotencyKey('tk'));
   const supportReplyIdemRef = useRef<string>(generateSupportIdempotencyKey('rp'));
@@ -6520,297 +4756,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   };
 
   // Helper: Ekstraksi data komprehensif dari notifikasi kasus moderasi Trust & Safety (Desktop)
-  const parseModerationCase = (notif: any) => {
-    if (!notif) return { isModeration: false, isRestored: false, isStoreRestored: false, categoryBadge: '', reportNumber: '', targetType: 'item', targetName: '', reason: '', notes: '', actionTaken: '', isAppealEligible: false, statusBadge: '', statusHeadline: '', statusColor: '#f43f5e', issuedDateStr: '' };
-
-    const category = String(notif.category || '').toUpperCase();
-    const actionUrl = String(notif.action_url || notif.actionUrl || '');
-    const title = String(notif.title || '');
-    const message = String(notif.message || '');
-    const detail = String(notif.detail_content || notif.detailContent || '');
-    const combined = `${title} ${message} ${detail}`;
-    const titleLower = title.toLowerCase();
-    const msgLower = message.toLowerCase();
-
-    const isSecurityOrMod = category === 'KEAMANAN' || 
-      category === 'PEMULIHAN' ||
-      category === 'KEPATUHAN' ||
-      category === 'PERBAIKAN' ||
-      category === 'PERINGATAN' ||
-      actionUrl.includes('report=') || 
-      titleLower.includes('penonaktifan') ||
-      titleLower.includes('penangguhan') || 
-      titleLower.includes('pembekuan') || 
-      titleLower.includes('dihapus') || 
-      titleLower.includes('banned') || 
-      titleLower.includes('peringatan') || 
-      titleLower.includes('pemulihan') ||
-      msgLower.includes('dipulihkan') ||
-      msgLower.includes('telah dicabut') ||
-      combined.includes('#RPT-');
-
-    if (!isSecurityOrMod) {
-      return { isModeration: false, isRestored: false, isStoreRestored: false, categoryBadge: '', reportNumber: '', targetType: 'item', targetName: '', reason: '', notes: '', actionTaken: '', isAppealEligible: false, statusBadge: '', statusHeadline: '', statusColor: '#f43f5e', issuedDateStr: '' };
-    }
-
-    // Informational resubmission acknowledgements / reviews are status notices, not punitive sanction cases
-    const isSubmissionAck =
-      titleLower.includes('pengajuan ulang') ||
-      titleLower.includes('pengajuan perbaikan') ||
-      titleLower.includes('perbaikan produk diterima') ||
-      titleLower.includes('perbaikan produk terkirim') ||
-      msgLower.includes('antrean peninjauan') ||
-      msgLower.includes('telah kami terima dan masuk antrean') ||
-      msgLower.includes('masuk dalam antrean peninjauan');
-
-    if (isSubmissionAck) {
-      return { isModeration: false, isRestored: false, isStoreRestored: false, categoryBadge: '', reportNumber: '', targetType: 'item', targetName: '', reason: '', notes: '', actionTaken: '', isAppealEligible: false, statusBadge: '', statusHeadline: '', statusColor: '#f43f5e', issuedDateStr: '' };
-    }
-
-    let reportNumber = '';
-    let parsedTargetType = '';
-    let targetName = '';
-    let reason = '';
-    let notes = '';
-
-    if (actionUrl) {
-      try {
-        const dummyBase = 'http://localhost';
-        const parsedUrl = new URL(actionUrl.startsWith('http') ? actionUrl : `${dummyBase}/${actionUrl.replace(/^\//, '')}`);
-        reportNumber = parsedUrl.searchParams.get('report') || '';
-        parsedTargetType = parsedUrl.searchParams.get('target_type') || '';
-        targetName = parsedUrl.searchParams.get('target_name') || '';
-        reason = parsedUrl.searchParams.get('reason') || '';
-        notes = parsedUrl.searchParams.get('notes') || '';
-      } catch {}
-    }
-
-    if (!notes && (notif.admin_notes || notif.adminNotes || notif.moderation_reason || notif.notes)) {
-      notes = String(notif.admin_notes || notif.adminNotes || notif.moderation_reason || notif.notes).trim();
-    }
-
-    if (!reportNumber) {
-      const rptMatch = combined.match(/#?(RPT-\d{8}-[A-Za-z0-9]+)/i);
-      if (rptMatch) reportNumber = rptMatch[1];
-    }
-
-    if (!reason) {
-      const reasonMatch = combined.match(/Kategori(?:\s+Pelanggaran|\s+Dugaan\s+Pelanggaran|\s+Evaluasi)?\s*:\s*([^\n\r.]+)/i) ||
-                          combined.match(/Dugaan(?:\s+Pelanggaran)?\s*:\s*([^\n\r.]+)/i) ||
-                          combined.match(/Alasan\s*:\s*([^\n\r.]+)/i);
-      if (reasonMatch) reason = reasonMatch[1].trim();
-      else if (combined.includes('satwa dilindungi')) reason = 'Satwa Dilindungi / Regulasi Keanekaragaman Hayati';
-      else if (combined.includes('tidak berizin')) reason = 'Izin Usaha / Dokumen Tidak Lengkap';
-      else if (combined.includes('spam')) reason = 'Konten Menyesatkan / Spam';
-      else reason = 'Pelanggaran Syarat & Ketentuan Layanan';
-    }
-
-    if (reason) {
-      reason = reason.replace(/\*\*/g, '').replace(/^\*+|\*+$/g, '').trim();
-    }
-
-    if (!notes) {
-      const notesMatch =
-        combined.match(/Pesan Peninjau[:\*]*\s*["“]([\s\S]*?)["”]/i) ||
-        combined.match(/Catatan(?:\s+Resmi)?(?:\s+Tim)?(?:\s+Kepatuhan|\s+Peninjau|\s+Admin|\s+Penguji)?[:\*]*\s*(?:>\s*(?:💬\s*)?(?:\*\*Pesan Peninjau:\*\*\s*)?)?["“]([\s\S]*?)["”]/i) ||
-        combined.match(/Catatan & Temuan Peninjau[^:]*:\s*>\s*["“]([\s\S]*?)["”]/i) ||
-        combined.match(/Catatan Resmi Kepatuhan:\s*<em>"([^"]+)"<\/em>/i) ||
-        combined.match(/Catatan(?:\s+Peninjau|\s+Admin|\s+Kepatuhan|\s+Resmi)?\s*:\s*["']([^"'\r\n]+)["']/i);
-      if (notesMatch && notesMatch[1] && notesMatch[1].trim()) {
-        notes = notesMatch[1].trim();
-      }
-    }
-
-    if (notes) {
-      notes = notes.replace(/\*\*/g, '').replace(/^["'“]+|["'”]+$/g, '').trim();
-    }
-
-    if (!targetName) {
-      const nameMatch = combined.match(/produk\s+"([^"]+)"/i) || 
-                        combined.match(/item\s+"([^"]+)"/i) || 
-                        combined.match(/toko\s+"([^"]+)"/i) ||
-                        combined.match(/katalog\s+"([^"]+)"/i) ||
-                        combined.match(/"([^"]+)"/);
-      if (nameMatch) targetName = nameMatch[1].trim();
-      else if (notif.target_name || notif.targetName) targetName = notif.target_name || notif.targetName;
-    }
-
-    if (targetName) {
-      targetName = targetName.replace(/\*\*/g, '').replace(/^["'*]+|["'*]+$/g, '').trim();
-    }
-
-    const isBannedCase =
-      category === 'BAHAYA' ||
-      category === 'DANGER' ||
-      titleLower.includes('banned') ||
-      titleLower.includes('blokir') ||
-      titleLower.includes('pemblokiran') ||
-      titleLower.includes('penghapusan') ||
-      titleLower.includes('permanen') ||
-      titleLower.includes('dihapus') ||
-      msgLower.includes('diblokir secara permanen') ||
-      msgLower.includes('dihapus secara permanen') ||
-      msgLower.includes('dinonaktifkan secara permanen') ||
-      msgLower.includes('telah diblokir') ||
-      msgLower.includes('telah dihapus') ||
-      (Boolean(actionUrl) && (actionUrl.includes('action=item_banned') || actionUrl.includes('action=catalog_banned') || actionUrl.includes('action=account_banned')));
-
-    const isRestoredCase = !isBannedCase && (
-      category === 'PEMULIHAN' || 
-      category.includes('PULIH') ||
-      titleLower.includes('pemulihan') || 
-      titleLower.includes('dipulihkan') || 
-      titleLower.includes('pulih') || 
-      titleLower.includes('aktif kembali') || 
-      titleLower.includes('restored') || 
-      msgLower.includes('berhasil dipulihkan') || 
-      msgLower.includes('resmi dicabut') ||
-      msgLower.includes('telah dicabut') ||
-      msgLower.includes('telah diaktifkan kembali')
-    );
-
-    const hasStoreClues =
-      parsedTargetType === 'store' ||
-      parsedTargetType === 'catalog' ||
-      actionUrl.includes('target_type=catalog') ||
-      actionUrl.includes('target_type=store') ||
-      titleLower.includes('profil katalog') ||
-      titleLower.includes('operasional profil') ||
-      titleLower.includes('akun &') ||
-      titleLower.includes('akun dan') ||
-      titleLower.includes('akun pemilik') ||
-      detail.toLowerCase().includes('status penonaktifan akun') ||
-      detail.toLowerCase().includes('status pembekuan operasional');
-
-    const hasItemClues =
-      parsedTargetType === 'item' ||
-      actionUrl.includes('target_type=item') ||
-      titleLower.includes('item') ||
-      titleLower.includes('produk') ||
-      msgLower.includes('item katalog') ||
-      msgLower.includes('produk "') ||
-      msgLower.includes('item "') ||
-      detail.toLowerCase().includes('entitas item') ||
-      detail.toLowerCase().includes('item katalog **') ||
-      detail.toLowerCase().includes('item terkait');
-
-    const isExplicitStore = (hasStoreClues && !hasItemClues) || (hasStoreClues && (titleLower.includes('akun &') || titleLower.includes('akun dan') || titleLower.includes('profil katalog')));
-    const isExplicitItem = !isExplicitStore;
-    let targetType = isExplicitStore ? 'store' : 'item';
-
-    const isNeedsFixCase = titleLower.includes('perlu perbaikan') || msgLower.includes('perlu penyesuaian') || titleLower.includes('koreksi');
-    const isLockedCase = titleLower.includes('penguncian') || titleLower.includes('terkunci') || titleLower.includes('kebijakan keras');
-    const isSuspendedCase = titleLower.includes('penangguhan') || msgLower.includes('penangguhan') || titleLower.includes('suspend') || titleLower.includes('dibekukan');
-    const isWarningCase = titleLower.includes('peringatan') || msgLower.includes('peringatan');
-
-    let actionTaken = 'item_hidden';
-    let statusBadge = 'ITEM DINONAKTIFKAN';
-    let statusHeadline = 'Penonaktifan Sementara Item Katalog';
-    let statusColor = '#f43f5e';
-    let isAppealEligible = true;
-    let categoryBadge = 'KEAMANAN';
-
-    if (isBannedCase) {
-      if (isExplicitStore) {
-        actionTaken = 'account_banned';
-        targetType = 'store';
-        statusBadge = 'AKUN & SELURUH ITEM KATALOG DITANGGUHKAN PERMANEN';
-        statusHeadline = 'Penonaktifan Permanen Akun & Seluruh Item Katalog';
-        statusColor = '#dc2626';
-        categoryBadge = 'KEAMANAN';
-        isAppealEligible = false;
-      } else {
-        actionTaken = 'item_banned';
-        targetType = 'item';
-        statusBadge = 'ITEM DIBLOKIR & DIHAPUS PERMANEN';
-        statusHeadline = 'Pemblokiran & Penghapusan Permanen Item Katalog';
-        statusColor = '#dc2626';
-        categoryBadge = 'KEAMANAN';
-        isAppealEligible = false;
-      }
-    } else if (isRestoredCase) {
-      if (isExplicitStore) {
-        actionTaken = 'catalog_restored';
-        targetType = 'store';
-        statusBadge = 'KATALOG AKTIF & PULIH';
-        statusHeadline = 'Pemulihan Operasional Profil Katalog Berhasil';
-      } else {
-        actionTaken = 'item_restored';
-        targetType = 'item';
-        statusBadge = 'ITEM AKTIF KEMBALI';
-        statusHeadline = 'Pemulihan Visibilitas Item Katalog';
-      }
-      statusColor = '#10b981';
-      categoryBadge = 'PEMULIHAN';
-      isAppealEligible = false;
-    } else if (isNeedsFixCase) {
-      actionTaken = 'item_needs_fix';
-      targetType = 'item';
-      statusBadge = 'PERLU PERBAIKAN ITEM';
-      statusHeadline = 'Penyesuaian & Perbaikan Informasi Item';
-      statusColor = '#f59e0b';
-      categoryBadge = 'PERBAIKAN';
-      isAppealEligible = false;
-    } else if (isLockedCase) {
-      actionTaken = 'item_locked';
-      targetType = 'item';
-      statusBadge = 'ITEM TERKUNCI (PELANGGARAN KERAS)';
-      statusHeadline = 'Penonaktifan & Penguncian Item Katalog';
-      statusColor = '#ef4444';
-      categoryBadge = 'KEAMANAN';
-      isAppealEligible = true;
-    } else if (isSuspendedCase) {
-      actionTaken = 'catalog_suspended';
-      targetType = 'store';
-      statusBadge = 'KATALOG DIBEKUKAN SEMENTARA';
-      statusHeadline = 'Penangguhan Operasional Profil Katalog';
-      statusColor = '#ef4444';
-      categoryBadge = 'KEAMANAN';
-      isAppealEligible = true;
-    } else if (isWarningCase) {
-      actionTaken = 'warning_issued';
-      if (isExplicitItem) {
-        targetType = 'item';
-        statusBadge = 'PERINGATAN ITEM KATALOG';
-        statusHeadline = 'Peringatan Resmi Kepatuhan Konten Item';
-      } else {
-        targetType = 'store';
-        statusBadge = 'PERINGATAN PROFIL KATALOG';
-        statusHeadline = 'Peringatan Resmi Kepatuhan Profil Katalog';
-      }
-      statusColor = '#f59e0b';
-      categoryBadge = 'PERINGATAN';
-      isAppealEligible = false;
-    }
-
-    let issuedDateStr = notif.timestamp || notif.time || '';
-    if (!issuedDateStr || issuedDateStr === 'Baru saja') {
-      try {
-        const d = notif.created_at ? new Date(notif.created_at) : new Date();
-        issuedDateStr = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-      } catch {
-        issuedDateStr = 'Baru saja';
-      }
-    }
-
-    return {
-      isModeration: true,
-      isRestored: isRestoredCase,
-      isStoreRestored: isRestoredCase && isExplicitStore,
-      categoryBadge,
-      reportNumber,
-      targetType,
-      targetName,
-      reason,
-      notes,
-      actionTaken,
-      isAppealEligible,
-      statusBadge,
-      statusHeadline,
-      statusColor,
-      issuedDateStr
-    };
-  };
+  
 
   // Helper: Buka formulir perbaikan / detail item dari notifikasi perbaikan item (Desktop)
   const handleOpenFixItem = async (notif: any) => {
@@ -7224,77 +5170,24 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const [isStartingAppeal, setIsStartingAppeal] = useState(false);
 
   const handleStartOrOpenAppeal = async () => {
-    const slug = storeSlug || getStoreSlug() || '';
-    const currentStoreSlug = slug.toLowerCase();
-    const currentStoreObj = userStores?.find(s => s.slug?.toLowerCase() === currentStoreSlug);
-    const currentStoreId = currentStoreObj?.id;
-    const caseId = currentSuspensionCaseId;
-    const storeTitle = settings.store_title || currentStoreObj?.store_title || slug || 'Katalog';
-
-    // 1. Jika obrolan banding untuk kasus ini sudah dibuat, langsung buka tiket tersebut
-    const existingAppeal = suspendedAppealInfo.activeAppeal || tickets.find(t => {
-      const isCurrentStore = (!t.store_id && !currentStoreId) || 
-        (currentStoreId && t.store_id === currentStoreId) || 
-        (t.store?.slug || '').toLowerCase() === currentStoreSlug;
-      if (!isCurrentStore) return false;
-      return (t.subject || '').includes(caseId);
+    const { runHandleStartOrOpenAppeal } = await import('./actions/desktopDeferredActions');
+    return runHandleStartOrOpenAppeal({
+      storeSlug,
+      getStoreSlug,
+      userStores,
+      currentSuspensionCaseId,
+      settings,
+      suspendedAppealInfo,
+      tickets,
+      setSelectedTicket,
+      fetchTicketDetails,
+      setShowCreateTicketModal,
+      setDesktopSuspendedView,
+      setIsStartingAppeal,
+      getAuthHeaders,
+      showToast,
+      setTickets,
     });
-
-    if (existingAppeal) {
-      setSelectedTicket(existingAppeal);
-      fetchTicketDetails(existingAppeal.id);
-      setShowCreateTicketModal(false);
-      setDesktopSuspendedView('chat');
-      if (slug) window.history.pushState({}, '', `/${slug}/admin/appeal`);
-      return;
-    }
-
-    // 2. Jika belum ada obrolan untuk kasus ini, buat obrolan baru dengan Case ID unik
-    setIsStartingAppeal(true);
-    try {
-      const subject = `Banding Kepatuhan Profil Katalog: ${storeTitle} [${caseId}]`;
-      const initialMessage = `Halo Tim Kepatuhan Platform Catavor,
-
-Saya selaku pengelola profil katalog mengajukan permohonan banding dan peninjauan kembali atas penangguhan (suspend) profil katalog kami:
-• Profil Katalog: ${storeTitle} (${slug ? `/${slug}` : '-'})
-• ID Kasus Penangguhan: ${caseId}
-• Alasan Terdeteksi: ${settings.suspension_reason || 'Pemeriksaan kepatuhan kebijakan komunitas'}
-
-Informasi Konteks:
-Penangguhan ini khusus berlaku terhadap akun profil katalog toko, bukan akun Google/Gmail pengguna. Kami telah meninjau kembali data dan operasional katalog kami dan siap memberikan klarifikasi serta bukti kepatuhan agar operasional profil katalog dapat kembali aktif.
-
-Terima kasih atas perhatian dan kerja samanya.`;
-
-      const res = await fetch(`${API_BASE}/support/tickets`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          subject,
-          category: 'compliance',
-          priority: 'high',
-          store_id: currentStoreId || undefined,
-          message: initialMessage
-        })
-      });
-
-      const data = await res.json();
-      if (res.ok && data.success && data.data) {
-        const newTicket = data.data;
-        showToast('Obrolan banding kepatuhan berhasil dibuat.', 'success');
-        setTickets(prev => [newTicket, ...prev.filter(t => t.id !== newTicket.id)]);
-        setSelectedTicket(newTicket);
-        fetchTicketDetails(newTicket.id);
-        setShowCreateTicketModal(false);
-        setDesktopSuspendedView('chat');
-        if (slug) window.history.pushState({}, '', `/${slug}/admin/appeal`);
-      } else {
-        showToast(data.message || 'Gagal memulai obrolan banding.', 'error');
-      }
-    } catch (err) {
-      showToast('Koneksi terputus. Gagal memulai obrolan banding.', 'error');
-    } finally {
-      setIsStartingAppeal(false);
-    }
   };
 
   const [masterCategories, setMasterCategories] = useState<Record<ItemCategoryType, string[]>>(DEFAULT_MASTER_CATEGORIES)
@@ -9949,8 +7842,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
     return () => unsubscribe();
   }, [token, storeSlug, portalTab]);
 
-
-
   const isInvalidRoute = () => {
     const path = window.location.pathname.toLowerCase();
     if (isCatalogChooserRoute(path)) return false;
@@ -10324,11 +8215,14 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
   // Report store action (direct to Report modal from public header)
   const handleReportStore = () => {
-    const initialReasons = getCatalogReportReasons('store', null);
-    setReportReason(initialReasons[0]?.id || 'other');
+    setReportReason('');
     setReportNotes('');
     setReportEmail('');
     setReportModalData({ type: 'store' });
+    void import('../../shared/reporting/reportReasons').then(({ getCatalogReportReasons }) => {
+      const initialReasons = getCatalogReportReasons('store', null);
+      setReportReason(prev => prev || initialReasons[0]?.id || 'other');
+    });
   };
 
   // Share specific fauna item link
@@ -10551,7 +8445,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
     isUserNavRef.current = false;
   }, [view, adminTab, isSuspendedAccount, desktopSuspendedView, settingsSubTab, profileSubTab, showQRModal, showCrudModal, crudMode, editId, activePublicTab, isDetailActive, selectedFauna, selectedTicket, selectedNotificationDetail, storeSlug, error, showStoreSwitcherModal]);
 
-
   // Sync Onboarding & Portal State to Industry Standard Clean URLs (/ , /login , /register/step-X)
   useEffect(() => {
     if (storeSlug || error || isInvalidRoute() || showStoreSwitcherModal) return;
@@ -10724,7 +8617,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           portal: authPortal,
           store_slug: currentRequestedSlug || '',
           plan: registerPlan,
-          timezone: detectBrowserTimezone()
+          timezone: (await import('../../shared/timezone/timezoneHelpers')).detectBrowserTimezone()
         })
       });
 
@@ -11643,6 +9536,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoginError(null)
+    const { validateLoginFields, focusFieldByKey } = await import('../../shared/validation/commonFormValidation')
     const validation = validateLoginFields({
       email: loginForm.email,
       password: loginForm.password,
@@ -11706,6 +9600,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     e.preventDefault()
     setFirstPasswordError(null)
 
+    const { validateFirstPasswordFields, focusFieldByKey } = await import('../../shared/validation/commonFormValidation')
     const validation = validateFirstPasswordFields({
       name: firstPasswordForm.name,
       email: firstPasswordForm.email,
@@ -11805,8 +9700,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
     setView('catalog')
   }
 
-
-
   // Handle Logout
   const handleLogout = async () => {
     const isStaff = isPlatformAdmin(adminUser) || isSuperAdmin(adminUser);
@@ -11861,6 +9754,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     e.preventDefault()
     setProfileSuccess(null)
     setProfileError(null)
+    const { validateProfileNameField, focusFieldByKey } = await import('../../shared/validation/commonFormValidation')
     const validation = validateProfileNameField(profileForm.name)
     if (!validation.valid) {
       setProfileFieldErrors(validation.errors)
@@ -11936,261 +9830,63 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
   // Handle Backup Password Setting
   const handleSaveBackupPassword = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault()
-    const hasCustomPassword = Boolean((adminUser as any)?.has_custom_password)
-    if (hasCustomPassword && !backupPasswordForm.current_password) {
-      const msg = 'Kata sandi saat ini wajib diisi.'
-      setBackupPasswordError(msg)
-      showToast(msg, 'error')
-      return
-    }
-    const pass = backupPasswordForm.password || ''
-    if (pass.length < 10) {
-      const msg = 'Kata sandi minimal 10 karakter.'
-      setBackupPasswordError(msg)
-      showToast(msg, 'error')
-      return
-    }
-    if (new TextEncoder().encode(pass).length > 72) {
-      const msg = 'Kata sandi maksimal 72 karakter/byte.'
-      setBackupPasswordError(msg)
-      showToast(msg, 'error')
-      return
-    }
-    if (pass.length < 15) {
-      const hasLetter = /[a-zA-Z]/.test(pass)
-      const hasNumberOrSymbol = /[0-9]/.test(pass) || /[^a-zA-Z0-9\s]/.test(pass)
-      if (!hasLetter || !hasNumberOrSymbol) {
-        const msg = 'Kata sandi 10-14 karakter harus mengombinasikan huruf dengan angka atau simbol.'
-        setBackupPasswordError(msg)
-        showToast(msg, 'error')
-        return
-      }
-    }
-    if (pass !== backupPasswordForm.confirm_password) {
-      const msg = 'Konfirmasi kata sandi tidak cocok.'
-      setBackupPasswordError(msg)
-      showToast(msg, 'error')
-      return
-    }
-    if (backupPasswordForm.current_password && pass === backupPasswordForm.current_password) {
-      const msg = 'Kata sandi baru tidak boleh sama dengan kata sandi saat ini.'
-      setBackupPasswordError(msg)
-      showToast(msg, 'error')
-      return
-    }
-    setBackupPasswordLoading(true)
-    setBackupPasswordError(null)
-    setBackupPasswordSuccess(null)
-    try {
-      const pwdPayload = {
-        name: profileForm.name || (adminUser as any)?.name || 'Admin',
-        current_password: backupPasswordForm.current_password || '',
-        password: backupPasswordForm.password,
-        confirm_password: backupPasswordForm.confirm_password
-      }
-      const applyBackupPwdSuccess = (data: any) => {
-        if (!data.mfa_required && !data.mfa_setup_required) {
-          markClientSessionActive()
-          setToken(COOKIE_SESSION_MARKER)
-        }
-        if (data.user) {
-          setAdminUser(data.user)
-          localStorage.setItem('catavor_user', JSON.stringify(data.user))
-        }
-        const successMsg = hasCustomPassword
-          ? 'Kata sandi akun Anda berhasil diperbarui! Pemberitahuan keamanan telah dikirim ke email Anda.'
-          : 'Kata sandi akun cadangan berhasil disimpan! Pemberitahuan keamanan telah dikirim ke email Anda.'
-        setBackupPasswordSuccess(successMsg)
-        showToast(successMsg, 'success')
-        setBackupPasswordForm({ current_password: '', password: '', confirm_password: '' })
-        setShowBackupCurrentPasswordText(false)
-        setShowBackupPasswordText(false)
-        setShowBackupConfirmPasswordText(false)
-      }
-      const res = await fetch(`${API_BASE}/profile`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify(pwdPayload)
-      })
-      const data = await res.json()
-      if (res.ok && data.success) {
-        applyBackupPwdSuccess(data)
-      } else if (res.status === 428 && data.code === 'MFA_STEP_UP_REQUIRED') {
-        setMfaStepUpAction({
-          email: (adminUser as any)?.email || 'akun Anda',
-          execute: async (mfaCode, factorType) => {
-            const stepRes = await fetch(`${API_BASE}/profile`, {
-              method: 'POST',
-              headers: getAuthHeaders(),
-              body: JSON.stringify({ ...pwdPayload, mfa_code: mfaCode, factor_type: factorType })
-            })
-            const stepData = await stepRes.json()
-            if (!stepRes.ok || !stepData.success) {
-              throw new Error(stepData.message || 'Verifikasi faktor kedua gagal.')
-            }
-            setMfaStepUpAction(null)
-            applyBackupPwdSuccess(stepData)
-          }
-        })
-      } else {
-        const errorMsg = data.message || 'Gagal menyimpan kata sandi.'
-        setBackupPasswordError(errorMsg)
-        showToast(errorMsg, 'error')
-      }
-    } catch {
-      const netErrorMsg = 'Gagal menghubungi server. Periksa koneksi internet Anda.'
-      setBackupPasswordError(netErrorMsg)
-      showToast(netErrorMsg, 'error')
-    } finally {
-      setBackupPasswordLoading(false)
-    }
-  }
+    const { runHandleSaveBackupPassword } = await import('./actions/desktopDeferredActions');
+    return runHandleSaveBackupPassword(e, {
+      adminUser,
+      backupPasswordForm,
+      profileForm,
+      getAuthHeaders,
+      showToast,
+      setToken,
+      setAdminUser,
+      setBackupPasswordError,
+      setBackupPasswordLoading,
+      setBackupPasswordSuccess,
+      setBackupPasswordForm,
+      setShowBackupCurrentPasswordText,
+      setShowBackupPasswordText,
+      setShowBackupConfirmPasswordText,
+      setMfaStepUpAction,
+    });
+  };
 
   const handleSendProfileBackupOTP = async () => {
-    setProfileOtpLoading(true);
-    setProfileOtpError(null);
-    setProfileOtpSuccess(null);
-    try {
-      const res = await fetch(`${API_BASE}/profile/request-password-otp`, {
-        method: 'POST',
-        headers: getAuthHeaders()
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setProfileOtpSent(true);
-        setProfileOtpCooldown(60);
-        const sMsg = data.message || 'Kode verifikasi telah dikirim ke WhatsApp / Email akun Anda.';
-        setProfileOtpSuccess(sMsg);
-        showToast(sMsg, 'success');
-      } else {
-        const errMsg = data.message || 'Gagal mengirim kode verifikasi.';
-        setProfileOtpError(errMsg);
-        showToast(errMsg, 'error');
-      }
-    } catch {
-      const netErr = 'Gagal menghubungi server. Periksa koneksi internet Anda.';
-      setProfileOtpError(netErr);
-      showToast(netErr, 'error');
-    } finally {
-      setProfileOtpLoading(false);
-    }
+    const { runHandleSendProfileBackupOTP } = await import('./actions/desktopDeferredActions');
+    return runHandleSendProfileBackupOTP({
+      getAuthHeaders,
+      showToast,
+      setProfileOtpLoading,
+      setProfileOtpError,
+      setProfileOtpSuccess,
+      setProfileOtpSent,
+      setProfileOtpCooldown,
+    });
   };
 
   const handleResetProfileBackupPassword = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const otp = profileOtpCode.trim();
-    const pwd = backupPasswordForm.password;
-    const confirmPwd = backupPasswordForm.confirm_password;
-
-    if (otp.length !== 6) {
-      const msg = 'Kode OTP harus berjumlah 6 digit angka.';
-      setProfileOtpError(msg);
-      showToast(msg, 'error');
-      return;
-    }
-    if (pwd.length < 10) {
-      const msg = 'Kata sandi baru minimal 10 karakter.';
-      setProfileOtpError(msg);
-      showToast(msg, 'error');
-      return;
-    }
-    if (new TextEncoder().encode(pwd).length > 72) {
-      const msg = 'Kata sandi baru maksimal 72 karakter/byte.';
-      setProfileOtpError(msg);
-      showToast(msg, 'error');
-      return;
-    }
-    if (pwd.length < 15) {
-      const hasLetter = /[a-zA-Z]/.test(pwd);
-      const hasNumberOrSymbol = /[0-9]/.test(pwd) || /[^a-zA-Z0-9\s]/.test(pwd);
-      if (!hasLetter || !hasNumberOrSymbol) {
-        const msg = 'Kata sandi baru 10-14 karakter harus mengombinasikan huruf dengan angka atau simbol.';
-        setProfileOtpError(msg);
-        showToast(msg, 'error');
-        return;
-      }
-    }
-    if (pwd !== confirmPwd) {
-      const msg = 'Konfirmasi kata sandi baru tidak cocok.';
-      setProfileOtpError(msg);
-      showToast(msg, 'error');
-      return;
-    }
-
-    setProfileOtpLoading(true);
-    setProfileOtpError(null);
-    try {
-      const otpPayload = {
-        name: profileForm.name || (adminUser as any)?.name || 'Admin',
-        password: pwd,
-        confirm_password: confirmPwd,
-        otp: otp
-      };
-      const applyOtpPwdSuccess = (data: any) => {
-        if (!data.mfa_required && !data.mfa_setup_required) {
-          markClientSessionActive();
-          setToken(COOKIE_SESSION_MARKER);
-        }
-        if (data.user) {
-          const updatedUser = { ...(adminUser || {}), ...data.user, has_custom_password: true, is_password_changed: true };
-          setAdminUser(updatedUser as any);
-          localStorage.setItem('catavor_user', JSON.stringify(updatedUser));
-        } else if (adminUser) {
-          const updatedUser = { ...adminUser, has_custom_password: true, is_password_changed: true };
-          setAdminUser(updatedUser as any);
-          localStorage.setItem('catavor_user', JSON.stringify(updatedUser));
-        }
-        setBackupPasswordForm({ current_password: '', password: '', confirm_password: '' });
-        setShowBackupCurrentPasswordText(false);
-        setShowBackupPasswordText(false);
-        setShowBackupConfirmPasswordText(false);
-        setProfileOtpCode('');
-        setProfileOtpSent(false);
-        setProfilePasswordMode('standard');
-        setProfileOtpError(null);
-        setProfileOtpSuccess(null);
-        const sMsg = 'Kata sandi akun Anda berhasil diperbarui via verifikasi OTP!';
-        setBackupPasswordSuccess(sMsg);
-        showToast(sMsg, 'success');
-      };
-      const res = await fetch(`${API_BASE}/profile`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify(otpPayload)
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        applyOtpPwdSuccess(data);
-      } else if (res.status === 428 && data.code === 'MFA_STEP_UP_REQUIRED') {
-        setMfaStepUpAction({
-          email: (adminUser as any)?.email || 'akun Anda',
-          execute: async (mfaCode, factorType) => {
-            const stepRes = await fetch(`${API_BASE}/profile`, {
-              method: 'POST',
-              headers: getAuthHeaders(),
-              body: JSON.stringify({ ...otpPayload, mfa_code: mfaCode, factor_type: factorType })
-            });
-            const stepData = await stepRes.json();
-            if (!stepRes.ok || !stepData.success) {
-              throw new Error(stepData.message || 'Verifikasi faktor kedua gagal.');
-            }
-            setMfaStepUpAction(null);
-            applyOtpPwdSuccess(stepData);
-          }
-        });
-      } else {
-        const errMsg = data.message || 'Gagal memperbarui kata sandi dengan OTP.';
-        setProfileOtpError(errMsg);
-        showToast(errMsg, 'error');
-      }
-    } catch {
-      const netMsg = 'Gagal menghubungi server. Silakan coba kembali.';
-      setProfileOtpError(netMsg);
-      showToast(netMsg, 'error');
-    } finally {
-      setProfileOtpLoading(false);
-    }
+    const { runHandleResetProfileBackupPassword } = await import('./actions/desktopDeferredActions');
+    return runHandleResetProfileBackupPassword(e, {
+      adminUser,
+      profileForm,
+      profileOtpCode,
+      backupPasswordForm,
+      getAuthHeaders,
+      showToast,
+      setToken,
+      setAdminUser,
+      setBackupPasswordForm,
+      setShowBackupCurrentPasswordText,
+      setShowBackupPasswordText,
+      setShowBackupConfirmPasswordText,
+      setProfileOtpCode,
+      setProfileOtpSent,
+      setProfilePasswordMode,
+      setProfileOtpError,
+      setProfileOtpSuccess,
+      setProfileOtpLoading,
+      setBackupPasswordSuccess,
+      setMfaStepUpAction,
+    });
   };
   const getYoutubeEmbedUrl = (url: string | null) => {
     if (!url) return '';
@@ -12202,169 +9898,59 @@ Terima kasih atas perhatian dan kerja samanya.`;
   }
 
   // Format IDR
-  const formatRupiah = (num: number) => {
-    return formatCatalogPrice(num)
+  const formatRupiah = (num: number | string | null | undefined) => {
+    if (num === 0 || num === '0') return 'Gratis'
+    if (typeof num === 'number') {
+      if (!Number.isFinite(num) || num <= 0) return 'Gratis'
+      return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num)
+    }
+    if (typeof num === 'string') {
+      const trimmed = num.trim()
+      if (!trimmed || /^gratis$/i.test(trimmed)) return 'Gratis'
+      if (trimmed.startsWith('Rp')) {
+        const numeric = parseInt(trimmed.replace(/\D/g, ''), 10)
+        return numeric === 0 ? 'Gratis' : trimmed
+      }
+      const parsed = parseFloat(trimmed)
+      if (!isNaN(parsed)) {
+        if (parsed <= 0) return 'Gratis'
+        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(parsed)
+      }
+      return trimmed
+    }
+    return 'Gratis'
   }
 
   // Save Settings
   const handleSettingsSave = async (e?: React.FormEvent, forceConfirmSlug: boolean = false) => {
-    if (e) e.preventDefault()
-    if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
-      showToast('Pengaturan nonaktif: toko dibekukan', 'error');
-      return;
-    }
-
-    const currentNormalized = ((settings as any)?.slug || storeSlug || '').toLowerCase();
-    const cleanNewSlug = settingsSlug.trim().toLowerCase();
-
-    const validation = validateStoreSettingsFields({
-      storeTitle: settingsForm.store_title || '',
-      slug: cleanNewSlug,
-      currentSlug: currentNormalized,
+    const { runHandleSettingsSave } = await import('./actions/desktopDeferredActions');
+    return runHandleSettingsSave(e, forceConfirmSlug, {
+      settings,
+      storeSlug,
+      settingsSlug,
+      settingsForm,
       slugCheckStatus,
       slugCheckMessage,
-      storeSlogan: settingsForm.store_slogan || '',
-      officialWebsite: settingsForm.official_website || '',
-      socialLinks: safeParseArrayJson<SocialLinkInput>(settingsForm.social_links),
-      aboutCards: safeParseArrayJson<AboutCardInput>(settingsForm.about_cards),
+      settingsSubTab,
+      pendingStoreLogo,
+      getStoreSlug,
+      getAuthHeaders,
+      fetchMyQuota,
+      handleUnauthorized,
+      showToast,
+      setSettingsFieldErrors,
+      setSettingsSubTab,
+      setShowSlugConfirmModal,
+      setSettingsLoading,
+      setSettingsSuccess,
+      setPendingStoreLogo,
+      setSettingsForm,
+      setSettings,
+      setToken,
+      setStoreSlug,
+      setUserStores,
     });
-    if (!validation.valid) {
-      setSettingsFieldErrors(validation.errors);
-      if (validation.targetTab && settingsSubTab !== validation.targetTab) {
-        setSettingsSubTab(validation.targetTab);
-      }
-      if (validation.firstErrorKey) {
-        setTimeout(() => focusFieldByKey(validation.firstErrorKey!, document), 60);
-      }
-      showToast('Mohon periksa kembali kolom pengaturan yang masih kosong atau tidak valid.', 'error');
-      return;
-    }
-    setSettingsFieldErrors({});
-
-    // If slug changed, ask for confirmation
-    if (cleanNewSlug && cleanNewSlug !== currentNormalized && !forceConfirmSlug) {
-      setShowSlugConfirmModal(true);
-      return;
-    }
-
-    setSettingsLoading(true)
-    setSettingsSuccess(null)
-    let uploadedLogoKey = '';
-    const currentSlug = getStoreSlug() || storeSlug || '';
-    const logoUploadHeaders: Record<string, string> = {
-      Accept: 'application/json',
-      ...(currentSlug ? { 'X-Store-Slug': currentSlug } : {}),
-    };
-    try {
-      const resolvedLogo = await resolveOrUploadDeferredImage({
-        currentValue: settingsForm.store_logo_url,
-        staged: pendingStoreLogo,
-        uploadOpts: {
-          endpoint: `${API_BASE}/storage/upload?category=branding${currentSlug ? `&slug=${encodeURIComponent(currentSlug)}` : ''}`,
-          headers: logoUploadHeaders,
-        },
-      });
-      uploadedLogoKey = resolvedLogo.uploadedKey;
-      setPendingStoreLogo(null);
-      setSettingsForm(prev => ({ ...prev, store_logo_url: resolvedLogo.finalUrl }));
-
-      // Decode arrays from JSON string for backend validation
-      const payload = {
-        ...settingsForm,
-        store_logo_url: resolvedLogo.finalUrl,
-        slug: cleanNewSlug || currentNormalized,
-        about_cards: settingsForm.about_cards ? JSON.parse(settingsForm.about_cards) : [],
-        social_links: settingsForm.social_links ? JSON.parse(settingsForm.social_links) : []
-      };
-      
-      const res = await fetch(`${API_BASE}/stores/update`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify(payload)
-      })
-      const data = await res.json()
-      if (res.ok && data.success) {
-        fetchMyQuota()
-        const store = data.data;
-        const updated = {
-          slug: store.slug || cleanNewSlug || currentNormalized,
-          whatsapp_number: store.whatsapp_number || '',
-          store_slogan: store.store_slogan || '',
-          promo_banner: store.promo_banner || '',
-          about_title: store.about_title || '',
-          about_slogan: store.about_slogan || '',
-          about_description: store.about_description || '',
-          about_cards: store.about_cards ? JSON.stringify(store.about_cards) : '',
-          about_location: store.about_location || '',
-          about_hours: store.about_hours || '',
-          show_hours: store.show_hours !== undefined ? Boolean(store.show_hours) : false,
-          about_disclaimer: store.about_disclaimer || '',
-          social_links: store.social_links ? JSON.stringify(store.social_links) : '',
-          official_website: store.official_website || '',
-          store_title: store.store_title || 'Catavor',
-          store_logo_url: store.store_logo_url || '',
-          store_theme: store.store_theme || settingsForm.store_theme || 'navy',
-          timezone: store.timezone || settingsForm.timezone || DEFAULT_TIMEZONE,
-        }
-        setSettings(updated)
-        setSettingsForm(updated)
-        setShowSlugConfirmModal(false);
-
-        try {
-          const slug = store.slug || getStoreSlug();
-          if (slug) {
-            localStorage.setItem(`catavor_store_${slug.toLowerCase()}`, JSON.stringify(updated));
-          }
-          localStorage.setItem('catavor_settings', JSON.stringify(updated));
-        } catch {}
-
-        if (updated.store_theme) {
-          document.documentElement.setAttribute('data-theme', updated.store_theme);
-          document.body.setAttribute('data-theme', updated.store_theme);
-        }
-
-        if (data.authenticated || data.slug_changed) {
-          try {
-            markClientSessionActive();
-          } catch {}
-          setToken(COOKIE_SESSION_MARKER);
-        }
-
-        if (data.slug_changed && data.new_slug) {
-          const newSlug = data.new_slug;
-          setStoreSlug(newSlug);
-          setUserStores(prev => (prev || []).map(s => s.id === store.id ? { ...s, slug: newSlug } : s));
-          try {
-            localStorage.setItem('catavor_active_slug', newSlug);
-            sessionStorage.setItem('catavor_active_slug_selected', newSlug);
-            const currentPath = window.location.pathname;
-            const updatedPath = currentPath.replace(new RegExp(`^/${currentNormalized}\\b`), `/${newSlug}`);
-            window.history.replaceState({}, '', updatedPath || `/${newSlug}/admin?tab=settings`);
-          } catch {}
-          showToast(`Tautan katalog berhasil diperbarui ke catavor.com/${newSlug}!`);
-        } else {
-          showToast('Pengaturan katalog Anda berhasil disimpan!');
-        }
-      } else {
-        if (uploadedLogoKey) {
-          await rollbackUploadedStorageObject({ key: uploadedLogoKey, headers: logoUploadHeaders, apiBase: API_BASE });
-        }
-        if (res.status === 401) {
-          handleUnauthorized()
-        } else {
-          showToast(data.message || 'Gagal menyimpan pengaturan.', 'error')
-        }
-      }
-    } catch (err: any) {
-      if (uploadedLogoKey) {
-        await rollbackUploadedStorageObject({ key: uploadedLogoKey, headers: logoUploadHeaders, apiBase: API_BASE });
-      }
-      console.error(err)
-      showToast(err?.message || 'Koneksi internet bermasalah. Gagal menyimpan pengaturan.', 'error')
-    } finally {
-      setSettingsLoading(false)
-    }
-  }
+  };
 
   const handleThemeSelect = async (themeId: string, themeName: string) => {
     setSettingsForm((prev: any) => ({ ...prev, store_theme: themeId }));
@@ -12421,7 +10007,10 @@ Terima kasih atas perhatian dan kerja samanya.`;
   pendingStoreLogoRef.current = pendingStoreLogo
   useEffect(() => {
     return () => {
-      revokePendingBlobUrl(pendingStoreLogoRef.current?.previewUrl)
+      const url = pendingStoreLogoRef.current?.previewUrl
+      if (url && url.startsWith('blob:')) {
+        try { URL.revokeObjectURL(url) } catch {}
+      }
     }
   }, [])
 
@@ -12432,6 +10021,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
     setLogoUploading(true)
     try {
+      const { stageDeferredImageFile } = await import('../../shared/upload/deferredImageUpload')
       const staged = await stageDeferredImageFile(file, {
         maxSizeBytes: 10 * 1024 * 1024,
         requireSquare: true,
@@ -12659,6 +10249,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
     );
 
     const itemType = (item.product_type || 'physical') as ItemCategoryType;
+    const { getItemTypeFormConfig, getAvailabilityStatusOptions } = await import('./constants/catalogDomainConstants');
     const typeConfig = getItemTypeFormConfig(itemType);
     const minOrderVal = item.min_order ?? item.attributes?.min_order ?? 1;
     const maxOrderVal = (item.max_order !== null && item.max_order !== undefined) ? item.max_order : (item.attributes?.max_order ?? '');
@@ -12774,6 +10365,16 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const handleFaunaSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setCrudError(null)
+
+    const [
+      { getItemTypeFormConfig, getAvailabilityStatusOptions },
+      { validateCatalogItemForm, focusCatalogFieldError },
+      { validateQuickWANumber, isAnyWAChannelActive, saveQuickStoreWhatsApp }
+    ] = await Promise.all([
+      import('./constants/catalogDomainConstants'),
+      import('../../shared/catalog/itemFormValidation'),
+      import('../../shared/whatsapp/quickStoreWhatsApp')
+    ]);
 
     const typeConfig = getItemTypeFormConfig(crudForm.product_type)
 
@@ -13281,8 +10882,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
     }
   }
 
-
-
   // Execute Fauna/Product Delete from Centered Confirmation Modal
   const handleExecuteProductDelete = async () => {
     if (!itemToDelete) return;
@@ -13376,7 +10975,6 @@ Terima kasih atas perhatian dan kerja samanya.`;
   const getRecommendations = (fauna: Fauna) => {
     return resolveRecommendationsList(detailRecommendations, fauna, serverCatalogItems);
   }
-
 
   // Dynamic Theme Style Resolver for Multi-Tenant Loading Gate Screen
   const getThemeGateStyles = (themeName?: string, isPortalMode: boolean = false) => {
@@ -13663,10 +11261,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
           />
         </React.Suspense>
         {externalUrlWarning && (
-          <ExternalLinkWarningModal
-            url={externalUrlWarning}
-            onClose={() => setExternalUrlWarning(null)}
-          />
+          <React.Suspense fallback={null}>
+            <ExternalLinkWarningModal
+              url={externalUrlWarning}
+              onClose={() => setExternalUrlWarning(null)}
+            />
+          </React.Suspense>
         )}
       </>
     );
@@ -13694,246 +11294,25 @@ Terima kasih atas perhatian dan kerja samanya.`;
       );
     }
     return (
-      <main style={{
-        minHeight: '100vh',
-        width: '100%',
-        backgroundColor: '#0b0f19',
-        color: '#f8fafc',
-        fontFamily: "'Plus Jakarta Sans', sans-serif",
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '2rem 1.5rem',
-        boxSizing: 'border-box'
-      }}>
-        <div style={{
-          width: '100%',
-          maxWidth: '460px',
-          background: 'linear-gradient(180deg, rgba(30, 41, 59, 0.75) 0%, rgba(15, 23, 42, 0.95) 100%)',
-          border: '1px solid rgba(148, 163, 184, 0.18)',
-          borderRadius: '1.5rem',
-          padding: '2.5rem 2.25rem',
-          boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.6)',
-          backdropFilter: 'blur(16px)',
-          boxSizing: 'border-box'
-        }}>
-          {/* Header */}
-          <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-            {resolveBrandingAssetSrc(platformBranding, 'dark') ? (
-              <img
-                src={resolveBrandingAssetSrc(platformBranding, 'dark')}
-                alt={platformBranding.siteTitle || 'Catavor'}
-                style={{ height: '52px', maxWidth: '220px', objectFit: 'contain', display: 'block', margin: '0 auto 1.25rem auto' }}
-              />
-            ) : (
-              <div style={{
-                width: '60px',
-                height: '60px',
-                borderRadius: '1.15rem',
-                background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#ffffff',
-                boxShadow: '0 10px 25px rgba(37, 99, 235, 0.35)',
-                marginBottom: '1.25rem'
-              }}>
-                <ShieldCheck size={32} />
-              </div>
-            )}
-            <div>
-              <span style={{
-                display: 'inline-block',
-                padding: '0.25rem 0.75rem',
-                borderRadius: '999px',
-                backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                border: '1px solid rgba(59, 130, 246, 0.3)',
-                color: '#60a5fa',
-                fontSize: '0.72rem',
-                fontWeight: 800,
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-                marginBottom: '0.75rem'
-              }}>
-                Portal Staf Pengelola
-              </span>
-            </div>
-            <h1 style={{ fontSize: '1.55rem', fontWeight: 900, color: '#f8fafc', margin: 0 }}>
-              Catavor Enterprise
-            </h1>
-            <p style={{ color: '#94a3b8', fontSize: '0.82rem', marginTop: '0.4rem', lineHeight: 1.5 }}>
-              Konsol operasional terpusat, RBAC, dan tata kelola ekosistem Catavor
-            </p>
-          </div>
-
-          {loginError && (
-            <div style={{
-              background: 'rgba(239, 68, 68, 0.15)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              color: '#fca5a5',
-              padding: '0.85rem 1rem',
-              borderRadius: '0.75rem',
-              fontSize: '0.82rem',
-              marginBottom: '1.5rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.65rem'
-            }}>
-              <AlertCircle size={18} style={{ flexShrink: 0 }} />
-              <span>{loginError}</span>
-            </div>
-          )}
-
-          <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-            <div data-field-key="login_email">
-              <label htmlFor="desktop-staff-login-email" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
-                Email Akun Pengelola
-              </label>
-              <input
-                id="desktop-staff-login-email"
-                type="email"
-                autoComplete="email"
-                placeholder="staf@catavor.com"
-                value={loginForm.email}
-                onChange={(e) => {
-                  setLoginForm({ ...loginForm, email: e.target.value });
-                  if (loginFieldErrors.email) setLoginFieldErrors(prev => ({ ...prev, email: undefined }));
-                }}
-                style={{
-                  width: '100%',
-                  padding: '0.85rem 1rem',
-                  borderRadius: '0.75rem',
-                  background: 'rgba(15, 23, 42, 0.6)',
-                  border: '1px solid rgba(148, 163, 184, 0.25)',
-                  color: '#ffffff',
-                  fontSize: '0.9rem',
-                  boxSizing: 'border-box',
-                  outline: 'none',
-                  ...catalogInvalidInputStyle(loginFieldErrors.email)
-                }}
-              />
-              <CatalogFieldError message={loginFieldErrors.email} />
-            </div>
-            <div data-field-key="login_password">
-              <label htmlFor="desktop-staff-login-password" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
-                Kata Sandi
-              </label>
-              <input
-                id="desktop-staff-login-password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={loginForm.password}
-                onChange={(e) => {
-                  setLoginForm({ ...loginForm, password: e.target.value });
-                  if (loginFieldErrors.password) setLoginFieldErrors(prev => ({ ...prev, password: undefined }));
-                }}
-                style={{
-                  width: '100%',
-                  padding: '0.85rem 1rem',
-                  borderRadius: '0.75rem',
-                  background: 'rgba(15, 23, 42, 0.6)',
-                  border: '1px solid rgba(148, 163, 184, 0.25)',
-                  color: '#ffffff',
-                  fontSize: '0.9rem',
-                  boxSizing: 'border-box',
-                  outline: 'none',
-                  ...catalogInvalidInputStyle(loginFieldErrors.password)
-                }}
-              />
-              <CatalogFieldError message={loginFieldErrors.password} />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loginLoading}
-              style={{
-                width: '100%',
-                marginTop: '0.65rem',
-                padding: '0.9rem',
-                borderRadius: '0.75rem',
-                background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                color: '#ffffff',
-                border: 'none',
-                fontWeight: 800,
-                fontSize: '0.92rem',
-                cursor: loginLoading ? 'not-allowed' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.65rem',
-                boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)',
-                transition: 'all 0.2s ease'
-              }}
-            >
-              {loginLoading ? <Sparkles size={18} /> : <Lock size={18} />}
-              <span>{loginLoading ? 'Mengautentikasi...' : 'Masuk Konsol Pengelola'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setLoginError(null);
-                window.location.href = '/';
-              }}
-              style={{
-                width: '100%',
-                padding: '0.75rem',
-                borderRadius: '0.75rem',
-                background: 'transparent',
-                color: '#94a3b8',
-                border: '1px solid rgba(148, 163, 184, 0.15)',
-                fontSize: '0.82rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                marginTop: '0.25rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.45rem'
-              }}
-            >
-              <Home size={16} />
-              <span>Kembali ke Beranda Catavor</span>
-            </button>
-          </form>
-
-          <div style={{ marginTop: '1.75rem', textAlign: 'center', borderTop: '1px solid rgba(148, 163, 184, 0.12)', paddingTop: '1.15rem' }}>
-            <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-              <Lock size={12} style={{ flexShrink: 0 }} />
-              <span>Akses terbatas khusus personel resmi Catavor.</span>
-            </span>
-          </div>
-        </div>
-
-        {mfaChallenge && (
-          <React.Suspense fallback={null}>
-          <MFAChallengeView
-            challenge={mfaChallenge.challenge}
-            email={mfaChallenge.email}
-            apiBase={API_BASE}
-            onCancel={() => { setMfaChallenge(null); setLoginError(null); }}
-            onVerified={handleMFAVerified}
-          />
-          </React.Suspense>
-        )}
-        {mfaSetupPending && (
-          <React.Suspense fallback={null}>
-          <MFAOnboardingModal
-            setupToken={mfaSetupPending.setupToken}
-            email={mfaSetupPending.email}
-            apiBase={API_BASE}
-            onCancel={() => { setMfaSetupPending(null); setLoginError(null); }}
-            onCompleted={(verifiedData) => {
-              const pending = mfaSetupPending;
-              setMfaSetupPending(null);
-              finalizeLogin(verifiedData, pending?.slug || null);
-            }}
-          />
-          </React.Suspense>
-        )}
-      </main>
+      <React.Suspense fallback={<main style={{ minHeight: '100vh', backgroundColor: '#0b0f19', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8' }}>Memuat portal pengelola...</main>}>
+        <DesktopPlatformLoginGate
+          finalizeLogin={finalizeLogin}
+          handleLoginSubmit={handleLoginSubmit}
+          handleMFAVerified={handleMFAVerified}
+          loginError={loginError}
+          loginFieldErrors={loginFieldErrors}
+          loginForm={loginForm}
+          loginLoading={loginLoading}
+          mfaChallenge={mfaChallenge}
+          mfaSetupPending={mfaSetupPending}
+          platformBranding={platformBranding}
+          setLoginError={setLoginError}
+          setLoginFieldErrors={setLoginFieldErrors}
+          setLoginForm={setLoginForm}
+          setMfaChallenge={setMfaChallenge}
+          setMfaSetupPending={setMfaSetupPending}
+        />
+      </React.Suspense>
     );
   }
 
@@ -13989,901 +11368,122 @@ Terima kasih atas perhatian dan kerja samanya.`;
   // Render Landing Portal Page (Guarded strictly so admin routes NEVER render marketing landing page)
   const isAnyAdminPath = currentPath.includes('/admin') || currentPath.includes('/platform') || currentPath.includes('/ops');
   if (!storeSlug && !error && !isAnyAdminPath) {
-    const activeIndustryData = LANDING_INDUSTRIES.find(ind => ind.id === landingCategory) || LANDING_INDUSTRIES[0];
-    const safeRekberWebsiteSec = checkUrlSecurity(platformSettings.rekber_website_url || 'https://rekbersyariah.com');
-    const safeRekberHref = (safeRekberWebsiteSec.isSafe && safeRekberWebsiteSec.sanitizedUrl !== '#') ? safeRekberWebsiteSec.sanitizedUrl : 'https://rekbersyariah.com';
-
-    const handleLandingPlanSelect = (plan: 'free' | 'pro_starter' | 'pro_business') => {
-      const isAuth = hasValidSessionToken();
-      if (isAuth) {
-        clearRegistrationDrafts();
-        const destination = resolveAuthenticatedRedirect();
-        if (plan === 'free') {
-          window.location.replace(destination);
-        } else {
-          const storesList: UserStoreSummary[] = (userStores && userStores.length > 0) ? userStores : (() => {
-            try {
-              const raw = localStorage.getItem('catavor_stores');
-              return raw ? JSON.parse(raw) : [];
-            } catch {
-              return [];
-            }
-          })();
-          const selectedSessionSlug = typeof window !== 'undefined' ? sessionStorage.getItem('catavor_active_slug_selected') : null;
-          const targetSlug = (selectedSessionSlug && storesList.some(s => s.slug?.toLowerCase() === selectedSessionSlug?.toLowerCase()))
-            ? selectedSessionSlug
-            : (storesList[0]?.slug || '');
-
-          if (targetSlug) {
-            window.location.replace(`/${targetSlug}/admin/subscription?plan=${plan}`);
-          } else {
-            window.location.replace(destination);
-          }
-        }
-        return;
-      }
-
-      setRegisterStep(1);
-      setRegisterPlan(plan);
-      if (plan !== 'free') {
-        setRegisterBillingCycle('monthly');
-      }
-      setPortalTab('register');
-      window.history.pushState({}, '', '/register');
-    };
-
     return (
-      <>
-        {/* Floating Toast Notification Desktop Portal */}
-        <CookieConsentBanner
-          settings={{ ...platformSettings, ...settings }}
-          storePlan={settings?.plan}
-          isAdminView={false}
-          isPublicCatalog={false}
-        />
-      <SwipeableToast toast={toast} onClose={() => setToast(null)} position="top" />
-
-        <div className="portal-container" style={{ minHeight: '100vh', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', sans-serif", position: 'relative' }}>
-        {/* Toast Notification for WhatsApp Simulator */}
-        {simulatedOrderToast && (
-          <div style={{ position: 'fixed', bottom: '2rem', right: '2rem', zIndex: 99999, background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)', color: '#ffffff', padding: '1rem 1.4rem', borderRadius: '0.85rem', boxShadow: '0 20px 40px rgba(0,0,0,0.15)', display: 'flex', alignItems: 'center', gap: '0.85rem', border: '1px solid rgba(255,255,255,0.25)', animation: 'slideUpBottomSheet 0.3s ease' }}>
-            <MessageCircle size={22} style={{ flexShrink: 0 }} />
-            <div style={{ fontSize: '0.86rem', lineHeight: 1.4 }}>
-              <div style={{ fontWeight: 800, fontSize: '0.92rem', marginBottom: '0.15rem' }}>Simulasi Pesanan WhatsApp</div>
-              {simulatedOrderToast}
-            </div>
-            <button type="button" onClick={() => setSimulatedOrderToast(null)} style={{ background: 'none', border: 'none', color: '#ffffff', cursor: 'pointer', opacity: 0.85, padding: '0.2rem' }}>
-              <X size={18} />
-            </button>
-          </div>
-        )}
-
-        {/* Header Navigation */}
-        {(portalTab === 'home' || portalTab === 'help' || portalTab === 'about' || portalTab === 'contact' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) && (
-          <header className="portal-desktop-header" style={{ position: 'sticky', top: 0, zIndex: 100, backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }}>
-            <div className="container header-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.85rem 2rem', maxWidth: '1280px', margin: '0 auto' }}>
-              {(portalTab === 'help' || portalTab === 'about' || portalTab === 'contact' || ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab)) ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                  <button
-                    type="button"
-                    onClick={handlePolicyBack}
-                    className="btn-portal-secondary"
-                    style={{ padding: '0.55rem 0.85rem', borderRadius: '0.5rem', minHeight: '44px' }}
-                    title="Kembali"
-                  >
-                    <ChevronLeft size={18} />
-                    <span>{sessionStorage.getItem('catavor_policy_return_tab') === 'register' ? 'Kembali ke Pilih Paket' : 'Kembali ke Beranda'}</span>
-                  </button>
-                  <span style={{ color: '#cbd5e1' }}>|</span>
-                  <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
-                    {portalTab === 'help'
-                      ? 'Pusat Bantuan'
-                      : portalTab === 'about'
-                        ? 'Tentang Kami'
-                        : portalTab === 'contact'
-                          ? 'Kontak Resmi'
-                          : (POLICY_TAB_LABELS[portalTab as PolicyKey] || 'Kebijakan Platform')}
-                  </span>
-                </div>
-              ) : (
-                <>
-                  {/* Brand Wordmark / Landing Desktop Logo */}
-                  <div style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }} onClick={() => setPortalTab('home')}>
-                    {dynamicPlatformLandingDesktopLogo ? (
-                      <img
-                        src={dynamicPlatformLandingDesktopLogo}
-                        alt={desktopIdentity.brandName}
-                        style={{ height: '42px', maxWidth: '210px', objectFit: 'contain', display: 'block' }}
-                      />
-                    ) : (
-                      <span style={{ fontSize: '1.45rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>
-                        {desktopIdentity.brandName}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Desktop Nav Links */}
-                  <nav className="portal-desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                    {[
-                      { id: 'catalog-types', label: 'Tipe Katalog' },
-                      { id: 'features-section', label: 'Keunggulan' },
-                      { id: 'steps-section', label: 'Cara Kerja' },
-                      ...(platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false'
-                        ? [{ id: 'escrow-partner', label: 'Transaksi Aman' }]
-                        : []),
-                      { id: 'pricing-desktop', label: 'Paket & Harga' },
-                      { id: 'faq-section', label: 'FAQ' },
-                    ].map((navItem) => (
-                      <a
-                        key={navItem.id}
-                        href={`#${navItem.id}`}
-                        className="portal-nav-link"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          scrollToStickyAnchor({
-                            sectionId: navItem.id,
-                            headerSelectorOrEl: '.portal-desktop-header',
-                            breathingGapPx: 24,
-                          });
-                        }}
-                      >
-                        {navItem.label}
-                      </a>
-                    ))}
-                  </nav>
-
-                  {/* Header Actions */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    {token ? (() => {
-                      const user = adminUser || (() => {
-                        try { return JSON.parse(localStorage.getItem('catavor_user') || '{}'); } catch { return {}; }
-                      })();
-                      const isStaff = isPlatformAdmin(user);
-
-                      const storesList: UserStoreSummary[] = (userStores && userStores.length > 0) ? userStores : (() => {
-                        try {
-                          const raw = localStorage.getItem('catavor_stores');
-                          return raw ? JSON.parse(raw) : [];
-                        } catch {
-                          return [];
-                        }
-                      })();
-
-                      const selectedSessionSlug = typeof window !== 'undefined' ? sessionStorage.getItem('catavor_active_slug_selected') : null;
-                      const isSessionStoreValid = Boolean(selectedSessionSlug && storesList.some(s => s.slug?.toLowerCase() === selectedSessionSlug?.toLowerCase()));
-
-                      const isSingleStore = storesList.length === 1 && Boolean(storesList[0]?.slug);
-                      const isMultipleUnselected = storesList.length > 1 && !isSessionStoreValid;
-
-                      let btnText = 'Kelola Toko';
-                      let btnIcon = <Store size={16} />;
-
-                      if (isStaff) {
-                        btnText = 'Konsol Pengelola';
-                        btnIcon = <ShieldCheck size={16} />;
-                      } else if (isMultipleUnselected) {
-                        btnText = 'Pilih Profil Katalog';
-                        btnIcon = <Layers size={16} />;
-                      } else if (storesList.length > 1 && isSessionStoreValid) {
-                        btnText = 'Kelola Toko';
-                        btnIcon = <Store size={16} />;
-                      } else if (isSingleStore) {
-                        btnText = 'Kelola Toko';
-                        btnIcon = <Store size={16} />;
-                      } else if (storesList.length === 0) {
-                        btnText = 'Buat Katalog';
-                        btnIcon = <Store size={16} />;
-                      }
-
-                      const handleClick = () => {
-                        if (isStaff) {
-                          setView('admin');
-                          setStoreSlug(null);
-                          window.history.pushState({}, '', '/admin');
-                        } else if (isMultipleUnselected) {
-                          setStoreSlug(null);
-                          setIsFirstTimeLogin(true);
-                          setShowStoreSwitcherModal(true);
-                          fetchMyStores();
-                          document.documentElement.setAttribute('data-theme', 'navy');
-                          document.body.setAttribute('data-theme', 'navy');
-                          window.history.pushState({ chooser: true }, '', '/catalogs');
-                        } else if (storesList.length > 1 && isSessionStoreValid) {
-                          const activeSlug = selectedSessionSlug!;
-                          setStoreSlug(activeSlug);
-                          setView('admin');
-                          setAdminTab('items');
-                          window.history.pushState({}, '', `/${activeSlug}/admin/items`);
-                          loadData(activeSlug);
-                          fetchMyQuota(true, activeSlug);
-                          fetchMyStores();
-                        } else if (isSingleStore) {
-                          const singleSlug = storesList[0].slug;
-                          try {
-                            sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
-                            localStorage.setItem('catavor_active_slug', singleSlug);
-                          } catch {}
-                          setStoreSlug(singleSlug);
-                          setView('admin');
-                          setAdminTab('items');
-                          window.history.pushState({}, '', `/${singleSlug}/admin/items`);
-                          loadData(singleSlug);
-                          fetchMyQuota(true, singleSlug);
-                          fetchMyStores();
-                        } else {
-                          setShowStoreSwitcherModal(true);
-                          window.history.pushState({ chooser: true }, '', '/catalogs');
-                        }
-                      };
-
-                      return (
-                        <button
-                          type="button"
-                          className="btn-portal-primary"
-                          onClick={handleClick}
-                          style={{
-                            padding: '0.55rem 1.15rem',
-                            fontSize: '0.85rem',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            borderRadius: '0.65rem',
-                            fontWeight: 700,
-                            boxShadow: '0 4px 12px rgba(37, 99, 235, 0.22)',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s ease'
-                          }}
-                        >
-                          {btnIcon}
-                          <span>{btnText}</span>
-                          <ArrowRight size={15} />
-                        </button>
-                      );
-                    })() : (
-                      <>
-                        <button 
-                          type="button"
-                          onClick={() => setPortalTab('login')} 
-                          className="portal-nav-link"
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700 }}
-                        >
-                          Masuk
-                        </button>
-                        <button 
-                          type="button"
-                          className="btn-portal-primary" 
-                          onClick={() => handleLandingPlanSelect('free')} 
-                        >
-                          <span>Buat Katalog — Gratis</span>
-                          <ArrowRight size={16} />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-          </header>
-        )}
-
-        {portalTab === 'home' && (
-          <React.Suspense fallback={<div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '0.9rem' }}>Memuat beranda Catavor...</div>}>
-            <DesktopLandingHomeView
-              desktopIdentity={desktopIdentity}
-              dynamicFaqs={dynamicFaqs}
-              dynamicPlatformLightLogo={dynamicPlatformLightLogo}
-              expandedFaq={expandedFaq}
-              getCleanDomain={getCleanDomain}
-              handleLandingPlanSelect={handleLandingPlanSelect}
-              platformSettings={platformSettings}
-              safeRekberHref={safeRekberHref}
-              setExpandedFaq={setExpandedFaq}
-              setPortalTab={setPortalTab}
-              subscriptionPlans={subscriptionPlans}
-            />
-          </React.Suspense>
-        )}
-
-        {portalTab === 'login' && (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '5rem 1.5rem', minHeight: 'calc(100vh - 120px)', alignItems: 'center' }}>
-            <div style={{ width: '100%', maxWidth: '420px', padding: '2.5rem 2.25rem', borderRadius: '1.25rem', background: '#ffffff', border: '1px solid #e2e8f0', boxShadow: '0 20px 45px -10px rgba(15, 23, 42, 0.1), 0 0 1px rgba(15, 23, 42, 0.08)' }} className="animate-fade-in">
-              <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
-                {dynamicPlatformLightLogo ? (
-                  <img
-                    src={dynamicPlatformLightLogo}
-                    alt={platformBranding.siteTitle || 'Catavor'}
-                    style={{ height: '46px', maxWidth: '200px', objectFit: 'contain', display: 'block', margin: '0 auto 0.85rem auto' }}
-                  />
-                ) : (
-                  <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: '#eff6ff', color: '#2563eb', border: '1px solid #dbeafe', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.85rem auto', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.1)' }}>
-                    <Lock size={22} />
-                  </div>
-                )}
-                <h2 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.35rem 0', letterSpacing: '-0.02em' }}>
-                  Masuk Administrator
-                </h2>
-                <p style={{ color: '#64748b', fontSize: '0.82rem', margin: 0, lineHeight: 1.45 }}>
-                  Kelola profil katalog &amp; pesanan bisnis Anda
-                </p>
-              </div>
-              
-              {loginError && (
-                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '0.75rem 0.9rem', borderRadius: '0.75rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', fontWeight: 600 }}>
-                  <AlertCircle size={16} style={{ flexShrink: 0 }} />
-                  <span>{loginError}</span>
-                </div>
-              )}
-
-              {/* Google SSO Login Button */}
-              <button 
-                type="button" 
-                onClick={handleGoogleSSO}
-                style={{ 
-                  width: '100%', 
-                  padding: '0.75rem 1rem', 
-                  borderRadius: '0.75rem', 
-                  backgroundColor: '#ffffff', 
-                  border: '1.5px solid #cbd5e1', 
-                  color: '#1e293b', 
-                  fontSize: '0.86rem', 
-                  fontWeight: 700, 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center', 
-                  gap: '0.65rem', 
-                  marginBottom: '1.25rem',
-                  cursor: 'pointer',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                </svg>
-                <span>Masuk dengan Google</span>
-              </button>
-
-              <div style={{ display: 'flex', alignItems: 'center', margin: '1.25rem 0', gap: '0.75rem' }}>
-                <div style={{ flex: 1, height: '1px', backgroundColor: '#e2e8f0' }} />
-                <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 800, letterSpacing: '0.06em' }}>ATAU MASUK MANUAL</span>
-                <div style={{ flex: 1, height: '1px', backgroundColor: '#e2e8f0' }} />
-              </div>
-
-              <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div data-field-key="login_email">
-                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>Email Administrator</label>
-                  <input 
-                    type="email" 
-                    placeholder="nama@email.com" 
-                    value={loginForm.email} 
-                    onChange={(e) => {
-                      setLoginForm({ ...loginForm, email: e.target.value });
-                      if (loginFieldErrors.email) setLoginFieldErrors(prev => ({ ...prev, email: undefined }));
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem 0.9rem',
-                      borderRadius: '0.75rem',
-                      border: '1.5px solid #cbd5e1',
-                      backgroundColor: '#ffffff',
-                      color: '#0f172a',
-                      fontSize: '0.88rem',
-                      outline: 'none',
-                      boxSizing: 'border-box',
-                      ...catalogInvalidInputStyle(loginFieldErrors.email)
-                    }}
-                  />
-                  <CatalogFieldError message={loginFieldErrors.email} />
-                </div>
-                <div data-field-key="login_password">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                    <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', margin: 0 }}>Kata Sandi</label>
-                    <button
-                      type="button"
-                      onClick={() => openForgotPasswordModal(loginForm.email || '')}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: '#2563eb',
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        padding: 0
-                      }}
-                    >
-                      Lupa Kata Sandi?
-                    </button>
-                  </div>
-                  <input 
-                    type="password" 
-                    placeholder="Masukkan kata sandi..." 
-                    value={loginForm.password} 
-                    onChange={(e) => {
-                      setLoginForm({ ...loginForm, password: e.target.value });
-                      if (loginFieldErrors.password) setLoginFieldErrors(prev => ({ ...prev, password: undefined }));
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem 0.9rem',
-                      borderRadius: '0.75rem',
-                      border: '1.5px solid #cbd5e1',
-                      backgroundColor: '#ffffff',
-                      color: '#0f172a',
-                      fontSize: '0.88rem',
-                      outline: 'none',
-                      boxSizing: 'border-box',
-                      ...catalogInvalidInputStyle(loginFieldErrors.password)
-                    }}
-                  />
-                  <CatalogFieldError message={loginFieldErrors.password} />
-                </div>
-                <button 
-                  type="submit" 
-                  disabled={loginLoading}
-                  style={{
-                    width: '100%',
-                    padding: '0.85rem',
-                    borderRadius: '0.75rem',
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
-                    fontWeight: 800,
-                    fontSize: '0.88rem',
-                    border: 'none',
-                    cursor: loginLoading ? 'not-allowed' : 'pointer',
-                    boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  {loginLoading ? 'Memproses...' : 'Masuk Dashboard'}
-                </button>
-                <button 
-                  type="button" 
-                  style={{ 
-                    width: '100%',
-                    padding: '0.75rem', 
-                    fontWeight: 700, 
-                    fontSize: '0.82rem', 
-                    borderRadius: '0.75rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    backgroundColor: '#ffffff',
-                    border: '1.5px solid #cbd5e1',
-                    color: '#475569',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                  onClick={() => {
-                    setPortalTab('home');
-                    setLoginError(null);
-                  }}
-                >
-                  <Home size={16} />
-                  <span>Kembali ke Halaman Utama</span>
-                </button>
-              </form>
-              <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.82rem', color: '#64748b' }}>
-                Belum punya akun katalog?{' '}
-                <span style={{ color: '#2563eb', cursor: 'pointer', fontWeight: 800 }} onClick={() => { setRegisterStep(1); setPortalTab('register'); }}>
-                  Daftar Baru
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {portalTab === 'register' && (
-          <React.Suspense fallback={<div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '0.9rem' }}>Memuat formulir pendaftaran...</div>}>
-            <DesktopRegisterWizardView
-              agreeTerms={agreeTerms}
-              agreeTermsError={agreeTermsError}
-              dynamicPlatformLightLogo={dynamicPlatformLightLogo}
-              fieldErrors={fieldErrors}
-              goToRegisterStep={goToRegisterStep}
-              handleGoogleSSO={handleGoogleSSO}
-              handleOpenPolicy={handleOpenPolicy}
-              handleRegisterSubmit={handleRegisterSubmit}
-              platformBranding={platformBranding}
-              registerError={registerError}
-              registerForm={registerForm}
-              registerLoading={registerLoading}
-              registerPlan={registerPlan}
-              registerStep={registerStep}
-              resetRegisterFormState={resetRegisterFormState}
-              setActivePolicyModal={setActivePolicyModal}
-              setAgreeTerms={setAgreeTerms}
-              setAgreeTermsError={setAgreeTermsError}
-              setFieldErrors={setFieldErrors}
-              setLoginForm={setLoginForm}
-              setPortalTab={setPortalTab}
-              setRegOTPCooldown={setRegOTPCooldown}
-              setRegOtpNextAction={setRegOtpNextAction}
-              setRegOtpNotice={setRegOtpNotice}
-              setRegisterError={setRegisterError}
-              setRegisterForm={setRegisterForm}
-              setRegisterLoading={setRegisterLoading}
-              setRegisterPlan={setRegisterPlan}
-              setShowRegOTPModal={setShowRegOTPModal}
-              setSlugStatus={setSlugStatus}
-              setVerificationToken={setVerificationToken}
-              slugChecking={slugChecking}
-              slugStatus={slugStatus}
-              subscriptionPlans={subscriptionPlans}
-              validateStep1={validateStep1}
-              validateStep2={validateStep2}
-              verificationToken={verificationToken}
-            />
-          </React.Suspense>
-        )}
-
-        {portalTab === 'checkout' && !hasRegistrationCheckoutDraft(registerForm) && (
-          <SharedCheckoutOnboardingGate
-            formFactor="desktop"
-            selectedPlan={registerPlan}
-            onStartRegister={() => {
-              isUserNavRef.current = true;
-              setPortalTab('register');
-              setRegisterStep(1);
-            }}
-            onGoToLogin={() => {
-              isUserNavRef.current = true;
-              setPortalTab('login');
-            }}
-            onBackHome={() => {
-              isUserNavRef.current = true;
-              setPortalTab('home');
-            }}
-          />
-        )}
-
-        {portalTab === 'checkout' && hasRegistrationCheckoutDraft(registerForm) && (
-          <React.Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: '#475569' }}>Memuat halaman pembayaran...</div>}>
-          <DesktopCheckoutView
-            initialPlan={registerPlan}
-            initialBilling={registerBillingCycle}
-            plans={subscriptionPlans}
-            onPlanChange={setRegisterPlan}
-            onBack={handleBackToPlanSelect}
-            onCancel={handleCancelCheckout}
-            onNavigateToLogin={() => {
-              setPortalTab('login');
-              window.history.pushState({ tab: 'login' }, '', '/login');
-            }}
-            onSuccess={(registeredUser) => {
-              clearRegistrationDrafts();
-              const savedToken = getClientSessionMarker() || '';
-              if (savedToken) setToken(savedToken);
-              if (registeredUser) setAdminUser(registeredUser);
-              try {
-                const rawStores = localStorage.getItem('catavor_stores');
-                if (rawStores) {
-                  const parsedStores = JSON.parse(rawStores);
-                  if (Array.isArray(parsedStores)) setUserStores(parsedStores);
-                }
-              } catch {}
-              setIsPasswordChanged(true);
-              const initialTheme = registeredUser?.store_theme || 'navy';
-              document.documentElement.setAttribute('data-theme', initialTheme);
-              document.body.setAttribute('data-theme', initialTheme);
-              setSettingsForm(prev => ({ ...prev, store_theme: initialTheme }));
-
-              const slug = registeredUser?.store_slug || localStorage.getItem('catavor_active_slug') || '';
-              if (slug) {
-                if (registeredUser?.id) saveUserActiveSlug(registeredUser.id, slug);
-                localStorage.setItem('catavor_active_slug', slug);
-                try { sessionStorage.setItem('catavor_active_slug_selected', slug); } catch {}
-                setStoreSlug(slug);
-                setPortalTab('home');
-                setView('admin');
-                setAdminTab('items');
-                window.history.pushState({}, '', appendViewParam(`/${slug}/admin/items`));
-                broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: registeredUser?.id || '0', token: savedToken });
-                loadData(slug);
-                fetchMyQuota();
-                fetchNotificationsFromBackend(1, false);
-                showToast('Pendaftaran berhasil! Selamat datang di Dashboard Toko Anda.', 'success');
-              } else {
-                setPortalTab('home');
-                window.history.pushState({}, '', appendViewParam('/catalogs'));
-              }
-            }}
-            platformSettings={platformSettings}
-          />
-          </React.Suspense>
-        )}
-
-          {['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab) && renderPolicyPage(portalTab as any)}
-          {portalTab === 'help' && (
-            <React.Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: '#475569' }}>Memuat pusat bantuan...</div>}>
-            <SharedPublicHelpPage
-              formFactor="desktop"
-              platformSettings={platformSettings}
-              faqs={dynamicFaqs}
-              onNavigate={(targetPath) => {
-                window.history.pushState({}, '', targetPath);
-                if (targetPath === '/terms') setPortalTab('terms');
-                else if (targetPath === '/privacy') setPortalTab('privacy');
-                else if (targetPath === '/tentang-kami' || targetPath === '/about') setPortalTab('about');
-                else if (targetPath === '/kontak' || targetPath === '/contact') setPortalTab('contact');
-                else if (targetPath === '/forgot-password') {
-                  setPortalTab('login');
-                  openForgotPasswordModal(loginForm.email || '');
-                } else if (targetPath === '/login') setPortalTab('login');
-                else window.location.href = targetPath;
-              }}
-            />
-            </React.Suspense>
-          )}
-          {(portalTab === 'about' || portalTab === 'contact') && (
-            <React.Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: '#475569' }}>Memuat halaman...</div>}>
-            <SharedPublicAboutContactPage
-              mode={portalTab === 'contact' ? 'contact' : 'about'}
-              formFactor="desktop"
-              platformSettings={platformSettings}
-              onNavigate={(targetPath) => {
-                if (targetPath === '/tentang-kami' || targetPath === '/about') setPortalTab('about');
-                else if (targetPath === '/kontak' || targetPath === '/contact') setPortalTab('contact');
-                else if (targetPath === '/bantuan') setPortalTab('help');
-                else if (targetPath === '/terms') setPortalTab('terms');
-                else if (targetPath === '/privacy') setPortalTab('privacy');
-                else window.location.href = targetPath;
-                window.scrollTo({ top: 0, behavior: 'auto' });
-              }}
-            />
-            </React.Suspense>
-          )}
-        </div>
-
-        {/* Multi-Catalog Store Chooser Hub Modal (Desktop Portal) */}
-        {Boolean(token) && showStoreSwitcherModal && (
-        <React.Suspense fallback={null}>
-        <StoreChooserModal
-          isOpen={Boolean(token) && showStoreSwitcherModal}
-          onClose={handleCloseStoreChooserModal}
-          user={adminUser}
-          stores={userStores}
-          activeSlug={(() => {
-            if (storeChooserComplianceAlert) return null;
-            const isValid = (s?: string | null) => Boolean(s && !isReservedStoreSlug(s));
-            const resolved = 
-              (isValid(storeSlug) ? storeSlug : null) ||
-              (isValid(resolveActiveStoreSlug()) ? resolveActiveStoreSlug() : null) ||
-              (isValid(adminUser?.store_slug) ? adminUser?.store_slug : null);
-            if (resolved && isValid(resolved)) return resolved;
-            return null;
-          })()}
-          complianceAlert={storeChooserComplianceAlert}
-          onSelectStore={(targetStore) => handleSwitchStore(targetStore.slug)}
-          onCreateNewStore={() => {
-            setShowCreateStoreModal(true);
-          }}
-          onLogout={handleLogout}
-          switchingSlug={switchingStoreSlug}
+      <React.Suspense fallback={<main style={{ minHeight: '100vh', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '0.92rem' }}>Memuat Catavor...</main>}>
+        <DesktopPublicPortalShell
+          POLICY_TAB_LABELS={POLICY_TAB_LABELS}
+          adminUser={adminUser}
+          agreeTerms={agreeTerms}
+          agreeTermsError={agreeTermsError}
+          checkCreateStoreSlug={checkCreateStoreSlug}
+          createStoreError={createStoreError}
+          createStoreFieldErrors={createStoreFieldErrors}
+          createStoreForm={createStoreForm}
+          createStoreLoading={createStoreLoading}
+          createStoreSlugChecking={createStoreSlugChecking}
+          createStoreSlugStatus={createStoreSlugStatus}
+          desktopIdentity={desktopIdentity}
+          dynamicFaqs={dynamicFaqs}
+          dynamicPlatformLandingDesktopLogo={dynamicPlatformLandingDesktopLogo}
+          dynamicPlatformLightLogo={dynamicPlatformLightLogo}
+          expandedFaq={expandedFaq}
+          fetchMyQuota={fetchMyQuota}
+          fetchMyStores={fetchMyStores}
+          fetchNotificationsFromBackend={fetchNotificationsFromBackend}
+          fieldErrors={fieldErrors}
+          getCleanDomain={getCleanDomain}
+          goToRegisterStep={goToRegisterStep}
+          handleBackToPlanSelect={handleBackToPlanSelect}
+          handleCancelCheckout={handleCancelCheckout}
+          handleCloseStoreChooserModal={handleCloseStoreChooserModal}
+          handleCreateStoreSubmit={handleCreateStoreSubmit}
+          handleGoogleSSO={handleGoogleSSO}
+          handleLoginSubmit={handleLoginSubmit}
+          handleLogout={handleLogout}
+          handleOpenPolicy={handleOpenPolicy}
+          handlePolicyBack={handlePolicyBack}
+          handleRegisterSubmit={handleRegisterSubmit}
+          handleSwitchStore={handleSwitchStore}
           isFirstTimeLogin={isFirstTimeLogin}
-          activeTheme={(() => {
-            if (storeChooserComplianceAlert) return 'navy';
-            const isValid = (s?: string | null) => Boolean(s && !isReservedStoreSlug(s));
-            const targetSlug = (isValid(storeSlug) ? storeSlug : null) || (isValid(resolveActiveStoreSlug()) ? resolveActiveStoreSlug() : null) || (isValid(adminUser?.store_slug) ? adminUser?.store_slug : null);
-            return userStores.find(s => s.slug?.toLowerCase() === targetSlug?.toLowerCase())?.store_theme || (settingsForm as any)?.store_theme || (settings as any)?.store_theme || (adminUser as any)?.store_theme || 'navy';
-          })()}
+          isReservedStoreSlug={isReservedStoreSlug}
+          isUserNavRef={isUserNavRef}
+          landingCategory={landingCategory}
+          loadData={loadData}
+          loginError={loginError}
+          loginFieldErrors={loginFieldErrors}
+          loginForm={loginForm}
+          loginLoading={loginLoading}
+          openForgotPasswordModal={openForgotPasswordModal}
+          platformBranding={platformBranding}
+          platformSettings={platformSettings}
+          portalTab={portalTab}
+          registerBillingCycle={registerBillingCycle}
+          registerError={registerError}
+          registerForm={registerForm}
+          registerLoading={registerLoading}
+          registerPlan={registerPlan}
+          registerStep={registerStep}
+          renderForgotPasswordModal={renderForgotPasswordModal}
+          renderPolicyPage={renderPolicyPage}
+          renderRegOtpModal={renderRegOtpModal}
+          resetRegisterFormState={resetRegisterFormState}
+          resolveActiveStoreSlug={resolveActiveStoreSlug}
+          setActivePolicyModal={setActivePolicyModal}
+          setAdminTab={setAdminTab}
+          setAdminUser={setAdminUser}
+          setAgreeTerms={setAgreeTerms}
+          setAgreeTermsError={setAgreeTermsError}
+          setCreateStoreFieldErrors={setCreateStoreFieldErrors}
+          setCreateStoreForm={setCreateStoreForm}
+          setExpandedFaq={setExpandedFaq}
+          setFieldErrors={setFieldErrors}
+          setIsFirstTimeLogin={setIsFirstTimeLogin}
+          setIsPasswordChanged={setIsPasswordChanged}
+          setLoginError={setLoginError}
+          setLoginFieldErrors={setLoginFieldErrors}
+          setLoginForm={setLoginForm}
+          setPortalTab={setPortalTab}
+          setRegOTPCooldown={setRegOTPCooldown}
+          setRegOtpNextAction={setRegOtpNextAction}
+          setRegOtpNotice={setRegOtpNotice}
+          setRegisterBillingCycle={setRegisterBillingCycle}
+          setRegisterError={setRegisterError}
+          setRegisterForm={setRegisterForm}
+          setRegisterLoading={setRegisterLoading}
+          setRegisterPlan={setRegisterPlan}
+          setRegisterStep={setRegisterStep}
+          setSettingsForm={setSettingsForm}
+          setShowCreateStoreModal={setShowCreateStoreModal}
+          setShowRegOTPModal={setShowRegOTPModal}
+          setShowStoreSwitcherModal={setShowStoreSwitcherModal}
+          setSimulatedOrderToast={setSimulatedOrderToast}
+          setSlugStatus={setSlugStatus}
+          setStoreSlug={setStoreSlug}
+          setToast={setToast}
+          setToken={setToken}
+          setUserStores={setUserStores}
+          setVerificationToken={setVerificationToken}
+          setView={setView}
+          settings={settings}
+          settingsForm={settingsForm}
+          showCreateStoreModal={showCreateStoreModal}
+          showStoreSwitcherModal={showStoreSwitcherModal}
+          showToast={showToast}
+          simulatedOrderToast={simulatedOrderToast}
+          slugChecking={slugChecking}
+          slugStatus={slugStatus}
+          storeChooserComplianceAlert={storeChooserComplianceAlert}
+          storeSlug={storeSlug}
+          subscriptionPlans={subscriptionPlans}
+          switchingStoreSlug={switchingStoreSlug}
+          toast={toast}
+          token={token}
+          userStores={userStores}
+          validateStep1={validateStep1}
+          validateStep2={validateStep2}
+          verificationToken={verificationToken}
         />
-        </React.Suspense>
-        )}
-
-        {/* Create Store Modal (Desktop Portal) */}
-        {showCreateStoreModal && (
-          <div style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.75)',
-            backdropFilter: 'blur(8px)',
-            zIndex: 100005,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.5rem',
-            animation: 'fadeIn 0.2s ease-out'
-          }}>
-            <div style={{
-              width: '100%',
-              maxWidth: '560px',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              borderRadius: '1.25rem',
-              border: '1px solid var(--border-light)',
-              backgroundColor: 'var(--bg-card)',
-              color: 'var(--text-primary)',
-              padding: '2rem',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.4)'
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff' }}>
-                    <Store size={20} />
-                  </div>
-                  <div>
-                    <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                      Buat Profil Katalog Baru
-                    </h3>
-                    <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                      Tambah katalog untuk lini produk, brand, atau jasa baru di akun Anda
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowCreateStoreModal(false)}
-                  style={{ background: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-secondary)', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              {createStoreError && (
-                <div style={{ padding: '0.75rem 1rem', borderRadius: '0.6rem', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171', fontSize: '0.82rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <AlertCircle size={16} style={{ flexShrink: 0 }} />
-                  <span>{createStoreError}</span>
-                </div>
-              )}
-
-              <form noValidate onSubmit={handleCreateStoreSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                <div data-field-key="create_store_store_name">
-                  <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
-                    Nama Katalog / Usaha *
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Contoh: Studio Foto Kreatif, Toko Roti Enak"
-                    value={createStoreForm.store_name}
-                    onChange={(e) => {
-                      const name = e.target.value;
-                      const autoSlug = name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').slice(0, 30);
-                      setCreateStoreForm(prev => ({
-                        ...prev,
-                        store_name: name,
-                        store_slug: prev.store_slug === '' || prev.store_slug === autoSlug.slice(0, -1) ? autoSlug : prev.store_slug
-                      }));
-                      if (createStoreFieldErrors.store_name) setCreateStoreFieldErrors(prev => ({ ...prev, store_name: undefined }));
-                      if (!createStoreForm.store_slug || createStoreForm.store_slug === autoSlug.slice(0, -1)) {
-                        checkCreateStoreSlug(autoSlug);
-                      }
-                    }}
-                    style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box', ...catalogInvalidInputStyle(createStoreFieldErrors.store_name) }}
-                  />
-                  <CatalogFieldError message={createStoreFieldErrors.store_name} />
-                </div>
-
-                <div data-field-key="create_store_store_slug">
-                  <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
-                    Username Link Katalog (Slug URL) *
-                  </label>
-                  <div style={{ position: 'relative' }}>
-                    <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600 }}>
-                      catavor.com/
-                    </span>
-                    <input
-                      type="text"
-                      placeholder="nama-katalog"
-                      value={createStoreForm.store_slug}
-                      onChange={(e) => {
-                        checkCreateStoreSlug(e.target.value);
-                        if (createStoreFieldErrors.store_slug) setCreateStoreFieldErrors(prev => ({ ...prev, store_slug: undefined }));
-                      }}
-                      style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 7.5rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: `1px solid ${createStoreFieldErrors.store_slug ? 'var(--danger)' : createStoreSlugStatus?.available === true ? 'var(--primary)' : createStoreSlugStatus?.available === false ? 'var(--danger)' : 'var(--border-light)'}`, color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box', ...catalogInvalidInputStyle(createStoreFieldErrors.store_slug) }}
-                    />
-                    {createStoreSlugChecking && (
-                      <span style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
-                        Memeriksa...
-                      </span>
-                    )}
-                  </div>
-                  <CatalogFieldError message={createStoreFieldErrors.store_slug} />
-                  {createStoreSlugStatus && (
-                    <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', fontWeight: 600, color: createStoreSlugStatus.available ? 'var(--primary)' : 'var(--danger)' }}>
-                      {createStoreSlugStatus.available ? '✓ ' : '✕ '}
-                      {createStoreSlugStatus.message}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
-                    Slogan Singkat (Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Contoh: Solusi fotografi profesional dan estetik"
-                    value={createStoreForm.store_slogan}
-                    onChange={(e) => setCreateStoreForm(prev => ({ ...prev, store_slogan: e.target.value }))}
-                    style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
-                    Nomor WhatsApp Bisnis (Opsional)
-                  </label>
-                  <input
-                    type="tel"
-                    placeholder="Contoh: 6281234567890"
-                    value={createStoreForm.whatsapp_number}
-                    onChange={(e) => setCreateStoreForm(prev => ({ ...prev, whatsapp_number: e.target.value }))}
-                    style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
-                    Pilihan Tema Visual Katalog
-                  </label>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
-                    {[
-                      { id: 'navy', name: 'Royal Navy', color: '#1d4ed8' },
-                      { id: 'emerald', name: 'Emerald', color: '#10b981' },
-                      { id: 'nordic', name: 'Slate', color: '#5b7c99' },
-                      { id: 'cyberpunk', name: 'Cyberpunk', color: '#a855f7' },
-                      { id: 'ocean', name: 'Oceanic', color: '#3b82f6' },
-                      { id: 'pastel', name: 'Pastel', color: '#e11d48' },
-                      { id: 'sage', name: 'Sage', color: '#527863' }
-                    ].map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setCreateStoreForm(prev => ({ ...prev, store_theme: t.id }))}
-                        style={{
-                          padding: '0.55rem',
-                          borderRadius: '0.5rem',
-                          backgroundColor: createStoreForm.store_theme === t.id ? 'var(--primary-glow)' : 'var(--bg-deep)',
-                          border: createStoreForm.store_theme === t.id ? '2px solid var(--primary)' : '1px solid var(--border-light)',
-                          color: 'var(--text-primary)',
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          justifyContent: 'center',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        <span style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: t.color, display: 'inline-block' }}></span>
-                        <span>{t.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem' }}>
-                  <button
-                    type="button"
-                    onClick={() => setShowCreateStoreModal(false)}
-                    style={{ flex: 1, padding: '0.75rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={createStoreLoading || (createStoreSlugStatus !== null && !createStoreSlugStatus.available)}
-                    className="btn-portal-primary"
-                    style={{ flex: 1.5, padding: '0.75rem', borderRadius: '0.65rem', justifyContent: 'center', fontWeight: 800, fontSize: '0.85rem', cursor: 'pointer', backgroundColor: 'var(--primary)', color: '#ffffff', border: 'none', boxShadow: '0 4px 12px var(--primary-glow)' }}
-                  >
-                    {createStoreLoading ? 'Membuat Profil...' : 'Buat Katalog Sekarang'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-        {renderRegOtpModal()}
-        {renderForgotPasswordModal()}
-      </>
+      </React.Suspense>
     );
   }
 
@@ -14971,1919 +11571,56 @@ Terima kasih atas perhatian dan kerja samanya.`;
     );
   };
 
-  const renderCategoryTaxonomyManager = () => {
-    const activeCategories = getCategoryOptionsForType(masterCategoryContextTab);
-    const defaultList = DEFAULT_MASTER_CATEGORIES[masterCategoryContextTab] || [];
-    const systemCategories = activeCategories.filter(c => defaultList.includes(c));
-    const customCategories = activeCategories.filter(c => !defaultList.includes(c));
-    const defaultCount = systemCategories.length;
-    const customCount = customCategories.length;
-
-    const typeDefinitions: { id: ItemCategoryType; label: string; desc: string }[] = [
-      { id: 'physical', label: 'Barang Fisik', desc: 'Produk ritel fisik, pakaian, fashion, elektronik, kerajinan tangan, dan perlengkapan umum' },
-      { id: 'food', label: 'Kuliner & F&B', desc: 'Makanan siap santap, minuman segar, camilan, bakery, frozen food, dan katering' },
-      { id: 'service', label: 'Jasa & Layanan', desc: 'Jasa konsultasi, perbaikan/servis, desain kreatif, kursus, dan pengerjaan profesional' },
-      { id: 'digital', label: 'Produk Digital', desc: 'E-book, template dokumen, source code, video materi, dan lisensi aset digital' },
-      { id: 'fauna', label: 'Hewan Peliharaan', desc: 'Satwa peliharaan, ikan hias, reptil, amfibi, burung, mamalia, dan serangga hidup' },
-      { id: 'plant', label: 'Tanaman & Flora', desc: 'Tanaman hias, bunga anggrek, bibit buah, kaktus, sukulen, bonsai, dan media tanam' },
-      { id: 'property', label: 'Properti & Aset', desc: 'Rumah tinggal, apartemen, tanah kavling, ruko, ruang usaha, dan villa' }
-    ];
-    const activeTypeDef = typeDefinitions.find(t => t.id === masterCategoryContextTab) || typeDefinitions[0];
-
-    return (
-      <div style={{
-        padding: '1.5rem',
-        borderRadius: '0.85rem',
-        backgroundColor: 'var(--bg-card)',
-        border: '1px solid var(--border-light)',
-        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)'
-      }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div>
-            <h4 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <Package size={18} style={{ color: 'var(--primary)' }} /> Master Kategori Etalase
-            </h4>
-            <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>
-              Pilih tipe katalog di bawah untuk mengelola taksonomi kategori etalase produk Anda.
-            </p>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '0.25rem 0.6rem', borderRadius: '4px', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', border: '1px solid var(--border-light)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-              <Lock size={11} strokeWidth={2.2} /> {defaultCount} Standar Terkunci
-            </span>
-            {customCount > 0 && (
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '0.25rem 0.6rem', borderRadius: '4px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)' }}>
-                {customCount} Kustom
-              </span>
-            )}
-            <span style={{ fontSize: '0.74rem', fontWeight: 800, padding: '0.25rem 0.65rem', borderRadius: '4px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)' }}>
-              Total {activeCategories.length} Kategori
-            </span>
-          </div>
-        </div>
-
-        {/* Context Switcher Pills */}
-        <div style={{ display: 'flex', gap: '0.45rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-          {typeDefinitions.map(tab => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setMasterCategoryContextTab(tab.id)}
-              style={{
-                padding: '0.42rem 0.8rem',
-                borderRadius: '0.5rem',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                whiteSpace: 'nowrap',
-                border: masterCategoryContextTab === tab.id ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                backgroundColor: masterCategoryContextTab === tab.id ? 'var(--primary)' : 'var(--bg-card)',
-                color: masterCategoryContextTab === tab.id ? '#ffffff' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                boxShadow: 'none',
-                transition: 'background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease'
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Active Type Description */}
-        <div style={{
-          padding: '0.65rem 0.95rem',
-          borderRadius: '0.55rem',
-          backgroundColor: 'rgba(16, 185, 129, 0.05)',
-          border: '1px solid rgba(16, 185, 129, 0.15)',
-          marginBottom: '1.25rem',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          fontSize: '0.78rem',
-          color: 'var(--text-secondary)'
-        }}>
-          <Sparkles size={14} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-          <span><strong style={{ color: 'var(--text-primary)' }}>{activeTypeDef.label}:</strong> {activeTypeDef.desc}</span>
-        </div>
-
-        {/* Categories Tag-Based Layout (Horizontal Wrapping to Save Space) */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', marginBottom: '1.25rem' }}>
-          
-          {/* 1. Kategori Standar Sistem (Tags) */}
-          <div style={{
-            padding: '1rem 1.15rem',
-            borderRadius: '0.75rem',
-            backgroundColor: 'var(--bg-deep)',
-            border: '1px solid var(--border-light)'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Lock size={12} strokeWidth={2.2} style={{ color: 'var(--text-muted)' }} /> Kategori Standar Sistem
-                </span>
-                <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '4px', backgroundColor: 'var(--bg-card)', color: 'var(--text-muted)', border: '1px solid var(--border-light)' }}>
-                  {defaultCount}
-                </span>
-              </div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                Bawaan sistem terstandarisasi (terkunci)
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-              {systemCategories.map((c) => {
-                const count = Number(catalogMetrics?.categories_by_type?.[masterCategoryContextTab]?.[c] ?? faunas.filter(f => (f.product_type || 'physical') === masterCategoryContextTab && f.class === c).length);
-                return (
-                  <div
-                    key={c}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.45rem',
-                      padding: '0.35rem 0.75rem',
-                      borderRadius: '0.5rem',
-                      backgroundColor: 'var(--bg-card)',
-                      border: '1px solid var(--border-light)',
-                      fontSize: '0.8rem',
-                      color: 'var(--text-primary)',
-                      boxShadow: 'none',
-                      transition: 'border-color 0.15s ease'
-                    }}
-                    title="Kategori bawaan standar sistem yang terkunci demi konsistensi data"
-                  >
-                    <Lock size={11} strokeWidth={2.2} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                    <span style={{ fontWeight: 500 }}>{c}</span>
-                    {count > 0 && (
-                      <span style={{
-                        fontSize: '0.68rem',
-                        fontWeight: 700,
-                        padding: '0.1rem 0.45rem',
-                        borderRadius: '999px',
-                        backgroundColor: 'var(--bg-deep)',
-                        color: 'var(--text-secondary)',
-                        border: '1px solid var(--border-light)'
-                      }}>
-                        {count} item
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 2. Kategori Kustom Merchant (Tags) */}
-          <div style={{
-            padding: '1rem 1.15rem',
-            borderRadius: '0.75rem',
-            backgroundColor: customCategories.length > 0 ? 'rgba(16, 185, 129, 0.02)' : 'var(--bg-deep)',
-            border: customCategories.length > 0 ? '1px solid rgba(16, 185, 129, 0.2)' : '1px solid var(--border-light)'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Tag size={13} style={{ color: 'var(--primary)' }} /> Kategori Kustom Anda
-                </span>
-                <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '0.12rem 0.55rem', borderRadius: '4px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)' }}>
-                  {customCount}
-                </span>
-              </div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                Dapat diubah nama atau dihapus kapan saja
-              </span>
-            </div>
-
-            {customCategories.length === 0 ? (
-              <div style={{
-                padding: '0.85rem 1rem',
-                borderRadius: '0.55rem',
-                backgroundColor: 'var(--bg-card)',
-                border: '1px dashed var(--border-light)',
-                fontSize: '0.78rem',
-                color: 'var(--text-muted)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem'
-              }}>
-                <Tag size={13} style={{ opacity: 0.5 }} />
-                <span>Belum ada kategori kustom untuk <strong>{activeTypeDef.label}</strong>. Tambahkan melalui kolom formulir di bawah.</span>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                {customCategories.map((c) => {
-                  const count = Number(catalogMetrics?.categories_by_type?.[masterCategoryContextTab]?.[c] ?? faunas.filter(f => (f.product_type || 'physical') === masterCategoryContextTab && f.class === c).length);
-                  return (
-                    <div
-                      key={c}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.45rem',
-                        padding: '0.32rem 0.45rem 0.32rem 0.75rem',
-                        borderRadius: '0.5rem',
-                        backgroundColor: 'var(--bg-card)',
-                        border: '1px solid rgba(16, 185, 129, 0.28)',
-                        fontSize: '0.8rem',
-                        color: 'var(--text-primary)',
-                        boxShadow: 'none',
-                        transition: 'border-color 0.15s ease'
-                      }}
-                    >
-                      <Tag size={12} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                      <span style={{ fontWeight: 600 }}>{c}</span>
-                      {count > 0 && (
-                        <span style={{
-                          fontSize: '0.68rem',
-                          fontWeight: 700,
-                          padding: '0.1rem 0.45rem',
-                          borderRadius: '999px',
-                          backgroundColor: 'var(--primary-glow)',
-                          color: 'var(--primary)'
-                        }}>
-                          {count} item
-                        </span>
-                      )}
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', marginLeft: '0.25rem', paddingLeft: '0.35rem', borderLeft: '1px solid rgba(16, 185, 129, 0.25)' }}>
-                        <button
-                          type="button"
-                          onClick={() => setRenameMasterModalData({ field: 'class', fieldLabel: `Kategori Etalase (${activeTypeDef.label})`, oldValue: c, newValue: c })}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: '22px',
-                            height: '22px',
-                            borderRadius: '4px',
-                            border: '1px solid var(--border-light)',
-                            backgroundColor: 'transparent',
-                            color: 'var(--text-secondary)',
-                            cursor: 'pointer',
-                            boxShadow: 'none',
-                            transition: 'color 0.15s ease, border-color 0.15s ease'
-                          }}
-                          title={`Ubah nama kategori "${c}"`}
-                        >
-                          <Edit3 size={11} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteMasterOption('class', c)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: '22px',
-                            height: '22px',
-                            borderRadius: '4px',
-                            border: '1px solid rgba(239, 68, 68, 0.25)',
-                            backgroundColor: 'rgba(239, 68, 68, 0.06)',
-                            color: '#ef4444',
-                            cursor: 'pointer',
-                            boxShadow: 'none',
-                            transition: 'all 0.15s ease'
-                          }}
-                          title={`Hapus kategori "${c}"`}
-                        >
-                          <Trash2 size={11} />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-        </div>
-
-        {/* Add Custom Category Form */}
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', paddingTop: '1rem', borderTop: '1px solid var(--border-light)' }}>
-          <div style={{ position: 'relative', flex: 1 }}>
-            <input 
-              type="text" 
-              className="form-input" 
-              placeholder={`Tambah kategori ${activeTypeDef.label} kustom baru... (tekan Enter untuk menyimpan)`}
-              value={newClassInput}
-              onChange={(e) => setNewClassInput(e.target.value)}
-              style={{ width: '100%', height: '38px', fontSize: '0.84rem', paddingLeft: '2.25rem', boxShadow: 'none' }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddMasterOption('class', newClassInput, setNewClassInput);
-                }
-              }}
-            />
-            <Plus size={14} style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-          </div>
-          <button 
-            type="button" 
-            className="btn-primary" 
-            style={{ padding: '0 1.25rem', fontSize: '0.82rem', height: '38px', display: 'flex', alignItems: 'center', gap: '0.45rem', whiteSpace: 'nowrap', borderRadius: '0.5rem', boxShadow: 'none' }}
-            onClick={() => handleAddMasterOption('class', newClassInput, setNewClassInput)}
-          >
-            <Plus size={14} /> Tambah Kategori
-          </button>
-        </div>
-
-        {/* Subtle Best Practice Callout */}
-        <div style={{
-          marginTop: '1.25rem',
-          padding: '0.8rem 1.1rem',
-          borderRadius: '0.65rem',
-          backgroundColor: 'var(--bg-deep)',
-          border: '1px solid var(--border-light)',
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: '0.75rem',
-          boxShadow: 'none'
-        }}>
-          <Info size={16} style={{ color: 'var(--primary)', flexShrink: 0, marginTop: '2px' }} />
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            <strong style={{ color: 'var(--text-primary)' }}>Standar Taksonomi Modern:</strong> Master Data katalog difokuskan penuh pada <strong style={{ color: 'var(--text-primary)' }}>Kategori Etalase</strong> di atas. Bidang operasional seperti <strong style={{ color: 'var(--text-primary)' }}>Status Ketersediaan</strong> (<em>Tersedia, Pre-Order, Koleksi, Habis</em>) dan <strong style={{ color: 'var(--text-primary)' }}>Ketentuan Pengiriman</strong> telah distandarisasi langsung pada formulir produk dan filter pencarian katalog.
-          </div>
-        </div>
-      </div>
-    );
-  };
+  
 
   return (
     <>
       {isDetailActive ? (
         selectedFauna ? (
-          /* ==========================================================
-             FULL-PAGE DESKTOP DETAIL VIEW (CUSTOM ONLINE SHOP AESTHETICS)
-             ========================================================== */
-          <div className="animate-fade-in" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-card)' }}>
-            {/* Persistent Preview Banner for Public Storefront Detail View */}
-            {renderStoreOwnerPreviewBar({ isDetail: true })}
-            {/* Header */}
-            <div style={{
-              position: 'sticky',
-              top: isPublicPreviewMode ? '41px' : 0,
-              backgroundColor: 'var(--bg-card)',
-              borderBottom: '1px solid var(--border-light)',
-              padding: '1rem 2rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              zIndex: 100
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                <button 
-                  onClick={() => {
-                    const slug = storeSlug || getStoreSlug() || '';
-                    smartBack(() => {
-                      handleCloseDetail();
-                      if (view === 'admin') {
-                        if (slug) window.history.replaceState({}, '', `/${slug}/admin/items`);
-                        else window.history.replaceState({}, '', '/admin');
-                      } else {
-                        if (slug) window.history.replaceState({}, '', buildPublicStorePath(slug));
-                        else window.history.replaceState({}, '', '/');
-                      }
-                    });
-                  }}
-                  style={{
-                    width: '36px',
-                    height: '36px',
-                    background: 'var(--bg-card-hover)',
-                    border: '1px solid var(--border-light)',
-                    borderRadius: '10px',
-                    color: 'var(--text-secondary)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'all 0.2s ease',
-                    flexShrink: 0
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--primary)'; e.currentTarget.style.borderColor = 'var(--border-focus)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-secondary)'; e.currentTarget.style.borderColor = 'var(--border-light)'; }}
-                  title="Kembali ke Katalog"
-                >
-                  <ArrowLeft size={18} />
-                </button>
-                <nav style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem' }}>
-                  <span 
-                    onClick={() => {
-                      const slug = storeSlug || getStoreSlug() || '';
-                      smartBack(() => {
-                        handleCloseDetail();
-                        if (view === 'admin') {
-                          if (slug) window.history.replaceState({}, '', `/${slug}/admin/items`);
-                          else window.history.replaceState({}, '', '/admin');
-                        } else {
-                          if (slug) window.history.replaceState({}, '', buildPublicStorePath(slug));
-                          else window.history.replaceState({}, '', '/');
-                        }
-                      });
-                    }}
-                    style={{ color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600 }}
-                    title="Ke Katalog Utama"
-                  >
-                  Katalog
-                </span>
-                <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} />
-                <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                  {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'PRODUK'}
-                </span>
-                <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} />
-                <span style={{ color: 'var(--primary)', fontWeight: 800, maxWidth: '340px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {selectedFauna.name}
-                </span>
-              </nav>
-            </div>
-
-            {/* Desktop Action Popover Menu */}
-            <div style={{ position: 'relative' }} ref={detailActionDropdownRef}>
-                <button
-                  type="button"
-                  onClick={() => setShowDetailActionDropdown(prev => !prev)}
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  background: showDetailActionDropdown ? 'var(--primary-glow)' : 'var(--bg-card-hover)',
-                  border: showDetailActionDropdown ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                  borderRadius: '10px',
-                  color: showDetailActionDropdown ? 'var(--primary)' : 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'all 0.2s ease',
-                  boxShadow: showDetailActionDropdown ? '0 0 10px var(--primary-glow)' : 'none'
-                }}
-                onMouseEnter={e => {
-                  if (!showDetailActionDropdown) {
-                    e.currentTarget.style.borderColor = 'var(--border-focus)';
-                    e.currentTarget.style.color = 'var(--primary)';
-                  }
-                }}
-                onMouseLeave={e => {
-                  if (!showDetailActionDropdown) {
-                    e.currentTarget.style.borderColor = 'var(--border-light)';
-                    e.currentTarget.style.color = 'var(--text-secondary)';
-                  }
-                }}
-                title="Opsi & Aksi Produk"
-              >
-                <MoreVertical size={18} />
-              </button>
-
-              {showDetailActionDropdown && (() => {
-                const isInAdminContext = view === 'admin' || window.location.pathname.toLowerCase().includes('/admin');
-                const canManageItem = Boolean(view === 'admin' || isStoreOwner);
-
-                return (
-                  <div
-                    className="animate-scale-up"
-                    style={{
-                      position: 'absolute',
-                      top: 'calc(100% + 8px)',
-                      right: 0,
-                      width: '230px',
-                      backgroundColor: 'var(--bg-card)',
-                      border: '1px solid var(--border-light)',
-                      borderRadius: '12px',
-                      boxShadow: '0 12px 30px -4px rgba(0, 0, 0, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.04)',
-                      zIndex: 150,
-                      padding: '0.45rem',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '2px',
-                      backdropFilter: 'blur(20px)'
-                    }}
-                  >
-                    {/* Status header mini (HANYA DITAMPILKAN DI KONTEKS PENGELOLA/ADMIN MERCHANT) */}
-                    {(canManageItem || isInAdminContext) && (
-                      <div style={{
-                        padding: '0.5rem 0.75rem 0.4rem',
-                        borderBottom: '1px solid var(--border-light)',
-                        marginBottom: '0.25rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between'
-                      }}>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '0.02em' }}>STATUS KATALOG</span>
-                        <span style={{
-                          fontSize: '0.7rem',
-                          fontWeight: 700,
-                          padding: '0.15rem 0.45rem',
-                          borderRadius: '4px',
-                          backgroundColor: (selectedFauna as any).is_active !== false ? 'rgba(34, 197, 94, 0.12)' : 'rgba(148, 163, 184, 0.15)',
-                          color: (selectedFauna as any).is_active !== false ? '#16a34a' : 'var(--text-secondary)',
-                          border: `1px solid ${(selectedFauna as any).is_active !== false ? 'rgba(34, 197, 94, 0.3)' : 'rgba(148, 163, 184, 0.3)'}`
-                        }}>
-                          {(selectedFauna as any).is_active !== false ? 'Aktif' : 'Diarsipkan'}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Option 1: Salin Tautan Produk (Universal) */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowDetailActionDropdown(false);
-                        handleShareItem(selectedFauna);
-                      }}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.65rem',
-                        width: '100%',
-                        padding: '0.55rem 0.75rem',
-                        fontSize: '0.84rem',
-                        fontWeight: 500,
-                        color: 'var(--text-primary)',
-                        background: 'none',
-                        border: 'none',
-                        borderRadius: '0.45rem',
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                        transition: 'all 0.15s ease'
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)'; e.currentTarget.style.color = 'var(--primary)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = 'var(--text-primary)'; }}
-                    >
-                      <Share2 size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                      <span>Salin Tautan Produk</span>
-                    </button>
-
-                    {/* Option 2: Buka Tampilan Publik (HANYA MUNCUL DI CONTEXT ADMIN MERCHANT) */}
-                    {isInAdminContext && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowDetailActionDropdown(false);
-                          const targetUrl = `${window.location.origin}/${storeSlug || ''}?item=${selectedFauna.id}`;
-                          window.open(targetUrl, '_blank', 'noopener,noreferrer');
-                        }}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.65rem',
-                          width: '100%',
-                          padding: '0.55rem 0.75rem',
-                          fontSize: '0.84rem',
-                          fontWeight: 500,
-                          color: 'var(--text-primary)',
-                          background: 'none',
-                          border: 'none',
-                          borderRadius: '0.45rem',
-                          cursor: 'pointer',
-                          textAlign: 'left',
-                          transition: 'all 0.15s ease'
-                        }}
-                        onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)'; e.currentTarget.style.color = 'var(--primary)'; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = 'var(--text-primary)'; }}
-                      >
-                        <ExternalLink size={15} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
-                        <span>Buka Tampilan Publik</span>
-                      </button>
-                    )}
-
-                    {/* Option (Admin / Owner): Kelola Kategori */}
-                    {canManageItem && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowDetailActionDropdown(false);
-                          handleCloseDetail();
-                          setAdminTab("categories");
-                          setMasterCategoryContextTab((selectedFauna.product_type || "physical") as ItemCategoryType);
-                          const slug = storeSlug || getStoreSlug() || "";
-                          if (slug) window.history.pushState({}, "", `/${slug}/admin/categories`);
-                        }}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "0.65rem",
-                          width: "100%",
-                          padding: "0.55rem 0.75rem",
-                          fontSize: "0.84rem",
-                          fontWeight: 500,
-                          color: "var(--text-primary)",
-                          background: "none",
-                          border: "none",
-                          borderRadius: "0.45rem",
-                          cursor: "pointer",
-                          textAlign: "left",
-                          transition: "all 0.15s ease"
-                        }}
-                        onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "var(--bg-card-hover)"; e.currentTarget.style.color = "var(--primary)"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent"; e.currentTarget.style.color = "var(--text-primary)"; }}
-                      >
-                        <FolderTree size={15} style={{ color: "var(--primary)", flexShrink: 0 }} />
-                        <span>Kelola Kategori Etalase</span>
-                      </button>
-                    )}
-
-                    {/* Option 5 (Admin / Owner): Hapus Produk */}
-                    {canManageItem && (
-                      <>
-                        <div style={{ height: '1px', backgroundColor: 'var(--border-light)', margin: '0.2rem 0' }} />
-                        <button
-                          type="button"
-                          disabled={settings.dormancy_status === 'suspended' || settings.is_suspended}
-                          onClick={() => {
-                            setShowDetailActionDropdown(false);
-                            if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
-                            setItemToDelete(selectedFauna);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.65rem',
-                            width: '100%',
-                            padding: '0.55rem 0.75rem',
-                            fontSize: '0.84rem',
-                            fontWeight: 500,
-                            color: '#ef4444',
-                            background: 'none',
-                            border: 'none',
-                            borderRadius: '0.45rem',
-                            cursor: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'not-allowed' : 'pointer',
-                            textAlign: 'left',
-                            opacity: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 0.5 : 1,
-                            transition: 'all 0.15s ease'
-                          }}
-                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.08)'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-                        >
-                          <Trash2 size={15} style={{ color: '#ef4444', flexShrink: 0 }} />
-                          <span>Hapus Item</span>
-                        </button>
-                      </>
-                    )}
-
-                    {/* Option Public: Laporkan Produk */}
-                    {!canManageItem && !isInAdminContext && (
-                      <>
-                        <div style={{ height: '1px', backgroundColor: 'var(--border-light)', margin: '0.2rem 0' }} />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowDetailActionDropdown(false);
-                            const initialReasons = getCatalogReportReasons('item', selectedFauna);
-                            setReportReason(initialReasons[0]?.id || 'other');
-                            setReportNotes('');
-                            setReportEmail('');
-                            setReportModalData({ type: 'item', item: selectedFauna });
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.65rem',
-                            width: '100%',
-                            padding: '0.55rem 0.75rem',
-                            fontSize: '0.84rem',
-                            fontWeight: 500,
-                            color: '#ef4444',
-                            background: 'none',
-                            border: 'none',
-                            borderRadius: '0.45rem',
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            transition: 'all 0.15s ease'
-                          }}
-                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.08)'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-                        >
-                          <Flag size={15} style={{ color: '#ef4444', flexShrink: 0 }} />
-                          <span>Laporkan Item Ini</span>
-                        </button>
-                      </>
-                    )}
-                  </div>
-                );
-              })()}
-            </div>
-          </div>
-
-          {/* Scrollable Content */}
-          <div style={{ flex: 1, padding: '2rem', paddingBottom: '120px', maxWidth: '1200px', width: '100%', margin: '0 auto' }}>
-            {/* Visual Archive Banner if item is archived */}
-            {(selectedFauna as any).is_active === false && (
-              <div 
-                className="animate-fade-in"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '1rem',
-                  padding: '0.85rem 1.25rem',
-                  borderRadius: '0.85rem',
-                  backgroundColor: 'rgba(217, 119, 6, 0.12)',
-                  border: '1px solid rgba(217, 119, 6, 0.35)',
-                  marginBottom: '1.5rem',
-                  color: '#f59e0b',
-                  boxShadow: '0 4px 14px rgba(217, 119, 6, 0.08)'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.88rem' }}>
-                  <div style={{
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: '8px',
-                    backgroundColor: 'rgba(217, 119, 6, 0.2)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0
-                  }}>
-                    <Archive size={17} style={{ color: '#f59e0b' }} />
-                  </div>
-                  <div>
-                    <strong style={{ color: '#fbbf24', fontSize: '0.92rem' }}>Item Ini Berstatus Diarsipkan:</strong>
-                    <span style={{ color: 'var(--text-secondary)', marginLeft: '0.35rem' }}>
-                      Item ini disembunyikan dari etalase toko publik dan tidak dapat diakses pembeli umum.
-                    </span>
-                  </div>
-                </div>
-                {(view === 'admin' || isStoreOwner) && (
-                  <button
-                    type="button"
-                    onClick={() => openArchiveConfirmModal(selectedFauna, true)}
-                    style={{
-                      padding: '0.45rem 1rem',
-                      borderRadius: '0.5rem',
-                      fontSize: '0.78rem',
-                      fontWeight: 800,
-                      backgroundColor: '#f59e0b',
-                      color: '#0f172a',
-                      border: 'none',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                      flexShrink: 0,
-                      boxShadow: '0 2px 8px rgba(245, 158, 11, 0.3)',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    <Eye size={13} strokeWidth={2.5} />
-                    <span>Aktifkan Kembali</span>
-                  </button>
-                )}
-              </div>
-            )}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '3rem', alignItems: 'start' }}>
-              
-              {/* Left Column: Media & Gallery (Floating Sticky - Amazon Style) */}
-              <div style={{ position: 'sticky', top: '84px', alignSelf: 'start', zIndex: 20 }}>
-                {(() => {
-                  const galleryImages: string[] = (selectedFauna.detailed_info?.images && Array.isArray(selectedFauna.detailed_info.images) && selectedFauna.detailed_info.images.length > 0)
-                    ? selectedFauna.detailed_info.images
-                    : (selectedFauna.image_url ? [selectedFauna.image_url] : []);
-                  const totalGalleryImages = galleryImages.length;
-                  const currentImgIdx = Math.min(activeImageIndex, Math.max(0, totalGalleryImages - 1));
-                  const currentImageSrc = galleryImages[currentImgIdx] || selectedFauna.image_url || 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80';
-
-                  return (
-                    <div>
-                      {/* Main Hero Container */}
-                      <div 
-                        style={{ 
-                          position: 'relative', 
-                          borderRadius: '1.25rem', 
-                          overflow: 'hidden', 
-                          border: '1px solid var(--border-light)',
-                          background: 'var(--bg-deep, #0f172a)',
-                          boxShadow: '0 12px 32px -4px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.08)'
-                        }}
-                      >
-                        <img 
-                          src={currentImageSrc} 
-                          alt={selectedFauna.name} 
-                          style={{ 
-                            width: '100%', 
-                            height: 'min(460px, calc(100vh - 250px))', 
-                            minHeight: '320px',
-                            objectFit: 'cover', 
-                            display: 'block',
-                            cursor: 'zoom-in',
-                            transition: 'transform 0.35s ease'
-                          }} 
-                          onClick={() => {
-                            setLightboxIndex(currentImgIdx);
-                            setShowLightbox(true);
-                          }}
-                          onError={(e) => {
-                            e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80';
-                          }}
-                        />
-
-                        {/* Floating Prev Arrow Button */}
-                        {totalGalleryImages > 1 && (
-                          <button
-                            type="button"
-                            aria-label="Foto Sebelumnya"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              const nextIdx = (currentImgIdx - 1 + totalGalleryImages) % totalGalleryImages;
-                              setActiveImageIndex(nextIdx);
-                              const track = document.getElementById('desktop-gallery-thumbnails-track');
-                              if (track && track.children[nextIdx]) {
-                                const thumb = track.children[nextIdx] as HTMLElement;
-                                const scrollTarget = thumb.offsetLeft - (track.clientWidth - thumb.clientWidth) / 2;
-                                track.scrollTo({ left: scrollTarget, behavior: 'smooth' });
-                              }
-                            }}
-                            style={{
-                              position: 'absolute',
-                              left: '0.85rem',
-                              top: '50%',
-                              transform: 'translateY(-50%)',
-                              width: '38px',
-                              height: '38px',
-                              borderRadius: '50%',
-                              background: 'rgba(15, 23, 42, 0.72)',
-                              backdropFilter: 'blur(8px)',
-                              border: '1px solid rgba(255, 255, 255, 0.2)',
-                              color: '#ffffff',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              cursor: 'pointer',
-                              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
-                              transition: 'transform 0.2s ease, background 0.2s ease',
-                              zIndex: 5
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
-                              e.currentTarget.style.background = 'rgba(15, 23, 42, 0.9)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
-                              e.currentTarget.style.background = 'rgba(15, 23, 42, 0.72)';
-                            }}
-                          >
-                            <ChevronLeft size={20} />
-                          </button>
-                        )}
-
-                        {/* Floating Next Arrow Button */}
-                        {totalGalleryImages > 1 && (
-                          <button
-                            type="button"
-                            aria-label="Foto Selanjutnya"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              const nextIdx = (currentImgIdx + 1) % totalGalleryImages;
-                              setActiveImageIndex(nextIdx);
-                              const track = document.getElementById('desktop-gallery-thumbnails-track');
-                              if (track && track.children[nextIdx]) {
-                                const thumb = track.children[nextIdx] as HTMLElement;
-                                const scrollTarget = thumb.offsetLeft - (track.clientWidth - thumb.clientWidth) / 2;
-                                track.scrollTo({ left: scrollTarget, behavior: 'smooth' });
-                              }
-                            }}
-                            style={{
-                              position: 'absolute',
-                              right: '0.85rem',
-                              top: '50%',
-                              transform: 'translateY(-50%)',
-                              width: '38px',
-                              height: '38px',
-                              borderRadius: '50%',
-                              background: 'rgba(15, 23, 42, 0.72)',
-                              backdropFilter: 'blur(8px)',
-                              border: '1px solid rgba(255, 255, 255, 0.2)',
-                              color: '#ffffff',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              cursor: 'pointer',
-                              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
-                              transition: 'transform 0.2s ease, background 0.2s ease',
-                              zIndex: 5
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
-                              e.currentTarget.style.background = 'rgba(15, 23, 42, 0.9)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
-                              e.currentTarget.style.background = 'rgba(15, 23, 42, 0.72)';
-                            }}
-                          >
-                            <ChevronRight size={20} />
-                          </button>
-                        )}
-
-                        {/* Floating Pill Counter */}
-                        {totalGalleryImages > 1 && (
-                          <div
-                            style={{
-                              position: 'absolute',
-                              top: '0.85rem',
-                              right: '0.85rem',
-                              background: 'rgba(15, 23, 42, 0.75)',
-                              backdropFilter: 'blur(8px)',
-                              color: '#ffffff',
-                              padding: '0.3rem 0.75rem',
-                              borderRadius: '9999px',
-                              fontSize: '0.78rem',
-                              fontWeight: 700,
-                              letterSpacing: '0.03em',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.4rem',
-                              border: '1px solid rgba(255, 255, 255, 0.18)',
-                              boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-                              pointerEvents: 'none',
-                              zIndex: 5
-                            }}
-                          >
-                            <Image size={13} style={{ opacity: 0.9 }} />
-                            <span>{currentImgIdx + 1} / {totalGalleryImages}</span>
-                          </div>
-                        )}
-
-                        {/* Floating Zoom Hint (Bottom-Left) */}
-                        <div
-                          style={{
-                            position: 'absolute',
-                            bottom: '0.85rem',
-                            left: '0.85rem',
-                            background: 'rgba(15, 23, 42, 0.65)',
-                            backdropFilter: 'blur(8px)',
-                            color: 'rgba(255, 255, 255, 0.9)',
-                            padding: '0.3rem 0.65rem',
-                            borderRadius: '8px',
-                            fontSize: '0.74rem',
-                            fontWeight: 500,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.35rem',
-                            border: '1px solid rgba(255, 255, 255, 0.15)',
-                            pointerEvents: 'none',
-                            zIndex: 5
-                          }}
-                        >
-                          <ZoomIn size={13} />
-                          <span>Perbesar Foto</span>
-                        </div>
-                      </div>
-
-                      {/* Smooth Horizontal Thumbnails Slider Track */}
-                      {totalGalleryImages > 1 && (
-                        <div style={{ marginTop: '0.85rem' }}>
-                          <div 
-                            id="desktop-gallery-thumbnails-track"
-                            className="gallery-thumbnails-track"
-                            onWheel={(e) => {
-                              if (e.deltaY !== 0) {
-                                e.currentTarget.scrollLeft += e.deltaY;
-                              }
-                            }}
-                            style={{ 
-                              display: 'flex', 
-                              gap: '0.65rem', 
-                              overflowX: 'auto', 
-                              padding: '4px 2px 10px 2px',
-                              alignItems: 'center'
-                            }}
-                          >
-                            {galleryImages.map((imgUrl: string, idx: number) => {
-                              const isActive = currentImgIdx === idx;
-                              return (
-                                <button
-                                  key={idx}
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveImageIndex(idx);
-                                    const track = document.getElementById('desktop-gallery-thumbnails-track');
-                                    if (track && track.children[idx]) {
-                                      const thumb = track.children[idx] as HTMLElement;
-                                      const scrollTarget = thumb.offsetLeft - (track.clientWidth - thumb.clientWidth) / 2;
-                                      track.scrollTo({ left: scrollTarget, behavior: 'smooth' });
-                                    }
-                                  }}
-                                  style={{
-                                    position: 'relative',
-                                    padding: 0,
-                                    margin: 0,
-                                    background: 'transparent',
-                                    border: 'none',
-                                    cursor: 'pointer',
-                                    flexShrink: 0,
-                                    borderRadius: '0.65rem',
-                                    outline: 'none',
-                                    transition: 'transform 0.2s ease, opacity 0.2s ease'
-                                  }}
-                                >
-                                  <img 
-                                    src={imgUrl} 
-                                    alt={`Foto ${idx + 1}`} 
-                                    style={{
-                                      width: '62px',
-                                      height: '62px',
-                                      objectFit: 'cover',
-                                      borderRadius: '0.65rem',
-                                      display: 'block',
-                                      border: isActive ? '2px solid var(--primary)' : '1px solid var(--border-light)',
-                                      boxShadow: isActive ? '0 0 0 2px var(--primary-glow, rgba(99, 102, 241, 0.3)), 0 4px 10px rgba(0,0,0,0.18)' : 'none',
-                                      opacity: isActive ? 1 : 0.72,
-                                      transform: isActive ? 'scale(1.04)' : 'scale(1)',
-                                      transition: 'all 0.2s ease'
-                                    }} 
-                                    onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80'; }}
-                                  />
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
-
-              {/* Right Column: Info details */}
-              <div>
-                <div style={{ fontSize: '2.25rem', fontWeight: 800, color: 'var(--primary)', marginBottom: '0.5rem' }}>
-                  {formatRupiah(selectedFauna.price)}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
-                  {/* Status Ketersediaan Badge */}
-                  {selectedFauna.conservation_status && (
-                    <span style={{
-                      fontSize: '0.78rem',
-                      fontWeight: 800,
-                      padding: '0.25rem 0.65rem',
-                      borderRadius: '6px',
-                      backgroundColor: selectedFauna.conservation_status === 'Habis Terjual'
-                        ? 'rgba(239, 68, 68, 0.15)'
-                        : selectedFauna.conservation_status === 'Pre-Order'
-                        ? 'rgba(245, 158, 11, 0.15)'
-                        : selectedFauna.conservation_status === 'Koleksi / Display'
-                        ? 'rgba(168, 85, 247, 0.15)'
-                        : 'rgba(34, 197, 94, 0.15)',
-                      color: selectedFauna.conservation_status === 'Habis Terjual'
-                        ? '#ef4444'
-                        : selectedFauna.conservation_status === 'Pre-Order'
-                        ? '#f59e0b'
-                        : selectedFauna.conservation_status === 'Koleksi / Display'
-                        ? '#c084fc'
-                        : '#22c55e',
-                      border: `1px solid ${selectedFauna.conservation_status === 'Habis Terjual'
-                        ? 'rgba(239, 68, 68, 0.35)'
-                        : selectedFauna.conservation_status === 'Pre-Order'
-                        ? 'rgba(245, 158, 11, 0.35)'
-                        : selectedFauna.conservation_status === 'Koleksi / Display'
-                        ? 'rgba(168, 85, 247, 0.35)'
-                        : 'rgba(34, 197, 94, 0.35)'}`,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem'
-                    }}>
-                      <span style={{
-                        width: '6px',
-                        height: '6px',
-                        borderRadius: '50%',
-                        backgroundColor: selectedFauna.conservation_status === 'Habis Terjual'
-                          ? '#ef4444'
-                          : selectedFauna.conservation_status === 'Pre-Order'
-                          ? '#f59e0b'
-                          : selectedFauna.conservation_status === 'Koleksi / Display'
-                          ? '#c084fc'
-                          : '#22c55e'
-                      }} />
-                      {selectedFauna.conservation_status}
-                    </span>
-                  )}
-
-                  {/* Status Arsip Badge */}
-                  {(selectedFauna as any).is_active === false && (
-                    <span style={{
-                      fontSize: '0.78rem',
-                      fontWeight: 800,
-                      padding: '0.25rem 0.65rem',
-                      borderRadius: '6px',
-                      backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                      color: '#f59e0b',
-                      border: '1px solid rgba(245, 158, 11, 0.35)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.3rem'
-                    }}>
-                      <Archive size={12} strokeWidth={2.4} />
-                      Diarsipkan
-                    </span>
-                  )}
-
-                  {selectedFauna.product_type === 'property' && selectedFauna.attributes?.transaction_type && (
-                    <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px', background: 'rgba(2, 132, 199, 0.15)', color: '#38bdf8', border: '1px solid rgba(2, 132, 199, 0.3)' }}>
-                      {selectedFauna.attributes.transaction_type}
-                    </span>
-                  )}
-                  {selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status && (
-                    <span style={{
-                      fontSize: '0.78rem',
-                      fontWeight: 700,
-                      padding: '0.25rem 0.65rem',
-                      borderRadius: '6px',
-                      background: 'var(--primary-glow)',
-                      color: 'var(--text-primary)',
-                      border: '1px solid var(--primary)',
-                      letterSpacing: '0.01em',
-                      display: 'inline-flex',
-                      alignItems: 'center'
-                    }}>
-                      {selectedFauna.attributes.halal_status}
-                    </span>
-                  )}
-                  {selectedFauna.product_type !== 'service' && selectedFauna.product_type !== 'property' && ((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) && (
-                    <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px', background: 'rgba(37, 99, 235, 0.15)', color: '#60a5fa', border: '1px solid rgba(37, 99, 235, 0.3)' }}>
-                      {selectedFauna.product_type === 'food' ? 'Min. Pesanan' : 'Min. Beli'}: {selectedFauna.min_order || selectedFauna.attributes?.min_order} {getCatalogItemUnit(selectedFauna)}
-                    </span>
-                  )}
-                  {selectedFauna.product_type !== 'property' && ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0)) && (
-                    <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px', background: 'var(--primary-glow)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
-                      {selectedFauna.product_type === 'food' ? 'Maks. Pesanan' : (selectedFauna.product_type === 'service' ? 'Maks. Pemesanan' : 'Maks. Beli')}: {selectedFauna.max_order || selectedFauna.attributes?.max_order} {getCatalogItemUnit(selectedFauna)}
-                    </span>
-                  )}
-                </div>
-                
-                <h2 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: '0.5rem' }}>
-                  {selectedFauna.name}
-                </h2>
-                
-                {(selectedFauna.product_type === 'fauna' || selectedFauna.product_type === 'plant') && isNonEmptyValue(selectedFauna.scientific_name) && (
-                  <div style={{ fontStyle: 'italic', fontSize: '1rem', color: 'var(--primary)', marginBottom: '1.25rem' }}>
-                    {selectedFauna.scientific_name}
-                  </div>
-                )}
-
-                <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap", marginBottom: "1.25rem" }}>
-                  <span style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>Kategori:</span>
-                  <span style={{
-                    color: "var(--text-primary)",
-                    fontWeight: 700,
-                    fontSize: "0.92rem",
-                    backgroundColor: "rgba(255, 255, 255, 0.05)",
-                    padding: "0.15rem 0.55rem",
-                    borderRadius: "6px",
-                    border: "1px solid var(--border-light)"
-                  }}>
-                    {selectedFauna.class ? selectedFauna.class.toUpperCase() : "UMUM"}
-                  </span>
-                  {(view === "admin" || isStoreOwner) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleCloseDetail();
-                        setAdminTab("categories");
-                        setMasterCategoryContextTab((selectedFauna.product_type || "physical") as ItemCategoryType);
-                        const slug = storeSlug || getStoreSlug() || "";
-                        if (slug) window.history.pushState({}, "", `/${slug}/admin/categories`);
-                      }}
-                      className="btn-secondary"
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "0.35rem",
-                        padding: "0.22rem 0.6rem",
-                        fontSize: "0.74rem",
-                        fontWeight: 700,
-                        borderRadius: "6px",
-                        cursor: "pointer",
-                        backgroundColor: "rgba(16, 185, 129, 0.08)",
-                        border: "1px solid rgba(16, 185, 129, 0.3)",
-                        color: "var(--primary)",
-                        transition: "all 0.15s ease"
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = "var(--primary)";
-                        e.currentTarget.style.color = "#ffffff";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = "rgba(16, 185, 129, 0.08)";
-                        e.currentTarget.style.color = "var(--primary)";
-                      }}
-                      title="Kelola & Atur Kategori Etalase untuk tipe produk ini"
-                    >
-                      <FolderTree size={12} />
-                      <span>Kelola Kategori</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Specs List */}
-                <div style={{ borderTop: '1px solid var(--border-light)', borderBottom: '1px solid var(--border-light)', padding: '1.25rem 0', marginBottom: '1.5rem' }}>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.85rem' }}>
-                    {selectedFauna.product_type === 'property' ? 'Spesifikasi Properti' : (selectedFauna.product_type === 'food' ? 'Spesifikasi Kuliner' : (selectedFauna.product_type === 'service' ? 'Spesifikasi Layanan' : (selectedFauna.product_type === 'digital' ? 'Spesifikasi Berkas Digital' : (selectedFauna.product_type === 'physical' ? 'Spesifikasi Produk Fisik' : (selectedFauna.product_type === 'plant' ? 'Spesifikasi Tanaman' : 'Spesifikasi Hewan')))))}
-                  </h3>
-                  
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                    gap: '0.5rem 2rem',
-                    backgroundColor: 'var(--card-bg-gradient)',
-                    border: '1px solid var(--border-light)',
-                    borderRadius: '0.75rem',
-                    padding: '0.75rem 1.25rem'
-                  }}>
-                    {(() => {
-                      const renderRow = (label: string, value: React.ReactNode, isHighlight = false) => {
-                        if (!isNonEmptyValue(value)) return null;
-                        return (
-                          <div 
-                            key={label}
-                            style={{ 
-                              display: 'grid', 
-                              gridTemplateColumns: 'minmax(120px, 150px) 1fr', 
-                              gap: '0.85rem',
-                              alignItems: 'baseline', 
-                              padding: '0.55rem 0', 
-                              borderBottom: '1px solid var(--border-light)', 
-                              fontSize: '0.88rem',
-                              lineHeight: 1.45 
-                            }}
-                          >
-                            <span style={{ color: 'var(--text-secondary)', fontWeight: 600, flexShrink: 0 }}>
-                              {label}
-                            </span>
-                            <span style={{ 
-                              fontWeight: 700, 
-                              color: isHighlight ? 'var(--primary)' : 'var(--text-primary)', 
-                              textAlign: 'right', 
-                              wordBreak: 'break-word',
-                              letterSpacing: '0.01em'
-                            }}>
-                              {value}
-                            </span>
-                          </div>
-                        );
-                      };
-
-                      const unit = getCatalogItemUnit(selectedFauna);
-
-                      if (selectedFauna.product_type === 'property') {
-                        const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                        const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                        return (
-                          <>
-                            {renderRow('Tipe Transaksi', selectedFauna.attributes?.transaction_type || 'Dijual', true)}
-                            {renderRow('Tipe / Jenis Properti', selectedFauna.class || selectedFauna.attributes?.property_type)}
-                            {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                            {renderRow('Legalitas / Sertifikat', selectedFauna.attributes?.certificate)}
-                            {renderRow('Luas Tanah (LT)', isNonEmptyValue(selectedFauna.attributes?.land_area) ? `${selectedFauna.attributes?.land_area} m²` : null)}
-                            {renderRow('Luas Bangunan (LB)', isNonEmptyValue(selectedFauna.attributes?.building_area) ? `${selectedFauna.attributes?.building_area} m²` : null)}
-                            {renderRow('Kamar Tidur (KT)', isNonEmptyValue(selectedFauna.attributes?.bedrooms) ? `${selectedFauna.attributes?.bedrooms}` : null)}
-                            {renderRow('Kamar Mandi (KM)', isNonEmptyValue(selectedFauna.attributes?.bathrooms) ? `${selectedFauna.attributes?.bathrooms}` : null)}
-                            {renderRow('Jumlah Lantai', selectedFauna.attributes?.floors)}
-                            {renderRow('Kapasitas Carport', selectedFauna.attributes?.carport)}
-                            {renderRow('Daya Listrik', selectedFauna.attributes?.electricity)}
-                            {renderRow('Sumber Air', selectedFauna.attributes?.water_source)}
-                            {renderRow('Kondisi Perabotan', selectedFauna.attributes?.furnishing)}
-                            {renderRow('Arah Hadap', selectedFauna.attributes?.facing)}
-                            {renderRow('Lokasi / Wilayah Properti', selectedFauna.attributes?.property_location || selectedFauna.habitat)}
-                          </>
-                        );
-                      } else if (selectedFauna.product_type === 'physical') {
-                        const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                        const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                        return (
-                          <>
-                            {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                            {renderRow('Kondisi', selectedFauna.attributes?.condition)}
-                            {renderRow('Berat Produk', isNonEmptyValue(selectedFauna.attributes?.weight) ? `${selectedFauna.attributes?.weight} Gram` : null)}
-                            {renderRow('Merek / Brand', selectedFauna.attributes?.brand)}
-                            {renderRow('Varian / Pilihan', selectedFauna.attributes?.variant)}
-                            {renderRow('Minimal Beli', `${minOrderVal} ${unit}`)}
-                            {renderRow('Maksimal Beli', (maxOrderVal && Number(maxOrderVal) > 0) ? `${maxOrderVal} ${unit}` : null)}
-                          </>
-                        );
-                      } else if (selectedFauna.product_type === 'food') {
-                        const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                        const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                        return (
-                          <>
-                            {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                            {renderRow('Status / Sertifikasi Halal', selectedFauna.attributes?.halal_status, true)}
-                            {renderRow('Kategori Menu', selectedFauna.class)}
-                            {renderRow('Pilihan Varian / Rasa', selectedFauna.attributes?.variant)}
-                            {renderRow('Minimal Pesanan', `${minOrderVal} Porsi / Pack`)}
-                            {renderRow('Maksimal Pesanan', (maxOrderVal && Number(maxOrderVal) > 0) ? `${maxOrderVal} Porsi / Pack` : null)}
-                          </>
-                        );
-                      } else if (selectedFauna.product_type === 'fauna') {
-                        const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                        const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                        return (
-                          <>
-                            {renderRow('Kategori Hewan', selectedFauna.class)}
-                            {renderRow('Nama Ilmiah (Latin)', selectedFauna.scientific_name)}
-                            {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                            {renderRow('Makanan / Diet', selectedFauna.diet || selectedFauna.attributes?.diet || selectedFauna.detailed_info?.diet)}
-                            {renderRow('Asal Wilayah', selectedFauna.detailed_info?.native_region || selectedFauna.attributes?.native_region)}
-                            {renderRow('Masa Hidup', selectedFauna.detailed_info?.lifespan || selectedFauna.attributes?.lifespan)}
-                            {renderRow('Bobot', selectedFauna.detailed_info?.weight || selectedFauna.attributes?.weight)}
-                            {renderRow('Minimal Beli', `${minOrderVal} ${unit}`)}
-                            {renderRow('Maksimal per Kiriman', (maxOrderVal && Number(maxOrderVal) > 0) ? `${maxOrderVal} ${unit}` : null)}
-                          </>
-                        );
-                      } else if (selectedFauna.product_type === 'plant') {
-                        const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                        const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                        return (
-                          <>
-                            {renderRow('Kategori Tanaman', selectedFauna.class)}
-                            {renderRow('Nama Ilmiah / Botani', selectedFauna.scientific_name)}
-                            {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                            {renderRow('Kebutuhan Cahaya', selectedFauna.attributes?.sunlight, true)}
-                            {renderRow('Penyiraman', selectedFauna.attributes?.watering, true)}
-                            {renderRow('Media Tanam', selectedFauna.attributes?.planting_medium)}
-                            {renderRow('Ukuran / Dimensi', selectedFauna.attributes?.plant_size)}
-                            {renderRow('Status Perlindungan', selectedFauna.attributes?.protection_status || 'Non-Dilindungi (Aman Diperjualbelikan)', true)}
-                            {renderRow('Kondisi Pengiriman', selectedFauna.attributes?.delivery_condition)}
-                            {minOrderVal > 1 && renderRow('Minimal Beli', `${minOrderVal} ${unit}`)}
-                            {maxOrderVal && Number(maxOrderVal) > 0 && renderRow('Maksimal Beli', `${maxOrderVal} ${unit}`)}
-                          </>
-                        );
-                      } else if (selectedFauna.product_type === 'service') {
-                        const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                        return (
-                          <>
-                            {renderRow('Kategori Bidang Jasa', selectedFauna.class)}
-                            {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                            {renderRow('Durasi Layanan', selectedFauna.attributes?.duration)}
-                            {renderRow('Metode Layanan', selectedFauna.attributes?.service_location)}
-                            {renderRow('Maksimal Pemesanan', (maxOrderVal && Number(maxOrderVal) > 0) ? `${maxOrderVal} Sesi` : null)}
-                          </>
-                        );
-                      } else {
-                        const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                        const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                        return (
-                          <>
-                            {renderRow('Kategori Item', selectedFauna.class)}
-                            {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                            {renderRow('Format File', selectedFauna.attributes?.file_format)}
-                            {renderRow('Ukuran File', selectedFauna.attributes?.file_size)}
-                            {renderRow('Tipe Lisensi', selectedFauna.attributes?.license_type)}
-                            {renderRow('Minimal Beli', `${minOrderVal} Lisensi / Seat`)}
-                            {renderRow('Maksimal Beli', (maxOrderVal && Number(maxOrderVal) > 0) ? `${maxOrderVal} Lisensi / Seat` : null)}
-                          </>
-                        );
-                      }
-                    })()}
-                  </div>
-                </div>
-
-                {/* Description with Expand/Collapse */}
-                <ProductDescriptionView 
-                  description={selectedFauna.description} 
-                  isMobile={false} 
-                  title={selectedFauna.product_type === 'property' ? 'Deskripsi & Keunggulan Properti' : (selectedFauna.product_type === 'fauna' ? 'Deskripsi & Kondisi Hewan' : (selectedFauna.product_type === 'plant' ? 'Deskripsi & Perawatan Tanaman' : (selectedFauna.product_type === 'service' ? 'Deskripsi Cakupan Layanan' : (selectedFauna.product_type === 'digital' ? 'Deskripsi & Isi Materi Digital' : (selectedFauna.product_type === 'food' ? 'Deskripsi Menu & Komposisi' : 'Deskripsi Produk & Spesifikasi')))))}
-                />
-
-                {/* Important Information with Dynamic Contextual Action Buttons */}
-                <ProductImportantInfoSection item={selectedFauna} isMobile={false} />
-
-                {view === 'catalog' && Boolean(storeSlug) && (
-                  <AdSenseUnit
-                    storePlan={settings?.plan}
-                    isAdminView={false}
-                    isPublicCatalog={true}
-                    itemCount={selectedFauna ? 1 : 0}
-                    isSuspended={isStoreSuspended}
-                    dormancyStatus={settings?.dormancy_status}
-                    isBlacklisted={Boolean(settings?.is_blacklisted)}
-                    slotType="product_detail"
-                    format="horizontal"
-                    settings={{ ...platformSettings, ...settings }}
-                    onUpgradeClick={() => setShowSubscriptionModal(true)}
-                  />
-                )}
-
-                {/* Universal Multi-Platform Video Embed (YouTube, Shorts, TikTok, IG Reels) */}
-                {selectedFauna.video_url && (
-                  <div style={{ marginTop: '1.5rem' }}>
-                    <VideoPlayerEmbed 
-                      url={selectedFauna.video_url} 
-                      title={selectedFauna.product_type === 'property' ? 'Video Virtual Tour Properti' : (selectedFauna.product_type === 'fauna' ? 'Video Hewan' : (selectedFauna.product_type === 'plant' ? 'Video Tanaman' : (selectedFauna.product_type === 'digital' ? 'Video Preview & Demo' : (selectedFauna.product_type === 'service' ? 'Video Dokumentasi / Portofolio' : (selectedFauna.product_type === 'food' ? 'Video Review & Penyajian' : 'Video Review & Unboxing')))))} 
-                      onVideoInteract={() => trackAnalytics('video_view', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name })}
-                    />
-                  </div>
-                )}
-              </div>
-
-            </div>
-
-            {/* Recommendations Section (Public / Storefront Only: Multi-Sector Recommendation & Graceful Hiding; Hidden in Admin Items View) */}
-            {view !== 'admin' && !window.location.pathname.toLowerCase().includes('/admin') && (() => {
-              const recs = getRecommendations(selectedFauna);
-              if (!recs || recs.length === 0) return null;
-              return (
-                <div style={{ marginTop: '3.5rem', borderTop: '1px solid var(--border-light)', paddingTop: '2.5rem' }}>
-                  <div style={{ marginBottom: '1.75rem' }}>
-                    <div style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.4rem',
-                      padding: '0.25rem 0.75rem',
-                      borderRadius: '999px',
-                      backgroundColor: 'var(--primary-glow)',
-                      color: 'var(--primary)',
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      letterSpacing: '0.04em',
-                      textTransform: 'uppercase',
-                      marginBottom: '0.5rem'
-                    }}>
-                      <Sparkles size={12} />
-                      <span>Koleksi Serupa & Pilihan</span>
-                    </div>
-                    <h3 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
-                      Rekomendasi Katalog Lainnya
-                    </h3>
-                    <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: '0.35rem', marginBottom: 0 }}>
-                      Eksplorasi pilihan produk dan layanan menarik lainnya dari toko ini
-                    </p>
-                  </div>
-
-                  <div style={{ 
-                    display: 'grid', 
-                    gridTemplateColumns: recs.length >= 4 
-                      ? 'repeat(4, 1fr)' 
-                      : 'repeat(auto-fill, minmax(240px, 280px))', 
-                    gap: '1.25rem' 
-                  }}>
-                    {recs.map(rec => (
-                    <div 
-                      key={rec.id} 
-                      onClick={() => {
-                        fetchDetails(rec.id);
-                        try {
-                          const url = new URL(window.location.href);
-                          url.searchParams.set('item', String(rec.id));
-                          window.history.pushState({}, '', url.toString());
-                        } catch (e) {
-                          // ignore URL push errors in sandboxes
-                        }
-                      }}
-                      style={{
-                        cursor: 'pointer',
-                        overflow: 'hidden',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        backgroundColor: 'var(--bg-card)',
-                        border: '1px solid var(--border-light)',
-                        borderRadius: '0.85rem',
-                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
-                        transition: 'transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.25s ease, box-shadow 0.25s ease'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-3px)';
-                        e.currentTarget.style.borderColor = 'var(--primary)';
-                        e.currentTarget.style.boxShadow = '0 8px 24px rgba(0, 0, 0, 0.08)';
-                        const img = e.currentTarget.querySelector('img');
-                        if (img) img.style.transform = 'scale(1.04)';
-                        const cta = e.currentTarget.querySelector('.rec-card-cta') as HTMLElement;
-                        if (cta) {
-                          cta.style.backgroundColor = 'var(--primary)';
-                          cta.style.color = '#ffffff';
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'translateY(0)';
-                        e.currentTarget.style.borderColor = 'var(--border-light)';
-                        e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.04)';
-                        const img = e.currentTarget.querySelector('img');
-                        if (img) img.style.transform = 'scale(1)';
-                        const cta = e.currentTarget.querySelector('.rec-card-cta') as HTMLElement;
-                        if (cta) {
-                          cta.style.backgroundColor = 'var(--primary-glow)';
-                          cta.style.color = 'var(--primary)';
-                        }
-                      }}
-                    >
-                      {/* Image Thumbnail Container */}
-                      <div style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', overflow: 'hidden', backgroundColor: 'var(--bg-deep)' }}>
-                        <img 
-                          src={rec.image_url} 
-                          alt={rec.name} 
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'cover',
-                            display: 'block',
-                            transition: 'transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)'
-                          }}
-                          onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80'; }}
-                        />
-                        {/* Operational Status Pill if not Tersedia */}
-                        {rec.conservation_status && rec.conservation_status !== 'Tersedia' && (
-                          <div 
-                            title={rec.conservation_status}
-                            style={{
-                              position: 'absolute',
-                              top: '0.55rem',
-                              left: '0.55rem',
-                              padding: '0.18rem 0.5rem',
-                              borderRadius: '5px',
-                              backgroundColor: rec.conservation_status === 'Habis Terjual'
-                                ? 'rgba(239, 68, 68, 0.92)'
-                                : rec.conservation_status === 'Pre-Order'
-                                ? 'rgba(217, 119, 6, 0.92)'
-                                : rec.conservation_status === 'Buka Jadwal'
-                                ? 'rgba(124, 58, 237, 0.92)'
-                                : 'rgba(59, 130, 246, 0.92)',
-                              backdropFilter: 'blur(8px)',
-                              color: '#ffffff',
-                              fontSize: '0.62rem',
-                              fontWeight: 700,
-                              letterSpacing: '0.02em',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.25rem',
-                              boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
-                              maxWidth: 'calc(100% - 1.2rem)',
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis'
-                            }}
-                          >
-                            <span style={{ width: '4px', height: '4px', borderRadius: '50%', backgroundColor: '#ffffff', flexShrink: 0 }} />
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{rec.conservation_status}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Card Content Info */}
-                      <div style={{
-                        padding: '0.95rem 1rem 1rem',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        flex: 1,
-                        justifyContent: 'space-between'
-                      }}>
-                        <div>
-                          <div style={{ marginBottom: '0.35rem' }}>
-                            <span 
-                              title={rec.class || 'Umum'}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.3rem',
-                                fontSize: '0.66rem',
-                                fontWeight: 600,
-                                color: 'var(--primary)',
-                                backgroundColor: 'var(--primary-glow)',
-                                border: '1px solid var(--border-light)',
-                                padding: '0.14rem 0.55rem',
-                                borderRadius: '999px',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                maxWidth: '100%',
-                                lineHeight: '1.25'
-                              }}
-                            >
-                              <Tag size={10} strokeWidth={2.4} style={{ flexShrink: 0, opacity: 0.85 }} />
-                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {rec.class || 'Umum'}
-                              </span>
-                            </span>
-                          </div>
-                          <h4 style={{
-                            fontSize: '0.92rem',
-                            fontWeight: 700,
-                            color: 'var(--text-primary)',
-                            lineHeight: 1.38,
-                            margin: 0,
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                            minHeight: '2.55em'
-                          }}>
-                            {rec.name}
-                          </h4>
-                        </div>
-
-                        {/* Price & Action Row */}
-                        <div style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          borderTop: '1px solid var(--border-light)',
-                          paddingTop: '0.65rem',
-                          marginTop: '0.85rem'
-                        }}>
-                          <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <span style={{ fontSize: '0.65rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
-                              Harga
-                            </span>
-                            <span style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--primary)', letterSpacing: '-0.01em' }}>
-                              {formatRupiah(rec.price)}
-                            </span>
-                          </div>
-
-                          <div 
-                            className="rec-card-cta"
-                            style={{
-                              width: '28px',
-                              height: '28px',
-                              borderRadius: '50%',
-                              backgroundColor: 'var(--primary-glow)',
-                              color: 'var(--primary)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              transition: 'all 0.2s ease',
-                              flexShrink: 0
-                            }}
-                          >
-                            <ArrowRight size={13} />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })()}
-
-          </div>
-
-          {/* Sticky Bottom Footer - Dynamic Theme & High Contrast */}
-          <div style={{
-            position: 'fixed',
-            bottom: 0,
-            left: 0,
-            right: 0,
-            backgroundColor: 'var(--bg-card)',
-            backdropFilter: 'blur(16px)',
-            boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.08)',
-            borderTop: '1px solid var(--border-light)',
-            padding: '0.85rem 3rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            zIndex: 100
-          }}>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: '0.03em', textTransform: 'uppercase' }}>Harga Produk</span>
-              <span style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary)', letterSpacing: '-0.02em' }}>{formatRupiah(selectedFauna.price)}</span>
-            </div>
-
-            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-              {view === 'admin' ? (
-                <>
-                  <button 
-                    type="button" 
-                    onClick={() => {
-                      const slug = storeSlug || getStoreSlug() || '';
-                      smartBack(() => {
-                        handleCloseDetail();
-                        if (view === 'admin') {
-                          if (slug) window.history.replaceState({}, '', `/${slug}/admin/items`);
-                          else window.history.replaceState({}, '', '/admin');
-                        } else {
-                          if (slug) window.history.replaceState({}, '', buildPublicStorePath(slug));
-                          else window.history.replaceState({}, '', '/');
-                        }
-                      });
-                    }}
-                    style={{
-                      height: '42px',
-                      padding: '0 1.5rem',
-                      fontSize: '0.88rem',
-                      fontWeight: 600,
-                      borderRadius: '0.5rem',
-                      backgroundColor: 'var(--bg-card-hover)',
-                      color: 'var(--text-primary)',
-                      border: '1px solid var(--border-light)',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      transition: 'all 0.15s ease'
-                    }}
-                    onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--primary)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-light)'; }}
-                  >
-                    <ArrowLeft size={16} />
-                    <span>Kembali</span>
-                  </button>
-                  <button 
-                    type="button" 
-                    disabled={settings.dormancy_status === 'suspended' || settings.is_suspended}
-                    onClick={() => {
-                      if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
-                      openEditModal(selectedFauna);
-                    }}
-                    style={{
-                      height: '42px',
-                      padding: '0 2rem',
-                      fontSize: '0.88rem',
-                      fontWeight: 700,
-                      borderRadius: '0.5rem',
-                      backgroundColor: 'var(--primary)',
-                      color: '#ffffff',
-                      border: 'none',
-                      boxShadow: '0 2px 10px var(--primary-glow)',
-                      cursor: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'not-allowed' : 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      transition: 'all 0.15s ease',
-                      opacity: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 0.5 : 1
-                    }}
-                    title={(settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'Toko sedang dibekukan sementara' : 'Edit data katalog ini'}
-                  >
-                    <Edit3 size={16} />
-                    <span>Edit Data</span>
-                  </button>
-                  <button 
-                    type="button" 
-                    disabled={settings.dormancy_status === 'suspended' || settings.is_suspended}
-                    onClick={() => {
-                      if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
-                      const curActive = (selectedFauna as any).is_active !== false;
-                      openArchiveConfirmModal(selectedFauna, !curActive);
-                    }}
-                    style={{
-                      height: '42px',
-                      padding: '0 1.5rem',
-                      fontSize: '0.88rem',
-                      fontWeight: 600,
-                      borderRadius: '0.5rem',
-                      backgroundColor: (selectedFauna as any).is_active !== false ? 'rgba(245, 158, 11, 0.1)' : 'rgba(34, 197, 94, 0.1)',
-                      color: (selectedFauna as any).is_active !== false ? '#d97706' : '#16a34a',
-                      border: `1px solid ${(selectedFauna as any).is_active !== false ? 'rgba(245, 158, 11, 0.3)' : 'rgba(34, 197, 94, 0.3)'}`,
-                      cursor: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'not-allowed' : 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      transition: 'all 0.15s ease',
-                      opacity: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 0.5 : 1
-                    }}
-                    title={(settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'Toko sedang dibekukan sementara' : ((selectedFauna as any).is_active !== false ? 'Arsipkan item ini dari katalog' : 'Aktifkan kembali item ini ke katalog')}
-                  >
-                    {(selectedFauna as any).is_active !== false ? (
-                      <>
-                        <Archive size={16} />
-                        <span>Arsipkan Item</span>
-                      </>
-                    ) : (
-                      <>
-                        <Eye size={16} />
-                        <span>Aktifkan Item</span>
-                      </>
-                    )}
-                  </button>
-                  <button 
-                    type="button" 
-                    disabled={settings.dormancy_status === 'suspended' || settings.is_suspended}
-                    onClick={() => {
-                      if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
-                      setItemToDelete(selectedFauna);
-                    }}
-                    style={{
-                      height: '42px',
-                      padding: '0 1.5rem',
-                      fontSize: '0.88rem',
-                      fontWeight: 600,
-                      borderRadius: '0.5rem',
-                      backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                      color: '#ef4444',
-                      border: '1px solid rgba(239, 68, 68, 0.25)',
-                      cursor: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'not-allowed' : 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      transition: 'all 0.15s ease',
-                      opacity: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 0.5 : 1
-                    }}
-                    title={(settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'Toko sedang dibekukan sementara' : 'Hapus item ini secara permanen'}
-                  >
-                    <Trash2 size={16} />
-                    <span>Hapus</span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  {isStoreOwner && (
-                    <button
-                      type="button"
-                      disabled={settings.dormancy_status === 'suspended' || settings.is_suspended}
-                      onClick={() => {
-                        if (settings.dormancy_status === 'suspended' || settings.is_suspended) return;
-                        const temp = selectedFauna;
-                        handleCloseDetail();
-                        openEditModal(temp);
-                      }}
-                      style={{
-                        height: '45px',
-                        padding: '0 1.25rem',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '0.45rem',
-                        borderRadius: '0.5rem',
-                        border: '1px solid var(--border-light)',
-                        backgroundColor: 'var(--bg-card-hover)',
-                        color: 'var(--primary)',
-                        fontSize: '0.88rem',
-                        fontWeight: 700,
-                        cursor: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'not-allowed' : 'pointer',
-                        opacity: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 0.5 : 1,
-                        whiteSpace: 'nowrap',
-                        transition: 'all 0.15s ease'
-                      }}
-                      title={(settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'Toko sedang dibekukan sementara' : 'Edit Item Ini di Panel Admin'}
-                    >
-                      <Edit3 size={16} />
-                      <span>Edit Item</span>
-                    </button>
-                  )}
-                  <button 
-                    type="button"
-                    onClick={() => {
-                      if (selectedFauna.product_type === 'property') {
-                        const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings.whatsapp_number);
-                        if (itemWA.cleanNumber) {
-                          if (isStoreOwner) {
-                            showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
-                          } else {
-                            trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name });
-                          }
-                          const message = `Halo *${settings.store_title || 'Catavor'}*, saya tertarik dengan listing properti berikut:\n*${selectedFauna.name}* (${selectedFauna.attributes?.transaction_type || 'Dijual'} - Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon informasi detail mengenai legalitas/dokumen serta ketersediaan jadwal untuk survey lokasi langsung. Terima kasih.`;
-                          window.open(buildWALink(itemWA.cleanNumber, message), '_blank', 'noopener,noreferrer');
-                        } else {
-                          alert('Nomor WhatsApp admin/agen belum dikonfigurasi di pengaturan katalog.');
-                        }
-                        return;
-                      }
-                      const minVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                      setPurchaseQty(minVal);
-                      if (!settings.enable_wa_direct && !settings.enable_wa_rekber) {
-                        setShowMarketplacesSubMenu(true);
-                      } else {
-                        setShowMarketplacesSubMenu(false);
-                      }
-                      setShowPurchaseOptions(true);
-                    }}
-                    className="btn-primary"
-                    style={{
-                      height: '45px',
-                      padding: '0 2.5rem',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: 'var(--primary)',
-                      borderColor: 'var(--primary)',
-                      color: '#ffffff',
-                      fontSize: '0.9rem',
-                      fontWeight: 700,
-                      borderRadius: '0.5rem',
-                      gap: '0.5rem',
-                      cursor: 'pointer',
-                      boxShadow: '0 4px 14px var(--primary-glow)'
-                    }}
-                  >
-                    {(() => {
-                      const actionConfig = getItemActionConfig(selectedFauna);
-                      const ActionIcon = actionConfig.Icon;
-                      return (
-                        <>
-                          <ActionIcon size={16} style={{ flexShrink: 0 }} />
-                          <span>{actionConfig.fullLabel}</span>
-                        </>
-                      );
-                    })()}
-                  </button>
-                  <button 
-                    type="button"
-                    onClick={() => handleShareItem(selectedFauna)}
-                    className="btn-secondary"
-                    style={{
-                      height: '45px',
-                      padding: '0 1.5rem',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '0.9rem',
-                      fontWeight: 700,
-                      borderRadius: '0.35rem',
-                      gap: '0.5rem',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <Share2 size={16} /> Bagikan
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      ) : (
+          <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-card)', color: 'var(--text-secondary)' }}>Memuat detail produk...</div>}>
+            <DesktopProductDetailView
+              activeImageIndex={activeImageIndex}
+              detailActionDropdownRef={detailActionDropdownRef}
+              fetchDetails={fetchDetails}
+              formatRupiah={formatRupiah}
+              getCatalogItemUnit={getCatalogItemUnit}
+              getRecommendations={getRecommendations}
+              getStoreSlug={getStoreSlug}
+              handleCloseDetail={handleCloseDetail}
+              handleShareItem={handleShareItem}
+              isPublicPreviewMode={isPublicPreviewMode}
+              isStoreOwner={isStoreOwner}
+              isStoreSuspended={isStoreSuspended}
+              openArchiveConfirmModal={openArchiveConfirmModal}
+              openEditModal={openEditModal}
+              platformSettings={platformSettings}
+              renderStoreOwnerPreviewBar={renderStoreOwnerPreviewBar}
+              selectedFauna={selectedFauna}
+              setActiveImageIndex={setActiveImageIndex}
+              setAdminTab={setAdminTab}
+              setItemToDelete={setItemToDelete}
+              setLightboxIndex={setLightboxIndex}
+              setMasterCategoryContextTab={setMasterCategoryContextTab}
+              setPurchaseQty={setPurchaseQty}
+              setReportEmail={setReportEmail}
+              setReportModalData={setReportModalData}
+              setReportNotes={setReportNotes}
+              setReportReason={setReportReason}
+              setShowDetailActionDropdown={setShowDetailActionDropdown}
+              setShowLightbox={setShowLightbox}
+              setShowMarketplacesSubMenu={setShowMarketplacesSubMenu}
+              setShowPurchaseOptions={setShowPurchaseOptions}
+              setShowSubscriptionModal={setShowSubscriptionModal}
+              settings={settings}
+              showDetailActionDropdown={showDetailActionDropdown}
+              showToast={showToast}
+              storeSlug={storeSlug}
+              storeWAContacts={storeWAContacts}
+              trackAnalytics={trackAnalytics}
+              view={view}
+            />
+          </React.Suspense>
+        ) : (
           <div style={{
             minHeight: '100vh',
             display: 'flex',
@@ -17092,266 +11829,38 @@ Terima kasih atas perhatian dan kerja samanya.`;
       )}
 
       {/* DESKTOP SMART SCROLL QUICK-SEARCH & FILTER BAR (Reveal on slight scroll-up) */}
-      {!error && view === 'catalog' && activePublicTab === 'catalog' && !selectedFauna && (() => {
-        const activeFilterCount = countActiveCatalogFilters({
-          search,
-          productTypeFilter,
-          classFilter,
-          habitatFilter,
-          sortBy,
-        });
-        const renderProductTypeIcon = (typeKey: CatalogProductTypeKey) => {
-          switch (typeKey) {
-            case 'physical': return <Package size={12} />;
-            case 'food': return <Utensils size={12} />;
-            case 'service': return <Wrench size={12} />;
-            case 'digital': return <FileCode size={12} />;
-            case 'fauna': return <PawPrint size={12} />;
-            case 'plant': return <Sprout size={12} />;
-            case 'property': return <Building2 size={12} />;
-          }
-        };
-        const getTypeCount = (typeKey: CatalogProductTypeKey) => (
-          catalogMetrics?.by_type
-            ? (productTypeCounts[typeKey] ?? 0)
-            : faunas.filter(f => (f.product_type || 'physical') === typeKey).length
-        );
-        const visibleStickyItemCount = serverPagination.totalItems > 0 ? serverPagination.totalItems : filteredFaunas.length;
-        return (
-        <aside 
-          className={`desktop-sticky-quick-search-bar ${showStickyQuickSearch ? 'visible' : 'hidden'}`}
-          style={isPublicPreviewMode ? { top: '41px' } : undefined}
-          aria-label="Pencarian dan Filter Cepat Melayang"
-        >
-          <div className="desktop-sticky-quick-search-inner">
-            <div 
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer', flexShrink: 0 }}
-              title="Klik untuk kembali ke paling atas"
-            >
-              <div style={{ width: '32px', height: '32px', borderRadius: '8px', overflow: 'hidden', backgroundColor: 'var(--primary-glow)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
-                {settings.store_logo_url ? (
-                  <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  (settings.store_title || 'C').charAt(0).toUpperCase()
-                )}
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2, maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {settings.store_title || 'Katalog'}
-                </span>
-                <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
-                  {visibleStickyItemCount} item
-                </span>
-              </div>
-            </div>
-
-            <div style={{ position: 'relative', flex: '1 1 200px', minWidth: '170px', maxWidth: '300px' }}>
-              <Search size={14} className="search-icon" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-              <input 
-                type="text" 
-                className="search-input" 
-                placeholder="Cari item katalog..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                style={{ 
-                  width: '100%', 
-                  height: '38px',
-                  padding: '0 2.1rem 0 2.35rem', 
-                  borderRadius: '999px',
-                  fontSize: '0.82rem',
-                  backgroundColor: 'var(--bg-card)',
-                  border: '1px solid var(--border-light)'
-                }}
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  aria-label="Hapus pencarian"
-                  style={{
-                    position: 'absolute',
-                    right: '0.65rem',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'var(--bg-card-hover)',
-                    border: 'none',
-                    color: 'var(--text-secondary)',
-                    width: '20px',
-                    height: '20px',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer'
-                  }}
-                  title="Hapus pencarian"
-                >
-                  <X size={12} />
-                </button>
-              )}
-            </div>
-
-            <div className="desktop-sticky-filter-controls">
-              {availableProductTypes.length > 1 && (
-                <DesktopCustomSelect
-                  value={productTypeFilter}
-                  onChange={(val) => {
-                    setProductTypeFilter(val);
-                    setClassFilter('all');
-                    setHabitatFilter('all');
-                  }}
-                  options={[
-                    {
-                      value: 'all',
-                      label: 'Semua Tipe',
-                      count: totalCatalogItemsCount,
-                      icon: <Layers size={12} />,
-                    },
-                    ...CATALOG_PRODUCT_TYPE_DEFS.filter(def => availableProductTypes.includes(def.key)).map(def => ({
-                      value: def.key,
-                      label: def.label,
-                      count: getTypeCount(def.key),
-                      icon: renderProductTypeIcon(def.key),
-                    }))
-                  ]}
-                  placeholder="Tipe"
-                  ariaLabel="Filter Tipe Katalog Cepat"
-                  style={{ minWidth: '142px', width: 'auto' }}
-                  dropdownStyle={{ minWidth: '205px' }}
-                />
-              )}
-
-              <DesktopCustomSelect
-                value={classFilter}
-                onChange={(val) => setClassFilter(val)}
-                searchable={availableCategories.length >= 5}
-                searchPlaceholder="Cari kategori..."
-                options={[
-                  {
-                    value: 'all',
-                    label: 'Semua Kategori',
-                    count: productTypeFilter === 'all'
-                      ? totalCatalogItemsCount
-                      : (productTypeCounts[productTypeFilter] ?? 0)
-                  },
-                  ...availableCategories.map(cat => ({
-                    value: cat,
-                    label: cat,
-                    count: categoryCounts[cat] ?? 0
-                  }))
-                ]}
-                placeholder="Kategori"
-                ariaLabel="Filter Kategori Cepat"
-                style={{ minWidth: '150px', width: 'auto' }}
-                dropdownStyle={{ minWidth: '220px' }}
-              />
-
-              {availableSubTypes.length > 0 && (
-                <DesktopCustomSelect
-                  value={habitatFilter}
-                  onChange={(val) => setHabitatFilter(val)}
-                  searchable={availableSubTypes.length >= 5}
-                  searchPlaceholder="Cari subtipe..."
-                  options={[
-                    {
-                      value: 'all',
-                      label: getSubtypeLabel(productTypeFilter) || 'Semua Subtipe',
-                    },
-                    ...availableSubTypes.map(type => ({
-                      value: type,
-                      label: type,
-                      count: subTypeCounts[type] ?? 0
-                    }))
-                  ]}
-                  placeholder={getSubtypeLabel(productTypeFilter) || 'Subtipe'}
-                  ariaLabel={getSubtypeLabel(productTypeFilter) || 'Filter Subtipe Cepat'}
-                  style={{ minWidth: '140px', width: 'auto' }}
-                  dropdownStyle={{ minWidth: '195px' }}
-                />
-              )}
-
-              <DesktopCustomSelect
-                value={sortBy}
-                onChange={(val) => setSortBy(val as any)}
-                options={[
-                  { value: 'newest', label: 'Terbaru' },
-                  { value: 'price_asc', label: 'Harga: Termurah' },
-                  { value: 'price_desc', label: 'Harga: Tertinggi' },
-                  { value: 'name_asc', label: 'Nama (A-Z)' },
-                  { value: 'oldest', label: 'Terlama' },
-                ]}
-                placeholder="Urutan"
-                ariaLabel="Urutan Produk Cepat"
-                style={{ minWidth: '142px', width: 'auto' }}
-                dropdownStyle={{ minWidth: '175px' }}
-              />
-
-              {activeFilterCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearch('');
-                    setClassFilter('all');
-                    setHabitatFilter('all');
-                    setProductTypeFilter('all');
-                    setSortBy('newest');
-                  }}
-                  title="Reset semua filter"
-                  style={{
-                    height: '38px',
-                    padding: '0 0.78rem',
-                    borderRadius: '8px',
-                    border: '1px solid var(--primary-border, rgba(37, 99, 235, 0.28))',
-                    backgroundColor: 'var(--primary-glow)',
-                    color: 'var(--primary)',
-                    fontSize: '0.76rem',
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap'
-                  }}
-                >
-                  <RotateCcw size={13} />
-                  <span>Reset</span>
-                </button>
-              )}
-            </div>
-
-            {storefrontWA.cleanNumber && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexShrink: 0 }}>
-                <a
-                  href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai katalog Anda.`)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-primary"
-                  style={{
-                    textDecoration: 'none',
-                    height: '38px',
-                    padding: '0 0.9rem',
-                    fontSize: '0.8rem',
-                    borderRadius: '8px',
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                    backgroundColor: 'var(--primary)',
-                    borderColor: 'var(--primary)',
-                    color: '#ffffff',
-                    boxShadow: '0 2px 8px var(--primary-glow)'
-                  }}
-                >
-                  <MessageCircle size={14} />
-                  <span>Hubungi</span>
-                </a>
-              </div>
-            )}
-          </div>
-        </aside>
-        );
-      })()}
+      {!error && view === 'catalog' && activePublicTab === 'catalog' && !selectedFauna && (
+        <React.Suspense fallback={null}>
+          <DesktopStorefrontQuickFilterBar
+            availableCategories={availableCategories}
+            availableProductTypes={availableProductTypes}
+            availableSubTypes={availableSubTypes}
+            catalogMetrics={catalogMetrics}
+            categoryCounts={categoryCounts}
+            classFilter={classFilter}
+            faunas={faunas}
+            filteredFaunas={filteredFaunas}
+            getSubtypeLabel={getSubtypeLabel}
+            habitatFilter={habitatFilter}
+            isPublicPreviewMode={isPublicPreviewMode}
+            productTypeCounts={productTypeCounts}
+            productTypeFilter={productTypeFilter}
+            search={search}
+            serverPagination={serverPagination}
+            setClassFilter={setClassFilter}
+            setHabitatFilter={setHabitatFilter}
+            setProductTypeFilter={setProductTypeFilter}
+            setSearch={setSearch}
+            setSortBy={setSortBy}
+            settings={settings}
+            showStickyQuickSearch={showStickyQuickSearch}
+            sortBy={sortBy}
+            storefrontWA={storefrontWA}
+            subTypeCounts={subTypeCounts}
+            totalCatalogItemsCount={totalCatalogItemsCount}
+          />
+        </React.Suspense>
+      )}
 
       {/* Main Container - Full-bleed for Admin Workspace, Standard container for Public Views */}
       <ErrorBoundary sectionName="Konten Utama (Desktop)">
@@ -17504,4251 +12013,358 @@ Terima kasih atas perhatian dan kerja samanya.`;
           </div>
         ) : (
         view === 'catalog' ? (
-          <>
-            {/* Desktop Brand Showcase Hero (Single Brand Hub - Integrated Header) */}
-            {!error && activePublicTab === 'catalog' && settings && settings.dormancy_status !== 'suspended' && !settings.is_suspended && settings.dormancy_status !== 'banned' && (
-              <>
-                <section className="desktop-store-showcase animate-fade-in">
-                  <div className="desktop-store-brand-left">
-                    <div className="desktop-store-avatar">
-                      {settings.store_logo_url ? (
-                        <img 
-                          src={settings.store_logo_url} 
-                          alt={settings.store_title} 
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
-                        />
-                      ) : (
-                        (settings.store_title || storeSlug || 'C').charAt(0).toUpperCase()
-                      )}
-                    </div>
-                    <div className="desktop-store-meta">
-                      <div className="desktop-store-title-row">
-                        <h1 className="desktop-store-title" style={{ margin: 0 }}>
-                          {settings.store_title || 'Katalog Resmi'}
-                        </h1>
-                      </div>
-                      <p className="desktop-store-slogan">
-                        {settings.store_slogan || settings.about_slogan || 'Koleksi produk dan layanan unggulan dengan kualitas terbaik dan pemesanan mudah via WhatsApp.'}
-                      </p>
-                      <div className="desktop-store-badges-row">
-                        <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                          <Package size={14} style={{ color: 'var(--primary)' }} />
-                          <strong>{totalCatalogItemsCount}</strong> Total Item
-                        </span>
-                        {settings.about_location && (
-                          <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <MapPin size={14} style={{ color: '#38bdf8' }} />
-                            <span style={{ maxWidth: '280px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {settings.about_location}
-                            </span>
-                          </span>
-                        )}
-                        {settings.show_hours && (
-                          <span style={{ fontSize: '0.78rem', color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
-                            <Clock size={14} /> Buka Layanan
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="desktop-store-actions">
-                    {storefrontWA.cleanNumber && (
-                      <a
-                        href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai produk di katalog Anda.`)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-primary"
-                        style={{
-                          textDecoration: 'none',
-                          padding: '0.72rem 1.45rem',
-                          fontSize: '0.86rem',
-                          borderRadius: '10px',
-                          fontWeight: 700,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.5rem',
-                          boxShadow: '0 4px 14px var(--primary-glow)',
-                          backgroundColor: 'var(--primary)',
-                          borderColor: 'var(--primary)',
-                          color: '#ffffff'
-                        }}
-                      >
-                        <MessageCircle size={17} />
-                        <span>Hubungi Penjual</span>
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedFauna(null);
-                        activeDetailItemIdRef.current = null;
-                        setActivePublicTab('about');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="btn-secondary"
-                      style={{
-                        padding: '0.72rem 1.4rem',
-                        fontSize: '0.86rem',
-                        borderRadius: '10px',
-                        fontWeight: 700,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease'
-                      }}
-                      title="Lihat Profil & Informasi Lengkap"
-                    >
-                      <Info size={16} style={{ color: 'var(--primary)' }} />
-                      <span>Tentang Kami</span>
-                    </button>
-                  </div>
-                </section>
-              </>
-            )}
-
-            {/* Public Tab Active View */}
-            {activePublicTab === 'about' ? (
-            /* PUBLIC ABOUT US PAGE (DESKTOP - 100% DYNAMIC VISIBILITY) */
-            (() => {
-              const parsedCards = (() => {
-                try {
-                  return settings.about_cards ? JSON.parse(settings.about_cards) : [];
-                } catch (e) {
-                  return [];
-                }
-              })();
-
-              const getPremiumIcon = (card: any) => {
-                if (card.icon) {
-                  return renderAboutIcon(card.icon, 22);
-                }
-                const t = (card.title || '').toLowerCase();
-                if (t.includes('sehat') || t.includes('garansi') || t.includes('kesehatan') || t.includes('kualitas')) {
-                  return renderAboutIcon('shield', 22);
-                }
-                if (t.includes('aman') || t.includes('transaksi') || t.includes('bayar') || t.includes('percaya')) {
-                  return renderAboutIcon('lock', 22);
-                }
-                if (t.includes('tanya') || t.includes('konsultasi') || t.includes('care') || t.includes('layanan') || t.includes('pelanggan')) {
-                  return renderAboutIcon('message', 22);
-                }
-                return renderAboutIcon('compass', 22);
-              };
-
-              const cleanEmoji = (text: string) => {
-                return text.replace(/[\u{1F300}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F900}-\u{1F9FF}\u{1F1E0}-\u{1F1FF}\u{1F191}-\u{1F251}\u{1F004}\u{1F0CF}\u{1F170}-\u{1F171}\u{1F17E}-\u{1F17F}\u{1F18E}\u{3030}\u{2B50}\u{2B55}\u{2934}-\u{2935}\u{2B05}-\u{2B07}\u{2B1B}-\u{2B1C}\u{3297}\u{3299}\u{303D}\u{00A9}\u{00AE}\u{2122}]/gu, '').trim();
-              };
-
-              const hasTitle = Boolean(settings.about_title && settings.about_title.trim());
-              const hasSlogan = Boolean(settings.about_slogan && settings.about_slogan.trim());
-              const hasDescription = Boolean(settings.about_description && settings.about_description.trim());
-              const hasCards = Array.isArray(parsedCards) && parsedCards.length > 0;
-
-              const parsedSocial = (() => {
-                try {
-                  return settings.social_links ? (typeof settings.social_links === 'string' ? JSON.parse(settings.social_links) : settings.social_links) : [];
-                } catch (e) {
-                  return [];
-                }
-              })();
-
-              const hasLocation = Boolean(settings.about_location && settings.about_location.trim());
-              const hasHours = Boolean(settings.show_hours === true);
-              const hasWhatsapp = Boolean(storefrontWA.cleanNumber);
-              const hasWebsite = Boolean(settings.official_website && settings.official_website.trim());
-              const hasSocial = Array.isArray(parsedSocial) && parsedSocial.length > 0;
-              const hasAnyContactChannel = hasLocation || hasHours || hasWhatsapp || hasWebsite || hasSocial;
-
-              return (
-                <div className="animate-fade-in" style={{ width: '100%', margin: '1.75rem 0 3rem 0', padding: 0 }}>
-                  {/* Top Navigation & Action Bar */}
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '0.85rem 1.25rem',
-                    borderRadius: '12px',
-                    backgroundColor: 'var(--bg-card)',
-                    border: '1px solid var(--border-light)',
-                    marginBottom: '1.5rem',
-                    boxShadow: '0 2px 8px -2px rgba(0, 0, 0, 0.04)',
-                    gap: '1rem',
-                    flexWrap: 'wrap'
-                  }}>
-                    {/* Left: Back Button & Breadcrumbs */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const slug = storeSlug || getStoreSlug() || '';
-                          smartBack(() => {
-                            setActivePublicTab('catalog');
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                            if (slug) {
-                              window.history.replaceState({}, '', buildPublicStorePath(slug));
-                            }
-                          });
-                        }}
-                        className="btn-secondary"
-                        style={{
-                          padding: '0.5rem 1rem',
-                          fontSize: '0.82rem',
-                          fontWeight: 700,
-                          borderRadius: '8px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.45rem',
-                          cursor: 'pointer'
-                        }}
-                        title="Kembali ke Daftar Katalog Produk"
-                      >
-                        <ArrowLeft size={15} />
-                        <span>Kembali ke Katalog ({totalCatalogItemsCount} Item)</span>
-                      </button>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                        <span style={{ color: 'var(--text-muted)' }}>Katalog</span>
-                        <span>/</span>
-                        <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{settings.store_title || 'Katalog'}</span>
-                        <span>/</span>
-                        <span style={{ fontWeight: 700, color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                          <Info size={13} /> Tentang Kami
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Right: Quick Action CTAs */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                      {storefrontWA.cleanNumber && (
-                        <a
-                          href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-primary"
-                          style={{
-                            textDecoration: 'none',
-                            padding: '0.5rem 1.1rem',
-                            fontSize: '0.82rem',
-                            borderRadius: '8px',
-                            fontWeight: 700,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.45rem',
-                            backgroundColor: 'var(--primary)',
-                            borderColor: 'var(--primary)',
-                            color: '#ffffff',
-                            boxShadow: '0 2px 8px var(--primary-glow)'
-                          }}
-                        >
-                          <MessageCircle size={15} />
-                          <span>Hubungi Penjual</span>
-                        </a>
-                      )}
-                      <button
-                        type="button"
-                        onClick={handleShareStore}
-                        className="btn-secondary"
-                        style={{
-                          padding: '0.5rem 1rem',
-                          fontSize: '0.82rem',
-                          fontWeight: 700,
-                          borderRadius: '8px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.45rem',
-                          cursor: 'pointer'
-                        }}
-                        title="Bagikan Tautan Profil & QR Katalog"
-                      >
-                        <Share2 size={15} style={{ color: 'var(--primary)' }} />
-                        <span>Bagikan Profil</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* 2-Column Bento Grid Layout */}
-                  <div className="desktop-about-bento">
-                    {/* LEFT COLUMN: Narrative & Value Cards */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                      {/* Card 1: Profil & Cerita Toko */}
-                      <div className="desktop-bento-card">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1.25rem' }}>
-                          <div style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)' }}>
-                            {settings.store_logo_url ? (
-                              <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '11px' }} />
-                            ) : (
-                              <Info size={24} />
-                            )}
-                          </div>
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                              <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: "'Outfit', sans-serif" }}>
-                                {hasTitle ? settings.about_title : `Tentang ${settings.store_title || 'Catavor'}`}
-                              </h2>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
-                                <CheckCircle2 size={12} /> Resmi
-                              </span>
-                            </div>
-                            {hasSlogan && (
-                              <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>
-                                {settings.about_slogan}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Description */}
-                        {hasDescription ? (
-                          <div style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: '1.75', marginTop: '1.25rem' }}>
-                            <FormattedText text={settings.about_description || ''} />
-                          </div>
-                        ) : (
-                          <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.6', marginTop: '1.25rem', fontStyle: 'italic' }}>
-                            Selamat datang di katalog resmi {settings.store_title || 'kami'}. Jelajahi beragam produk berkualitas terbaik dengan pemesanan langsung melalui WhatsApp.
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Card 2: Value Cards (Why Choose Us) */}
-                      {hasCards && (
-                        <div className="desktop-bento-card">
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                              <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                <ShieldCheck size={18} />
-                              </div>
-                              <div>
-                                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                                  Keunggulan & Standar Layanan
-                                </h3>
-                              </div>
-                            </div>
-                            <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary)', padding: '0.2rem 0.6rem', borderRadius: '6px', backgroundColor: 'var(--bg-card-hover)', border: '1px solid var(--border-light)' }}>
-                              {parsedCards.length} Komitmen
-                            </span>
-                          </div>
-
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                            {parsedCards.map((card: any, idx: number) => (
-                              <div key={idx} className="desktop-about-value-card">
-                                <div style={{ backgroundColor: 'var(--primary-glow)', borderRadius: '0.65rem', width: '42px', height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', color: 'var(--primary)' }}>
-                                  {getPremiumIcon(card)}
-                                </div>
-                                <div style={{ flex: 1 }}>
-                                  <h4 style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.25rem', marginTop: '0.1rem' }}>
-                                    {cleanEmoji(card.title)}
-                                  </h4>
-                                  <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.55 }}>
-                                    {card.content}
-                                  </p>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* RIGHT COLUMN: Official Channels & Quick Actions */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                      {/* Card: Saluran Resmi & Kontak */}
-                      {hasAnyContactChannel && (
-                        <div className="desktop-bento-card">
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
-                            <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <MapPin size={18} />
-                            </div>
-                            <div>
-                              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                                Saluran Resmi & Kontak
-                              </h3>
-                              <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                                Informasi alamat, jam buka, dan komunikasi
-                              </span>
-                            </div>
-                          </div>
-
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                            {/* Lokasi / Alamat */}
-                            {hasLocation && (
-                              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', padding: '0.95rem 1.1rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', borderRadius: '50%', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', flexShrink: 0, marginTop: '0.1rem' }}>
-                                  <MapPin size={17} />
-                                </div>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: 1, minWidth: 0 }}>
-                                  <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-                                    Lokasi / Alamat Resmi
-                                  </span>
-                                  <div style={{ fontSize: '0.86rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: '1.5' }}>
-                                    <FormattedText text={settings.about_location || ''} />
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Jam Operasional */}
-                            {hasHours && <OperationalHoursCard rawHours={settings.about_hours} />}
-
-                            {/* WhatsApp Contacts */}
-                            {hasWhatsapp && <WhatsAppContactsCard rawWhatsappNumber={settings.whatsapp_number} />}
-
-                            {/* Official Website */}
-                            {hasWebsite && <OfficialWebsiteCard url={settings.official_website} />}
-
-                            {/* Social Media Section */}
-                            {hasSocial && <SocialMediaSection rawSocialLinks={settings.social_links} onSafeRedirect={handleSafeExternalRedirect} />}
-                          </div>
-                        </div>
-                      )}
-
-                    </div>
-                  </div>
-                </div>
-              );
-            })()
-          ) : (
-          <>
-            {/* Free Plan Branding Banner (Desktop) */}
-            {settings.plan === 'free' && settings.dormancy_status !== 'suspended' && (
-              <div
-                className="glass-panel animate-fade-in"
-                style={{
-                  padding: '0.75rem 1.25rem',
-                  borderRadius: '0.85rem',
-                  background: 'linear-gradient(135deg, var(--primary-glow) 0%, var(--bg-card) 100%)',
-                  border: '1px solid var(--border-light)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '1rem',
-                  marginBottom: '1.5rem',
-                  boxShadow: '0 4px 20px var(--primary-glow)',
-                  backdropFilter: 'blur(12px)',
-                  transition: 'all 0.3s ease'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1 }}>
-                  <div style={{ 
-                    width: '34px', 
-                    height: '34px', 
-                    borderRadius: '50%', 
-                    backgroundColor: 'var(--btn-secondary-bg)', 
-                    border: '1px solid var(--border-light)',
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
-                    color: 'var(--primary)', 
-                    flexShrink: 0 
-                  }}>
-                    <Sparkles size={16} />
-                  </div>
-                  <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                    <span>Ingin membuat katalog digital seperti <strong style={{ color: 'var(--text-primary)', fontWeight: 800 }}>{settings.store_title || 'toko ini'}</strong>?</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStoreSlug(null);
-                    setPortalTab('register');
-                    setRegisterStep(1);
-                  }}
-                  style={{
-                    padding: '0.5rem 1.15rem',
-                    fontSize: '0.82rem',
-                    fontWeight: 800,
-                    borderRadius: '0.6rem',
-                    background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
-                    color: '#ffffff',
-                    border: 'none',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    boxShadow: '0 2px 10px var(--primary-glow)',
-                    transition: 'all 0.2s ease',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.35rem'
-                  }}
-                >
-                  <span>Buat Katalog Gratis</span>
-                  <ArrowRight size={14} style={{ flexShrink: 0 }} />
-                </button>
-              </div>
-            )}
-
-            {/* Unified Store Hero & Tabs are mounted at the top of customer view */}
-
-
-
-            {/* Loading & Error States */}
-            {loading && (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '300px', gap: '1rem' }}>
-                <Loader className="animate-spin" size={40} style={{ color: 'var(--primary)' }} />
-                <p style={{ color: 'var(--text-secondary)' }}>Memuat katalog produk...</p>
-              </div>
-            )}
-
-            {/* Catalog Main Content */}
-            {!loading && !error && (settings.dormancy_status === 'suspended' || settings.is_suspended) ? (
-              /* DORMANT / SUSPENDED CATALOG STATE (Desktop) */
-              <div 
-                className="glass-panel animate-fade-in" 
-                style={{ 
-                  padding: '3.5rem 2.5rem', 
-                  textAlign: 'center', 
-                  borderRadius: '1.25rem',
-                  border: '1px solid var(--border-light)',
-                  background: 'var(--bg-card)',
-                  boxShadow: '0 12px 36px rgba(0, 0, 0, 0.06)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '1.25rem',
-                  maxWidth: '640px',
-                  margin: '3rem auto'
-                }}
-              >
-                <div 
-                  style={{ 
-                    width: '68px', 
-                    height: '68px', 
-                    borderRadius: '50%', 
-                    backgroundColor: 'rgba(225, 29, 72, 0.08)',
-                    border: '1px solid rgba(225, 29, 72, 0.2)',
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
-                    color: '#e11d48',
-                    boxShadow: '0 4px 16px rgba(225, 29, 72, 0.1)'
-                  }}
-                >
-                  <ShieldAlert size={34} />
-                </div>
-                <div>
-                  <div style={{ 
-                    display: 'inline-flex', 
-                    alignItems: 'center', 
-                    gap: '0.4rem', 
-                    padding: '0.28rem 0.85rem', 
-                    borderRadius: '20px', 
-                    backgroundColor: 'rgba(225, 29, 72, 0.08)',
-                    border: '1px solid rgba(225, 29, 72, 0.2)',
-                    color: '#e11d48', 
-                    fontSize: '0.74rem', 
-                    fontWeight: 800, 
-                    textTransform: 'uppercase', 
-                    letterSpacing: '0.5px', 
-                    marginBottom: '0.75rem' 
-                  }}>
-                    <span style={{ 
-                      width: '6px', 
-                      height: '6px', 
-                      borderRadius: '50%', 
-                      backgroundColor: '#e11d48' 
-                    }} />
-                    Status: Ditangguhkan Sementara
-                  </div>
-                  <h3 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem', letterSpacing: '-0.02em' }}>
-                    Profil Katalog Sedang Ditangguhkan Sementara
-                  </h3>
-                  <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', maxWidth: '480px', margin: '0 auto', lineHeight: 1.6 }}>
-                    Akses publik ke katalog ini dinonaktifkan sementara oleh Tim Kepatuhan platform sehubungan dengan proses peninjauan kebijakan komunitas.
-                  </p>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', width: '100%', maxWidth: '320px', marginTop: '0.5rem' }}>
-                  <button
-                    type="button"
-                    onClick={() => { window.location.href = window.location.origin; }}
-                    className="btn-secondary"
-                    style={{ 
-                      padding: '0.75rem 1.5rem', 
-                      borderRadius: '0.75rem', 
-                      fontSize: '0.88rem', 
-                      fontWeight: 700, 
-                      width: '100%',
-                      backgroundColor: 'var(--bg-card-hover)',
-                      border: '1px solid var(--border-light)',
-                      color: 'var(--text-primary)',
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center', 
-                      gap: '0.5rem', 
-                      cursor: 'pointer', 
-                      transition: 'all 0.2s ease' 
-                    }}
-                  >
-                    <Globe size={16} />
-                    <span>Ke Halaman Utama Portal</span>
-                  </button>
-                </div>
-              </div>
-            ) : !loading && !error && (
-              <>
-                {(totalCatalogItemsCount === 0 && serverCatalogItems.length === 0 && !isCatalogLoading && catalogMetrics !== null && !debouncedSearch.trim() && productTypeFilter === 'all' && classFilter === 'all' && habitatFilter === 'all') ? (
-                  <SharedCatalogEmptyState
-                    device="desktop"
-                    storeTitle={settings.store_title}
-                    canCreate={Boolean(isStoreOwner)}
-                    onCreate={() => openCreateModal('physical')}
-                    createLabel="Tambah Produk Pertama"
-                  />
-                ) : (
-                  <>
-                    {/* Unified Desktop Action Toolbar (Structured 2-Tier) */}
-                    <section ref={desktopToolbarRef} className="desktop-action-toolbar">
-                      {/* Tier 1: Search & Filter Dropdowns */}
-                      <div className="desktop-toolbar-main-row">
-                        <div className="search-wrapper" style={{ position: 'relative', flex: 1, minWidth: '260px' }}>
-                          <Search className="search-icon" size={15} />
-                          <input 
-                            type="text" 
-                            className="search-input" 
-                            placeholder="Cari produk / item katalog..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                          />
-                          {search && (
-                            <button
-                              type="button"
-                              onClick={() => setSearch('')}
-                              aria-label="Hapus pencarian"
-                              style={{
-                                position: 'absolute',
-                                right: '0.85rem',
-                                top: '50%',
-                                transform: 'translateY(-50%)',
-                                background: 'var(--bg-card-hover)',
-                                border: 'none',
-                                color: 'var(--text-secondary)',
-                                width: '22px',
-                                height: '22px',
-                                borderRadius: '50%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                              }}
-                              title="Hapus pencarian"
-                            >
-                              <X size={13} />
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="desktop-toolbar-dropdowns">
-                          {/* Category Dropdown */}
-                          <DesktopCustomSelect
-                            value={classFilter}
-                            onChange={(val) => setClassFilter(val)}
-                            searchable={availableCategories.length >= 5}
-                            searchPlaceholder="Cari kategori..."
-                            options={[
-                              { 
-                                value: 'all', 
-                                label: 'Semua Kategori', 
-                                count: productTypeFilter === 'all' 
-                                  ? totalCatalogItemsCount 
-                                  : (productTypeCounts[productTypeFilter] ?? 0) 
-                              },
-                              ...availableCategories.map(cat => ({
-                                value: cat,
-                                label: cat,
-                                count: categoryCounts[cat] ?? 0
-                              }))
-                            ]}
-                            placeholder="Semua Kategori"
-                            ariaLabel="Filter Kategori Produk"
-                            style={{ minWidth: '175px', width: 'auto' }}
-                            dropdownStyle={{ minWidth: '220px' }}
-                          />
-
-                          {/* Subtype Dropdown (Dynamically displayed when subcategories exist) */}
-                          {availableSubTypes.length > 0 && (
-                            <DesktopCustomSelect
-                              value={habitatFilter}
-                              onChange={(val) => setHabitatFilter(val)}
-                              searchable={availableSubTypes.length >= 5}
-                              searchPlaceholder="Cari subtipe..."
-                              options={[
-                                { 
-                                  value: 'all', 
-                                  label: getSubtypeLabel(productTypeFilter) || 'Semua Subtipe',
-                                },
-                                ...availableSubTypes.map(type => ({
-                                  value: type,
-                                  label: type,
-                                  count: subTypeCounts[type] ?? 0
-                                }))
-                              ]}
-                              placeholder={getSubtypeLabel(productTypeFilter) || 'Subtipe'}
-                              ariaLabel={getSubtypeLabel(productTypeFilter)}
-                              style={{ minWidth: '165px', width: 'auto' }}
-                              dropdownStyle={{ minWidth: '195px' }}
-                            />
-                          )}
-
-                          {/* Sort Dropdown */}
-                          <DesktopCustomSelect
-                            value={sortBy}
-                            onChange={(val) => setSortBy(val as any)}
-                            options={[
-                              { value: 'newest', label: 'Terbaru' },
-                              { value: 'price_asc', label: 'Harga: Termurah' },
-                              { value: 'price_desc', label: 'Harga: Tertinggi' },
-                              { value: 'name_asc', label: 'Nama (A-Z)' },
-                              { value: 'oldest', label: 'Terlama' },
-                            ]}
-                            placeholder="Urutan Produk"
-                            ariaLabel="Urutan Produk"
-                            style={{ minWidth: '160px', width: 'auto' }}
-                            dropdownStyle={{ minWidth: '175px' }}
-                          />
-
-                          {countActiveCatalogFilters({
-                            search,
-                            productTypeFilter,
-                            classFilter,
-                            habitatFilter,
-                            sortBy,
-                          }) > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSearch('');
-                                setClassFilter('all');
-                                setHabitatFilter('all');
-                                setProductTypeFilter('all');
-                                setSortBy('newest');
-                              }}
-                              title="Reset semua filter"
-                              style={{
-                                minHeight: '42px',
-                                padding: '0 0.85rem',
-                                borderRadius: '0.6rem',
-                                border: '1px solid var(--primary-border, rgba(37, 99, 235, 0.28))',
-                                backgroundColor: 'var(--primary-glow)',
-                                color: 'var(--primary)',
-                                fontSize: '0.8rem',
-                                fontWeight: 700,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.4rem',
-                                cursor: 'pointer',
-                                whiteSpace: 'nowrap'
-                              }}
-                            >
-                              <RotateCcw size={14} />
-                              <span>Reset</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Tier 2: Product Type Chips Carousel (Only shown when merchant has >1 catalog type) */}
-                      {availableProductTypes.length > 1 && (
-                        <div className="desktop-toolbar-chips-row">
-                          <div className="desktop-toolbar-chips">
-                            <button
-                              type="button"
-                              className="desktop-chip-btn"
-                              onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); setHabitatFilter('all'); }}
-                              style={{
-                                border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                color: productTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)'
-                              }}
-                            >
-                              <Layers size={13} />
-                              <span>Semua ({totalCatalogItemsCount})</span>
-                            </button>
-                            {availableProductTypes.includes('physical') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                onClick={() => { setProductTypeFilter('physical'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'physical' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'physical' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'physical' ? '#ffffff' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <Package size={13} />
-                                <span>Barang ({productTypeCounts.physical ?? 0})</span>
-                              </button>
-                            )}
-                            {availableProductTypes.includes('food') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                onClick={() => { setProductTypeFilter('food'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'food' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'food' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'food' ? '#ffffff' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <Utensils size={13} />
-                                <span>Kuliner ({productTypeCounts.food ?? 0})</span>
-                              </button>
-                            )}
-                            {availableProductTypes.includes('service') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                onClick={() => { setProductTypeFilter('service'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'service' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'service' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'service' ? '#ffffff' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <Wrench size={13} />
-                                <span>Jasa ({productTypeCounts.service ?? 0})</span>
-                              </button>
-                            )}
-                            {availableProductTypes.includes('digital') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                onClick={() => { setProductTypeFilter('digital'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'digital' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'digital' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'digital' ? '#ffffff' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <FileCode size={13} />
-                                <span>Digital ({productTypeCounts.digital ?? 0})</span>
-                              </button>
-                            )}
-                            {availableProductTypes.includes('fauna') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                onClick={() => { setProductTypeFilter('fauna'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'fauna' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'fauna' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'fauna' ? '#ffffff' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <PawPrint size={13} />
-                                <span>Hewan ({productTypeCounts.fauna ?? 0})</span>
-                              </button>
-                            )}
-                            {availableProductTypes.includes('plant') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                onClick={() => { setProductTypeFilter('plant'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'plant' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'plant' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'plant' ? '#ffffff' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <Sprout size={13} />
-                                <span>Tanaman ({productTypeCounts.plant ?? 0})</span>
-                              </button>
-                            )}
-                            {availableProductTypes.includes('property') && (
-                              <button
-                                type="button"
-                                className="desktop-chip-btn"
-                                onClick={() => { setProductTypeFilter('property'); setClassFilter('all'); setHabitatFilter('all'); }}
-                                style={{
-                                  border: productTypeFilter === 'property' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  backgroundColor: productTypeFilter === 'property' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'property' ? '#ffffff' : 'var(--text-secondary)'
-                                }}
-                              >
-                                <Building2 size={13} />
-                                <span>Properti ({productTypeCounts.property ?? 0})</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </section>
-
-                    {/* Results Counter & Active Filter Chips Bar */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.65rem', marginBottom: '1.25rem', padding: '0 0.5rem' }}>
-                      <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                        Menampilkan <strong style={{ color: 'var(--text-primary)' }}>{serverCatalogItems.length}</strong> {serverPagination.totalItems > 0 ? `dari ${serverPagination.totalItems} item` : 'item'}
-                      </span>
-                      <ActiveCatalogFilterChips
-                        search={search}
-                        productTypeFilter={productTypeFilter}
-                        classFilter={classFilter}
-                        habitatFilter={habitatFilter}
-                        sortBy={sortBy}
-                        onClearSearch={() => setSearch('')}
-                        onClearProductType={() => { setProductTypeFilter('all'); setClassFilter('all'); setHabitatFilter('all'); }}
-                        onClearCategory={() => setClassFilter('all')}
-                        onClearSubType={() => setHabitatFilter('all')}
-                        onResetSort={() => setSortBy('newest')}
-                        onResetAll={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); setSortBy('newest'); }}
-                      />
-                    </div>
-
-                    {isCatalogLoading ? (
-                      /* Initial Server Fetch Skeleton Loader */
-                      <div className="fauna-grid">
-                        {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                          <div 
-                            key={i} 
-                            className="glass-panel"
-                            style={{ display: 'flex', flexDirection: 'column', opacity: 0.7 }}
-                          >
-                            <div style={{ width: '100%', aspectRatio: '1 / 1', backgroundColor: 'rgba(255,255,255,0.03)', position: 'relative', overflow: 'hidden' }}>
-                              <div style={{ width: '100%', height: '100%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent)', animation: 'shimmer 1.5s infinite' }}></div>
-                            </div>
-                            <div style={{ padding: '1.25rem 1rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', flexGrow: 1, justifyContent: 'space-between' }}>
-                              <div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                  <div style={{ height: '10px', width: '30%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px' }}></div>
-                                  <div style={{ height: '10px', width: '20%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px' }}></div>
-                                </div>
-                                <div style={{ height: '16px', width: '80%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px', marginTop: '0.75rem' }}></div>
-                                <div style={{ height: '10px', width: '60%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px', marginTop: '0.5rem' }}></div>
-                              </div>
-                              <div style={{ height: '16px', width: '50%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px' }}></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : filteredFaunas.length === 0 ? (
-                      /* SEARCH NO RESULTS EMPTY STATE */
-                      <div className="glass-panel animate-fade-in" style={{ padding: '3.5rem 2rem', textAlign: 'center', color: 'var(--text-secondary)', borderRadius: '1rem' }}>
-                        <Search size={44} style={{ marginBottom: '0.85rem', color: 'var(--text-muted)' }} />
-                        <h3 style={{ color: '#fff', fontSize: '1.2rem', fontWeight: 800, marginBottom: '0.35rem' }}>Item Tidak Ditemukan</h3>
-                        <p style={{ fontSize: '0.85rem', color: '#9ca3af' }}>Tidak ada item yang sesuai dengan kriteria pencarian atau filter katalog Anda.</p>
-                        <button 
-                          className="btn-secondary" 
-                          onClick={() => { setSearch(''); setClassFilter('all'); setHabitatFilter('all'); setProductTypeFilter('all'); }}
-                          style={{ marginTop: '1.25rem', padding: '0.55rem 1.25rem', fontSize: '0.8rem', fontWeight: 700, borderRadius: '0.5rem', cursor: 'pointer' }}
-                        >
-                          Reset Filter Pencarian
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        {/* Google AdSense Slim Header Leaderboard (Public Catalog Free Tier only) */}
-                        <div style={{ maxWidth: '970px', margin: '0 auto 0.75rem auto', width: '100%' }}>
-                          <AdSenseUnit
-                            storePlan={settings?.plan}
-                            isAdminView={false}
-                            isPublicCatalog={Boolean(storeSlug)}
-                            itemCount={filteredFaunas.length}
-                            isSuspended={isStoreSuspended}
-                            dormancyStatus={settings?.dormancy_status}
-                            isBlacklisted={Boolean(settings?.is_blacklisted)}
-                            slotType="header"
-                            settings={{ ...platformSettings, ...settings }}
-                            onUpgradeClick={() => setShowSubscriptionModal(true)}
-                          />
-                        </div>
-
-                        <div className="fauna-grid">
-                          {filteredFaunas.map((fauna, faunaIdx) => (
-                            <React.Fragment key={fauna.id}>
-                              <div 
-                                className="fauna-card"
-                                onClick={() => fetchDetails(fauna.id)}
-                                style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column' }}
-                              >
-                                <div className="card-image-container" style={{ position: 'relative', overflow: 'hidden' }}>
-                                  <img 
-                                    src={fauna.image_url} 
-                                    alt={fauna.name} 
-                                    className="card-img" 
-                                    onError={(e) => {
-                                      e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80';
-                                    }}
-                                  />
-                                  <div style={{
-                                    position: 'absolute',
-                                    top: '0.65rem',
-                                    left: '0.65rem',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    gap: '0.35rem',
-                                    alignItems: 'flex-start',
-                                    zIndex: 2,
-                                    maxWidth: 'calc(100% - 3.2rem)'
-                                  }}>
-                                    {/* Availability Status Badge if not Tersedia */}
-                                    {fauna.conservation_status && fauna.conservation_status !== 'Tersedia' && (
-                                      <div 
-                                        title={fauna.conservation_status}
-                                        style={{
-                                          padding: '0.2rem 0.6rem',
-                                          borderRadius: '6px',
-                                          backgroundColor: fauna.conservation_status === 'Habis Terjual'
-                                            ? 'rgba(239, 68, 68, 0.92)'
-                                            : fauna.conservation_status === 'Pre-Order'
-                                            ? 'rgba(217, 119, 6, 0.92)'
-                                            : fauna.conservation_status === 'Buka Jadwal'
-                                            ? 'rgba(124, 58, 237, 0.92)'
-                                            : 'rgba(59, 130, 246, 0.92)',
-                                          backdropFilter: 'blur(8px)',
-                                          color: '#ffffff',
-                                          fontSize: '0.66rem',
-                                          fontWeight: 700,
-                                          letterSpacing: '0.02em',
-                                          display: 'inline-flex',
-                                          alignItems: 'center',
-                                          gap: '0.3rem',
-                                          boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
-                                          maxWidth: '100%',
-                                          whiteSpace: 'nowrap',
-                                          overflow: 'hidden',
-                                          textOverflow: 'ellipsis'
-                                        }}
-                                      >
-                                        <span style={{
-                                          width: '5px',
-                                          height: '5px',
-                                          borderRadius: '50%',
-                                          backgroundColor: '#ffffff',
-                                          flexShrink: 0
-                                        }} />
-                                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{fauna.conservation_status}</span>
-                                      </div>
-                                    )}
-
-                                    {/* Visual Archive Badge if archived */}
-                                    {(fauna as any).is_active === false && (
-                                      <div style={{
-                                        padding: '0.2rem 0.55rem',
-                                        borderRadius: '6px',
-                                        backgroundColor: 'rgba(217, 119, 6, 0.92)',
-                                        backdropFilter: 'blur(8px)',
-                                        color: '#ffffff',
-                                        fontSize: '0.65rem',
-                                        fontWeight: 800,
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '0.25rem',
-                                        boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-                                        maxWidth: '100%',
-                                        whiteSpace: 'nowrap',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis'
-                                      }}>
-                                        <Archive size={10} strokeWidth={2.5} style={{ flexShrink: 0 }} />
-                                        <span>ARSIP</span>
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  <div 
-                                    className="card-action-popover-container"
-                                    onClick={(e) => e.stopPropagation()}
-                                    style={{
-                                      position: 'absolute',
-                                      top: '0.65rem',
-                                      right: '0.65rem',
-                                      zIndex: 15
-                                    }}
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setOpenCardActionMenuId(prev => prev === fauna.id ? null : fauna.id);
-                                      }}
-                                      style={{
-                                        width: '30px',
-                                        height: '30px',
-                                        borderRadius: '8px',
-                                        backgroundColor: openCardActionMenuId === fauna.id ? 'var(--primary)' : 'rgba(0, 0, 0, 0.55)',
-                                        border: openCardActionMenuId === fauna.id ? '1px solid var(--primary)' : '1px solid rgba(255, 255, 255, 0.2)',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        color: '#ffffff',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.15s ease',
-                                        backdropFilter: 'blur(8px)',
-                                        boxShadow: openCardActionMenuId === fauna.id ? '0 0 10px var(--primary-glow)' : 'none'
-                                      }}
-                                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--primary)'; e.currentTarget.style.color = '#ffffff'; }}
-                                      onMouseLeave={(e) => { 
-                                        if (openCardActionMenuId !== fauna.id) {
-                                          e.currentTarget.style.backgroundColor = 'rgba(0, 0, 0, 0.55)'; 
-                                          e.currentTarget.style.color = '#ffffff'; 
-                                        }
-                                      }}
-                                      title="Opsi Produk"
-                                    >
-                                      <MoreVertical size={15} />
-                                    </button>
-
-                                    {openCardActionMenuId === fauna.id && (
-                                      <div
-                                        className="animate-scale-up"
-                                        style={{
-                                          position: 'absolute',
-                                          top: 'calc(100% + 6px)',
-                                          right: 0,
-                                          width: '190px',
-                                          backgroundColor: 'var(--bg-card)',
-                                          border: '1px solid var(--border-light)',
-                                          borderRadius: '12px',
-                                          boxShadow: '0 12px 30px -4px rgba(0, 0, 0, 0.25), 0 4px 10px -2px rgba(0, 0, 0, 0.1)',
-                                          zIndex: 50,
-                                          padding: '0.4rem',
-                                          display: 'flex',
-                                          flexDirection: 'column',
-                                          gap: '2px',
-                                          backdropFilter: 'blur(20px)'
-                                        }}
-                                      >
-                                        {/* Opsi 1: Bagikan Item */}
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            setOpenCardActionMenuId(null);
-                                            handleShareItem(fauna);
-                                          }}
-                                          style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '0.65rem',
-                                            width: '100%',
-                                            padding: '0.55rem 0.75rem',
-                                            fontSize: '0.84rem',
-                                            fontWeight: 500,
-                                            color: 'var(--text-primary)',
-                                            background: 'none',
-                                            border: 'none',
-                                            borderRadius: '0.45rem',
-                                            cursor: 'pointer',
-                                            textAlign: 'left',
-                                            transition: 'all 0.15s ease'
-                                          }}
-                                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)'; e.currentTarget.style.color = 'var(--primary)'; }}
-                                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = 'var(--text-primary)'; }}
-                                        >
-                                          <Share2 size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                                          <span>Bagikan Item</span>
-                                        </button>
-
-                                        <div style={{ height: '1px', backgroundColor: 'var(--border-light)', margin: '0.2rem 0' }} />
-
-                                        {/* Opsi 2: Laporkan Item */}
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            setOpenCardActionMenuId(null);
-                                            const initialReasons = getCatalogReportReasons('item', fauna);
-                                            setReportReason(initialReasons[0]?.id || 'other');
-                                            setReportNotes('');
-                                            setReportEmail('');
-                                            setReportModalData({ type: 'item', item: fauna });
-                                          }}
-                                          style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '0.65rem',
-                                            width: '100%',
-                                            padding: '0.55rem 0.75rem',
-                                            fontSize: '0.84rem',
-                                            fontWeight: 500,
-                                            color: '#ef4444',
-                                            background: 'none',
-                                            border: 'none',
-                                            borderRadius: '0.45rem',
-                                            cursor: 'pointer',
-                                            textAlign: 'left',
-                                            transition: 'all 0.15s ease'
-                                          }}
-                                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.08)'; }}
-                                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-                                        >
-                                          <Flag size={15} style={{ color: '#ef4444', flexShrink: 0 }} />
-                                          <span>Laporkan Item</span>
-                                        </button>
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-
-                                <div className="card-body" style={{ padding: '1.1rem 1rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', flexGrow: 1 }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: '0.2rem' }}>
-                                    <span 
-                                      title={fauna.class || 'Umum'}
-                                      style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '0.35rem',
-                                        fontSize: '0.68rem',
-                                        fontWeight: 600,
-                                        letterSpacing: '0.015em',
-                                        color: 'var(--primary)',
-                                        backgroundColor: 'var(--primary-glow)',
-                                        border: '1px solid var(--border-light)',
-                                        padding: '0.16rem 0.65rem',
-                                        borderRadius: '999px',
-                                        whiteSpace: 'nowrap',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        maxWidth: '100%',
-                                        lineHeight: '1.3'
-                                      }}
-                                    >
-                                      <Tag size={11} strokeWidth={2.4} style={{ flexShrink: 0, opacity: 0.85 }} />
-                                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                        {fauna.class || 'Umum'}
-                                      </span>
-                                    </span>
-                                  </div>
-
-                                  <h3 style={{
-                                    fontSize: '0.98rem',
-                                    fontWeight: 700,
-                                    margin: '0.15rem 0 0.35rem 0',
-                                    color: 'var(--text-primary)',
-                                    lineHeight: 1.35,
-                                    display: '-webkit-box',
-                                    WebkitLineClamp: 2,
-                                    WebkitBoxOrient: 'vertical',
-                                    overflow: 'hidden',
-                                    minHeight: '2.7em'
-                                  }}>
-                                    {fauna.name}
-                                  </h3>
-
-                                  <div style={{
-                                    fontSize: '0.76rem',
-                                    color: 'var(--text-secondary)',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                    marginBottom: '0.5rem'
-                                  }}>
-                                    {fauna.product_type === 'digital'
-                                      ? `${fauna.attributes?.file_format ? fauna.attributes.file_format + ' • ' : ''}${fauna.attributes?.file_size || 'Digital File'}${fauna.attributes?.license_type ? ' • ' + fauna.attributes.license_type : ''}`
-                                      : fauna.product_type === 'physical'
-                                      ? `${fauna.attributes?.brand ? fauna.attributes.brand + ' • ' : ''}${fauna.attributes?.weight ? fauna.attributes.weight + 'g' : (fauna.attributes?.material || 'Produk Fisik')}`
-                                      : fauna.product_type === 'service'
-                                      ? `Durasi: ${fauna.attributes?.duration || '1 Sesi'}${fauna.attributes?.service_location ? ' • ' + fauna.attributes.service_location : ''}`
-                                      : fauna.product_type === 'food'
-                                      ? `Exp: ${fauna.attributes?.expired_info || '7 Hari'}${fauna.attributes?.storage_temp ? ' • ' + fauna.attributes.storage_temp : ''}`
-                                      : fauna.product_type === 'property'
-                                      ? `${fauna.attributes?.transaction_type || 'Dijual'} • ${fauna.attributes?.certificate || 'SHM'}${fauna.attributes?.land_area ? ' • LT ' + fauna.attributes.land_area + 'm²' : ''}${fauna.attributes?.building_area ? ' • LB ' + fauna.attributes.building_area + 'm²' : ''}`
-                                      : fauna.product_type === 'plant'
-                                      ? `${fauna.attributes?.sunlight ? fauna.attributes.sunlight + ' • ' : ''}${fauna.attributes?.watering ? fauna.attributes.watering + ' • ' : ''}${fauna.scientific_name && fauna.scientific_name !== 'N/A' ? fauna.scientific_name : fauna.class}`
-                                      : `${fauna.habitat ? fauna.habitat + ' • ' : ''}${fauna.detailed_info?.native_region ? fauna.detailed_info.native_region + ' • ' : ''}${fauna.scientific_name && fauna.scientific_name !== 'N/A' ? fauna.scientific_name : (fauna.diet || '')}`}
-                                  </div>
-
-                                  <div style={{
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    marginTop: 'auto',
-                                    borderTop: '1px solid var(--border-light)',
-                                    paddingTop: '0.75rem'
-                                  }}>
-                                    <div>
-                                      <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.02em', fontWeight: 600 }}>
-                                        Harga
-                                      </span>
-                                      <div style={{ fontSize: '1.08rem', fontWeight: 800, color: 'var(--primary)', letterSpacing: '-0.02em', margin: 0 }}>
-                                        {formatRupiah(fauna.price)}
-                                      </div>
-                                    </div>
-                                    <div style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '0.3rem',
-                                      fontSize: '0.78rem',
-                                      fontWeight: 700,
-                                      color: 'var(--primary)',
-                                      padding: '0.35rem 0.75rem',
-                                      borderRadius: '8px',
-                                      backgroundColor: 'var(--primary-glow)',
-                                      border: '1px solid var(--border-light)',
-                                      transition: 'all 0.15s ease'
-                                    }}>
-                                      <span>Detail</span>
-                                      <ArrowRight size={13} />
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-
-                        {faunaIdx === 3 && filteredFaunas.length >= 4 && (
-                          <div style={{ gridColumn: '1 / -1' }}>
-                            <AdSenseUnit
-                              storePlan={settings?.plan}
-                              isAdminView={false}
-                              isPublicCatalog={Boolean(storeSlug)}
-                              itemCount={filteredFaunas.length}
-                              isSuspended={isStoreSuspended}
-                              dormancyStatus={settings?.dormancy_status}
-                              isBlacklisted={Boolean(settings?.is_blacklisted)}
-                              slotType="infeed"
-                              settings={{ ...platformSettings, ...settings }}
-                              onUpgradeClick={() => setShowSubscriptionModal(true)}
-                            />
-                          </div>
-                        )}
-                      </React.Fragment>
-                    ))}
-                  </div>
-
-                  {/* Google AdSense Bottom Banner (Public Catalog Free Tier only) */}
-                  <div style={{ maxWidth: '970px', margin: '0 auto 1.25rem auto', width: '100%' }}>
-                    <AdSenseUnit
-                      storePlan={settings?.plan}
-                      isAdminView={false}
-                      isPublicCatalog={Boolean(storeSlug)}
-                      itemCount={filteredFaunas.length}
-                      isSuspended={isStoreSuspended}
-                      dormancyStatus={settings?.dormancy_status}
-                      isBlacklisted={Boolean(settings?.is_blacklisted)}
-                      slotType="bottom"
-                      settings={{ ...platformSettings, ...settings }}
-                      onUpgradeClick={() => setShowSubscriptionModal(true)}
-                    />
-                  </div>
-
-                    {/* Infinite Scroll loading indicator */}
-                    {isFetchingMore && (
-                      <div className="fauna-grid" style={{ marginTop: '2rem' }}>
-                        {[1, 2, 3, 4].map((i) => (
-                          <div 
-                            key={i} 
-                            className="glass-panel"
-                            style={{ display: 'flex', flexDirection: 'column', height: '360px', opacity: 0.7 }}
-                          >
-                            <div style={{ height: '240px', backgroundColor: 'rgba(255,255,255,0.03)', position: 'relative', overflow: 'hidden' }}>
-                              <div style={{ width: '100%', height: '100%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent)', animation: 'shimmer 1.5s infinite' }}></div>
-                            </div>
-                            <div style={{ padding: '1.25rem 1rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', flexGrow: 1, justifyContent: 'space-between' }}>
-                              <div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                  <div style={{ height: '10px', width: '30%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px' }}></div>
-                                  <div style={{ height: '10px', width: '20%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px' }}></div>
-                                </div>
-                                <div style={{ height: '16px', width: '80%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px', marginTop: '0.75rem' }}></div>
-                                <div style={{ height: '10px', width: '60%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px', marginTop: '0.5rem' }}></div>
-                              </div>
-                              <div style={{ height: '16px', width: '50%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '2px' }}></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Manual Load More Button for Page >= 4 (allows accessing footer easily on massive catalogs) */}
-                    {serverPagination.hasNext && serverPagination.currentPage >= 4 && !isFetchingMore && (
-                      <div style={{ textAlign: 'center', marginTop: '2.5rem', marginBottom: '1.5rem' }}>
-                        <button
-                          type="button"
-                          onClick={() => fetchServerCatalog(serverPagination.currentPage + 1, true)}
-                          className="btn-primary"
-                          style={{
-                            padding: '0.75rem 2.2rem',
-                            fontSize: '0.88rem',
-                            fontWeight: 800,
-                            borderRadius: '999px',
-                            boxShadow: '0 4px 15px var(--primary-glow)',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.5rem'
-                          }}
-                        >
-                          <span>Muat Lebih Banyak Item ({serverPagination.totalItems - serverCatalogItems.length} Tersisa)</span>
-                        </button>
-                      </div>
-                    )}
-                      </>
-                    )}
-                  </>
-                )}
-              </>
-            )}
-          </>
-        )}
-      </>
-    ) : view === 'admin' ? (
-          /* ========================================================
-             ADMIN SYSTEM WITH STRICT MULTI-TENANT GUARD
-             ======================================================== */
-          token && isPlatformAdmin(adminUser) ? (
-            /* DEDICATED PLATFORM CENTRAL MANAGEMENT CONSOLE */
-            <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat konsol platform...</div>}>
-              <PlatformRolePortal
-                token={token || ''}
-                currentUser={adminUser}
-                onLogout={handleStableLogout}
-              />
-            </React.Suspense>
-          ) : token && !isPlatformAdmin(adminUser) && (typeof window !== 'undefined' && (window.location.pathname.toLowerCase() === '/admin' || window.location.pathname.toLowerCase().startsWith('/admin/'))) ? (
-            /* MERCHANT USER ON GENERIC /admin ROUTE -> AUTO-REDIRECT TO STORE DASHBOARD */
-            (() => {
-              const dest = resolveAuthenticatedRedirect(adminUser, storeSlug);
-              const pathOnly = dest.split('?')[0];
-              if (pathOnly !== '/admin') {
-                window.location.replace(dest);
-              } else {
-                const fallbackSlug = (adminUser as any)?.store_slug || (adminUser as any)?.stores?.[0]?.slug || localStorage.getItem('catavor_active_slug');
-                window.location.replace(appendViewParam(fallbackSlug ? `/${fallbackSlug}/admin` : '/catalogs'));
-              }
-              return (
-                <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-                  Mengarahkan ke dashboard katalog...
-                </div>
-              );
-            })()
-          ) : token && !isStoreOwner ? (
-            /* 403 FORBIDDEN ACCESS CARD FOR OTHER STORE OWNER */
-            <div className="glass-panel animate-fade-in" style={{ maxWidth: '520px', margin: '4rem auto', padding: '2.5rem', textAlign: 'center' }}>
-              <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem', color: '#ef4444' }}>
-                <ShieldAlert size={32} />
-              </div>
-              
-              <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#ef4444', textTransform: 'uppercase', letterSpacing: '0.1em', display: 'block', marginBottom: '0.25rem' }}>
-                403 • Akses Admin Ditolak
-              </span>
-              
-              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.75rem' }}>
-                Izin Pengelola Tidak Ditemukan
-              </h2>
-              
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: 1.6, marginBottom: '1.75rem' }}>
-                Anda terautentikasi sebagai pengelola katalog <strong style={{ color: 'var(--primary)' }}>"{adminUser?.store_slug || 'lain'}"</strong>, tetapi mencoba mengakses panel admin katalog <strong style={{ color: '#ef4444' }}>"{storeSlug}"</strong>. Anda tidak memiliki wewenang untuk mengelola atau melihat data sensitif katalog ini.
-              </p>
-              
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {adminUser?.store_slug && (
-                  <button 
-                    type="button" 
-                    className="btn-primary" 
-                    onClick={() => window.location.href = `/${adminUser.store_slug}/admin`}
-                    style={{ padding: '0.75rem', fontSize: '0.88rem', fontWeight: 700, width: '100%' }}
-                  >
-                    Ke Dashboard Katalog Saya ({adminUser.store_slug}) &rarr;
-                  </button>
-                )}
-                
-                <button 
-                  type="button" 
-                  className="btn-secondary" 
-                  onClick={handleLogout}
-                  style={{ padding: '0.75rem', fontSize: '0.85rem', fontWeight: 600, width: '100%' }}
-                >
-                  Keluar Sesi / Ganti Akun
-                </button>
-                
-                <button 
-                  type="button" 
-                  onClick={() => {
-                    const target = storeSlug && !isReservedStoreSlug(storeSlug) ? `/${storeSlug}` : '/';
-                    window.location.href = target;
-                  }}
-                  style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '0.8rem', cursor: 'pointer', marginTop: '0.25rem', textDecoration: 'underline' }}
-                >
-                  Kembali ke Katalog Publik {storeSlug && !isReservedStoreSlug(storeSlug) ? storeSlug : ''}
-                </button>
-              </div>
-            </div>
-          ) : !token ? (
-            /* ADMIN LOGIN SCREEN (DYNAMIC HIGH-CONTRAST DESIGN - PURE FORM WITHOUT HEADER) */
-            <main style={{
-              minHeight: '100vh',
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'var(--bg-deep)',
-              color: 'var(--text-primary)',
-              padding: '2.5rem 1.5rem',
-              boxSizing: 'border-box'
-            }}>
-              <div style={{
-                width: '100%',
-                maxWidth: '440px',
-                backgroundColor: 'var(--bg-card)',
-                borderRadius: '1.25rem',
-                border: '1px solid var(--border-light)',
-                padding: '2.5rem 2.25rem',
-                boxShadow: 'var(--shadow-premium)',
-                boxSizing: 'border-box'
-              }} className="animate-fade-in">
-                <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
-                  <div style={{
-                    width: '56px',
-                    height: '56px',
-                    borderRadius: '1rem',
-                    backgroundColor: 'var(--primary-glow)',
-                    border: '1.5px solid var(--border-light)',
-                    color: 'var(--primary)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    margin: '0 auto 0.85rem auto',
-                    overflow: 'hidden'
-                  }}>
-                    {settings?.store_logo_url ? (
-                      <img src={settings.store_logo_url} alt={settings.store_title || storeSlug || ''} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      <Store size={28} />
-                    )}
-                  </div>
-                  <h1 style={{
-                    fontSize: '1.35rem',
-                    fontWeight: 800,
-                    color: 'var(--text-primary)',
-                    margin: '0 0 0.35rem 0',
-                    letterSpacing: '-0.02em',
-                    fontFamily: 'var(--font-heading, "Outfit", sans-serif)'
-                  }}>
-                    Login Administrator
-                  </h1>
-                  <p style={{
-                    fontSize: '0.84rem',
-                    color: 'var(--text-secondary)',
-                    margin: 0,
-                    lineHeight: 1.5
-                  }}>
-                    Kelola etalase katalog &amp; pesanan {settings?.store_title ? `"${settings.store_title}"` : storeSlug ? `"${storeSlug}"` : 'bisnis Anda'}
-                  </p>
-                  <div style={{ marginTop: '0.65rem' }}>
-                    <span style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                      padding: '0.2rem 0.65rem',
-                      borderRadius: '999px',
-                      backgroundColor: 'var(--primary-glow)',
-                      color: 'var(--primary)',
-                      border: '1px solid var(--border-light)',
-                      fontSize: '0.72rem',
-                      fontWeight: 700
-                    }}>
-                      <ShieldCheck size={13} />
-                      <span>Panel Pengelola Toko</span>
-                    </span>
-                  </div>
-                </div>
-
-                {loginError && (
-                  <div style={{
-                    padding: '0.75rem 1rem',
-                    borderRadius: '0.75rem',
-                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                    border: '1px solid rgba(239, 68, 68, 0.35)',
-                    color: 'var(--danger, #ef4444)',
-                    fontSize: '0.82rem',
-                    fontWeight: 600,
-                    marginBottom: '1.25rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.65rem',
-                    lineHeight: 1.45
-                  }}>
-                    <AlertCircle size={17} style={{ flexShrink: 0 }} />
-                    <span>{loginError}</span>
-                  </div>
-                )}
-
-                {/* Google SSO Login Button */}
-                <button 
-                  type="button" 
-                  onClick={handleGoogleSSO}
-                  disabled={loginLoading}
-                  style={{ 
-                    width: '100%', 
-                    minHeight: '46px',
-                    padding: '0.75rem 1rem', 
-                    borderRadius: '0.75rem', 
-                    backgroundColor: 'var(--bg-deep)', 
-                    border: '1.5px solid var(--border-light)', 
-                    color: 'var(--text-primary)', 
-                    fontSize: '0.88rem', 
-                    fontWeight: 700, 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
-                    gap: '0.65rem', 
-                    marginBottom: '1rem',
-                    cursor: loginLoading ? 'not-allowed' : 'pointer',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                  </svg>
-                  <span>Masuk dengan Google</span>
-                </button>
-
-                <div style={{ display: 'flex', alignItems: 'center', margin: '0.2rem 0', gap: '0.75rem' }}>
-                  <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-light)' }} />
-                  <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 800, letterSpacing: '0.06em' }}>ATAU MASUK MANUAL</span>
-                  <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-light)' }} />
-                </div>
-
-                <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem', marginTop: '1rem' }}>
-                  <div data-field-key="login_email">
-                    <label htmlFor="desktop-merchant-login-email" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
-                      Email Administrator
-                    </label>
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.65rem',
-                      padding: '0.72rem 0.95rem',
-                      borderRadius: '0.75rem',
-                      backgroundColor: 'var(--bg-deep)',
-                      border: '1.5px solid var(--border-light)',
-                      minHeight: '44px',
-                      ...catalogInvalidInputStyle(loginFieldErrors.email)
-                    }}>
-                      <Mail size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                      <input 
-                        id="desktop-merchant-login-email"
-                        type="email" 
-                        autoComplete="email"
-                        placeholder="admin@catavor.com" 
-                        value={loginForm.email} 
-                        onChange={(e) => {
-                          setLoginForm({ ...loginForm, email: e.target.value });
-                          if (loginFieldErrors.email) setLoginFieldErrors(prev => ({ ...prev, email: undefined }));
-                        }}
-                        style={{
-                          flex: 1,
-                          background: 'transparent',
-                          border: 'none',
-                          color: 'var(--text-primary)',
-                          fontSize: '0.9rem',
-                          outline: 'none',
-                          width: '100%'
-                        }}
-                      />
-                    </div>
-                    <CatalogFieldError message={loginFieldErrors.email} />
-                  </div>
-
-                  <div data-field-key="login_password">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                      <label htmlFor="desktop-merchant-login-password" style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-                        Kata Sandi
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => openForgotPasswordModal(loginForm.email || '')}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: 'var(--primary)',
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          padding: 0
-                        }}
-                      >
-                        Lupa Kata Sandi?
-                      </button>
-                    </div>
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.65rem',
-                      padding: '0.72rem 0.95rem',
-                      borderRadius: '0.75rem',
-                      backgroundColor: 'var(--bg-deep)',
-                      border: '1.5px solid var(--border-light)',
-                      minHeight: '44px',
-                      ...catalogInvalidInputStyle(loginFieldErrors.password)
-                    }}>
-                      <Lock size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                      <input 
-                        id="desktop-merchant-login-password"
-                        type="password" 
-                        autoComplete="current-password"
-                        placeholder="••••••••" 
-                        value={loginForm.password} 
-                        onChange={(e) => {
-                          setLoginForm({ ...loginForm, password: e.target.value });
-                          if (loginFieldErrors.password) setLoginFieldErrors(prev => ({ ...prev, password: undefined }));
-                        }}
-                        style={{
-                          flex: 1,
-                          background: 'transparent',
-                          border: 'none',
-                          color: 'var(--text-primary)',
-                          fontSize: '0.9rem',
-                          outline: 'none',
-                          width: '100%'
-                        }}
-                      />
-                    </div>
-                    <CatalogFieldError message={loginFieldErrors.password} />
-                  </div>
-
-                  <button 
-                    type="submit" 
-                    disabled={loginLoading}
-                    style={{
-                      width: '100%',
-                      minHeight: '46px',
-                      padding: '0.8rem',
-                      borderRadius: '0.75rem',
-                      backgroundColor: 'var(--primary)',
-                      color: 'var(--on-primary, #ffffff)',
-                      border: 'none',
-                      fontWeight: 800,
-                      fontSize: '0.92rem',
-                      cursor: loginLoading ? 'not-allowed' : 'pointer',
-                      boxShadow: '0 4px 14px var(--primary-glow)',
-                      transition: 'all 0.2s ease',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.5rem',
-                      marginTop: '0.25rem'
-                    }}
-                  >
-                    {loginLoading ? 'Memverifikasi...' : 'Masuk ke Dashboard'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = storeSlug && !isReservedStoreSlug(storeSlug) ? `/${storeSlug}` : '/';
-                      window.location.href = target;
-                    }}
-                    style={{
-                      width: '100%',
-                      minHeight: '40px',
-                      background: 'transparent',
-                      color: 'var(--text-muted)',
-                      border: 'none',
-                      fontSize: '0.82rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.45rem',
-                      marginTop: '0.25rem'
-                    }}
-                  >
-                    <ArrowLeft size={15} />
-                    <span>Kembali ke Katalog Publik {settings?.store_title || storeSlug ? `(${settings?.store_title || storeSlug})` : ''}</span>
-                  </button>
-                </form>
-              </div>
-            </main>
-          ) : (!isPasswordChanged && adminUser?.email === 'admin@catavor.local' && adminUser?.is_password_changed === false) ? (
-            /* FIRST TIME PASSWORD REQUIREMENT */
-            <div className="glass-panel animate-fade-in" style={{ maxWidth: '460px', margin: '4rem auto', padding: '2.5rem' }}>
-              <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-                <Lock size={36} style={{ color: 'var(--secondary)', marginBottom: '0.5rem' }} />
-                <h2 style={{ fontSize: '1.5rem' }}>Ganti Password Pertama Kali</h2>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
-                  Untuk alasan keamanan sistem, Administrator wajib mengubah password bawaan sebelum dapat menggunakan dashboard admin.
-                </p>
-              </div>
-
-              {firstPasswordError && (
-                <div className="alert-message alert-error">
-                  {firstPasswordError}
-                </div>
-              )}
-
-              <form noValidate onSubmit={handleFirstPasswordSubmit}>
-                <div className="form-group" data-field-key="first_pwd_name">
-                  <label className="form-label">Nama Lengkap Admin</label>
-                  <input 
-                    type="text" 
-                    className="form-input"
-                    value={firstPasswordForm.name}
-                    onChange={(e) => {
-                      setFirstPasswordForm({ ...firstPasswordForm, name: e.target.value });
-                      if (firstPasswordFieldErrors.name) setFirstPasswordFieldErrors(prev => ({ ...prev, name: undefined }));
-                    }}
-                    style={catalogInvalidInputStyle(firstPasswordFieldErrors.name)}
-                  />
-                  <CatalogFieldError message={firstPasswordFieldErrors.name} />
-                </div>
-                <div className="form-group" data-field-key="first_pwd_email">
-                  <label className="form-label">Email Admin</label>
-                  <input 
-                    type="email" 
-                    className="form-input"
-                    value={firstPasswordForm.email}
-                    onChange={(e) => {
-                      setFirstPasswordForm({ ...firstPasswordForm, email: e.target.value });
-                      if (firstPasswordFieldErrors.email) setFirstPasswordFieldErrors(prev => ({ ...prev, email: undefined }));
-                    }}
-                    style={catalogInvalidInputStyle(firstPasswordFieldErrors.email)}
-                  />
-                  <CatalogFieldError message={firstPasswordFieldErrors.email} />
-                </div>
-                <div className="form-group" data-field-key="first_pwd_password">
-                  <label className="form-label">Password Baru *</label>
-                  <input 
-                    type="password" 
-                    className="form-input"
-                    placeholder="Minimal 10 karakter..."
-                    value={firstPasswordForm.password}
-                    onChange={(e) => {
-                      setFirstPasswordForm({ ...firstPasswordForm, password: e.target.value });
-                      if (firstPasswordFieldErrors.password) setFirstPasswordFieldErrors(prev => ({ ...prev, password: undefined }));
-                    }}
-                    style={catalogInvalidInputStyle(firstPasswordFieldErrors.password)}
-                  />
-                  <CatalogFieldError message={firstPasswordFieldErrors.password} />
-                </div>
-                <div className="form-group" style={{ marginBottom: '1.5rem' }} data-field-key="first_pwd_confirm_password">
-                  <label className="form-label">Konfirmasi Password Baru *</label>
-                  <input 
-                    type="password" 
-                    className="form-input"
-                    placeholder="Ketik ulang password baru..."
-                    value={firstPasswordForm.confirm_password}
-                    onChange={(e) => {
-                      setFirstPasswordForm({ ...firstPasswordForm, confirm_password: e.target.value });
-                      if (firstPasswordFieldErrors.confirm_password) setFirstPasswordFieldErrors(prev => ({ ...prev, confirm_password: undefined }));
-                    }}
-                    style={catalogInvalidInputStyle(firstPasswordFieldErrors.confirm_password)}
-                  />
-                  <CatalogFieldError message={firstPasswordFieldErrors.confirm_password} />
-                </div>
-                <button 
-                  type="submit" 
-                  className="btn-primary btn-full" 
-                  disabled={firstPasswordLoading}
-                >
-                  {firstPasswordLoading ? 'Memproses...' : 'Perbarui Password & Masuk'}
-                </button>
-              </form>
-            </div>
-          ) : (
-            /* ADMIN DASHBOARD (LOGGED IN & PASSWORD CHANGED) - MODERN SAAS SHELL */
-            <React.Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-secondary)' }}>Memuat dashboard toko...</div>}>
-            <MerchantAdminShell
-              isSuspended={isSuspendedAccount}
-              adminTab={adminTab}
-              setAdminTab={handleSelectAdminTab}
+          <React.Suspense fallback={<div style={{ padding: '2rem 0' }}><h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>{settings?.store_title || 'Catavor'}</h1></div>}>
+            <DesktopStorefrontCatalogView
+              activeDetailItemIdRef={activeDetailItemIdRef}
+              activePublicTab={activePublicTab}
+              availableCategories={availableCategories}
+              availableProductTypes={availableProductTypes}
+              availableSubTypes={availableSubTypes}
+              catalogMetrics={catalogMetrics}
+              categoryCounts={categoryCounts}
+              classFilter={classFilter}
+              debouncedSearch={debouncedSearch}
+              desktopToolbarRef={desktopToolbarRef}
+              error={error}
+              fetchDetails={fetchDetails}
+              fetchServerCatalog={fetchServerCatalog}
+              filteredFaunas={filteredFaunas}
+              formatRupiah={formatRupiah}
+              getStoreSlug={getStoreSlug}
+              getSubtypeLabel={getSubtypeLabel}
+              habitatFilter={habitatFilter}
+              handleSafeExternalRedirect={handleSafeExternalRedirect}
+              handleShareItem={handleShareItem}
+              handleShareStore={handleShareStore}
+              isCatalogLoading={isCatalogLoading}
+              isFetchingMore={isFetchingMore}
+              isStoreOwner={isStoreOwner}
+              isStoreSuspended={isStoreSuspended}
+              loading={loading}
+              openCardActionMenuId={openCardActionMenuId}
+              openCreateModal={openCreateModal}
+              platformSettings={platformSettings}
+              productTypeCounts={productTypeCounts}
+              productTypeFilter={productTypeFilter}
+              search={search}
+              serverCatalogItems={serverCatalogItems}
+              serverPagination={serverPagination}
+              setActivePublicTab={setActivePublicTab}
+              setClassFilter={setClassFilter}
+              setHabitatFilter={setHabitatFilter}
+              setOpenCardActionMenuId={setOpenCardActionMenuId}
+              setPortalTab={setPortalTab}
+              setProductTypeFilter={setProductTypeFilter}
+              setRegisterStep={setRegisterStep}
+              setReportEmail={setReportEmail}
+              setReportModalData={setReportModalData}
+              setReportNotes={setReportNotes}
+              setReportReason={setReportReason}
+              setSearch={setSearch}
+              setSelectedFauna={setSelectedFauna}
+              setShowSubscriptionModal={setShowSubscriptionModal}
+              setSortBy={setSortBy}
+              setStoreSlug={setStoreSlug}
               settings={settings}
+              sortBy={sortBy}
               storeSlug={storeSlug}
+              storefrontWA={storefrontWA}
+              subTypeCounts={subTypeCounts}
+              totalCatalogItemsCount={totalCatalogItemsCount}
+            />
+          </React.Suspense>
+        ) : view === 'admin' ? (
+          <React.Suspense fallback={<div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat dashboard toko...</div>}>
+            <DesktopMerchantAdminView
+              activityCategory={activityCategory}
+              activityHasMore={activityHasMore}
+              activityLimit={activityLimit}
+              activityLoading={activityLoading}
+              activityLogs={activityLogs}
+              activityPage={activityPage}
+              activitySearch={activitySearch}
+              activitySearchInput={activitySearchInput}
+              activitySearchTimerRef={activitySearchTimerRef}
+              activitySelectedLog={activitySelectedLog}
+              activityTotal={activityTotal}
+              adminActiveFilter={adminActiveFilter}
+              adminCategoryCounts={adminCategoryCounts}
+              adminClassFilter={adminClassFilter}
+              adminPage={adminPage}
+              adminPerPage={adminPerPage}
+              adminProductTypeFilter={adminProductTypeFilter}
+              adminSearch={adminSearch}
+              adminSortBy={adminSortBy}
+              adminTab={adminTab}
               adminUser={adminUser}
+              analyticsData={analyticsData}
+              analyticsLoading={analyticsLoading}
+              analyticsPeriod={analyticsPeriod}
+              authFetch={authFetch}
+              availableAdminCategories={availableAdminCategories}
+              availableProductTypes={availableProductTypes}
+              backupPasswordError={backupPasswordError}
+              backupPasswordForm={backupPasswordForm}
+              backupPasswordLoading={backupPasswordLoading}
+              backupPasswordSuccess={backupPasswordSuccess}
+              catalogMetrics={catalogMetrics}
+              copiedActivityDiff={copiedActivityDiff}
+              csatComment={csatComment}
+              csatHoverRating={csatHoverRating}
+              csatRating={csatRating}
+              desktopSuspendedView={desktopSuspendedView}
+              desktopTicketChatContainerRef={desktopTicketChatContainerRef}
+              dismissAboutOnboarding={dismissAboutOnboarding}
+              displayedAdminItems={displayedAdminItems}
+              displayedTotalItems={displayedTotalItems}
+              displayedTotalPages={displayedTotalPages}
+              extendingActivity={extendingActivity}
+              extractTicketFromNotif={extractTicketFromNotif}
+              faunas={faunas}
+              fetchActivityLogs={fetchActivityLogs}
+              fetchAnalytics={fetchAnalytics}
+              fetchDetails={fetchDetails}
+              fetchMyQuota={fetchMyQuota}
+              fetchNotificationsFromBackend={fetchNotificationsFromBackend}
+              fetchSupportTickets={fetchSupportTickets}
+              fetchTicketDetails={fetchTicketDetails}
+              filteredNotifications={filteredNotifications}
+              filteredTickets={filteredTickets}
+              firstPasswordError={firstPasswordError}
+              firstPasswordFieldErrors={firstPasswordFieldErrors}
+              firstPasswordForm={firstPasswordForm}
+              firstPasswordLoading={firstPasswordLoading}
+              formatRupiah={formatRupiah}
+              getAuthHeaders={getAuthHeaders}
+              getCategoryOptionsForType={getCategoryOptionsForType}
+              getStoreSlug={getStoreSlug}
+              getTicketCategoryMeta={getTicketCategoryMeta}
+              getTicketPriorityMeta={getTicketPriorityMeta}
+              getTicketStatusBadge={getTicketStatusBadge}
+              goToCatalog={goToCatalog}
+              handleAddMasterOption={handleAddMasterOption}
+              handleClearSelectedNotification={handleClearSelectedNotification}
+              handleDeleteMasterOption={handleDeleteMasterOption}
+              handleDownloadDocument={handleDownloadDocument}
+              handleExportCatalog={handleExportCatalog}
+              handleExtendStoreActivity={handleExtendStoreActivity}
+              handleFirstPasswordSubmit={handleFirstPasswordSubmit}
+              handleGoogleSSO={handleGoogleSSO}
+              handleLoginSubmit={handleLoginSubmit}
+              handleLogoUpload={handleLogoUpload}
+              handleLogout={handleLogout}
+              handleMarkAllAsRead={handleMarkAllAsRead}
+              handleMarkAsRead={handleMarkAsRead}
+              handleNavigateToTicketFromNotif={handleNavigateToTicketFromNotif}
+              handleNotifFilterChange={handleNotifFilterChange}
+              handleOpenAppealTicket={handleOpenAppealTicket}
+              handleOpenFixItem={handleOpenFixItem}
+              handleProfileUpdate={handleProfileUpdate}
+              handleResetProfileBackupPassword={handleResetProfileBackupPassword}
+              handleSafeExternalRedirect={handleSafeExternalRedirect}
+              handleSaveBackupPassword={handleSaveBackupPassword}
+              handleSelectAdminTab={handleSelectAdminTab}
+              handleSendProfileBackupOTP={handleSendProfileBackupOTP}
+              handleSettingsSave={handleSettingsSave}
+              handleStableLogout={handleStableLogout}
+              handleStartOrOpenAppeal={handleStartOrOpenAppeal}
+              handleSubmitCSAT={handleSubmitCSAT}
+              handleSwitchStore={handleSwitchStore}
+              handleThemeSelect={handleThemeSelect}
+              handleTrackNotifClick={handleTrackNotifClick}
+              handleUploadSupportAttachment={handleUploadSupportAttachment}
+              initialProofOrder={initialProofOrder}
+              initialProofUrl={initialProofUrl}
+              initialSubscriptionOrders={initialSubscriptionOrders}
+              isExportingActivity={isExportingActivity}
+              isHybridStore={isHybridStore}
+              isPasswordChanged={isPasswordChanged}
+              isRealHumanAdminMessage={isRealHumanAdminMessage}
+              isReservedStoreSlug={isReservedStoreSlug}
+              isServerFiltering={isServerFiltering}
+              isStartingAppeal={isStartingAppeal}
+              isStoreOwner={isStoreOwner}
+              isSubmittingCSAT={isSubmittingCSAT}
+              isSubmittingReply={isSubmittingReply}
+              isSubmittingTicket={isSubmittingTicket}
+              isSuspendedAccount={isSuspendedAccount}
+              isUploadingAttachment={isUploadingAttachment}
+              isUserNavRef={isUserNavRef}
+              loadData={loadData}
+              loadMoreNotifications={loadMoreNotifications}
+              loading={loading}
+              loadingTickets={loadingTickets}
+              loginError={loginError}
+              loginFieldErrors={loginFieldErrors}
+              loginForm={loginForm}
+              loginLoading={loginLoading}
+              logoUploading={logoUploading}
+              masterCategoryContextTab={masterCategoryContextTab}
+              merchantTicketTextareaRef={merchantTicketTextareaRef}
+              messagesEndRef={messagesEndRef}
+              newClassInput={newClassInput}
+              newTicketForm={newTicketForm}
+              notifCategoryFilter={notifCategoryFilter}
+              notifFilter={notifFilter}
+              notifHasMore={notifHasMore}
+              notifInitialLoading={notifInitialLoading}
+              notifLoadingMore={notifLoadingMore}
+              notifPage={notifPage}
+              notifSearchQuery={notifSearchQuery}
+              notifSecurityCount={notifSecurityCount}
+              notifSentinelRef={notifSentinelRef}
+              notifSystemCount={notifSystemCount}
+              notifications={notifications}
+              openArchiveConfirmModal={openArchiveConfirmModal}
+              openAttachmentLightbox={openAttachmentLightbox}
+              openCreateModal={openCreateModal}
+              openDocumentPreview={openDocumentPreview}
+              openEditModal={openEditModal}
+              openForgotPasswordModal={openForgotPasswordModal}
+              openStoreChooserModal={openStoreChooserModal}
+              pendingStoreLogo={pendingStoreLogo}
+              platformSettings={platformSettings}
+              popoverNotifications={popoverNotifications}
+              productTypeCounts={productTypeCounts}
+              profileError={profileError}
+              profileFieldErrors={profileFieldErrors}
+              profileForm={profileForm}
+              profileLoading={profileLoading}
+              profileOtpCode={profileOtpCode}
+              profileOtpCooldown={profileOtpCooldown}
+              profileOtpError={profileOtpError}
+              profileOtpLoading={profileOtpLoading}
+              profileOtpSent={profileOtpSent}
+              profileOtpSuccess={profileOtpSuccess}
+              profilePasswordMode={profilePasswordMode}
+              profileSubTab={profileSubTab}
+              profileSuccess={profileSuccess}
+              readCount={readCount}
+              readTicketIdsRef={readTicketIdsRef}
+              resolveActiveStoreSlug={resolveActiveStoreSlug}
+              selectedNotificationDetail={selectedNotificationDetail}
+              selectedTicket={selectedTicket}
+              setActivityCategory={setActivityCategory}
+              setActivityLimit={setActivityLimit}
+              setActivityPage={setActivityPage}
+              setActivitySearch={setActivitySearch}
+              setActivitySearchInput={setActivitySearchInput}
+              setActivitySelectedLog={setActivitySelectedLog}
+              setAdminActiveFilter={setAdminActiveFilter}
+              setAdminClassFilter={setAdminClassFilter}
+              setAdminPage={setAdminPage}
+              setAdminPerPage={setAdminPerPage}
+              setAdminProductTypeFilter={setAdminProductTypeFilter}
+              setAdminSearch={setAdminSearch}
+              setAdminSortBy={setAdminSortBy}
+              setAdminTab={setAdminTab}
+              setAnalyticsPeriod={setAnalyticsPeriod}
+              setBackupPasswordError={setBackupPasswordError}
+              setBackupPasswordForm={setBackupPasswordForm}
+              setBackupPasswordSuccess={setBackupPasswordSuccess}
+              setCopiedActivityDiff={setCopiedActivityDiff}
+              setCsatComment={setCsatComment}
+              setCsatHoverRating={setCsatHoverRating}
+              setCsatRating={setCsatRating}
+              setDesktopSuspendedView={setDesktopSuspendedView}
+              setFirstPasswordFieldErrors={setFirstPasswordFieldErrors}
+              setFirstPasswordForm={setFirstPasswordForm}
+              setIsExportingActivity={setIsExportingActivity}
+              setIsSubmittingReply={setIsSubmittingReply}
+              setIsSubmittingTicket={setIsSubmittingTicket}
+              setLoginFieldErrors={setLoginFieldErrors}
+              setLoginForm={setLoginForm}
+              setMasterCategoryContextTab={setMasterCategoryContextTab}
+              setNewClassInput={setNewClassInput}
+              setNewTicketForm={setNewTicketForm}
+              setNotifSearchQuery={setNotifSearchQuery}
+              setPendingNotifDelete={setPendingNotifDelete}
+              setPendingStoreLogo={setPendingStoreLogo}
+              setProfileFieldErrors={setProfileFieldErrors}
+              setProfileForm={setProfileForm}
+              setProfileOtpCode={setProfileOtpCode}
+              setProfileOtpError={setProfileOtpError}
+              setProfileOtpSuccess={setProfileOtpSuccess}
+              setProfilePasswordMode={setProfilePasswordMode}
+              setProfileSubTab={setProfileSubTab}
+              setRenameMasterModalData={setRenameMasterModalData}
+              setSelectedNotificationDetail={setSelectedNotificationDetail}
+              setSelectedTicket={setSelectedTicket}
+              setServerAdminItems={setServerAdminItems}
+              setSettingsFieldErrors={setSettingsFieldErrors}
+              setSettingsForm={setSettingsForm}
+              setSettingsSlug={setSettingsSlug}
+              setSettingsSubTab={setSettingsSubTab}
+              setShowBackupConfirmPasswordText={setShowBackupConfirmPasswordText}
+              setShowBackupCurrentPasswordText={setShowBackupCurrentPasswordText}
+              setShowBackupPasswordSection={setShowBackupPasswordSection}
+              setShowBackupPasswordText={setShowBackupPasswordText}
+              setShowCreateStoreModal={setShowCreateStoreModal}
+              setShowCreateTicketModal={setShowCreateTicketModal}
+              setShowOfficialContactModal={setShowOfficialContactModal}
+              setShowSlugConfirmModal={setShowSlugConfirmModal}
+              setShowStoreDropdown={setShowStoreDropdown}
+              setShowSubscriptionModal={setShowSubscriptionModal}
+              setTicketFieldErrors={setTicketFieldErrors}
+              setTicketFilter={setTicketFilter}
+              setTicketJumpPage={setTicketJumpPage}
+              setTicketLimit={setTicketLimit}
+              setTicketNewAttachments={setTicketNewAttachments}
+              setTicketPage={setTicketPage}
+              setTicketReplyAttachments={setTicketReplyAttachments}
+              setTicketReplyText={setTicketReplyText}
+              setTicketSearch={setTicketSearch}
+              setTickets={setTickets}
+              setToken={setToken}
+              setUserStores={setUserStores}
+              settings={settings}
+              settingsFieldErrors={settingsFieldErrors}
+              settingsForm={settingsForm}
+              settingsLoading={settingsLoading}
+              settingsSlug={settingsSlug}
+              settingsSubTab={settingsSubTab}
+              settingsSuccess={settingsSuccess}
+              showAboutOnboarding={showAboutOnboarding}
+              showBackupConfirmPasswordText={showBackupConfirmPasswordText}
+              showBackupCurrentPasswordText={showBackupCurrentPasswordText}
+              showBackupPasswordSection={showBackupPasswordSection}
+              showBackupPasswordText={showBackupPasswordText}
+              showCreateTicketModal={showCreateTicketModal}
+              showOfficialContactModal={showOfficialContactModal}
+              showSlugConfirmModal={showSlugConfirmModal}
+              showStoreDropdown={showStoreDropdown}
+              showToast={showToast}
+              slugCheckMessage={slugCheckMessage}
+              slugCheckStatus={slugCheckStatus}
+              storeQuota={storeQuota}
+              storeSlug={storeSlug}
+              subscriptionPlans={subscriptionPlans}
+              supportAttachmentSrc={supportAttachmentSrc}
+              supportCreateIdemRef={supportCreateIdemRef}
+              supportReplyIdemRef={supportReplyIdemRef}
+              suspendedAppealInfo={suspendedAppealInfo}
+              themeMode={themeMode}
+              ticketFieldErrors={ticketFieldErrors}
+              ticketFilter={ticketFilter}
+              ticketJumpPage={ticketJumpPage}
+              ticketLimit={ticketLimit}
+              ticketMetrics={ticketMetrics}
+              ticketNewAttachments={ticketNewAttachments}
+              ticketPage={ticketPage}
+              ticketReplyAttachments={ticketReplyAttachments}
+              ticketReplyText={ticketReplyText}
+              ticketSearch={ticketSearch}
+              ticketTotalItems={ticketTotalItems}
+              ticketTotalPages={ticketTotalPages}
+              tickets={tickets}
+              token={token}
+              totalCatalogItemsCount={totalCatalogItemsCount}
+              totalNotificationsCount={totalNotificationsCount}
               unreadCount={unreadCount}
               unreadTicketsCount={unreadTicketsCount}
-              totalItemsCount={totalCatalogItemsCount}
-              storeQuota={storeQuota}
               userStores={userStores}
-              showStoreDropdown={showStoreDropdown}
-              setShowStoreDropdown={setShowStoreDropdown}
-              openStoreChooserModal={openStoreChooserModal}
-              setShowCreateStoreModal={setShowCreateStoreModal}
-              handleSwitchStore={handleSwitchStore}
-              handleLogout={handleLogout}
-              goToCatalog={goToCatalog}
-              onOpenNotifications={() => {}}
-              onClearSelectedNotification={handleClearSelectedNotification}
-              notifications={popoverNotifications}
-              onMarkAsRead={handleMarkAsRead}
-              onMarkAllAsRead={handleMarkAllAsRead}
-              onSelectNotification={(n) => {
-                handleMarkAsRead(n.id);
-                handleTrackNotifClick(n.id);
-                const norm = normalizeNotification(n);
-                if (norm.isModerationNotif || n.id === 'system_suspended_notice') {
-                  setSelectedNotificationDetail(n);
-                  try {
-                    sessionStorage.setItem('catavor_active_desktop_notification_id', String(n.id));
-                    sessionStorage.setItem('catavor_active_desktop_notification_data', JSON.stringify(n));
-                  } catch {}
-                  setAdminTab('notifications');
-                  const slug = storeSlug || getStoreSlug();
-                  if (slug) window.history.pushState({}, '', `/${slug}/admin/notifications?id=${n.id}`);
-                  return;
-                }
-                if (norm.isTicketNotif) {
-                  handleNavigateToTicketFromNotif(n);
-                  return;
-                }
-                if (norm.isDirectNav && norm.subTab) {
-                  setAdminTab(norm.subTab as any);
-                  if (norm.settingsTab) setSettingsSubTab(norm.settingsTab as any);
-                  const slug = getStoreSlug();
-                  if (slug) window.history.pushState({}, '', `/${slug}/admin/${norm.subTab}`);
-                } else if (norm.isDetail) {
-                  setSelectedNotificationDetail(n);
-                  setAdminTab('notifications');
-                  const slug = storeSlug || getStoreSlug();
-                  if (slug) window.history.pushState({}, '', `/${slug}/admin/notifications?id=${n.id}`);
-                } else if (norm.isExternal && norm.actionUrl) {
-                  handleSafeExternalRedirect(norm.actionUrl);
-                } else {
-                  showToast('Notifikasi ditandai dibaca');
-                }
-              }}
-              onOpenCreateItem={() => openCreateModal('physical')}
-              onExportCatalog={handleExportCatalog}
-              isPlatformAdminUser={isPlatformAdmin(adminUser)}
-              isSuperAdminUser={isSuperAdmin(adminUser)}
-            >
-              {/* Dormancy Inactivity Warning Banner (Free Tier Desktop - Dynamic Luxury Theme) */}
-              {!isSuspendedAccount && settings.plan === 'free' && (settings.dormancy_status === 'warning_1' || settings.dormancy_status === 'warning_2') && (
-                <div 
-                  className="glass-panel animate-fade-in"
-                  style={{
-                    padding: '1.25rem 1.75rem',
-                    borderRadius: '1rem',
-                    background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.92) 100%)',
-                    border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(239, 68, 68, 0.45)' : '1px solid var(--border-light)',
-                    boxShadow: settings.dormancy_status === 'warning_2' ? '0 8px 30px rgba(239, 68, 68, 0.16)' : '0 8px 30px rgba(0, 0, 0, 0.28)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '1.75rem',
-                    marginBottom: '1.75rem',
-                    position: 'relative',
-                    overflow: 'hidden'
-                  }}
-                >
-                  {/* Left Dynamic Color Accent Bar */}
-                  <div 
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      bottom: 0,
-                      width: '4px',
-                      backgroundColor: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)',
-                      boxShadow: settings.dormancy_status === 'warning_2' ? '0 0 12px #ef4444' : '0 0 12px var(--primary-glow)'
-                    }}
-                  />
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1.1rem', flex: 1, paddingLeft: '0.35rem' }}>
-                    <div style={{ 
-                      width: '44px', 
-                      height: '44px', 
-                      borderRadius: '12px', 
-                      backgroundColor: settings.dormancy_status === 'warning_2' ? 'rgba(239, 68, 68, 0.15)' : 'var(--primary-glow)', 
-                      border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid var(--border-light)',
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center',
-                      color: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)',
-                      flexShrink: 0 
-                    }}>
-                      <Clock size={22} />
-                    </div>
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem' }}>
-                        <span style={{ 
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          fontSize: '0.68rem', 
-                          fontWeight: 800, 
-                          padding: '0.2rem 0.65rem', 
-                          borderRadius: '20px', 
-                          backgroundColor: settings.dormancy_status === 'warning_2' ? 'rgba(239, 68, 68, 0.18)' : 'rgba(255, 255, 255, 0.08)', 
-                          color: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--text-primary)',
-                          border: settings.dormancy_status === 'warning_2' ? '1px solid rgba(239, 68, 68, 0.35)' : '1px solid var(--border-light)',
-                          letterSpacing: '0.04em',
-                          textTransform: 'uppercase'
-                        }}>
-                          <span style={{ 
-                            width: '6px', 
-                            height: '6px', 
-                            borderRadius: '50%', 
-                            backgroundColor: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)' 
-                          }} />
-                          {settings.dormancy_status === 'warning_2' ? 'Peringatan Masa Aktif Katalog' : 'Pemberitahuan Inaktivitas Akun'}
-                        </span>
-                      </div>
-                      <h4 style={{ fontSize: '0.96rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.25rem 0' }}>
-                        {settings.dormancy_status === 'warning_2' ? 'Katalog akan dinonaktifkan sementara dalam beberapa hari' : 'Katalog terdeteksi tidak aktif selama 30 hari'}
-                      </h4>
-                      <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
-                        Perpanjang masa aktif gratis Anda sekarang agar katalog tetap tampil di publik dan data item Anda tidak terhapus.
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleExtendStoreActivity}
-                    disabled={extendingActivity}
-                    style={{
-                      padding: '0.7rem 1.4rem',
-                      borderRadius: '0.75rem',
-                      fontSize: '0.84rem',
-                      fontWeight: 800,
-                      backgroundColor: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)',
-                      color: '#ffffff',
-                      border: 'none',
-                      flexShrink: 0,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.55rem',
-                      cursor: 'pointer',
-                      boxShadow: settings.dormancy_status === 'warning_2' ? '0 4px 14px rgba(239, 68, 68, 0.3)' : '0 4px 14px var(--primary-glow)',
-                      transition: 'all 0.2s ease'
-                    }}
-                  >
-                    {extendingActivity ? <Loader size={16} className="animate-spin" /> : <RefreshCw size={16} />}
-                    <span>Perpanjang Masa Aktif Katalog</span>
-                  </button>
-                </div>
-              )}
-
-              {/* Note: Store Switcher, Admin Titles, Action Buttons, and Quota Pills are now cleanly integrated into MerchantAdminShell Sticky Sidebar & Header */}
-
-              {/* ISOLATION MODE: STORE IS SUSPENDED */}
-              {isSuspendedAccount ? (
-                desktopSuspendedView === 'chat' ? (
-                  /* DEDICATED DESKTOP SUSPENDED APPEAL CHAT ROOM (ROOM CHAT SAJA TANPA KOMPONEN LAINNYA) */
-                  (() => {
-                    const currentStoreSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
-                    const currentStoreObj = userStores?.find(s => s.slug?.toLowerCase() === currentStoreSlug);
-                    const currentStoreId = currentStoreObj?.id;
-
-                    const activeAppeal = tickets.find(t => {
-                      const isCurrentStore = (!t.store_id && !currentStoreId) || 
-                        (currentStoreId && t.store_id === currentStoreId) || 
-                        (t.store?.slug || '').toLowerCase() === currentStoreSlug;
-                      if (!isCurrentStore) return false;
-                      if (t.status === 'closed' || t.status === 'resolved') return false;
-                      const isAppealTicket = t.category === 'catalog_help' || 
-                        t.category === 'compliance' ||
-                        (t.subject || '').toLowerCase().includes('banding') || 
-                        (t.subject || '').toLowerCase().includes('pembekuan') || 
-                        (t.subject || '').toLowerCase().includes('suspend');
-                      if (!isAppealTicket) return false;
-                      if (settings.dormancy_suspended_at) {
-                        const suspendedTime = new Date(settings.dormancy_suspended_at).getTime();
-                        const ticketTime = new Date(t.created_at).getTime();
-                        if (ticketTime < suspendedTime - 2 * 60 * 1000) return false;
-                      }
-                      return true;
-                    }) || selectedTicket;
-
-                    const effectiveTicket = (selectedTicket && (selectedTicket.id === activeAppeal?.id || !activeAppeal)) ? selectedTicket : activeAppeal;
-                    const ticketMessages = effectiveTicket?.messages || [];
-                    const hasAdminReply = Boolean(
-                      effectiveTicket && ticketMessages.some((m: any) => isRealHumanAdminMessage(m))
-                    );
-                    const appealUnreadCount = (effectiveTicket && typeof effectiveTicket.unread_count === 'number') 
-                      ? (hasAdminReply ? effectiveTicket.unread_count : 0) 
-                      : 0;
-
-                    const handleBackToOverview = () => {
-                      setDesktopSuspendedView('hub');
-                      const slug = storeSlug || getStoreSlug();
-                      if (slug) window.history.pushState({}, '', `/${slug}/admin`);
-                    };
-
-                    return (
-                      <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingTop: '0.25rem', paddingBottom: '2.5rem', minHeight: '680px', height: 'calc(100vh - 120px)' }}>
-                        {/* Top Bar with Smart Back Button & Ticket Title */}
-                        <div className="glass-panel" style={{
-                          padding: '0.95rem 1.4rem',
-                          borderRadius: '1.1rem',
-                          border: '1px solid var(--border-light)',
-                          background: 'var(--bg-card)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '1rem',
-                          flexWrap: 'wrap'
-                        }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                            <button
-                              type="button"
-                              onClick={handleBackToOverview}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.45rem',
-                                padding: '0.45rem 0.9rem',
-                                borderRadius: '0.65rem',
-                                backgroundColor: 'var(--bg-deep)',
-                                border: '1px solid var(--border-light)',
-                                color: 'var(--text-primary)',
-                                fontSize: '0.82rem',
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                                transition: 'all 0.15s ease'
-                              }}
-                              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--primary-glow)'; e.currentTarget.style.borderColor = 'var(--primary)'; }}
-                              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-deep)'; e.currentTarget.style.borderColor = 'var(--border-light)'; }}
-                            >
-                              <ArrowLeft size={16} />
-                              <span>Kembali ke Ringkasan Status</span>
-                            </button>
-
-                            <div style={{ height: '24px', width: '1px', backgroundColor: 'var(--border-light)' }} />
-
-                            <div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.15rem' }}>
-                                <span style={{
-                                  fontSize: '0.72rem',
-                                  fontWeight: 800,
-                                  fontFamily: 'monospace',
-                                  padding: '0.15rem 0.5rem',
-                                  borderRadius: '0.35rem',
-                                  backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                                  color: '#ef4444',
-                                  border: '1px solid rgba(239, 68, 68, 0.25)'
-                                }}>
-                                  {effectiveTicket?.ticket_number || (effectiveTicket ? `TCK-#${effectiveTicket.id}` : 'BANDING KEPATUHAN')}
-                                </span>
-                                <span style={{
-                                  fontSize: '0.7rem',
-                                  fontWeight: 800,
-                                  padding: '0.15rem 0.55rem',
-                                  borderRadius: '999px',
-                                  backgroundColor: effectiveTicket?.status === 'resolved' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.12)',
-                                  color: effectiveTicket?.status === 'resolved' ? '#10b981' : '#ef4444',
-                                  border: `1px solid ${effectiveTicket?.status === 'resolved' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`
-                                }}>
-                                  {effectiveTicket?.status === 'resolved' ? '✓ Banding Diterima / Selesai' : '● Sesi Banding Terbuka'}
-                                </span>
-                              </div>
-                              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                                {effectiveTicket?.subject || `Banding Kepatuhan Operasional: ${settings.store_title || storeSlug || 'Katalog'}`}
-                              </h3>
-                            </div>
-                          </div>
-
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                            <div style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.4rem',
-                              padding: '0.35rem 0.8rem',
-                              borderRadius: '20px',
-                              backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                              border: '1px solid rgba(239, 68, 68, 0.2)',
-                              color: '#ef4444',
-                              fontSize: '0.74rem',
-                              fontWeight: 700
-                            }}>
-                              <ShieldAlert size={14} />
-                              <span>Ruang Khusus Mediasi Kepatuhan</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* VISUAL INDICATOR: PULSING BANNER JIKA ADA PESAN/TANGGAPAN MASUK DARI ADMIN PENGELOLA */}
-                        {hasAdminReply && (
-                          <div style={{
-                            padding: '0.85rem 1.25rem',
-                            borderRadius: '0.85rem',
-                            backgroundColor: 'rgba(2, 132, 199, 0.08)',
-                            border: '1.5px solid #0284c7',
-                            boxShadow: '0 4px 18px rgba(2, 132, 199, 0.12)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: '1rem',
-                            animation: 'fadeIn 0.25s ease-in-out'
-                          }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                              <div style={{
-                                width: '36px',
-                                height: '36px',
-                                borderRadius: '50%',
-                                backgroundColor: 'rgba(2, 132, 199, 0.15)',
-                                border: '1px solid #0284c7',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                color: '#0284c7',
-                                flexShrink: 0
-                              }}>
-                                <ShieldCheck size={20} />
-                              </div>
-                              <div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                                  <strong style={{ fontSize: '0.88rem', color: '#0284c7', fontWeight: 800 }}>
-                                    Tanggapan Baru dari Tim Kepatuhan Platform
-                                  </strong>
-                                  {appealUnreadCount > 0 && (
-                                    <span style={{
-                                      fontSize: '0.68rem',
-                                      fontWeight: 800,
-                                      backgroundColor: '#ef4444',
-                                      color: '#ffffff',
-                                      padding: '0.12rem 0.5rem',
-                                      borderRadius: '999px',
-                                      boxShadow: '0 0 10px rgba(239, 68, 68, 0.7)'
-                                    }}>
-                                      {appealUnreadCount} Pesan Baru
-                                    </span>
-                                  )}
-                                </div>
-                                <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0.15rem 0 0', lineHeight: 1.4 }}>
-                                  Tim kepatuhan telah menanggapi permohonan banding Anda di bawah ini. Mohon berikan informasi tanggapan atau lampirkan berkas yang diperlukan agar operasional katalog dapat dipulihkan.
-                                </p>
-                              </div>
-                            </div>
-                            <span style={{
-                              fontSize: '0.72rem',
-                              fontWeight: 800,
-                              padding: '0.25rem 0.65rem',
-                              borderRadius: '0.45rem',
-                              backgroundColor: 'rgba(2, 132, 199, 0.12)',
-                              color: '#0284c7',
-                              border: '1px solid rgba(2, 132, 199, 0.3)',
-                              whiteSpace: 'nowrap',
-                              flexShrink: 0
-                            }}>
-                              Aktif Ditinjau
-                            </span>
-                          </div>
-                        )}
-
-                        {/* Dedicated Chat Container Panel */}
-                        <div className="glass-panel" style={{
-                          flex: 1,
-                          minHeight: 0,
-                          borderRadius: '1.25rem',
-                          border: '1px solid var(--border-light)',
-                          background: 'var(--bg-card)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          padding: '1.25rem',
-                          boxShadow: '0 8px 30px rgba(0, 0, 0, 0.06)',
-                          overflow: 'hidden'
-                        }}>
-                          {/* Messages Scroll Feed */}
-                          <div
-                            ref={desktopTicketChatContainerRef}
-                            style={{
-                              flex: 1,
-                              minHeight: 0,
-                              overflowY: 'auto',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '0.85rem',
-                              paddingRight: '0.5rem'
-                            }}
-                          >
-                            {ticketMessages.length === 0 ? (
-                              <div style={{ margin: 'auto', textAlign: 'center', padding: '3rem 1.5rem', color: 'var(--text-muted)' }}>
-                                <MessageSquare size={38} style={{ opacity: 0.4, marginBottom: '0.75rem' }} />
-                                <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.35rem 0' }}>
-                                  Ruang Obrolan Banding Terbuka
-                                </h4>
-                                <p style={{ fontSize: '0.82rem', margin: 0, maxWidth: '420px', lineHeight: 1.5 }}>
-                                  Ketik penjelasan banding dan lampirkan dokumen pendukung di bawah ini untuk memulai dialog dengan Tim Kepatuhan Catavor.
-                                </p>
-                              </div>
-                            ) : (
-                              ticketMessages.map((msg) => {
-                                const isUser = msg.sender === 'user';
-                                const isSystemBot = msg.sender === 'system';
-
-                                if (isSystemBot) {
-                                  return (
-                                    <div key={msg.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', margin: '0.35rem 0' }}>
-                                      <div style={{
-                                        maxWidth: '92%',
-                                        width: '100%',
-                                        padding: '0.95rem 1.25rem',
-                                        borderRadius: '1rem',
-                                        background: 'rgba(56, 189, 248, 0.08)',
-                                        border: '1px solid rgba(56, 189, 248, 0.3)',
-                                        color: 'var(--text-primary)',
-                                        boxShadow: '0 4px 16px rgba(0,0,0,0.06)'
-                                      }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.45rem' }}>
-                                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                                            <Bot size={16} color="#38bdf8" />
-                                            <strong style={{ fontSize: '0.82rem', color: '#38bdf8', fontWeight: 800 }}>
-                                              Sistem Otomatis Catavor
-                                            </strong>
-                                          </div>
-                                          <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>{msg.timestamp}</span>
-                                        </div>
-                                        <p style={{ fontSize: '0.88rem', color: 'var(--text-primary)', margin: 0, lineHeight: 1.55, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                                          {msg.message}
-                                        </p>
-                                      </div>
-                                    </div>
-                                  );
-                                }
-
-                                return (
-                                  <div
-                                    key={msg.id}
-                                    style={{
-                                      display: 'flex',
-                                      flexDirection: 'column',
-                                      alignItems: isUser ? 'flex-end' : 'flex-start'
-                                    }}
-                                  >
-                                    <div style={{
-                                      maxWidth: '85%',
-                                      minWidth: (msg.attachments && msg.attachments.length > 0) ? '280px' : undefined,
-                                      padding: '1rem 1.25rem',
-                                      borderRadius: '1rem',
-                                      backgroundColor: isUser ? 'var(--bg-deep)' : 'var(--bg-card)',
-                                      color: 'var(--text-primary)',
-                                      border: isUser ? '1px solid var(--border-light)' : '1.5px solid rgba(14, 165, 233, 0.35)',
-                                      borderLeft: isUser ? '4px solid var(--primary)' : '4px solid #0284c7',
-                                      boxShadow: '0 2px 10px rgba(0,0,0,0.04)'
-                                    }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.25rem', marginBottom: '0.5rem', paddingBottom: '0.4rem', borderBottom: '1px solid var(--border-light)' }}>
-                                        <strong style={{ fontSize: '0.82rem', color: isUser ? 'var(--text-primary)' : '#0284c7', display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800 }}>
-                                          {isUser ? <User size={15} color="var(--primary)" /> : <ShieldCheck size={16} color="#0284c7" />}
-                                          {isUser
-                                            ? (settings.store_title ? `${settings.store_title} (${getChatFirstName(msg.sender_name || adminUser?.name || 'Pengelola')})` : getChatFirstName(msg.sender_name || adminUser?.name || 'Pengelola'))
-                                            : (msg.sender_name || 'Tim Kepatuhan Catavor')}
-                                        </strong>
-                                        <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>{msg.timestamp}</span>
-                                      </div>
-
-                                      {msg.message ? (
-                                        <p style={{ fontSize: '0.88rem', color: 'var(--text-primary)', margin: 0, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                                          {msg.message}
-                                        </p>
-                                      ) : null}
-
-                                      {/* Attachments */}
-                                      {msg.attachments && msg.attachments.length > 0 && (
-                                        <div style={{
-                                          marginTop: msg.message ? '0.75rem' : '0.25rem',
-                                          paddingTop: msg.message ? '0.65rem' : '0',
-                                          borderTop: msg.message ? '1px dashed var(--border-light)' : 'none'
-                                        }}>
-                                          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                            <Paperclip size={13} color="var(--primary)" /> {msg.attachments.length} Lampiran Berkas:
-                                          </div>
-                                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '0.6rem' }}>
-                                            {msg.attachments.map((att: any, idx: number) => {
-                                              const isPDF = att.file_type === 'application/pdf' || att.file_name?.toLowerCase().endsWith('.pdf') || att.file_url?.toLowerCase().endsWith('.pdf');
-                                              if (isPDF) {
-                                                return (
-                                                  <div
-                                                    key={idx}
-                                                    onClick={() => openDocumentPreview(att)}
-                                                    style={{
-                                                      gridColumn: '1 / -1',
-                                                      display: 'flex',
-                                                      alignItems: 'center',
-                                                      gap: '0.65rem',
-                                                      padding: '0.75rem 0.85rem',
-                                                      borderRadius: '0.85rem',
-                                                      backgroundColor: 'var(--bg-card)',
-                                                      border: '1px solid var(--border-light)',
-                                                      cursor: 'pointer',
-                                                      maxWidth: '380px',
-                                                      transition: 'all 0.15s ease'
-                                                    }}
-                                                  >
-                                                    <div style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.28)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                                      <FileText size={18} color="#ef4444" />
-                                                    </div>
-                                                    <div style={{ flex: 1, minWidth: 0 }}>
-                                                      <div style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.82rem', color: 'var(--text-primary)' }}>
-                                                        {att.file_name || 'Dokumen.pdf'}
-                                                      </div>
-                                                      <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
-                                                        Klik untuk pratinjau dokumen PDF
-                                                      </div>
-                                                    </div>
-                                                  </div>
-                                                );
-                                              }
-                                              return (
-                                                <div
-                                                  key={idx}
-                                                  onClick={() => openAttachmentLightbox(msg.attachments, idx)}
-                                                  style={{
-                                                    position: 'relative',
-                                                    width: '100%',
-                                                    height: '90px',
-                                                    borderRadius: '0.65rem',
-                                                    overflow: 'hidden',
-                                                    border: '1px solid var(--border-light)',
-                                                    cursor: 'pointer',
-                                                    backgroundColor: 'var(--bg-deep)'
-                                                  }}
-                                                >
-                                                  <img src={supportAttachmentSrc(att)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                                </div>
-                                              );
-                                            })}
-                                          </div>
-                                        </div>
-                                      )}
-                                    </div>
-                                  </div>
-                                );
-                              })
-                            )}
-                            <div ref={messagesEndRef} />
-                          </div>
-
-                          {/* Reply Input Box */}
-                          <div style={{ marginTop: '0.85rem', paddingTop: '0.85rem', borderTop: '1px solid var(--border-light)', flexShrink: 0 }}>
-                            {/* Attachments preview strip */}
-                            {ticketReplyAttachments.length > 0 && (
-                              <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.5rem',
-                                flexWrap: 'wrap',
-                                marginBottom: '0.65rem',
-                                padding: '0.55rem 0.75rem',
-                                borderRadius: '0.65rem',
-                                backgroundColor: 'var(--bg-deep)',
-                                border: '1px solid var(--border-light)'
-                              }}>
-                                {ticketReplyAttachments.map((att, idx) => {
-                                  const isPDF = att.file_type === 'application/pdf' || att.file_name?.toLowerCase().endsWith('.pdf') || att.file_url?.toLowerCase().endsWith('.pdf');
-                                  return (
-                                    <div key={idx} style={{ position: 'relative', width: '52px', height: '52px', borderRadius: '0.5rem', overflow: 'hidden', border: '1.5px solid var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: isPDF ? 'rgba(239,68,68,0.1)' : 'var(--bg-card-hover)' }}>
-                                      {isPDF ? (
-                                        <FileText size={22} color="#ef4444" />
-                                      ) : (
-                                        <img src={supportAttachmentSrc(att)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                      )}
-                                      <button
-                                        type="button"
-                                        onClick={() => setTicketReplyAttachments(prev => prev.filter((_, i) => i !== idx))}
-                                        style={{ position: 'absolute', top: '2px', right: '2px', width: '16px', height: '16px', borderRadius: '50%', backgroundColor: '#ef4444', color: '#fff', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.6rem', cursor: 'pointer', padding: 0 }}
-                                      >
-                                        ✕
-                                      </button>
-                                    </div>
-                                  );
-                                })}
-                                <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                                  {ticketReplyAttachments.length} berkas terlampir
-                                </span>
-                              </div>
-                            )}
-
-                            <textarea
-                              ref={merchantTicketTextareaRef}
-                              rows={1}
-                              className="form-input"
-                              placeholder="Ketik penjelasan klarifikasi atau tanggapan untuk Tim Kepatuhan Catavor... (Enter untuk kirim, Shift+Enter baris baru)"
-                              value={ticketReplyText}
-                              onChange={(e) => setTicketReplyText(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' && !e.shiftKey) {
-                                  e.preventDefault();
-                                  if ((ticketReplyText.trim() || ticketReplyAttachments.length > 0) && !isSubmittingReply) {
-                                    document.getElementById('btn-desktop-appeal-send-reply')?.click();
-                                  }
-                                }
-                              }}
-                              style={{
-                                width: '100%',
-                                backgroundColor: 'var(--bg-deep)',
-                                color: 'var(--text-primary)',
-                                border: '1.5px solid var(--border-light)',
-                                borderRadius: '0.75rem',
-                                padding: '0.75rem 1rem',
-                                resize: 'none',
-                                marginBottom: '0.75rem',
-                                fontSize: '0.86rem',
-                                fontWeight: 500,
-                                minHeight: '44px',
-                                maxHeight: '140px',
-                                height: 'auto',
-                                lineHeight: 1.45,
-                                outline: 'none',
-                                boxSizing: 'border-box'
-                              }}
-                            />
-
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                                <input
-                                  type="file"
-                                  id="desktop-appeal-reply-file"
-                                  multiple
-                                  accept="image/png, image/jpeg, image/webp, application/pdf, .pdf"
-                                  style={{ display: 'none' }}
-                                  onChange={(e) => handleUploadSupportAttachment(e.target.files, true)}
-                                />
-                                <button
-                                  type="button"
-                                  disabled={isUploadingAttachment || ticketReplyAttachments.length >= 5}
-                                  onClick={() => document.getElementById('desktop-appeal-reply-file')?.click()}
-                                  style={{
-                                    padding: '0.5rem 0.95rem',
-                                    borderRadius: '0.6rem',
-                                    fontSize: '0.78rem',
-                                    fontWeight: 700,
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.45rem',
-                                    backgroundColor: 'var(--btn-secondary-bg)',
-                                    color: 'var(--btn-secondary-text)',
-                                    border: '1px solid var(--btn-secondary-border)',
-                                    cursor: isUploadingAttachment || ticketReplyAttachments.length >= 5 ? 'not-allowed' : 'pointer'
-                                  }}
-                                >
-                                  {isUploadingAttachment ? <Loader size={14} className="animate-spin" /> : <Paperclip size={14} style={{ color: 'var(--primary)' }} />}
-                                  <span>Lampirkan Berkas / Bukti</span>
-                                </button>
-                                <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                                  Maks. 5 file (Foto/PDF, maks. 10MB/file)
-                                </span>
-                              </div>
-
-                              <button
-                                type="button"
-                                id="btn-desktop-appeal-send-reply"
-                                className="btn-primary"
-                                disabled={(!ticketReplyText.trim() && ticketReplyAttachments.length === 0) || isSubmittingReply}
-                                onClick={async () => {
-                                  const targetTckId = effectiveTicket?.id;
-                                  if (!targetTckId || (!ticketReplyText.trim() && ticketReplyAttachments.length === 0)) return;
-                                  setIsSubmittingReply(true);
-                                  try {
-                                    const res = await fetch(`${API_BASE}/support/tickets/${targetTckId}/reply`, {
-                                      method: 'POST',
-                                      headers: getAuthHeaders(),
-                                      body: JSON.stringify({
-                                        message: ticketReplyText.trim(),
-                                        attachments: ticketReplyAttachments
-                                      })
-                                    });
-                                    const data = await res.json();
-                                    if (res.ok && data.success) {
-                                      const createdMsg = data.data;
-                                      setTicketReplyText('');
-                                      setTicketReplyAttachments([]);
-                                      showToast('Tanggapan Anda telah terkirim ke Tim Kepatuhan!');
-                                      if (createdMsg) {
-                                        const formatted = {
-                                          id: createdMsg.id,
-                                          sender: createdMsg.sender_type || 'user',
-                                          sender_name: getChatFirstName(adminUser?.name || 'Pengelola'),
-                                          message: createdMsg.message,
-                                          timestamp: new Date(createdMsg.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-                                          read_at: createdMsg.read_at,
-                                          attachments: Array.isArray(createdMsg.attachments) ? createdMsg.attachments : []
-                                        };
-                                        setSelectedTicket(prev => {
-                                          if (!prev) return null;
-                                          const current = prev.messages || [];
-                                          if (!current.some((m: any) => m.id === formatted.id)) {
-                                            return { ...prev, messages: [...current, formatted] };
-                                          }
-                                          return prev;
-                                        });
-                                      }
-                                      fetchTicketDetails(targetTckId);
-                                    } else {
-                                      showToast(data.message || 'Gagal mengirim tanggapan.', 'error');
-                                    }
-                                  } catch {
-                                    showToast('Koneksi terputus. Gagal mengirim tanggapan.', 'error');
-                                  } finally {
-                                    setIsSubmittingReply(false);
-                                  }
-                                }}
-                                style={{
-                                  padding: '0.55rem 1.4rem',
-                                  borderRadius: '0.65rem',
-                                  fontSize: '0.85rem',
-                                  fontWeight: 800,
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.5rem'
-                                }}
-                              >
-                                {isSubmittingReply ? <Loader size={14} className="animate-spin" /> : <Send size={14} />}
-                                <span>Kirim Tanggapan</span>
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()
-                ) : (
-                  /* DEDICATED DESKTOP SUSPENDED RESOLUTION HUB (ISOLATION MODE) */
-                  <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', paddingTop: '0.5rem', paddingBottom: '2.5rem' }}>
-                    {/* Resolution Hub Card */}
-                    <div 
-                      className="glass-panel"
-                      style={{
-                        padding: '3.5rem 2.5rem',
-                        borderRadius: '1.25rem',
-                        background: 'var(--bg-card)',
-                        border: '1px solid var(--border-light)',
-                        boxShadow: '0 10px 30px rgba(0, 0, 0, 0.06)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        textAlign: 'center',
-                        gap: '1.5rem',
-                        maxWidth: '740px',
-                        margin: '0 auto',
-                        width: '100%'
-                      }}
-                    >
-                      {/* Shield Icon Badge */}
-                      <div style={{
-                        width: '68px',
-                        height: '68px',
-                        borderRadius: '50%',
-                        backgroundColor: 'rgba(225, 29, 72, 0.08)',
-                        border: '1px solid rgba(225, 29, 72, 0.2)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#e11d48'
-                      }}>
-                        <ShieldAlert size={34} />
-                      </div>
-
-                      {/* Title & Status Badge */}
-                      <div>
-                        <div style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.45rem',
-                          padding: '0.35rem 0.95rem',
-                          borderRadius: '20px',
-                          backgroundColor: 'rgba(225, 29, 72, 0.08)',
-                          color: '#e11d48',
-                          fontSize: '0.76rem',
-                          fontWeight: 800,
-                          letterSpacing: '0.04em',
-                          textTransform: 'uppercase',
-                          marginBottom: '0.75rem',
-                          border: '1px solid rgba(225, 29, 72, 0.2)'
-                        }}>
-                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#e11d48' }} />
-                          Status: Profil Katalog Ditangguhkan (Suspended)
-                        </div>
-                        <h2 style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', margin: '0 0 0.65rem 0', letterSpacing: '-0.02em' }}>
-                          Operasional Profil Katalog Ditangguhkan Sementara
-                        </h2>
-                        <p style={{ margin: '0 0 1rem 0', fontSize: '0.92rem', color: 'var(--text-secondary)', lineHeight: 1.6, maxWidth: '620px' }}>
-                          {settings.suspension_reason === 'moderation_violation'
-                            ? 'Akses publik dan operasional profil katalog ini dinonaktifkan sementara oleh Tim Kepatuhan platform sehubungan dengan peninjauan kebijakan komunitas.'
-                            : 'Profil katalog ini dibekukan sementara karena peninjauan operasional atau masa aktif katalog. Seluruh operasional katalog dialihkan ke pusat klarifikasi kepatuhan.'}
-                        </p>
-
-                        {/* Clear Context: Catalog Profile vs User Gmail */}
-                        <div style={{
-                          maxWidth: '620px',
-                          padding: '0.85rem 1.15rem',
-                          borderRadius: '0.85rem',
-                          backgroundColor: 'rgba(59, 130, 246, 0.06)',
-                          border: '1px solid rgba(59, 130, 246, 0.22)',
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          gap: '0.75rem',
-                          textAlign: 'left',
-                          marginBottom: '1rem'
-                        }}>
-                          <div style={{
-                            width: '24px',
-                            height: '24px',
-                            borderRadius: '50%',
-                            backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                            color: '#3b82f6',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                            marginTop: '2px'
-                          }}>
-                            <CheckCircle2 size={14} />
-                          </div>
-                          <div style={{ flex: 1, minWidth: 0, fontSize: '0.82rem', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
-                            <strong style={{ color: 'var(--text-primary)' }}>Konteks Penangguhan:</strong> Kasus ini berkaitan khusus dengan <span style={{ color: '#3b82f6', fontWeight: 700 }}>Profil Katalog: {settings.store_title || storeSlug || 'Katalog Ini'}</span> ({suspendedAppealInfo.caseId}), <em>bukan akun Google/Gmail pengguna</em>. Akun email Anda tetap aktif dan aman.
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Impact / Constraints Info Box */}
-                      <div style={{
-                        width: '100%',
-                        maxWidth: '620px',
-                        padding: '1.15rem 1.4rem',
-                        borderRadius: '1rem',
-                        backgroundColor: 'var(--bg-card-hover, rgba(125, 125, 125, 0.05))',
-                        border: '1px solid var(--border-light)',
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(3, 1fr)',
-                        gap: '1rem',
-                        textAlign: 'center'
-                      }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.45rem' }}>
-                          <Lock size={18} style={{ color: '#ef4444' }} />
-                          <span style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: 1.35 }}>
-                            Etalase publik disembunyikan
-                          </span>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.45rem' }}>
-                          <Lock size={18} style={{ color: '#ef4444' }} />
-                          <span style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: 1.35 }}>
-                            Perubahan item ditangguhkan
-                          </span>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.45rem' }}>
-                          <Scale size={18} style={{ color: 'var(--primary)' }} />
-                          <span style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: 1.35 }}>
-                            Pusat dialog &amp; banding dibuka
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Resolution CTA Action Area */}
-                      <div style={{ width: '100%', maxWidth: '560px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.85rem' }}>
-                        {suspendedAppealInfo.activeAppeal ? (
-                          suspendedAppealInfo.hasAdminReply ? (
-                            <div style={{
-                              width: '100%',
-                              padding: '1rem 1.25rem',
-                              borderRadius: '0.9rem',
-                              backgroundColor: 'var(--bg-card-hover, rgba(125, 125, 125, 0.05))',
-                              border: '1px solid var(--border-light)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.95rem',
-                              textAlign: 'left'
-                            }}>
-                              <div style={{
-                                width: '38px',
-                                height: '38px',
-                                borderRadius: '50%',
-                                backgroundColor: 'var(--bg-card)',
-                                color: 'var(--primary)',
-                                border: '1px solid var(--border-light)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                flexShrink: 0
-                              }}>
-                                <MessageSquare size={18} />
-                              </div>
-                              <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                                  Ada Tanggapan dari Tim Kepatuhan
-                                </div>
-                                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginTop: '0.15rem' }}>
-                                  Tim kepatuhan platform telah merespons pengajuan banding Anda. Buka obrolan banding untuk membaca kelanjutan dialog.
-                                </div>
-                              </div>
-                            </div>
-                          ) : (
-                            <div style={{
-                              width: '100%',
-                              padding: '0.95rem 1.25rem',
-                              borderRadius: '0.85rem',
-                              backgroundColor: 'var(--bg-card-hover, rgba(125, 125, 125, 0.05))',
-                              border: '1px solid var(--border-light)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.85rem',
-                              textAlign: 'left'
-                            }}>
-                              <Clock size={20} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                              <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                                  Permohonan Banding Sedang Ditinjau
-                                </div>
-                                <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.15rem', lineHeight: 1.45 }}>
-                                  Obrolan banding untuk kasus ini telah aktif. Seluruh pembaruan dan tanggapan admin dapat Anda pantau melalui ruang obrolan banding.
-                                </div>
-                              </div>
-                            </div>
-                          )
-                        ) : (
-                          <div style={{
-                            width: '100%',
-                            padding: '0.95rem 1.25rem',
-                            borderRadius: '0.85rem',
-                            backgroundColor: 'var(--bg-card-hover, rgba(125, 125, 125, 0.05))',
-                            border: '1px solid var(--border-light)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.85rem',
-                            textAlign: 'left'
-                          }}>
-                            <Scale size={20} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                                Pengajuan Banding Kepatuhan Profil Tersedia
-                              </div>
-                              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.15rem', lineHeight: 1.45 }}>
-                                Anda dapat memulai sesi obrolan banding khusus untuk kasus penangguhan profil katalog ini agar dapat ditinjau kembali oleh tim kepatuhan platform.
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Instant Dormancy Self-Reactivation CTA when suspended due to inactivity */}
-                        {settings.suspension_reason === 'dormancy' && (
-                          <button
-                            type="button"
-                            data-testid="btn-desktop-dormancy-reactivate"
-                            className="btn-primary"
-                            disabled={extendingActivity}
-                            onClick={handleExtendStoreActivity}
-                            style={{
-                              width: '100%',
-                              padding: '0.95rem 1.8rem',
-                              borderRadius: '0.85rem',
-                              fontSize: '0.92rem',
-                              fontWeight: 800,
-                              backgroundColor: '#10b981',
-                              color: '#ffffff',
-                              border: 'none',
-                              cursor: extendingActivity ? 'not-allowed' : 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '0.65rem',
-                              boxShadow: '0 4px 20px rgba(16, 185, 129, 0.28)',
-                              transition: 'all 0.2s ease',
-                              opacity: extendingActivity ? 0.7 : 1
-                            }}
-                          >
-                            {extendingActivity ? <Loader2 size={18} className="animate-spin" /> : <RefreshCw size={18} />}
-                            <span>{extendingActivity ? 'Mengaktifkan Kembali...' : 'Aktifkan Kembali Katalog Gratis (1-Klik)'}</span>
-                          </button>
-                        )}
-
-                        {/* Action CTA Button: Label dinamis tanpa teks Pesan Baru */}
-                        <button
-                          type="button"
-                          className={settings.suspension_reason === 'dormancy' ? '' : 'btn-primary'}
-                          disabled={isStartingAppeal}
-                          onClick={handleStartOrOpenAppeal}
-                          style={{
-                            width: '100%',
-                            padding: '0.95rem 1.8rem',
-                            borderRadius: '0.85rem',
-                            fontSize: '0.92rem',
-                            fontWeight: 800,
-                            backgroundColor: settings.suspension_reason === 'dormancy' ? 'var(--bg-deep)' : 'var(--primary)',
-                            color: settings.suspension_reason === 'dormancy' ? 'var(--text-primary)' : '#ffffff',
-                            border: settings.suspension_reason === 'dormancy' ? '1px solid var(--border-light)' : 'none',
-                            cursor: isStartingAppeal ? 'not-allowed' : 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '0.65rem',
-                            boxShadow: settings.suspension_reason === 'dormancy' ? 'none' : '0 4px 20px var(--primary-glow)',
-                            transition: 'all 0.2s ease',
-                            opacity: isStartingAppeal ? 0.7 : 1
-                          }}
-                        >
-                          {isStartingAppeal ? (
-                            <>
-                              <Loader2 size={18} className="animate-spin" />
-                              <span>Menghubungkan ke Obrolan Banding...</span>
-                            </>
-                          ) : suspendedAppealInfo.activeAppeal ? (
-                            <>
-                              <MessageSquare size={18} />
-                              <span>Buka Obrolan Banding</span>
-                              <ArrowRight size={16} />
-                            </>
-                          ) : (
-                            <>
-                              <Scale size={18} />
-                              <span>Ajukan Banding Kepatuhan</span>
-                              <ArrowRight size={16} />
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Dedicated Switch Profile Banner / Card for Desktop (Visual Menonjol & Edukatif) */}
-                    <div
-                      className="glass-panel animate-fade-in"
-                      style={{
-                        padding: '1.4rem 1.75rem',
-                        borderRadius: '1.15rem',
-                        background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.04) 0%, rgba(37, 99, 235, 0.08) 100%)',
-                        border: '1.5px solid rgba(59, 130, 246, 0.25)',
-                        boxShadow: '0 8px 24px rgba(59, 130, 246, 0.06)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '1.5rem',
-                        flexWrap: 'wrap'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '1.1rem', flex: '1 1 340px' }}>
-                        <div style={{
-                          width: '48px',
-                          height: '48px',
-                          borderRadius: '0.85rem',
-                          backgroundColor: 'rgba(59, 130, 246, 0.12)',
-                          border: '1px solid rgba(59, 130, 246, 0.3)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: '#3b82f6',
-                          flexShrink: 0
-                        }}>
-                          <Store size={24} />
-                        </div>
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.25rem' }}>
-                            <span style={{ fontSize: '0.94rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                              Kelola Profil Katalog Toko Lainnya
-                            </span>
-                            {userStores && userStores.length > 0 && (
-                              <span style={{
-                                fontSize: '0.72rem',
-                                fontWeight: 800,
-                                padding: '0.15rem 0.6rem',
-                                borderRadius: '999px',
-                                backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                                color: '#3b82f6',
-                                border: '1px solid rgba(59, 130, 246, 0.25)'
-                              }}>
-                                {userStores.length} Profil Tersedia
-                              </span>
-                            )}
-                          </div>
-                          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                            Penangguhan ini hanya berdampak pada profil katalog <strong>{settings?.store_title || storeSlug || 'ini'}</strong>. Jika Anda memiliki profil katalog lain di akun ini, seluruh katalog Anda yang lain tetap aktif dan dapat beroperasi normal.
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={openStoreChooserModal}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.65rem',
-                          padding: '0.75rem 1.4rem',
-                          borderRadius: '0.75rem',
-                          backgroundColor: '#3b82f6',
-                          color: '#ffffff',
-                          border: 'none',
-                          fontSize: '0.86rem',
-                          fontWeight: 800,
-                          cursor: 'pointer',
-                          boxShadow: '0 4px 14px rgba(59, 130, 246, 0.35)',
-                          transition: 'all 0.2s ease',
-                          flexShrink: 0
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = '#2563eb';
-                          e.currentTarget.style.transform = 'translateY(-1px)';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = '#3b82f6';
-                          e.currentTarget.style.transform = 'translateY(0)';
-                        }}
-                      >
-                        <Store size={17} />
-                        <span>Ganti Profil Katalog</span>
-                        <ChevronRight size={17} />
-                      </button>
-                    </div>
-                  </div>
-                )
-              ) : (
-                <>
-
-              {/* Pending Pro Payment Verification Banner */}
-              {!storeQuota?.pending_order && adminUser?.payment_status === 'pending_approval' && (
-                <div style={{ padding: '1rem 1.25rem', borderRadius: '0.85rem', background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.25) 100%)', border: '1px solid rgba(245, 158, 11, 0.4)', color: '#fef3c7', fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '1.5rem', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.15)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <Clock size={24} style={{ color: '#f59e0b', flexShrink: 0 }} />
-                    <div>
-                      <strong style={{ color: '#ffffff', display: 'block', fontSize: '0.9rem', marginBottom: '0.15rem' }}>Pembayaran Plan Pro Dalam Verifikasi (Est. 1x24 Jam)</strong>
-                      <span>Bukti transaksi pembayaran Paket Pro Anda telah diterima. Akun Anda dapat digunakan dengan fitur Plan Free sementara sampai diverifikasi oleh Tim Admin.</span>
-                    </div>
-                  </div>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '0.3rem 0.75rem', borderRadius: '9999px', background: 'rgba(245, 158, 11, 0.25)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.5)', whiteSpace: 'nowrap' }}>
-                    PENDING VERIFIKASI
-                  </span>
-                </div>
-              )}
-
-              {/* Pending Payment Status Banner (Desktop Dashboard) */}
-              {storeQuota?.pending_order && adminTab !== 'subscription' && (
-                <PendingPaymentBanner
-                  device="desktop"
-                  manualFallbackAvailable={resolveEnabledPaymentFamilies({ ...settings, ...platformSettings }).manualEnabled}
-                  pendingOrder={storeQuota.pending_order}
-                  currentPlanCode={storeQuota?.plan?.code || settings.plan || 'free'}
-                  onOpenSubscription={() => {
-                    setAdminTab('subscription');
-                    const slug = storeSlug || getStoreSlug();
-                    if (slug) window.history.pushState({}, '', `/${slug}/admin/subscription`);
-                  }}
-                />
-              )}
-
-              {/* Onboarding Banner: Lengkapi Pengaturan Halaman Tentang Kami */}
-              {showAboutOnboarding && (
-                <div className="glass-panel" style={{
-                  padding: '1.15rem 1.4rem',
-                  borderRadius: '1rem',
-                  background: 'var(--card-bg-gradient)',
-                  border: '1px solid var(--border-light)',
-                  borderLeft: '4px solid var(--primary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: '1.25rem',
-                  marginBottom: '1.5rem',
-                  boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08), 0 0 16px var(--primary-glow)',
-                  backdropFilter: 'blur(10px)',
-                  position: 'relative'
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', flex: '1 1 320px', minWidth: '260px' }}>
-                    <div style={{
-                      width: '44px',
-                      height: '44px',
-                      borderRadius: '12px',
-                      backgroundColor: 'var(--primary-glow)',
-                      border: '1px solid var(--primary)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'var(--primary)',
-                      flexShrink: 0,
-                      boxShadow: '0 2px 10px var(--primary-glow)'
-                    }}>
-                      <Sparkles size={22} />
-                    </div>
-                    <div>
-                      <strong style={{ color: 'var(--text-primary)', display: 'block', fontSize: '0.95rem', fontWeight: 800, marginBottom: '0.2rem' }}>
-                        Selamat Datang di Catavor! Lengkapi Informasi Katalog Anda
-                      </strong>
-                      <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.8rem', lineHeight: 1.45 }}>
-                        Agar katalog digital Anda terlihat lebih profesional dan terpercaya bagi pengunjung, mari lengkapi informasi Halaman Tentang Kami (Lokasi / Alamat, Jam Operasional, dan Profil Komitmen Layanan).
-                      </p>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0, marginLeft: 'auto' }}>
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      onClick={() => {
-                        setAdminTab('settings');
-                        setSettingsSubTab('about');
-                      }}
-                      style={{
-                        padding: '0.55rem 1.1rem',
-                        borderRadius: '0.65rem',
-                        fontSize: '0.8rem',
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.4rem',
-                        transition: 'all 0.2s ease'
-                      }}
-                    >
-                      <Sparkles size={15} /> Lengkapi Sekarang
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => dismissAboutOnboarding()}
-                      style={{
-                        padding: '0.55rem 0.85rem',
-                        borderRadius: '0.65rem',
-                        fontSize: '0.78rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease'
-                      }}
-                    >
-                      Nanti Saja
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Navigation tabs are now cleanly rendered in MerchantAdminShell's Sticky Sidebar */}
-
-              {/* Admin Tabs Content */}
-              {adminTab === 'items' && (
-                /* TAB 1: CRUD LIST & ADMIN INVENTORY CONTROLS */
-                loading ? (
-                  <div style={{ padding: '3rem', textAlign: 'center' }}>
-                    <Loader className="animate-spin" style={{ color: 'var(--primary)' }} />
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }} className="animate-fade-in">
-                    
-                    {/* Live Quota Dashboard Widget */}
-                    <React.Suspense fallback={<div style={{ minHeight: '72px' }} />}>
-                    <QuotaDashboardWidget
-                      quota={storeQuota}
-                      onOpenUpgrade={() => {
-                        setAdminTab('subscription');
-                        const slug = getStoreSlug();
-                        if (slug) window.history.pushState({}, '', `/${slug}/admin/subscription`);
-                      }}
-                    />
-                    </React.Suspense>
-
-                    {/* Top Control Bar: Search & Active/Archived Filter */}
-                    {(totalCatalogItemsCount > 0 || displayedAdminItems.length > 0 || Boolean(adminSearch || adminProductTypeFilter !== 'all' || adminClassFilter !== 'all' || adminActiveFilter !== 'all')) && (
-                      <div className="desktop-filter-card">
-                        
-                        {/* Search Bar + Secondary Dropdowns */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.15fr 1fr 135px', gap: '0.75rem', alignItems: 'center' }}>
-                          
-                          {/* Search Input */}
-                          <div style={{ position: 'relative' }}>
-                            <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-                            <input 
-                              type="text" 
-                              className="desktop-filter-search-input"
-                              placeholder="Cari nama item, ilmiah, kategori, atau deskripsi..."
-                              value={adminSearch}
-                              onChange={(e) => { setAdminSearch(e.target.value); setAdminPage(1); }}
-                            />
-                            {adminSearch && (
-                              <button
-                                type="button"
-                                onClick={() => { setAdminSearch(''); setAdminPage(1); }}
-                                style={{ position: 'absolute', right: '0.65rem', top: '50%', transform: 'translateY(-50%)', background: 'var(--border-light)', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.75rem', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                              >
-                                ✕
-                              </button>
-                            )}
-                          </div>
-
-                          {/* Category Dropdown */}
-                          <DesktopCustomSelect
-                            value={adminClassFilter}
-                            onChange={(val) => { setAdminClassFilter(val); setAdminPage(1); }}
-                            options={[
-                              { 
-                                value: 'all', 
-                                label: 'Semua Kategori', 
-                                count: adminProductTypeFilter === 'all' 
-                                  ? totalCatalogItemsCount 
-                                  : (productTypeCounts[adminProductTypeFilter] ?? 0) 
-                              },
-                              ...availableAdminCategories.map(c => ({
-                                value: c,
-                                label: c,
-                                count: adminCategoryCounts[c] ?? 0
-                              }))
-                            ]}
-                            placeholder="Semua Kategori"
-                            ariaLabel="Filter Kategori Item"
-                          />
-
-                          {/* Sort Dropdown */}
-                          <DesktopCustomSelect
-                            value={adminSortBy}
-                            onChange={(val) => { setAdminSortBy(val as any); setAdminPage(1); }}
-                            options={[
-                              { value: 'newest', label: 'Terbaru' },
-                              { value: 'oldest', label: 'Terlama' },
-                              { value: 'name_asc', label: 'Nama (A-Z)' },
-                              { value: 'price_asc', label: 'Harga Terendah' },
-                              { value: 'price_desc', label: 'Harga Tertinggi' },
-                            ]}
-                            placeholder="Urutan Item"
-                            ariaLabel="Urutan Item"
-                          />
-
-                          {/* Rows Per Page Dropdown with "Baris:" Label */}
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', justifyContent: 'flex-end' }}>
-                            <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', fontWeight: 500 }}>
-                              Baris:
-                            </span>
-                            <DesktopCustomSelect
-                              value={String(adminPerPage)}
-                              onChange={(val) => { setAdminPerPage(Number(val)); setAdminPage(1); }}
-                              options={[
-                                { value: '10', label: '10' },
-                                { value: '25', label: '25' },
-                                { value: '50', label: '50' },
-                                { value: '100', label: '100' },
-                              ]}
-                              placeholder="10"
-                              showCheckmark={false}
-                              style={{ width: '78px' }}
-                              ariaLabel="Jumlah Baris per Halaman"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Status & Type Filter Section */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', borderTop: '1px solid var(--border-light)', paddingTop: '0.75rem' }}>
-                          
-                          {/* Row 1: Status Filter & Reset Action */}
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                                Status:
-                              </span>
-                              <div style={{ display: 'inline-flex', gap: '0.25rem', padding: '0.18rem', backgroundColor: 'var(--bg-card)', borderRadius: '8px', border: '1px solid var(--border-light)' }}>
-                                <button
-                                  type="button"
-                                  onClick={() => { setAdminActiveFilter('all'); setAdminPage(1); }}
-                                  style={{
-                                    padding: '0.25rem 0.65rem',
-                                    borderRadius: '6px',
-                                    fontSize: '0.74rem',
-                                    fontWeight: 700,
-                                    border: 'none',
-                                    backgroundColor: adminActiveFilter === 'all' ? 'var(--primary)' : 'transparent',
-                                    color: adminActiveFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.15s ease'
-                                  }}
-                                >
-                                  Semua ({totalCatalogItemsCount})
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => { setAdminActiveFilter('active'); setAdminPage(1); }}
-                                  style={{
-                                    padding: '0.25rem 0.65rem',
-                                    borderRadius: '6px',
-                                    fontSize: '0.74rem',
-                                    fontWeight: 700,
-                                    border: 'none',
-                                    backgroundColor: adminActiveFilter === 'active' ? '#10b981' : 'transparent',
-                                    color: adminActiveFilter === 'active' ? '#ffffff' : 'var(--text-secondary)',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.15s ease',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.3rem'
-                                  }}
-                                >
-                                  <Check size={12} />
-                                  <span>Aktif ({catalogMetrics?.active_items ?? 0})</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => { setAdminActiveFilter('archived'); setAdminPage(1); }}
-                                  style={{
-                                    padding: '0.25rem 0.65rem',
-                                    borderRadius: '6px',
-                                    fontSize: '0.74rem',
-                                    fontWeight: 700,
-                                    border: 'none',
-                                    backgroundColor: adminActiveFilter === 'archived' ? '#ef4444' : 'transparent',
-                                    color: adminActiveFilter === 'archived' ? '#ffffff' : 'var(--text-secondary)',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.15s ease',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.3rem'
-                                  }}
-                                >
-                                  <Lock size={12} />
-                                  <span>Diarsipkan ({catalogMetrics?.archived_items ?? 0})</span>
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Reset filter button */}
-                            {(adminSearch || adminProductTypeFilter !== 'all' || adminClassFilter !== 'all' || adminActiveFilter !== 'all' || adminSortBy !== 'newest') && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAdminSearch('');
-                                  setAdminProductTypeFilter('all');
-                                  setAdminClassFilter('all');
-                                  setAdminActiveFilter('all');
-                                  setAdminSortBy('newest');
-                                  setAdminPage(1);
-                                  setServerAdminItems(null);
-                                }}
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  color: 'var(--primary)',
-                                  fontWeight: 700,
-                                  fontSize: '0.76rem',
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.35rem',
-                                  padding: '0.2rem 0.4rem',
-                                  borderRadius: '6px'
-                                }}
-                              >
-                                <RotateCcw size={12} />
-                                <span>Reset Filter</span>
-                              </button>
-                            )}
-                          </div>
-
-                          {/* Row 2: Product Type Chips Carousel / Pills (when isHybridStore) */}
-                          {isHybridStore && (
-                            <div style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.45rem',
-                              flexWrap: 'wrap',
-                              paddingTop: '0.45rem',
-                              borderTop: '1px dashed var(--border-light)'
-                            }}>
-                              <span style={{
-                                fontSize: '0.72rem',
-                                fontWeight: 700,
-                                color: 'var(--text-muted)',
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.04em',
-                                marginRight: '0.15rem',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.3rem'
-                              }}>
-                                <Layers size={13} />
-                                Tipe:
-                              </span>
-
-                              {/* Tipe: Semua Button */}
-                              <button
-                                type="button"
-                                onClick={() => { setAdminProductTypeFilter('all'); setAdminClassFilter('all'); setAdminPage(1); }}
-                                style={{
-                                  padding: '0.28rem 0.75rem',
-                                  borderRadius: '20px',
-                                  fontSize: '0.74rem',
-                                  fontWeight: 700,
-                                  border: adminProductTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                                  cursor: 'pointer',
-                                  backgroundColor: adminProductTypeFilter === 'all' ? 'var(--primary-glow)' : 'transparent',
-                                  color: adminProductTypeFilter === 'all' ? 'var(--primary)' : 'var(--text-secondary)',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.35rem',
-                                  transition: 'all 0.15s ease'
-                                }}
-                              >
-                                <span>Semua</span>
-                                <span style={{
-                                  padding: '0.06rem 0.42rem',
-                                  borderRadius: '999px',
-                                  fontSize: '0.68rem',
-                                  fontWeight: 800,
-                                  backgroundColor: adminProductTypeFilter === 'all' ? 'var(--primary)' : 'rgba(148, 163, 184, 0.15)',
-                                  color: adminProductTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
-                                  transition: 'all 0.15s ease'
-                                }}>
-                                  {totalCatalogItemsCount}
-                                </span>
-                              </button>
-
-                              {/* Dynamic Type Buttons from PRODUCT_TYPE_META */}
-                              {(['physical', 'food', 'service', 'digital', 'fauna', 'plant', 'property'] as ItemCategoryType[]).map((typeKey) => {
-                                if (!availableProductTypes.includes(typeKey)) return null;
-                                const count = productTypeCounts[typeKey] || 0;
-                                if (count <= 0 && adminProductTypeFilter !== typeKey) return null;
-
-                                const cfg = PRODUCT_TYPE_META[typeKey];
-                                if (!cfg) return null;
-                                const isSelected = adminProductTypeFilter === typeKey;
-                                const Icon = cfg.icon;
-
-                                return (
-                                  <button
-                                    key={typeKey}
-                                    type="button"
-                                    onClick={() => { setAdminProductTypeFilter(typeKey); setAdminClassFilter('all'); setAdminPage(1); }}
-                                    style={{
-                                      padding: '0.28rem 0.75rem',
-                                      borderRadius: '20px',
-                                      fontSize: '0.74rem',
-                                      fontWeight: 700,
-                                      border: isSelected ? `1px solid ${cfg.color}` : '1px solid var(--border-light)',
-                                      cursor: 'pointer',
-                                      backgroundColor: isSelected ? `${cfg.color}20` : 'transparent',
-                                      color: isSelected ? cfg.color : 'var(--text-secondary)',
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '0.35rem',
-                                      transition: 'all 0.15s ease'
-                                    }}
-                                  >
-                                    <Icon size={13} style={{ color: isSelected ? cfg.color : undefined }} />
-                                    <span>{cfg.label}</span>
-                                    <span style={{
-                                      padding: '0.06rem 0.42rem',
-                                      borderRadius: '999px',
-                                      fontSize: '0.68rem',
-                                      fontWeight: 800,
-                                      backgroundColor: isSelected ? cfg.color : cfg.badgeBg,
-                                      color: isSelected ? '#ffffff' : cfg.badgeText,
-                                      transition: 'all 0.15s ease'
-                                    }}>
-                                      {count}
-                                    </span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Table Container */}
-                    <div className="admin-table-container" style={{ background: 'var(--card-bg-gradient)' }}>
-                      <table className="admin-table">
-                        <thead>
-                          <tr>
-                            <th style={{ width: '70px' }}>Foto</th>
-                            <th>Nama Item &amp; Spesifikasi</th>
-                            <th>Kategori &amp; Tipe</th>
-                            <th>Harga</th>
-                            <th style={{ width: '130px' }}>Status</th>
-                            <th style={{ width: '170px' }}>Aksi</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {(totalCatalogItemsCount === 0 && displayedAdminItems.length === 0 && !isServerFiltering && catalogMetrics !== null && !adminSearch.trim() && adminProductTypeFilter === 'all' && adminClassFilter === 'all' && adminActiveFilter === 'all') ? (
-                            <tr>
-                              <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '2.5rem' }}>
-                                Belum ada item katalog terdaftar. Klik "+ Tambah Item Baru" di atas untuk memulai.
-                              </td>
-                            </tr>
-                          ) : displayedAdminItems.length === 0 ? (
-                            <tr>
-                              <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '2.5rem' }}>
-                                {isServerFiltering ? (
-                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-                                    <Loader size={18} className="animate-spin" style={{ color: 'var(--primary)' }} />
-                                    <span>Memuat data item...</span>
-                                  </div>
-                                ) : (
-                                  'Tidak ada item yang sesuai dengan filter atau pencarian Anda.'
-                                )}
-                              </td>
-                            </tr>
-                          ) : (
-                            displayedAdminItems.map((item) => {
-                              const itemType = (item.product_type || 'physical') as ItemCategoryType;
-                              const typeCfg = PRODUCT_TYPE_META[itemType] || PRODUCT_TYPE_META.physical;
-
-                              return (
-                                <tr key={item.id}>
-                                  <td>
-                                    <div style={{ width: '54px', height: '42px', borderRadius: '4px', overflow: 'hidden', border: '1px solid var(--border-light)' }}>
-                                      <img 
-                                        src={item.image_url} 
-                                        alt={item.name} 
-                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
-                                        onError={(e) => {
-                                          e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=150&q=80';
-                                        }}
-                                      />
-                                    </div>
-                                  </td>
-                                  <td>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                                      <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.88rem' }}>{item.name}</span>
-                                    </div>
-                                    <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
-                                      {itemType === 'food' && (
-                                        <span>{item.attributes?.portion_size ? `Porsi: ${item.attributes.portion_size}` : 'Fresh Daily'}{item.attributes?.prep_time ? ` • PO: ${item.attributes.prep_time}` : ''}</span>
-                                      )}
-                                      {itemType === 'physical' && (
-                                        <span>{item.attributes?.condition || 'Baru'}{item.attributes?.weight ? ` • ${item.attributes.weight}g` : ''}{item.attributes?.brand ? ` • ${item.attributes.brand}` : ''}</span>
-                                      )}
-                                      {itemType === 'service' && (
-                                        <span>{item.attributes?.duration || '1 Sesi'}{item.attributes?.service_location ? ` • ${item.attributes.service_location}` : ''}{item.attributes?.service_area ? ` • Area: ${item.attributes.service_area}` : ''}</span>
-                                      )}
-                                      {itemType === 'digital' && (
-                                        <span>{item.attributes?.file_format || 'File'}{item.attributes?.file_size ? ` • ${item.attributes.file_size}` : ''}</span>
-                                      )}
-                                      {itemType === 'property' && (
-                                        <span>{item.attributes?.transaction_type || 'Properti'}{item.attributes?.building_area ? ` • LB: ${item.attributes.building_area}m²` : ''}{item.attributes?.land_area ? ` • LT: ${item.attributes.land_area}m²` : ''}</span>
-                                      )}
-                                      {itemType === 'fauna' && (
-                                        <span>{item.scientific_name ? <i>{item.scientific_name}</i> : (item.habitat || 'General')}</span>
-                                      )}
-                                      {itemType === 'plant' && (
-                                        <span>{item.scientific_name ? <i>{item.scientific_name}</i> : (item.attributes?.sunlight || 'Tanaman Segar')}{item.attributes?.plant_size ? ` • ${item.attributes.plant_size}` : ''}</span>
-                                      )}
-                                    </div>
-                                  </td>
-                                  <td>
-                                    <span
-                                      style={{
-                                        fontSize: '0.72rem',
-                                        fontWeight: 700,
-                                        padding: '0.2rem 0.55rem',
-                                        borderRadius: '6px',
-                                        backgroundColor: typeCfg.bgAlpha,
-                                        color: typeCfg.textColor,
-                                        border: `1px solid ${typeCfg.borderAlpha}`,
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        maxWidth: '180px',
-                                        whiteSpace: 'nowrap',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis'
-                                      }}
-                                      title={item.class || 'Umum'}
-                                    >
-                                      {item.class || 'Umum'}
-                                    </span>
-                                  </td>
-                                  <td>
-                                    <div style={{ fontWeight: 800, color: '#ef4444', fontSize: '0.88rem' }}>
-                                      {formatRupiah(item.price)}
-                                    </div>
-                                  </td>
-                                  <td>
-                                    {(() => {
-                                      const modMeta = getItemModerationMeta((item as any).moderation_status);
-                                      if (modMeta) {
-                                        return (
-                                          <span
-                                            style={{
-                                              display: 'inline-flex',
-                                              alignItems: 'center',
-                                              gap: '0.3rem',
-                                              padding: '0.22rem 0.65rem',
-                                              borderRadius: '6px',
-                                              fontSize: '0.74rem',
-                                              fontWeight: 700,
-                                              backgroundColor: modMeta.bg,
-                                              color: modMeta.color,
-                                              border: `1px solid ${modMeta.border}`
-                                            }}
-                                            title={modMeta.title}
-                                          >
-                                            <ShieldAlert size={12} strokeWidth={2.5} />
-                                            <span>{modMeta.label}</span>
-                                          </span>
-                                        );
-                                      }
-                                      return (item as any).is_active !== false ? (
-                                      <span
-                                        style={{
-                                          display: 'inline-flex',
-                                          alignItems: 'center',
-                                          gap: '0.3rem',
-                                          padding: '0.22rem 0.65rem',
-                                          borderRadius: '6px',
-                                          fontSize: '0.74rem',
-                                          fontWeight: 700,
-                                          backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                                          color: '#10b981',
-                                          border: '1px solid rgba(16, 185, 129, 0.3)'
-                                        }}
-                                        title="Status: Aktif (Tayang di etalase publik)"
-                                      >
-                                        <CheckCircle2 size={12} strokeWidth={2.5} />
-                                        <span>Aktif</span>
-                                      </span>
-                                    ) : (
-                                      <span
-                                        style={{
-                                          display: 'inline-flex',
-                                          alignItems: 'center',
-                                          gap: '0.3rem',
-                                          padding: '0.22rem 0.65rem',
-                                          borderRadius: '6px',
-                                          fontSize: '0.74rem',
-                                          fontWeight: 700,
-                                          backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                                          color: '#f59e0b',
-                                          border: '1px solid rgba(245, 158, 11, 0.3)'
-                                        }}
-                                        title="Status: Diarsipkan (Disembunyikan dari pembeli)"
-                                      >
-                                        <Archive size={12} strokeWidth={2.5} />
-                                        <span>Diarsipkan</span>
-                                      </span>
-                                    );
-                                    })()}
-                                  </td>
-                                  <td>
-                                    <div className="action-buttons" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                      <button 
-                                        className="btn-secondary btn-small"
-                                        onClick={() => fetchDetails(item.id)}
-                                        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', padding: '0.3rem 0.6rem', fontSize: '0.74rem' }}
-                                        title="Lihat Detail Produk"
-                                      >
-                                        <Eye size={12} />
-                                        Detail
-                                      </button>
-
-                                      {(item as any).is_active !== false ? (
-                                        <button
-                                          type="button"
-                                          className="btn-secondary btn-small"
-                                          onClick={() => openArchiveConfirmModal(item, false)}
-                                          style={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '0.25rem',
-                                            padding: '0.3rem 0.6rem',
-                                            fontSize: '0.74rem',
-                                            color: '#f59e0b',
-                                            borderColor: 'rgba(245, 158, 11, 0.3)'
-                                          }}
-                                          title="Arsipkan Item (Sembunyikan dari pembeli)"
-                                        >
-                                          <Archive size={12} />
-                                          Arsipkan
-                                        </button>
-                                      ) : (() => {
-                                        const rowModMeta = getItemModerationMeta((item as any).moderation_status);
-                                        if (rowModMeta && rowModMeta.status === 'needs_fix') {
-                                          return (
-                                            <button
-                                              type="button"
-                                              className="btn-secondary btn-small"
-                                              onClick={() => openEditModal(item)}
-                                              style={{
-                                                display: 'inline-flex',
-                                                alignItems: 'center',
-                                                gap: '0.25rem',
-                                                padding: '0.3rem 0.6rem',
-                                                fontSize: '0.74rem',
-                                                color: rowModMeta.color,
-                                                borderColor: rowModMeta.border,
-                                                backgroundColor: rowModMeta.bg
-                                              }}
-                                              title={rowModMeta.title}
-                                            >
-                                              <Edit3 size={12} />
-                                              Perbaiki
-                                            </button>
-                                          );
-                                        }
-                                        if (rowModMeta && rowModMeta.isLocked) {
-                                          return (
-                                            <button
-                                              type="button"
-                                              className="btn-secondary btn-small"
-                                              disabled
-                                              aria-disabled="true"
-                                              style={{
-                                                display: 'inline-flex',
-                                                alignItems: 'center',
-                                                gap: '0.25rem',
-                                                padding: '0.3rem 0.6rem',
-                                                fontSize: '0.74rem',
-                                                color: rowModMeta.color,
-                                                borderColor: rowModMeta.border,
-                                                backgroundColor: rowModMeta.bg,
-                                                cursor: 'not-allowed',
-                                                opacity: 0.65
-                                              }}
-                                              title={rowModMeta.title}
-                                            >
-                                              <Lock size={12} />
-                                              {rowModMeta.shortLabel}
-                                            </button>
-                                          );
-                                        }
-                                        return (
-                                          <button
-                                            type="button"
-                                            className="btn-secondary btn-small"
-                                            onClick={() => openArchiveConfirmModal(item, true)}
-                                            style={{
-                                              display: 'inline-flex',
-                                              alignItems: 'center',
-                                              gap: '0.25rem',
-                                              padding: '0.3rem 0.6rem',
-                                              fontSize: '0.74rem',
-                                              color: '#10b981',
-                                              borderColor: 'rgba(16, 185, 129, 0.3)'
-                                            }}
-                                            title="Aktifkan Kembali ke Katalog"
-                                          >
-                                            <CheckCircle2 size={12} />
-                                            Aktifkan
-                                          </button>
-                                        );
-                                      })()}
-                                    </div>
-                                  </td>
-                                </tr>
-                              );
-                            })
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {/* Desktop Pagination Bar */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0.25rem', fontSize: '0.8rem', color: 'var(--text-secondary)', flexWrap: 'wrap', gap: '0.75rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                        <div>
-                          {displayedTotalItems > 0 ? (
-                            <>
-                              Menampilkan <strong style={{ color: 'var(--text-primary)' }}>{((adminPage - 1) * adminPerPage) + 1} – {Math.min(adminPage * adminPerPage, displayedTotalItems)}</strong> dari <strong style={{ color: 'var(--text-primary)' }}>{displayedTotalItems}</strong> data
-                            </>
-                          ) : (
-                            <>Menampilkan <strong style={{ color: 'var(--text-primary)' }}>0</strong> data</>
-                          )}
-                        </div>
-                        {isServerFiltering && (
-                          <Loader size={13} className="animate-spin" style={{ color: 'var(--primary)', opacity: 0.8 }} />
-                        )}
-                      </div>
-
-                      {displayedTotalPages > 1 && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                          <button
-                            type="button"
-                            disabled={adminPage === 1 || isServerFiltering}
-                            onClick={() => setAdminPage(1)}
-                            className="desktop-pagination-btn"
-                            title="Halaman Awal"
-                          >
-                            Awal
-                          </button>
-                          <button
-                            type="button"
-                            disabled={adminPage === 1 || isServerFiltering}
-                            onClick={() => setAdminPage(prev => Math.max(prev - 1, 1))}
-                            className="desktop-pagination-btn"
-                            title="Halaman Sebelumnya"
-                          >
-                            &larr; Sebelumnya
-                          </button>
-
-                            {Array.from({ length: displayedTotalPages }).map((_, idx) => {
-                              const pageNum = idx + 1;
-                              if (
-                                displayedTotalPages > 7 &&
-                                pageNum !== 1 &&
-                                pageNum !== displayedTotalPages &&
-                                Math.abs(pageNum - adminPage) > 2
-                              ) {
-                                if (pageNum === 2 && adminPage > 4) {
-                                  return <span key={pageNum} style={{ color: 'var(--text-muted)', padding: '0 0.25rem' }}>...</span>;
-                                }
-                                if (pageNum === displayedTotalPages - 1 && adminPage < displayedTotalPages - 3) {
-                                  return <span key={pageNum} style={{ color: 'var(--text-muted)', padding: '0 0.25rem' }}>...</span>;
-                                }
-                                return null;
-                              }
-
-                              return (
-                                <button
-                                  type="button"
-                                  key={pageNum}
-                                  disabled={isServerFiltering}
-                                  onClick={() => setAdminPage(pageNum)}
-                                  className={`desktop-pagination-btn ${pageNum === adminPage ? 'active' : ''}`}
-                                >
-                                  {pageNum}
-                                </button>
-                              );
-                            })}
-
-                            <button
-                              type="button"
-                              disabled={adminPage === displayedTotalPages || isServerFiltering}
-                              onClick={() => setAdminPage(prev => Math.min(prev + 1, displayedTotalPages))}
-                              className="desktop-pagination-btn"
-                              title="Halaman Berikutnya"
-                            >
-                              Selanjutnya &rarr;
-                            </button>
-                            <button
-                              type="button"
-                              disabled={adminPage === displayedTotalPages || isServerFiltering}
-                              onClick={() => setAdminPage(displayedTotalPages)}
-                              className="desktop-pagination-btn"
-                              title="Halaman Akhir"
-                            >
-                              Akhir
-                            </button>
-                            <form
-                              onSubmit={(ev) => {
-                                ev.preventDefault();
-                                const input = ev.currentTarget.elements.namedItem('quickJumpPage') as HTMLInputElement | null;
-                                const raw = parseInt(input?.value || '', 10);
-                                if (!Number.isNaN(raw)) {
-                                  setAdminPage(Math.min(displayedTotalPages, Math.max(1, raw)));
-                                  if (input) input.value = '';
-                                }
-                              }}
-                              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginLeft: '0.35rem' }}
-                            >
-                              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Ke hal:</span>
-                              <input
-                                name="quickJumpPage"
-                                type="number"
-                                min={1}
-                                max={displayedTotalPages}
-                                placeholder={String(adminPage)}
-                                aria-label="Lompat ke halaman"
-                                style={{
-                                  width: '54px',
-                                  height: '30px',
-                                  padding: '0 0.4rem',
-                                  fontSize: '0.78rem',
-                                  borderRadius: '6px',
-                                  border: '1px solid var(--border-light)',
-                                  backgroundColor: 'var(--bg-card)',
-                                  color: 'var(--text-primary)'
-                                }}
-                              />
-                            </form>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                )
-              )}
-
-              {adminTab === 'analytics' && (
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat analitik...</div>}>
-                  <AnalyticsPage
-                    analyticsData={analyticsData}
-                    loading={analyticsLoading}
-                    period={analyticsPeriod}
-                    onPeriodChange={(p) => {
-                      setAnalyticsPeriod(p);
-                      fetchAnalytics(p);
-                    }}
-                    onRefresh={() => fetchAnalytics(analyticsPeriod, true)}
-                    storeSlug={storeSlug || undefined}
-                    storeTitle={settings.store_title}
-                    isMobile={false}
-                    onViewProduct={(pId) => fetchDetails(pId)}
-                  />
-                </React.Suspense>
-              )}
-
-              {FEATURE_MERCHANT_SPONSORED_ADS_ENABLED && adminTab === 'ads' && (
-                <div className="animate-fade-in" style={{ padding: '0.25rem 0 2rem 0' }}>
-                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat promosi & iklan...</div>}>
-                  <MerchantAdsView
-                    device="desktop"
-                    isDark={themeMode === 'dark'}
-                    token={token}
-                    storeSlug={storeSlug}
-                    settings={{ ...settings, ...platformSettings }}
-                    onToast={(msg, type) => showToast(msg, type || 'success')}
-                  />
-                  </React.Suspense>
-                </div>
-              )}
-
-              {adminTab === 'settings' && (
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat pengaturan toko...</div>}>
-                  <DesktopMerchantSettingsView
-                    authFetch={authFetch}
-                    fetchMyQuota={fetchMyQuota}
-                    handleLogoUpload={handleLogoUpload}
-                    handleSettingsSave={handleSettingsSave}
-                    handleThemeSelect={handleThemeSelect}
-                    isUserNavRef={isUserNavRef}
-                    logoUploading={logoUploading}
-                    pendingStoreLogo={pendingStoreLogo}
-                    setPendingStoreLogo={setPendingStoreLogo}
-                    setSettingsFieldErrors={setSettingsFieldErrors}
-                    setSettingsForm={setSettingsForm}
-                    setSettingsSlug={setSettingsSlug}
-                    setSettingsSubTab={setSettingsSubTab}
-                    setShowSlugConfirmModal={setShowSlugConfirmModal}
-                    setShowSubscriptionModal={setShowSubscriptionModal}
-                    settings={settings}
-                    settingsFieldErrors={settingsFieldErrors}
-                    settingsForm={settingsForm}
-                    settingsLoading={settingsLoading}
-                    settingsSlug={settingsSlug}
-                    settingsSubTab={settingsSubTab}
-                    settingsSuccess={settingsSuccess}
-                    showSlugConfirmModal={showSlugConfirmModal}
-                    showToast={showToast}
-                    slugCheckMessage={slugCheckMessage}
-                    slugCheckStatus={slugCheckStatus}
-                    storeQuota={storeQuota}
-                    storeSlug={storeSlug}
-                  />
-                </React.Suspense>
-              )}
-
-              {/* Dedicated Standalone Categories Tab */}
-              {adminTab === "categories" && (
-                <div style={{ marginTop: "0.5rem" }} className="animate-fade-in">
-                  <div style={{
-                    padding: "1.25rem 1.5rem",
-                    borderRadius: "0.85rem",
-                    background: "linear-gradient(135deg, rgba(16, 185, 129, 0.06) 0%, rgba(59, 130, 246, 0.04) 100%)",
-                    border: "1px solid var(--border-light)",
-                    marginBottom: "1.25rem"
-                  }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                      <span style={{ padding: "0.3rem 0.6rem", borderRadius: "0.45rem", backgroundColor: "var(--primary-glow)", color: "var(--primary)", fontWeight: 800, fontSize: "0.72rem" }}>
-                        SISTEM TAKSONOMI KATALOG
-                      </span>
-                      <h3 style={{ fontSize: "1.15rem", margin: 0, fontWeight: 800, color: "var(--text-primary)" }}>
-                        Kelola Master Kategori Etalase
-                      </h3>
-                    </div>
-                    <p style={{ color: "var(--text-secondary)", fontSize: "0.82rem", margin: "0.35rem 0 0 0" }}>
-                      Kelola taksonomi kategori etalase katalog per model bisnis. Kategori standar sistem terkunci permanen untuk konsistensi platform, sedangkan kategori kustom dapat Anda tambah, ubah nama, atau hapus secara mandiri.
-                    </p>
-                  </div>
-
-                  {renderCategoryTaxonomyManager()}
-                </div>
-              )}
-
-              {(adminTab === 'profile' || adminTab === 'audit_logs') && (
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat akun & keamanan...</div>}>
-                  <DesktopAccountSecurityView
-                    activityCategory={activityCategory}
-                    activityHasMore={activityHasMore}
-                    activityLimit={activityLimit}
-                    activityLoading={activityLoading}
-                    activityLogs={activityLogs}
-                    activityPage={activityPage}
-                    activitySearch={activitySearch}
-                    activitySearchInput={activitySearchInput}
-                    activitySearchTimerRef={activitySearchTimerRef}
-                    activitySelectedLog={activitySelectedLog}
-                    activityTotal={activityTotal}
-                    adminUser={adminUser}
-                    backupPasswordError={backupPasswordError}
-                    backupPasswordForm={backupPasswordForm}
-                    backupPasswordLoading={backupPasswordLoading}
-                    backupPasswordSuccess={backupPasswordSuccess}
-                    copiedActivityDiff={copiedActivityDiff}
-                    fetchActivityLogs={fetchActivityLogs}
-                    getStoreSlug={getStoreSlug}
-                    handleExportCatalog={handleExportCatalog}
-                    handleLogout={handleLogout}
-                    handleProfileUpdate={handleProfileUpdate}
-                    handleResetProfileBackupPassword={handleResetProfileBackupPassword}
-                    handleSaveBackupPassword={handleSaveBackupPassword}
-                    handleSendProfileBackupOTP={handleSendProfileBackupOTP}
-                    handleSwitchStore={handleSwitchStore}
-                    isExportingActivity={isExportingActivity}
-                    isUserNavRef={isUserNavRef}
-                    profileError={profileError}
-                    profileFieldErrors={profileFieldErrors}
-                    profileForm={profileForm}
-                    profileLoading={profileLoading}
-                    profileOtpCode={profileOtpCode}
-                    profileOtpCooldown={profileOtpCooldown}
-                    profileOtpError={profileOtpError}
-                    profileOtpLoading={profileOtpLoading}
-                    profileOtpSent={profileOtpSent}
-                    profileOtpSuccess={profileOtpSuccess}
-                    profilePasswordMode={profilePasswordMode}
-                    profileSubTab={profileSubTab}
-                    profileSuccess={profileSuccess}
-                    setActivityCategory={setActivityCategory}
-                    setActivityLimit={setActivityLimit}
-                    setActivityPage={setActivityPage}
-                    setActivitySearch={setActivitySearch}
-                    setActivitySearchInput={setActivitySearchInput}
-                    setActivitySelectedLog={setActivitySelectedLog}
-                    setAdminTab={setAdminTab}
-                    setBackupPasswordError={setBackupPasswordError}
-                    setBackupPasswordForm={setBackupPasswordForm}
-                    setBackupPasswordSuccess={setBackupPasswordSuccess}
-                    setCopiedActivityDiff={setCopiedActivityDiff}
-                    setIsExportingActivity={setIsExportingActivity}
-                    setProfileFieldErrors={setProfileFieldErrors}
-                    setProfileForm={setProfileForm}
-                    setProfileOtpCode={setProfileOtpCode}
-                    setProfileOtpError={setProfileOtpError}
-                    setProfileOtpSuccess={setProfileOtpSuccess}
-                    setProfilePasswordMode={setProfilePasswordMode}
-                    setProfileSubTab={setProfileSubTab}
-                    setShowBackupConfirmPasswordText={setShowBackupConfirmPasswordText}
-                    setShowBackupCurrentPasswordText={setShowBackupCurrentPasswordText}
-                    setShowBackupPasswordSection={setShowBackupPasswordSection}
-                    setShowBackupPasswordText={setShowBackupPasswordText}
-                    setToken={setToken}
-                    setUserStores={setUserStores}
-                    settings={settings}
-                    showBackupConfirmPasswordText={showBackupConfirmPasswordText}
-                    showBackupCurrentPasswordText={showBackupCurrentPasswordText}
-                    showBackupPasswordSection={showBackupPasswordSection}
-                    showBackupPasswordText={showBackupPasswordText}
-                    showToast={showToast}
-                    storeSlug={storeSlug}
-                    token={token}
-                    userStores={userStores}
-                  />
-                </React.Suspense>
-              )}
-
-              {adminTab === 'policies' && (
-                <ErrorBoundary sectionName="Kebijakan Platform">
-                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat dokumen kebijakan...</div>}>
-                  <PlatformPoliciesView
-                    onOpenHelpdesk={() => {
-                      setAdminTab('help');
-                      const slug = storeSlug || getStoreSlug();
-                      if (slug) window.history.pushState({}, '', `/${slug}/admin/help`);
-                    }}
-                  />
-                  </React.Suspense>
-                </ErrorBoundary>
-              )}
-
-              {adminTab === 'notifications' && (
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat pusat notifikasi...</div>}>
-                  <DesktopMerchantNotificationsView
-                    extractTicketFromNotif={extractTicketFromNotif}
-                    fetchNotificationsFromBackend={fetchNotificationsFromBackend}
-                    fetchTicketDetails={fetchTicketDetails}
-                    filteredNotifications={filteredNotifications}
-                    getStoreSlug={getStoreSlug}
-                    handleClearSelectedNotification={handleClearSelectedNotification}
-                    handleMarkAllAsRead={handleMarkAllAsRead}
-                    handleMarkAsRead={handleMarkAsRead}
-                    handleNavigateToTicketFromNotif={handleNavigateToTicketFromNotif}
-                    handleNotifFilterChange={handleNotifFilterChange}
-                    handleOpenAppealTicket={handleOpenAppealTicket}
-                    handleOpenFixItem={handleOpenFixItem}
-                    handleSafeExternalRedirect={handleSafeExternalRedirect}
-                    handleTrackNotifClick={handleTrackNotifClick}
-                    loadMoreNotifications={loadMoreNotifications}
-                    notifCategoryFilter={notifCategoryFilter}
-                    notifFilter={notifFilter}
-                    notifHasMore={notifHasMore}
-                    notifInitialLoading={notifInitialLoading}
-                    notifLoadingMore={notifLoadingMore}
-                    notifPage={notifPage}
-                    notifSearchQuery={notifSearchQuery}
-                    notifSecurityCount={notifSecurityCount}
-                    notifSentinelRef={notifSentinelRef}
-                    notifSystemCount={notifSystemCount}
-                    notifications={notifications}
-                    parseModerationCase={parseModerationCase}
-                    readCount={readCount}
-                    selectedNotificationDetail={selectedNotificationDetail}
-                    setAdminTab={setAdminTab}
-                    setNewTicketForm={setNewTicketForm}
-                    setNotifSearchQuery={setNotifSearchQuery}
-                    setPendingNotifDelete={setPendingNotifDelete}
-                    setSelectedNotificationDetail={setSelectedNotificationDetail}
-                    setSelectedTicket={setSelectedTicket}
-                    setSettingsSubTab={setSettingsSubTab}
-                    setShowCreateTicketModal={setShowCreateTicketModal}
-                    settings={settings}
-                    showToast={showToast}
-                    storeSlug={storeSlug}
-                    tickets={tickets}
-                    totalNotificationsCount={totalNotificationsCount}
-                    unreadCount={unreadCount}
-                  />
-                </React.Suspense>
-              )}
-
-              {adminTab === 'help' && (
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat pusat bantuan & tiket...</div>}>
-                  <DesktopMerchantHelpView
-                    adminUser={adminUser}
-                    csatComment={csatComment}
-                    csatHoverRating={csatHoverRating}
-                    csatRating={csatRating}
-                    desktopTicketChatContainerRef={desktopTicketChatContainerRef}
-                    fetchSupportTickets={fetchSupportTickets}
-                    fetchTicketDetails={fetchTicketDetails}
-                    filteredTickets={filteredTickets}
-                    getAuthHeaders={getAuthHeaders}
-                    getStoreSlug={getStoreSlug}
-                    getTicketCategoryMeta={getTicketCategoryMeta}
-                    getTicketPriorityMeta={getTicketPriorityMeta}
-                    getTicketStatusBadge={getTicketStatusBadge}
-                    handleDownloadDocument={handleDownloadDocument}
-                    handleSubmitCSAT={handleSubmitCSAT}
-                    handleUploadSupportAttachment={handleUploadSupportAttachment}
-                    isSubmittingCSAT={isSubmittingCSAT}
-                    isSubmittingReply={isSubmittingReply}
-                    isSubmittingTicket={isSubmittingTicket}
-                    isUploadingAttachment={isUploadingAttachment}
-                    loadingTickets={loadingTickets}
-                    merchantTicketTextareaRef={merchantTicketTextareaRef}
-                    messagesEndRef={messagesEndRef}
-                    newTicketForm={newTicketForm}
-                    openDocumentPreview={openDocumentPreview}
-                    platformSettings={platformSettings}
-                    readTicketIdsRef={readTicketIdsRef}
-                    resolveActiveStoreSlug={resolveActiveStoreSlug}
-                    selectedTicket={selectedTicket}
-                    setAdminTab={setAdminTab}
-                    setCsatComment={setCsatComment}
-                    setCsatHoverRating={setCsatHoverRating}
-                    setCsatRating={setCsatRating}
-                    setIsSubmittingReply={setIsSubmittingReply}
-                    setIsSubmittingTicket={setIsSubmittingTicket}
-                    setNewTicketForm={setNewTicketForm}
-                    setSelectedTicket={setSelectedTicket}
-                    setShowCreateTicketModal={setShowCreateTicketModal}
-                    setShowOfficialContactModal={setShowOfficialContactModal}
-                    setTicketFieldErrors={setTicketFieldErrors}
-                    setTicketFilter={setTicketFilter}
-                    setTicketJumpPage={setTicketJumpPage}
-                    setTicketLimit={setTicketLimit}
-                    setTicketNewAttachments={setTicketNewAttachments}
-                    setTicketPage={setTicketPage}
-                    setTicketReplyAttachments={setTicketReplyAttachments}
-                    setTicketReplyText={setTicketReplyText}
-                    setTicketSearch={setTicketSearch}
-                    setTickets={setTickets}
-                    settings={settings}
-                    showCreateTicketModal={showCreateTicketModal}
-                    showOfficialContactModal={showOfficialContactModal}
-                    showToast={showToast}
-                    storeSlug={storeSlug}
-                    supportAttachmentSrc={supportAttachmentSrc}
-                    supportCreateIdemRef={supportCreateIdemRef}
-                    supportReplyIdemRef={supportReplyIdemRef}
-                    ticketFieldErrors={ticketFieldErrors}
-                    ticketFilter={ticketFilter}
-                    ticketJumpPage={ticketJumpPage}
-                    ticketLimit={ticketLimit}
-                    ticketMetrics={ticketMetrics}
-                    ticketNewAttachments={ticketNewAttachments}
-                    ticketPage={ticketPage}
-                    ticketReplyAttachments={ticketReplyAttachments}
-                    ticketReplyText={ticketReplyText}
-                    ticketSearch={ticketSearch}
-                    ticketTotalItems={ticketTotalItems}
-                    ticketTotalPages={ticketTotalPages}
-                    tickets={tickets}
-                    userStores={userStores}
-                  />
-                </React.Suspense>
-              )}
-
-              {/* TAB 8: PAKET & LANGGANAN TOKO (FULL-PAGE VIEW) */}
-              {adminTab === 'subscription' && (
-                <div className="animate-fade-in" style={{ padding: '0.25rem 0 2rem 0' }}>
-                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat paket & langganan...</div>}>
-                  <SubscriptionPage
-                    currentQuota={storeQuota}
-                    plans={subscriptionPlans}
-                    settings={{ ...settings, ...platformSettings }}
-                    initialOrders={initialSubscriptionOrders || undefined}
-                    initialSelectedOrder={initialProofOrder || undefined}
-                    initialProofUrl={initialProofUrl || undefined}
-                    onOpenHelp={() => {
-                      setAdminTab('help');
-                      const slug = storeSlug || getStoreSlug();
-                      if (slug) window.history.pushState({}, '', appendViewParam(`/${slug}/admin/help`));
-                    }}
-                    onSuccessUpgrade={() => {
-                      fetchMyQuota();
-                      loadData();
-                      showToast('Status langganan dan kuota berhasil diperbarui!', 'success');
-                    }}
-                    apiBase={API_BASE}
-                    token={token}
-                    onBack={() => {
-                      const slug = getStoreSlug();
-                      smartBack(() => {
-                        setAdminTab('items');
-                        if (slug) window.history.pushState({}, '', `/${slug}/admin/items`);
-                      });
-                    }}
-                  />
-                  </React.Suspense>
-                </div>
-              )}
-
-              {/* TAB 9: STAF & HAK AKSES RBAC (SUPERADMIN ONLY) */}
-              {adminTab === 'rbac' && (
-                <div className="animate-fade-in" style={{ padding: '0.25rem 0 2rem 0' }}>
-                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat manajemen staf...</div>}>
-                    <AdminRBACManagement
-                      token={token || ''}
-                      currentUserEmail={adminUser?.email}
-                      onClose={() => {
-                        const slug = getStoreSlug();
-                        smartBack(() => {
-                          setAdminTab('items');
-                          if (slug) window.history.pushState({}, '', `/${slug}/admin/items`);
-                        });
-                      }}
-                    />
-                  </React.Suspense>
-                </div>
-              )}
-
-              {/* TAB 10: PORTAL OPERASIONAL STAF (PLATFORM ADMIN) */}
-              {adminTab === 'portal' && (
-                <div className="animate-fade-in" style={{ padding: '0.25rem 0 2rem 0' }}>
-                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat portal operasional...</div>}>
-                    <PlatformRolePortal
-                      token={token || ''}
-                      currentUser={adminUser}
-                      onNavigateToTab={(tab: any) => {
-                        setAdminTab(tab as any);
-                        const slug = getStoreSlug();
-                        if (slug) window.history.pushState({}, '', `/${slug}/admin/${tab}`);
-                      }}
-                      onClose={() => {
-                        const slug = getStoreSlug();
-                        smartBack(() => {
-                          setAdminTab('items');
-                          if (slug) window.history.pushState({}, '', `/${slug}/admin/items`);
-                        });
-                      }}
-                    />
-                  </React.Suspense>
-                </div>
-              )}
-
-              {/* TAB 11: BAGIKAN KATALOG & QR CODE */}
-              {adminTab === 'share' && (
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat halaman bagikan katalog...</div>}>
-                <DesktopShareCatalogView
-                  storeSlug={storeSlug || ''}
-                  storeTitle={settings.store_title}
-                  storeLogoUrl={settings.store_logo_url}
-                  storeSlogan={settings.about_slogan || settings.store_slogan}
-                  whatsappNumber={settings.whatsapp_number}
-                  customDomain={(settings as any).custom_domain || storeQuota?.custom_domain}
-                  customDomainStatus={(settings as any).custom_domain_status || storeQuota?.custom_domain_status}
-                  onToast={showToast}
-                />
-                </React.Suspense>
-              )}
-              </>
-            )}
-            </MerchantAdminShell>
-            </React.Suspense>
-          )
+            />
+          </React.Suspense>
         ) : null
         )}
       </main>
@@ -21756,341 +12372,47 @@ Terima kasih atas perhatian dan kerja samanya.`;
     </div>
     )}
       {/* ENTERPRISE ARCHIVE / REACTIVATE CONFIRMATION MODAL */}
-      {archiveConfirmModal && (() => {
-        const item = archiveConfirmModal.item;
-        const targetActive = archiveConfirmModal.targetActive;
-        const maxActive = storeQuota?.max_items ?? (settings.plan === 'free' ? 15 : -1);
-        const currentActive = storeQuota?.active_items_count ?? faunas.filter(f => (f as any).is_active !== false).length;
-        const isQuotaExceeded = targetActive && maxActive !== -1 && currentActive >= maxActive;
-
-        return (
-          <div className="modal-overlay" onClick={() => setArchiveConfirmModal(null)} style={{ zIndex: 9999 }}>
-            <div 
-              className="glass-panel animate-scale-up" 
-              onClick={(e) => e.stopPropagation()} 
-              style={{ 
-                maxWidth: '460px', 
-                width: '90%', 
-                padding: '1.75rem', 
-                borderRadius: '1rem', 
-                border: targetActive ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(245, 158, 11, 0.3)', 
-                backgroundColor: 'var(--bg-card)', 
-                position: 'relative', 
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.85)' 
-              }}
-            >
-              <button 
-                type="button" 
-                className="modal-close-btn" 
-                onClick={() => setArchiveConfirmModal(null)}
-                style={{ position: 'absolute', top: '1rem', right: '1rem' }}
-              >
-                <X size={18} />
-              </button>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1.1rem' }}>
-                <div style={{
-                  width: '46px',
-                  height: '46px',
-                  borderRadius: '12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                  backgroundColor: isQuotaExceeded ? 'rgba(239, 68, 68, 0.12)' : (targetActive ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)'),
-                  color: isQuotaExceeded ? '#ef4444' : (targetActive ? '#10b981' : '#f59e0b')
-                }}>
-                  {isQuotaExceeded ? <AlertTriangle size={24} /> : (targetActive ? <CheckCircle2 size={24} /> : <Archive size={24} />)}
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                    {isQuotaExceeded 
-                      ? 'Kuota Item Aktif Penuh'
-                      : (targetActive ? 'Aktifkan Item ke Katalog?' : 'Arsipkan Item Ini?')}
-                  </h3>
-                  <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                    {item.name}
-                  </span>
-                </div>
-              </div>
-
-              {isQuotaExceeded ? (
-                <div style={{
-                  padding: '0.85rem 1rem',
-                  borderRadius: '0.65rem',
-                  backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                  border: '1px solid rgba(239, 68, 68, 0.25)',
-                  fontSize: '0.8rem',
-                  color: 'var(--text-secondary)',
-                  lineHeight: 1.5,
-                  marginBottom: '1.35rem'
-                }}>
-                  Batas item katalog aktif untuk paket <strong>{storeQuota?.plan?.name || 'Anda'}</strong> ({maxActive} item) telah tercapai ({currentActive}/{maxActive} item aktif). Silakan upgrade ke paket Pro atau arsipkan item lain untuk mengaktifkan item ini.
-                </div>
-              ) : (
-                <div style={{
-                  padding: '0.85rem 1rem',
-                  borderRadius: '0.65rem',
-                  backgroundColor: targetActive ? 'rgba(16, 185, 129, 0.05)' : 'rgba(245, 158, 11, 0.05)',
-                  border: targetActive ? '1px solid rgba(16, 185, 129, 0.2)' : '1px solid rgba(245, 158, 11, 0.2)',
-                  fontSize: '0.8rem',
-                  color: 'var(--text-secondary)',
-                  lineHeight: 1.55,
-                  marginBottom: '1.35rem'
-                }}>
-                  {targetActive ? (
-                    <ul style={{ margin: 0, paddingLeft: '1.15rem' }}>
-                      <li>Item akan segera <strong>ditampilkan kembali</strong> di etalase katalog publik Anda.</li>
-                      <li>Calon pembeli dapat melihat spesifikasi item dan melakukan pemesanan via WhatsApp.</li>
-                      <li>Item ini akan menggunakan 1 kuota item aktif katalog Anda.</li>
-                    </ul>
-                  ) : (
-                    <ul style={{ margin: 0, paddingLeft: '1.15rem' }}>
-                      <li>Item akan <strong>disembunyikan dari etalase publik</strong> dan tidak dapat dilihat oleh calon pembeli.</li>
-                      <li>Seluruh data, foto, varian, dan riwayat pesanan <strong>tetap tersimpan aman</strong> di database.</li>
-                      <li>Anda dapat mengaktifkannya kembali kapan saja melalui tab <strong>"Diarsipkan"</strong>.</li>
-                    </ul>
-                  )}
-                </div>
-              )}
-
-              <div style={{ display: 'flex', gap: '0.65rem', justifyContent: 'flex-end' }}>
-                <button 
-                  type="button" 
-                  className="btn-secondary" 
-                  onClick={() => setArchiveConfirmModal(null)}
-                  style={{ padding: '0.45rem 1rem', fontSize: '0.82rem' }}
-                >
-                  Batal
-                </button>
-                {isQuotaExceeded ? (
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => {
-                      setArchiveConfirmModal(null);
-                      setAdminTab('subscription');
-                      const slug = getStoreSlug();
-                      if (slug) window.history.pushState({}, '', `/${slug}/admin/subscription`);
-                    }}
-                    style={{ padding: '0.45rem 1.15rem', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-                  >
-                    <Sparkles size={14} style={{ flexShrink: 0 }} />
-                    <span>Lihat Paket Langganan</span>
-                  </button>
-                ) : (
-                  <button 
-                    type="button" 
-                    className="btn-primary"
-                    style={{ 
-                      padding: '0.45rem 1.15rem', 
-                      fontSize: '0.82rem',
-                      backgroundColor: targetActive ? 'var(--primary)' : '#d97706',
-                      borderColor: targetActive ? 'var(--primary)' : '#d97706',
-                      boxShadow: targetActive ? '0 2px 10px var(--primary-glow)' : '0 2px 10px rgba(217, 119, 6, 0.3)'
-                    }}
-                    onClick={() => {
-                      const itemToToggle = archiveConfirmModal.item;
-                      const nextStatus = archiveConfirmModal.targetActive;
-                      setArchiveConfirmModal(null);
-                      handleToggleActiveStatus(itemToToggle, nextStatus);
-                    }}
-                  >
-                    {targetActive ? 'Ya, Aktifkan Item' : 'Ya, Arsipkan Item'}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {Boolean(archiveConfirmModal || itemToDelete || deleteMasterModalData || showDiscardConfirmModal || renameMasterModalData) && (
+        <React.Suspense fallback={null}>
+          <DesktopAdminConfirmModals
+            archiveConfirmModal={archiveConfirmModal}
+            checkAuthResponse={checkAuthResponse}
+            crudLoading={crudLoading}
+            deleteMasterModalData={deleteMasterModalData}
+            faunas={faunas}
+            getAuthHeaders={getAuthHeaders}
+            getStoreSlug={getStoreSlug}
+            handleConfirmDiscardAndExit={handleConfirmDiscardAndExit}
+            handleDesktopConfirmSaveAndExit={handleDesktopConfirmSaveAndExit}
+            handleExecuteProductDelete={handleExecuteProductDelete}
+            handleRenameMasterOption={handleRenameMasterOption}
+            handleToggleActiveStatus={handleToggleActiveStatus}
+            isDeletingItem={isDeletingItem}
+            itemToDelete={itemToDelete}
+            loadData={loadData}
+            masterCategoryContextTab={masterCategoryContextTab}
+            renameMasterModalData={renameMasterModalData}
+            setAdminTab={setAdminTab}
+            setArchiveConfirmModal={setArchiveConfirmModal}
+            setCrudLoading={setCrudLoading}
+            setDeleteMasterModalData={setDeleteMasterModalData}
+            setItemToDelete={setItemToDelete}
+            setRenameMasterModalData={setRenameMasterModalData}
+            setShowDiscardConfirmModal={setShowDiscardConfirmModal}
+            settings={settings}
+            showDiscardConfirmModal={showDiscardConfirmModal}
+            showToast={showToast}
+            storeQuota={storeQuota}
+            syncMasterOptionsFromStore={syncMasterOptionsFromStore}
+          />
+        </React.Suspense>
+      )}
 
       {/* ENTERPRISE PRODUCT DELETE CONFIRMATION MODAL */}
-      {itemToDelete && (
-        <div className="modal-overlay" onClick={() => !isDeletingItem && setItemToDelete(null)} style={{ zIndex: 9999 }}>
-          <div 
-            className="glass-panel animate-scale-up" 
-            onClick={(e) => e.stopPropagation()} 
-            style={{ 
-              maxWidth: '460px', 
-              width: '90%', 
-              padding: '1.75rem', 
-              borderRadius: '1rem', 
-              border: '1px solid rgba(239, 68, 68, 0.3)', 
-              backgroundColor: 'var(--bg-card)', 
-              position: 'relative', 
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.85)' 
-            }}
-          >
-            <button 
-              type="button" 
-              className="modal-close-btn" 
-              disabled={isDeletingItem}
-              onClick={() => setItemToDelete(null)}
-              style={{ position: 'absolute', top: '1rem', right: '1rem' }}
-            >
-              <X size={18} />
-            </button>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1.1rem' }}>
-              <div style={{
-                width: '46px',
-                height: '46px',
-                borderRadius: '12px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-                backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                color: '#ef4444'
-              }}>
-                <Trash2 size={24} />
-              </div>
-              <div>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)' }}>
-                  Hapus Item Permanen
-                </h3>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
-                  Konfirmasi tindakan destruktif katalog
-                </p>
-              </div>
-            </div>
-
-            <div style={{
-              backgroundColor: 'rgba(239, 68, 68, 0.05)',
-              border: '1px solid rgba(239, 68, 68, 0.15)',
-              borderRadius: '0.65rem',
-              padding: '0.85rem 1rem',
-              marginBottom: '1.25rem',
-              fontSize: '0.84rem',
-              color: 'var(--text-secondary)',
-              lineHeight: 1.5
-            }}>
-              Apakah Anda yakin ingin menghapus postingan <strong style={{ color: 'var(--text-primary)' }}>"{itemToDelete.name}"</strong>? Seluruh foto dan data terkait akan dihapus secara permanen dari server. Tindakan ini tidak dapat dibatalkan.
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-              <button 
-                type="button" 
-                className="btn-secondary" 
-                disabled={isDeletingItem}
-                onClick={() => setItemToDelete(null)}
-                style={{ padding: '0.45rem 1rem', fontSize: '0.82rem' }}
-              >
-                Batal
-              </button>
-              <button 
-                type="button" 
-                className="btn-primary"
-                disabled={isDeletingItem}
-                style={{ 
-                  padding: '0.45rem 1.15rem', 
-                  fontSize: '0.82rem',
-                  backgroundColor: '#ef4444',
-                  borderColor: '#ef4444',
-                  boxShadow: '0 2px 10px rgba(239, 68, 68, 0.35)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem'
-                }}
-                onClick={handleExecuteProductDelete}
-              >
-                {isDeletingItem ? (
-                  <>
-                    <Loader2 size={14} className="animate-spin" />
-                    <span>Menghapus...</span>
-                  </>
-                ) : (
-                  <>
-                    <Trash2 size={14} />
-                    <span>Ya, Hapus Permanen</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      
 
       {/* CUSTOM CONFIRMATION DIALOG FOR MASTER OPTION DELETION */}
-      {deleteMasterModalData && (
-        <div className="modal-overlay" onClick={() => setDeleteMasterModalData(null)}>
-          <div className="glass-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px', width: '90%', padding: '2rem', borderRadius: '1rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card)', position: 'relative', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.9)' }}>
-            <button className="modal-close-btn" onClick={() => setDeleteMasterModalData(null)}>
-              <X size={18} />
-            </button>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.75rem', color: 'var(--danger)' }}>
-              Konfirmasi Hapus Opsi Master
-            </h3>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.25rem', lineHeight: '1.4' }}>
-              Anda yakin ingin menghapus opsi <strong>"{deleteMasterModalData.value}"</strong>?
-              Semua postingan fauna yang menggunakan opsi ini akan dialihkan ke opsi pengganti di bawah ini.
-            </p>
-
-            <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-              <label className="form-label">Pilih Opsi Pengganti *</label>
-              <DesktopCustomSelect
-                value={deleteMasterModalData.selectedReplacement}
-                onChange={(val) => setDeleteMasterModalData({
-                  ...deleteMasterModalData,
-                  selectedReplacement: val
-                })}
-                options={deleteMasterModalData.replacementOptions.map(opt => ({
-                  value: opt,
-                  label: opt
-                }))}
-                placeholder="Pilih Opsi Pengganti..."
-                style={{ width: '100%', height: '42px' }}
-              />
-            </div>
-
-            <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-              <button 
-                type="button" 
-                className="btn-secondary" 
-                onClick={() => setDeleteMasterModalData(null)}
-              >
-                Batal
-              </button>
-              <button 
-                type="button" 
-                className="btn-primary"
-                style={{ backgroundColor: 'var(--danger)', borderColor: 'var(--danger)' }}
-                onClick={async () => {
-                  const { field, value, selectedReplacement } = deleteMasterModalData;
-                  setDeleteMasterModalData(null); // Close modal
-                  
-                  try {
-                    setCrudLoading(true)
-                    const res = await fetch(`${API_BASE}/stores/delete-master-option`, {
-                      method: 'POST',
-                      headers: getAuthHeaders(),
-                      body: JSON.stringify({ field, value, replacement_option: selectedReplacement, product_type: field === 'class' ? masterCategoryContextTab : undefined })
-                    })
-                    let data: any = {}
-                    try { data = await res.json() } catch {}
-                    if (!checkAuthResponse(res, data)) return
-                    if (res.ok && data.success) {
-                      syncMasterOptionsFromStore(data.data)
-                      apiClient.invalidate()
-                      showToast('Kategori/Opsi berhasil dihapus!')
-                      loadData()
-                    } else {
-                      showToast(data.message || 'Gagal menghapus opsi.', 'error')
-                    }
-                  } catch (err) {
-                    showToast('Koneksi internet bermasalah. Gagal menghapus opsi.', 'error')
-                  } finally {
-                    setCrudLoading(false)
-                  }
-                }}
-              >
-                Hapus & Alihkan
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      
 
       {/* ADMIN CRUD ADD/EDIT MODAL WITH UNIVERSAL MULTI-CATEGORY SUPPORT */}
       {showCrudModal && (
@@ -22152,168 +12474,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       )}
 
       {/* DESKTOP PROFESSIONAL DISCARD CONFIRMATION MODAL */}
-      {showDiscardConfirmModal && (
-        <div
-          className="modal-overlay"
-          onClick={() => setShowDiscardConfirmModal(false)}
-          style={{
-            zIndex: 1300,
-            padding: '1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'rgba(0, 0, 0, 0.72)',
-            backdropFilter: 'blur(8px)',
-            WebkitBackdropFilter: 'blur(8px)'
-          }}
-        >
-          <div
-            className="discard-modal-content"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              maxWidth: '460px',
-              width: '100%',
-              backgroundColor: 'var(--bg-card)',
-              border: '1px solid var(--border-light)',
-              borderRadius: '1.25rem',
-              boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06)',
-              padding: '1.75rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1.25rem'
-            }}
-          >
-            {/* Header with amber glowing warning icon */}
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem' }}>
-              <div style={{
-                width: '48px',
-                height: '48px',
-                borderRadius: '1rem',
-                backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                border: '1px solid rgba(245, 158, 11, 0.25)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-                boxShadow: '0 0 20px rgba(245, 158, 11, 0.18)'
-              }}>
-                <AlertTriangle size={24} color="#f59e0b" />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <h3 style={{
-                  margin: '0 0 0.35rem 0',
-                  fontSize: '1.15rem',
-                  fontWeight: 700,
-                  color: 'var(--text-primary)',
-                  letterSpacing: '-0.01em'
-                }}>
-                  Perubahan Belum Disimpan
-                </h3>
-                <p style={{
-                  margin: 0,
-                  fontSize: '0.86rem',
-                  color: 'var(--text-secondary)',
-                  lineHeight: 1.5
-                }}>
-                  Ada data atau gambar yang belum disimpan. Simpan perubahan Anda sekarang atau buang perubahan sebelum meninggalkan formulir?
-                </p>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.35rem' }}>
-              {/* Simpan Perubahan (Primary Action) */}
-              <button
-                type="button"
-                onClick={handleDesktopConfirmSaveAndExit}
-                style={{
-                  height: '44px',
-                  width: '100%',
-                  borderRadius: '0.75rem',
-                  backgroundColor: 'var(--primary)',
-                  color: '#ffffff',
-                  fontWeight: 600,
-                  fontSize: '0.9rem',
-                  border: 'none',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.5rem',
-                  transition: 'all 0.15s ease',
-                  boxShadow: '0 4px 14px var(--primary-glow)'
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.92'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.opacity = '1'; }}
-              >
-                <Save size={16} />
-                <span>Simpan Perubahan</span>
-              </button>
-
-              <div style={{ display: 'flex', gap: '0.6rem' }}>
-                {/* Buang Perubahan (Destructive) */}
-                <button
-                  type="button"
-                  onClick={handleConfirmDiscardAndExit}
-                  style={{
-                    flex: 1,
-                    height: '42px',
-                    borderRadius: '0.75rem',
-                    backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                    border: '1px solid rgba(239, 68, 68, 0.25)',
-                    color: '#ef4444',
-                    fontWeight: 600,
-                    fontSize: '0.84rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.4rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.16)';
-                    e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.4)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.08)';
-                    e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.25)';
-                  }}
-                >
-                  <Trash2 size={15} />
-                  <span>Buang Perubahan</span>
-                </button>
-
-                {/* Lanjut Mengedit (Cancel / Keep Editing) */}
-                <button
-                  type="button"
-                  onClick={() => setShowDiscardConfirmModal(false)}
-                  style={{
-                    flex: 1,
-                    height: '42px',
-                    borderRadius: '0.75rem',
-                    backgroundColor: 'transparent',
-                    border: '1px solid var(--border-light)',
-                    color: 'var(--text-secondary)',
-                    fontWeight: 600,
-                    fontSize: '0.84rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.4rem',
-                    transition: 'all 0.15s ease'
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--text-muted)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-light)'; }}
-                >
-                  <span>Lanjut Mengedit</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      
 
       {/* FLOATING BOTTOM-RIGHT BACK TO TOP BUTTON (DESKTOP PUBLIC CATALOG) */}
       <SharedBackToTopButton
@@ -22435,49 +12596,55 @@ Terima kasih atas perhatian dan kerja samanya.`;
       )}
 
       {/* Global Glassmorphism Policy Modal Popup */}
-      {activePolicyModal && policies[activePolicyModal] && (
-        <div onClick={() => setActivePolicyModal(null)} style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div onClick={(e) => e.stopPropagation()} className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '680px', maxHeight: '85vh', display: 'flex', flexDirection: 'column', borderRadius: '1.25rem', overflow: 'hidden', border: '1px solid rgba(255, 255, 255, 0.12)', boxShadow: '0 25px 60px rgba(0,0,0,0.7)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(10, 15, 26, 0.98) 100%)' }}>
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(15, 23, 42, 0.95)' }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#ffffff' }}>
-                  {policies[activePolicyModal].title}
-                </h3>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem' }}>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#38bdf8', background: 'rgba(56, 189, 248, 0.12)', padding: '0.15rem 0.6rem', borderRadius: '999px', border: '1px solid rgba(56, 189, 248, 0.25)' }}>
-                    Dokumen Resmi
-                  </span>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-                    Terakhir diperbarui: {formatPolicyEffectiveDate(policies[activePolicyModal].effective_date || (policies[activePolicyModal] as any).updated_at)}
-                  </span>
-                </div>
-              </div>
-              <button 
-                type="button"
-                onClick={() => setActivePolicyModal(null)} 
-                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '0.4rem', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <div style={{ padding: '1.75rem 1.5rem', overflowY: 'auto', flex: 1, color: '#cbd5e1', fontSize: '0.88rem', lineHeight: '1.7' }}>
-              <FormattedText text={policies[activePolicyModal].content} />
-            </div>
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid rgba(255, 255, 255, 0.1)', background: 'rgba(15, 23, 42, 0.95)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                Perlindungan Data & UU PDP Compliant
-              </span>
-              <button 
-                type="button"
-                className="btn-primary" 
-                onClick={() => setActivePolicyModal(null)} 
-                style={{ padding: '0.5rem 1.35rem', fontSize: '0.82rem', borderRadius: '0.5rem' }}
-              >
-                Tutup & Mengerti
-              </button>
-            </div>
-          </div>
-        </div>
+      {Boolean((activePolicyModal && policies[activePolicyModal]) || showQuickPolicyModal || (showPurchaseOptions && selectedFauna) || actionMenuData || reportModalData || showRekberExplainerModal) && (
+        <React.Suspense fallback={null}>
+          <DesktopPublicOverlayModals
+            actionMenuData={actionMenuData}
+            activePolicyModal={activePolicyModal}
+            adminUser={adminUser}
+            formatPolicyEffectiveDate={formatPolicyEffectiveDate}
+            formatRupiah={formatRupiah}
+            getCatalogItemUnit={getCatalogItemUnit}
+            getCleanDomain={getCleanDomain}
+            getStoreSlug={getStoreSlug}
+            handleLogout={handleLogout}
+            handleSafeExternalRedirect={handleSafeExternalRedirect}
+            handleShareItem={handleShareItem}
+            handleShareStore={handleShareStore}
+            isStoreOwner={isStoreOwner}
+            isSubmittingReport={isSubmittingReport}
+            platformSettings={platformSettings}
+            policies={policies}
+            reportEmail={reportEmail}
+            reportFormError={reportFormError}
+            reportModalData={reportModalData}
+            reportNotes={reportNotes}
+            reportReason={reportReason}
+            selectedFauna={selectedFauna}
+            setActionMenuData={setActionMenuData}
+            setActivePolicyModal={setActivePolicyModal}
+            setIsSubmittingReport={setIsSubmittingReport}
+            setReportEmail={setReportEmail}
+            setReportFormError={setReportFormError}
+            setReportModalData={setReportModalData}
+            setReportNotes={setReportNotes}
+            setReportReason={setReportReason}
+            setShowMarketplacesSubMenu={setShowMarketplacesSubMenu}
+            setShowPurchaseOptions={setShowPurchaseOptions}
+            setShowQuickPolicyModal={setShowQuickPolicyModal}
+            setShowRekberExplainerModal={setShowRekberExplainerModal}
+            setView={setView}
+            settings={settings}
+            showMarketplacesSubMenu={showMarketplacesSubMenu}
+            showPurchaseOptions={showPurchaseOptions}
+            showQuickPolicyModal={showQuickPolicyModal}
+            showRekberExplainerModal={showRekberExplainerModal}
+            showToast={showToast}
+            storeSlug={storeSlug}
+            storeWAContacts={storeWAContacts}
+            trackAnalytics={trackAnalytics}
+          />
+        </React.Suspense>
       )}
 
       {renderRegOtpModal()}
@@ -22486,1437 +12653,22 @@ Terima kasih atas perhatian dan kerja samanya.`;
       {renderForgotPasswordModal()}
 
       {/* QUICK POLICY POPOVER MODAL FOR FORMS */}
-      {showQuickPolicyModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setShowQuickPolicyModal(null)}>
-          <div className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '560px', maxHeight: '80vh', display: 'flex', flexDirection: 'column', padding: '1.5rem', borderRadius: '1.25rem', border: '1px solid rgba(255,255,255,0.15)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)' }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid rgba(255,255,255,0.1)', marginBottom: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <ShieldCheck size={20} style={{ color: 'var(--primary)' }} />
-                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
-                  {showQuickPolicyModal === 'terms' ? 'Syarat & Ketentuan' : showQuickPolicyModal === 'privacy' ? 'Kebijakan Privasi' : 'Ketentuan Penggunaan'}
-                </span>
-              </div>
-              <button type="button" onClick={() => setShowQuickPolicyModal(null)} style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <X size={18} />
-              </button>
-            </div>
-            
-            <div style={{ flex: 1, overflowY: 'auto', paddingRight: '0.35rem', fontSize: '0.85rem', color: '#cbd5e1', lineHeight: 1.6 }}>
-              <FormattedText text={policies[showQuickPolicyModal]?.content || 'Memuat dokumen...'} />
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.25rem', paddingTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-              <button type="button" className="btn-primary" onClick={() => setShowQuickPolicyModal(null)} style={{ width: 'auto', padding: '0.6rem 1.35rem', fontSize: '0.85rem', fontWeight: 700, borderRadius: '0.5rem' }}>
-                Saya Mengerti &amp; Tutup
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      
 
       {/* RENAME MASTER OPTION MODAL */}
-      {renameMasterModalData && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={() => setRenameMasterModalData(null)}>
-          <div className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '480px', padding: '1.5rem', borderRadius: '1.25rem', border: '1px solid rgba(255,255,255,0.15)', background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 26, 0.99) 100%)', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)' }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid rgba(255,255,255,0.1)', marginBottom: '1.25rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Edit3 size={20} style={{ color: 'var(--primary)' }} />
-                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
-                  Ubah Nama {renameMasterModalData.fieldLabel}
-                </span>
-              </div>
-              <button type="button" onClick={() => setRenameMasterModalData(null)} style={{ background: 'none', border: 'none', color: '#9ca3af', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
-            </div>
-
-            <div style={{ marginBottom: '1.25rem' }}>
-              <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#94a3b8', display: 'block', marginBottom: '0.4rem' }}>
-                Nama Saat Ini:
-              </label>
-              <div style={{ padding: '0.5rem 0.75rem', borderRadius: '0.5rem', backgroundColor: 'rgba(255,255,255,0.05)', color: '#e2e8f0', fontSize: '0.88rem', fontWeight: 600, marginBottom: '1rem', border: '1px solid rgba(255,255,255,0.08)' }}>
-                {renameMasterModalData.oldValue}
-              </div>
-
-              <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#ffffff', display: 'block', marginBottom: '0.4rem' }}>
-                Nama Baru:
-              </label>
-              <input 
-                type="text" 
-                className="form-input" 
-                placeholder="Masukkan nama baru..." 
-                value={renameMasterModalData.newValue} 
-                onChange={(e) => setRenameMasterModalData({ ...renameMasterModalData, newValue: e.target.value })}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleRenameMasterOption(renameMasterModalData.field, renameMasterModalData.oldValue, renameMasterModalData.newValue);
-                  }
-                }}
-                autoFocus
-                style={{ width: '100%', padding: '0.65rem 0.85rem', fontSize: '0.9rem', borderRadius: '0.6rem' }}
-              />
-            </div>
-
-            <div style={{ padding: '0.75rem', borderRadius: '0.6rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', marginBottom: '1.25rem', display: 'flex', gap: '0.5rem' }}>
-              <Info size={16} style={{ color: '#60a5fa', flexShrink: 0, marginTop: '2px' }} />
-              <span style={{ fontSize: '0.75rem', color: '#93c5fd', lineHeight: 1.4 }}>
-                Perubahan nama ini akan otomatis disinkronkan ke seluruh item katalog yang menggunakan opsi ini secara aman.
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-              <button type="button" className="btn-secondary" onClick={() => setRenameMasterModalData(null)} style={{ padding: '0.55rem 1rem', fontSize: '0.82rem' }}>
-                Batal
-              </button>
-              <button 
-                type="button" 
-                className="btn-primary" 
-                disabled={crudLoading || !renameMasterModalData.newValue.trim()} 
-                onClick={() => handleRenameMasterOption(renameMasterModalData.field, renameMasterModalData.oldValue, renameMasterModalData.newValue)}
-                style={{ padding: '0.55rem 1.25rem', fontSize: '0.82rem', fontWeight: 800 }}
-              >
-                {crudLoading ? 'Menyimpan...' : 'Simpan Nama Baru'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-
+      
 
       {/* DESKTOP PURCHASE OPTIONS MODAL POPUP */}
-      {showPurchaseOptions && selectedFauna && (() => {
-        const normalizedLinks = selectedFauna.detailed_info?.purchase_links || [
-          ...(selectedFauna.detailed_info?.shopee_url ? [{ platform: 'Shopee', url: selectedFauna.detailed_info.shopee_url }] : []),
-          ...(selectedFauna.detailed_info?.tokopedia_url ? [{ platform: 'Tokopedia', url: selectedFauna.detailed_info.tokopedia_url }] : []),
-          ...(selectedFauna.detailed_info?.lazada_url ? [{ platform: 'Lazada', url: selectedFauna.detailed_info.lazada_url }] : []),
-          ...(selectedFauna.detailed_info?.bukalapak_url ? [{ platform: 'Bukalapak', url: selectedFauna.detailed_info.bukalapak_url }] : []),
-          ...(selectedFauna.detailed_info?.custom_shop_url ? [{ platform: selectedFauna.detailed_info.custom_shop_name || 'Marketplace', url: selectedFauna.detailed_info.custom_shop_url }] : [])
-        ].filter(link => link.platform && link.url);
-
-        const isItemWARekberEnabled = selectedFauna.detailed_info?.enable_wa_rekber !== undefined
-          ? Boolean(selectedFauna.detailed_info.enable_wa_rekber)
-          : (selectedFauna.attributes?.enable_wa_rekber !== undefined ? Boolean(selectedFauna.attributes.enable_wa_rekber) : true);
-
-        const isItemWADirectEnabled = selectedFauna.detailed_info?.enable_wa_direct !== undefined
-          ? Boolean(selectedFauna.detailed_info.enable_wa_direct)
-          : (selectedFauna.attributes?.enable_wa_direct !== undefined ? Boolean(selectedFauna.attributes.enable_wa_direct) : true);
-
-        const isProperty = selectedFauna.product_type === 'property';
-        const itemWA = resolveProductWAContact(selectedFauna, storeWAContacts, settings.whatsapp_number);
-        const hasPhone = Boolean(itemWA.cleanNumber);
-        const showRekberOption = !isProperty && hasPhone && settings.enable_wa_rekber !== false && isItemWARekberEnabled && platformSettings.rekber_enabled !== '0';
-        const showDirectOption = hasPhone && settings.enable_wa_direct !== false && isItemWADirectEnabled;
-        const hasAnyOptions = normalizedLinks.length > 0 || showRekberOption || showDirectOption;
-
-        return (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem' }} onClick={() => { setShowPurchaseOptions(false); setShowMarketplacesSubMenu(false); }}>
-            <div className="glass-panel animate-scale-up" style={{ width: '100%', maxWidth: '520px', padding: '1.75rem', borderRadius: '1.25rem', border: '1px solid var(--border-light)', background: 'var(--card-bg-gradient, linear-gradient(180deg, var(--bg-card) 0%, var(--bg-deep) 100%))', boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px var(--primary-glow)', display: 'flex', flexDirection: 'column', maxHeight: '85vh' }} onClick={(e) => e.stopPropagation()}>
-              {/* Standard Header */}
-              {(() => {
-                const actionConfig = getItemActionConfig(selectedFauna);
-                const HeaderIcon = actionConfig.Icon;
-                return (
-                  <>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid var(--border-light)', marginBottom: '1rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                        <div style={{ width: '36px', height: '36px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                          {showMarketplacesSubMenu 
-                            ? (selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />)
-                            : <HeaderIcon size={20} />}
-                        </div>
-                        <div>
-                          <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
-                            {showMarketplacesSubMenu 
-                              ? (selectedFauna.product_type === 'service' ? 'Pilih Platform Freelance' : 'Pilih Toko Online / Marketplace')
-                              : actionConfig.modalTitle}
-                          </h3>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--primary)', fontWeight: 700 }}>
-                            {showMarketplacesSubMenu 
-                              ? `${normalizedLinks.length} Platform / Toko Online Resmi Tersedia` 
-                              : `${actionConfig.badgeText} • Transaksi Resmi & Aman`}
-                          </span>
-                        </div>
-                      </div>
-                      <button type="button" onClick={() => { setShowPurchaseOptions(false); setShowMarketplacesSubMenu(false); }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '1.2rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.25rem' }}>✕</button>
-                    </div>
-
-                    {/* Scrollable Content */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxHeight: '58vh', overflowY: 'auto', paddingRight: '4px', flex: 1, minHeight: 0 }}>
-                      {showMarketplacesSubMenu ? (
-                        <>
-                          <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '0 0 0.25rem 0', lineHeight: 1.4 }}>
-                            {selectedFauna.product_type === 'service'
-                              ? 'Pilih platform freelance pihak ketiga resmi pilihan Anda di bawah ini untuk diarahkan langsung ke halaman pemesanan jasa:'
-                              : 'Pilih toko online atau marketplace resmi pilihan Anda di bawah ini untuk diarahkan langsung ke halaman produk:'}
-                          </p>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                            {normalizedLinks.map((link, index) => {
-                              const sec = checkUrlSecurity(link.url);
-                              return (
-                                <a
-                                  key={index}
-                                  href={sec.isSafe ? sec.sanitizedUrl : '#'}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => {
-                                    if (!isStoreOwner) {
-                                      trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name, platform: link.platform });
-                                    }
-                                    handleSafeExternalRedirect(link.url, e);
-                                  }}
-                                  style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
-                                >
-                                  <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                    {selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />}
-                                  </div>
-                                  <div style={{ flex: 1, minWidth: 0 }}>
-                                    <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                      {selectedFauna.product_type === 'service' ? `Order di ${link.platform}` : `Beli di ${link.platform}`}
-                                    </span>
-                                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                      {selectedFauna.product_type === 'service' ? `Buka profil / lapak jasa resmi kami di ${link.platform}` : `Buka halaman produk resmi di ${link.platform}`}
-                                    </span>
-                                  </div>
-                                  <ExternalLink size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
-                                </a>
-                              );
-                            })}
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '0 0 0.25rem 0', lineHeight: 1.4 }}>
-                            {actionConfig.modalSubtitle}
-                          </p>
-
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                            {normalizedLinks.length === 1 && (() => {
-                              const singleLink = normalizedLinks[0];
-                              const sec = checkUrlSecurity(singleLink.url);
-                              return (
-                                <a
-                                  href={sec.isSafe ? sec.sanitizedUrl : '#'}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => {
-                                    if (!isStoreOwner) {
-                                      trackAnalytics('marketplace_click', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name, platform: singleLink.platform });
-                                    }
-                                    handleSafeExternalRedirect(singleLink.url, e);
-                                  }}
-                                  style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
-                                >
-                                  <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                    {selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />}
-                                  </div>
-                                  <div style={{ flex: 1, minWidth: 0 }}>
-                                    <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
-                                      {selectedFauna.product_type === 'service' ? `Order di ${singleLink.platform}` : `Beli di ${singleLink.platform}`}
-                                    </span>
-                                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-                                      {selectedFauna.product_type === 'service' ? `Buka profil / lapak jasa resmi kami di ${singleLink.platform}` : `Buka transaksi resmi kami di ${singleLink.platform}`}
-                                    </span>
-                                  </div>
-                                  <ExternalLink size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
-                                </a>
-                              );
-                            })()}
-
-                            {normalizedLinks.length >= 2 && (
-                              <div 
-                                onClick={() => setShowMarketplacesSubMenu(true)}
-                                style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', cursor: 'pointer', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
-                              >
-                                <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                  {selectedFauna.product_type === 'service' ? <Briefcase size={20} /> : <Store size={20} />}
-                                </div>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                  <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
-                                    {actionConfig.marketplaceTitle}
-                                  </span>
-                                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-                                    {actionConfig.marketplaceSubtitle(normalizedLinks.length, normalizedLinks.map(l => l.platform).join(', '))}
-                                  </span>
-                                </div>
-                                <ChevronRight size={16} style={{ color: 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
-                              </div>
-                            )}
-
-                            {showRekberOption && (
-                              <a 
-                                href={buildWALink(itemWA.cleanNumber, generateRekberMessage(selectedFauna, settings, platformSettings))}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => {
-                                  if (isStoreOwner) {
-                                    showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
-                                  } else {
-                                    trackAnalytics('rekber_click', selectedFauna.id, selectedFauna.product_type);
-                                  }
-                                }}
-                                style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
-                              >
-                                <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                  <ShieldCheck size={20} />
-                                </div>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                  <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
-                                    {actionConfig.rekberTitle}
-                                  </span>
-                                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-                                    {actionConfig.rekberSubtitle}
-                                  </span>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setShowRekberExplainerModal(true);
-                                  }}
-                                  style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    color: 'var(--primary)',
-                                    cursor: 'pointer',
-                                    padding: '0.35rem',
-                                    borderRadius: '0.35rem',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    opacity: 0.85,
-                                    transition: 'var(--transition-smooth)'
-                                  }}
-                                  title="Pelajari apa itu Rekber Syariah"
-                                >
-                                  <HelpCircle size={18} />
-                                </button>
-                                <ChevronRight size={16} style={{ color: 'var(--primary)', opacity: 0.8, flexShrink: 0 }} />
-                              </a>
-                            )}
-
-                            {showDirectOption && (
-                              <a 
-                                href={buildWALink(itemWA.cleanNumber, 
-                                  selectedFauna.product_type === 'property'
-                                    ? `Halo *${settings.store_title || 'Catavor'}*, saya tertarik dengan listing properti berikut:\n*${selectedFauna.name}* (${selectedFauna.attributes?.transaction_type || 'Dijual'} - Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon informasi detail mengenai legalitas/dokumen serta ketersediaan jadwal untuk survey lokasi langsung. Terima kasih.`
-                                    : selectedFauna.product_type === 'service'
-                                    ? `Halo *${settings.store_title || 'Catavor'}*, saya tertarik untuk berkonsultasi & memesan layanan jasa berikut:\n*${selectedFauna.name}* (Tarif: ${formatRupiah(selectedFauna.price)})\n\nBerikut ringkasan kebutuhan / kendala saya: [...]\nMohon info mengenai estimasi waktu dan ketersediaan jadwal pengerjaan. Terima kasih.`
-                                    : selectedFauna.product_type === 'food'
-                                    ? `Halo *${settings.store_title || 'Catavor'}*, saya ingin memesan menu kuliner berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)} / ${getCatalogItemUnit(selectedFauna)})\n\nJumlah Pesanan: [1] ${getCatalogItemUnit(selectedFauna)}\nCatatan / Level Pedas / Varian: [...]\nAlamat Pengiriman (jika pesan antar): [...]\nMohon info ketersediaan menu dan total estimasi pengiriman. Terima kasih.`
-                                    : selectedFauna.product_type === 'digital'
-                                    ? `Halo *${settings.store_title || 'Catavor'}*, saya ingin membeli produk digital berlisensi resmi berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon instruksi pembayaran dan link pengiriman file digital resminya. Terima kasih.`
-                                    : selectedFauna.product_type === 'fauna'
-                                    ? `Halo *${settings.store_title || 'Catavor'}*, saya tertarik membeli / mengadopsi satwa atau tanaman hias berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon info ketersediaan, kondisi kesehatan, dan opsi pengiriman bergaransi hidup. Terima kasih.`
-                                    : `Halo ${settings.store_title || 'Catavor'}, saya tertarik untuk membeli *${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)}) secara langsung.`
-                                )}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => {
-                                  if (isStoreOwner) {
-                                    showToast('Mode Pratinjau: Menguji tautan WhatsApp katalog Anda...', 'info');
-                                  } else {
-                                    trackAnalytics('direct_wa_click', selectedFauna.id, selectedFauna.product_type);
-                                  }
-                                }}
-                                style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1.15rem', borderRadius: '0.75rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-card-hover)', color: 'var(--text-primary)', textDecoration: 'none', transition: 'var(--transition-smooth)', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}
-                              >
-                                <div style={{ width: '38px', height: '38px', borderRadius: '0.5rem', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                  <MessageCircle size={20} />
-                                </div>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                  <span style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
-                                    {actionConfig.directActionTitle}
-                                  </span>
-                                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.1rem' }}>
-                                    {actionConfig.directActionSubtitle}
-                                  </span>
-                                </div>
-                                <ChevronRight size={16} style={{ color: 'var(--primary)', opacity: 0.8, flexShrink: 0 }} />
-                              </a>
-                            )}
-
-                            {!hasAnyOptions && (
-                              <div style={{ padding: '1.25rem 1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-card-hover)', border: '1px solid var(--border-light)', textAlign: 'center' }}>
-                                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>
-                                  Metode pembelian online belum diaktifkan untuk item katalog ini.
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </>
-                );
-              })()}
-
-              {/* Footer */}
-              <div style={{ marginTop: '1.25rem', paddingTop: '0.85rem', borderTop: '1px solid var(--border-light)', display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
-                {showMarketplacesSubMenu ? (
-                  <button 
-                    type="button" 
-                    className="btn-secondary"
-                    onClick={() => setShowMarketplacesSubMenu(false)}
-                    style={{ padding: '0.65rem 1.25rem', borderRadius: '0.55rem', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', transition: 'var(--transition-smooth)' }}
-                  >
-                    <ArrowLeft size={16} /> {selectedFauna.product_type === 'service' ? 'Kembali ke Pilihan Pemesanan' : 'Kembali ke Pilihan Beli'}
-                  </button>
-                ) : (
-                  <button 
-                    type="button" 
-                    className="btn-secondary"
-                    onClick={() => setShowPurchaseOptions(false)} 
-                    style={{ padding: '0.65rem 1.25rem', borderRadius: '0.55rem', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer', transition: 'var(--transition-smooth)' }}
-                  >
-                    Tutup
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      
 
       {/* CONTEXT-AWARE LUXURY ACTION MENU MODAL (Bagikan / Laporkan) - Desktop */}
-      {actionMenuData && (
-        <div 
-          className="modal-overlay" 
-          onClick={() => setActionMenuData(null)}
-          style={{ zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <div 
-            className="glass-panel animate-scale-up" 
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: '100%',
-              maxWidth: '440px',
-              padding: '1.5rem',
-              borderRadius: '1.25rem',
-              border: '1px solid var(--border-light)',
-              background: 'var(--bg-card)',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.45)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1rem'
-            }}
-          >
-            {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-light)', paddingBottom: '0.85rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{
-                  width: '38px',
-                  height: '38px',
-                  borderRadius: '50%',
-                  backgroundColor: 'var(--primary-glow)',
-                  border: '1px solid var(--primary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--primary)',
-                  flexShrink: 0
-                }}>
-                  {actionMenuData.type === 'store' ? <Store size={18} /> : <Package size={18} />}
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                    {actionMenuData.type === 'admin_menu'
-                      ? (settings.store_title || storeSlug || 'Pengelola Katalog')
-                      : actionMenuData.type === 'store' 
-                        ? (settings.store_title || 'Katalog Digital') 
-                        : (actionMenuData.item?.name || 'Item Katalog')}
-                  </h3>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                    {actionMenuData.type === 'admin_menu'
-                      ? (adminUser?.email ? `Akun: ${adminUser.email}` : 'Opsi & Pengaturan Cepat')
-                      : actionMenuData.type === 'store' 
-                        ? 'Opsi dan menu katalog' 
-                        : `${actionMenuData.item?.class || 'Produk'} • ${formatRupiah(actionMenuData.item?.price)}`}
-                  </span>
-                </div>
-              </div>
-              <button 
-                type="button" 
-                onClick={() => setActionMenuData(null)}
-                style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: '1.2rem', cursor: 'pointer' }}
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Options List */}
-            {actionMenuData.type === 'admin_menu' ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                {/* Option 1: Bagikan */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActionMenuData(null);
-                    handleShareStore();
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.85rem',
-                    padding: '0.9rem 1.1rem',
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                    borderRadius: '0.85rem',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'all 0.2s',
-                    color: 'var(--text-primary)'
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-light)'; e.currentTarget.style.backgroundColor = 'var(--bg-deep)'; }}
-                >
-                  <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', flexShrink: 0 }}>
-                    <Share2 size={18} />
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <span style={{ fontSize: '0.88rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
-                      Bagikan Katalog
-                    </span>
-                    <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                      Salin tautan atau bagikan QR code katalog ini
-                    </span>
-                  </div>
-                  <ChevronRight size={18} style={{ color: 'var(--text-muted)' }} />
-                </button>
-
-                {/* Option 2: Keluar / Logout */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActionMenuData(null);
-                    handleLogout();
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.85rem',
-                    padding: '0.9rem 1.1rem',
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                    borderRadius: '0.85rem',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'all 0.2s',
-                    color: 'var(--text-primary)'
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.4)'; e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.06)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-light)'; e.currentTarget.style.backgroundColor = 'var(--bg-deep)'; }}
-                >
-                  <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ef4444', flexShrink: 0 }}>
-                    <LogOut size={18} />
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <span style={{ fontSize: '0.88rem', fontWeight: 700, display: 'block', color: '#ef4444' }}>
-                      Keluar Akun
-                    </span>
-                    <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                      Akhiri sesi login pengelola katalog
-                    </span>
-                  </div>
-                  <ChevronRight size={18} style={{ color: '#ef4444' }} />
-                </button>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                {/* Option 1: Bagikan */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (actionMenuData.type === 'store') {
-                      handleShareStore();
-                    } else {
-                      handleShareItem(actionMenuData.item);
-                    }
-                    setActionMenuData(null);
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.85rem',
-                    padding: '0.9rem 1.1rem',
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                    borderRadius: '0.85rem',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'all 0.2s',
-                    color: 'var(--text-primary)'
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-light)'; e.currentTarget.style.backgroundColor = 'var(--bg-deep)'; }}
-                >
-                  <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', flexShrink: 0 }}>
-                    <Share2 size={18} />
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <span style={{ fontSize: '0.88rem', fontWeight: 700, display: 'block', color: 'var(--text-primary)' }}>
-                      {actionMenuData.type === 'store' ? 'Bagikan Katalog' : 'Bagikan Item Ini'}
-                    </span>
-                    <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                      {actionMenuData.type === 'store' 
-                        ? 'Salin tautan atau bagikan QR code katalog ini' 
-                        : 'Salin tautan langsung item untuk dibagikan ke chat & medsos'}
-                    </span>
-                  </div>
-                  <ChevronRight size={18} style={{ color: 'var(--text-muted)' }} />
-                </button>
-
-                {/* Option 2: Kelola Inventaris for Store (Owner), or Laporkan for Public */}
-                {isStoreOwner ? (
-                  actionMenuData.type === 'store' ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActionMenuData(null);
-                        setView('admin');
-                        const slug = getStoreSlug();
-                        if (slug) window.history.pushState({}, '', `/${slug}/admin/items`);
-                      }}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.85rem',
-                        padding: '0.9rem 1.1rem',
-                        backgroundColor: 'var(--bg-deep)',
-                        border: '1px solid var(--border-light)',
-                        borderRadius: '0.85rem',
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                        transition: 'all 0.2s',
-                        color: 'var(--text-primary)'
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--primary)'; e.currentTarget.style.backgroundColor = 'var(--primary-glow)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-light)'; e.currentTarget.style.backgroundColor = 'var(--bg-deep)'; }}
-                    >
-                      <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', flexShrink: 0 }}>
-                        <Package size={18} />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <span style={{ fontSize: '0.88rem', fontWeight: 700, display: 'block', color: 'var(--primary)' }}>
-                          Kelola Inventaris & Katalog
-                        </span>
-                        <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                          Atur daftar produk, tambah item baru, atau kelola kategori
-                        </span>
-                      </div>
-                      <ChevronRight size={18} style={{ color: 'var(--primary)' }} />
-                    </button>
-                  ) : null
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const savedData = actionMenuData;
-                      setActionMenuData(null);
-                      const initialReasons = getCatalogReportReasons(savedData.type as any, savedData.item);
-                      setReportReason(initialReasons[0]?.id || 'other');
-                      setReportNotes('');
-                      setReportEmail('');
-                      setTimeout(() => {
-                        setReportModalData(savedData);
-                      }, 80);
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.85rem',
-                      padding: '0.9rem 1.1rem',
-                      backgroundColor: 'var(--bg-deep)',
-                      border: '1px solid var(--border-light)',
-                      borderRadius: '0.85rem',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      transition: 'all 0.2s',
-                      color: 'var(--text-primary)'
-                    }}
-                    onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.4)'; e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.06)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border-light)'; e.currentTarget.style.backgroundColor = 'var(--bg-deep)'; }}
-                  >
-                    <div style={{ width: '40px', height: '40px', borderRadius: '0.65rem', backgroundColor: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ef4444', flexShrink: 0 }}>
-                      <ShieldAlert size={18} />
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <span style={{ fontSize: '0.88rem', fontWeight: 700, display: 'block', color: '#ef4444' }}>
-                        {actionMenuData.type === 'store' ? 'Laporkan Katalog Ini' : 'Laporkan Item Ini'}
-                      </span>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                        {actionMenuData.type === 'store' 
-                          ? 'Laporkan jika katalog memuat konten, komoditas, atau layanan terlarang' 
-                          : 'Laporkan jika item palsu, berbahaya, menyesatkan, atau melanggar aturan'}
-                      </span>
-                    </div>
-                    <ChevronRight size={18} style={{ color: '#ef4444' }} />
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      
 
       {/* CONTEXT-AWARE LUXURY REPORT MODAL - Desktop */}
-      {reportModalData && (() => {
-        const reasonList = getCatalogReportReasons(reportModalData.type as any, reportModalData.item);
-        const sectorInfo = getReportingSectorInfo(reportModalData.type as any, reportModalData.item);
-        const SectorIcon = sectorInfo.icon;
-        const targetTitle = reportModalData.type === 'store'
-          ? (settings.store_title ? `Katalog ${settings.store_title}` : 'Profil Katalog Toko Ini')
-          : (reportModalData.item?.name || 'Item Katalog');
-
-        return (
-          <div 
-            className="modal-overlay" 
-            onClick={() => setReportModalData(null)}
-            style={{ 
-              zIndex: 1000, 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center',
-              backgroundColor: 'rgba(0, 0, 0, 0.65)',
-              backdropFilter: 'blur(8px)',
-              padding: '1.25rem'
-            }}
-          >
-            <div 
-              className="animate-scale-up" 
-              onClick={(e) => e.stopPropagation()}
-              style={{
-                width: '100%',
-                maxWidth: '560px',
-                height: 'auto',
-                maxHeight: 'min(90vh, 760px)',
-                borderRadius: '16px',
-                border: '1px solid var(--border-light)',
-                backgroundColor: 'var(--bg-card)',
-                boxShadow: '0 24px 64px -12px rgba(0, 0, 0, 0.28), 0 8px 24px -6px rgba(0, 0, 0, 0.12)',
-                display: 'flex',
-                flexDirection: 'column',
-                overflow: 'hidden'
-              }}
-            >
-              {/* Pinned Fixed Header */}
-              <div style={{
-                flexShrink: 0,
-                padding: '1.2rem 1.5rem',
-                borderBottom: '1px solid var(--border-light)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                backgroundColor: 'var(--bg-card)'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                  <div style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '10px',
-                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid rgba(239, 68, 68, 0.2)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#ef4444',
-                    flexShrink: 0
-                  }}>
-                    <ShieldAlert size={20} />
-                  </div>
-                  <div>
-                    <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)', margin: 0, letterSpacing: '-0.01em' }}>
-                      {reportModalData.type === 'store' ? 'Laporkan Profil Katalog' : 'Laporkan Item Katalog'}
-                    </h3>
-                    <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0.15rem 0 0 0' }}>
-                      Pilih alasan pelanggaran yang paling relevan untuk ditinjau Tim Kepatuhan
-                    </p>
-                  </div>
-                </div>
-
-                <button 
-                  type="button" 
-                  onClick={() => setReportModalData(null)}
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-light)',
-                    background: 'var(--bg-card-hover)',
-                    color: 'var(--text-secondary)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.color = 'var(--text-primary)';
-                    e.currentTarget.style.borderColor = 'var(--border-focus)';
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.color = 'var(--text-secondary)';
-                    e.currentTarget.style.borderColor = 'var(--border-light)';
-                  }}
-                  title="Tutup Modal"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              {/* Scrollable Body */}
-              <div 
-                className="modal-content-scroll"
-                style={{
-                  flex: 1,
-                  overflowY: 'auto',
-                  padding: '1.25rem 1.5rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '1.25rem'
-                }}
-              >
-                {/* Target Entity Summary Card */}
-                <div style={{
-                  padding: '0.75rem 0.95rem',
-                  backgroundColor: 'var(--bg-card-hover)',
-                  borderRadius: '10px',
-                  border: '1px solid var(--border-light)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem'
-                }}>
-                  {reportModalData.type === 'item' ? (
-                    <div style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '8px',
-                      overflow: 'hidden',
-                      backgroundColor: 'var(--bg-card)',
-                      border: '1px solid var(--border-light)',
-                      flexShrink: 0
-                    }}>
-                      <img 
-                        src={reportModalData.item?.image_url || '/placeholder.png'} 
-                        alt={reportModalData.item?.name || ''} 
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    </div>
-                  ) : (
-                    <div style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '8px',
-                      backgroundColor: 'rgba(99, 102, 241, 0.1)',
-                      border: '1px solid rgba(99, 102, 241, 0.2)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#6366f1',
-                      flexShrink: 0
-                    }}>
-                      <Store size={20} />
-                    </div>
-                  )}
-
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.15rem' }}>
-                      <span style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.25rem',
-                        fontSize: '0.68rem',
-                        fontWeight: 700,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.03em',
-                        padding: '1px 7px',
-                        borderRadius: '4px',
-                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                        color: '#ef4444'
-                      }}>
-                        <SectorIcon size={11} />
-                        <span>{sectorInfo.label}</span>
-                      </span>
-                      {reportModalData.item?.class && (
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                          • {reportModalData.item.class}
-                        </span>
-                      )}
-                    </div>
-                    <div style={{
-                      fontSize: '0.88rem',
-                      fontWeight: 700,
-                      color: 'var(--text-main)',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis'
-                    }}>
-                      {targetTitle}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Section: Alasan Pelaporan */}
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.55rem' }}>
-                    <span style={{
-                      fontSize: '0.76rem',
-                      fontWeight: 700,
-                      color: 'var(--text-main)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.04em'
-                    }}>
-                      Alasan Pelaporan *
-                    </span>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                      Disesuaikan untuk {sectorInfo.label}
-                    </span>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                    {reasonList.map((reason) => {
-                      const isSelected = reportReason === reason.id;
-                      return (
-                        <div
-                          key={reason.id}
-                          onClick={() => setReportReason(reason.id)}
-                          style={{
-                            padding: '0.75rem 0.95rem',
-                            borderRadius: '10px',
-                            border: isSelected ? '1.5px solid #ef4444' : '1px solid var(--border-light)',
-                            backgroundColor: isSelected ? 'rgba(239, 68, 68, 0.04)' : 'var(--bg-card)',
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            justifyContent: 'space-between',
-                            gap: '0.85rem',
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease',
-                            boxShadow: isSelected ? '0 2px 8px rgba(239, 68, 68, 0.08)' : 'none'
-                          }}
-                          onMouseEnter={e => {
-                            if (!isSelected) {
-                              e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.35)';
-                              e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
-                            }
-                          }}
-                          onMouseLeave={e => {
-                            if (!isSelected) {
-                              e.currentTarget.style.borderColor = 'var(--border-light)';
-                              e.currentTarget.style.backgroundColor = 'var(--bg-card)';
-                            }
-                          }}
-                        >
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{
-                              fontSize: '0.84rem',
-                              fontWeight: 600,
-                              color: isSelected ? '#ef4444' : 'var(--text-main)',
-                              lineHeight: 1.35
-                            }}>
-                              {reason.title}
-                            </div>
-                            <div style={{
-                              fontSize: '0.73rem',
-                              color: 'var(--text-secondary)',
-                              marginTop: '0.2rem',
-                              lineHeight: 1.35
-                            }}>
-                              {reason.desc}
-                            </div>
-                          </div>
-
-                          <div style={{
-                            width: '18px',
-                            height: '18px',
-                            borderRadius: '50%',
-                            border: isSelected ? 'none' : '1.5px solid var(--border-focus)',
-                            backgroundColor: isSelected ? '#ef4444' : 'transparent',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                            marginTop: '2px',
-                            transition: 'all 0.15s ease'
-                          }}>
-                            {isSelected && <Check size={11} strokeWidth={3.5} color="#fff" />}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Section: Keterangan Tambahan */}
-                <div>
-                  <label style={{
-                    fontSize: '0.76rem',
-                    fontWeight: 700,
-                    color: 'var(--text-main)',
-                    display: 'block',
-                    marginBottom: '0.45rem',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.04em'
-                  }}>
-                    Keterangan Tambahan (Opsional)
-                  </label>
-                  <textarea
-                    placeholder="Jelaskan rincian atau bukti pelanggaran yang Anda temukan untuk mempermudah investigasi..."
-                    value={reportNotes}
-                    maxLength={MAX_REPORT_NOTES_LENGTH}
-                    onChange={(e) => {
-                      setReportNotes(e.target.value);
-                      if (reportFormError) setReportFormError(null);
-                    }}
-                    rows={3}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem',
-                      borderRadius: '8px',
-                      border: '1px solid var(--border-light)',
-                      backgroundColor: 'var(--bg-card)',
-                      color: 'var(--text-main)',
-                      resize: 'none',
-                      fontSize: '0.82rem',
-                      fontFamily: 'inherit',
-                      outline: 'none',
-                      transition: 'border-color 0.15s ease'
-                    }}
-                    onFocus={e => e.currentTarget.style.borderColor = 'var(--primary)'}
-                    onBlur={e => e.currentTarget.style.borderColor = 'var(--border-light)'}
-                  />
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.3rem', fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
-                    {reportNotes.length}/{MAX_REPORT_NOTES_LENGTH} karakter
-                  </div>
-                </div>
-
-                {/* Section: Email Pelapor */}
-                <div>
-                  <label style={{
-                    fontSize: '0.76rem',
-                    fontWeight: 700,
-                    color: 'var(--text-main)',
-                    display: 'block',
-                    marginBottom: '0.45rem',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.04em'
-                  }}>
-                    Email Pelapor (Opsional)
-                  </label>
-                  <div style={{ position: 'relative' }}>
-                    <input
-                      type="email"
-                      placeholder="email@anda.com"
-                      value={reportEmail}
-                      maxLength={MAX_REPORT_EMAIL_LENGTH}
-                      onChange={(e) => {
-                        setReportEmail(e.target.value);
-                        if (reportFormError) setReportFormError(null);
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: '0.65rem 0.75rem 0.65rem 2.2rem',
-                        borderRadius: '8px',
-                        border: '1px solid var(--border-light)',
-                        backgroundColor: 'var(--bg-card)',
-                        color: 'var(--text-main)',
-                        fontSize: '0.82rem',
-                        fontFamily: 'inherit',
-                        outline: 'none',
-                        transition: 'border-color 0.15s ease'
-                      }}
-                      onFocus={e => e.currentTarget.style.borderColor = 'var(--primary)'}
-                      onBlur={e => e.currentTarget.style.borderColor = 'var(--border-light)'}
-                    />
-                    <Mail size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-                  </div>
-                  <p style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', margin: '0.35rem 0 0 0' }}>
-                    Digunakan tim kepatuhan untuk mengirimkan notifikasi status tindak lanjut penanganan laporan.
-                  </p>
-                </div>
-
-                {reportFormError && (
-                  <div
-                    role="alert"
-                    style={{
-                      padding: '0.7rem 0.85rem',
-                      borderRadius: '8px',
-                      backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                      border: '1px solid rgba(239, 68, 68, 0.35)',
-                      color: '#ef4444',
-                      fontSize: '0.78rem',
-                      fontWeight: 600,
-                      lineHeight: 1.4
-                    }}
-                  >
-                    {reportFormError}
-                  </div>
-                )}
-              </div>
-
-              {/* Pinned Sticky Footer */}
-              <div style={{
-                flexShrink: 0,
-                padding: '1rem 1.5rem',
-                borderTop: '1px solid var(--border-light)',
-                backgroundColor: 'var(--bg-card)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.75rem'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                  <ShieldCheck size={14} style={{ color: '#16a34a', flexShrink: 0 }} />
-                  <span>Laporan dijamin kerahasiaannya dan ditinjau secara objektif oleh Tim Kepatuhan.</span>
-                </div>
-
-                <div style={{ display: 'flex', gap: '0.75rem' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReportModalData(null);
-                      setReportFormError(null);
-                    }}
-                    disabled={isSubmittingReport}
-                    style={{
-                      flex: 1,
-                      height: '42px',
-                      padding: '0 1rem',
-                      fontSize: '0.85rem',
-                      fontWeight: 600,
-                      borderRadius: '8px',
-                      border: '1px solid var(--border-light)',
-                      backgroundColor: 'var(--bg-card-hover)',
-                      color: 'var(--text-secondary)',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease'
-                    }}
-                    onMouseEnter={e => {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-muted)';
-                      e.currentTarget.style.color = 'var(--text-main)';
-                    }}
-                    onMouseLeave={e => {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
-                      e.currentTarget.style.color = 'var(--text-secondary)';
-                    }}
-                  >
-                    Batal
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={isSubmittingReport}
-                    onClick={async () => {
-                      const currentReasonObj = reasonList.find(r => r.id === reportReason);
-                      const reasonLabel = currentReasonObj ? currentReasonObj.title : 'Pelanggaran Ketentuan';
-
-                      setReportFormError(null);
-                      setIsSubmittingReport(true);
-                      try {
-                        const result = await submitPublicReport({
-                          apiBase: API_BASE,
-                          targetTitle,
-                          payload: {
-                            target_type: reportModalData.type === 'store' ? 'catalog' : 'item',
-                            store_id: (settings as any).id || 0,
-                            store_slug: storeSlug || '',
-                            store_title: settings.store_title || 'Katalog Digital',
-                            product_id: reportModalData.type === 'item' ? reportModalData.item?.id : null,
-                            fauna_id: reportModalData.type === 'item' ? reportModalData.item?.id : null,
-                            item_name: reportModalData.type === 'item' ? reportModalData.item?.name : null,
-                            reason_category: reportReason,
-                            reason_label: reasonLabel,
-                            description: reportNotes,
-                            reporter_email: reportEmail
-                          }
-                        });
-                        if (result.ok) {
-                          setReportModalData(null);
-                          setReportNotes('');
-                          setReportEmail('');
-                          setReportFormError(null);
-                          showToast(result.message, result.duplicate ? 'info' : 'success');
-                        } else {
-                          setReportFormError(result.message);
-                          showToast(result.message, 'error');
-                        }
-                      } finally {
-                        setIsSubmittingReport(false);
-                      }
-                    }}
-                    style={{
-                      flex: 2,
-                      height: '42px',
-                      padding: '0 1.25rem',
-                      fontSize: '0.86rem',
-                      fontWeight: 700,
-                      borderRadius: '8px',
-                      backgroundColor: '#ef4444',
-                      color: '#ffffff',
-                      border: 'none',
-                      boxShadow: '0 2px 10px rgba(239, 68, 68, 0.3)',
-                      cursor: isSubmittingReport ? 'not-allowed' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.5rem',
-                      transition: 'all 0.15s ease',
-                      opacity: isSubmittingReport ? 0.7 : 1
-                    }}
-                    onMouseEnter={e => {
-                      if (!isSubmittingReport) e.currentTarget.style.backgroundColor = '#dc2626';
-                    }}
-                    onMouseLeave={e => {
-                      if (!isSubmittingReport) e.currentTarget.style.backgroundColor = '#ef4444';
-                    }}
-                  >
-                    {isSubmittingReport ? (
-                      <>
-                        <Loader size={16} className="animate-spin" />
-                        <span>Mengirim Laporan...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send size={15} />
-                        <span>Kirim Laporan</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      
 
       {/* REKBER SYARIAH EXPLAINER MODAL POPUP */}
-      {showRekberExplainerModal && (
-        <div 
-          style={{ 
-            position: 'fixed', 
-            top: 0, 
-            left: 0, 
-            width: '100vw', 
-            height: '100vh', 
-            backgroundColor: 'rgba(0, 0, 0, 0.75)', 
-            backdropFilter: 'blur(8px)', 
-            WebkitBackdropFilter: 'blur(8px)',
-            zIndex: 120000, 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center', 
-            padding: '1.5rem' 
-          }} 
-          onClick={() => setShowRekberExplainerModal(false)}
-        >
-          <div 
-            className="glass-panel animate-scale-up" 
-            style={{ 
-              width: '100%', 
-              maxWidth: '580px', 
-              maxHeight: '88vh',
-              display: 'flex',
-              flexDirection: 'column',
-              borderRadius: '1rem', 
-              border: '1px solid var(--border-light)', 
-              backgroundColor: 'var(--bg-card)', 
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 25px var(--primary-glow)',
-              overflow: 'hidden'
-            }} 
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header (Fixed / Non-scrolling) */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '1.15rem 1.5rem',
-              borderBottom: '1px solid var(--border-light)',
-              backgroundColor: 'var(--bg-card)',
-              flexShrink: 0
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{
-                  width: '38px',
-                  height: '38px',
-                  borderRadius: '10px',
-                  backgroundColor: 'var(--primary-glow)',
-                  border: '1px solid var(--border-light)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--primary)',
-                  flexShrink: 0
-                }}>
-                  <ShieldCheck size={20} />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
-                    Mengenal Layanan Rekber Syariah
-                  </h3>
-                  <p style={{ fontSize: '0.74rem', color: 'var(--primary)', fontWeight: 600, margin: '0.15rem 0 0 0' }}>
-                    Transparan • Amanah • Bebas Riba ({getCleanDomain(platformSettings.rekber_website_url)})
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowRekberExplainerModal(false)}
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-light)',
-                  backgroundColor: 'var(--bg-card-hover)',
-                  color: 'var(--text-secondary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.color = 'var(--text-primary)';
-                  e.currentTarget.style.backgroundColor = 'var(--bg-muted)';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.color = 'var(--text-secondary)';
-                  e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
-                }}
-                title="Tutup Modal"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* Scrollable Content Body */}
-            <div 
-              style={{ 
-                flex: 1,
-                overflowY: 'auto',
-                padding: '1.25rem 1.5rem',
-                display: 'flex', 
-                flexDirection: 'column', 
-                gap: '1rem', 
-                color: 'var(--text-secondary)', 
-                fontSize: '0.84rem', 
-                lineHeight: 1.55 
-              }}
-            >
-              {/* Intro Box */}
-              <div style={{
-                padding: '0.85rem 1rem',
-                borderRadius: '0.65rem',
-                backgroundColor: 'var(--bg-card-hover)',
-                border: '1px solid var(--border-light)'
-              }}>
-                <p style={{ margin: 0, color: 'var(--text-primary)', fontSize: '0.82rem', lineHeight: 1.5 }}>
-                  <strong>Rekening Bersama (Rekber) Syariah</strong> adalah pihak penengah amanah (<em>Escrow Syariah</em>) yang bertugas memegang dana transaksi pembeli secara aman sampai barang/jasa diterima dan diverifikasi sesuai pesanan sebelum diteruskan ke penjual.
-                </p>
-              </div>
-
-              {/* 4 Keunggulan Utama */}
-              <div>
-                <h4 style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.03em', margin: '0 0 0.55rem 0' }}>
-                  Mengapa Menggunakan Rekber Syariah?
-                </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.65rem' }}>
-                  <div style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
-                      <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
-                      <span>100% Anti-Penipuan</span>
-                    </div>
-                    <p style={{ margin: 0, fontSize: '0.73rem', lineHeight: 1.4, color: 'var(--text-secondary)' }}>
-                      Uang tidak akan diteruskan ke penjual sebelum pembeli memastikan barang diterima sesuai deskripsi.
-                    </p>
-                  </div>
-
-                  <div style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
-                      <Shield size={15} style={{ flexShrink: 0 }} />
-                      <span>Aman untuk Penjual</span>
-                    </div>
-                    <p style={{ margin: 0, fontSize: '0.73rem', lineHeight: 1.4, color: 'var(--text-secondary)' }}>
-                      Penjual mendapatkan kepastian dana telah disetor pembeli sebelum mengirimkan barang / memulai jasa.
-                    </p>
-                  </div>
-
-                  <div style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
-                      <Scale size={15} style={{ flexShrink: 0 }} />
-                      <span>Prinsip Muamalah</span>
-                    </div>
-                    <p style={{ margin: 0, fontSize: '0.73rem', lineHeight: 1.4, color: 'var(--text-secondary)' }}>
-                      Bebas riba dan spekulasi (<em>gharar</em>), berlandaskan akad amanah yang adil (<em>an taradhin</em>).
-                    </p>
-                  </div>
-
-                  <div style={{ padding: '0.75rem', borderRadius: '0.6rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontWeight: 700, fontSize: '0.8rem', marginBottom: '0.25rem' }}>
-                      <MessageCircle size={15} style={{ flexShrink: 0 }} />
-                      <span>Grup WA Resmi</span>
-                    </div>
-                    <p style={{ margin: 0, fontSize: '0.73rem', lineHeight: 1.4, color: 'var(--text-secondary)' }}>
-                      Koordinasi transaksi dipandu langsung oleh admin Rekber resmi via grup WhatsApp khusus.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* 5 Langkah Alur Transaksi */}
-              <div style={{ padding: '0.85rem 1rem', borderRadius: '0.65rem', border: '1px solid var(--border-light)', backgroundColor: 'var(--bg-deep)' }}>
-                <h4 style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>
-                  Alur Transaksi 5 Langkah:
-                </h4>
-                <ol style={{ margin: 0, paddingLeft: '1.15rem', fontSize: '0.76rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', color: 'var(--text-secondary)' }}>
-                  <li><strong style={{ color: 'var(--text-primary)' }}>Hubungi Penjual:</strong> Pembeli mengontak WhatsApp penjual dengan format pesan resmi permohonan transaksi via Rekber Syariah.</li>
-                  <li><strong style={{ color: 'var(--text-primary)' }}>Pendaftaran Transaksi:</strong> Penjual / Pembeli mendaftarkan detail transaksi ke website {getCleanDomain(platformSettings.rekber_website_url)} atau langsung menghubungi admin resmi Rekber Syariah.</li>
-                  <li><strong style={{ color: 'var(--text-primary)' }}>Pembuatan Grup WA Resmi:</strong> Admin Rekber Syariah membuat grup WhatsApp khusus yang beranggotakan Admin Rekber, Pembeli, dan Penjual untuk memandu transaksi.</li>
-                  <li><strong style={{ color: 'var(--text-primary)' }}>Penyetoran Dana &amp; Pengiriman:</strong> Pembeli menyetorkan dana aman ke Rekening Bersama Syariah, lalu penjual mengirimkan barang / memulai jasa.</li>
-                  <li><strong style={{ color: 'var(--text-primary)' }}>Verifikasi &amp; Pencairan Dana:</strong> Barang diterima dan diperiksa pembeli. Setelah sesuai kesepakatan, dana di Rekber Syariah langsung dicairkan ke rekening penjual.</li>
-                </ol>
-              </div>
-            </div>
-
-            {/* Modal Sticky Footer */}
-            <div style={{
-              padding: '0.85rem 1.5rem',
-              borderTop: '1px solid var(--border-light)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              backgroundColor: 'var(--bg-card)',
-              flexShrink: 0
-            }}>
-              <a 
-                href={platformSettings.rekber_website_url || 'https://rekbersyariah.com'} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  fontSize: '0.78rem',
-                  color: 'var(--primary)',
-                  fontWeight: 600,
-                  textDecoration: 'none'
-                }}
-              >
-                <span>Kunjungi {getCleanDomain(platformSettings.rekber_website_url)}</span>
-                <ExternalLink size={13} />
-              </a>
-
-              <button 
-                type="button" 
-                className="btn-primary"
-                onClick={() => setShowRekberExplainerModal(false)} 
-                style={{ padding: '0.5rem 1.4rem', borderRadius: '0.5rem', fontSize: '0.84rem', fontWeight: 700, cursor: 'pointer' }}
-              >
-                Saya Paham
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      
 
       {/* Multi-Catalog Store Chooser Hub Modal */}
       {Boolean(token) && showStoreSwitcherModal && (
@@ -23956,211 +12708,22 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
       {/* Create Store Modal */}
       {showCreateStoreModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.75)',
-          backdropFilter: 'blur(8px)',
-          zIndex: 100005,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1.5rem',
-          animation: 'fadeIn 0.2s ease-out'
-        }}>
-          <div style={{
-            width: '100%',
-            maxWidth: '560px',
-            maxHeight: '90vh',
-            overflowY: 'auto',
-            borderRadius: '1.25rem',
-            border: '1px solid var(--border-light)',
-            backgroundColor: 'var(--bg-card)',
-            color: 'var(--text-primary)',
-            padding: '2rem',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.4)'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff' }}>
-                  <Store size={20} />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                    Buat Profil Katalog Baru
-                  </h3>
-                  <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                    Tambah katalog untuk lini produk, brand, atau jasa baru di akun Anda
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCreateStoreModal(false)}
-                style={{ background: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-secondary)', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {createStoreError && (
-              <div style={{ padding: '0.75rem 1rem', borderRadius: '0.6rem', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171', fontSize: '0.82rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <AlertCircle size={16} style={{ flexShrink: 0 }} />
-                <span>{createStoreError}</span>
-              </div>
-            )}
-
-            <form noValidate onSubmit={handleCreateStoreSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              <div data-field-key="create_store_store_name">
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
-                  Nama Katalog / Usaha *
-                </label>
-                <input
-                  type="text"
-                  placeholder="Contoh: Studio Foto Kreatif, Toko Roti Enak"
-                  value={createStoreForm.store_name}
-                  onChange={(e) => {
-                    const name = e.target.value;
-                    const autoSlug = name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').slice(0, 30);
-                    setCreateStoreForm(prev => ({
-                      ...prev,
-                      store_name: name,
-                      store_slug: prev.store_slug === '' || prev.store_slug === autoSlug.slice(0, -1) ? autoSlug : prev.store_slug
-                    }));
-                    if (createStoreFieldErrors.store_name) setCreateStoreFieldErrors(prev => ({ ...prev, store_name: undefined }));
-                    if (!createStoreForm.store_slug || createStoreForm.store_slug === autoSlug.slice(0, -1)) {
-                      checkCreateStoreSlug(autoSlug);
-                    }
-                  }}
-                  style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box', ...catalogInvalidInputStyle(createStoreFieldErrors.store_name) }}
-                />
-                <CatalogFieldError message={createStoreFieldErrors.store_name} />
-              </div>
-
-              <div data-field-key="create_store_store_slug">
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
-                  Username Link Katalog (Slug URL) *
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600 }}>
-                    catavor.com/
-                  </span>
-                  <input
-                    type="text"
-                    placeholder="nama-katalog"
-                    value={createStoreForm.store_slug}
-                    onChange={(e) => {
-                      checkCreateStoreSlug(e.target.value);
-                      if (createStoreFieldErrors.store_slug) setCreateStoreFieldErrors(prev => ({ ...prev, store_slug: undefined }));
-                    }}
-                    style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 7.5rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: `1px solid ${createStoreFieldErrors.store_slug ? 'var(--danger)' : createStoreSlugStatus?.available === true ? 'var(--primary)' : createStoreSlugStatus?.available === false ? 'var(--danger)' : 'var(--border-light)'}`, color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box', ...catalogInvalidInputStyle(createStoreFieldErrors.store_slug) }}
-                  />
-                  {createStoreSlugChecking && (
-                    <span style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
-                      Memeriksa...
-                    </span>
-                  )}
-                </div>
-                <CatalogFieldError message={createStoreFieldErrors.store_slug} />
-                {createStoreSlugStatus && (
-                  <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', fontWeight: 600, color: createStoreSlugStatus.available ? 'var(--primary)' : 'var(--danger)' }}>
-                    {createStoreSlugStatus.available ? '✓ ' : '✕ '}
-                    {createStoreSlugStatus.message}
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
-                  Slogan Singkat (Opsional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Contoh: Solusi fotografi profesional dan estetik"
-                  value={createStoreForm.store_slogan}
-                  onChange={(e) => setCreateStoreForm(prev => ({ ...prev, store_slogan: e.target.value }))}
-                  style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
-                  Nomor WhatsApp Bisnis (Opsional)
-                </label>
-                <input
-                  type="tel"
-                  placeholder="Contoh: 6281234567890"
-                  value={createStoreForm.whatsapp_number}
-                  onChange={(e) => setCreateStoreForm(prev => ({ ...prev, whatsapp_number: e.target.value }))}
-                  style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
-                  Pilihan Tema Visual Katalog
-                </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
-                  {[
-                    { id: 'navy', name: 'Royal Navy', color: '#1d4ed8' },
-                    { id: 'emerald', name: 'Emerald', color: '#10b981' },
-                    { id: 'nordic', name: 'Slate', color: '#5b7c99' },
-                    { id: 'cyberpunk', name: 'Cyberpunk', color: '#a855f7' },
-                    { id: 'ocean', name: 'Oceanic', color: '#3b82f6' },
-                    { id: 'pastel', name: 'Pastel', color: '#e11d48' },
-                    { id: 'sage', name: 'Sage', color: '#527863' }
-                  ].map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setCreateStoreForm(prev => ({ ...prev, store_theme: t.id }))}
-                      style={{
-                        padding: '0.55rem',
-                        borderRadius: '0.5rem',
-                        backgroundColor: createStoreForm.store_theme === t.id ? 'var(--primary-glow)' : 'var(--bg-deep)',
-                        border: createStoreForm.store_theme === t.id ? '2px solid var(--primary)' : '1px solid var(--border-light)',
-                        color: 'var(--text-primary)',
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.35rem',
-                        justifyContent: 'center',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <span style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: t.color, display: 'inline-block' }}></span>
-                      <span>{t.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowCreateStoreModal(false)}
-                  style={{ flex: 1, padding: '0.75rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={createStoreLoading || (createStoreSlugStatus !== null && !createStoreSlugStatus.available)}
-                  className="btn-portal-primary"
-                  style={{ flex: 1.5, padding: '0.75rem', borderRadius: '0.65rem', justifyContent: 'center', fontWeight: 800, fontSize: '0.85rem', cursor: 'pointer', backgroundColor: 'var(--primary)', color: '#ffffff', border: 'none', boxShadow: '0 4px 12px var(--primary-glow)' }}
-                >
-                  {createStoreLoading ? 'Membuat Profil...' : 'Buat Katalog Sekarang'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+  <React.Suspense fallback={null}>
+    <DesktopCreateStoreModal
+      checkCreateStoreSlug={checkCreateStoreSlug}
+      createStoreError={createStoreError}
+      createStoreFieldErrors={createStoreFieldErrors}
+      createStoreForm={createStoreForm}
+      createStoreLoading={createStoreLoading}
+      createStoreSlugChecking={createStoreSlugChecking}
+      createStoreSlugStatus={createStoreSlugStatus}
+      handleCreateStoreSubmit={handleCreateStoreSubmit}
+      setCreateStoreFieldErrors={setCreateStoreFieldErrors}
+      setCreateStoreForm={setCreateStoreForm}
+      setShowCreateStoreModal={setShowCreateStoreModal}
+    />
+  </React.Suspense>
+)}
 
       {showQRModal && (
       <React.Suspense fallback={null}>
@@ -24241,10 +12804,12 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
       {/* External Link Safety Prompt Modal (Desktop) */}
       {externalUrlWarning && (
-        <ExternalLinkWarningModal
-          url={externalUrlWarning}
-          onClose={() => setExternalUrlWarning(null)}
-        />
+        <React.Suspense fallback={null}>
+          <ExternalLinkWarningModal
+            url={externalUrlWarning}
+            onClose={() => setExternalUrlWarning(null)}
+          />
+        </React.Suspense>
       )}
 
       {/* Floating Toast Notification */}
@@ -24298,6 +12863,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
         dormancyStatus={settings?.dormancy_status}
         isBlacklisted={Boolean(settings?.is_blacklisted)}
       />
+      {pendingNotifDelete && (
+      <React.Suspense fallback={null}>
       <SharedNotificationDeleteDialog
         action={pendingNotifDelete}
         onCancel={() => setPendingNotifDelete(null)}
@@ -24310,6 +12877,8 @@ Terima kasih atas perhatian dan kerja samanya.`;
           }
         }}
       />
+      </React.Suspense>
+      )}
       <SwipeableToast toast={toast} onClose={() => setToast(null)} position="top" />
     </>
   )

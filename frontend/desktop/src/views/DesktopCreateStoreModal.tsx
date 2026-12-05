@@ -1,0 +1,245 @@
+import React from 'react';
+import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { AlertCircle, Store, X } from 'lucide-react';
+
+interface FlexibleSetter {
+  (updater: (prev: any) => any): void;
+  (value: any): void;
+}
+
+export interface DesktopCreateStoreModalProps {
+  checkCreateStoreSlug: any;
+  createStoreError: any;
+  createStoreFieldErrors: any;
+  createStoreForm: any;
+  createStoreLoading: any;
+  createStoreSlugChecking: any;
+  createStoreSlugStatus: any;
+  handleCreateStoreSubmit: any;
+  setCreateStoreFieldErrors: FlexibleSetter;
+  setCreateStoreForm: FlexibleSetter;
+  setShowCreateStoreModal: FlexibleSetter;
+}
+
+export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = ({
+  checkCreateStoreSlug,
+  createStoreError,
+  createStoreFieldErrors,
+  createStoreForm,
+  createStoreLoading,
+  createStoreSlugChecking,
+  createStoreSlugStatus,
+  handleCreateStoreSubmit,
+  setCreateStoreFieldErrors,
+  setCreateStoreForm,
+  setShowCreateStoreModal
+}) => {
+  return (
+    (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.75)',
+          backdropFilter: 'blur(8px)',
+          zIndex: 100005,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '1.5rem',
+          animation: 'fadeIn 0.2s ease-out'
+        }}>
+          <div style={{
+            width: '100%',
+            maxWidth: '560px',
+            maxHeight: '90vh',
+            overflowY: 'auto',
+            borderRadius: '1.25rem',
+            border: '1px solid var(--border-light)',
+            backgroundColor: 'var(--bg-card)',
+            color: 'var(--text-primary)',
+            padding: '2rem',
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.4)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff' }}>
+                  <Store size={20} />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                    Buat Profil Katalog Baru
+                  </h3>
+                  <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    Tambah katalog untuk lini produk, brand, atau jasa baru di akun Anda
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreateStoreModal(false)}
+                style={{ background: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-secondary)', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {createStoreError && (
+              <div style={{ padding: '0.75rem 1rem', borderRadius: '0.6rem', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171', fontSize: '0.82rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                <span>{createStoreError}</span>
+              </div>
+            )}
+
+            <form noValidate onSubmit={handleCreateStoreSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div data-field-key="create_store_store_name">
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
+                  Nama Katalog / Usaha *
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Studio Foto Kreatif, Toko Roti Enak"
+                  value={createStoreForm.store_name}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    const autoSlug = name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').slice(0, 30);
+                    setCreateStoreForm(prev => ({
+                      ...prev,
+                      store_name: name,
+                      store_slug: prev.store_slug === '' || prev.store_slug === autoSlug.slice(0, -1) ? autoSlug : prev.store_slug
+                    }));
+                    if (createStoreFieldErrors.store_name) setCreateStoreFieldErrors(prev => ({ ...prev, store_name: undefined }));
+                    if (!createStoreForm.store_slug || createStoreForm.store_slug === autoSlug.slice(0, -1)) {
+                      checkCreateStoreSlug(autoSlug);
+                    }
+                  }}
+                  style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box', ...catalogInvalidInputStyle(createStoreFieldErrors.store_name) }}
+                />
+                <CatalogFieldError message={createStoreFieldErrors.store_name} />
+              </div>
+
+              <div data-field-key="create_store_store_slug">
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
+                  Username Link Katalog (Slug URL) *
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600 }}>
+                    catavor.com/
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="nama-katalog"
+                    value={createStoreForm.store_slug}
+                    onChange={(e) => {
+                      checkCreateStoreSlug(e.target.value);
+                      if (createStoreFieldErrors.store_slug) setCreateStoreFieldErrors(prev => ({ ...prev, store_slug: undefined }));
+                    }}
+                    style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 7.5rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: `1px solid ${createStoreFieldErrors.store_slug ? 'var(--danger)' : createStoreSlugStatus?.available === true ? 'var(--primary)' : createStoreSlugStatus?.available === false ? 'var(--danger)' : 'var(--border-light)'}`, color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box', ...catalogInvalidInputStyle(createStoreFieldErrors.store_slug) }}
+                  />
+                  {createStoreSlugChecking && (
+                    <span style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
+                      Memeriksa...
+                    </span>
+                  )}
+                </div>
+                <CatalogFieldError message={createStoreFieldErrors.store_slug} />
+                {createStoreSlugStatus && (
+                  <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', fontWeight: 600, color: createStoreSlugStatus.available ? 'var(--primary)' : 'var(--danger)' }}>
+                    {createStoreSlugStatus.available ? '✓ ' : '✕ '}
+                    {createStoreSlugStatus.message}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
+                  Slogan Singkat (Opsional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Solusi fotografi profesional dan estetik"
+                  value={createStoreForm.store_slogan}
+                  onChange={(e) => setCreateStoreForm(prev => ({ ...prev, store_slogan: e.target.value }))}
+                  style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
+                  Nomor WhatsApp Bisnis (Opsional)
+                </label>
+                <input
+                  type="tel"
+                  placeholder="Contoh: 6281234567890"
+                  value={createStoreForm.whatsapp_number}
+                  onChange={(e) => setCreateStoreForm(prev => ({ ...prev, whatsapp_number: e.target.value }))}
+                  style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
+                  Pilihan Tema Visual Katalog
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
+                  {[
+                    { id: 'navy', name: 'Royal Navy', color: '#1d4ed8' },
+                    { id: 'emerald', name: 'Emerald', color: '#10b981' },
+                    { id: 'nordic', name: 'Slate', color: '#5b7c99' },
+                    { id: 'cyberpunk', name: 'Cyberpunk', color: '#a855f7' },
+                    { id: 'ocean', name: 'Oceanic', color: '#3b82f6' },
+                    { id: 'pastel', name: 'Pastel', color: '#e11d48' },
+                    { id: 'sage', name: 'Sage', color: '#527863' }
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setCreateStoreForm(prev => ({ ...prev, store_theme: t.id }))}
+                      style={{
+                        padding: '0.55rem',
+                        borderRadius: '0.5rem',
+                        backgroundColor: createStoreForm.store_theme === t.id ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                        border: createStoreForm.store_theme === t.id ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                        color: 'var(--text-primary)',
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                        justifyContent: 'center',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <span style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: t.color, display: 'inline-block' }}></span>
+                      <span>{t.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateStoreModal(false)}
+                  style={{ flex: 1, padding: '0.75rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={createStoreLoading || (createStoreSlugStatus !== null && !createStoreSlugStatus.available)}
+                  className="btn-portal-primary"
+                  style={{ flex: 1.5, padding: '0.75rem', borderRadius: '0.65rem', justifyContent: 'center', fontWeight: 800, fontSize: '0.85rem', cursor: 'pointer', backgroundColor: 'var(--primary)', color: '#ffffff', border: 'none', boxShadow: '0 4px 12px var(--primary-glow)' }}
+                >
+                  {createStoreLoading ? 'Membuat Profil...' : 'Buat Katalog Sekarang'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )
+  );
+};
