@@ -13,13 +13,13 @@ import { CouponPlanScopePicker, CouponPlanBadges } from '../../../shared/finance
 import { fetchDynamicCouponPlanOptions, normalizeCouponPlanCodes, type CouponPlanOption } from '../../../shared/finance/couponPlanScope';
 import { ManualPaymentSettingsPanel } from '../../../shared/finance/ManualPaymentSettingsPanel';
 import { buildPaymentSettingsPayload } from '../../../shared/finance/paymentSettingsHelper';
-import { AutomationConsole } from '../../../shared/automation/AutomationConsole';
-import { AdminMonetizationConsole } from '../../../shared/monetization/AdminMonetizationConsole';
-import { AdminSubscriptionPlansConsole } from '../../../shared/subscription/AdminSubscriptionPlansConsole';
-import { AdminBroadcastConsole } from '../../../shared/broadcast/AdminBroadcastConsole';
-import { PlatformBrandingConsole } from '../../../shared/branding/PlatformBrandingConsole';
-import { AdminCompanyProfileConsole } from '../../../shared/company/AdminCompanyProfileConsole';
-import { AdminFaqMasterConsole } from '../../../shared/faq/AdminFaqMasterConsole';
+
+
+
+
+
+
+
 import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 import {
   resolveOrUploadDeferredImage,
@@ -153,22 +153,30 @@ import {
 } from '../utils/rbac';
 import { AccessDeniedPanel } from '../../../shared/rbac/AccessDeniedPanel';
 import { PlatformAdminShell } from './PlatformAdminShell';
-import { AdminRBACManagement } from './AdminRBACManagement';
-import { AdminSafeDomainsManagement } from './AdminSafeDomainsManagement';
-import { AdminStoresManagement } from './AdminStoresManagement';
+const AdminRBACManagement = React.lazy(() => import('./AdminRBACManagement').then(m => ({ default: m.AdminRBACManagement })));
+const AdminSafeDomainsManagement = React.lazy(() => import('./AdminSafeDomainsManagement').then(m => ({ default: m.AdminSafeDomainsManagement })));
+const AdminStoresManagement = React.lazy(() => import('./AdminStoresManagement').then(m => ({ default: m.AdminStoresManagement })));
 import type { DocumentPreviewData } from './DocumentPreviewModal';
 const DocumentPreviewModal = React.lazy(() => import('./DocumentPreviewModal').then(m => ({ default: m.DocumentPreviewModal })));
 import { DesktopCustomSelect, type SelectOption } from './DesktopCustomSelect';
-import { PlatformMarketIntelView } from './PlatformMarketIntelView';
-import { PlatformPolicyManager } from './PlatformPolicyManager';
-import { MFASettingsView } from './MFASettingsView';
-import { ConnectedDevicesView } from './ConnectedDevicesView';
+const PlatformMarketIntelView = React.lazy(() => import('./PlatformMarketIntelView').then(m => ({ default: m.PlatformMarketIntelView })));
+const PlatformPolicyManager = React.lazy(() => import('./PlatformPolicyManager').then(m => ({ default: m.PlatformPolicyManager })));
+const MFASettingsView = React.lazy(() => import('./MFASettingsView').then(m => ({ default: m.MFASettingsView })));
+const ConnectedDevicesView = React.lazy(() => import('./ConnectedDevicesView').then(m => ({ default: m.ConnectedDevicesView })));
+const AutomationConsole = React.lazy(() => import('../../../shared/automation/AutomationConsole').then(m => ({ default: m.AutomationConsole })));
+const AdminMonetizationConsole = React.lazy(() => import('../../../shared/monetization/AdminMonetizationConsole').then(m => ({ default: m.AdminMonetizationConsole })));
+const AdminSubscriptionPlansConsole = React.lazy(() => import('../../../shared/subscription/AdminSubscriptionPlansConsole').then(m => ({ default: m.AdminSubscriptionPlansConsole })));
+const AdminBroadcastConsole = React.lazy(() => import('../../../shared/broadcast/AdminBroadcastConsole').then(m => ({ default: m.AdminBroadcastConsole })));
+const PlatformBrandingConsole = React.lazy(() => import('../../../shared/branding/PlatformBrandingConsole').then(m => ({ default: m.PlatformBrandingConsole })));
+const AdminCompanyProfileConsole = React.lazy(() => import('../../../shared/company/AdminCompanyProfileConsole').then(m => ({ default: m.AdminCompanyProfileConsole })));
+const AdminFaqMasterConsole = React.lazy(() => import('../../../shared/faq/AdminFaqMasterConsole').then(m => ({ default: m.AdminFaqMasterConsole })));
 import { broadcastAuthEvent } from '../utils/authSync';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
 import { PlatformNotificationBell } from '../../../shared/finance/PlatformNotificationBell';
 import { ErrorBoundary } from './ErrorBoundary';
-import { RichTextarea, FormattedText } from './RichTextarea';
+import { FormattedText } from './FormattedText';
+import { LazyRichTextarea as RichTextarea } from './LazyRichTextarea';
 import { SafeImage } from './SafeImage';
 import { checkUrlSecurity, cleanDomainString, loadDynamicSafeDomains } from '../utils/urlSecurity';
 
@@ -189,7 +197,6 @@ import {
   resolveTicketStoreTitle,
 } from '../../../shared/support/supportHelpers';
 import appLogoImg from '../assets/logo.png';
-import { APP_LOGO_BASE64 } from '../assets/logoBase64';
 
 interface MobilePlatformRolePortalProps {
   token: string;
@@ -4710,7 +4717,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 transition: 'all 0.25s ease'
               }}>
                 <img
-                  src={appLogoImg || APP_LOGO_BASE64}
+                  src={appLogoImg || '/desktop/logo.png'}
                   alt="Catavor Logo"
                   style={{
                     width: '100%',
@@ -4886,7 +4893,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 boxShadow: isDark ? '0 2px 8px rgba(0,0,0,0.4)' : '0 2px 6px rgba(0,0,0,0.05)'
               }}>
                 <img
-                  src={appLogoImg || APP_LOGO_BASE64}
+                  src={appLogoImg || '/desktop/logo.png'}
                   alt="Catavor Logo"
                   style={{
                     width: '100%',
@@ -5709,7 +5716,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       {/* ========================================================================= */}
       {activeView === 'rbac' && canAccessRBAC && (
         <ErrorBoundary sectionName="Manajemen Staf & Role RBAC">
-          <AdminRBACManagement
+          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminRBACManagement
             token={token}
             currentUserEmail={currentUser?.email}
             currentUserId={currentUser?.id}
@@ -5717,6 +5725,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
             themeMode={themeMode}
             hideHeader={true}
           />
+</React.Suspense>
         </ErrorBoundary>
       )}
 
@@ -5724,13 +5733,15 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       {/* 4. MODULE 2: TATA KELOLA MERCHANT & DORMANSI                                  */}
       {/* ========================================================================= */}
       {activeView === 'stores' && canAccessCompliance && (
-        <AdminStoresManagement
+        <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminStoresManagement
           token={token}
           themeMode={themeMode}
           hideHeader={true}
           onNavigateToTab={(tab: string) => handleSwitchView(tab as any)}
           onLogout={onLogout}
         />
+</React.Suspense>
       )}
 
       {/* ========================================================================= */}
@@ -11388,13 +11399,15 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           )}
 
           {financeSubTab === 'plans' && canManagePlans && (
-            <AdminSubscriptionPlansConsole
+            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminSubscriptionPlansConsole
               device="desktop"
               token={token}
               isDark={isDark}
               theme={theme as any}
               onToast={(msg, type) => showToast(msg, type || 'success')}
             />
+</React.Suspense>
           )}
         </div>
       )}
@@ -11403,7 +11416,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       {/* 4. MODULE 6: MONETISASI & INTEGRASI GOOGLE (ADSENSE & ANALYTICS)          */}
       {/* ========================================================================= */}
       {activeView === 'monetization' && canAccessMonetization && (
-        <AdminMonetizationConsole
+        <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminMonetizationConsole
           device="desktop"
           token={token}
           isDark={isDark}
@@ -11411,6 +11425,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           SelectComponent={DesktopCustomSelect}
           onToast={(msg, type) => showToast(msg, type || 'success')}
         />
+</React.Suspense>
       )}
 
       {/* ========================================================================= */}
@@ -11419,7 +11434,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       {/* ========================================================================= */}
       {activeView === 'broadcast' && canAccessBroadcast && (
         <ErrorBoundary sectionName="Siaran Broadcast">
-          <AdminBroadcastConsole
+          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminBroadcastConsole
             device="desktop"
             token={token}
             isDark={isDark}
@@ -11437,6 +11453,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               setBroadcastSubViewState(sub);
             }}
           />
+</React.Suspense>
         </ErrorBoundary>
       )}
 
@@ -11444,20 +11461,24 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       {/* ========================================================================= */}
       {activeView === 'market_intel' && canAccessMarketIntel && (
         <ErrorBoundary sectionName="Riset Pasar B2B">
-          <PlatformMarketIntelView
+          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<PlatformMarketIntelView
             token={token}
             isDark={isDark}
             theme={theme}
             showToast={showToast}
             canTriggerBot={isSuperAdmin(currentUser) || hasPermission(currentUser, 'system:automation:manage')}
           />
+</React.Suspense>
         </ErrorBoundary>
       )}
 
       {activeView === 'automation' && canAccessAutomation && (
         <ErrorBoundary sectionName="Mesin otomasi">
-          <AutomationConsole token={token} canManage={hasPermission(currentUser, 'system:automation:manage') || isSuperAdmin(currentUser)}
+          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AutomationConsole token={token} canManage={hasPermission(currentUser, 'system:automation:manage') || isSuperAdmin(currentUser)}
             device="desktop" theme={theme} isDark={isDark} revision={automationRevision} Catalog={AutomationCatalog}/>
+</React.Suspense>
         </ErrorBoundary>
       )}
 
@@ -11467,7 +11488,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       {activeView === 'security' && (
         <div style={{ maxWidth: '1040px', margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <ErrorBoundary sectionName="Keamanan & Sesi Staf">
-            <MFASettingsView
+            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<MFASettingsView
               token={token}
               apiBase="/api"
               showToast={(type, msg) => showToast(msg, type)}
@@ -11478,7 +11500,9 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 } catch {}
               }}
             />
-            <ConnectedDevicesView
+</React.Suspense>
+            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<ConnectedDevicesView
               token={token}
               apiBase="/api"
               onLogoutCurrent={onLogout}
@@ -11490,6 +11514,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               }}
               showToast={(type, msg) => showToast(msg, type)}
             />
+</React.Suspense>
           </ErrorBoundary>
         </div>
       )}
@@ -13371,7 +13396,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 </div>
               </div>
 
-              <AdminSafeDomainsManagement
+              <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminSafeDomainsManagement
                 token={token}
                 themeMode={themeMode}
                 hideHeaderTitle={true}
@@ -13380,6 +13406,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   updatePlatformUrl('master_data', null, null);
                 }}
               />
+</React.Suspense>
             </div>
           )}
 
@@ -14828,11 +14855,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 </div>
               </div>
               <ErrorBoundary sectionName="Profil Perusahaan & Kontak Resmi">
-                <AdminCompanyProfileConsole
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminCompanyProfileConsole
                   token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                   isDark={isDark}
                   onNotify={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
                 />
+</React.Suspense>
               </ErrorBoundary>
             </div>
           )}
@@ -14887,11 +14916,13 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 </div>
               </div>
               <ErrorBoundary sectionName="Master FAQ Platform">
-                <AdminFaqMasterConsole
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminFaqMasterConsole
                   token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                   isDark={isDark}
                   onNotify={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
                 />
+</React.Suspense>
               </ErrorBoundary>
             </div>
           )}
@@ -14946,7 +14977,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 </div>
               </div>
               <ErrorBoundary sectionName="Branding & Logo Platform">
-                <PlatformBrandingConsole
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<PlatformBrandingConsole
                   token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                   apiBaseUrl="/api"
                   isDark={isDark}
@@ -14954,6 +14986,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                   canEdit={canManageSystemSettings}
                   showToast={(_type, msg) => setToastMsg({ text: msg, type: _type === 'error' ? 'error' : 'success' })}
                 />
+</React.Suspense>
               </ErrorBoundary>
             </div>
           )}
@@ -14961,7 +14994,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           {/* SUB-VIEW 5: MASTER KEBIJAKAN & LEGALITAS PLATFORM */}
           {canManageSystemSettings && masterSubView === 'policies' && (
             <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
-              <PlatformPolicyManager
+              <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<PlatformPolicyManager
                 token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                 isDark={isDark}
                 theme={theme}
@@ -14974,6 +15008,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
                 }}
                 onNotify={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
               />
+</React.Suspense>
             </ErrorBoundary>
           )}
         </div>
@@ -14983,7 +15018,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       {activeView === 'policies' && canManageSystemSettings && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
-            <PlatformPolicyManager
+            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<PlatformPolicyManager
               token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
               isDark={isDark}
               theme={theme}
@@ -14996,6 +15032,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               }}
               onNotify={(msg, type) => setToastMsg({ text: msg, type: type || 'success' })}
             />
+</React.Suspense>
           </ErrorBoundary>
         </div>
       )}
@@ -15004,7 +15041,8 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       {activeView === 'branding' && (canManageSystemSettings || canAccessMasterData) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <ErrorBoundary sectionName="Branding & Logo Platform">
-            <PlatformBrandingConsole
+            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<PlatformBrandingConsole
               token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
               apiBaseUrl="/api"
               isDark={isDark}
@@ -15012,6 +15050,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
               canEdit={canManageSystemSettings}
               showToast={(_type, msg) => setToastMsg({ text: msg, type: _type === 'error' ? 'error' : 'success' })}
             />
+</React.Suspense>
           </ErrorBoundary>
         </div>
       )}

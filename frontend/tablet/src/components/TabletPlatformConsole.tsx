@@ -13,13 +13,13 @@ import { CouponPlanScopePicker, CouponPlanBadges } from '../../../shared/finance
 import { fetchDynamicCouponPlanOptions, normalizeCouponPlanCodes, type CouponPlanOption } from '../../../shared/finance/couponPlanScope';
 import { ManualPaymentSettingsPanel } from '../../../shared/finance/ManualPaymentSettingsPanel';
 import { buildPaymentSettingsPayload } from '../../../shared/finance/paymentSettingsHelper';
-import { AutomationConsole } from '../../../shared/automation/AutomationConsole';
-import { AdminMonetizationConsole } from '../../../shared/monetization/AdminMonetizationConsole';
-import { AdminSubscriptionPlansConsole } from '../../../shared/subscription/AdminSubscriptionPlansConsole';
-import { AdminBroadcastConsole } from '../../../shared/broadcast/AdminBroadcastConsole';
-import { PlatformBrandingConsole } from '../../../shared/branding/PlatformBrandingConsole';
-import { AdminCompanyProfileConsole } from '../../../shared/company/AdminCompanyProfileConsole';
-import { AdminFaqMasterConsole } from '../../../shared/faq/AdminFaqMasterConsole';
+
+
+
+
+
+
+
 import { usePlatformBranding } from '../../../shared/branding/platformBranding';
 import {
   resolveOrUploadDeferredImage,
@@ -136,20 +136,28 @@ import {
   Scale,
   Building2
 } from 'lucide-react';
-import { TabletPolicyManager } from './TabletPolicyManager';
+const TabletPolicyManager = React.lazy(() => import('./TabletPolicyManager').then(m => ({ default: m.TabletPolicyManager })));
 import { ErrorBoundary } from './ErrorBoundary';
-import { RichTextarea, FormattedText } from './RichTextarea';
+import { FormattedText } from './FormattedText';
+import { LazyRichTextarea as RichTextarea } from './LazyRichTextarea';
 import { checkUrlSecurity, cleanDomainString } from '../utils/urlSecurity';
 import { SafeImage } from './SafeImage';
 import { TabletRailNav } from './TabletRailNav';
-import { TabletMarketIntelView } from './TabletMarketIntelView';
+const TabletMarketIntelView = React.lazy(() => import('./TabletMarketIntelView').then(m => ({ default: m.TabletMarketIntelView })));
 import { TabletMasterDetailView } from './TabletMasterDetailView';
-import { TabletPlatformStoresView } from './TabletPlatformStoresView';
+const TabletPlatformStoresView = React.lazy(() => import('./TabletPlatformStoresView').then(m => ({ default: m.TabletPlatformStoresView })));
 import { TabletSegmentedPagination } from './TabletSegmentedPagination';
-import { AdminRBACManagement } from './AdminRBACManagement';
-import { AdminSafeDomainsManagement } from './AdminSafeDomainsManagement';
-import { MFASettingsView } from './MFASettingsView';
-import { TabletConnectedDevicesView } from './TabletConnectedDevicesView';
+const AdminRBACManagement = React.lazy(() => import('./AdminRBACManagement').then(m => ({ default: m.AdminRBACManagement })));
+const AdminSafeDomainsManagement = React.lazy(() => import('./AdminSafeDomainsManagement').then(m => ({ default: m.AdminSafeDomainsManagement })));
+const MFASettingsView = React.lazy(() => import('./MFASettingsView').then(m => ({ default: m.MFASettingsView })));
+const TabletConnectedDevicesView = React.lazy(() => import('./TabletConnectedDevicesView').then(m => ({ default: m.TabletConnectedDevicesView })));
+const AutomationConsole = React.lazy(() => import('../../../shared/automation/AutomationConsole').then(m => ({ default: m.AutomationConsole })));
+const AdminMonetizationConsole = React.lazy(() => import('../../../shared/monetization/AdminMonetizationConsole').then(m => ({ default: m.AdminMonetizationConsole })));
+const AdminSubscriptionPlansConsole = React.lazy(() => import('../../../shared/subscription/AdminSubscriptionPlansConsole').then(m => ({ default: m.AdminSubscriptionPlansConsole })));
+const AdminBroadcastConsole = React.lazy(() => import('../../../shared/broadcast/AdminBroadcastConsole').then(m => ({ default: m.AdminBroadcastConsole })));
+const PlatformBrandingConsole = React.lazy(() => import('../../../shared/branding/PlatformBrandingConsole').then(m => ({ default: m.PlatformBrandingConsole })));
+const AdminCompanyProfileConsole = React.lazy(() => import('../../../shared/company/AdminCompanyProfileConsole').then(m => ({ default: m.AdminCompanyProfileConsole })));
+const AdminFaqMasterConsole = React.lazy(() => import('../../../shared/faq/AdminFaqMasterConsole').then(m => ({ default: m.AdminFaqMasterConsole })));
 import type { DocumentPreviewData } from './DocumentPreviewModal';
 const DocumentPreviewModal = React.lazy(() => import('./DocumentPreviewModal').then(m => ({ default: m.DocumentPreviewModal })));
 import { TabletCustomSelect, type TabletSelectOption } from './TabletCustomSelect';
@@ -4381,11 +4389,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
           {/* TAB 2: STORES */}
           {activeView === 'stores' && canAccessCompliance && (
-            <TabletPlatformStoresView
+            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<TabletPlatformStoresView
               token={token}
               hideHeader={true}
               onLogout={onLogout}
             />
+</React.Suspense>
           )}
 
           {/* TAB 3: REPORTS (KEPATUHAN & LAPORAN) */}
@@ -8873,13 +8883,15 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
               {financeSubTab === 'plans' && canManagePlans && (
                 <div style={{ padding: '1rem 1.25rem' }}>
-                  <AdminSubscriptionPlansConsole
+                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminSubscriptionPlansConsole
                     device="tablet"
                     token={token}
                     isDark={isDark}
                     theme={theme as any}
                     onToast={(msg, type) => showToast(msg, type || 'success')}
                   />
+</React.Suspense>
                 </div>
               )}
             </div>
@@ -9228,7 +9240,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           {(activeView === 'staff' || activeView === 'rbac') && canAccessRBAC && (
             <div style={{ height: '100%', overflowY: 'auto' }}>
               <ErrorBoundary sectionName="Manajemen Staf & Role RBAC">
-                <AdminRBACManagement
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminRBACManagement
                   token={token}
                   currentUserEmail={currentUser?.email}
                   currentUserId={currentUser?.id}
@@ -9236,6 +9249,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   themeMode={themeMode}
                   hideHeader={true}
                 />
+</React.Suspense>
               </ErrorBoundary>
             </div>
           )}
@@ -9244,7 +9258,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           {activeView === 'broadcast' && canAccessBroadcast && (
             <div style={{ padding: '1.25rem', height: '100%', overflowY: 'auto', boxSizing: 'border-box' }}>
               <ErrorBoundary sectionName="Siaran Broadcast">
-                <AdminBroadcastConsole
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminBroadcastConsole
                   device="tablet"
                   token={token}
                   isDark={isDark}
@@ -9259,6 +9274,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   useModalBackHandlerHook={useModalBackHandler}
                   onSummaryChange={(_, sub) => setBroadcastSubView(sub)}
                 />
+</React.Suspense>
               </ErrorBoundary>
             </div>
           )}
@@ -9266,19 +9282,23 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           {/* TAB 7B: MARKET INTELLIGENCE B2B */}
           {activeView === 'market_intel' && canAccessMarketIntel && (
             <ErrorBoundary sectionName="Riset Pasar B2B">
-              <TabletMarketIntelView
+              <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<TabletMarketIntelView
                 token={token}
                 showToast={showToast}
                 canTriggerBot={isSuperAdmin(currentUser) || hasPermission(currentUser, 'system:automation:manage')}
               />
+</React.Suspense>
             </ErrorBoundary>
           )}
 
           {activeView === 'automation' && canAccessAutomation && (
             <div style={{ padding: '1.25rem', height: '100%', overflowY: 'auto', boxSizing: 'border-box' }}>
               <ErrorBoundary sectionName="Mesin otomasi">
-                <AutomationConsole token={token} canManage={hasPermission(currentUser, 'system:automation:manage') || isSuperAdmin(currentUser)}
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AutomationConsole token={token} canManage={hasPermission(currentUser, 'system:automation:manage') || isSuperAdmin(currentUser)}
                   device="tablet" theme={theme} isDark={isDark} revision={automationRevision} Catalog={AutomationCatalog} />
+</React.Suspense>
               </ErrorBoundary>
             </div>
           )}
@@ -9287,7 +9307,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           {activeView === 'monetization' && canAccessMonetization && (
             <div style={{ flex: 1, overflowY: 'auto', padding: '1.5rem', boxSizing: 'border-box', height: '100%' }}>
               <div style={{ maxWidth: '960px', margin: '0 auto', width: '100%' }}>
-                <AdminMonetizationConsole
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminMonetizationConsole
                   device="tablet"
                   token={token}
                   isDark={isDark}
@@ -9295,6 +9316,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   SelectComponent={TabletCustomSelect}
                   onToast={(msg, type) => showToast(msg, type || 'success')}
                 />
+</React.Suspense>
               </div>
             </div>
           )}
@@ -10149,10 +10171,12 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                 {/* SUBTAB 2: SAFE DOMAINS WHITELIST */}
                 {canManageSystemSettings && masterSubTab === 'domains' && (
                   <div style={{ padding: '1rem', boxSizing: 'border-box' }}>
-                    <AdminSafeDomainsManagement
+                    <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminSafeDomainsManagement
                       token={token}
                       themeMode={themeMode}
                     />
+</React.Suspense>
                   </div>
                 )}
 
@@ -10616,11 +10640,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   <div style={{ padding: '1.5rem', boxSizing: 'border-box' }}>
                     <div style={{ maxWidth: '960px', margin: '0 auto' }}>
                       <ErrorBoundary sectionName="Profil Perusahaan & Kontak Resmi">
-                        <AdminCompanyProfileConsole
+                        <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminCompanyProfileConsole
                           token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                           isDark={isDark}
                           onNotify={(msg, type) => showToast(msg, type || 'success')}
                         />
+</React.Suspense>
                       </ErrorBoundary>
                     </div>
                   </div>
@@ -10631,11 +10657,13 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   <div style={{ padding: '1.5rem', boxSizing: 'border-box' }}>
                     <div style={{ maxWidth: '960px', margin: '0 auto' }}>
                       <ErrorBoundary sectionName="Master FAQ Platform">
-                        <AdminFaqMasterConsole
+                        <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<AdminFaqMasterConsole
                           token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                           isDark={isDark}
                           onNotify={(msg, type) => showToast(msg, type || 'success')}
                         />
+</React.Suspense>
                       </ErrorBoundary>
                     </div>
                   </div>
@@ -10646,7 +10674,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   <div style={{ padding: '1.5rem', boxSizing: 'border-box' }}>
                     <div style={{ maxWidth: '960px', margin: '0 auto' }}>
                       <ErrorBoundary sectionName="Branding & Logo Platform">
-                        <PlatformBrandingConsole
+                        <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<PlatformBrandingConsole
                           token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                           apiBaseUrl="/api"
                           isDark={isDark}
@@ -10654,6 +10683,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                           canEdit={canManageSystemSettings}
                           showToast={(_type, msg) => showToast(msg, _type === 'error' ? 'error' : 'success')}
                         />
+</React.Suspense>
                       </ErrorBoundary>
                     </div>
                   </div>
@@ -10662,7 +10692,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                 {/* SUBTAB 5: KEBIJAKAN & LEGALITAS PLATFORM */}
                 {canManageSystemSettings && masterSubTab === 'policies' && (
                   <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
-                    <TabletPolicyManager
+                    <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<TabletPolicyManager
                       token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                       isDark={isDark}
                       theme={theme}
@@ -10672,6 +10703,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                         smartBack(() => handleSwitchMasterSubTab('rekber'));
                       }}
                     />
+</React.Suspense>
                   </ErrorBoundary>
                 )}
               </div>
@@ -10691,7 +10723,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
               WebkitOverflowScrolling: 'touch'
             }}>
               <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
-                <TabletPolicyManager
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<TabletPolicyManager
                   token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                   isDark={isDark}
                   theme={theme}
@@ -10701,6 +10734,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                     smartBack(() => handleSwitchView('dashboard'));
                   }}
                 />
+</React.Suspense>
               </ErrorBoundary>
             </div>
           )}
@@ -10718,7 +10752,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
               WebkitOverflowScrolling: 'touch'
             }}>
               <ErrorBoundary sectionName="Branding & Logo Platform">
-                <PlatformBrandingConsole
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<PlatformBrandingConsole
                   token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
                   apiBaseUrl="/api"
                   isDark={isDark}
@@ -10726,6 +10761,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   canEdit={canManageSystemSettings}
                   showToast={(_type, msg) => showToast(msg, _type === 'error' ? 'error' : 'success')}
                 />
+</React.Suspense>
               </ErrorBoundary>
             </div>
           )}
@@ -11878,7 +11914,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
               WebkitOverflowScrolling: 'touch'
             }}>
               <ErrorBoundary sectionName="Keamanan & Sesi Staf">
-                <MFASettingsView
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<MFASettingsView
                   token={token}
                   apiBase="/api"
                   showToast={(type, message) => showToast(message, type as 'success' | 'error')}
@@ -11889,13 +11926,16 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                     } catch {}
                   }}
                 />
-                <TabletConnectedDevicesView
+</React.Suspense>
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+<TabletConnectedDevicesView
                   token={token}
                   showToast={showToast}
                   onLogoutCurrent={onLogout}
                   onLogout={onLogout}
                   onUnauthorized={onLogout}
                 />
+</React.Suspense>
               </ErrorBoundary>
             </div>
           )}

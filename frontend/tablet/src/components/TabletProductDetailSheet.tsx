@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { X, MessageCircle, Share2, ShieldCheck, Check, Package, Tag, ExternalLink, Truck, ZoomIn, ChevronLeft, ChevronRight } from 'lucide-react';
-import { FormattedText } from './RichTextarea';
+import { FormattedText } from './FormattedText';
 import { useModalBackHandler } from '../utils/navigation';
 import { TabletImageLightbox } from './TabletImageLightbox';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';

@@ -87,7 +87,7 @@ import {
   shouldDeferCatalogPopstateToModal,
   type ItemDetailHistoryMode,
 } from '../../../shared/navigation/itemDetailHistory';
-import { FormattedText } from './RichTextarea';
+import { FormattedText } from './FormattedText';
 import { ExternalLinkWarningModal } from './ExternalLinkWarningModal';
 import { checkUrlSecurity, safeOpenUrl } from '../utils/urlSecurity';
 import {

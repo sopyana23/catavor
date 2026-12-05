@@ -48,7 +48,7 @@ import {
   DEFAULT_TIMEZONE,
 } from '../../../shared/timezone/timezoneHelpers';
 import { SharedTimezonePicker } from '../../../shared/timezone/SharedTimezonePicker';
-import { RichTextarea } from './RichTextarea';
+import { LazyRichTextarea as RichTextarea } from './LazyRichTextarea';
 import { formatPhoneNumber, parseWAContacts, type WAContactItem } from '../utils/catalogConfig';
 import { useModalBackHandler } from '../utils/navigation';
 import { TabletCustomSelect } from './TabletCustomSelect';

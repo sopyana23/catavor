@@ -18,7 +18,7 @@ import {
   Sprout,
   FileCheck
 } from 'lucide-react';
-import { FormattedText } from './RichTextarea';
+import { FormattedText } from './FormattedText';
 import { checkUrlSecurity, safeOpenUrl } from '../utils/urlSecurity';
 import { parseWAContacts } from './TabletStoreCatalog';
 

@@ -12,8 +12,9 @@ import {
   Sparkles,
   Home
 } from 'lucide-react';
-import { TabletPublicLanding } from './components/TabletPublicLanding';
-import { TabletStoreCatalog, type TabletCatalogAdContext } from './components/TabletStoreCatalog';
+const TabletPublicLanding = React.lazy(() => import('./components/TabletPublicLanding').then(m => ({ default: m.TabletPublicLanding })));
+import type { TabletCatalogAdContext } from './components/TabletStoreCatalog';
+const TabletStoreCatalog = React.lazy(() => import('./components/TabletStoreCatalog').then(m => ({ default: m.TabletStoreCatalog })));
 import { resolveProofImageUrl } from './utils/proofImageUrl';
 const TabletMerchantAdmin = React.lazy(() => import('./components/TabletMerchantAdmin').then(m => ({ default: m.TabletMerchantAdmin })));
 const TabletPlatformConsole = React.lazy(() => import('./components/TabletPlatformConsole').then(m => ({ default: m.TabletPlatformConsole })));
@@ -37,10 +38,10 @@ import { initGoogleAdSense, syncGoogleAdSenseHead } from './utils/googleAdSense'
 import { initGoogleAnalytics, trackPageView } from './utils/googleAnalytics';
 import { CookieConsentBanner } from '../../shared/monetization/CookieConsentBanner';
 import { smartBack, useModalBackHandler } from './utils/navigation';
-import { SharedForgotPasswordModal } from '../../shared/auth/SharedForgotPasswordModal';
+const SharedForgotPasswordModal = React.lazy(() => import('../../shared/auth/SharedForgotPasswordModal').then(m => ({ default: m.SharedForgotPasswordModal })));
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword';
-import { SharedPublicHelpPage } from '../../shared/support/SharedPublicHelpPage';
-import { SharedPublicAboutContactPage } from '../../shared/platform/SharedPublicAboutContactPage';
+const SharedPublicHelpPage = React.lazy(() => import('../../shared/support/SharedPublicHelpPage').then(m => ({ default: m.SharedPublicHelpPage })));
+const SharedPublicAboutContactPage = React.lazy(() => import('../../shared/platform/SharedPublicAboutContactPage').then(m => ({ default: m.SharedPublicAboutContactPage })));
 import { SharedCheckoutOnboardingGate } from '../../shared/subscription/SharedCheckoutOnboardingGate';
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute';
 import { clearClientAuthStorage } from '../../shared/auth/authSessionCleanup';
@@ -61,8 +62,8 @@ import {
   seedPlatformBrandingCache,
   syncDocumentBranding
 } from '../../shared/branding/platformBranding';
-import { MFAChallengeView } from './components/MFAChallengeView';
-import { MFAOnboardingModal } from './components/MFAOnboardingModal';
+const MFAChallengeView = React.lazy(() => import('./components/MFAChallengeView').then(m => ({ default: m.MFAChallengeView })));
+const MFAOnboardingModal = React.lazy(() => import('./components/MFAOnboardingModal').then(m => ({ default: m.MFAOnboardingModal })));
 import { CatalogFieldError, catalogInvalidInputStyle } from '../../shared/catalog/CatalogFieldValidationUI';
 import {
   focusFieldByKey,
@@ -1457,11 +1458,13 @@ export const App: React.FC = () => {
 
   if (activeSlug && !isStoreAdminRoute && !isLoginRoute && !isPlatformAdminPath) {
     return (
-      <TabletStoreCatalog
+      <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: getThemeGateStyles(storeTheme, !activeSlug).bg, color: getThemeGateStyles(storeTheme, !activeSlug).titleColor, fontSize: '0.92rem', fontWeight: 600 }}>Memuat tampilan...</div>}>
+<TabletStoreCatalog
         slug={activeSlug}
         onBackToExplore={() => smartBack('/')}
         onAdContextChange={setTabletCatalogAdCtx}
       />
+</React.Suspense>
     );
   }
 
@@ -2498,12 +2501,14 @@ export const App: React.FC = () => {
 
         <main style={{ padding: '0.5rem 0 3rem 0' }}>
           <ErrorBoundary sectionName="Pusat Bantuan">
-            <SharedPublicHelpPage
+            <React.Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: '#475569' }}>Memuat pusat bantuan...</div>}>
+<SharedPublicHelpPage
               formFactor="tablet"
               platformSettings={platformSettings}
               faqs={platformFaqs}
               onNavigate={(targetPath) => navigateTo(targetPath)}
             />
+</React.Suspense>
           </ErrorBoundary>
         </main>
       </div>
@@ -2556,12 +2561,14 @@ export const App: React.FC = () => {
 
         <div style={{ padding: '0.5rem 0 3rem 0' }}>
           <ErrorBoundary sectionName={isContactRoute ? 'Kontak Resmi' : 'Tentang Kami'}>
-            <SharedPublicAboutContactPage
+            <React.Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: '#475569' }}>Memuat halaman...</div>}>
+<SharedPublicAboutContactPage
               mode={isContactRoute ? 'contact' : 'about'}
               formFactor="tablet"
               platformSettings={platformSettings}
               onNavigate={(targetPath) => navigateTo(targetPath)}
             />
+</React.Suspense>
           </ErrorBoundary>
         </div>
       </div>
@@ -2891,7 +2898,8 @@ export const App: React.FC = () => {
     : 'Dashboard Toko';
 
   return (
-    <TabletPublicLanding
+    <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: getThemeGateStyles(storeTheme, !activeSlug).bg, color: getThemeGateStyles(storeTheme, !activeSlug).titleColor, fontSize: '0.92rem', fontWeight: 600 }}>Memuat tampilan...</div>}>
+<TabletPublicLanding
       rekberEnabled={platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false'}
       rekberLogoUrl={rekberSettings.logoUrl}
       rekberPartnerName={rekberSettings.partnerName}
@@ -2946,6 +2954,7 @@ export const App: React.FC = () => {
       }}
       currentUser={currentUser}
     />
+</React.Suspense>
   );
   };
 
@@ -3073,7 +3082,9 @@ export const App: React.FC = () => {
   return (
     <>
       {renderContent()}
-      <SharedForgotPasswordModal
+      {Boolean(showForgotPasswordModal) && (
+<React.Suspense fallback={null}>
+<SharedForgotPasswordModal
         isOpen={showForgotPasswordModal}
         onClose={() => setShowForgotPasswordModal(false)}
         apiBase="/api"
@@ -3091,17 +3102,22 @@ export const App: React.FC = () => {
           }
         }}
       />
+</React.Suspense>
+)}
       {mfaChallenge && (
-        <MFAChallengeView
+        <React.Suspense fallback={null}>
+<MFAChallengeView
           challenge={mfaChallenge.challenge}
           email={mfaChallenge.email}
           apiBase="/api"
           onCancel={() => { setMfaChallenge(null); setLoginError(null); }}
           onVerified={handleMFAVerified}
         />
+</React.Suspense>
       )}
       {mfaSetupPending && (
-        <MFAOnboardingModal
+        <React.Suspense fallback={null}>
+<MFAOnboardingModal
           setupToken={mfaSetupPending.setupToken}
           email={mfaSetupPending.email}
           apiBase="/api"
@@ -3127,6 +3143,7 @@ export const App: React.FC = () => {
             navigateTo(destination);
           }}
         />
+</React.Suspense>
       )}
       <CookieConsentBanner
         settings={platformSettings}

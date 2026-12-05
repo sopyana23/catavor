@@ -81,18 +81,8 @@ import { ManualPaymentDestinationBox } from '../../../shared/finance/ManualPayme
 import { downloadManualQrisPoster } from '../../../shared/finance/qrisPosterDownload';
 import { resolveManualQrisDisplayData } from '../../../shared/finance/qrisPosterTemplate';
 
-export const resolveProofImageUrl = (order: any, _token?: string | null): string => {
-  if (!order) return '';
-  const raw = (order.payment_proof_url || order.proof_url || '').trim();
-  const identifier = order.id || order.order_number;
-  if (identifier && (raw || order._isHydrating)) {
-    return `/api/subscription/orders/${encodeURIComponent(String(identifier))}/proof`;
-  }
-  if (raw && (raw.startsWith('blob:') || raw.startsWith('data:image/'))) {
-    return raw;
-  }
-  return '';
-};
+import { resolveProofImageUrl } from '../utils/proofImageUrl';
+export { resolveProofImageUrl };
 
 export interface SubscriptionPlanData extends DynamicSubscriptionPlan {
   id: number;

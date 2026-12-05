@@ -29,7 +29,6 @@ import {
   X
 } from 'lucide-react';
 import appLogoImg from '../assets/logo.png';
-import { APP_LOGO_BASE64 } from '../assets/logoBase64';
 import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 
 export interface PlatformAdminShellProps {
@@ -419,7 +418,7 @@ export const PlatformAdminShell: React.FC<PlatformAdminShellProps> = ({
               }}
             >
               <img
-                src={sidebarBrandLogo || appLogoImg || APP_LOGO_BASE64}
+                src={sidebarBrandLogo || appLogoImg || '/desktop/logo.png'}
                 alt={platformBranding.siteTitle || 'Catavor Logo'}
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
               />

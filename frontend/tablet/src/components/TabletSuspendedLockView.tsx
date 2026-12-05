@@ -10,8 +10,9 @@ import {
   Scale,
   ArrowLeft
 } from 'lucide-react';
-import { TabletHelpdeskView } from './TabletHelpdeskView';
-import { StoreChooserModal, type CatalogStoreItem } from './StoreChooserModal';
+import type { CatalogStoreItem } from './StoreChooserModal';
+const TabletHelpdeskView = React.lazy(() => import('./TabletHelpdeskView').then(m => ({ default: m.TabletHelpdeskView })));
+const StoreChooserModal = React.lazy(() => import('./StoreChooserModal').then(m => ({ default: m.StoreChooserModal })));
 import { SwipeableToast, type ToastItem } from './SwipeableToast';
 
 export interface TabletSuspendedLockViewProps {
@@ -222,16 +223,18 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
       {/* Body Content */}
       {suspendedViewMode === 'appeal' ? (
         <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          <TabletHelpdeskView
-            token={token}
-            storeSlug={storeSlug}
-            settings={storeSettings}
-            currentUser={currentUser}
-            userStores={userStores}
-            showToast={(msg, type) => showToast(msg, type === 'error' ? 'error' : 'success')}
-            onUpdateUnreadCount={onUpdateUnreadCount}
-            isNavExpanded={false}
-          />
+          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat pusat bantuan...</div>}>
+            <TabletHelpdeskView
+              token={token}
+              storeSlug={storeSlug}
+              settings={storeSettings}
+              currentUser={currentUser}
+              userStores={userStores}
+              showToast={(msg, type) => showToast(msg, type === 'error' ? 'error' : 'success')}
+              onUpdateUnreadCount={onUpdateUnreadCount}
+              isNavExpanded={false}
+            />
+          </React.Suspense>
         </div>
       ) : (
         <div style={{
@@ -453,20 +456,24 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
         </div>
       )}
 
-      <StoreChooserModal
-        isOpen={showStoreChooserModal}
-        onClose={handleCloseStoreChooserModal}
-        user={currentUser}
-        stores={userStores}
-        activeSlug={storeSlug}
-        onSelectStore={handleSwitchStore}
-        onCreateNewStore={() => {
-          window.location.href = '/register/step-1';
-        }}
-        onLogout={onLogout}
-        switchingSlug={switchingSlug}
-        activeTheme={storeSettings.store_theme || 'navy'}
-      />
+      {showStoreChooserModal && (
+        <React.Suspense fallback={null}>
+          <StoreChooserModal
+            isOpen={showStoreChooserModal}
+            onClose={handleCloseStoreChooserModal}
+            user={currentUser}
+            stores={userStores}
+            activeSlug={storeSlug}
+            onSelectStore={handleSwitchStore}
+            onCreateNewStore={() => {
+              window.location.href = '/register/step-1';
+            }}
+            onLogout={onLogout}
+            switchingSlug={switchingSlug}
+            activeTheme={storeSettings.store_theme || 'navy'}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 };

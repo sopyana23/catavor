@@ -98,19 +98,21 @@ import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetc
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';
 import { TabletMasterDetailView } from './TabletMasterDetailView';
 import { TabletSegmentedPagination } from './TabletSegmentedPagination';
-import { TabletAnalyticsView } from './TabletAnalyticsView';
-import { TabletSubscriptionModal, TabletQuotaWidget, type StoreQuotaData } from './TabletSubscriptionModal';
-import { MerchantAdsView } from '../../../shared/monetization/MerchantAdsView';
+const TabletAnalyticsView = React.lazy(() => import('./TabletAnalyticsView').then(m => ({ default: m.TabletAnalyticsView })));
+import type { StoreQuotaData } from './TabletSubscriptionModal';
+import { TabletQuotaWidget } from './TabletQuotaWidget';
+const TabletSubscriptionModal = React.lazy(() => import('./TabletSubscriptionModal').then(m => ({ default: m.TabletSubscriptionModal })));
+const MerchantAdsView = React.lazy(() => import('../../../shared/monetization/MerchantAdsView').then(m => ({ default: m.MerchantAdsView })));
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../../shared/monetization/featureFlags';
-import { TabletConnectedDevicesView } from './TabletConnectedDevicesView';
-import { MFASettingsView } from './MFASettingsView';
+const TabletConnectedDevicesView = React.lazy(() => import('./TabletConnectedDevicesView').then(m => ({ default: m.TabletConnectedDevicesView })));
+const MFASettingsView = React.lazy(() => import('./MFASettingsView').then(m => ({ default: m.MFASettingsView })));
 import { MFAChallengeView, type MFAChallengeFactor } from './MFAChallengeView';
-import { TabletAuditLogsView } from './TabletAuditLogsView';
-import { TabletDangerZoneView } from './TabletDangerZoneView';
-import { TabletHelpdeskView } from './TabletHelpdeskView';
+const TabletAuditLogsView = React.lazy(() => import('./TabletAuditLogsView').then(m => ({ default: m.TabletAuditLogsView })));
+const TabletDangerZoneView = React.lazy(() => import('./TabletDangerZoneView').then(m => ({ default: m.TabletDangerZoneView })));
+const TabletHelpdeskView = React.lazy(() => import('./TabletHelpdeskView').then(m => ({ default: m.TabletHelpdeskView })));
 import { TabletSuspendedLockView } from './TabletSuspendedLockView';
 import { SwipeableToast, type ToastItem } from './SwipeableToast';
-import { TabletPoliciesView } from './TabletPoliciesView';
+const TabletPoliciesView = React.lazy(() => import('./TabletPoliciesView').then(m => ({ default: m.TabletPoliciesView })));
 import { ErrorBoundary } from './ErrorBoundary';
 import { TabletProductFilterSheet, type TabletProductFilterValues } from './TabletProductFilterSheet';
 import { TabletScrollableFilterTags, type FilterTagItem } from './TabletScrollableFilterTags';
@@ -123,15 +125,16 @@ import { PendingPaymentBanner } from '../../../shared/finance/PendingPaymentBann
 import { SubscriptionPendingStatusCard } from '../../../shared/finance/SubscriptionPendingStatusCard';
 import { describeActiveManualChannels, describeAulaaChannelLabel, isGatewayOrderSessionMissing, resolveEnabledPaymentFamilies } from '../../../shared/finance/checkoutPaymentUtils';
 import {
-  GatewayActivationSuccessModal,
-  GatewayOrderTerminalModal,
   GatewaySyncFeedbackBanner,
   UninitializedGatewayOrderNotice,
   type GatewayActivationSuccessData,
   type GatewayOrderTerminalData,
   type GatewaySyncFeedback,
 } from '../../../shared/finance/GatewayCheckoutExperience';
-import { RichTextarea, FormattedText } from './RichTextarea';
+const GatewayActivationSuccessModal = React.lazy(() => import('../../../shared/finance/GatewayCheckoutExperience').then(m => ({ default: m.GatewayActivationSuccessModal })));
+const GatewayOrderTerminalModal = React.lazy(() => import('../../../shared/finance/GatewayCheckoutExperience').then(m => ({ default: m.GatewayOrderTerminalModal })));
+import { FormattedText } from './FormattedText';
+import { LazyRichTextarea as RichTextarea } from './LazyRichTextarea';
 import {
   normalizeQuickWANumber,
   validateQuickWANumber,
@@ -160,9 +163,10 @@ export const resolveProofImageUrl = (order: any, _token?: string | null): string
   }
   return '';
 };
-import { TabletStoreSettingsView } from './TabletStoreSettingsView';
-import { TabletShareCatalogView } from './TabletShareCatalogView';
-import { StoreChooserModal, type CatalogStoreItem } from './StoreChooserModal';
+const TabletStoreSettingsView = React.lazy(() => import('./TabletStoreSettingsView').then(m => ({ default: m.TabletStoreSettingsView })));
+const TabletShareCatalogView = React.lazy(() => import('./TabletShareCatalogView').then(m => ({ default: m.TabletShareCatalogView })));
+import type { CatalogStoreItem } from './StoreChooserModal';
+const StoreChooserModal = React.lazy(() => import('./StoreChooserModal').then(m => ({ default: m.StoreChooserModal })));
 import { broadcastAuthEvent, appendViewParam, trySilentCookieRefresh } from '../utils/authSync';
 import { useModalBackHandler } from '../utils/navigation';
 import { createAuthFetch, isTokenExpired } from '../utils/auth';
@@ -10860,7 +10864,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             TAB 3: STATISTIK & TRAFIK BISNIS
             =================================================================== */}
         {activeTab === 'analytics' && (
-          <TabletAnalyticsView
+          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
+<TabletAnalyticsView
             token={token}
             storeSlug={storeSlug}
             storeTitle={storeSettings.name}
@@ -10873,11 +10878,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               setActiveTab('items');
             }}
           />
+</React.Suspense>
         )}
 
         {FEATURE_MERCHANT_SPONSORED_ADS_ENABLED && activeTab === 'ads' && (
           <div style={{ padding: isNarrowScreen ? '1.15rem' : '2rem', maxWidth: '1040px', margin: '0 auto', width: '100%', boxSizing: 'border-box', overflowY: 'auto', flex: 1, minHeight: 0 }}>
-            <MerchantAdsView
+            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
+<MerchantAdsView
               device="tablet"
               compact={isNarrowScreen || isNavExpanded}
               isDark={storeSettings.store_theme !== 'pastel'}
@@ -10886,6 +10893,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               settings={storeSettings}
               onToast={(msg, type) => showToast(msg, type)}
             />
+</React.Suspense>
           </div>
         )}
 
@@ -12354,7 +12362,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             TAB 5: PENGATURAN KATALOG (Settings dengan Tema Dinamis & Parity Desktop)
             =================================================================== */}
         {activeTab === 'settings' && (
-          <TabletStoreSettingsView
+          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
+<TabletStoreSettingsView
             storeSlug={storeSlug}
             token={token}
             quota={quota}
@@ -12385,6 +12394,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             }}
             handleUploadImage={handleUploadImage}
           />
+</React.Suspense>
         )}
 
         {/* ===================================================================
@@ -13413,7 +13423,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             {/* SUB-TAB 2: SESI & PERANGKAT TERHUBUNG */}
             {profileSubTab === 'devices' && (
               <div className="animate-fade-in">
-                <MFASettingsView
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
+<MFASettingsView
                   token={token}
                   apiBase="/api"
                   showToast={(type, message) => showToast(message, type as 'success' | 'error')}
@@ -13422,20 +13433,24 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     onTokenUpdate?.(COOKIE_SESSION_MARKER);
                   }}
                 />
-                <TabletConnectedDevicesView
+</React.Suspense>
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
+<TabletConnectedDevicesView
                   token={token}
                   showToast={showToast}
                   onLogoutCurrent={onLogout}
                   onLogout={onLogout}
                   onUnauthorized={onUnauthorized}
                 />
+</React.Suspense>
               </div>
             )}
 
             {/* SUB-TAB 3: JEJAK AUDIT & LOG AKTIVITAS */}
             {profileSubTab === 'audit_logs' && (
               <div className="animate-fade-in">
-                <TabletAuditLogsView
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
+<TabletAuditLogsView
                   token={token}
                   currentUser={adminUser || currentUser}
                   storeSlug={storeSlug}
@@ -13443,13 +13458,15 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   onLogout={onLogout}
                   onUnauthorized={onUnauthorized}
                 />
+</React.Suspense>
               </div>
             )}
 
             {/* SUB-TAB 4: PENUTUPAN AKUN & KATALOG */}
             {profileSubTab === 'danger' && (
               <div className="animate-fade-in">
-                <TabletDangerZoneView
+                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
+<TabletDangerZoneView
                   currentStore={currentStoreObj}
                   currentUser={adminUser || currentUser}
                   userStores={userStores}
@@ -13460,6 +13477,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   onExportCatalogJSON={handleExportCatalogJSON}
                   showToast={showToast}
                 />
+</React.Suspense>
               </div>
             )}
             </div>
@@ -14517,7 +14535,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             =================================================================== */}
         {activeTab === 'help' && (
           <ErrorBoundary sectionName="Pusat Bantuan & Tiket">
-            <TabletHelpdeskView
+            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
+<TabletHelpdeskView
               token={token}
               storeSlug={storeSlug}
               settings={storeSettings}
@@ -14534,6 +14553,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               externalSseManaged={true}
               isNavExpanded={isNavExpanded}
             />
+</React.Suspense>
           </ErrorBoundary>
         )}
 
@@ -14542,9 +14562,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             =================================================================== */}
         {activeTab === 'policies' && (
           <ErrorBoundary sectionName="Kebijakan Platform">
-            <TabletPoliciesView
+            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
+<TabletPoliciesView
               onOpenHelpdesk={() => setActiveTab('help')}
             />
+</React.Suspense>
           </ErrorBoundary>
         )}
 
@@ -14552,7 +14574,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             TAB 10: BAGIKAN KATALOG & QR CODE
             =================================================================== */}
         {activeTab === 'share' && (
-          <TabletShareCatalogView
+          <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
+<TabletShareCatalogView
             storeSlug={storeSlug || ''}
             storeTitle={storeSettings.name}
             storeLogoUrl={storeSettings.logo_url}
@@ -14562,6 +14585,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             customDomainStatus={storeSettings.custom_domain_status !== 'none' ? storeSettings.custom_domain_status : quota?.custom_domain_status}
             onToast={showToast}
           />
+</React.Suspense>
         )}
       </main>
 
@@ -14988,7 +15012,9 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       {/* ==========================================================
           TABLET SUBSCRIPTION & UPGRADE MODAL (GLOBAL MOUNT)
           ========================================================== */}
-      <TabletSubscriptionModal
+      {Boolean(isSubModalOpen) && (
+<React.Suspense fallback={null}>
+<TabletSubscriptionModal
         isOpen={isSubModalOpen}
         onClose={() => setIsSubModalOpen(false)}
         token={token}
@@ -15007,11 +15033,15 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         onLogout={onLogout}
         onUnauthorized={onUnauthorized}
       />
+</React.Suspense>
+)}
 
       {/* ==========================================================
           STORE CHOOSER & SWITCHER MODAL (TABLET NATIVE)
           ========================================================== */}
-      <StoreChooserModal
+      {Boolean(showStoreChooserModal) && (
+<React.Suspense fallback={null}>
+<StoreChooserModal
         isOpen={showStoreChooserModal}
         onClose={handleCloseStoreChooserModal}
         user={currentUser}
@@ -15027,6 +15057,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         switchingSlug={switchingSlug}
         activeTheme={storeSettings.store_theme || 'navy'}
       />
+</React.Suspense>
+)}
 
       {showCreateStoreModal && (
         <div
@@ -15631,18 +15663,26 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           </div>
         </div>
       )}
-      <GatewayActivationSuccessModal
+      {Boolean(gatewayActivationSuccess) && (
+<React.Suspense fallback={null}>
+<GatewayActivationSuccessModal
         data={gatewayActivationSuccess}
         device="tablet"
         onClose={() => setGatewayActivationSuccess(null)}
         onManageSubscription={() => setActiveTab('subscription')}
       />
-      <GatewayOrderTerminalModal
+</React.Suspense>
+)}
+      {Boolean(gatewayOrderTerminal) && (
+<React.Suspense fallback={null}>
+<GatewayOrderTerminalModal
         data={gatewayOrderTerminal}
         device="tablet"
         onClose={() => setGatewayOrderTerminal(null)}
         onRetryUpgrade={() => setActiveTab('subscription')}
       />
+</React.Suspense>
+)}
       <SharedNotificationDeleteDialog
         action={pendingNotifDelete}
         touchFriendly
