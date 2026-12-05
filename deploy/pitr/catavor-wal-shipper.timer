@@ -1,0 +1,11 @@
+[Unit]
+Description=Ship Catavor PG17 WAL segments to Cloudflare R2 every 60s (<5m RPO)
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=60s
+AccuracySec=5s
+Unit=catavor-wal-shipper.service
+
+[Install]
+WantedBy=timers.target

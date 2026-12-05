@@ -51,8 +51,12 @@ cat > /etc/default/prometheus-alertmanager <<'EOF'
 ARGS="--config.file=/etc/prometheus/alertmanager.yml --storage.path=/var/lib/prometheus/alertmanager/ --web.listen-address=127.0.0.1:9093 --cluster.listen-address="
 EOF
 
+mkdir -p /var/lib/prometheus/node-exporter
+chown prometheus:prometheus /var/lib/prometheus/node-exporter
+chmod 0755 /var/lib/prometheus/node-exporter
+
 cat > /etc/default/prometheus-node-exporter <<'EOF'
-ARGS="--web.listen-address=127.0.0.1:9100"
+ARGS="--web.listen-address=127.0.0.1:9100 --collector.textfile.directory=/var/lib/prometheus/node-exporter"
 EOF
 
 echo "=== 3. Extracting Telegram error channel variables (0640 root:prometheus, never printed) ==="

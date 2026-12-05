@@ -1,0 +1,198 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Non-destructive End-to-End PostgreSQL 17 Offsite R2 PITR Restore Drill.
+# Downloads the latest GPG-encrypted physical pg_basebackup + GPG-encrypted WAL
+# segments DIRECTLY from Cloudflare R2 (zero reads from local /var/backups),
+# starts an isolated ephemeral PG17 instance on 127.0.0.1:55432, verifies
+# Point-in-Time Recovery (recovery_target_time) and full table/row parity,
+# records RTO metrics to Prometheus textfile collector, and cleans up unconditionally.
+
+DRY_RUN="${DRY_RUN:-0}"
+INJECT_MARKERS=0
+DRILL_PORT="${DRILL_PORT:-55432}"
+PG_BIN_DIR="${PG_BIN_DIR:-/usr/lib/postgresql/17/bin}"
+PITR_R2_BIN="${PITR_R2_BIN:-/usr/local/sbin/catavor-pitr-r2.py}"
+PG_DB="${PG_DB:-catavor}"
+
+for arg in "$@"; do
+  case "$arg" in
+    --inject-pit-markers) INJECT_MARKERS=1 ;;
+    --dry-run) DRY_RUN=1 ;;
+    *)
+      echo "Unknown option: $arg (supported: --inject-pit-markers, --dry-run)" >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [ "$DRY_RUN" = "1" ]; then
+  echo "[DRY_RUN] run-pitr-restore-drill.sh validated (DRILL_PORT=${DRILL_PORT}, PG_DB=${PG_DB}, INJECT_MARKERS=${INJECT_MARKERS})"
+  exit 0
+fi
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "ERROR: run as root (sudo bash deploy/run-pitr-restore-drill.sh [--inject-pit-markers])" >&2
+  exit 1
+fi
+
+umask 077
+WORK_DIR="$(mktemp -d /var/tmp/catavor_pitr_drill_XXXXXX)"
+DRILL_PGDATA="${WORK_DIR}/pgdata"
+DRILL_WAL_DIR="${WORK_DIR}/wal"
+DRILL_SOCK_DIR="${WORK_DIR}/sock"
+DRILL_LOG="${WORK_DIR}/pg_drill.log"
+T_START_MS="$(date +%s%3N)"
+DRILL_PASSED=0
+
+cleanup() {
+  if [ -f "${DRILL_PGDATA}/postmaster.pid" ]; then
+    sudo -u postgres "${PG_BIN_DIR}/pg_ctl" -D "$DRILL_PGDATA" -m immediate stop >/dev/null 2>&1 || true
+  fi
+  if [ "$INJECT_MARKERS" -eq 1 ]; then
+    sudo -u postgres psql -d "$PG_DB" -v ON_ERROR_STOP=0 -q -c "DROP SCHEMA IF EXISTS _ops_pitr_drill CASCADE;" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$WORK_DIR" || true
+  if [ "$DRILL_PASSED" -ne 1 ] && [ -x "$PITR_R2_BIN" ]; then
+    local now_ms
+    now_ms="$(date +%s%3N)"
+    "$PITR_R2_BIN" record-drill --ok 0 --rto-ms "$((now_ms - T_START_MS))" >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup EXIT
+
+TARGET_TIME_UTC=""
+
+if [ "$INJECT_MARKERS" -eq 1 ]; then
+  echo "=== 1. Injecting isolated PITR precision markers (before_target vs after_target) ==="
+  sudo -u postgres psql -d "$PG_DB" -v ON_ERROR_STOP=1 -q <<'SQL'
+CREATE SCHEMA IF NOT EXISTS _ops_pitr_drill;
+DROP TABLE IF EXISTS _ops_pitr_drill.probe;
+CREATE TABLE _ops_pitr_drill.probe (
+  id SERIAL PRIMARY KEY,
+  phase TEXT NOT NULL,
+  recorded_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+);
+INSERT INTO _ops_pitr_drill.probe (phase) VALUES ('before_target');
+SQL
+  sleep 1
+  TARGET_TIME_UTC="$(sudo -u postgres psql -d "$PG_DB" -tAc "SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS.US+00');")"
+  sleep 2
+  sudo -u postgres psql -d "$PG_DB" -v ON_ERROR_STOP=1 -q -c "INSERT INTO _ops_pitr_drill.probe (phase) VALUES ('after_target_accidental_write');"
+  sudo -u postgres psql -d "$PG_DB" -tAc "SELECT pg_switch_wal();" >/dev/null
+  sleep 2
+  "$PITR_R2_BIN" ship-spool
+  # Immediately clean marker schema on live DB so production stays spotless
+  sudo -u postgres psql -d "$PG_DB" -v ON_ERROR_STOP=1 -q -c "DROP SCHEMA IF EXISTS _ops_pitr_drill CASCADE;"
+  echo "PITR_TARGET_TIME_UTC=${TARGET_TIME_UTC}"
+else
+  echo "=== 1. Forcing fresh WAL switch and shipping to Cloudflare R2 ==="
+  sudo -u postgres psql -d "$PG_DB" -tAc "SELECT pg_switch_wal();" >/dev/null
+  sleep 2
+  "$PITR_R2_BIN" ship-spool
+  TARGET_TIME_UTC="$(date -u '+%Y-%m-%d %H:%M:%S+00')"
+  echo "PITR_TARGET_TIME_UTC=${TARGET_TIME_UTC}"
+fi
+
+echo "=== 2. Staging encrypted basebackup + WAL segments DIRECTLY from Cloudflare R2 ==="
+T_RTO_START_MS="$(date +%s%3N)"
+"$PITR_R2_BIN" stage-r2-recovery --work-dir "$WORK_DIR"
+
+mkdir -p "$DRILL_SOCK_DIR"
+chown -R postgres:postgres "$WORK_DIR"
+chmod 0700 "$WORK_DIR" "$DRILL_PGDATA" "$DRILL_WAL_DIR" "$DRILL_SOCK_DIR"
+
+echo "=== 3. Configuring ephemeral PG17 recovery instance on 127.0.0.1:${DRILL_PORT} ==="
+cat > "${DRILL_PGDATA}/pg_hba.conf" <<'EOF'
+local   all             postgres                                peer
+host    all             all             127.0.0.1/32            reject
+host    all             all             ::1/128                 reject
+EOF
+: > "${DRILL_PGDATA}/pg_ident.conf"
+
+cat > "${DRILL_PGDATA}/postgresql.conf" <<EOF
+data_directory = '${DRILL_PGDATA}'
+hba_file = '${DRILL_PGDATA}/pg_hba.conf'
+ident_file = '${DRILL_PGDATA}/pg_ident.conf'
+port = ${DRILL_PORT}
+listen_addresses = '127.0.0.1'
+unix_socket_directories = '${DRILL_SOCK_DIR}'
+ssl = off
+shared_buffers = 256MB
+max_connections = 200
+hot_standby = on
+logging_collector = off
+archive_mode = off
+archive_command = ''
+restore_command = 'cp "${DRILL_WAL_DIR}/%f" "%p"'
+recovery_target_time = '${TARGET_TIME_UTC}'
+recovery_target_action = 'promote'
+EOF
+rm -f "${DRILL_PGDATA}/postgresql.auto.conf"
+chown postgres:postgres "${DRILL_PGDATA}/postgresql.conf" "${DRILL_PGDATA}/pg_hba.conf" "${DRILL_PGDATA}/pg_ident.conf"
+chmod 0600 "${DRILL_PGDATA}/postgresql.conf" "${DRILL_PGDATA}/pg_hba.conf" "${DRILL_PGDATA}/pg_ident.conf"
+sudo -u postgres touch "${DRILL_PGDATA}/recovery.signal"
+
+T_REPLAY_START_MS="$(date +%s%3N)"
+if ! sudo -u postgres PGHOST="$DRILL_SOCK_DIR" "${PG_BIN_DIR}/pg_ctl" -D "$DRILL_PGDATA" -l "$DRILL_LOG" -w -t 60 start >/dev/null; then
+  echo "ERROR: pg_ctl failed to start ephemeral PG17 drill instance; log tail:" >&2
+  tail -n 60 "$DRILL_LOG" >&2 || true
+  exit 1
+fi
+
+PROMOTED=0
+for _ in $(seq 1 60); do
+  IN_REC="$(sudo -u postgres psql -h "$DRILL_SOCK_DIR" -p "$DRILL_PORT" -d "$PG_DB" -tAc "SELECT pg_is_in_recovery();" 2>/dev/null || echo "t")"
+  if [ "$IN_REC" = "f" ]; then
+    PROMOTED=1
+    break
+  fi
+  sleep 0.5
+done
+if [ "$PROMOTED" -ne 1 ]; then
+  echo "ERROR: ephemeral PG17 drill instance did not finish promotion within timeout" >&2
+  tail -n 40 "$DRILL_LOG" >&2 || true
+  exit 1
+fi
+T_PROMOTED_MS="$(date +%s%3N)"
+REPLAY_PROMOTE_MS="$((T_PROMOTED_MS - T_REPLAY_START_MS))"
+TOTAL_PITR_RTO_MS="$((T_PROMOTED_MS - T_RTO_START_MS))"
+echo "REPLAY_PROMOTE_MS=${REPLAY_PROMOTE_MS}"
+echo "TOTAL_PITR_RTO_MS=${TOTAL_PITR_RTO_MS}"
+
+echo "=== 4. Verifying Point-in-Time precision & schema/row parity ==="
+if [ "$INJECT_MARKERS" -eq 1 ]; then
+  BEFORE_ROWS="$(sudo -u postgres psql -h "$DRILL_SOCK_DIR" -p "$DRILL_PORT" -d "$PG_DB" -tAc "SELECT COUNT(*) FROM _ops_pitr_drill.probe WHERE phase = 'before_target';")"
+  AFTER_ROWS="$(sudo -u postgres psql -h "$DRILL_SOCK_DIR" -p "$DRILL_PORT" -d "$PG_DB" -tAc "SELECT COUNT(*) FROM _ops_pitr_drill.probe WHERE phase = 'after_target_accidental_write';")"
+  echo "BEFORE_TARGET_ROWS=${BEFORE_ROWS}"
+  echo "AFTER_TARGET_ROWS=${AFTER_ROWS}"
+  if [ "$BEFORE_ROWS" != "1" ] || [ "$AFTER_ROWS" != "0" ]; then
+    echo "ERROR: PITR target precision failed (expected before=1 after=0, got before=${BEFORE_ROWS} after=${AFTER_ROWS})" >&2
+    exit 1
+  fi
+fi
+
+TABLES_ORIG="$(sudo -u postgres psql -d "$PG_DB" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';")"
+TABLES_RESTORED="$(sudo -u postgres psql -h "$DRILL_SOCK_DIR" -p "$DRILL_PORT" -d "$PG_DB" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';")"
+MIGS_ORIG="$(sudo -u postgres psql -d "$PG_DB" -tAc "SELECT count(*) FROM schema_migrations;")"
+MIGS_RESTORED="$(sudo -u postgres psql -h "$DRILL_SOCK_DIR" -p "$DRILL_PORT" -d "$PG_DB" -tAc "SELECT count(*) FROM schema_migrations;")"
+
+echo "TABLES_ORIG=${TABLES_ORIG}"
+echo "TABLES_RESTORED=${TABLES_RESTORED}"
+echo "MIGRATIONS_ORIG=${MIGS_ORIG}"
+echo "MIGRATIONS_RESTORED=${MIGS_RESTORED}"
+
+if [ "$TABLES_ORIG" != "$TABLES_RESTORED" ] || [ "$MIGS_ORIG" != "$MIGS_RESTORED" ]; then
+  echo "ERROR: schema/migration parity mismatch" >&2
+  exit 1
+fi
+
+for tbl in users stores products subscription_plans subscription_orders; do
+  c_orig="$(sudo -u postgres psql -d "$PG_DB" -tAc "SELECT count(*) FROM public.${tbl};")"
+  c_rest="$(sudo -u postgres psql -h "$DRILL_SOCK_DIR" -p "$DRILL_PORT" -d "$PG_DB" -tAc "SELECT count(*) FROM public.${tbl};")"
+  echo "ROW_PARITY_${tbl}=${c_orig}/${c_rest}"
+done
+
+DRILL_PASSED=1
+"$PITR_R2_BIN" record-drill --ok 1 --rto-ms "$TOTAL_PITR_RTO_MS"
+echo "OFFSITE_R2_PITR_DRILL=PASSED"

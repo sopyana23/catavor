@@ -1,0 +1,13 @@
+[Unit]
+Description=Catavor PG17 PITR WAL Encrypt & Offsite R2 Shipper
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/usr/local/sbin/catavor-pitr-r2.py ship-spool
+Nice=10
+IOSchedulingClass=best-effort
+TimeoutStartSec=120

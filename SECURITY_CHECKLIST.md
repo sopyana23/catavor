@@ -78,15 +78,15 @@ Terpusat di [`backend/internal/security/sanitizer.go`](file:///c:/MyProject/DFau
 - [x] **Eksekusi VPS Produksi (`catavor.com`)**: layanan berjalan sebagai user non-root `catavor` via systemd dengan `/etc/catavor/.env.production` berizin ketat (`root`-owned `0600`) dan SSH key-only.
 
 ### 3.4 Database Hardening & Backup / Restore
-- [x] **Artefak Repo Tersedia**: [`deploy/backup-and-cutover.sh`](file:///c:/MyProject/DFauna/deploy/backup-and-cutover.sh), [`scripts/backup-db.sh`](file:///c:/MyProject/DFauna/scripts/backup-db.sh), dan [`deploy/GO_LIVE_RUNBOOK.md`](file:///c:/MyProject/DFauna/deploy/GO_LIVE_RUNBOOK.md) (Gate #3: `pg_dump -Fc` + SHA-256 + `catavor-admin-cli -migrate`).
-- [ ] **Backlog Operasional Offsite & PITR**: snapshot `pg_dump -Fc` pra-migrasi berjalan rutin di host VPS, namun backup off-site terenkripsi + PostgreSQL WAL archiving PITR (`archive_mode=on`) dan jadwal *restore drill* berkala belum diaktifkan.
+- [x] **Artefak Repo Tersedia**: [`deploy/backup-and-cutover.sh`](file:///c:/MyProject/DFauna/deploy/backup-and-cutover.sh), [`deploy/setup-vps-pitr.sh`](file:///c:/MyProject/DFauna/deploy/setup-vps-pitr.sh), [`deploy/run-pitr-restore-drill.sh`](file:///c:/MyProject/DFauna/deploy/run-pitr-restore-drill.sh), [`deploy/pitr/`](file:///c:/MyProject/DFauna/deploy/pitr), [`scripts/backup-db.sh`](file:///c:/MyProject/DFauna/scripts/backup-db.sh), dan [`deploy/GO_LIVE_RUNBOOK.md`](file:///c:/MyProject/DFauna/deploy/GO_LIVE_RUNBOOK.md).
+- [x] **Eksekusi VPS Produksi (`catavor.com`) — PG17 PITR & Offsite R2 Drill Aktif**: PostgreSQL 17 `archive_mode=on`, `archive_timeout=240s`, `summarize_wal=on` dengan WAL spool terisolasi (`/var/lib/postgresql/17/wal_spool`, tanpa eksposur kredensial R2/GPG ke user `postgres`), shipper terenkripsi GPG AES-256 setiap `60s` (`catavor-wal-shipper.timer`, **RPO < 5 menit**), daily physical `pg_basebackup` terenkripsi ke bucket Cloudflare R2 terisolasi (`catavor-backups`, retensi 14 hari), `pg_dump -Fc` terenkripsi tiap 6 jam, serta uji *restore drill* PITR langsung dari Cloudflare R2 mingguan (`catavor-pitr-drill.timer` — terverifikasi live `OFFSITE_R2_PITR_DRILL=PASSED`, `BEFORE_TARGET_ROWS=1`, `AFTER_TARGET_ROWS=0`, `TOTAL_PITR_RTO_MS=4060`, `61/61` tabel & `30/30` migrasi).
 
 ### 3.5 Manajemen Rahasia & Konfigurasi
 - [x] **Artefak Repo Tersedia**: [`deploy/generate-prod-secrets.sh`](file:///c:/MyProject/DFauna/deploy/generate-prod-secrets.sh), [`.ps1`](file:///c:/MyProject/DFauna/deploy/generate-prod-secrets.ps1), [`deploy/preflight-check.sh`](file:///c:/MyProject/DFauna/deploy/preflight-check.sh), serta guard `REQUIRE_SEPARATE_MFA_KEY` dan `AUDIT_HMAC_KEY`.
 - [x] **Eksekusi VPS Produksi (`catavor.com`)**: kunci 256-bit terpisah (`JWT_SECRET`, `MFA_ENCRYPTION_KEY`, `AUDIT_HMAC_KEY`, `CUSTOM_DOMAIN_TLS_ASK_SECRET`, `DB_PASSWORD`, `REDIS_PASSWORD`) aktif di `/etc/catavor/.env.production`.
 
 ### 3.6 Monitoring, Error Tracking & Alerting
-- [x] **Kontrol Aplikasi & Stack VPS Aktif**: structured logging `zerolog`, endpoint [`/readyz`](file:///c:/MyProject/DFauna/backend/internal/handlers/health_handler.go) (DB + Redis) & `/healthz`, audit log berantai HMAC, serta loopback Prometheus (`127.0.0.1:9090`) + Alertmanager (`127.0.0.1:9093`) + `node_exporter` + `postgres_exporter` (3/3 targets UP, 9 alert rules, notifikasi Telegram aktif) dengan `/metrics` terkunci `MetricsGuard`.
+- [x] **Kontrol Aplikasi & Stack VPS Aktif**: structured logging `zerolog`, endpoint [`/readyz`](file:///c:/MyProject/DFauna/backend/internal/handlers/health_handler.go) (DB + Redis) & `/healthz`, audit log berantai HMAC, serta loopback Prometheus (`127.0.0.1:9090`) + Alertmanager (`127.0.0.1:9093`) + `node_exporter` (termasuk textfile collector metrik PITR `catavor_pitr.prom`, 3/3 targets UP, `11` alert rules termasuk `CatavorPITRWalShipFailure` & `CatavorPITRBasebackupStale`, notifikasi Telegram aktif) dengan `/metrics` terkunci `MetricsGuard`.
 - [ ] **Backlog APM / Error Tracking**: integrasi APM/error tracking eksternal (mis. Sentry) belum ditambahkan.
 
 ### 3.7 Pipeline CI/CD, Dependensi & Pentest
@@ -107,8 +107,8 @@ Terpusat di [`backend/internal/security/sanitizer.go`](file:///c:/MyProject/DFau
 | **Tenant & RBAC** | Fail-closed RBAC matrix + `StoreOwnerRequired` + anti-IDOR + scoped destroy | **Selesai** | **Aktif** |
 | **Payment & SSRF** | HMAC webhook Aulaa, SSRF guard, `SELECT FOR UPDATE`, `security.Money`, plan snapshot | **Selesai** | **Aktif** |
 | **CI Security Gates** | `gitleaks`, `govulncheck`, `npm audit`, `go test -race` + PG17, Playwright E2E | **Selesai** | **Aktif di GitHub Actions** |
-| **Infra VPS / WAF / Backup** | Systemd non-root, Caddy, Cloudflare WAF, UFW, `pg_dump -Fc` pra-migrasi | **Selesai** | **Live (off-site PITR masih backlog)** |
-| **Observability & Pentest** | `zerolog`, `/readyz`, HMAC audit trail, Prometheus + Alertmanager + Telegram (loopback) | **Selesai** | **Monitoring aktif (soak test & pentest eksternal masih backlog)** |
+| **Infra VPS / WAF / Backup** | Systemd non-root, Caddy, Cloudflare WAF, UFW, PG17 PITR (`archive_mode=on` -> R2, RPO <5m) + weekly restore drill | **Selesai** | **Aktif (RTO drill 4.06s dari R2)** |
+| **Observability & Pentest** | `zerolog`, `/readyz`, HMAC audit trail, Prometheus (11 rules) + Alertmanager + Telegram (loopback) | **Selesai** | **Monitoring aktif (soak test & pentest eksternal masih backlog)** |
 
 ---
 

@@ -1,0 +1,13 @@
+[Unit]
+Description=Catavor PG17 PITR Daily Physical Basebackup (pg_basebackup -> GPG -> R2)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/usr/local/sbin/catavor-pitr-basebackup.sh
+Nice=10
+IOSchedulingClass=best-effort
+TimeoutStartSec=900

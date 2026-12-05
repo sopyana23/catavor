@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly Catavor PG17 Offsite R2 PITR Restore Drill Timer
+
+[Timer]
+OnCalendar=Sun *-*-* 03:30:00 UTC
+Persistent=true
+Unit=catavor-pitr-drill.service
+
+[Install]
+WantedBy=timers.target

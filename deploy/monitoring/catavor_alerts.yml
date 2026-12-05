@@ -94,3 +94,23 @@ groups:
         annotations:
           summary: "Memori tersedia VPS tersisa di bawah 12 persen"
           description: "Memori tersedia saat ini {{ printf \"%.1f\" $value }}%."
+
+      - alert: CatavorPITRWalShipFailure
+        expr: (catavor_pitr_wal_ship_consecutive_failures{job="node-exporter"} > 0) or (catavor_pitr_wal_spool_pending_files{job="node-exporter"} > 15)
+        for: 3m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "Pengiriman WAL PITR PostgreSQL ke Cloudflare R2 gagal atau menumpuk"
+          description: "Kegagalan pengiriman WAL beruntun atau antrean spool WAL PITR melampaui ambang batas pada {{ $labels.instance }} (nilai: {{ $value }}). Periksa journalctl -u catavor-wal-shipper.service."
+
+      - alert: CatavorPITRBasebackupStale
+        expr: (time() - catavor_pitr_basebackup_last_success_timestamp_seconds{job="node-exporter"}) > 108000
+        for: 5m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "Basebackup fisik PITR PostgreSQL terlambat lebih dari 30 jam"
+          description: "Basebackup fisik PITR terakhir ke R2 tercatat lebih dari 30 jam yang lalu ({{ printf \"%.0f\" $value }} detik). Periksa journalctl -u catavor-pitr-basebackup.service."
