@@ -134,6 +134,21 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
   useEffect(() => {
     let isMounted = true;
     const initApp = async () => {
+      const initialPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '/';
+      const initialSlug = typeof window !== 'undefined' ? extractSlugFromPath(window.location.pathname) : null;
+      const isStorefrontInit =
+        Boolean(initialSlug) &&
+        !initialPath.includes('/admin') &&
+        !initialPath.startsWith('/login') &&
+        !initialPath.startsWith('/platform') &&
+        !initialPath.startsWith('/ops');
+      const preloadChunk = isStorefrontInit
+        ? import('../components/TabletStoreCatalog').catch(() => {})
+        : initialPath === '/'
+          ? import('../components/TabletPublicLanding').catch(() => {})
+          : Promise.resolve();
+      const minSplashDelay = new Promise<void>((resolve) => setTimeout(resolve, 150));
+
       if (typeof window !== 'undefined') {
         const urlParams = new URLSearchParams(window.location.search);
         const orderParam = urlParams.get('order');
@@ -175,8 +190,12 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
           }
         }
       }
+      await Promise.race([
+        Promise.all([preloadChunk, minSplashDelay]),
+        new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+      ]);
       if (isMounted) {
-        setTimeout(() => setIsAppInitializing(false), 150);
+        setIsAppInitializing(false);
       }
     };
     initApp();

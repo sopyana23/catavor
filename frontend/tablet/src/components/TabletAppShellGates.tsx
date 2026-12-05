@@ -47,7 +47,7 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
       : 'Mempersiapkan Halaman...';
 
     return (
-      <div style={{
+      <div role="status" aria-live="polite" style={{
         position: 'fixed',
         inset: 0,
         zIndex: 99999,
@@ -116,7 +116,7 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
           );
         })()}
 
-        <h3 style={{
+        <div style={{
           margin: '0 0 0.35rem 0',
           fontSize: '1.35rem',
           fontWeight: 800,
@@ -124,7 +124,7 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
           letterSpacing: '-0.02em'
         }}>
           {displayTitle}
-        </h3>
+        </div>
 
         <p style={{
           margin: 0,

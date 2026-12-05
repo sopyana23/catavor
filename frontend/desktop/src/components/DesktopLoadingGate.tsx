@@ -54,7 +54,7 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
       : 'Mempersiapkan Halaman...';
 
     return (
-      <div style={{
+      <div role="status" aria-live="polite" style={{
         position: 'fixed',
         inset: 0,
         zIndex: 99999,
@@ -121,7 +121,7 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
         ) : null}
 
         {/* Store / Platform Title */}
-        <h3 style={{
+        <div style={{
           margin: '0 0 0.35rem 0',
           fontSize: '1.35rem',
           fontWeight: 800,
@@ -129,7 +129,7 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
           letterSpacing: '-0.02em'
         }}>
           {displayTitle}
-        </h3>
+        </div>
         
         {/* Subtitle */}
         <p style={{
