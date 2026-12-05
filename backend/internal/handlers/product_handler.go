@@ -638,6 +638,12 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 
 // Show returns details of a single product.
 func (h *ProductHandler) Show(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	id := c.Params("id")
 	if id == "export" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -733,6 +739,12 @@ func gormExpr(expr string) interface{} {
 
 // Store creates a new product with dynamic JSONB attributes, multi-images, and quota checks.
 func (h *ProductHandler) Store(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	store, ok := c.Locals("store").(*models.Store)
 	if !ok || store == nil {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
@@ -911,12 +923,10 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 	}
 
 	// Actor context for audit log
-	userVal := c.Locals("user")
 	var userID *uint
 	actorName := "Pemilik Toko"
 	actorEmail := "owner@catavor.com"
-	if userVal != nil {
-		u := userVal.(*models.User)
+	if u, ok := c.Locals("user").(*models.User); ok && u != nil {
 		userID = &u.ID
 		actorName = u.Name
 		actorEmail = u.Email
@@ -1023,6 +1033,12 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 
 // Update modifies an existing product.
 func (h *ProductHandler) Update(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	store, ok := c.Locals("store").(*models.Store)
 	if !ok || store == nil {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
@@ -1295,12 +1311,10 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 	}
 
 	// Actor context for audit log
-	userVal := c.Locals("user")
 	var uID *uint
 	actName := "Pemilik Toko"
 	actEmail := "owner@catavor.com"
-	if userVal != nil {
-		u := userVal.(*models.User)
+	if u, ok := c.Locals("user").(*models.User); ok && u != nil {
 		uID = &u.ID
 		actName = u.Name
 		actEmail = u.Email
@@ -1568,6 +1582,12 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 
 // Destroy deletes a product securely with Anti-IDOR check.
 func (h *ProductHandler) Destroy(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	store, ok := c.Locals("store").(*models.Store)
 	if !ok || store == nil {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
@@ -1610,12 +1630,10 @@ func (h *ProductHandler) Destroy(c *fiber.Ctx) error {
 	deletedID := product.ID
 
 	// Actor context for audit log
-	userVal := c.Locals("user")
 	var uID *uint
 	actName := "Pemilik Toko"
 	actEmail := "owner@catavor.com"
-	if userVal != nil {
-		u := userVal.(*models.User)
+	if u, ok := c.Locals("user").(*models.User); ok && u != nil {
 		uID = &u.ID
 		actName = u.Name
 		actEmail = u.Email
@@ -1785,6 +1803,12 @@ func formatRupiahInt(n int) string {
 
 // GetRecommendations returns related products within the same store.
 func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	idUint, ok := parsePositiveUintParam(c.Params("id"))
 	if !ok {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
@@ -1856,6 +1880,12 @@ func (h *ProductHandler) GetRecommendations(c *fiber.Ctx) error {
 
 // ResubmitForReview allows a merchant to submit a product for compliance review after fixing it
 func (h *ProductHandler) ResubmitForReview(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	store, ok := c.Locals("store").(*models.Store)
 	if !ok || store == nil {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
@@ -1982,6 +2012,12 @@ func (h *ProductHandler) ResubmitForReview(c *fiber.Ctx) error {
 
 // RestoreArchived memulihkan produk berstatus terarsip (archived_at IS NOT NULL) hingga sisa kuota paket aktif toko.
 func (h *ProductHandler) RestoreArchived(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	store, ok := c.Locals("store").(*models.Store)
 	if !ok || store == nil {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{

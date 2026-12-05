@@ -38,6 +38,18 @@ func NewNotificationHandler(db *gorm.DB, opts ...interface{}) *NotificationHandl
 	return h
 }
 
+func (h *NotificationHandler) requireDB(c *fiber.Ctx) bool {
+	if h != nil && h.DB != nil {
+		return true
+	}
+	_ = c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+		"success": false,
+		"error":   "Database belum diinisialisasi.",
+		"message": "Database belum diinisialisasi.",
+	})
+	return false
+}
+
 var planCodeRegex = regexp.MustCompile(`^[a-z0-9_-]{2,64}$`)
 
 type BroadcastRecipientInput struct {
@@ -278,7 +290,7 @@ func (h *NotificationHandler) resolveStoreContext(c *fiber.Ctx, user *models.Use
 	if requestedSlug == "" {
 		requestedSlug = strings.TrimSpace(c.Get("X-Store-Slug"))
 	}
-	if requestedSlug != "" && user != nil {
+	if requestedSlug != "" && user != nil && h != nil && h.DB != nil {
 		var matchedStore models.Store
 		if err := h.DB.Where("LOWER(slug) = ? AND user_id = ?", strings.ToLower(requestedSlug), user.ID).First(&matchedStore).Error; err == nil {
 			storeID = matchedStore.ID
@@ -399,6 +411,9 @@ func (h *NotificationHandler) visiblePredicateAndArgs(storeID, userID uint, stor
 
 // GetNotifications returns active notifications for the authenticated store/user with pagination.
 func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	user, _ := c.Locals("user").(*models.User)
 	var userID uint
 	if user != nil {
@@ -586,6 +601,9 @@ func (h *NotificationHandler) GetNotifications(c *fiber.Ctx) error {
 
 // GetNotificationByID mengambil satu notifikasi milik merchant secara aman untuk deep-link URL (?id=...).
 func (h *NotificationHandler) GetNotificationByID(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	notifID := strings.TrimSpace(c.Params("id"))
 	if notifID == "" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID notifikasi wajib diisi"})
@@ -641,7 +659,7 @@ func (h *NotificationHandler) GetNotificationByID(c *fiber.Ctx) error {
 // notificationVisibleTo memeriksa apakah notifikasi aktif, terbit, tidak dicabut, dan benar-benar ditujukan
 // untuk konteks toko/pengguna pemanggil (mencegah IDOR serta kebocoran spesifik/plan).
 func (h *NotificationHandler) notificationVisibleTo(storeID, userID uint, storePlan string, storeCreatedAt time.Time, notifID string, isPlatformStaff ...bool) bool {
-	if storeID == 0 && userID == 0 {
+	if h == nil || h.DB == nil || (storeID == 0 && userID == 0) {
 		return false
 	}
 
@@ -797,6 +815,9 @@ func (h *NotificationHandler) upsertNotificationReadWithDB(db *gorm.DB, storeID,
 
 // MarkAsRead marks a specific notification as read for the store or user.
 func (h *NotificationHandler) MarkAsRead(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	notifID := strings.TrimSpace(c.Params("id"))
 	if notifID == "" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Notification ID is required"})
@@ -831,6 +852,9 @@ func (h *NotificationHandler) MarkAsRead(c *fiber.Ctx) error {
 
 // TrackClick mencatat klik CTA pada notifikasi (sekaligus menandai dibaca secara idempoten) untuk analitik CTR.
 func (h *NotificationHandler) TrackClick(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	notifID := strings.TrimSpace(c.Params("id"))
 	if notifID == "" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID notifikasi wajib diisi"})
@@ -878,6 +902,9 @@ func (h *NotificationHandler) staffCanReadFinancialPlatformNotifications(user *m
 
 // MarkAllAsRead marks all currently unread visible notifications as read for the store.
 func (h *NotificationHandler) MarkAllAsRead(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	user, _ := c.Locals("user").(*models.User)
 	var userID uint
 	if user != nil {
@@ -944,6 +971,9 @@ func (h *NotificationHandler) MarkAllAsRead(c *fiber.Ctx) error {
 
 // Dismiss marks a notification as dismissed/hidden for the store or user.
 func (h *NotificationHandler) Dismiss(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	notifID := strings.TrimSpace(c.Params("id"))
 	user, _ := c.Locals("user").(*models.User)
 	var userID uint
@@ -973,6 +1003,9 @@ func (h *NotificationHandler) Dismiss(c *fiber.Ctx) error {
 
 // ClearReadNotifications dismisses all notifications that have already been read by the store.
 func (h *NotificationHandler) ClearReadNotifications(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	user, _ := c.Locals("user").(*models.User)
 	var userID uint
 	if user != nil {
@@ -1366,6 +1399,9 @@ func (h *NotificationHandler) validateAndBuildBroadcastFields(notifID string, re
 
 // SuperadminBroadcast membuat siaran baru (draft, terjadwal, atau langsung tayang) secara atomik dengan validasi & idempotency.
 func (h *NotificationHandler) SuperadminBroadcast(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	user, _ := c.Locals("user").(*models.User)
 
 	var req BroadcastRequest
@@ -1537,6 +1573,9 @@ func (h *NotificationHandler) SuperadminBroadcast(c *fiber.Ctx) error {
 }
 
 func (h *NotificationHandler) findAdminBroadcastByParam(rawID string) (models.Notification, error) {
+	if h == nil || h.DB == nil {
+		return models.Notification{}, errors.New("database belum diinisialisasi")
+	}
 	notifID := strings.TrimSpace(rawID)
 	cleanID := strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(notifID, "@"), "#"))
 	cleanID = strings.TrimPrefix(strings.TrimPrefix(cleanID, "ID:"), "id:")
@@ -1556,6 +1595,9 @@ func (h *NotificationHandler) findAdminBroadcastByParam(rawID string) (models.No
 
 // SuperadminUpdate memperbarui siaran (penuh untuk draft/scheduled; konten/aksi/masa berlaku untuk published).
 func (h *NotificationHandler) SuperadminUpdate(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	existing, err := h.findAdminBroadcastByParam(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Siaran tidak ditemukan"})
@@ -1716,6 +1758,9 @@ func (h *NotificationHandler) SuperadminUpdate(c *fiber.Ctx) error {
 
 // SuperadminPublish menerbitkan draf atau siaran terjadwal secara instan ke target audiens.
 func (h *NotificationHandler) SuperadminPublish(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	existing, err := h.findAdminBroadcastByParam(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Siaran tidak ditemukan"})
@@ -1784,6 +1829,9 @@ func (h *NotificationHandler) SuperadminPublish(c *fiber.Ctx) error {
 
 // SuperadminRevoke mencabut siaran secara non-destruktif (hilang real-time di merchant, jejak audit & analitik tetap utuh).
 func (h *NotificationHandler) SuperadminRevoke(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	existing, err := h.findAdminBroadcastByParam(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Siaran tidak ditemukan"})
@@ -1846,6 +1894,9 @@ func (h *NotificationHandler) SuperadminRevoke(c *fiber.Ctx) error {
 
 // SuperadminIndex lists all broadcasted notifications with server-side pagination, search, metrics, and caching.
 func (h *NotificationHandler) SuperadminIndex(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	page, _ := strconv.Atoi(c.Query("page", "1"))
 	if page < 1 {
 		page = 1
@@ -2075,6 +2126,9 @@ func (h *NotificationHandler) SuperadminIndex(c *fiber.Ctx) error {
 
 // SuperadminGetOne retrieves a single broadcast notification with recipients, read stats, and CTR analytics.
 func (h *NotificationHandler) SuperadminGetOne(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	if strings.TrimSpace(c.Params("id")) == "" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID siaran tidak valid"})
 	}
@@ -2091,6 +2145,9 @@ func (h *NotificationHandler) SuperadminGetOne(c *fiber.Ctx) error {
 
 // SuperadminDelete deletes a broadcast notification, its recipients, and read receipts, and emits real-time removal via SSE.
 func (h *NotificationHandler) SuperadminDelete(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	rawID := strings.TrimSpace(c.Params("id"))
 	if rawID == "" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID siaran tidak valid"})
@@ -2153,6 +2210,9 @@ func (h *NotificationHandler) SuperadminDelete(c *fiber.Ctx) error {
 
 // SearchStores returns matching stores for broadcast targeted selection.
 func (h *NotificationHandler) SearchStores(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	rawQ := strings.TrimSpace(c.Query("q", ""))
 	type StoreResult struct {
 		ID         uint   `json:"id"`
@@ -2200,6 +2260,9 @@ func (h *NotificationHandler) SearchStores(c *fiber.Ctx) error {
 
 // SearchUsers returns matching users for broadcast targeted selection.
 func (h *NotificationHandler) SearchUsers(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	rawQ := strings.TrimSpace(c.Query("q", ""))
 	type UserResult struct {
 		ID           uint   `json:"id"`
@@ -2330,6 +2393,9 @@ func (h *NotificationHandler) GetAutomationLogs(c *fiber.Ctx) error {
 
 // PreviewAutomation evaluates two synthetic tickets without reading or changing tenant data.
 func (h *NotificationHandler) PreviewAutomation(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	age, err := strconv.Atoi(c.Query("age_days", "31"))
 	if err != nil || age < 0 || age > 3650 {
 		return c.Status(400).JSON(fiber.Map{"error": "Umur tiket harus antara 0 dan 3650 hari."})
@@ -2343,6 +2409,9 @@ func (h *NotificationHandler) PreviewAutomation(c *fiber.Ctx) error {
 
 // TriggerAutomationBot handles manual force-execution and sandbox test message dispatch.
 func (h *NotificationHandler) TriggerAutomationBot(c *fiber.Ctx) error {
+	if !h.requireDB(c) {
+		return nil
+	}
 	var req struct {
 		Action  string `json:"action"`
 		BotType string `json:"bot_type"`

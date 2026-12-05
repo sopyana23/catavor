@@ -3240,6 +3240,12 @@ func (h *StoreHandler) AdminListStores(c *fiber.Ctx) error {
 
 // AdminGetStoreDetail returns comprehensive store inspection data for modal/sheet inspection.
 func (h *StoreHandler) AdminGetStoreDetail(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	idParam := c.Params("id")
 	storeID, err := strconv.Atoi(idParam)
 	if err != nil || storeID <= 0 {
