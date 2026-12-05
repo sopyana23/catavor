@@ -119,6 +119,16 @@ func (t *AutomationTracker) SetDB(db *gorm.DB) {
 	t.db = db
 }
 
+// resolveDB returns the explicit db if provided, otherwise falls back safely to t.db under read lock.
+func (t *AutomationTracker) resolveDB(db *gorm.DB) *gorm.DB {
+	if db != nil {
+		return db
+	}
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	return t.db
+}
+
 // RecordWorkerHeartbeat updates the runtime state and execution summary of a worker.
 func (t *AutomationTracker) RecordWorkerHeartbeat(workerName, status, summary, errStr string, processed int64, nextRun time.Time) {
 	t.mu.Lock()
@@ -456,13 +466,11 @@ func (t *AutomationTracker) TriggerDormancyManual(db *gorm.DB, strg storage.Stor
 
 // TriggerStoreExpiryManual forces an immediate store expiry & dormancy check cycle.
 func (t *AutomationTracker) TriggerStoreExpiryManual(db *gorm.DB, strg storage.StorageService) error {
-	if db == nil {
-		db = t.db
-	}
+	targetDB := t.resolveDB(db)
 	if strg == nil {
 		strg = t.storage
 	}
-	if db == nil {
+	if targetDB == nil {
 		return fmt.Errorf("koneksi database tidak tersedia")
 	}
 
@@ -475,7 +483,7 @@ func (t *AutomationTracker) TriggerStoreExpiryManual(db *gorm.DB, strg storage.S
 		defer t.recoverCycle("store_expiry")
 		start := time.Now()
 		log.Info().Msg("Manual store expiry & dormancy cycle triggered via admin API")
-		processed, err := RunDormancyCycle(db, strg)
+		processed, err := RunDormancyCycle(targetDB, strg)
 		duration := time.Since(start).Milliseconds()
 		now := time.Now().UTC()
 		summary := fmt.Sprintf("Siklus dormansi berakhir. %d perubahan tahap tercatat.", processed)
@@ -499,7 +507,7 @@ func (t *AutomationTracker) TriggerStoreExpiryManual(db *gorm.DB, strg storage.S
 			Target:      "Seluruh Merchant & Toko",
 			Action:      "executed_cycle",
 			TriggerType: "manual_admin",
-			TriggeredBy: manualActor(db),
+			TriggeredBy: manualActor(targetDB),
 			Status:      status, ErrorMessage: fault,
 			DurationMs:    duration,
 			AffectedCount: processed,
@@ -556,20 +564,24 @@ func observeCycle(name string, interval time.Duration, processed int64, err erro
 
 // RunDiagnostic returns the observed counts only after PostgreSQL has answered.
 func (t *AutomationTracker) RunDiagnostic(db *gorm.DB, name, actor string) (string, error) {
+	targetDB := t.resolveDB(db)
+	if targetDB == nil {
+		return "", fmt.Errorf("koneksi database tidak tersedia")
+	}
 	start := time.Now()
 	var count int64
 	var summary string
 	var err error
 	switch name {
 	case "promo_expiry":
-		err = db.Model(&models.Store{}).Where("promo_banner <> ''").Count(&count).Error
+		err = targetDB.Model(&models.Store{}).Where("promo_banner <> ''").Count(&count).Error
 		summary = fmt.Sprintf("%d toko memiliki banner promo.", count)
 	case "flash_sale":
-		err = db.Model(&models.Product{}).Where("is_active = true").Count(&count).Error
+		err = targetDB.Model(&models.Product{}).Where("is_active = true").Count(&count).Error
 		summary = fmt.Sprintf("%d produk aktif.", count)
 	case "weekly_summary":
 		var result struct{ Stores, Users, Products, Tickets int64 }
-		err = db.Raw("SELECT (SELECT count(*) FROM stores) AS stores, (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM products WHERE is_active AND deleted_at IS NULL) AS products, (SELECT count(*) FROM support_tickets WHERE deleted_at IS NULL AND status NOT IN ('resolved','closed')) AS tickets").Scan(&result).Error
+		err = targetDB.Raw("SELECT (SELECT count(*) FROM stores) AS stores, (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM products WHERE is_active AND deleted_at IS NULL) AS products, (SELECT count(*) FROM support_tickets WHERE deleted_at IS NULL AND status NOT IN ('resolved','closed')) AS tickets").Scan(&result).Error
 		count = result.Stores + result.Users
 		summary = fmt.Sprintf("%d toko, %d pengguna, %d produk aktif, %d tiket terbuka.", result.Stores, result.Users, result.Products, result.Tickets)
 	default:
@@ -591,10 +603,8 @@ func (t *AutomationTracker) RunDiagnostic(db *gorm.DB, name, actor string) (stri
 
 // TriggerCleanerManual forces an immediate notification cleanup cycle.
 func (t *AutomationTracker) TriggerCleanerManual(db *gorm.DB) error {
-	if db == nil {
-		db = t.db
-	}
-	if db == nil {
+	targetDB := t.resolveDB(db)
+	if targetDB == nil {
 		return fmt.Errorf("koneksi database tidak tersedia")
 	}
 
@@ -607,7 +617,7 @@ func (t *AutomationTracker) TriggerCleanerManual(db *gorm.DB) error {
 		defer t.recoverCycle("cleaner_worker")
 		start := time.Now()
 		log.Info().Msg("Manual notification cleaner triggered via admin API")
-		err := runCleanup(db)
+		err := runCleanup(targetDB)
 		status, fault := "success", ""
 		if err != nil {
 			status, fault = "error", err.Error()
@@ -621,7 +631,7 @@ func (t *AutomationTracker) TriggerCleanerManual(db *gorm.DB) error {
 			Target:      "Tabel Notifikasi & Riwayat Baca",
 			Action:      "purged_records",
 			TriggerType: "manual_admin",
-			TriggeredBy: manualActor(db),
+			TriggeredBy: manualActor(targetDB),
 			Status:      status, ErrorMessage: fault,
 			DurationMs: duration,
 			Details:    fmt.Sprintf("Pembersihan notifikasi kedaluwarsa & retensi 30 hari berakhir (%d ms).", duration),
@@ -633,19 +643,21 @@ func (t *AutomationTracker) TriggerCleanerManual(db *gorm.DB) error {
 }
 
 func (t *AutomationTracker) TriggerSupportLifecycleManual(db *gorm.DB, actor string) (string, error) {
+	targetDB := t.resolveDB(db)
+	if targetDB == nil {
+		return "", fmt.Errorf("koneksi database tidak tersedia")
+	}
 	if !t.TryLockBot("support_lifecycle") {
 		return "", fmt.Errorf("siklus helpdesk sedang berjalan")
 	}
 	defer t.UnlockBot("support_lifecycle")
-	return RunSupportLifecycle(db, t.storage, "manual_admin", actor)
+	return RunSupportLifecycle(targetDB, t.storage, "manual_admin", actor)
 }
 
 // TriggerSandboxTestGuide dispatches a test onboarding notification directly to a target user/store or admin.
 func (t *AutomationTracker) TriggerSandboxTestGuide(db *gorm.DB, adminUser *models.User) (*models.Notification, error) {
-	if db == nil {
-		db = t.db
-	}
-	if db == nil {
+	targetDB := t.resolveDB(db)
+	if targetDB == nil {
 		return nil, fmt.Errorf("koneksi database tidak tersedia")
 	}
 
@@ -677,7 +689,7 @@ func (t *AutomationTracker) TriggerSandboxTestGuide(db *gorm.DB, adminUser *mode
 		UpdatedAt:      now,
 	}
 
-	if err := db.Create(&testNotif).Error; err != nil {
+	if err := targetDB.Create(&testNotif).Error; err != nil {
 		return nil, err
 	}
 
@@ -704,15 +716,15 @@ func (t *AutomationTracker) TriggerSandboxTestGuide(db *gorm.DB, adminUser *mode
 
 // TriggerItemRetentionManual executes the item retention and purge cycle manually.
 func (t *AutomationTracker) TriggerItemRetentionManual(db *gorm.DB, cfg *config.Config) (*ItemRetentionStats, error) {
+	targetDB := t.resolveDB(db)
+	if targetDB == nil {
+		return nil, fmt.Errorf("koneksi database tidak tersedia")
+	}
+
 	if !t.TryLockBot("item_retention_worker") {
 		return nil, fmt.Errorf("pekerjaan sedang berjalan")
 	}
 	defer t.UnlockBot("item_retention_worker")
-
-	targetDB := db
-	if targetDB == nil {
-		targetDB = t.db
-	}
 
 	targetCfg := cfg
 	if targetCfg == nil {
@@ -747,7 +759,7 @@ func (t *AutomationTracker) TriggerItemRetentionManual(db *gorm.DB, cfg *config.
 		Target:       "Katalog Produk & Moderasi",
 		Action:       "manual_execution",
 		TriggerType:  "manual_admin",
-		TriggeredBy:  manualActor(db),
+		TriggeredBy:  manualActor(targetDB),
 		Status:       status,
 		ErrorMessage: errStr,
 		Details:      summary,
@@ -759,15 +771,15 @@ func (t *AutomationTracker) TriggerItemRetentionManual(db *gorm.DB, cfg *config.
 
 // TriggerTicketRetentionManual executes the PDP closed ticket and media hard purge cycle manually.
 func (t *AutomationTracker) TriggerTicketRetentionManual(db *gorm.DB) (*TicketRetentionStats, error) {
+	targetDB := t.resolveDB(db)
+	if targetDB == nil {
+		return nil, fmt.Errorf("koneksi database tidak tersedia")
+	}
+
 	if !t.TryLockBot("ticket_retention_worker") {
 		return nil, fmt.Errorf("pekerjaan sedang berjalan")
 	}
 	defer t.UnlockBot("ticket_retention_worker")
-
-	targetDB := db
-	if targetDB == nil {
-		targetDB = t.db
-	}
 
 	stats, err := PurgeExpiredClosedTickets(targetDB, t.storage)
 	now := time.Now().UTC()
@@ -789,7 +801,7 @@ func (t *AutomationTracker) TriggerTicketRetentionManual(db *gorm.DB) (*TicketRe
 		Target:        "Tiket Bantuan & Storage Server",
 		Action:        "purged_records",
 		TriggerType:   "manual_admin",
-		TriggeredBy:   manualActor(db),
+		TriggeredBy:   manualActor(targetDB),
 		Status:        status,
 		AffectedCount: stats.PurgedTickets,
 		Details:       summary,
@@ -801,32 +813,47 @@ func (t *AutomationTracker) TriggerTicketRetentionManual(db *gorm.DB) (*TicketRe
 
 // TriggerMarketIntelManual forces an immediate rollup and purge of market intelligence telemetry.
 func (t *AutomationTracker) TriggerMarketIntelManual(db *gorm.DB) error {
+	targetDB := t.resolveDB(db)
+	if targetDB == nil {
+		return fmt.Errorf("koneksi database tidak tersedia")
+	}
 	if !t.TryLockBot("market_intel_worker") {
 		return fmt.Errorf("agregasi pasar sedang berjalan")
 	}
 	go func() {
 		defer t.UnlockBot("market_intel_worker")
 		defer t.recoverCycle("market_intel_worker")
-		t.runMarketRollup(db, "manual_admin", manualActor(db))
+		t.runMarketRollup(targetDB, "manual_admin", manualActor(targetDB))
 	}()
 	return nil
 }
 
 func (t *AutomationTracker) ScheduledMarketRollup(db *gorm.DB) {
+	targetDB := t.resolveDB(db)
+	if targetDB == nil {
+		return
+	}
 	if !t.TryLockBot("market_intel_worker") {
 		return
 	}
 	defer t.UnlockBot("market_intel_worker")
 	defer t.recoverCycle("market_intel_worker")
-	t.runMarketRollup(db, "cron", "System Daemon")
+	t.runMarketRollup(targetDB, "cron", "System Daemon")
 }
 
 func (t *AutomationTracker) runMarketRollup(db *gorm.DB, origin, actor string) {
+	targetDB := t.resolveDB(db)
 	start := time.Now().UTC()
+	if targetDB == nil {
+		errMsg := "koneksi database tidak tersedia"
+		t.RecordWorkerHeartbeat("market_intel_worker", "error", "Agregasi pasar gagal.", errMsg, 0, start.Add(24*time.Hour))
+		t.RecordLog(AutomationLogEntry{BotName: "market_intel_worker", BotTitle: "Agregasi riset pasar", Action: "executed_cycle", TriggerType: origin, TriggeredBy: actor, Status: "error", Details: "Agregasi pasar gagal.", ErrorMessage: errMsg, DurationMs: time.Since(start).Milliseconds()})
+		return
+	}
 	day := start.AddDate(0, 0, -1).Format("2006-01-02")
 	today := start.Format("2006-01-02")
 	var purged int64
-	err := db.Transaction(func(tx *gorm.DB) error {
+	err := targetDB.Transaction(func(tx *gorm.DB) error {
 		for _, targetDay := range []string{day, today} {
 			if err := RollupDailySearchTrends(tx, targetDay); err != nil {
 				return err
@@ -857,15 +884,15 @@ func (t *AutomationTracker) runMarketRollup(db *gorm.DB, origin, actor string) {
 
 // TriggerStorageSweeperManual executes storage quota audit and orphan pruning manually.
 func (t *AutomationTracker) TriggerStorageSweeperManual(db *gorm.DB) (int, error) {
+	targetDB := t.resolveDB(db)
+	if targetDB == nil {
+		return 0, fmt.Errorf("koneksi database tidak tersedia")
+	}
+
 	if !t.TryLockBot("storage_sweeper") {
 		return 0, fmt.Errorf("pekerjaan sedang berjalan")
 	}
 	defer t.UnlockBot("storage_sweeper")
-
-	targetDB := db
-	if targetDB == nil {
-		targetDB = t.db
-	}
 
 	totalAudited, err := RunStorageSweepErr(targetDB)
 	now := time.Now().UTC()
@@ -890,7 +917,7 @@ func (t *AutomationTracker) TriggerStorageSweeperManual(db *gorm.DB) (int, error
 		Target:        "Penyimpanan File & Kuota Toko",
 		Action:        "manual_execution",
 		TriggerType:   "manual_admin",
-		TriggeredBy:   manualActor(db),
+		TriggeredBy:   manualActor(targetDB),
 		Status:        status,
 		ErrorMessage:  errStr,
 		AffectedCount: int64(totalAudited),

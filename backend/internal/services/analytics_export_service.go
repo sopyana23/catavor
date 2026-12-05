@@ -938,6 +938,9 @@ func GetAnalyticsExportMetadata(store *models.Store, reportType string, period s
 
 // ExecuteAnalyticsExport dispatches to the requested export generator
 func ExecuteAnalyticsExport(w io.Writer, store *models.Store, reportType string, period string, filter ProductExportFilter, db *gorm.DB) (filename string, contentType string, err error) {
+	if w == nil || store == nil || db == nil {
+		return "", "", fmt.Errorf("parameter ekspor analitika tidak lengkap")
+	}
 	days, isAllTime, _ := parseExportPeriod(period)
 	filename, contentType = GetAnalyticsExportMetadata(store, reportType, period)
 
