@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const currentDir = dirname(fileURLToPath(import.meta.url));
+
+function hexToRelativeLuminance(hex: string): number {
+  const clean = hex.trim().replace(/^#/, '');
+  const full = clean.length === 3
+    ? clean.split('').map((ch) => ch + ch).join('')
+    : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) {
+    throw new Error(`Invalid hex color: ${hex}`);
+  }
+  const [r, g, b] = [0, 2, 4].map((offset) => parseInt(full.slice(offset, offset + 2), 16) / 255);
+  const linearize = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b);
+}
+
+function contrastRatio(hexA: string, hexB: string): number {
+  const l1 = hexToRelativeLuminance(hexA);
+  const l2 = hexToRelativeLuminance(hexB);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function parseThemeTokens(css: string, theme: string): Record<string, string> {
+  const tokens: Record<string, string> = {};
+  const blockRegex = /([^{}]+)\{([^{}]+)\}/g;
+  let match: RegExpExecArray | null;
+  while ((match = blockRegex.exec(css)) !== null) {
+    const selector = match[1];
+    const body = match[2];
+    const matchesTheme =
+      selector.includes(`[data-theme="${theme}"]`) ||
+      (theme === 'dark' && selector.includes(':root') && body.includes('--bg-deep: #080c14')) ||
+      (theme === 'navy' && selector.includes(':root') && body.includes('--bg-deep: #f8fafc'));
+    if (!matchesTheme) continue;
+    const varRegex = /(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\b/g;
+    let varMatch: RegExpExecArray | null;
+    while ((varMatch = varRegex.exec(body)) !== null) {
+      tokens[varMatch[1]] = varMatch[2];
+    }
+  }
+  return tokens;
+}
+
+const SPA_FILES = [
+  { name: 'desktop', path: resolve(currentDir, '../../desktop/src/index.css'), themes: ['dark', 'emerald', 'cyberpunk', 'ocean', 'nordic', 'pastel', 'cream', 'sage', 'navy'] },
+  { name: 'tablet', path: resolve(currentDir, '../../tablet/src/index.css'), themes: ['navy', 'emerald', 'cyberpunk', 'ocean', 'nordic', 'pastel', 'cream', 'sage'] },
+  { name: 'mobile', path: resolve(currentDir, '../../mobile/src/index.css'), themes: ['dark', 'emerald', 'cyberpunk', 'ocean', 'nordic', 'pastel', 'cream', 'sage', 'navy'] },
+];
+
+for (const spa of SPA_FILES) {
+  const css = readFileSync(spa.path, 'utf8');
+
+  test(`${spa.name}: declares :focus-visible outline, forced-colors, contrast-color(), and .visually-hidden utility`, () => {
+    assert.ok(css.includes(':focus-visible'), `${spa.name} missing :focus-visible`);
+    assert.ok(css.includes('forced-colors: active'), `${spa.name} missing forced-colors media query`);
+    assert.ok(css.includes('.visually-hidden'), `${spa.name} missing .visually-hidden`);
+    assert.ok(css.includes('contrast-color(var(--primary))'), `${spa.name} missing contrast-color() progressive enhancement`);
+  });
+
+  for (const theme of spa.themes) {
+    test(`${spa.name} [data-theme="${theme}"] meets WCAG 1.4.3 AA (>= 4.5:1) on text and primary buttons`, () => {
+      const t = parseThemeTokens(css, theme);
+      for (const required of ['--bg-deep', '--bg-card', '--text-primary', '--text-secondary', '--text-muted', '--primary', '--primary-hover', '--on-primary']) {
+        assert.ok(t[required], `${spa.name} [${theme}] missing ${required}`);
+      }
+
+      assert.ok(contrastRatio(t['--text-primary'], t['--bg-deep']) >= 7.0, `${spa.name} [${theme}] --text-primary on --bg-deep < 7.0`);
+      assert.ok(contrastRatio(t['--text-primary'], t['--bg-card']) >= 7.0, `${spa.name} [${theme}] --text-primary on --bg-card < 7.0`);
+      assert.ok(contrastRatio(t['--text-secondary'], t['--bg-deep']) >= 4.5, `${spa.name} [${theme}] --text-secondary on --bg-deep < 4.5`);
+      assert.ok(contrastRatio(t['--text-secondary'], t['--bg-card']) >= 4.5, `${spa.name} [${theme}] --text-secondary on --bg-card < 4.5`);
+      assert.ok(contrastRatio(t['--text-muted'], t['--bg-deep']) >= 4.5, `${spa.name} [${theme}] --text-muted on --bg-deep < 4.5`);
+      assert.ok(contrastRatio(t['--text-muted'], t['--bg-card']) >= 4.5, `${spa.name} [${theme}] --text-muted on --bg-card < 4.5`);
+      assert.ok(contrastRatio(t['--on-primary'], t['--primary']) >= 4.5, `${spa.name} [${theme}] --on-primary on --primary < 4.5`);
+      assert.ok(contrastRatio(t['--on-primary'], t['--primary-hover']) >= 4.5, `${spa.name} [${theme}] --on-primary on --primary-hover < 4.5`);
+    });
+  }
+}
+
+test('HTML lang="id" and Tablet zoom accessibility metadata are valid across all 3 SPAs', () => {
+  const desktopHtml = readFileSync(resolve(currentDir, '../../desktop/index.html'), 'utf8');
+  const tabletHtml = readFileSync(resolve(currentDir, '../../tablet/index.html'), 'utf8');
+  const mobileHtml = readFileSync(resolve(currentDir, '../../mobile/index.html'), 'utf8');
+
+  assert.ok(desktopHtml.includes('<html lang="id">'), 'desktop/index.html missing lang="id"');
+  assert.ok(tabletHtml.includes('<html lang="id">'), 'tablet/index.html missing lang="id"');
+  assert.ok(mobileHtml.includes('<html lang="id">'), 'mobile/index.html missing lang="id"');
+  assert.ok(!tabletHtml.includes('user-scalable=no'), 'tablet/index.html must not disable pinch zoom');
+  assert.ok(!tabletHtml.includes('maximum-scale=1.0'), 'tablet/index.html must not cap viewport scale at 1.0');
+});

@@ -23,8 +23,8 @@ type Category struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 
 	// Relations
-	Store    *Store    `gorm:"foreignKey:StoreID" json:"store,omitempty"`
-	Products []Product `gorm:"foreignKey:CategoryID" json:"products,omitempty"`
+	Store    *Store    `gorm:"foreignKey:StoreID;constraint:OnDelete:CASCADE" json:"store,omitempty"`
+	Products []Product `gorm:"foreignKey:CategoryID;constraint:OnDelete:SET NULL" json:"products,omitempty"`
 }
 
 // Product represents a universal catalog item across all business industries.
@@ -67,10 +67,10 @@ type Product struct {
 	UpdatedAt              time.Time      `json:"updated_at"`
 
 	// Relations
-	Store    *Store           `gorm:"foreignKey:StoreID" json:"store,omitempty"`
-	Category *Category        `gorm:"foreignKey:CategoryID" json:"category,omitempty"`
-	Images   []ProductImage   `gorm:"foreignKey:ProductID" json:"images,omitempty"`
-	Variants []ProductVariant `gorm:"foreignKey:ProductID" json:"variants,omitempty"`
+	Store    *Store           `gorm:"foreignKey:StoreID;constraint:OnDelete:CASCADE" json:"store,omitempty"`
+	Category *Category        `gorm:"foreignKey:CategoryID;constraint:OnDelete:SET NULL" json:"category,omitempty"`
+	Images   []ProductImage   `gorm:"foreignKey:ProductID;constraint:OnDelete:CASCADE" json:"images,omitempty"`
+	Variants []ProductVariant `gorm:"foreignKey:ProductID;constraint:OnDelete:CASCADE" json:"variants,omitempty"`
 }
 
 // TableName explicitly maps the Product model to the 'products' database table.

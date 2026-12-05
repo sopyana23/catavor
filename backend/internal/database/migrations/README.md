@@ -78,6 +78,29 @@ Playwright), jadi kegagalan jenis ini tertangkap otomatis.
 | `20261031_n56_catalog_popularity_and_store_metrics.sql` | Penambahan kolom metrik toko (`view_count`, `total_actions_count`, `primary_product_type`, `is_featured`), popularitas produk (`popularity_score`), dan composite index perankingan e-commerce / online shop discovery. |
 | `20261031_n57_payment_system_enhancements.sql` | Peningkatan subsistem pembayaran: perbaikan default status 'pending', penambahan 11 kolom pendukung gateway Aulaa & kode unik manual QRIS, serta seed awal untuk akun Virtual Account. |
 | `20261116_n60_user_two_factor_auth.sql` | Menambahkan kolom faktor 2FA, penyimpanan penyelesaian/lockout/challenge idempoten, serta tiket pemulihan akun. |
+| `20261119_n61_ad_daily_metric_identity.sql` | Menyelaraskan identitas unik harian `ad_daily_metrics`. |
+| `20261119_n62_retained_store_orders.sql` | Retensi histori order langganan/iklan saat toko dihapus. |
+| `20261120_n63_finance_order_paging.sql` | Indeks paginasi konsol keuangan (`subscription_orders`, `ad_orders`). |
+| `20261123_n64_broadcast_enterprise_hardening.sql` | Hardening skema siaran & tabel `notification_recipients`. |
+| `20261125_n65_custom_domain_enterprise.sql` | Skema custom domain enterprise, verifikasi DNS, & SSL. |
+| `20261125_n65_support_ticket_ownership_and_indexes.sql` | Indeks kepemilikan & retensi tiket helpdesk (catatan: prefiks historis `n65` sama, jangan diubah karena checksum tercatat). |
+| `20261125_n66_coupons_relational_schema.sql` | Skema relasional `coupons` & `coupon_redemptions`. |
+| `20261125_n67_subscription_orders_hardening.sql` | Hardening kolom & status `subscription_orders`. |
+| `20261128_n68_audit_trail_immutability_and_hash_chain.sql` | Rantai hash & trigger immutability `activity_logs` (`N-68`). |
+| `20261201_n69_dynamic_subscription_plans.sql` | Paket langganan dinamis (`subscription_plans`). |
+| `20261201_n70_platform_faqs.sql` | Master FAQ platform (`platform_faqs`). |
+| `20261202_n71_products_pg_trgm_indexes.sql` | Indeks `pg_trgm` awal pada tabel `products`. |
+| `20261203_n72_payment_channels_and_ad_mode.sql` | Menambah `ad_orders.payment_mode` & seed kanal pembayaran manual (jangan diedit in-place; backfill korektif ada di `n77`). |
+| `20261203_n73_coupon_applicable_plans.sql` | Cakupan paket yang berlaku pada kupon (`applicable_plans`). |
+| `20261203_n74_store_timezone.sql` | Kolom zona waktu per-toko (`stores.timezone`). |
+| `20261203_n75_custom_domain_verified_uniqueness.sql` | Partial unique index domain kustom terverifikasi. |
+| `20261205_n76_schema_integrity_and_perf_indexes.sql` | Memulihkan `CHECK`/`FK` `coupons`/`coupon_redemptions`/`notification_recipients` + functional indexes (`LOWER(email)`, `LOWER(slug)`, `UPPER(code)`, `pg_trgm`). |
+| `20261205_n77_ad_payment_mode_dedupe_fks_and_category_unique.sql` | Backfill korektif `ad_orders.payment_mode` (`n72`), deduplikasi FK `NO ACTION` ganda yang memblokir `ON DELETE CASCADE`/`RESTRICT`, & unique index `uq_categories_store_type_lower_slug`. |
+
+## Catatan Checksum Historis (`n45b`, `n65`, `n72`)
+
+- Jangan pernah mengubah isi berkas migrasi yang sudah diterapkan (`n45b` meski memuat `BEGIN/COMMIT`, pasangan prefiks `n65`, atau `n72`), karena `migrator.go` memverifikasi SHA-256 checksum saat boot dan akan menolak startup bila berubah.
+- Semua koreksi wajib diterbitkan sebagai migrasi forward baru yang idempoten tanpa `BEGIN/COMMIT` (seperti `n76` dan `n77`).
 
 ## Catatan N-26
 

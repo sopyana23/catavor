@@ -1612,7 +1612,7 @@ export const App: React.FC = () => {
 
     // 2C. Unauthenticated on Platform Admin Route -> Dedicated Platform Staff Login Screen
     return (
-      <div style={{
+      <main style={{
         minHeight: '100vh',
         width: '100%',
         backgroundColor: '#0b0f19',
@@ -1733,11 +1733,13 @@ export const App: React.FC = () => {
 
           <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
             <div data-field-key="login_email">
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
+              <label htmlFor="tablet-staff-login-email" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
                 Email Akun Pengelola
               </label>
               <input
+                id="tablet-staff-login-email"
                 type="email"
+                autoComplete="email"
                 placeholder="staf@catavor.com"
                 value={loginEmail}
                 onChange={(e) => {
@@ -1760,11 +1762,13 @@ export const App: React.FC = () => {
               <CatalogFieldError message={loginFieldErrors.email} />
             </div>
             <div data-field-key="login_password">
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
+              <label htmlFor="tablet-staff-login-password" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
                 Kata Sandi
               </label>
               <input
+                id="tablet-staff-login-password"
                 type="password"
+                autoComplete="current-password"
                 placeholder="••••••••"
                 value={loginPassword}
                 onChange={(e) => {
@@ -1841,7 +1845,7 @@ export const App: React.FC = () => {
             </button>
           </form>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -1853,7 +1857,7 @@ export const App: React.FC = () => {
         return null;
       }
       return (
-        <div style={{
+        <main style={{
           minHeight: '100vh',
           display: 'flex',
           alignItems: 'center',
@@ -2016,7 +2020,7 @@ export const App: React.FC = () => {
               </div>
 
               <div data-field-key="login_email">
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
+                <label htmlFor="tablet-merchant-login-email" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
                   Email Administrator
                 </label>
                 <div style={{
@@ -2032,7 +2036,9 @@ export const App: React.FC = () => {
                 }}>
                   <Mail size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                   <input
+                    id="tablet-merchant-login-email"
                     type="email"
+                    autoComplete="email"
                     placeholder="admin@catavor.com"
                     value={loginEmail}
                     onChange={(e) => {
@@ -2055,7 +2061,7 @@ export const App: React.FC = () => {
 
               <div data-field-key="login_password">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                  <label htmlFor="tablet-merchant-login-password" style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                     Kata Sandi
                   </label>
                   <button
@@ -2064,12 +2070,12 @@ export const App: React.FC = () => {
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#2563eb',
+                      color: 'var(--primary)',
                       fontSize: '0.78rem',
                       fontWeight: 700,
                       cursor: 'pointer',
                       padding: '0.25rem 0',
-                      minHeight: '32px'
+                      minHeight: '44px'
                     }}
                   >
                     Lupa Kata Sandi?
@@ -2088,7 +2094,9 @@ export const App: React.FC = () => {
                 }}>
                   <Lock size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                   <input
+                    id="tablet-merchant-login-password"
                     type="password"
+                    autoComplete="current-password"
                     placeholder="••••••••"
                     value={loginPassword}
                     onChange={(e) => {
@@ -2118,7 +2126,7 @@ export const App: React.FC = () => {
                   padding: '0.8rem',
                   borderRadius: '0.75rem',
                   backgroundColor: 'var(--primary)',
-                  color: '#ffffff',
+                  color: 'var(--on-primary, #ffffff)',
                   border: 'none',
                   fontWeight: 800,
                   fontSize: '0.92rem',
@@ -2140,7 +2148,7 @@ export const App: React.FC = () => {
                 onClick={() => navigateTo(activeSlug ? buildPublicStorePath(activeSlug) : '/')}
                 style={{
                   width: '100%',
-                  minHeight: '40px',
+                  minHeight: '44px',
                   background: 'transparent',
                   color: 'var(--text-muted)',
                   border: 'none',
@@ -2159,7 +2167,7 @@ export const App: React.FC = () => {
               </button>
             </form>
           </div>
-        </div>
+        </main>
       );
     }
 
@@ -2570,7 +2578,7 @@ export const App: React.FC = () => {
     }
 
     return (
-      <div style={{
+      <main style={{
         minHeight: '100vh',
         display: 'flex',
         alignItems: 'center',
@@ -2703,7 +2711,7 @@ export const App: React.FC = () => {
             </div>
 
             <div data-field-key="login_email">
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+              <label htmlFor="tablet-general-login-email" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem' }}>
                 Alamat Email
               </label>
               <div style={{
@@ -2714,11 +2722,14 @@ export const App: React.FC = () => {
                 borderRadius: '0.65rem',
                 backgroundColor: 'var(--bg-deep)',
                 border: '1px solid var(--border-light)',
+                minHeight: '44px',
                 ...catalogInvalidInputStyle(loginFieldErrors.email)
               }}>
                 <Mail size={18} color="var(--text-muted)" />
                 <input
+                  id="tablet-general-login-email"
                   type="email"
+                  autoComplete="email"
                   placeholder="merchant@email.com"
                   value={loginEmail}
                   onChange={(e) => {
@@ -2740,7 +2751,7 @@ export const App: React.FC = () => {
 
             <div data-field-key="login_password">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                <label style={{ fontSize: '0.82rem', fontWeight: 600, margin: 0 }}>
+                <label htmlFor="tablet-general-login-password" style={{ fontSize: '0.82rem', fontWeight: 600, margin: 0 }}>
                   Kata Sandi
                 </label>
                 <button
@@ -2749,12 +2760,12 @@ export const App: React.FC = () => {
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: '#2563eb',
+                    color: 'var(--primary)',
                     fontSize: '0.78rem',
                     fontWeight: 700,
                     cursor: 'pointer',
                     padding: '0.25rem 0',
-                    minHeight: '32px'
+                    minHeight: '44px'
                   }}
                 >
                   Lupa Kata Sandi?
@@ -2768,11 +2779,14 @@ export const App: React.FC = () => {
                 borderRadius: '0.65rem',
                 backgroundColor: 'var(--bg-deep)',
                 border: '1px solid var(--border-light)',
+                minHeight: '44px',
                 ...catalogInvalidInputStyle(loginFieldErrors.password)
               }}>
                 <Lock size={18} color="var(--text-muted)" />
                 <input
+                  id="tablet-general-login-password"
                   type="password"
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   value={loginPassword}
                   onChange={(e) => {
@@ -2817,7 +2831,7 @@ export const App: React.FC = () => {
               type="button"
               onClick={() => smartBack('/')}
               style={{
-                minHeight: '40px',
+                minHeight: '44px',
                 background: 'transparent',
                 color: 'var(--text-muted)',
                 border: 'none',
@@ -2836,10 +2850,11 @@ export const App: React.FC = () => {
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: '#2563eb',
+                  color: 'var(--primary)',
                   fontWeight: 800,
                   cursor: 'pointer',
-                  padding: 0,
+                  padding: '0.25rem 0',
+                  minHeight: '44px',
                   fontSize: '0.84rem'
                 }}
               >
@@ -2848,7 +2863,7 @@ export const App: React.FC = () => {
             </div>
           </form>
         </div>
-      </div>
+      </main>
     );
   }
 

@@ -44,10 +44,10 @@ type SupportTicket struct {
 
 	// Relations
 	User            *User            `gorm:"foreignKey:UserID" json:"user,omitempty"`
-	Store           *Store           `gorm:"foreignKey:StoreID" json:"store,omitempty"`
-	AssignedAgent   *User            `gorm:"foreignKey:AssignedAgentID" json:"assigned_agent,omitempty"`
-	RatedAgent      *User            `gorm:"foreignKey:RatedAgentID" json:"rated_agent,omitempty"`
-	Messages    []SupportMessage `gorm:"foreignKey:TicketID" json:"messages"`
+	Store           *Store           `gorm:"foreignKey:StoreID;constraint:OnDelete:SET NULL" json:"store,omitempty"`
+	AssignedAgent   *User            `gorm:"foreignKey:AssignedAgentID;constraint:OnDelete:SET NULL" json:"assigned_agent,omitempty"`
+	RatedAgent      *User            `gorm:"foreignKey:RatedAgentID;constraint:OnDelete:SET NULL" json:"rated_agent,omitempty"`
+	Messages        []SupportMessage `gorm:"foreignKey:TicketID;constraint:OnDelete:CASCADE" json:"messages"`
 	UnreadCount     int              `gorm:"-" json:"unread_count"`
 	AttachmentCount int              `gorm:"-" json:"attachment_count"`
 	MessageCount    int              `gorm:"-" json:"message_count"`
@@ -71,9 +71,9 @@ type SupportMessage struct {
 	DeletedAt      gorm.DeletedAt `gorm:"index" json:"-"`
 
 	// Relations
-	Ticket      *SupportTicket      `gorm:"foreignKey:TicketID" json:"ticket,omitempty"`
+	Ticket      *SupportTicket      `gorm:"foreignKey:TicketID;constraint:OnDelete:CASCADE" json:"ticket,omitempty"`
 	Sender      *User               `gorm:"foreignKey:SenderID" json:"sender,omitempty"`
-	Attachments []SupportAttachment `gorm:"foreignKey:MessageID" json:"attachments,omitempty"`
+	Attachments []SupportAttachment `gorm:"foreignKey:MessageID;constraint:OnDelete:CASCADE" json:"attachments,omitempty"`
 }
 
 // TableName explicitly maps SupportMessage model to 'support_messages' table.
@@ -94,7 +94,7 @@ type SupportAttachment struct {
 	DeletedAt  gorm.DeletedAt `gorm:"index" json:"-"`
 
 	// Relations
-	Message *SupportMessage `gorm:"foreignKey:MessageID" json:"message,omitempty"`
+	Message *SupportMessage `gorm:"foreignKey:MessageID;constraint:OnDelete:CASCADE" json:"message,omitempty"`
 }
 
 // TableName explicitly maps SupportAttachment model to 'support_attachments' table.

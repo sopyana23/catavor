@@ -15726,7 +15726,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
       );
     }
     return (
-      <div style={{
+      <main style={{
         minHeight: '100vh',
         width: '100%',
         backgroundColor: '#0b0f19',
@@ -15819,11 +15819,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
           <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
             <div data-field-key="login_email">
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
+              <label htmlFor="desktop-staff-login-email" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
                 Email Akun Pengelola
               </label>
               <input
+                id="desktop-staff-login-email"
                 type="email"
+                autoComplete="email"
                 placeholder="staf@catavor.com"
                 value={loginForm.email}
                 onChange={(e) => {
@@ -15846,11 +15848,13 @@ Terima kasih atas perhatian dan kerja samanya.`;
               <CatalogFieldError message={loginFieldErrors.email} />
             </div>
             <div data-field-key="login_password">
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
+              <label htmlFor="desktop-staff-login-password" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem' }}>
                 Kata Sandi
               </label>
               <input
+                id="desktop-staff-login-password"
                 type="password"
+                autoComplete="current-password"
                 placeholder="••••••••"
                 value={loginForm.password}
                 onChange={(e) => {
@@ -15928,7 +15932,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
           </form>
 
           <div style={{ marginTop: '1.75rem', textAlign: 'center', borderTop: '1px solid rgba(148, 163, 184, 0.12)', paddingTop: '1.15rem' }}>
-            <span style={{ fontSize: '0.72rem', color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
               <Lock size={12} style={{ flexShrink: 0 }} />
               <span>Akses terbatas khusus personel resmi Catavor.</span>
             </span>
@@ -15957,7 +15961,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             }}
           />
         )}
-      </div>
+      </main>
     );
   }
 
@@ -22544,7 +22548,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
             </div>
           ) : !token ? (
             /* ADMIN LOGIN SCREEN (DYNAMIC HIGH-CONTRAST DESIGN - PURE FORM WITHOUT HEADER) */
-            <div style={{
+            <main style={{
               minHeight: '100vh',
               width: '100%',
               display: 'flex',
@@ -22684,7 +22688,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
                 <form noValidate onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem', marginTop: '1rem' }}>
                   <div data-field-key="login_email">
-                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
+                    <label htmlFor="desktop-merchant-login-email" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
                       Email Administrator
                     </label>
                     <div style={{
@@ -22700,7 +22704,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     }}>
                       <Mail size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                       <input 
+                        id="desktop-merchant-login-email"
                         type="email" 
+                        autoComplete="email"
                         placeholder="admin@catavor.com" 
                         value={loginForm.email} 
                         onChange={(e) => {
@@ -22723,7 +22729,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
 
                   <div data-field-key="login_password">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                      <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                      <label htmlFor="desktop-merchant-login-password" style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                         Kata Sandi
                       </label>
                       <button
@@ -22755,7 +22761,9 @@ Terima kasih atas perhatian dan kerja samanya.`;
                     }}>
                       <Lock size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                       <input 
+                        id="desktop-merchant-login-password"
                         type="password" 
+                        autoComplete="current-password"
                         placeholder="••••••••" 
                         value={loginForm.password} 
                         onChange={(e) => {
@@ -22785,7 +22793,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                       padding: '0.8rem',
                       borderRadius: '0.75rem',
                       backgroundColor: 'var(--primary)',
-                      color: '#ffffff',
+                      color: 'var(--on-primary, #ffffff)',
                       border: 'none',
                       fontWeight: 800,
                       fontSize: '0.92rem',
@@ -22829,7 +22837,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                   </button>
                 </form>
               </div>
-            </div>
+            </main>
           ) : (!isPasswordChanged && adminUser?.email === 'admin@catavor.local' && adminUser?.is_password_changed === false) ? (
             /* FIRST TIME PASSWORD REQUIREMENT */
             <div className="glass-panel animate-fade-in" style={{ maxWidth: '460px', margin: '4rem auto', padding: '2.5rem' }}>
@@ -28818,6 +28826,7 @@ Terima kasih atas perhatian dan kerja samanya.`;
                             <Search size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                             <input
                               type="text"
+                              aria-label="Cari notifikasi"
                               placeholder="Cari judul, pesan, atau jenis notifikasi..."
                               value={notifSearchQuery}
                               onChange={(e) => setNotifSearchQuery(e.target.value)}

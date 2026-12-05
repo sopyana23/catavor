@@ -3663,6 +3663,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', pointerEvents: 'none' }} />
                 <input
                   type="text"
+                  aria-label="Cari item dalam katalog"
                   placeholder="Cari item dalam katalog..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -4374,6 +4375,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     <Search size={16} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem' }} />
                     <input
                       type="text"
+                      aria-label="Cari item dalam katalog"
                       placeholder="Cari item dalam katalog..."
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}

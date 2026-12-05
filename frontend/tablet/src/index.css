@@ -25,7 +25,7 @@
   --danger-bg: #fee2e2;
   --text-primary: #0f172a;
   --text-secondary: #334155;
-  --text-muted: #64748b;
+  --text-muted: #475569;
   --header-bg: #ffffff;
   --card-bg-gradient: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
   --hero-title-gradient: linear-gradient(135deg, #0f172a 0%, #1d4ed8 50%, #2563eb 100%);
@@ -33,7 +33,7 @@
   --tablet-rail-width: 74px;
 }
 
-/* 🌲 Theme 1: Midnight Emerald */
+/* Theme 1: Midnight Emerald */
 :root[data-theme="emerald"], html[data-theme="emerald"], body[data-theme="emerald"], [data-theme="emerald"] {
   --bg-deep: #080c14;
   --bg-card: #0f172a;
@@ -55,16 +55,16 @@
   --shadow-premium: 0 20px 50px rgba(0, 0, 0, 0.6);
 }
 
-/* 🍇 Theme 2: Cyberpunk Neon */
+/* Theme 2: Cyberpunk Neon */
 :root[data-theme="cyberpunk"], html[data-theme="cyberpunk"], body[data-theme="cyberpunk"], [data-theme="cyberpunk"] {
   --bg-deep: #0b0716;
   --bg-card: #150d2a;
   --bg-card-hover: #221542;
   --border-light: rgba(168, 85, 247, 0.2);
   --border-hover: rgba(168, 85, 247, 0.4);
-  --primary: #a855f7;
+  --primary: #b46ef8;
   --primary-glow: rgba(168, 85, 247, 0.3);
-  --primary-hover: #9333ea;
+  --primary-hover: #a855f7;
   --secondary: #06b6d4;
   --accent-blue: #38bdf8;
   --accent-purple: #c084fc;
@@ -72,21 +72,21 @@
   --danger-bg: #2d1616;
   --text-primary: #ffffff;
   --text-secondary: #e9d5ff;
-  --text-muted: #a855f7;
+  --text-muted: #c084fc;
   --header-bg: #0b0716;
   --shadow-premium: 0 20px 50px rgba(0, 0, 0, 0.6);
 }
 
-/* 🌊 Theme 3: Oceanic Azure */
+/* Theme 3: Oceanic Azure */
 :root[data-theme="ocean"], html[data-theme="ocean"], body[data-theme="ocean"], [data-theme="ocean"] {
   --bg-deep: #081021;
   --bg-card: #0f1c38;
   --bg-card-hover: #172a52;
   --border-light: rgba(59, 130, 246, 0.2);
   --border-hover: rgba(59, 130, 246, 0.4);
-  --primary: #3b82f6;
+  --primary: #4f94fa;
   --primary-glow: rgba(59, 130, 246, 0.3);
-  --primary-hover: #2563eb;
+  --primary-hover: #3b82f6;
   --secondary: #38bdf8;
   --accent-blue: #60a5fa;
   --accent-purple: #818cf8;
@@ -94,19 +94,19 @@
   --danger-bg: #2d1616;
   --text-primary: #ffffff;
   --text-secondary: #bfdbfe;
-  --text-muted: #60a5fa;
+  --text-muted: #93c5fd;
   --header-bg: #081021;
   --shadow-premium: 0 20px 50px rgba(0, 0, 0, 0.6);
 }
 
-/* 🌸 Theme 4: Pastel Bloom */
+/* Theme 4: Pastel Bloom */
 :root[data-theme="pastel"], html[data-theme="pastel"], body[data-theme="pastel"], [data-theme="pastel"] {
   --bg-deep: #f8fafc;
   --bg-card: #ffffff;
   --bg-card-hover: #f1f5f9;
   --border-light: rgba(225, 29, 72, 0.15);
   --border-hover: rgba(225, 29, 72, 0.35);
-  --primary: #e11d48;
+  --primary: #d41642;
   --primary-glow: rgba(225, 29, 72, 0.18);
   --primary-hover: #be123c;
   --secondary: #fda4af;
@@ -116,21 +116,21 @@
   --danger-bg: #fee2e2;
   --text-primary: #0f172a;
   --text-secondary: #334155;
-  --text-muted: #64748b;
+  --text-muted: #475569;
   --header-bg: #ffffff;
   --shadow-premium: 0 10px 25px rgba(0, 0, 0, 0.05);
 }
 
-/* 🌿 Theme 5: Sage & Limestone */
+/* Theme 5: Sage & Limestone */
 :root[data-theme="sage"], html[data-theme="sage"], body[data-theme="sage"], [data-theme="sage"] {
   --bg-deep: #f4f0e8;
   --bg-card: #ffffff;
   --bg-card-hover: #ebe5da;
   --border-light: rgba(82, 120, 99, 0.16);
   --border-hover: rgba(82, 120, 99, 0.36);
-  --primary: #527863;
+  --primary: #41614f;
   --primary-glow: rgba(82, 120, 99, 0.22);
-  --primary-hover: #41614f;
+  --primary-hover: #355040;
   --secondary: #d1c2ab;
   --accent-blue: #6b8f9e;
   --accent-purple: #8e7e93;
@@ -138,21 +138,21 @@
   --danger-bg: #fee2e2;
   --text-primary: #1e2922;
   --text-secondary: #4a5b50;
-  --text-muted: #7a8c82;
+  --text-muted: #506258;
   --header-bg: #f4f0e8;
   --shadow-premium: 0 10px 25px rgba(0, 0, 0, 0.05);
 }
 
-/* 🏛️ Theme 6: Midnight Slate / Nordic */
+/* Theme 6: Midnight Slate / Nordic */
 :root[data-theme="nordic"], html[data-theme="nordic"], body[data-theme="nordic"], [data-theme="nordic"] {
   --bg-deep: #0f141a;
   --bg-card: #17202a;
   --bg-card-hover: #202c3a;
   --border-light: rgba(142, 176, 204, 0.16);
   --border-hover: rgba(142, 176, 204, 0.35);
-  --primary: #5b7c99;
+  --primary: #7ca0be;
   --primary-glow: rgba(91, 124, 153, 0.28);
-  --primary-hover: #486680;
+  --primary-hover: #6c8fad;
   --secondary: #8eb0cc;
   --accent-blue: #7da3c2;
   --accent-purple: #9dbcd4;
@@ -160,12 +160,12 @@
   --danger-bg: #2d1616;
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
-  --text-muted: #8a9ba8;
+  --text-muted: #97aab8;
   --header-bg: #0f141a;
   --shadow-premium: 0 20px 50px rgba(0, 0, 0, 0.6);
 }
 
-/* ☕ Theme 7: Warm Cream */
+/* Theme 7: Warm Cream */
 :root[data-theme="cream"], html[data-theme="cream"], body[data-theme="cream"], [data-theme="cream"] {
   --bg-deep: #FAF7F2;
   --bg-card: #FFFFFF;
@@ -182,19 +182,14 @@
   --danger-bg: #FEE2E2;
   --text-primary: #1C2A24;
   --text-secondary: #4A5D54;
-  --text-muted: #788B81;
+  --text-muted: #52655C;
   --header-bg: #FAF7F2;
   --shadow-premium: 0 10px 25px rgba(0, 0, 0, 0.05);
 }
 
-/* ── Derived design tokens (policy reader) ────────────────────────────────────
-   These are theme-relative: they resolve against whatever --primary / --bg-card /
-   --text-* the active theme defines, so light and dark themes both work without
-   one hand-written block per theme. Kept in one place on purpose. */
+/* Derived design tokens (WCAG 2.1 AA calibrated >= 4.5:1) */
 :root,
 [data-theme] {
-  /* 4% was invisible against --bg-card; article cards and highlight blocks
-     had no perceivable edge. 7% reads as a real layer without becoming heavy. */
   --bg-inset: color-mix(in srgb, var(--text-primary) 7%, transparent);
   --primary-soft: color-mix(in srgb, var(--primary) 10%, transparent);
   --primary-strong: color-mix(in srgb, var(--primary) 82%, var(--text-primary));
@@ -206,20 +201,44 @@
   --shadow-md: 0 4px 14px -6px rgba(15, 23, 42, 0.14);
 }
 
-/* Dark-surfaced themes keep the lighter warning hue for legibility. */
-:root,
+/* Dark-surfaced themes: calibrated dark ink on bright primary fills (>= 4.5:1 WCAG AA) */
 [data-theme="dark"],
-[data-theme="emerald"],
-[data-theme="cyberpunk"],
-[data-theme="ocean"],
-[data-theme="nordic"] {
+[data-theme="emerald"] {
+  --on-primary: #021c15;
   --warning: #f59e0b;
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
 
-/* "navy" is the light blue/white platform theme: primary is a deep blue, so text
-   legibility on white is already fine; keep --on-primary white for the solid fill. */
+[data-theme="cyberpunk"] {
+  --on-primary: #090314;
+  --warning: #f59e0b;
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="ocean"] {
+  --on-primary: #020817;
+  --warning: #f59e0b;
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="nordic"] {
+  --on-primary: #060c12;
+  --warning: #f59e0b;
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+:root,
+[data-theme="navy"],
+[data-theme="pastel"],
+[data-theme="cream"],
+[data-theme="sage"] {
+  --on-primary: #ffffff;
+}
+
 [data-theme="navy"] {
   --primary-strong: #172554;
 }
@@ -278,9 +297,33 @@ html, body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Tablet Ergonomic Touch Targets */
+/* Tablet Ergonomic Touch Targets & WCAG 2.1 AA Focus Indicators */
 button, a, input, select, textarea {
   font-family: inherit;
+}
+
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
 }
 
 /* Scrollbar Customization for Tablet */
@@ -502,7 +545,7 @@ button, a, input, select, textarea {
 /* Button Classes */
 .btn-primary {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-primary, #ffffff);
   border: none;
   border-radius: 0.55rem;
   font-weight: 700;
@@ -514,6 +557,11 @@ button, a, input, select, textarea {
   justify-content: center;
   gap: 0.45rem;
   min-height: 44px;
+}
+@supports (color: contrast-color(red)) {
+  .btn-primary {
+    color: contrast-color(var(--primary));
+  }
 }
 .btn-primary:hover {
   opacity: 0.95;
@@ -566,7 +614,7 @@ button, a, input, select, textarea {
 }
 .btn-dynamic-outline:hover {
   background: var(--primary) !important;
-  color: #ffffff !important;
+  color: var(--on-primary, #ffffff) !important;
   border-color: var(--primary);
   box-shadow: 0 4px 12px var(--primary-glow);
   transform: translateY(-1px);

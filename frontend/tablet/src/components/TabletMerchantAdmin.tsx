@@ -5602,6 +5602,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                   <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                   <input
                     type="text"
+                    aria-label="Cari produk katalog"
                     placeholder="Cari nama item, ilmiah, kategori, atau deskripsi..."
                     value={productSearch}
                     onChange={(e) => {

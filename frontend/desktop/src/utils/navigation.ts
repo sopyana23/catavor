@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useRef, useCallback } from 'react';
+import { activateModalA11yGuard } from '../../../shared/a11y/modalFocusGuard';
 
 /**
  * Global registry for active modals/drawers in LIFO (Last-In, First-Out) order.
@@ -240,7 +241,12 @@ export function useModalBackHandler({
     activeModalKeys.add(uniqueKey);
     modalStack.push(entry);
 
+    const cleanupA11yGuard = activateModalA11yGuard(uniqueKey, () => {
+      onCloseRef.current();
+    });
+
     return () => {
+      cleanupA11yGuard();
       activeModalKeys.delete(uniqueKey);
       // Cleanup when unmounting or modal closes
       const index = modalStack.findIndex((m) => m.stateKey === uniqueKey);
@@ -286,7 +292,10 @@ export function setupModalBackInterceptor(onClose: () => void, modalId: string =
   activeModalKeys.add(uniqueKey);
   modalStack.push(entry);
 
+  const cleanupA11yGuard = activateModalA11yGuard(uniqueKey, onClose);
+
   return () => {
+    cleanupA11yGuard();
     activeModalKeys.delete(uniqueKey);
     const index = modalStack.findIndex((m) => m.stateKey === uniqueKey);
     if (index !== -1) {

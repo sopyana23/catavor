@@ -679,6 +679,7 @@ export const SharedDocumentPreviewModal: React.FC<SharedDocumentPreviewModalProp
     <div
       role="dialog"
       aria-modal="true"
+      aria-label="Pratinjau Dokumen"
       style={{
         position: 'fixed',
         inset: 0,

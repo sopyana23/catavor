@@ -254,6 +254,12 @@ func (h *CategoryHandler) Store(c *fiber.Ctx) error {
 		}
 		return nil
 	}); err != nil {
+		if isUniqueConstraintErr(err) {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+				"success": false,
+				"message": "Kategori dengan nama serupa sudah tersedia pada tipe katalog ini.",
+			})
+		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
 			"message": "Gagal menambahkan kategori baru.",
@@ -335,6 +341,12 @@ func (h *CategoryHandler) Update(c *fiber.Ctx) error {
 	}
 
 	if err := h.db.Save(&category).Error; err != nil {
+		if isUniqueConstraintErr(err) {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+				"success": false,
+				"message": "Kategori dengan nama serupa sudah ada pada tipe katalog ini.",
+			})
+		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
 			"message": "Gagal memperbarui kategori.",

@@ -134,13 +134,21 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 	return db, nil
 }
 
+// execSchemaDDL mengeksekusi DDL idempoten saat bootstrap dan mencatat peringatan terstruktur
+// bila gagal agar error skema tidak pernah tersapu senyap.
+func execSchemaDDL(db *gorm.DB, label, stmt string) {
+	if err := db.Exec(stmt).Error; err != nil {
+		log.Warn().Err(err).Str("ddl_step", label).Msg("Bootstrap DDL statement returned error")
+	}
+}
+
 // BootstrapProductionSchema membangun seluruh tabel produksi, indeks performa,
 // matriks dasar RBAC, kebijakan hukum standar, serta menerapkan seluruh migrasi SQL
 // tertanam dan skema N-60 MFA TANPA menyuntikkan akun/toko demo (seedDefaultData).
 // Ideal untuk inisialisasi awal database produksi kosong sebelum DB_AUTO_MIGRATE=false.
 func BootstrapProductionSchema(db *gorm.DB) error {
 	// Ensure critical security and verification tables exist idempotently
-	_ = db.Exec(`CREATE TABLE IF NOT EXISTS email_verification_otps (
+	execSchemaDDL(db, "create_email_verification_otps", `CREATE TABLE IF NOT EXISTS email_verification_otps (
 		id BIGSERIAL PRIMARY KEY,
 		email VARCHAR(255) NOT NULL,
 		otp_hash VARCHAR(255) NOT NULL,
@@ -149,20 +157,20 @@ func BootstrapProductionSchema(db *gorm.DB) error {
 		attempts INT DEFAULT 0,
 		expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
 		created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-	);`).Error
-	_ = db.Exec("CREATE INDEX IF NOT EXISTS idx_otp_email_purpose ON email_verification_otps(email, purpose);").Error
-	_ = db.Exec("CREATE INDEX IF NOT EXISTS idx_otp_expires_at ON email_verification_otps(expires_at);").Error
+	);`)
+	execSchemaDDL(db, "idx_otp_email_purpose", "CREATE INDEX IF NOT EXISTS idx_otp_email_purpose ON email_verification_otps(email, purpose);")
+	execSchemaDDL(db, "idx_otp_expires_at", "CREATE INDEX IF NOT EXISTS idx_otp_expires_at ON email_verification_otps(expires_at);")
 	if db.Migrator().HasTable("users") {
-		_ = db.Exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INT DEFAULT 1;").Error
-		_ = db.Exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS has_custom_password BOOLEAN DEFAULT FALSE;").Error
-		_ = db.Exec("UPDATE users SET has_custom_password = TRUE WHERE (google_id IS NULL OR google_id = '') AND has_custom_password = FALSE;").Error
+		execSchemaDDL(db, "users_token_version", "ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INT DEFAULT 1;")
+		execSchemaDDL(db, "users_has_custom_password", "ALTER TABLE users ADD COLUMN IF NOT EXISTS has_custom_password BOOLEAN DEFAULT FALSE;")
+		execSchemaDDL(db, "users_backfill_custom_password", "UPDATE users SET has_custom_password = TRUE WHERE (google_id IS NULL OR google_id = '') AND has_custom_password = FALSE;")
 	}
 	if db.Migrator().HasTable("notifications") {
-		_ = db.Exec("UPDATE notifications SET target_type = 'superadmin' WHERE id LIKE 'notif_resubmit_%' AND target_type = 'all';").Error
+		execSchemaDDL(db, "notifications_resubmit_scope", "UPDATE notifications SET target_type = 'superadmin' WHERE id LIKE 'notif_resubmit_%' AND target_type = 'all';")
 	}
 
 	// Idempotent creation for user_sessions table
-	_ = db.Exec(`CREATE TABLE IF NOT EXISTS user_sessions (
+	execSchemaDDL(db, "create_user_sessions", `CREATE TABLE IF NOT EXISTS user_sessions (
 		id BIGSERIAL PRIMARY KEY,
 		user_id BIGINT NOT NULL,
 		token_id VARCHAR(255) NOT NULL,
@@ -179,10 +187,10 @@ func BootstrapProductionSchema(db *gorm.DB) error {
 		revoked_at TIMESTAMP WITH TIME ZONE,
 		created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
 		updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-	);`).Error
-	_ = db.Exec("CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id);").Error
-	_ = db.Exec("CREATE INDEX IF NOT EXISTS idx_user_sessions_token_id ON user_sessions(token_id);").Error
-	_ = db.Exec("CREATE INDEX IF NOT EXISTS idx_user_sessions_last_active ON user_sessions(last_active_at);").Error
+	);`)
+	execSchemaDDL(db, "idx_user_sessions_user_id", "CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id);")
+	execSchemaDDL(db, "idx_user_sessions_token_id", "CREATE INDEX IF NOT EXISTS idx_user_sessions_token_id ON user_sessions(token_id);")
+	execSchemaDDL(db, "idx_user_sessions_last_active", "CREATE INDEX IF NOT EXISTS idx_user_sessions_last_active ON user_sessions(last_active_at);")
 
 	// 1. Run Pre-Migration Checks (Safe table renaming faunas -> products)
 	runPreMigrationRenames(db)

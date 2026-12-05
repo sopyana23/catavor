@@ -24,8 +24,8 @@ type AdSlot struct {
 	CreatedAt           time.Time      `json:"created_at"`
 	UpdatedAt           time.Time      `json:"updated_at"`
 
-	// Relations
-	Campaigns []AdCampaign `gorm:"foreignKey:AdSlotID" json:"campaigns,omitempty"`
+	// Relations (canonical ON DELETE FKs are managed by SQL migrations N-58/N-77; -:migration prevents duplicate NO ACTION FKs)
+	Campaigns []AdCampaign `gorm:"foreignKey:AdSlotID;-:migration" json:"campaigns,omitempty"`
 }
 
 // TableName explicitly maps AdSlot to 'ad_slots' table.
@@ -63,13 +63,13 @@ type AdCampaign struct {
 	UpdatedAt          time.Time      `json:"updated_at"`
 	DeletedAt          gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
 
-	// Relations
-	Store         *Store          `gorm:"foreignKey:StoreID" json:"store,omitempty"`
-	AdSlot        *AdSlot         `gorm:"foreignKey:AdSlotID" json:"ad_slot,omitempty"`
-	TargetStore   *Store          `gorm:"foreignKey:TargetStoreID" json:"target_store,omitempty"`
-	TargetProduct *Product        `gorm:"foreignKey:TargetProductID" json:"target_product,omitempty"`
-	Orders        []AdOrder       `gorm:"foreignKey:CampaignID" json:"orders,omitempty"`
-	DailyMetrics  []AdDailyMetric `gorm:"foreignKey:CampaignID" json:"daily_metrics,omitempty"`
+	// Relations (canonical ON DELETE FKs managed by SQL migrations N-58/N-77)
+	Store         *Store          `gorm:"foreignKey:StoreID;-:migration" json:"store,omitempty"`
+	AdSlot        *AdSlot         `gorm:"foreignKey:AdSlotID;-:migration" json:"ad_slot,omitempty"`
+	TargetStore   *Store          `gorm:"foreignKey:TargetStoreID;-:migration" json:"target_store,omitempty"`
+	TargetProduct *Product        `gorm:"foreignKey:TargetProductID;-:migration" json:"target_product,omitempty"`
+	Orders        []AdOrder       `gorm:"foreignKey:CampaignID;-:migration" json:"orders,omitempty"`
+	DailyMetrics  []AdDailyMetric `gorm:"foreignKey:CampaignID;-:migration" json:"daily_metrics,omitempty"`
 }
 
 // TableName explicitly maps AdCampaign to 'ad_campaigns' table.
@@ -111,11 +111,11 @@ type AdOrder struct {
 	CreatedAt          time.Time      `json:"created_at"`
 	UpdatedAt          time.Time      `json:"updated_at"`
 
-	// Relations
-	Campaign       *AdCampaign `gorm:"foreignKey:CampaignID" json:"campaign,omitempty"`
-	Store          *Store      `gorm:"foreignKey:StoreID" json:"store,omitempty"`
-	User           *User       `gorm:"foreignKey:UserID" json:"user,omitempty"`
-	ApprovedByUser *User       `gorm:"foreignKey:ApprovedByUserID" json:"approved_by_user,omitempty"`
+	// Relations (canonical ON DELETE FKs managed by SQL migrations N-58/N-77)
+	Campaign       *AdCampaign `gorm:"foreignKey:CampaignID;-:migration" json:"campaign,omitempty"`
+	Store          *Store      `gorm:"foreignKey:StoreID;-:migration" json:"store,omitempty"`
+	User           *User       `gorm:"foreignKey:UserID;-:migration" json:"user,omitempty"`
+	ApprovedByUser *User       `gorm:"foreignKey:ApprovedByUserID;-:migration" json:"approved_by_user,omitempty"`
 }
 
 // TableName explicitly maps AdOrder to 'ad_orders' table.
@@ -139,10 +139,10 @@ type AdDailyMetric struct {
 	CreatedAt        time.Time      `json:"created_at"`
 	UpdatedAt        time.Time      `json:"updated_at"`
 
-	// Relations
-	Campaign *AdCampaign `gorm:"foreignKey:CampaignID" json:"campaign,omitempty"`
-	AdSlot   *AdSlot     `gorm:"foreignKey:AdSlotID" json:"ad_slot,omitempty"`
-	Store    *Store      `gorm:"foreignKey:StoreID" json:"store,omitempty"`
+	// Relations (canonical ON DELETE FKs managed by SQL migrations N-58/N-77)
+	Campaign *AdCampaign `gorm:"foreignKey:CampaignID;-:migration" json:"campaign,omitempty"`
+	AdSlot   *AdSlot     `gorm:"foreignKey:AdSlotID;-:migration" json:"ad_slot,omitempty"`
+	Store    *Store      `gorm:"foreignKey:StoreID;-:migration" json:"store,omitempty"`
 }
 
 // TableName explicitly maps AdDailyMetric to 'ad_daily_metrics' table.
