@@ -38,7 +38,6 @@ import {
   verifyAuditChainApi,
   exportAuditLogsFile,
 } from '../../../shared/audit/auditHelpers';
-import { AutomationCatalog } from './AutomationCatalog';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   LayoutDashboard,
@@ -151,7 +150,7 @@ const AdminRBACManagement = React.lazy(() => import('./AdminRBACManagement').the
 const AdminSafeDomainsManagement = React.lazy(() => import('./AdminSafeDomainsManagement').then(m => ({ default: m.AdminSafeDomainsManagement })));
 const MFASettingsView = React.lazy(() => import('./MFASettingsView').then(m => ({ default: m.MFASettingsView })));
 const TabletConnectedDevicesView = React.lazy(() => import('./TabletConnectedDevicesView').then(m => ({ default: m.TabletConnectedDevicesView })));
-const AutomationConsole = React.lazy(() => import('../../../shared/automation/AutomationConsole').then(m => ({ default: m.AutomationConsole })));
+const TabletAutomationConsole = React.lazy(() => import('./AutomationCatalog').then(m => ({ default: m.TabletAutomationConsole })));
 const AdminMonetizationConsole = React.lazy(() => import('../../../shared/monetization/AdminMonetizationConsole').then(m => ({ default: m.AdminMonetizationConsole })));
 const AdminSubscriptionPlansConsole = React.lazy(() => import('../../../shared/subscription/AdminSubscriptionPlansConsole').then(m => ({ default: m.AdminSubscriptionPlansConsole })));
 const AdminBroadcastConsole = React.lazy(() => import('../../../shared/broadcast/AdminBroadcastConsole').then(m => ({ default: m.AdminBroadcastConsole })));
@@ -9296,8 +9295,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
             <div style={{ padding: '1.25rem', height: '100%', overflowY: 'auto', boxSizing: 'border-box' }}>
               <ErrorBoundary sectionName="Mesin otomasi">
                 <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
-<AutomationConsole token={token} canManage={hasPermission(currentUser, 'system:automation:manage') || isSuperAdmin(currentUser)}
-                  device="tablet" theme={theme} isDark={isDark} revision={automationRevision} Catalog={AutomationCatalog} />
+<TabletAutomationConsole token={token} canManage={hasPermission(currentUser, 'system:automation:manage') || isSuperAdmin(currentUser)}
+                  device="tablet" theme={theme} isDark={isDark} revision={automationRevision} />
 </React.Suspense>
               </ErrorBoundary>
             </div>

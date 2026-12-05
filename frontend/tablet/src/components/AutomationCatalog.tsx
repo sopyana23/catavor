@@ -1,5 +1,6 @@
+import type React from 'react'
 import { useEffect, useState } from 'react'
-import { StatusBadge, WorkerActions, WorkerDetails } from '../../../shared/automation/AutomationConsole'
+import { AutomationConsole, StatusBadge, WorkerActions, WorkerDetails } from '../../../shared/automation/AutomationConsole'
 import type { CatalogProps } from '../../../shared/automation/AutomationConsole'
 
 export function AutomationCatalog(props: CatalogProps) {
@@ -22,4 +23,10 @@ export function AutomationCatalog(props: CatalogProps) {
       {!wide && w.name === worker.name && details}
     </div>
   )}</div>{wide && details}</div>
+}
+
+export function TabletAutomationConsole(
+  props: Omit<React.ComponentProps<typeof AutomationConsole>, 'Catalog'>
+) {
+  return <AutomationConsole {...props} Catalog={AutomationCatalog} />
 }

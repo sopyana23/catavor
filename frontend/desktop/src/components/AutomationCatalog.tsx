@@ -1,4 +1,5 @@
-import { StatusBadge, WorkerActions, WorkerDetails } from '../../../shared/automation/AutomationConsole'
+import type React from 'react'
+import { AutomationConsole, StatusBadge, WorkerActions, WorkerDetails } from '../../../shared/automation/AutomationConsole'
 import type { CatalogProps } from '../../../shared/automation/AutomationConsole'
 
 export function AutomationCatalog(props: CatalogProps) {
@@ -8,4 +9,10 @@ export function AutomationCatalog(props: CatalogProps) {
       <th scope="row">{worker.title}</th><td><WorkerDetails worker={worker}/></td>
       <td><StatusBadge status={worker.status}/></td><td><WorkerActions worker={worker} controls={props}/></td>
     </tr>)}</tbody></table></div>
+}
+
+export function DesktopAutomationConsole(
+  props: Omit<React.ComponentProps<typeof AutomationConsole>, 'Catalog'>
+) {
+  return <AutomationConsole {...props} Catalog={AutomationCatalog} />
 }
