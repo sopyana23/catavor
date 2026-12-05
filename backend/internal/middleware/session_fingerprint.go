@@ -39,11 +39,11 @@ type sessionFingerprint struct {
 }
 
 var (
-	fingerprintMu        sync.RWMutex
-	fingerprints         = map[string]*sessionFingerprint{} // key: jti
-	fingerprintTTL       = 24 * time.Hour
+	fingerprintMu          sync.RWMutex
+	fingerprints           = map[string]*sessionFingerprint{} // key: jti
+	fingerprintTTL         = 24 * time.Hour
 	maxSessionFingerprints = 20000
-	lastFingerprintSweep time.Time
+	lastFingerprintSweep   time.Time
 )
 
 // fingerprintClaims membuat hash dari IP + User-Agent.

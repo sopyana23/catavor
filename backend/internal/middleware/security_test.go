@@ -690,5 +690,3 @@ func TestCORSEmptyOriginsStagingDisablesCredentials_A12(t *testing.T) {
 		t.Errorf("Allow-Credentials should be empty in staging without origins, got %q", got)
 	}
 }
-
-

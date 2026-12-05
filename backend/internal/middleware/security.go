@@ -192,11 +192,11 @@ func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
 	// Cache precomputed CSP parts keyed by cfg snapshot so static requests allocate zero maps/slices
 	// while still honoring dynamic config updates in tests/runtime.
 	var (
-		headerCacheMu  sync.RWMutex
-		cachedKey      string
-		cachedPrefix   string
-		cachedSuffix   string
-		cachedHSTS     string
+		headerCacheMu sync.RWMutex
+		cachedKey     string
+		cachedPrefix  string
+		cachedSuffix  string
+		cachedHSTS    string
 	)
 	resolveSecurityHeaderParts := func() (string, string, string) {
 		key := fmt.Sprintf("%s|%s|%s|%s|%t|%t",
@@ -639,5 +639,3 @@ func IsOriginAllowed(origin string, cfg *config.Config) bool {
 	}
 	return false
 }
-
-

@@ -13,6 +13,7 @@ import (
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/storage"
 
 	"github.com/rs/zerolog/log"
@@ -378,8 +379,8 @@ func (t *AutomationTracker) GetLogs(botFilter, statusFilter, searchQuery string,
 			query = query.Where("status = ?", statusFilter)
 		}
 		if searchQuery != "" {
-			q := "%" + strings.ToLower(searchQuery) + "%"
-			query = query.Where("LOWER(details) LIKE ? OR LOWER(target) LIKE ? OR LOWER(bot_title) LIKE ?", q, q, q)
+			q := "%" + security.EscapeLikePattern(strings.ToLower(searchQuery)) + "%"
+			query = query.Where("(LOWER(details) LIKE ? ESCAPE '\\' OR LOWER(target) LIKE ? ESCAPE '\\' OR LOWER(bot_title) LIKE ? ESCAPE '\\')", q, q, q)
 		}
 
 		if err := query.Count(&total).Error; err != nil {

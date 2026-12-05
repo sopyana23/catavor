@@ -485,10 +485,10 @@ const reverifyWarnPrefix = "[reverify-warn:"
 
 // ReverifyCustomDomainsStats merangkum hasil satu siklus verifikasi ulang DNS domain aktif.
 type ReverifyCustomDomainsStats struct {
-	Checked   int
-	Healthy   int
-	Warned    int
-	Revoked   int
+	Checked int
+	Healthy int
+	Warned  int
+	Revoked int
 }
 
 func parseReverifyWarnTimestamp(errMsg string) (time.Time, bool) {

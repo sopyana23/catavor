@@ -1,7 +1,8 @@
 # Deployment & Hardening — Catavor / DFauna
 
-Checklist untuk menjalankan sistem ini di production. Ditulis berdasarkan kode
-aktual (commit `a111118`), bukan asumsi.
+Checklist untuk menjalankan sistem ini di production. Diselaraskan dengan kode
+aktual pasca Sprint P0–P3 (`2026-12-05`, 30 migrasi SQL tertanam `n49`–`n78`,
+cookie-first auth + MFA + loopback Prometheus/Alertmanager).
 
 ---
 
@@ -12,10 +13,13 @@ Server **menolak start** bila salah satu terlanggar — bukan sekadar warning:
 | Guard | Perilaku | Lokasi |
 |---|---|---|
 | `JWT_SECRET` kosong, < 32 karakter, atau masih memakai nilai default lama yang sudah bocor | `log.Fatal` di SEMUA environment (fail closed) | `config/config.go` |
-| `DB_SSLMODE=disable` di production/staging | `log.Fatal` | `config/config.go:122` |
-| Redis tidak tersedia di production | fail closed (token blacklist & rate limit butuh Redis) | `database/redis.go` |
-| `JWT_EXPIRATION_HOURS > 24` di production/staging | `log.Fatal` (disarankan 12) | `config/config.go:88` |
-| `ALLOWED_ORIGINS` wildcard saat credentials aktif | ditolak | `middleware/security.go:79` |
+| `MFA_ENCRYPTION_KEY` kosong atau sama dengan `JWT_SECRET` (`REQUIRE_SEPARATE_MFA_KEY=true`) | `log.Fatal` di production/staging | `config/config.go` |
+| `AUDIT_HMAC_KEY` kosong atau sama dengan `JWT_SECRET` | `log.Fatal` di production/staging | `config/config.go` |
+| `DB_SSLMODE=disable` di production/staging | `log.Fatal` | `config/config.go` |
+| Redis tidak tersedia di production | fail closed (token blacklist, SSE ticket, & rate limit butuh Redis) | `database/redis.go` |
+| `JWT_EXPIRATION_HOURS > 24` di production/staging | `log.Fatal` (disarankan 12) | `config/config.go` |
+| `ALLOWED_ORIGINS` wildcard saat credentials aktif | ditolak | `middleware/security.go` |
+| `/metrics` diakses dari non-loopback tanpa `METRICS_BEARER_TOKEN` | HTTP `403` / `401` (`MetricsGuard`) | `middleware/security.go` |
 
 Verifikasi manual:
 
@@ -165,14 +169,10 @@ serangan bertarget dengan volume rendah.
 
 ---
 
-## 7. Yang perlu diputuskan sebelum go-live
+## 7. Status operasional produksi (`catavor.com`) & backlog tersisa
 
-1. **Token masih dikembalikan di body response login** meski sudah ada cookie
-   HttpOnly. Ini demi kompatibilitas klien lama. Langkah berikutnya: frontend
-   membaca sesi dari cookie saja, lalu field `token` dihapus dari response.
-2. **Rotasi `JWT_SECRET`** akan memaksa logout semua pengguna (token lama tidak
-   valid). Rencanakan di jendela pemeliharaan.
-3. **Backup off-site** dan **uji restore** — belum ada, lihat §5.
-4. **WAF** — belum ada, lihat §6.
-5. **Monitoring**: log terstruktur (zerolog) sudah JSON; belum ada alerting.
-   Minimal: alert pada `SESI ANOMALI`, `/readyz` 503, dan lonjakan 401/429.
+1. **Autentikasi cookie-first aktif penuh (tanpa kebocoran JWT di body):** login, rotasi sesi pasca hapus toko (`DeleteStore`), dan ketiga SPA memakai cookie `HttpOnly` + CSRF double-submit (`X-CSRF-Token`); `DeleteStore` hanya mengembalikan `{ "authenticated": true, "session_rotated": true }` tanpa field `new_token`.
+2. **Rotasi `JWT_SECRET`, `MFA_ENCRYPTION_KEY`, & `AUDIT_HMAC_KEY`:** ketiganya terpisah secara kriptografis (`deploy/generate-prod-secrets.sh` & `deploy/preflight-check.sh`). Rotasi `JWT_SECRET` memaksa logout semua sesi aktif; rencanakan pada jendela pemeliharaan.
+3. **Monitoring & alerting aktif di VPS:** Prometheus (`127.0.0.1:9090`), Alertmanager (`127.0.0.1:9093`), `node_exporter`, `postgres_exporter`, 9 alert rules, serta jalur notifikasi Telegram telah berjalan di loopback tanpa eksposur publik.
+4. **WAF & firewall edge:** Cloudflare Proxy + SSL `Full (Strict)` + UFW host lockdown aktif di depan origin `catavor.com`.
+5. **Backlog operasional yang tersisa:** backup off-site + WAL archiving PITR (`archive_mode=on`), uji beban/soak test di bawah trafik simultan, dan third-party penetration test independen.

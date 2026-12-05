@@ -52,7 +52,7 @@ func (h *ArticleHandler) deleteUnreferencedArticleImage(rawURL string, excludeAr
 	}
 	var refCount int64
 	if err := h.db.Model(&models.Article{}).
-		Where("id != ? AND image_url LIKE ?", excludeArticleID, "%"+oldKey+"%").
+		Where("id != ? AND image_url LIKE ? ESCAPE '\\'", excludeArticleID, "%"+escapeLikePattern(oldKey)+"%").
 		Count(&refCount).Error; err != nil || refCount > 0 {
 		return
 	}

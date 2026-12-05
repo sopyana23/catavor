@@ -37,7 +37,7 @@ export interface DangerZoneSettingsViewProps {
   }>;
   token: string;
   apiBase?: string;
-  onStoreDeleted: (deletedSlug: string, remainingStores: any[], newToken?: string) => void;
+  onStoreDeleted: (deletedSlug: string, remainingStores: any[], sessionRotated?: boolean) => void;
   onAccountDeleted: () => void;
   showToast?: (type: 'success' | 'error' | 'info', msg: string) => void;
   onExportCatalog?: (format: 'csv' | 'json') => void;
@@ -217,7 +217,8 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       }
 
       const remaining = data.remaining_stores || userStores.filter(s => s.id !== currentStore.id);
-      if (data.new_token && Array.isArray(remaining) && remaining.length > 0 && remaining[0]?.slug) {
+      const sessionRotated = Boolean(data.session_rotated);
+      if (sessionRotated && Array.isArray(remaining) && remaining.length > 0 && remaining[0]?.slug) {
         const nextSlug = remaining[0].slug;
         try {
           localStorage.setItem('catavor_stores', JSON.stringify(remaining));
@@ -242,7 +243,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
           return;
         }
       }
-      onStoreDeleted(expectedStoreSlug, remaining, data.new_token);
+      onStoreDeleted(expectedStoreSlug, remaining, sessionRotated);
     } catch (err: any) {
       setStoreDeleteError(err.message || 'Terjadi kesalahan sistem saat menghapus katalog.');
     } finally {

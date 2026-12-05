@@ -34,7 +34,17 @@ export interface AdminMonetizationConsoleProps {
   theme?: Record<string, string>;
   device?: 'desktop' | 'tablet' | 'mobile';
   onToast?: (msg: string, type?: 'success' | 'error') => void;
+  SelectComponent?: React.ComponentType<any>;
 }
+
+const CAMPAIGN_STATUS_OPTIONS = [
+  { value: 'all', label: 'Semua Status' },
+  { value: 'active', label: 'Aktif' },
+  { value: 'pending_payment', label: 'Menunggu Bayar' },
+  { value: 'paused', label: 'Dijeda' },
+  { value: 'rejected', label: 'Ditolak' },
+  { value: 'completed', label: 'Selesai' },
+];
 
 interface GoogleMonetizationSettings {
   ads_enabled: string;
@@ -131,6 +141,7 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
   theme,
   device = 'desktop',
   onToast,
+  SelectComponent,
 }) => {
   const [subTab, setSubTab] = useState<'adsense' | 'analytics' | 'sponsored'>('adsense');
   const [settings, setSettings] = useState<GoogleMonetizationSettings>(DEFAULT_GOOGLE_SETTINGS);
@@ -1456,11 +1467,19 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
               <div style={{ fontSize: '0.86rem', fontWeight: 800, color: ui.textPrimary }}>
                 Daftar &amp; Moderasi Kampanye Iklan
               </div>
-              <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', width: device === 'mobile' ? '100%' : 'auto' }}>
+              <search
+                role="search"
+                aria-label="Filter kampanye iklan"
+                style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center', width: device === 'mobile' ? '100%' : 'auto' }}
+              >
                 <div style={{ position: 'relative', flex: device === 'mobile' ? '1 1 140px' : 'none' }}>
                   <Search size={14} style={{ position: 'absolute', left: '0.6rem', top: '50%', transform: 'translateY(-50%)', color: ui.textMuted }} />
                   <input
                     type="text"
+                    aria-label="Cari kampanye atau toko"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     placeholder="Cari kampanye / toko..."
                     value={campQuery}
                     onChange={(e) => setCampQuery(e.target.value)}
@@ -1472,7 +1491,9 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                       }
                     }}
                     style={{
-                      minHeight: '38px',
+                      minHeight: device === 'desktop' ? '38px' : '44px',
+                      width: device === 'mobile' ? '100%' : 'auto',
+                      boxSizing: 'border-box',
                       padding: '0.4rem 0.65rem 0.4rem 1.9rem',
                       borderRadius: '0.55rem',
                       backgroundColor: ui.inputBg,
@@ -1482,32 +1503,109 @@ export const AdminMonetizationConsole: React.FC<AdminMonetizationConsoleProps> =
                     }}
                   />
                 </div>
-                <select
-                  value={campStatusFilter}
-                  onChange={(e) => {
-                    const nextStatus = e.target.value;
-                    setCampStatusFilter(nextStatus);
-                    setCampPage(1);
-                    loadSponsoredOps(1, nextStatus, campQuery);
-                  }}
-                  style={{
-                    minHeight: '38px',
-                    padding: '0.4rem 0.65rem',
-                    borderRadius: '0.55rem',
-                    backgroundColor: ui.inputBg,
-                    border: `1px solid ${ui.inputBorder}`,
-                    color: ui.textPrimary,
-                    fontSize: '0.76rem',
-                  }}
-                >
-                  <option value="all">Semua Status</option>
-                  <option value="active">Aktif</option>
-                  <option value="pending_payment">Menunggu Bayar</option>
-                  <option value="paused">Dijeda</option>
-                  <option value="rejected">Ditolak</option>
-                  <option value="completed">Selesai</option>
-                </select>
-              </div>
+                {SelectComponent ? (
+                  <div style={{ minWidth: device === 'mobile' ? '150px' : '168px', flex: device === 'mobile' ? '1 1 150px' : 'none' }}>
+                    {device === 'mobile' ? (
+                      <SelectComponent
+                        value={campStatusFilter}
+                        onChange={(nextStatus: string) => {
+                          setCampStatusFilter(nextStatus);
+                          setCampPage(1);
+                          loadSponsoredOps(1, nextStatus, campQuery);
+                        }}
+                        options={CAMPAIGN_STATUS_OPTIONS}
+                        title="Filter Status Kampanye"
+                        ariaLabel="Filter status kampanye"
+                        interceptBack={true}
+                        triggerStyle={{
+                          minHeight: '44px',
+                          backgroundColor: ui.inputBg,
+                          border: `1px solid ${ui.inputBorder}`,
+                          color: ui.textPrimary,
+                          borderRadius: '0.55rem',
+                          fontSize: '0.76rem',
+                          fontWeight: 600,
+                        }}
+                      />
+                    ) : device === 'tablet' ? (
+                      <SelectComponent
+                        value={campStatusFilter}
+                        onChange={(nextStatus: string) => {
+                          setCampStatusFilter(nextStatus);
+                          setCampPage(1);
+                          loadSponsoredOps(1, nextStatus, campQuery);
+                        }}
+                        options={CAMPAIGN_STATUS_OPTIONS}
+                        ariaLabel="Filter status kampanye"
+                        interceptBack={true}
+                        variant="default"
+                        align="right"
+                        style={{ width: '100%' }}
+                        triggerStyle={{
+                          minHeight: '44px',
+                          backgroundColor: ui.inputBg,
+                          border: `1px solid ${ui.inputBorder}`,
+                          color: ui.textPrimary,
+                          borderRadius: '0.55rem',
+                          fontSize: '0.76rem',
+                          fontWeight: 600,
+                        }}
+                        menuStyle={{
+                          backgroundColor: ui.surface,
+                          border: `1px solid ${ui.border}`,
+                        }}
+                      />
+                    ) : (
+                      <SelectComponent
+                        value={campStatusFilter}
+                        onChange={(nextStatus: string) => {
+                          setCampStatusFilter(nextStatus);
+                          setCampPage(1);
+                          loadSponsoredOps(1, nextStatus, campQuery);
+                        }}
+                        options={CAMPAIGN_STATUS_OPTIONS}
+                        ariaLabel="Filter status kampanye"
+                        align="right"
+                        triggerStyle={{
+                          height: '38px',
+                          background: ui.inputBg,
+                          border: `1px solid ${ui.inputBorder}`,
+                          color: ui.textPrimary,
+                          borderRadius: '0.55rem',
+                          fontSize: '0.76rem',
+                          fontWeight: 600,
+                        }}
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <select
+                    aria-label="Filter status kampanye"
+                    value={campStatusFilter}
+                    onChange={(e) => {
+                      const nextStatus = e.target.value;
+                      setCampStatusFilter(nextStatus);
+                      setCampPage(1);
+                      loadSponsoredOps(1, nextStatus, campQuery);
+                    }}
+                    style={{
+                      minHeight: device === 'desktop' ? '38px' : '44px',
+                      padding: '0.4rem 0.65rem',
+                      borderRadius: '0.55rem',
+                      backgroundColor: ui.inputBg,
+                      border: `1px solid ${ui.inputBorder}`,
+                      color: ui.textPrimary,
+                      fontSize: '0.76rem',
+                    }}
+                  >
+                    {CAMPAIGN_STATUS_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </search>
             </div>
 
             {campaigns.length === 0 ? (

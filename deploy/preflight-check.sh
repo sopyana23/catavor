@@ -89,6 +89,13 @@ elif [[ "$MFA_KEY" == "$JWT_SEC" ]]; then
     ERRORS+=("MFA_ENCRYPTION_KEY tidak boleh identik dengan JWT_SECRET")
 fi
 
+AUDIT_KEY="${CFG[AUDIT_HMAC_KEY]:-}"
+if is_placeholder "$AUDIT_KEY" || [[ ${#AUDIT_KEY} -lt 32 ]]; then
+    ERRORS+=("AUDIT_HMAC_KEY wajib di-set secara eksplisit (>= 32 karakter) agar rantai HMAC audit log terpisah dari JWT_SECRET")
+elif [[ "$AUDIT_KEY" == "$JWT_SEC" || "$AUDIT_KEY" == "$MFA_KEY" ]]; then
+    ERRORS+=("AUDIT_HMAC_KEY harus unik dan berbeda dari JWT_SECRET maupun MFA_ENCRYPTION_KEY")
+fi
+
 REQ_SEP="${CFG[REQUIRE_SEPARATE_MFA_KEY]:-}"
 if [[ "${REQ_SEP,,}" != "true" ]]; then
     ERRORS+=("REQUIRE_SEPARATE_MFA_KEY wajib diset 'true' di produksi")

@@ -531,7 +531,7 @@ func RunModerationEscalationCycleErr(db *gorm.DB, strg storage.StorageService) e
 	if db == nil {
 		return nil
 	}
-	now := time.Now()
+	now := time.Now().UTC()
 	var cycleErrs []error
 
 	// 1. Auto-Ban stores whose 30-day grace period expired without an active appeal
@@ -676,6 +676,7 @@ func RunModerationEscalationCycleErr(db *gorm.DB, strg storage.StorageService) e
 				url.QueryEscape(adminNotes),
 			)
 
+			wibLoc, _ := ResolveLocationByIANA("Asia/Jakarta")
 			detailArticle := fmt.Sprintf(`### Penonaktifan Permanen Profil Katalog (Banned)
 Dokumen Resmi Penegakan Standar Komunitas & Kepatuhan Platform Catavor.
 
@@ -700,7 +701,7 @@ Meskipun status telah dinaikkan menjadi permanen, Anda tetap berhak mengajukan p
 
 Klik tombol **Ajukan Banding Kepatuhan** di bawah untuk langsung membuka formulir pengaduan resmi dengan draf tiket yang telah disiapkan secara otomatis.`,
 				reportNum,
-				now.Format("02 Jan 2006, 15:04 WIB"),
+				now.In(wibLoc).Format("02 Jan 2006, 15:04 WIB"),
 				store.StoreTitle,
 				reasonLabel,
 				adminNotes,

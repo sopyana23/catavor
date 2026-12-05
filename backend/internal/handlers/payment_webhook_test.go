@@ -288,10 +288,10 @@ func TestAulaaWebhook_EnvelopeFormatAndZeroAmountGuard(t *testing.T) {
 
 	// 1. Zero or negative amount webhook MUST NOT bypass underpayment protection
 	zeroOrd := models.SubscriptionOrder{
-		OrderNumber:   "INV-SUB-ZERO-001",
-		StoreID:       store.ID,
-		UserID:        store.UserID,
-		PlanCode:      "pro_starter",
+		OrderNumber:    "INV-SUB-ZERO-001",
+		StoreID:        store.ID,
+		UserID:         store.UserID,
+		PlanCode:       "pro_starter",
 		DurationMonths: 1,
 		OriginalAmount: security.MoneyFromFloat(50000),
 		FinalAmount:    security.MoneyFromFloat(50000),
@@ -418,7 +418,6 @@ func TestPublicAulaaMethods_And_SyncAdOrderStatus(t *testing.T) {
 		t.Fatalf("sync mismatch: adOrd.PaymentStatus=%q camp.Status=%q start=%v end=%v", adOrd.PaymentStatus, camp.Status, camp.StartAt, camp.EndAt)
 	}
 }
-
 
 func TestAulaaWebhook_SubscriptionRefundRevertsPlanAndCustomDomain(t *testing.T) {
 	app, db, store := setupAulaaWebhookTestApp(t)

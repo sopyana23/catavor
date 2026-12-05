@@ -10,16 +10,16 @@ import (
 // Strictly avoids storing IP addresses, names, or individual identities.
 type SearchAnalytics struct {
 	ID           uint64    `gorm:"primaryKey;autoIncrement" json:"id"`
-	StoreID      *uint     `gorm:"index:idx_search_store_date" json:"store_id,omitempty"` // null if global marketplace search
+	StoreID      *uint     `gorm:"index:idx_search_store_date,priority:1" json:"store_id,omitempty"` // null if global marketplace search
 	StoreSlug    string    `gorm:"size:100;index" json:"store_slug,omitempty"`
-	Keyword      string    `gorm:"size:255;not null;index:idx_search_keyword_date" json:"keyword"`
+	Keyword      string    `gorm:"size:255;not null;index:idx_search_keyword_date,priority:1" json:"keyword"`
 	CleanKeyword string    `gorm:"size:255;not null;index" json:"clean_keyword"` // lowercase, stripped symbols
 	CategorySlug string    `gorm:"size:100;index" json:"category_slug,omitempty"`
 	ProductType  string    `gorm:"size:50;default:'all';index" json:"product_type"` // physical, food, service, digital, property, plant, fauna, all
 	City         string    `gorm:"size:100;default:'Indonesia';index" json:"city"`  // Coarse anonymous city (no GPS or street addresses)
 	ResultCount  int       `gorm:"default:0" json:"result_count"`
-	IsZeroResult bool      `gorm:"default:false;index:idx_search_zero_result;index:idx_search_zero_date,priority:1" json:"is_zero_result"` // Critical for Demand Gap analysis
-	Date         string    `gorm:"type:varchar(10);index:idx_search_date;index:idx_search_zero_date,priority:2;not null" json:"date"`      // YYYY-MM-DD
+	IsZeroResult bool      `gorm:"default:false;index:idx_search_zero_result;index:idx_search_zero_date,priority:1" json:"is_zero_result"`                                                                            // Critical for Demand Gap analysis
+	Date         string    `gorm:"type:varchar(10);index:idx_search_date;index:idx_search_zero_date,priority:2;index:idx_search_store_date,priority:2;index:idx_search_keyword_date,priority:2;not null" json:"date"` // YYYY-MM-DD
 	CreatedAt    time.Time `gorm:"index" json:"created_at"`
 }
 

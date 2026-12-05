@@ -20,7 +20,7 @@ type PlatformRole struct {
 type PlatformPermission struct {
 	ID          uint      `gorm:"primaryKey;autoIncrement" json:"id"`
 	Key         string    `gorm:"size:100;uniqueIndex;not null" json:"key"` // e.g. compliance:reports:manage
-	Group       string    `gorm:"size:50;index;not null" json:"group"`       // compliance, support, finance, content, audit, system
+	Group       string    `gorm:"size:50;index;not null" json:"group"`      // compliance, support, finance, content, audit, system
 	Name        string    `gorm:"size:100;not null" json:"name"`
 	Description string    `gorm:"size:255" json:"description"`
 	CreatedAt   time.Time `json:"created_at"`

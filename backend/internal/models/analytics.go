@@ -28,11 +28,11 @@ type StoreDailyAnalytics struct {
 // ProductDailyAnalytics stores daily aggregated view and multi-channel CTA metrics per product.
 type ProductDailyAnalytics struct {
 	ID                uint      `gorm:"primaryKey" json:"id"`
-	StoreID           uint      `gorm:"index:idx_prod_analytics_store_date;not null" json:"store_id"`
+	StoreID           uint      `gorm:"index:idx_prod_analytics_store_date,priority:1;not null" json:"store_id"`
 	ProductID         uint      `gorm:"index:idx_prod_analytics_product_date,unique;not null" json:"product_id"`
 	Product           Product   `gorm:"foreignKey:ProductID;constraint:OnDelete:CASCADE" json:"-"`
 	ProductType       string    `gorm:"size:50;default:'physical'" json:"product_type"`
-	Date              string    `gorm:"type:varchar(10);index:idx_prod_analytics_product_date,unique;not null" json:"date"` // YYYY-MM-DD
+	Date              string    `gorm:"type:varchar(10);index:idx_prod_analytics_product_date,unique;index:idx_prod_analytics_store_date,priority:2;not null" json:"date"` // YYYY-MM-DD
 	Views             int       `gorm:"default:0;not null" json:"views"`
 	WaClicks          int       `gorm:"default:0;not null" json:"wa_clicks"` // Legacy / Total WA
 	DirectWaClicks    int       `gorm:"default:0;not null" json:"direct_wa_clicks"`
@@ -49,7 +49,7 @@ type StoreDailyTrafficSource struct {
 	ID             uint      `gorm:"primaryKey" json:"id"`
 	StoreID        uint      `gorm:"index:idx_traffic_store_date_source,unique;not null" json:"store_id"`
 	Store          Store     `gorm:"foreignKey:StoreID;constraint:OnDelete:CASCADE" json:"-"`
-	Date           string    `gorm:"type:varchar(10);index:idx_traffic_store_date_source,unique;not null" json:"date"` // YYYY-MM-DD
+	Date           string    `gorm:"type:varchar(10);index:idx_traffic_store_date_source,unique;not null" json:"date"`   // YYYY-MM-DD
 	Source         string    `gorm:"type:varchar(50);index:idx_traffic_store_date_source,unique;not null" json:"source"` // instagram, tiktok, whatsapp, facebook, google, marketplace, direct, other
 	Views          int       `gorm:"default:0;not null" json:"views"`
 	UniqueVisitors int       `gorm:"default:0;not null" json:"unique_visitors"`
@@ -63,7 +63,7 @@ type StoreDailyTrafficSource struct {
 type StoreDailyAudienceMetric struct {
 	ID             uint64    `gorm:"primaryKey;autoIncrement" json:"id"`
 	StoreID        uint      `gorm:"index:idx_store_audience_dim_unique,unique;index:idx_store_audience_lookup;not null;default:0" json:"store_id"`
-	Date           string    `gorm:"type:varchar(10);index:idx_store_audience_dim_unique,unique;index:idx_store_audience_lookup;not null" json:"date"` // YYYY-MM-DD
+	Date           string    `gorm:"type:varchar(10);index:idx_store_audience_dim_unique,unique;index:idx_store_audience_lookup;not null" json:"date"`           // YYYY-MM-DD
 	DimensionType  string    `gorm:"type:varchar(32);index:idx_store_audience_dim_unique,unique;index:idx_store_audience_lookup;not null" json:"dimension_type"` // device | os | browser | city | country | hour | campaign
 	DimensionValue string    `gorm:"type:varchar(100);index:idx_store_audience_dim_unique,unique;not null" json:"dimension_value"`
 	Views          int       `gorm:"default:0;not null" json:"views"`

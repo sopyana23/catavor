@@ -7,8 +7,9 @@
 // dengan models.User.SetPassword agar hash kompatibel.
 //
 // Pemakaian:
-//   cd backend
-//   go run scripts/rotate-test-password.go -email user@example.com -password 'Baru123!'
+//
+//	cd backend
+//	go run scripts/rotate-test-password.go -email user@example.com -password 'Baru123!'
 //
 // Password TIDAK dicetak ke stdout/log. Hanya email + status yang ditampilkan.
 package main

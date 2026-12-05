@@ -90,16 +90,16 @@ var (
 	disallowedIPNets = []*net.IPNet{
 		mustParseCIDR("0.0.0.0/8"),          // "This network" (0.0.0.1 - 0.255.255.255 diarahkan ke localhost di Linux)
 		mustParseCIDR("100.64.0.0/10"),      // Carrier-Grade NAT (RFC 6598)
-		mustParseCIDR("192.0.0.0/24"),        // IETF Protocol Assignments (RFC 6890)
-		mustParseCIDR("198.18.0.0/15"),       // Benchmark Testing (RFC 2544)
+		mustParseCIDR("192.0.0.0/24"),       // IETF Protocol Assignments (RFC 6890)
+		mustParseCIDR("198.18.0.0/15"),      // Benchmark Testing (RFC 2544)
 		mustParseCIDR("240.0.0.0/4"),        // Reserved Class E (RFC 1112)
-		mustParseCIDR("255.255.255.255/32"),  // Limited Broadcast
-		mustParseCIDR("64:ff9b::/96"),        // IPv4/IPv6 translation NAT64 (RFC 6052)
-		mustParseCIDR("64:ff9b:1::/48"),      // Local-Use IPv4/IPv6 translation (RFC 8215)
-		mustParseCIDR("192.88.99.0/24"),      // 6to4 Relay Anycast (RFC 7526)
-		mustParseCIDR("2002::/16"),           // 6to4 IPv4-embedded IPv6 (RFC 3056 — mencegah ::/16 -> 127.0.0.1)
-		mustParseCIDR("2001::/32"),           // Teredo tunneling (RFC 4380)
-		mustParseCIDR("2001:db8::/32"),       // Documentation IPv6 (RFC 3849)
+		mustParseCIDR("255.255.255.255/32"), // Limited Broadcast
+		mustParseCIDR("64:ff9b::/96"),       // IPv4/IPv6 translation NAT64 (RFC 6052)
+		mustParseCIDR("64:ff9b:1::/48"),     // Local-Use IPv4/IPv6 translation (RFC 8215)
+		mustParseCIDR("192.88.99.0/24"),     // 6to4 Relay Anycast (RFC 7526)
+		mustParseCIDR("2002::/16"),          // 6to4 IPv4-embedded IPv6 (RFC 3056 — mencegah ::/16 -> 127.0.0.1)
+		mustParseCIDR("2001::/32"),          // Teredo tunneling (RFC 4380)
+		mustParseCIDR("2001:db8::/32"),      // Documentation IPv6 (RFC 3849)
 	}
 )
 
@@ -733,5 +733,3 @@ func CancelAulaaPayment(cfg AulaaConfig, paymentID string) error {
 
 	return nil
 }
-
-

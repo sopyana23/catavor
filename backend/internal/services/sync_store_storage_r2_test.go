@@ -130,9 +130,9 @@ func TestSyncStoreStorageUsed_R2ModeQuotaSyncAndOrphanPrune(t *testing.T) {
 
 	// Active product references activeKey + galleryKey
 	prod := models.Product{
-		StoreID:   store.ID,
-		Name:      "Active Item",
-		ImageURL:  "https://catavor.com/storage/" + activeKey,
+		StoreID:     store.ID,
+		Name:        "Active Item",
+		ImageURL:    "https://catavor.com/storage/" + activeKey,
 		ProductType: "physical",
 	}
 	if err := db.Create(&prod).Error; err != nil {

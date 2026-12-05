@@ -100,7 +100,7 @@ func TestHasAnyEntry_IgnoresPlaceholders(t *testing.T) {
 func TestGetPostgresDSN(t *testing.T) {
 	t.Run("tanpa_password", func(t *testing.T) {
 		c := &Config{DBHost: "h", DBPort: "1", DBUser: "u", DBName: "d", DBSSLMode: "disable"}
-		want := "host=h port=1 user=u dbname=d sslmode=disable"
+		want := "host=h port=1 user=u dbname=d sslmode=disable TimeZone=UTC"
 		if got := c.GetPostgresDSN(); got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
@@ -111,7 +111,7 @@ func TestGetPostgresDSN(t *testing.T) {
 
 	t.Run("dengan_password", func(t *testing.T) {
 		c := &Config{DBHost: "h", DBPort: "1", DBUser: "u", DBPassword: "p", DBName: "d", DBSSLMode: "require"}
-		want := "host=h port=1 user=u password=p dbname=d sslmode=require"
+		want := "host=h port=1 user=u password=p dbname=d sslmode=require TimeZone=UTC"
 		if got := c.GetPostgresDSN(); got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
@@ -435,15 +435,15 @@ func TestLoadConfig_Fatal(t *testing.T) {
 
 func TestNormalizeAppEnv(t *testing.T) {
 	validCases := map[string]string{
-		"":            "local",
-		"   ":         "local",
-		"local":       "local",
-		"DEVELOPMENT": "development",
-		"dev":         "dev",
-		"test":        "test",
-		"testing":     "testing",
-		"staging":     "staging",
-		"prod":        "prod",
+		"":             "local",
+		"   ":          "local",
+		"local":        "local",
+		"DEVELOPMENT":  "development",
+		"dev":          "dev",
+		"test":         "test",
+		"testing":      "testing",
+		"staging":      "staging",
+		"prod":         "prod",
 		" Production ": "production",
 	}
 	for raw, want := range validCases {
@@ -463,11 +463,11 @@ func TestLoadConfig_ProductionValid(t *testing.T) {
 	// Konfigurasi produksi yang benar harus lolos semua guard.
 	cmd := exec.Command(os.Args[0], "-test.run=^$")
 	cmd.Env = envBersih(map[string]string{
-		fatalHelperEnv:        "1",
-		"JWT_SECRET":          validSecret,
-		"APP_ENV":             "production",
-		"DB_SSLMODE":          "require",
-		"ALLOWED_ORIGINS":     "https://catavor.id",
+		fatalHelperEnv:         "1",
+		"JWT_SECRET":           validSecret,
+		"APP_ENV":              "production",
+		"DB_SSLMODE":           "require",
+		"ALLOWED_ORIGINS":      "https://catavor.id",
 		"JWT_EXPIRATION_HOURS": "12",
 	})
 	out, err := cmd.CombinedOutput()

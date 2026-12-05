@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { buildCouponInputProps } from '../../../shared/coupon/couponInputProps';
+import { revokePendingBlobUrl } from '../../../shared/upload/deferredImageUpload';
 import { 
   Check, 
   X, 
@@ -232,6 +233,17 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   const [couponMsg, setCouponMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [paymentProofUrl, setPaymentProofUrl] = useState('');
   const [proofPreview, setProofPreview] = useState<string | null>(null);
+  const prevProofPreviewRef = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = prevProofPreviewRef.current;
+    if (prev && prev !== proofPreview) {
+      revokePendingBlobUrl(prev);
+    }
+    prevProofPreviewRef.current = proofPreview;
+  }, [proofPreview]);
+  useEffect(() => () => {
+    revokePendingBlobUrl(prevProofPreviewRef.current);
+  }, []);
   const [isUploadingProof, setIsUploadingProof] = useState(false);
 
   // Invoices / Orders State

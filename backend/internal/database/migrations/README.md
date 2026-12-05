@@ -96,6 +96,7 @@ Playwright), jadi kegagalan jenis ini tertangkap otomatis.
 | `20261203_n75_custom_domain_verified_uniqueness.sql` | Partial unique index domain kustom terverifikasi. |
 | `20261205_n76_schema_integrity_and_perf_indexes.sql` | Memulihkan `CHECK`/`FK` `coupons`/`coupon_redemptions`/`notification_recipients` + functional indexes (`LOWER(email)`, `LOWER(slug)`, `UPPER(code)`, `pg_trgm`). |
 | `20261205_n77_ad_payment_mode_dedupe_fks_and_category_unique.sql` | Backfill korektif `ad_orders.payment_mode` (`n72`), deduplikasi FK `NO ACTION` ganda yang memblokir `ON DELETE CASCADE`/`RESTRICT`, & unique index `uq_categories_store_type_lower_slug`. |
+| `20261205_n78_plan_snapshots_fk_indexes_and_composite_indexes.sql` | Menambah kolom snapshot paket (`plan_name_snapshot`, `plan_version_snapshot`, `max_items_snapshot`, `max_images_per_item_snapshot`, `storage_limit_bytes_snapshot`) pada `subscription_orders`, indeks FK/kadaluarsa yang hilang (`mfa_auth_completions`, `two_factor_recovery_tickets`, `stores`), dan memperbaiki indeks komposit 2-kolom (`search_analytics`, `activity_logs`, `product_daily_analytics`). |
 
 ## Catatan Checksum Historis (`n45b`, `n65`, `n72`)
 

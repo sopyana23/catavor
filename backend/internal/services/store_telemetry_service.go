@@ -650,6 +650,29 @@ func (s *StoreTelemetryService) processEvent(ev StoreTelemetryEvent) {
 		if strings.TrimSpace(dimVal) == "" {
 			return
 		}
+		// Cap distinct campaign values per (store, date) to 50 to prevent cardinality inflation from arbitrary utm_campaign floods.
+		const maxDistinctCampaignsPerStoreDay = 50
+		if dimType == "campaign" && dimVal != "other" {
+			checkKey := audienceKey{
+				StoreID:        stID,
+				Date:           bucketDate,
+				DimensionType:  dimType,
+				DimensionValue: dimVal,
+			}
+			if _, alreadyPresent := s.audienceBuffer[checkKey]; !alreadyPresent {
+				distinctCount := 0
+				for k := range s.audienceBuffer {
+					if k.StoreID == stID && k.Date == bucketDate && k.DimensionType == "campaign" && k.DimensionValue != "other" {
+						distinctCount++
+						if distinctCount >= maxDistinctCampaignsPerStoreDay {
+							dimVal = "other"
+							break
+						}
+					}
+				}
+			}
+		}
+
 		aKey := audienceKey{
 			StoreID:        stID,
 			Date:           bucketDate,

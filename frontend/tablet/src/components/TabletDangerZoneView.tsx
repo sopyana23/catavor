@@ -32,7 +32,7 @@ export interface TabletDangerZoneViewProps {
   }>;
   token: string;
   apiBase?: string;
-  onStoreDeleted: (deletedSlug: string, remainingStores: any[], newToken?: string) => void;
+  onStoreDeleted: (deletedSlug: string, remainingStores: any[], sessionRotated?: boolean) => void;
   onAccountDeleted: () => void;
   showToast: (msg: string, type?: 'success' | 'error') => void;
   onExportCatalog?: (format: 'csv' | 'json') => void;
@@ -220,7 +220,7 @@ export const TabletDangerZoneView: React.FC<TabletDangerZoneViewProps> = ({
       showToast(`Profil katalog "${currentStore.store_title || expectedStoreSlug}" telah berhasil dihapus permanen.`, 'success');
 
       const remaining = data.remaining_stores || userStores.filter(s => s.id !== currentStore.id);
-      onStoreDeleted(expectedStoreSlug, remaining, data.new_token);
+      onStoreDeleted(expectedStoreSlug, remaining, Boolean(data.session_rotated));
     } catch (err: any) {
       setStoreDeleteError(err.message || 'Terjadi kesalahan sistem saat menghapus katalog.');
     } finally {

@@ -23,7 +23,9 @@ import { AdminFaqMasterConsole } from '../../../shared/faq/AdminFaqMasterConsole
 import { usePlatformBranding } from '../../../shared/branding/platformBranding';
 import {
   resolveOrUploadDeferredImage,
+  revokeAttachmentBlobUrls,
   revokePendingBlobUrl,
+  revokeRemovedAttachmentBlobUrls,
   rollbackUploadedStorageObject,
   stageDeferredImageFile,
   visibleImageUrlValue,
@@ -682,6 +684,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
     link.href = att.id ? `/api/support/attachments/${att.id}?download=1` : (att.file_url || supportAttachmentSrc(att) || '#');
     link.download = fileName;
     link.target = '_blank';
+    link.rel = 'noopener noreferrer';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -980,6 +983,14 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
   const [debouncedTicketSearch, setDebouncedTicketSearch] = useState('');
   const [isInternalNote, setIsInternalNote] = useState(false);
   const [ticketReplyAttachments, setTicketReplyAttachments] = useState<any[]>([]);
+  const prevTicketReplyAttachmentsRef = useRef<any[]>([]);
+  useEffect(() => {
+    revokeRemovedAttachmentBlobUrls(prevTicketReplyAttachmentsRef.current, ticketReplyAttachments);
+    prevTicketReplyAttachmentsRef.current = ticketReplyAttachments;
+  }, [ticketReplyAttachments]);
+  useEffect(() => () => {
+    revokeAttachmentBlobUrls(prevTicketReplyAttachmentsRef.current);
+  }, []);
   const [isUploadingTicketAttachment, setIsUploadingTicketAttachment] = useState(false);
   const [isSendingTicketReply, setIsSendingTicketReply] = useState(false);
   const [activePresences, setActivePresences] = useState<any[]>([]);
@@ -9281,6 +9292,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
                   token={token}
                   isDark={isDark}
                   theme={theme as any}
+                  SelectComponent={TabletCustomSelect}
                   onToast={(msg, type) => showToast(msg, type || 'success')}
                 />
               </div>

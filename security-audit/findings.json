@@ -1,5 +1,7 @@
 {
   "audit_date": "2026-10-18",
+  "historical_round": "round-1-2026-10-18",
+  "status_note": "Historical Round-1 audit ledger (12 initial findings + follow-up rounds through 2026-11). Current production readiness and Sprint P0-P3 closure (2026-12-05, 30 SQL migrations n49-n78) are tracked in SECURITY_CHECKLIST.md.",
   "target": "C:\\MyProject\\DFauna",
   "scope": "backend Go (Fiber+GORM) + frontend React TS",
   "read_only": true,

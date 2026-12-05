@@ -234,7 +234,9 @@ import {
 } from '../../shared/branding/platformBranding'
 import {
   resolveOrUploadDeferredImage,
+  revokeAttachmentBlobUrls,
   revokePendingBlobUrl,
+  revokeRemovedAttachmentBlobUrls,
   rollbackUploadedStorageObject,
   stageDeferredImageFile,
   visibleImageUrlValue,
@@ -1250,7 +1252,6 @@ export interface CulinarySmartPreset {
   defaultExpiredInfo: string;
   defaultShipping: string;
   portionPlaceholder: string;
-  badgeEmoji: string;
   badgeLabel: string;
 }
 
@@ -1260,7 +1261,6 @@ export const CULINARY_SMART_PRESETS: Record<string, CulinarySmartPreset> = {
     defaultExpiredInfo: 'Fresh Daily (Hari Ini)',
     defaultShipping: 'Khusus Kurir Instan / Sameday (Gojek / Grab / Maxim)',
     portionPlaceholder: 'Contoh: 1 Porsi / Paket Nasi Komplit',
-    badgeEmoji: '🍽️',
     badgeLabel: 'Siap Santap'
   },
   'Makanan Beku & Olahan (Frozen)': {
@@ -1268,7 +1268,6 @@ export const CULINARY_SMART_PRESETS: Record<string, CulinarySmartPreset> = {
     defaultExpiredInfo: '3 Bulan di Freezer',
     defaultShipping: 'Ekspedisi Cold-Chain / Paxel 1 Hari Sampai (Frozen / Makanan Segar)',
     portionPlaceholder: 'Contoh: Pack 500 gr / Box isi 10 pcs',
-    badgeEmoji: '❄️',
     badgeLabel: 'Frozen Food'
   },
   'Minuman & Olahan Kopi': {
@@ -1276,7 +1275,6 @@ export const CULINARY_SMART_PRESETS: Record<string, CulinarySmartPreset> = {
     defaultExpiredInfo: '3-7 Hari di Kulkas',
     defaultShipping: 'Khusus Kurir Instan / Sameday (Gojek / Grab / Maxim)',
     portionPlaceholder: 'Contoh: Botol 250 ml / Literan 1000 ml / Cup 16oz',
-    badgeEmoji: '🧃',
     badgeLabel: 'Minuman'
   },
   'Camilan, Snack & Kue Kering': {
@@ -1284,7 +1282,6 @@ export const CULINARY_SMART_PRESETS: Record<string, CulinarySmartPreset> = {
     defaultExpiredInfo: '3-6 Bulan (Kemasan Rapat)',
     defaultShipping: 'Bisa Kirim Seluruh Indonesia (Ekspedisi Reguler / Produk Kering)',
     portionPlaceholder: 'Contoh: Pouch 200 gr / Toples 250 gr / Pack 100 gr',
-    badgeEmoji: '🍪',
     badgeLabel: 'Snack & Kering'
   },
   'Bakery, Roti & Pastry': {
@@ -1292,7 +1289,6 @@ export const CULINARY_SMART_PRESETS: Record<string, CulinarySmartPreset> = {
     defaultExpiredInfo: '3-4 Hari (Suhu Ruang)',
     defaultShipping: 'Khusus Kurir Instan / Sameday (Gojek / Grab / Maxim)',
     portionPlaceholder: 'Contoh: 1 Loyang / Box isi 6 pcs / Loaf 400 gr',
-    badgeEmoji: '🥐',
     badgeLabel: 'Bakery & Pastry'
   },
   'Bumbu & Bahan Masak': {
@@ -1300,7 +1296,6 @@ export const CULINARY_SMART_PRESETS: Record<string, CulinarySmartPreset> = {
     defaultExpiredInfo: '6-12 Bulan',
     defaultShipping: 'Bisa Kirim Seluruh Indonesia (Ekspedisi Reguler / Produk Kering)',
     portionPlaceholder: 'Contoh: Botol 250 gr / Pouch 500 gr / Pack 1 kg',
-    badgeEmoji: '🧂',
     badgeLabel: 'Bumbu & Bahan'
   },
   'Katering & Paket Pesanan': {
@@ -1308,7 +1303,6 @@ export const CULINARY_SMART_PRESETS: Record<string, CulinarySmartPreset> = {
     defaultExpiredInfo: 'Fresh Daily (Hari Acara)',
     defaultShipping: 'Pre-Order Khusus (Katering / Acara)',
     portionPlaceholder: 'Contoh: Paket 20 Box / Tampah 15 Porsi',
-    badgeEmoji: '🍱',
     badgeLabel: 'Katering & PO'
   },
   'Lainnya': {
@@ -1316,7 +1310,6 @@ export const CULINARY_SMART_PRESETS: Record<string, CulinarySmartPreset> = {
     defaultExpiredInfo: 'Sesuai Kemasan',
     defaultShipping: 'Bisa Kirim Seluruh Indonesia (Ekspedisi Reguler / Produk Kering)',
     portionPlaceholder: '1 Unit / Pack / Box',
-    badgeEmoji: '🍽️',
     badgeLabel: 'Kuliner'
   }
 };
@@ -8114,7 +8107,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       case 'in_progress':
         return {
           label: 'Sedang Diproses',
-          icon: '⚡',
+          icon: '●',
           color: '#f59e0b',
           bg: 'rgba(245, 158, 11, 0.12)',
           border: 'rgba(245, 158, 11, 0.28)'
@@ -8130,7 +8123,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       case 'waiting_user':
         return {
           label: 'Menunggu Balasan',
-          icon: '💬',
+          icon: '●',
           color: '#06b6d4',
           bg: 'rgba(6, 182, 212, 0.12)',
           border: 'rgba(6, 182, 212, 0.28)'
@@ -8203,6 +8196,20 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   // Screenshot Attachment Upload States (Mobile)
   const [ticketNewAttachments, setTicketNewAttachments] = useState<TicketAttachment[]>([]);
   const [ticketReplyAttachments, setTicketReplyAttachments] = useState<TicketAttachment[]>([]);
+  const prevTicketNewAttachmentsRef = useRef<TicketAttachment[]>([]);
+  const prevTicketReplyAttachmentsRef = useRef<TicketAttachment[]>([]);
+  useEffect(() => {
+    revokeRemovedAttachmentBlobUrls(prevTicketNewAttachmentsRef.current, ticketNewAttachments);
+    prevTicketNewAttachmentsRef.current = ticketNewAttachments;
+  }, [ticketNewAttachments]);
+  useEffect(() => {
+    revokeRemovedAttachmentBlobUrls(prevTicketReplyAttachmentsRef.current, ticketReplyAttachments);
+    prevTicketReplyAttachmentsRef.current = ticketReplyAttachments;
+  }, [ticketReplyAttachments]);
+  useEffect(() => () => {
+    revokeAttachmentBlobUrls(prevTicketNewAttachmentsRef.current);
+    revokeAttachmentBlobUrls(prevTicketReplyAttachmentsRef.current);
+  }, []);
   const [isUploadingAttachment, setIsUploadingAttachment] = useState<boolean>(false);
   const [isSubmittingTicket, setIsSubmittingTicket] = useState<boolean>(false);
   const [isSubmittingReply, setIsSubmittingReply] = useState<boolean>(false);
@@ -8319,6 +8326,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     link.href = att.id ? `/api/support/attachments/${att.id}?download=1` : att.file_url;
     link.download = fileName;
     link.target = '_blank';
+    link.rel = 'noopener noreferrer';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -8357,11 +8365,12 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       a.href = url;
       a.download = filename || 'lampiran-tiket.jpg';
       a.target = '_blank';
+      a.rel = 'noopener noreferrer';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
     } catch {
-      window.open(url, '_blank');
+      window.open(url, '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -31127,8 +31136,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                             userStores={userStores || []}
                                             token={token || ''}
                                             apiBase={API_BASE}
-                                            onStoreDeleted={(_deletedSlug, remainingStores, newToken) => {
-                                              if (newToken) {
+                                            onStoreDeleted={(_deletedSlug, remainingStores, sessionRotated) => {
+                                              if (sessionRotated) {
                                                 try {
                                                   markClientSessionActive();
                                                 } catch { }
@@ -31397,8 +31406,8 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
                                                     userStores={userStores || []}
                                                     token={token || ''}
                                                     apiBase={API_BASE}
-                                                    onStoreDeleted={(_deletedSlug, remainingStores, newToken) => {
-                                                      if (newToken) {
+                                                    onStoreDeleted={(_deletedSlug, remainingStores, sessionRotated) => {
+                                                      if (sessionRotated) {
                                                         try {
                                                           markClientSessionActive();
                                                         } catch { }

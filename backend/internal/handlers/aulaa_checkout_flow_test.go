@@ -1038,7 +1038,7 @@ func TestAulaaWebhookAndSync_FailedDispatchesOnce_ConditionalManualAndFinanceFac
 	// Assert financeStatusSQL buckets 'failed' under 'rejected' facet (never pending)
 	var buckets []financeBucket
 	if err := db.Table("subscription_orders AS o").
-		Select(financeStatusSQL + " AS state, " + financeChannelSQL + " AS kind, o.payment_status AS raw, count(*) AS n").
+		Select(financeStatusSQL+" AS state, "+financeChannelSQL+" AS kind, o.payment_status AS raw, count(*) AS n").
 		Where("o.order_number = ?", order.OrderNumber).
 		Group("1,2,3").
 		Scan(&buckets).Error; err != nil {

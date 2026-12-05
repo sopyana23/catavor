@@ -86,7 +86,7 @@ func (p *SubscriptionPlan) ResolveEffectivePricingAt(now time.Time) EffectivePla
 			promoRp := promo.RupiahInt64()
 			pct := 0
 			if baseRp > 0 {
-				pct = int(((baseRp - promoRp)*100 + baseRp/2) / baseRp)
+				pct = int(((baseRp-promoRp)*100 + baseRp/2) / baseRp)
 				if pct < 1 {
 					pct = 1
 				} else if pct > 99 {

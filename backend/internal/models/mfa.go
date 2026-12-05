@@ -9,15 +9,15 @@ type TwoFactorRecoveryTicket struct {
 	UserID                uint       `gorm:"not null;index:idx_2fa_recovery_user_state,priority:1" json:"user_id"`
 	State                 string     `gorm:"size:50;not null;default:REQUESTED;index:idx_2fa_recovery_user_state,priority:2" json:"state"`
 	RequestedAt           time.Time  `gorm:"not null" json:"requested_at"`
-	VerifiedByStaffID     *uint      `json:"verified_by_staff_id,omitempty"`
+	VerifiedByStaffID     *uint      `gorm:"index:idx_2fa_recovery_verified_staff" json:"verified_by_staff_id,omitempty"`
 	VerifiedAt            *time.Time `json:"verified_at,omitempty"`
 	CoolingOffExpiresAt   *time.Time `json:"cooling_off_expires_at,omitempty"`
 	CancellationTokenHash string     `gorm:"size:255;not null" json:"-"`
-	Approver1StaffID      *uint      `json:"approver_1_staff_id,omitempty"`
+	Approver1StaffID      *uint      `gorm:"index:idx_2fa_recovery_approver1_staff" json:"approver_1_staff_id,omitempty"`
 	Approver1Nonce        *string    `gorm:"size:64" json:"-"`
 	Approver1Signature    *string    `gorm:"size:255" json:"-"`
 	Approver1At           *time.Time `json:"approver_1_at,omitempty"`
-	Approver2StaffID      *uint      `json:"approver_2_staff_id,omitempty"`
+	Approver2StaffID      *uint      `gorm:"index:idx_2fa_recovery_approver2_staff" json:"approver_2_staff_id,omitempty"`
 	Approver2Nonce        *string    `gorm:"size:64" json:"-"`
 	Approver2Signature    *string    `gorm:"size:255" json:"-"`
 	Approver2At           *time.Time `json:"approver_2_at,omitempty"`
@@ -44,7 +44,7 @@ type MFAAuthCompletion struct {
 	UserID           uint         `gorm:"not null;index:idx_mfa_bcc_user" json:"user_id"`
 	FactorType       string       `gorm:"size:20;not null;check:chk_mfa_auth_completion_factor,factor_type IN ('totp','backup_code')" json:"factor_type"`
 	ConsumedHashRef  *string      `gorm:"size:64" json:"-"`
-	SessionID        uint         `gorm:"not null" json:"session_id"`
+	SessionID        uint         `gorm:"not null;index:idx_mfa_bcc_session_id" json:"session_id"`
 	PayloadEnc       string       `gorm:"type:text;not null" json:"-"`
 	Status           string       `gorm:"size:20;not null;default:pending_redis;check:chk_mfa_auth_completion_status,status IN ('pending_redis','redis_committed','manual_recovery')" json:"status"`
 	RedisCommittedAt *time.Time   `json:"redis_committed_at,omitempty"`

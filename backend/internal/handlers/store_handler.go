@@ -478,7 +478,7 @@ func (h *StoreHandler) IndexFauna(c *fiber.Ctx) error {
 	if search != "" {
 		escapedSearch := escapeLikePattern(strings.ToLower(search))
 		searchPattern := "%" + escapedSearch + "%"
-		query = query.Where("LOWER(name) LIKE ? OR LOWER(scientific_name) LIKE ? OR LOWER(description) LIKE ?", searchPattern, searchPattern, searchPattern)
+		query = query.Where("(LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(scientific_name) LIKE ? ESCAPE '\\' OR LOWER(description) LIKE ? ESCAPE '\\')", searchPattern, searchPattern, searchPattern)
 	}
 
 	productType := strings.TrimSpace(c.Query("product_type"))
@@ -496,12 +496,12 @@ func (h *StoreHandler) IndexFauna(c *fiber.Ctx) error {
 
 	habitatFilter := strings.TrimSpace(c.Query("habitat"))
 	if habitatFilter != "" && habitatFilter != "all" {
-		query = query.Where("habitat LIKE ?", "%"+habitatFilter+"%")
+		query = query.Where("LOWER(habitat) LIKE ? ESCAPE '\\'", "%"+escapeLikePattern(strings.ToLower(habitatFilter))+"%")
 	}
 
 	statusFilter := strings.TrimSpace(c.Query("status"))
 	if statusFilter != "" && statusFilter != "all" {
-		query = query.Where("conservation_status LIKE ?", "%"+statusFilter+"%")
+		query = query.Where("LOWER(conservation_status) LIKE ? ESCAPE '\\'", "%"+escapeLikePattern(strings.ToLower(statusFilter))+"%")
 	}
 
 	// Count total records matching criteria
@@ -715,7 +715,7 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 		escapedSearch := escapeLikePattern(strings.ToLower(search))
 		searchPattern := "%" + escapedSearch + "%"
 		// Grup kurung wajib agar OR tidak memecah tenant isolation (store_id) & moderation filter.
-		query = query.Where("(LOWER(name) LIKE ? OR LOWER(scientific_name) LIKE ? OR LOWER(description) LIKE ?)", searchPattern, searchPattern, searchPattern)
+		query = query.Where("(LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(scientific_name) LIKE ? ESCAPE '\\' OR LOWER(description) LIKE ? ESCAPE '\\')", searchPattern, searchPattern, searchPattern)
 	}
 
 	if productType != "" && productType != "all" {
@@ -733,11 +733,11 @@ func (h *StoreHandler) IndexProducts(c *fiber.Ctx) error {
 	}
 
 	if habitatFilter != "" && habitatFilter != "all" {
-		query = query.Where("LOWER(habitat) LIKE ?", "%"+escapeLikePattern(strings.ToLower(habitatFilter))+"%")
+		query = query.Where("LOWER(habitat) LIKE ? ESCAPE '\\'", "%"+escapeLikePattern(strings.ToLower(habitatFilter))+"%")
 	}
 
 	if statusFilter != "" && statusFilter != "all" && !isMerchantView {
-		query = query.Where("LOWER(conservation_status) LIKE ?", "%"+escapeLikePattern(strings.ToLower(statusFilter))+"%")
+		query = query.Where("LOWER(conservation_status) LIKE ? ESCAPE '\\'", "%"+escapeLikePattern(strings.ToLower(statusFilter))+"%")
 	}
 
 	if stockFilter == "in_stock" {
@@ -2914,18 +2914,13 @@ func (h *StoreHandler) DeleteStore(c *fiber.Ctx) error {
 		log.Warn().Err(rotErr).Uint("store_id", store.ID).Msg("store: gagal merotasi sesi pasca-penghapusan katalog")
 	}
 
-	sessionMarker := ""
-	if nextToken != "" {
-		sessionMarker = "__cookie_session__"
-	}
-
 	return c.JSON(fiber.Map{
 		"success":          true,
 		"message":          fmt.Sprintf("Profil katalog '%s' berhasil dihapus permanen.", store.StoreTitle),
 		"remaining_stores": remainingSummaries,
 		"remaining_count":  len(remainingSummaries),
 		"session_rotated":  nextToken != "",
-		"new_token":        sessionMarker,
+		"authenticated":    nextToken != "",
 		"next_store":       nextStoreSummary,
 	})
 }
@@ -3161,7 +3156,7 @@ func (h *StoreHandler) AdminListStores(c *fiber.Ctx) error {
 				likeOp = "LIKE"
 			}
 			escaped := "%" + escapeLikePattern(searchQuery) + "%"
-			searchClause := fmt.Sprintf(`(stores.store_title %s ? OR stores.slug %s ? OR stores.whatsapp_number %s ? OR users.name %s ? OR users.email %s ?)`, likeOp, likeOp, likeOp, likeOp, likeOp)
+			searchClause := fmt.Sprintf(`(stores.store_title %s ? ESCAPE '\' OR stores.slug %s ? ESCAPE '\' OR stores.whatsapp_number %s ? ESCAPE '\' OR users.name %s ? ESCAPE '\' OR users.email %s ? ESCAPE '\')`, likeOp, likeOp, likeOp, likeOp, likeOp)
 			tx = tx.Where(searchClause, escaped, escaped, escaped, escaped, escaped)
 		}
 

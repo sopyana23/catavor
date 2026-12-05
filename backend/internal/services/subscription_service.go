@@ -1595,33 +1595,55 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 
 	notes := strings.TrimSpace(req.Notes)
 
+	planNameSnap := planCode
+	planVersionSnap := 1
+	maxItemsSnap := 0
+	maxImagesSnap := 0
+	storageLimitSnap := int64(0)
+	if plan != nil {
+		if strings.TrimSpace(plan.Name) != "" {
+			planNameSnap = plan.Name
+		}
+		if plan.Version > 0 {
+			planVersionSnap = plan.Version
+		}
+		maxItemsSnap = plan.MaxItems
+		maxImagesSnap = plan.MaxImagesPerItem
+		storageLimitSnap = plan.StorageLimitBytes
+	}
+
 	order := models.SubscriptionOrder{
-		StoreID:               storeID,
-		UserID:                userID,
-		OrderNumber:           orderNumber,
-		Type:                  orderType,
-		PlanCode:              planCode,
-		BillingCycle:          req.BillingCycle,
-		DurationMonths:        durationMonths,
-		OriginalAmount:        originalAmount,
-		ProrationCreditAmount: prorationCredit,
-		DiscountAmount:        discountAmount,
-		FinalAmount:           finalAmount,
-		CouponCode:            cleanCoupon,
-		PaymentMethod:         paymentMethod,
-		PaymentMode:           paymentMode,
-		UniqueCode:            uniqueCode,
-		SenderAccountName:     strings.TrimSpace(req.SenderAccountName),
-		SenderPhone:           strings.TrimSpace(req.SenderPhone),
-		PaymentProofURL:       req.PaymentProofURL,
-		PaymentStatus:         paymentStatus,
-		Notes:                 notes,
-		GatewayProvider:       gatewayProvider,
-		GatewayReference:      gatewayReference,
-		GatewayPaymentLink:    gatewayPaymentLink,
-		GatewayRawResponse:    gatewayRawResponse,
-		ExpiresAt:             expiresAt,
-		PaidAt:                paidAt,
+		StoreID:                   storeID,
+		UserID:                    userID,
+		OrderNumber:               orderNumber,
+		Type:                      orderType,
+		PlanCode:                  planCode,
+		PlanNameSnapshot:          planNameSnap,
+		PlanVersionSnapshot:       planVersionSnap,
+		MaxItemsSnapshot:          maxItemsSnap,
+		MaxImagesPerItemSnapshot:  maxImagesSnap,
+		StorageLimitBytesSnapshot: storageLimitSnap,
+		BillingCycle:              req.BillingCycle,
+		DurationMonths:            durationMonths,
+		OriginalAmount:            originalAmount,
+		ProrationCreditAmount:     prorationCredit,
+		DiscountAmount:            discountAmount,
+		FinalAmount:               finalAmount,
+		CouponCode:                cleanCoupon,
+		PaymentMethod:             paymentMethod,
+		PaymentMode:               paymentMode,
+		UniqueCode:                uniqueCode,
+		SenderAccountName:         strings.TrimSpace(req.SenderAccountName),
+		SenderPhone:               strings.TrimSpace(req.SenderPhone),
+		PaymentProofURL:           req.PaymentProofURL,
+		PaymentStatus:             paymentStatus,
+		Notes:                     notes,
+		GatewayProvider:           gatewayProvider,
+		GatewayReference:          gatewayReference,
+		GatewayPaymentLink:        gatewayPaymentLink,
+		GatewayRawResponse:        gatewayRawResponse,
+		ExpiresAt:                 expiresAt,
+		PaidAt:                    paidAt,
 	}
 
 	var quota *StoreQuotaInfo

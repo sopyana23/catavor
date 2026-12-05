@@ -80,10 +80,10 @@ type supportIdempotencyEntry struct {
 }
 
 const (
-	supportIdempotencyTTL      = 10 * time.Minute
-	maxSupportIdemEntries      = 5000
-	maxTicketPresenceTickets   = 2000
-	maxTicketPresenceAdmins    = 64
+	supportIdempotencyTTL    = 10 * time.Minute
+	maxSupportIdemEntries    = 5000
+	maxTicketPresenceTickets = 2000
+	maxTicketPresenceAdmins  = 64
 )
 
 var (
@@ -341,9 +341,12 @@ func (h *SupportHandler) ListMyTickets(c *fiber.Ctx) error {
 		}
 	}
 
-	// Keyword search
-	if q := strings.TrimSpace(c.Query("q")); q != "" {
+	// Keyword search (bounded to max 120 chars & 5 tokens to prevent EXISTS fan-out DoS)
+	if q := security.SanitizePlainText(c.Query("q"), 120); q != "" {
 		words := strings.Fields(q)
+		if len(words) > 5 {
+			words = words[:5]
+		}
 		for _, w := range words {
 			cleanW := strings.TrimPrefix(w, "#")
 			if cleanW == "" {
@@ -352,7 +355,7 @@ func (h *SupportHandler) ListMyTickets(c *fiber.Ctx) error {
 			escapedW := escapeLikePattern(strings.ToLower(cleanW))
 			term := "%" + escapedW + "%"
 			baseQuery = baseQuery.Where(
-				"(LOWER(ticket_number) LIKE ? OR LOWER(subject) LIKE ? OR LOWER(category) LIKE ? OR EXISTS (SELECT 1 FROM support_messages sm WHERE sm.ticket_id = support_tickets.id AND LOWER(sm.message) LIKE ?))",
+				"(LOWER(ticket_number) LIKE ? ESCAPE '\\' OR LOWER(subject) LIKE ? ESCAPE '\\' OR LOWER(category) LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM support_messages sm WHERE sm.ticket_id = support_tickets.id AND LOWER(sm.message) LIKE ? ESCAPE '\\'))",
 				term, term, term, term,
 			)
 		}
@@ -1140,8 +1143,11 @@ func (h *SupportHandler) ListAllTickets(c *fiber.Ctx) error {
 		}
 	}
 
-	if q := strings.TrimSpace(c.Query("q")); q != "" {
+	if q := security.SanitizePlainText(c.Query("q"), 120); q != "" {
 		words := strings.Fields(q)
+		if len(words) > 5 {
+			words = words[:5]
+		}
 		for _, w := range words {
 			cleanW := strings.TrimPrefix(w, "#")
 			if cleanW == "" {
@@ -1150,7 +1156,7 @@ func (h *SupportHandler) ListAllTickets(c *fiber.Ctx) error {
 			escapedW := escapeLikePattern(strings.ToLower(cleanW))
 			term := "%" + escapedW + "%"
 			query = query.Where(
-				"(LOWER(ticket_number) LIKE ? OR LOWER(subject) LIKE ? OR LOWER(category) LIKE ? OR LOWER(priority) LIKE ? OR LOWER(status) LIKE ? OR user_id IN (SELECT id FROM users WHERE LOWER(name) LIKE ? OR LOWER(email) LIKE ?) OR store_id IN (SELECT id FROM stores WHERE LOWER(store_title) LIKE ? OR LOWER(slug) LIKE ?) OR EXISTS (SELECT 1 FROM support_messages sm WHERE sm.ticket_id = support_tickets.id AND LOWER(sm.message) LIKE ?))",
+				"(LOWER(ticket_number) LIKE ? ESCAPE '\\' OR LOWER(subject) LIKE ? ESCAPE '\\' OR LOWER(category) LIKE ? ESCAPE '\\' OR LOWER(priority) LIKE ? ESCAPE '\\' OR LOWER(status) LIKE ? ESCAPE '\\' OR user_id IN (SELECT id FROM users WHERE LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(email) LIKE ? ESCAPE '\\') OR store_id IN (SELECT id FROM stores WHERE LOWER(store_title) LIKE ? ESCAPE '\\' OR LOWER(slug) LIKE ? ESCAPE '\\') OR EXISTS (SELECT 1 FROM support_messages sm WHERE sm.ticket_id = support_tickets.id AND LOWER(sm.message) LIKE ? ESCAPE '\\'))",
 				term, term, term, term, term, term, term, term, term, term,
 			)
 		}

@@ -86,14 +86,14 @@ func main() {
 
 	// TEST 1: Register Dynamic Store Owner (Multi-Tenant Setup)
 	regPayload := map[string]interface{}{
-		"name":             "Owner Catavor Enterprise",
-		"email":            testEmail,
-		"password":         testPassword,
-		"store_name":       "Catavor Enterprise Hub",
-		"store_slug":       testSlug,
-		"whatsapp_number":  "081298765432",
-		"plan":             "pro",
-		"payment_status":   "paid",
+		"name":            "Owner Catavor Enterprise",
+		"email":           testEmail,
+		"password":        testPassword,
+		"store_name":      "Catavor Enterprise Hub",
+		"store_slug":      testSlug,
+		"whatsapp_number": "081298765432",
+		"plan":            "pro",
+		"payment_status":  "paid",
 	}
 
 	status, regData, lat, err := sendRequest("POST", "/register", regPayload, "")
@@ -256,13 +256,13 @@ func main() {
 
 	// TEST 7: Multi-Tenant Boundary Isolation Test (Security Anti-IDOR)
 	user2Payload := map[string]interface{}{
-		"name":             "Tenant Hacker",
-		"email":            fmt.Sprintf("tenant2_%d@catavor.com", ts),
-		"password":         "password123",
-		"store_name":       "Toko Tenant Hacker",
-		"store_slug":       fmt.Sprintf("hacker%d", ts%10000),
-		"whatsapp_number":  "081211112222",
-		"plan":             "free",
+		"name":            "Tenant Hacker",
+		"email":           fmt.Sprintf("tenant2_%d@catavor.com", ts),
+		"password":        "password123",
+		"store_name":      "Toko Tenant Hacker",
+		"store_slug":      fmt.Sprintf("hacker%d", ts%10000),
+		"whatsapp_number": "081211112222",
+		"plan":            "free",
 	}
 	_, reg2Data, _, _ := sendRequest("POST", "/register", user2Payload, "")
 	var tenant2Token string

@@ -58,10 +58,10 @@ type RBACService struct {
 }
 
 var (
-	rbacServiceInstance  *RBACService
-	rbacOnce             sync.Once
-	rbacSubStartedMu     sync.Mutex
-	rbacSubStarted       bool
+	rbacServiceInstance *RBACService
+	rbacOnce            sync.Once
+	rbacSubStartedMu    sync.Mutex
+	rbacSubStarted      bool
 )
 
 func init() {

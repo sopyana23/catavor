@@ -498,9 +498,15 @@ func (h *ReportHandler) Index(c *fiber.Ctx) error {
 
 	search := strings.TrimSpace(c.Query("search"))
 	if search != "" {
-		likeTerm := "%" + security.SanitizePlainText(search, 100) + "%"
-		query = query.Where("(report_number ILIKE ? OR store_title ILIKE ? OR item_name ILIKE ? OR reporter_email ILIKE ? OR reason_label ILIKE ?)",
-			likeTerm, likeTerm, likeTerm, likeTerm, likeTerm)
+		likeTerm := "%" + escapeLikePattern(security.SanitizePlainText(search, 100)) + "%"
+		if h.db.Dialector.Name() == "postgres" {
+			query = query.Where("(report_number ILIKE ? ESCAPE '\\' OR store_title ILIKE ? ESCAPE '\\' OR item_name ILIKE ? ESCAPE '\\' OR reporter_email ILIKE ? ESCAPE '\\' OR reason_label ILIKE ? ESCAPE '\\')",
+				likeTerm, likeTerm, likeTerm, likeTerm, likeTerm)
+		} else {
+			lowerTerm := strings.ToLower(likeTerm)
+			query = query.Where("(LOWER(report_number) LIKE ? ESCAPE '\\' OR LOWER(store_title) LIKE ? ESCAPE '\\' OR LOWER(item_name) LIKE ? ESCAPE '\\' OR LOWER(reporter_email) LIKE ? ESCAPE '\\' OR LOWER(reason_label) LIKE ? ESCAPE '\\')",
+				lowerTerm, lowerTerm, lowerTerm, lowerTerm, lowerTerm)
+		}
 	}
 
 	var total int64
@@ -1218,8 +1224,8 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 				//    strictly PRESERVING all previous notifications intact so the merchant retains their complete compliance audit trail.
 				var existingNotif models.Notification
 				hasExisting := false
-				if err := tx.Where("target_type = 'single_store' AND target_id = ? AND (action_url LIKE ? OR message LIKE ?)",
-					report.StoreID, "%"+report.ReportNumber+"%", "%#"+report.ReportNumber+"%").
+				if err := tx.Where("target_type = 'single_store' AND target_id = ? AND (action_url LIKE ? ESCAPE '\\' OR message LIKE ? ESCAPE '\\')",
+					report.StoreID, "%"+escapeLikePattern(report.ReportNumber)+"%", "%#"+escapeLikePattern(report.ReportNumber)+"%").
 					Order("created_at DESC").First(&existingNotif).Error; err == nil && existingNotif.ID != "" {
 					hasExisting = true
 				}
@@ -1255,9 +1261,9 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 				} else {
 					// Check if a linked report for the same target entity already sent an identical notification within the last 24h
 					var dupEntityNotifCount int64
-					searchPattern := "%" + targetEntityName + "%"
+					searchPattern := "%" + escapeLikePattern(targetEntityName) + "%"
 					_ = tx.Model(&models.Notification{}).
-						Where("target_type = 'single_store' AND target_id = ? AND category = ? AND title = ? AND message LIKE ? AND created_at >= ?",
+						Where("target_type = 'single_store' AND target_id = ? AND category = ? AND title = ? AND message LIKE ? ESCAPE '\\' AND created_at >= ?",
 							report.StoreID, notifCategory, notifTitle, searchPattern, now.Add(-24*time.Hour)).
 						Count(&dupEntityNotifCount).Error
 

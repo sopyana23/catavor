@@ -78,11 +78,11 @@ func TestCustomDomainTenantIsolation_MethodAndTenantGuards(t *testing.T) {
 	app.Use(CustomDomainTenantIsolation(db, cfg))
 	app.All("/*", func(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusOK).JSON(fiber.Map{
-			"ok":          true,
-			"store_id":    c.Locals("custom_domain_store_id"),
-			"store_slug":  c.Locals("custom_domain_store_slug"),
-			"method":      c.Method(),
-			"path":        c.Path(),
+			"ok":         true,
+			"store_id":   c.Locals("custom_domain_store_id"),
+			"store_slug": c.Locals("custom_domain_store_slug"),
+			"method":     c.Method(),
+			"path":       c.Path(),
 		})
 	})
 

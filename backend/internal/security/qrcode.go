@@ -13,14 +13,14 @@ import (
 var ErrQRPayloadTooLarge = errors.New("security: payload QR melebihi batas maksimum")
 
 type qrVersionSpec struct {
-	version       int
-	totalCw       int
-	ecCwPerBlock  int
-	group1Blocks  int
-	group1DataCw  int
-	group2Blocks  int
-	group2DataCw  int
-	alignCenters  []int
+	version      int
+	totalCw      int
+	ecCwPerBlock int
+	group1Blocks int
+	group1DataCw int
+	group2Blocks int
+	group2DataCw int
+	alignCenters []int
 }
 
 // Tabel parameter ISO/IEC 18004 untuk Error Correction Level M (15% recovery),

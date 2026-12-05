@@ -33,6 +33,7 @@ import { TabletOfficialContactModal } from './TabletOfficialContactModal';
 import { TabletCustomSelect } from './TabletCustomSelect';
 import { useModalBackHandler } from '../utils/navigation';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
+import { revokeAttachmentBlobUrls, revokeRemovedAttachmentBlobUrls } from '../../../shared/upload/deferredImageUpload';
 import {
   SUPPORT_TICKET_CATEGORIES,
   SUPPORT_TICKET_PRIORITIES,
@@ -187,6 +188,20 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
     message: ''
   });
   const [ticketNewAttachments, setTicketNewAttachments] = useState<TicketAttachment[]>([]);
+  const prevTicketNewAttachmentsRef = useRef<TicketAttachment[]>([]);
+  const prevTicketReplyAttachmentsRef = useRef<TicketAttachment[]>([]);
+  useEffect(() => {
+    revokeRemovedAttachmentBlobUrls(prevTicketNewAttachmentsRef.current, ticketNewAttachments);
+    prevTicketNewAttachmentsRef.current = ticketNewAttachments;
+  }, [ticketNewAttachments]);
+  useEffect(() => {
+    revokeRemovedAttachmentBlobUrls(prevTicketReplyAttachmentsRef.current, ticketReplyAttachments);
+    prevTicketReplyAttachmentsRef.current = ticketReplyAttachments;
+  }, [ticketReplyAttachments]);
+  useEffect(() => () => {
+    revokeAttachmentBlobUrls(prevTicketNewAttachmentsRef.current);
+    revokeAttachmentBlobUrls(prevTicketReplyAttachmentsRef.current);
+  }, []);
   const [ticketFieldErrors, setTicketFieldErrors] = useState<FieldErrors<'subject' | 'message'>>({});
   const [isSubmittingTicket, setIsSubmittingTicket] = useState<boolean>(false);
   const [isUploadingAttachment, setIsUploadingAttachment] = useState<boolean>(false);
@@ -832,6 +847,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
     link.href = att.id ? `/api/support/attachments/${att.id}?download=1` : att.file_url;
     link.download = fileName;
     link.target = '_blank';
+    link.rel = 'noopener noreferrer';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

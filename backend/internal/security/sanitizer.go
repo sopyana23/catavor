@@ -47,6 +47,15 @@ func truncateUTF8Bytes(s string, maxBytes int) string {
 	return s[:cut]
 }
 
+// EscapeLikePattern escapes SQL LIKE/ILIKE wildcards (%, _) and the backslash
+// escape character (\). Pair with an explicit `ESCAPE '\'` clause in SQL.
+func EscapeLikePattern(s string) string {
+	s = strings.ReplaceAll(s, `\`, `\\`)
+	s = strings.ReplaceAll(s, "%", `\%`)
+	s = strings.ReplaceAll(s, "_", `\_`)
+	return s
+}
+
 // SanitizePlainText removes all HTML tags (including trailing unclosed tags), normalizes line endings, removes control bytes, and limits length.
 func SanitizePlainText(input string, maxLen int) string {
 	if input == "" {

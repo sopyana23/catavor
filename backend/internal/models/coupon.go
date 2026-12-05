@@ -16,7 +16,7 @@ type Coupon struct {
 	Label           string         `gorm:"size:255;not null" json:"label"`
 	Type            string         `gorm:"size:20;not null;default:'discount'" json:"type"` // "free" | "discount"
 	Discount        security.Money `gorm:"type:decimal(15,2);not null;default:0" json:"discount"`
-	ApplicablePlans datatypes.JSON `gorm:"type:jsonb" json:"-"` // Optional JSON array of allowed plan codes; empty = all paid plans
+	ApplicablePlans datatypes.JSON `gorm:"type:jsonb" json:"-"`                   // Optional JSON array of allowed plan codes; empty = all paid plans
 	UsageLimit      int            `gorm:"not null;default:0" json:"usage_limit"` // 0 = unlimited global
 	UsedCount       int            `gorm:"not null;default:0" json:"used_count"`
 	MaxUsesPerStore int            `gorm:"not null" json:"max_uses_per_store"` // 0 = unlimited per store

@@ -659,6 +659,7 @@ export const SharedDocumentPreviewModal: React.FC<SharedDocumentPreviewModalProp
     link.href = docId ? `/api/support/attachments/${docId}?download=1` : fileUrl || '';
     link.download = safeFileName;
     link.target = '_blank';
+    link.rel = 'noopener noreferrer';
     window.document.body.appendChild(link);
     link.click();
     window.document.body.removeChild(link);

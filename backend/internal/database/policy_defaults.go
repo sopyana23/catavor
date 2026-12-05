@@ -552,4 +552,3 @@ func SeedPlatformPolicies(db *gorm.DB, overwriteExisting bool) error {
 
 	return nil
 }
-

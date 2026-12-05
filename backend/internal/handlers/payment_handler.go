@@ -566,17 +566,23 @@ func (h *PaymentHandler) processAdOrderWebhook(
 	}
 }
 
-func canCallerAccessOrderStore(c *fiber.Ctx, targetStoreID uint, targetUserID uint) (isPlatformStaff bool, allowed bool, denyStatus int, denyMsg string) {
+func canCallerAccessOrderStore(c *fiber.Ctx, targetStoreID uint, targetUserID uint, extraStaffPerms ...string) (isPlatformStaff bool, allowed bool, denyStatus int, denyMsg string) {
 	var callerStoreID uint
 	if sid, ok := c.Locals("store_id").(uint); ok {
 		callerStoreID = sid
 	}
 	if u, ok := c.Locals("user").(*models.User); ok && u != nil && u.IsPlatformStaff() {
-		canManageFinance := u.IsSuperadmin() ||
-			services.GetRBACService().HasPermission(u, "finance:orders:read") ||
-			services.GetRBACService().HasPermission(u, "finance:orders:manage")
-		if !canManageFinance && (callerStoreID == 0 || targetStoreID != callerStoreID) {
-			return true, false, fiber.StatusForbidden, "Akses Ditolak: Anda memerlukan izin 'finance:orders:read' untuk menyinkronkan status pesanan toko lain."
+		rbac := services.GetRBACService()
+		canManage := u.IsSuperadmin() ||
+			rbac.HasPermission(u, "finance:orders:read") ||
+			rbac.HasPermission(u, "finance:orders:manage")
+		for _, perm := range extraStaffPerms {
+			if !canManage && rbac.HasPermission(u, perm) {
+				canManage = true
+			}
+		}
+		if !canManage && (callerStoreID == 0 || targetStoreID != callerStoreID) {
+			return true, false, fiber.StatusForbidden, "Akses Ditolak: Anda memerlukan izin keuangan atau monetisasi untuk menyinkronkan status pesanan toko lain."
 		}
 		return true, true, 0, ""
 	}
@@ -1028,7 +1034,7 @@ func (h *PaymentHandler) SyncAdOrderStatus(c *fiber.Ctx) error {
 		}
 	}
 
-	isPlatformStaff, allowed, denyStatus, denyMsg := canCallerAccessOrderStore(c, adOrder.StoreID, adOrder.UserID)
+	isPlatformStaff, allowed, denyStatus, denyMsg := canCallerAccessOrderStore(c, adOrder.StoreID, adOrder.UserID, "monetization:google:manage", "system:settings:manage")
 	if !allowed {
 		msg := denyMsg
 		if denyStatus == fiber.StatusNotFound {

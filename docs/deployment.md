@@ -15,34 +15,39 @@ asumsi:
 
 | Variabel | Syarat yang dipaksakan | Pesan bila dilanggar |
 |---|---|---|
-| `JWT_SECRET` | wajib diisi, bukan nilai default lama yang bocor | `JWT_SECRET wajib di-set...` |
-| `JWT_EXPIRATION_HOURS` | ≤ 24 | `> 24 jam tidak diizinkan...` |
-| `DB_SSLMODE` | bukan `disable` / kosong | `DB_SSLMODE=disable tidak diizinkan...` |
+| `JWT_SECRET` | wajib diisi, >= 32 karakter, bukan nilai default lama yang bocor | `JWT_SECRET wajib di-set...` |
+| `JWT_EXPIRATION_HOURS` | ≤ 24 (disarankan 12) | `> 24 jam tidak diizinkan...` |
+| `MFA_ENCRYPTION_KEY` | wajib terpisah dari `JWT_SECRET` (`REQUIRE_SEPARATE_MFA_KEY=true`) | `MFA_ENCRYPTION_KEY wajib terpisah...` |
+| `AUDIT_HMAC_KEY` | wajib terpisah dari `JWT_SECRET` untuk rantai HMAC audit log | `AUDIT_HMAC_KEY wajib di-set...` |
+| `DB_SSLMODE` | bukan `disable` / kosong (`require` / `verify-full`) | `DB_SSLMODE=disable tidak diizinkan...` |
 | `ALLOWED_ORIGINS` | tanpa `localhost`/`127.0.0.1`/`0.0.0.0`, wajib `https://` | `ALLOWED_ORIGINS memuat alamat lokal...` |
 
-Daftar lengkap nilai:
+Daftar lengkap nilai (lihat pula `deploy/env.production.example`):
 
 | Variabel | Nilai produksi | Catatan |
 |---|---|---|
-| `APP_ENV` | `production` | Mengaktifkan pemeriksaan ketat |
-| `APP_URL` | `https://catavor.id` | Dipakai untuk URL absolut & `STORAGE_PUBLIC_URL` |
-| `ALLOWED_ORIGINS` | `https://catavor.id` | **Jangan** biarkan default `localhost` — server **menolak start** bila masih lokal atau bukan `https://` |
-| `JWT_SECRET` | 32+ byte acak | `openssl rand -base64 48`; **beda** dari lokal |
+| `APP_ENV` | `production` | Mengaktifkan pemeriksaan fail-closed |
+| `APP_URL` | `https://catavor.com` | Dipakai untuk URL absolut & `STORAGE_PUBLIC_URL` |
+| `ALLOWED_ORIGINS` | `https://catavor.com,https://www.catavor.com` | **Jangan** biarkan default `localhost` — server **menolak start** bila masih lokal atau bukan `https://` |
+| `JWT_SECRET` | 256-bit (64 hex) acak | Dibangkitkan via `bash deploy/generate-prod-secrets.sh`; **beda** dari lokal |
 | `JWT_EXPIRATION_HOURS` | `12` | Perpendek bila perlu |
-| `DB_HOST` / `DB_PORT` | host PostgreSQL | Port default `5432` |
-| `DB_USER` / `DB_PASSWORD` | kredensial DB | Gunakan user khusus, bukan `postgres` |
+| `MFA_ENCRYPTION_KEY` | 256-bit (64 hex) terpisah | Wajib beda dari `JWT_SECRET`; simpan salinan di brankas terenkripsi |
+| `AUDIT_HMAC_KEY` | 256-bit (64 hex) terpisah | Kunci penandatanganan rantai HMAC `platform_audit_logs` |
+| `DB_HOST` / `DB_PORT` | `127.0.0.1` / `5432` | Port PostgreSQL 17 (terkunci ke loopback/UFW) |
+| `DB_USER` / `DB_PASSWORD` | `catavor_app` / 64 hex | Gunakan user aplikasi non-superuser, bukan `postgres` |
 | `DB_NAME` | `catavor` | |
 | `DB_SSLMODE` | `require` (atau `verify-full`) | **Jangan** `disable` di produksi |
-| `DB_AUTO_MIGRATE` | `false` | Migrasi manual (bagian 3) |
-| `SKIP_DB_MIGRATE` | `true` | Sesuai `DB_AUTO_MIGRATE=false` |
-| `STORAGE_DRIVER` | `s3` (disarankan) atau `local` | `local` = data hilang saat container diganti |
+| `DB_AUTO_MIGRATE` | `false` | Migrasi via `catavor-admin-cli -migrate` (bagian 3) |
+| `SKIP_DB_MIGRATE` | `false` | `catavor-admin-cli -migrate` menerapkan 30 migrasi SQL tertanam (`n49`–`n78`) |
+| `REDIS_ADDR` / `REDIS_PASSWORD` | `127.0.0.1:6379` / 64 hex | Wajib aktif & terautentikasi (fail-closed di produksi) |
+| `STORAGE_DRIVER` | `s3` (R2/S3) atau `local` | Pada VPS systemd, `/var/lib/catavor/{storage,private_storage}` persisten di host |
 | `S3_*` | kredensial bucket | Wajib bila `STORAGE_DRIVER=s3` |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | kredensial OAuth | `GOOGLE_REDIRECT_URI` = `$APP_URL/api/auth/google/callback` |
-| `TRUSTED_PROXIES` | CIDR reverse proxy | Bukan `127.0.0.1` bila di belakang LB |
-| `TLS_CERT_FILE` / `TLS_KEY_FILE` | kosong | Biarkan kosong bila TLS diterminasi di proxy |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | kredensial OAuth | `GOOGLE_REDIRECT_URI` = `https://catavor.com` |
+| `TRUSTED_PROXIES` | `127.0.0.1,::1` | CIDR reverse proxy (Caddy/Nginx) |
+| `CUSTOM_DOMAIN_TLS_ASK_SECRET` | 256-bit (64 hex) | Rahasia endpoint `/api/internal/caddy/tls-ask` untuk On-Demand TLS |
+| `TLS_CERT_FILE` / `TLS_KEY_FILE` | kosong | Biarkan kosong bila TLS diterminasi di Caddy/Nginx |
 
-> **Catatan jujur:** `SENTRY_DSN` belum ada di `config.go`, jadi menyetelnya
-> saat ini **tidak berefek apa pun**. Lihat bagian 5.
+> **Catatan observabilitas:** Prometheus (`127.0.0.1:9090`) + Alertmanager (`127.0.0.1:9093`) + alert Telegram aktif pada VPS produksi dengan `/metrics` terkunci via `MetricsGuard` (loopback-only / bearer token). `SENTRY_DSN` belum terintegrasi di `config.go`.
 
 ### 1.2 Database
 
@@ -93,31 +98,29 @@ docker run -d --name catavor \
 ### 2.3 Verifikasi setelah rilis
 
 ```bash
-curl -fsS https://catavor.id/healthz
-curl -fsSI https://catavor.id/desktop/ | head -1
-docker logs --tail 50 catavor
+curl -fsS https://catavor.com/healthz
+curl -fsS http://127.0.0.1:8000/readyz
+curl -fsSI https://catavor.com/ | head -1
+sudo journalctl -u catavor.service -n 50 --no-pager
 ```
 
-Wajib hijau: `/healthz` 200, `/desktop/` 200, log tanpa panic.
+Wajib hijau: `/healthz` 200, `/readyz` 200 (DB + Redis OK), halaman SPA 200, log tanpa panic.
 
 ---
 
-## 3. Migrasi database (manual)
+## 3. Migrasi database (tertanam & ber-checksum)
 
-`DB_AUTO_MIGRATE=false` berarti `AutoMigrate` dan seeder **tidak** berjalan.
-Model baru **tidak otomatis menjadi tabel**. Urutan aman:
+`DB_AUTO_MIGRATE=false` berarti GORM `AutoMigrate` dan seeder demo **tidak** berjalan saat boot layanan. Seluruh perubahan skema dikelola melalui **30 file migrasi SQL tertanam** (`backend/internal/database/migrations/`, terakhir `20261205_n78_plan_snapshots_fk_indexes_and_composite_indexes.sql`) yang dilacak dan diverifikasi checksum SHA-256 pada tabel `schema_migrations` oleh `catavor-admin-cli -migrate`. Urutan aman:
 
 ```bash
-# 1. Backup — WAJIB
-pg_dump -Fc -h $DB_HOST -U $DB_USER catavor > backup-$(date +%Y%m%d-%H%M%S).dump
+# 1. Backup — WAJIB sebelum migrasi
+sudo -u postgres pg_dump -Fc catavor | sudo tee /var/backups/catavor/backup-$(date +%Y%m%d-%H%M%S).dump >/dev/null
 
-# 2. Uji migrasi di database salinan dulu
-createdb -h $DB_HOST -U $DB_USER catavor_staging
-pg_restore -h $DB_HOST -U $DB_USER -d catavor_staging backup-*.dump
-psql -h $DB_HOST -U $DB_USER -d catavor_staging -v ON_ERROR_STOP=1 -f migrations/xxx.sql
+# 2. Terapkan migrasi tertanam (idempoten, checksum-verified di schema_migrations)
+sudo bash -c 'set -a; source /etc/catavor/.env.production; set +a; exec sudo -E -u catavor /opt/catavor/bin/catavor-admin-cli -migrate'
 
-# 3. Bila bersih, jalankan ke produksi
-psql -h $DB_HOST -U $DB_USER -d catavor -v ON_ERROR_STOP=1 -f migrations/xxx.sql
+# 3. Verifikasi tabel schema_migrations
+sudo -u postgres psql -d catavor -c "SELECT version, applied_at FROM schema_migrations ORDER BY version DESC LIMIT 5;"
 ```
 
 **Penting:** di PostgreSQL, satu pernyataan gagal membatalkan **seluruh
@@ -178,14 +181,8 @@ migrasi, bukan sesudah.
 
 Dinyatakan apa adanya, bukan sebagai "sudah beres":
 
-1. **`SENTRY_DSN` tidak ada di `config.go`.** Belum ada integrasi Sentry.
-   Menyetel variabel ini tidak melakukan apa pun sampai kode ditambahkan.
-2. **Tidak ada healthcheck di dalam image.** Image distroless tidak punya
-   shell/curl, jadi `HEALTHCHECK` tidak bisa memakai keduanya. Pemantauan
-   bergantung pada orchestrator yang memanggil `/healthz`.
-3. **`STORAGE_DRIVER=local` kehilangan unggahan** saat container diganti.
-   Untuk produksi gunakan `s3` atau mount volume permanen.
-4. **Belum ada uji beban.** Batas laju (login 15–20/menit, OTP ~25 detik)
-   diverifikasi secara fungsional, belum diukur di bawah beban nyata.
-5. **Migrasi belum punya pelacak versi.** Belum ada tabel
-   `schema_migrations`; urutan file harus dijaga manual.
+1. **`SENTRY_DSN` tidak ada di `config.go`.** Observabilitas aktif saat ini memakai structured log `zerolog` + Prometheus (`127.0.0.1:9090`) + Alertmanager (`127.0.0.1:9093`) -> Telegram, belum ada integrasi Sentry/APM.
+2. **Tidak ada healthcheck di dalam image Docker.** Image distroless tidak punya shell/curl, jadi `HEALTHCHECK` bergantung pada orchestrator atau systemd probe ke `/healthz` & `/readyz`.
+3. **`STORAGE_DRIVER=local` pada container stateless.** Untuk deployment container gunakan `s3`/R2 atau mount volume permanen (pada VPS systemd produksi saat ini, host path `/var/lib/catavor/` persisten).
+4. **Belum ada uji beban / soak test dan PG PITR offsite.** Rate limiter dan alur kritis telah terverifikasi fungsional & E2E, sedangkan soak/load test serta WAL archiving PITR offsite masih dalam backlog operasional.
+5. **Pelacakan versi migrasi sudah aktif.** Seluruh 30 migrasi SQL tertanam (`n49`–`n78`) kini dilacak dengan checksum SHA-256 pada tabel `schema_migrations` melalui `catavor-admin-cli -migrate`.

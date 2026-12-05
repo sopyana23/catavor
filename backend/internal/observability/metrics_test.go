@@ -31,12 +31,12 @@ func TestRequestIDContextPropagation(t *testing.T) {
 
 func TestNormalizeRouteLabel_CardinalityGuard(t *testing.T) {
 	cases := map[string]string{
-		"":                        "unmatched_or_static",
-		"*":                       "unmatched_or_static",
-		"/*":                      "unmatched_or_static",
-		strings.Repeat("/a", 70):  "unmatched_or_static",
-		"/api/products/:id":       "/api/products/:id",
-		"  /api/auth/login  ":     "/api/auth/login",
+		"":                       "unmatched_or_static",
+		"*":                      "unmatched_or_static",
+		"/*":                     "unmatched_or_static",
+		strings.Repeat("/a", 70): "unmatched_or_static",
+		"/api/products/:id":      "/api/products/:id",
+		"  /api/auth/login  ":    "/api/auth/login",
 	}
 	for in, want := range cases {
 		if got := NormalizeRouteLabel(in); got != want {

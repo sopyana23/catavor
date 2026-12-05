@@ -1,8 +1,10 @@
-# Ringkasan Status Keamanan — Semua Temuan Tertutup
+# Ringkasan Status Keamanan — Ledger Historis Putaran 1 (2026-10-17)
 
-**Tanggal verifikasi akhir**: 2026-10-17
-**Total temuan**: 12 (2 High, 4 Medium, 6 Low)
-**Status**: ✅ 12/12 tertutup & terverifikasi
+> **Catatan Arsip Historis:** Dokumen ini adalah catatan penutupan **Audit Putaran 1 (`2026-10-17`)** atas 12 temuan awal (`H1`–`H2`, `M1`–`M4`, `L1`–`L6`). Untuk status kesiapan keamanan dan produksi terkini (termasuk Sprint P0–P3, 30 migrasi SQL tertanam `n49`–`n78`, pemisahan `AUDIT_HMAC_KEY`, loopback Prometheus/Alertmanager, dan postur VPS live `catavor.com`), rujuk [`SECURITY_CHECKLIST.md`](../SECURITY_CHECKLIST.md) dan [`docs/deployment-hardening.md`](../docs/deployment-hardening.md).
+
+**Tanggal verifikasi Putaran 1**: 2026-10-17
+**Total temuan Putaran 1**: 12 (2 High, 4 Medium, 6 Low)
+**Status Putaran 1**: [TERTUTUP] 12/12 tertutup & terverifikasi (arsip historis)
 
 ---
 

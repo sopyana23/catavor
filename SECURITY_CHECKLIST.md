@@ -1,8 +1,8 @@
 # Panduan & Checklist Standar Keamanan Sistem (Security Blueprint & Checklist)
 ### Proyek: Catavor (DFauna Multi-Channel SaaS Platform)
 
-> **Terakhir direkonsiliasi:** `2026-11-30` (diselaraskan dengan implementasi MFA, Cookie/CSRF Auth, Tri-Frontend, CI/CD, dan artefak `deploy/`).
-> **Ledger Terkait:** [`security-audit/STATUS-AKHIR.md`](file:///c:/MyProject/DFauna/security-audit/STATUS-AKHIR.md), [`docs/audit/PLATFORM_AUDIT_REGISTRY.md`](file:///c:/MyProject/DFauna/docs/audit/PLATFORM_AUDIT_REGISTRY.md), dan [`deploy/GO_LIVE_RUNBOOK.md`](file:///c:/MyProject/DFauna/deploy/GO_LIVE_RUNBOOK.md).
+> **Terakhir direkonsiliasi:** `2026-12-05` (diselaraskan dengan Sprint P0–P3, MFA, Cookie/CSRF Auth tanpa kebocoran `new_token`, pemisahan `AUDIT_HMAC_KEY`, `30` migrasi SQL `n49`–`n78`, Tri-Frontend, CI/CD, loopback Prometheus/Alertmanager, dan status VPS produksi `catavor.com`).
+> **Ledger Terkait:** [`security-audit/STATUS-AKHIR.md`](file:///c:/MyProject/DFauna/security-audit/STATUS-AKHIR.md) (historis Putaran 1), [`docs/audit/PLATFORM_AUDIT_REGISTRY.md`](file:///c:/MyProject/DFauna/docs/audit/PLATFORM_AUDIT_REGISTRY.md), dan [`deploy/GO_LIVE_RUNBOOK.md`](file:///c:/MyProject/DFauna/deploy/GO_LIVE_RUNBOOK.md).
 
 ---
 
@@ -37,8 +37,9 @@ Terpusat di [`backend/internal/security/sanitizer.go`](file:///c:/MyProject/DFau
 - [x] **Sanitasi Tautan Eksternal (`safeHref` / `checkUrlSecurity`)**: tautan berbahaya dinetralisir, dilengkapi `rel="noopener noreferrer"` dan modal peringatan tautan eksternal (`SafeDomains`).
 
 ### 2.3 Keamanan Database & Parameterized Query (Anti-SQLi)
-- [x] **Parameterized Query via GORM**: tidak ada konkatenasi input pengguna ke klausa SQL; sorting menggunakan whitelist eksplisit dan wildcard `LIKE` di-escape.
-- [x] **Checksum-Verified Embedded Migrations**: `20` migrasi SQL tertanam di [`backend/internal/database/migrations/`](file:///c:/MyProject/DFauna/backend/internal/database/migrations) dan diverifikasi via `schema_migrations`.
+- [x] **Parameterized Query via GORM**: tidak ada konkatenasi input pengguna ke klausa SQL; sorting menggunakan whitelist eksplisit, dan seluruh kueri `LIKE`/`ILIKE` memakai `security.EscapeLikePattern` dengan klausa eksplisit `ESCAPE '\'`.
+- [x] **Checksum-Verified Embedded Migrations**: `30` migrasi SQL tertanam (`n49`–`n78`, terakhir `20261205_n78_plan_snapshots_fk_indexes_and_composite_indexes.sql`) di [`backend/internal/database/migrations/`](file:///c:/MyProject/DFauna/backend/internal/database/migrations) dan diverifikasi checksum SHA-256 via `schema_migrations`.
+- [x] **Integritas Transaksi & UTC**: snapshot paket langganan di `subscription_orders`, koneksi PostgreSQL `TimeZone=UTC`, indeks FK + komposit 2-kolom aktif, dan pembatasan kardinalitas telemetri publik (`campaign` <= 50/toko/hari).
 
 ### 2.4 Keamanan Unggah Berkas & Isolasi Storage
 - [x] **Magic-Byte Inspection (`http.DetectContentType`) & Re-encoding Gambar**: mencegah MIME spoofing serta menghapus metadata EXIF/GPS saat re-encode gambar.
@@ -62,52 +63,52 @@ Terpusat di [`backend/internal/security/sanitizer.go`](file:///c:/MyProject/DFau
 
 ## 3. Fase 2: Checklist Infrastruktur Produksi & DevSecOps (Artefak vs Eksekusi Live)
 
-*Membedakan **skrip/manifest yang sudah tersedia di repositori** dari **eksekusi nyata pada server target produksi**.*
+*Membedakan **skrip/manifest yang sudah tersedia di repositori** dari **eksekusi nyata pada VPS produksi `catavor.com`**.*
 
 ### 3.1 Jaringan, WAF, & Reverse Proxy
 - [x] **Artefak Repo Tersedia**: template proxy & firewall di [`deploy/Caddyfile`](file:///c:/MyProject/DFauna/deploy/Caddyfile), [`deploy/Caddyfile.docker`](file:///c:/MyProject/DFauna/deploy/Caddyfile.docker), [`deploy/nginx.conf`](file:///c:/MyProject/DFauna/deploy/nginx.conf), [`deploy/setup-ufw-cloudflare.sh`](file:///c:/MyProject/DFauna/deploy/setup-ufw-cloudflare.sh), [`deploy/cloudflare-waf-rules.md`](file:///c:/MyProject/DFauna/deploy/cloudflare-waf-rules.md), serta unit timer pembaru IP Cloudflare.
-- [ ] **Eksekusi VPS/Cloud Target**: mengaktifkan Cloudflare Proxy + WAF Managed Rules + SSL/TLS `Full (Strict)` + Origin CA pada domain produksi nyata serta mengunci UFW agar port `8000` dan `5432` tertutup dari publik.
+- [x] **Eksekusi VPS Produksi (`catavor.com`)**: Cloudflare Proxy + SSL/TLS `Full (Strict)` + Caddy reverse proxy + penguncian UFW (port `8000`, `5432`, `6379`, `9090`, `9093` tertutup dari publik, hanya loopback) telah aktif dan diverifikasi.
 
 ### 3.2 SSL/TLS & HSTS Nyata
-- [x] **Artefak Repo Tersedia**: dukungan `TLS_CERT_FILE`/`TLS_KEY_FILE` langsung atau terminasi TLS via Nginx/Caddy (`On-Demand TLS` untuk custom domain).
-- [ ] **Eksekusi VPS/Cloud Target**: verifikasi HTTPS end-to-end dan header `Strict-Transport-Security` aktif pada trafik produksi nyata.
+- [x] **Artefak Repo Tersedia**: dukungan `TLS_CERT_FILE`/`TLS_KEY_FILE` langsung atau terminasi TLS via Nginx/Caddy (`On-Demand TLS` dengan `CUSTOM_DOMAIN_TLS_ASK_SECRET` untuk custom domain).
+- [x] **Eksekusi VPS Produksi (`catavor.com`)**: HTTPS end-to-end aktif pada `https://catavor.com` beserta header `Strict-Transport-Security`.
 
 ### 3.3 Pengerasan Host / Container Produksi
 - [x] **Artefak Repo Tersedia**: [`Dockerfile`](file:///c:/MyProject/DFauna/Dockerfile) multi-stage berjalan di Distroless nonroot (`uid 65532`), serta unit systemd di [`deploy/catavor.service`](file:///c:/MyProject/DFauna/deploy/catavor.service).
-- [ ] **Eksekusi VPS/Cloud Target**: konfigurasi SSH key-only, `PermitRootLogin no`, `fail2ban`, unattended OS upgrades, dan izin `.env.production` (`chmod 0600`) di server produksi.
+- [x] **Eksekusi VPS Produksi (`catavor.com`)**: layanan berjalan sebagai user non-root `catavor` via systemd dengan `/etc/catavor/.env.production` berizin ketat (`root`-owned `0600`) dan SSH key-only.
 
 ### 3.4 Database Hardening & Backup / Restore
 - [x] **Artefak Repo Tersedia**: [`deploy/backup-and-cutover.sh`](file:///c:/MyProject/DFauna/deploy/backup-and-cutover.sh), [`scripts/backup-db.sh`](file:///c:/MyProject/DFauna/scripts/backup-db.sh), dan [`deploy/GO_LIVE_RUNBOOK.md`](file:///c:/MyProject/DFauna/deploy/GO_LIVE_RUNBOOK.md) (Gate #3: `pg_dump -Fc` + SHA-256 + `catavor-admin-cli -migrate`).
-- [ ] **Eksekusi VPS/Cloud Target**: menjadwalkan backup harian terenkripsi ke offsite storage dan membuktikan uji coba *restore drill* secara berkala.
+- [ ] **Backlog Operasional Offsite & PITR**: snapshot `pg_dump -Fc` pra-migrasi berjalan rutin di host VPS, namun backup off-site terenkripsi + PostgreSQL WAL archiving PITR (`archive_mode=on`) dan jadwal *restore drill* berkala belum diaktifkan.
 
 ### 3.5 Manajemen Rahasia & Konfigurasi
-- [x] **Artefak Repo Tersedia**: [`deploy/generate-prod-secrets.sh`](file:///c:/MyProject/DFauna/deploy/generate-prod-secrets.sh), [`.ps1`](file:///c:/MyProject/DFauna/deploy/generate-prod-secrets.ps1), [`deploy/preflight-check.sh`](file:///c:/MyProject/DFauna/deploy/preflight-check.sh), serta guard `REQUIRE_SEPARATE_MFA_KEY`.
-- [ ] **Eksekusi VPS/Cloud Target**: membangkitkan secret produksi 256-bit terpisah, menyimpan salinan `MFA_ENCRYPTION_KEY` di brankas terenkripsi, dan menuntaskan kuorum >= 2 Superadmin MFA (Gate #5).
+- [x] **Artefak Repo Tersedia**: [`deploy/generate-prod-secrets.sh`](file:///c:/MyProject/DFauna/deploy/generate-prod-secrets.sh), [`.ps1`](file:///c:/MyProject/DFauna/deploy/generate-prod-secrets.ps1), [`deploy/preflight-check.sh`](file:///c:/MyProject/DFauna/deploy/preflight-check.sh), serta guard `REQUIRE_SEPARATE_MFA_KEY` dan `AUDIT_HMAC_KEY`.
+- [x] **Eksekusi VPS Produksi (`catavor.com`)**: kunci 256-bit terpisah (`JWT_SECRET`, `MFA_ENCRYPTION_KEY`, `AUDIT_HMAC_KEY`, `CUSTOM_DOMAIN_TLS_ASK_SECRET`, `DB_PASSWORD`, `REDIS_PASSWORD`) aktif di `/etc/catavor/.env.production`.
 
 ### 3.6 Monitoring, Error Tracking & Alerting
-- [x] **Kontrol Aplikasi Tersedia**: structured logging `zerolog`, endpoint [`/readyz`](file:///c:/MyProject/DFauna/backend/internal/handlers/health_handler.go) (DB + Redis) & `/healthz`, serta audit log berantai HMAC di PostgreSQL.
-- [ ] **Eksekusi VPS/Cloud Target**: integrasi error tracking/APM eksternal (mis. Sentry / Prometheus) dan external uptime alerting bila layanan/worker terdegradasi.
+- [x] **Kontrol Aplikasi & Stack VPS Aktif**: structured logging `zerolog`, endpoint [`/readyz`](file:///c:/MyProject/DFauna/backend/internal/handlers/health_handler.go) (DB + Redis) & `/healthz`, audit log berantai HMAC, serta loopback Prometheus (`127.0.0.1:9090`) + Alertmanager (`127.0.0.1:9093`) + `node_exporter` + `postgres_exporter` (3/3 targets UP, 9 alert rules, notifikasi Telegram aktif) dengan `/metrics` terkunci `MetricsGuard`.
+- [ ] **Backlog APM / Error Tracking**: integrasi APM/error tracking eksternal (mis. Sentry) belum ditambahkan.
 
 ### 3.7 Pipeline CI/CD, Dependensi & Pentest
 - [x] **Pipeline CI/CD Aktif di Repo**: [`ci.yml`](file:///c:/MyProject/DFauna/.github/workflows/ci.yml), [`release.yml`](file:///c:/MyProject/DFauna/.github/workflows/release.yml), [`security-audit.yml`](file:///c:/MyProject/DFauna/.github/workflows/security-audit.yml) (`gitleaks`, `govulncheck`, `npm audit --omit=dev --audit-level=high`, `go build`, `go vet`, `go test -race` + PG17, tri-build frontend, validasi skrip `deploy/*.sh`, dan Playwright E2E).
-- [ ] **Pengujian Eksternal & Beban**: belum ada *third-party penetration test* independen serta belum ada hasil benchmark *load testing* di kondisi mendekati produksi.
+- [ ] **Pengujian Eksternal & Beban**: belum ada *third-party penetration test* independen serta belum ada hasil benchmark *load/soak testing* di bawah beban trafik simultan.
 
 ---
 
 ## 4. Tabel Matriks Kesiapan Keamanan
 
-| Lapisan Keamanan | Kontrol Utama | Status Repo / Kode | Status Produksi Live |
+| Lapisan Keamanan | Kontrol Utama | Status Repo / Kode | Status Produksi Live (`catavor.com`) |
 |---|---|---|---|
-| **Input & XSS** | Sanitasi AST `bluemonday` + React JSX render (3 SPA) | **Selesai** | Siap |
-| **Database & SQLi** | Parameterized GORM + `20` migrasi SQL ber-checksum | **Selesai** | Siap |
-| **Upload & Privat Storage** | Magic-byte, EXIF strip, isolasi `private/` + auth check | **Selesai** | Siap |
-| **Auth, Session & MFA** | Cookie HttpOnly + CSRF + TOTP MFA + durable lockout | **Selesai** | Siap (wajib Gate #1, #2, #5) |
-| **Edge Headers & Rate Limit** | CSP SHA-256 hash, CORS ketat, Redis rate limiter | **Selesai** | HSTS & WAF menunggu HTTPS nyata |
-| **Tenant & RBAC** | Fail-closed RBAC matrix + `StoreOwnerRequired` + anti-IDOR | **Selesai** | Siap |
-| **Payment & SSRF** | HMAC webhook Aulaa, SSRF guard, `SELECT FOR UPDATE`, `security.Money` | **Selesai** | Perlu uji webhook live di staging |
-| **CI Security Gates** | `gitleaks`, `govulncheck`, `npm audit`, `go test -race` + PG17 | **Terkonfigurasi** | Bergantung eksekusi GitHub Actions |
-| **Infra VPS / WAF / Backup** | Manifest Nginx/Caddy, UFW, Distroless, & Runbook Go-Live | **Artefak Selesai** | **Belum dieksekusi di target VPS/Cloud** |
-| **Observability & Pentest** | `zerolog`, `/readyz`, HMAC audit trail | **Parsial (lokal/log)** | **Belum ada Sentry/APM, load test, & pentest eksternal** |
+| **Input & XSS** | Sanitasi AST `bluemonday` + React JSX render (3 SPA) + `noopener noreferrer` | **Selesai** | **Aktif** |
+| **Database & SQLi** | Parameterized GORM + `EscapeLikePattern` `ESCAPE '\'` + `30` migrasi SQL ber-checksum (`n49`–`n78`) | **Selesai** | **Aktif (`n78` terpasang)** |
+| **Upload & Privat Storage** | Magic-byte, EXIF strip, isolasi `private/`, symlink guard, S3 prefix guard | **Selesai** | **Aktif** |
+| **Auth, Session & MFA** | Cookie HttpOnly + CSRF + TOTP MFA + durable lockout + tanpa `new_token` di body | **Selesai** | **Aktif** |
+| **Edge Headers & Rate Limit** | CSP SHA-256 hash, CORS ketat, Redis rate limiter, `MetricsGuard`, HSTS | **Selesai** | **Aktif (Cloudflare + Caddy + UFW)** |
+| **Tenant & RBAC** | Fail-closed RBAC matrix + `StoreOwnerRequired` + anti-IDOR + scoped destroy | **Selesai** | **Aktif** |
+| **Payment & SSRF** | HMAC webhook Aulaa, SSRF guard, `SELECT FOR UPDATE`, `security.Money`, plan snapshot | **Selesai** | **Aktif** |
+| **CI Security Gates** | `gitleaks`, `govulncheck`, `npm audit`, `go test -race` + PG17, Playwright E2E | **Selesai** | **Aktif di GitHub Actions** |
+| **Infra VPS / WAF / Backup** | Systemd non-root, Caddy, Cloudflare WAF, UFW, `pg_dump -Fc` pra-migrasi | **Selesai** | **Live (off-site PITR masih backlog)** |
+| **Observability & Pentest** | `zerolog`, `/readyz`, HMAC audit trail, Prometheus + Alertmanager + Telegram (loopback) | **Selesai** | **Monitoring aktif (soak test & pentest eksternal masih backlog)** |
 
 ---
 

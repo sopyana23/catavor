@@ -23,7 +23,9 @@ import { AdminFaqMasterConsole } from '../../../shared/faq/AdminFaqMasterConsole
 import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/branding/platformBranding';
 import {
   resolveOrUploadDeferredImage,
+  revokeAttachmentBlobUrls,
   revokePendingBlobUrl,
+  revokeRemovedAttachmentBlobUrls,
   rollbackUploadedStorageObject,
   stageDeferredImageFile,
   visibleImageUrlValue,
@@ -1631,6 +1633,14 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
   const [ticketDetailsLoading, setTicketDetailsLoading] = useState(false);
   const [isInternalNote, setIsInternalNote] = useState(false);
   const [ticketReplyAttachments, setTicketReplyAttachments] = useState<any[]>([]);
+  const prevTicketReplyAttachmentsRef = useRef<any[]>([]);
+  useEffect(() => {
+    revokeRemovedAttachmentBlobUrls(prevTicketReplyAttachmentsRef.current, ticketReplyAttachments);
+    prevTicketReplyAttachmentsRef.current = ticketReplyAttachments;
+  }, [ticketReplyAttachments]);
+  useEffect(() => () => {
+    revokeAttachmentBlobUrls(prevTicketReplyAttachmentsRef.current);
+  }, []);
   const [isUploadingTicketAttachment, setIsUploadingTicketAttachment] = useState(false);
   // Support Ticket Attachment Preview & Direct Download States (Desktop Admin Pengelola)
   const [docPreview, setDocPreview] = useState<DocumentPreviewData | null>(null);
@@ -1724,6 +1734,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     link.href = att.id ? `/api/support/attachments/${att.id}?download=1` : (att.file_url || supportAttachmentSrc(att) || '#');
     link.download = fileName;
     link.target = '_blank';
+    link.rel = 'noopener noreferrer';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -11397,6 +11408,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           token={token}
           isDark={isDark}
           theme={theme as any}
+          SelectComponent={DesktopCustomSelect}
           onToast={(msg, type) => showToast(msg, type || 'success')}
         />
       )}

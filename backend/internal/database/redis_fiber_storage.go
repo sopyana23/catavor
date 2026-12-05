@@ -47,7 +47,7 @@ func newMemoryFiberStorage() *memoryFiberStorage {
 const (
 	MemoryStorageMaxEntries     = 50000            // Hard cap defensif anti-OOM
 	MemoryStorageSweepInterval  = 30 * time.Second // Interval opportunistic GC
-	MemoryStorageSweepThreshold = 10000          // Ambang batas jumlah entri untuk sweep
+	MemoryStorageSweepThreshold = 10000            // Ambang batas jumlah entri untuk sweep
 )
 
 func (m *memoryFiberStorage) sweepLocked(now time.Time) {

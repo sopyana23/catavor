@@ -200,10 +200,10 @@ func TestStoreTelemetryService_PerStoreTimezoneBucketing(t *testing.T) {
 	u := models.User{Name: "Tokyo Owner", Email: "tokyo-tz@example.invalid"}
 	db.Create(&u)
 	st := models.Store{
-		UserID:   u.ID,
-		Slug:     "tokyo-store-tz",
+		UserID:     u.ID,
+		Slug:       "tokyo-store-tz",
 		StoreTitle: "Tokyo Store",
-		Timezone: "Asia/Tokyo", // UTC+9
+		Timezone:   "Asia/Tokyo", // UTC+9
 	}
 	db.Create(&st)
 

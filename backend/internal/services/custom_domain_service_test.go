@@ -195,10 +195,10 @@ func TestNormalizeAndValidateCustomDomain(t *testing.T) {
 
 func TestIsApexDomainAndBuildTXTHost(t *testing.T) {
 	cases := []struct {
-		domain     string
-		wantApex   bool
-		wantTXT    string
-		wantFull   string
+		domain   string
+		wantApex bool
+		wantTXT  string
+		wantFull string
 	}{
 		{"brand.com", true, "_catavor-verify", "_catavor-verify.brand.com"},
 		{"brand.co.id", true, "_catavor-verify", "_catavor-verify.brand.co.id"},

@@ -352,9 +352,11 @@ func TestDeleteStore_P1Hardening_FullSuccess_Postgres(t *testing.T) {
 	if bodyOK["session_rotated"] != true {
 		t.Fatalf("expected session_rotated=true, got %v", bodyOK["session_rotated"])
 	}
-	newTok, _ := bodyOK["new_token"].(string)
-	if strings.HasPrefix(newTok, "eyJ") || newTok != "__cookie_session__" {
-		t.Fatalf("new_token must be opaque marker '__cookie_session__' and never a raw JWT, got %q", newTok)
+	if _, hasNewToken := bodyOK["new_token"]; hasNewToken {
+		t.Fatalf("DeleteStore response must not include legacy new_token field, got %v", bodyOK["new_token"])
+	}
+	if bodyOK["authenticated"] != true {
+		t.Fatalf("expected authenticated=true when session rotated, got %v", bodyOK["authenticated"])
 	}
 	var remainingRecipients int64
 	pgDB.Model(&models.NotificationRecipient{}).Where("recipient_type = 'store' AND recipient_id = ?", st1.ID).Count(&remainingRecipients)

@@ -1219,9 +1219,9 @@ func (h *AdHandler) AdminGetOverview(c *fiber.Ctx) error {
 		}
 	}
 	if searchQ := strings.ToLower(security.SanitizePlainText(c.Query("q"), 100)); searchQ != "" {
-		likePattern := "%" + searchQ + "%"
+		likePattern := "%" + escapeLikePattern(searchQ) + "%"
 		campQuery = campQuery.Where(
-			"LOWER(campaign_name) LIKE ? OR LOWER(campaign_code) LIKE ? OR store_id IN (SELECT id FROM stores WHERE LOWER(store_title) LIKE ? OR LOWER(slug) LIKE ?)",
+			"(LOWER(campaign_name) LIKE ? ESCAPE '\\' OR LOWER(campaign_code) LIKE ? ESCAPE '\\' OR store_id IN (SELECT id FROM stores WHERE LOWER(store_title) LIKE ? ESCAPE '\\' OR LOWER(slug) LIKE ? ESCAPE '\\'))",
 			likePattern, likePattern, likePattern, likePattern,
 		)
 	}

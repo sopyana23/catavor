@@ -94,7 +94,7 @@ export const TabletProductDetailSheet: React.FC<TabletProductDetailSheetProps> =
       `Tautan: ${window.location.origin}/${store.slug || ''}#product-${product.id}\n\n` +
       `Apakah produk ini masih tersedia? Terima kasih!`
     );
-    window.open(`https://wa.me/${finalNumber}?text=${message}`, '_blank');
+    window.open(`https://wa.me/${finalNumber}?text=${message}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleShare = () => {

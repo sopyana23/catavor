@@ -197,7 +197,7 @@ func applyMigration(db *gorm.DB, f migrationFile) error {
 		return tx.Create(&schemaMigration{
 			Version:   f.version,
 			Checksum:  f.checksum,
-			AppliedAt: time.Now(),
+			AppliedAt: time.Now().UTC(),
 		}).Error
 	})
 	if err != nil {
@@ -230,7 +230,7 @@ func isLegacyInstallation(db *gorm.DB) (bool, error) {
 // menjalankannya. Dipakai sekali saat tabel schema_migrations baru dibuat.
 func baselineMigrations(db *gorm.DB, files []migrationFile) error {
 	return db.Transaction(func(tx *gorm.DB) error {
-		now := time.Now()
+		now := time.Now().UTC()
 		for _, f := range files {
 			if err := tx.Create(&schemaMigration{
 				Version:   f.version,

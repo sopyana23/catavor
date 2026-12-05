@@ -8,17 +8,17 @@ import (
 
 // SupportTicket represents a support inquiry or issue thread submitted by a merchant/user.
 type SupportTicket struct {
-	ID            uint           `gorm:"primaryKey;autoIncrement" json:"id"`
-	TicketNumber  string         `gorm:"size:50;uniqueIndex;not null" json:"ticket_number"` // e.g. TCK-20260902-8F2A
-	UserID        uint           `gorm:"index;not null" json:"user_id"`
-	StoreID       *uint          `gorm:"index" json:"store_id,omitempty"`
-	Subject       string         `gorm:"size:255;not null" json:"subject"`
-	Category      string         `gorm:"size:100;not null" json:"category"`              // billing | technical | catalog_help | account | general
-	Priority      string         `gorm:"size:50;default:'medium';index" json:"priority"` // low | medium | high | urgent
-	Status        string         `gorm:"size:50;default:'open';index" json:"status"`     // open | waiting_agent | waiting_user | resolved | closed
-	ResolvedAt    *time.Time     `gorm:"index" json:"resolved_at,omitempty"`
-	ClosedAt      *time.Time     `gorm:"index" json:"closed_at,omitempty"`
-	LastMessageAt time.Time      `gorm:"index" json:"last_message_at"`
+	ID            uint       `gorm:"primaryKey;autoIncrement" json:"id"`
+	TicketNumber  string     `gorm:"size:50;uniqueIndex;not null" json:"ticket_number"` // e.g. TCK-20260902-8F2A
+	UserID        uint       `gorm:"index;not null" json:"user_id"`
+	StoreID       *uint      `gorm:"index" json:"store_id,omitempty"`
+	Subject       string     `gorm:"size:255;not null" json:"subject"`
+	Category      string     `gorm:"size:100;not null" json:"category"`              // billing | technical | catalog_help | account | general
+	Priority      string     `gorm:"size:50;default:'medium';index" json:"priority"` // low | medium | high | urgent
+	Status        string     `gorm:"size:50;default:'open';index" json:"status"`     // open | waiting_agent | waiting_user | resolved | closed
+	ResolvedAt    *time.Time `gorm:"index" json:"resolved_at,omitempty"`
+	ClosedAt      *time.Time `gorm:"index" json:"closed_at,omitempty"`
+	LastMessageAt time.Time  `gorm:"index" json:"last_message_at"`
 
 	// Smart Lifecycle Automation
 	ReminderSentAt *time.Time `gorm:"index" json:"reminder_sent_at,omitempty"`
@@ -140,4 +140,3 @@ type SupportCannedResponse struct {
 func (SupportCannedResponse) TableName() string {
 	return "support_canned_responses"
 }
-

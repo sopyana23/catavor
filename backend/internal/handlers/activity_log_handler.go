@@ -172,10 +172,10 @@ func applyActivityLogFilters(query *gorm.DB, p activityLogFilterParams, includeA
 		likePattern := "%" + escapedQuery + "%"
 		if query.Statement != nil && query.Statement.Dialector != nil && query.Statement.Dialector.Name() == "postgres" {
 			if includeActorEmailInSearch {
-				query = query.Where("(description ILIKE ? OR entity_title ILIKE ? OR actor_name ILIKE ? OR actor_email ILIKE ? OR action ILIKE ? OR ip_address ILIKE ?)",
+				query = query.Where("(description ILIKE ? ESCAPE '\\' OR entity_title ILIKE ? ESCAPE '\\' OR actor_name ILIKE ? ESCAPE '\\' OR actor_email ILIKE ? ESCAPE '\\' OR action ILIKE ? ESCAPE '\\' OR ip_address ILIKE ? ESCAPE '\\')",
 					likePattern, likePattern, likePattern, likePattern, likePattern, likePattern)
 			} else {
-				query = query.Where("(description ILIKE ? OR entity_title ILIKE ? OR actor_name ILIKE ? OR action ILIKE ? OR ip_address ILIKE ?)",
+				query = query.Where("(description ILIKE ? ESCAPE '\\' OR entity_title ILIKE ? ESCAPE '\\' OR actor_name ILIKE ? ESCAPE '\\' OR action ILIKE ? ESCAPE '\\' OR ip_address ILIKE ? ESCAPE '\\')",
 					likePattern, likePattern, likePattern, likePattern, likePattern)
 			}
 		} else {

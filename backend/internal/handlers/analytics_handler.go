@@ -23,12 +23,66 @@ import (
 
 // In-memory sliding window deduplication cache
 type dedupCache struct {
-	mu      sync.RWMutex
-	entries map[string]int64 // key -> timestamp unix seconds
+	mu          sync.RWMutex
+	entries     map[string]int64 // key -> timestamp unix seconds
+	burstWindow map[string]burstCounter
+}
+
+type burstCounter struct {
+	windowStart int64
+	count       int
 }
 
 var telemetryDedup = &dedupCache{
-	entries: make(map[string]int64),
+	entries:     make(map[string]int64),
+	burstWindow: make(map[string]burstCounter),
+}
+
+// sanitizePublicSessionID constrains client-supplied session_id to <= 64 safe ASCII
+// characters ([a-zA-Z0-9_-]) so attackers cannot inject arbitrary/huge dedup keys.
+func sanitizePublicSessionID(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || len(trimmed) > 64 {
+		return ""
+	}
+	for i := 0; i < len(trimmed); i++ {
+		ch := trimmed[i]
+		if !((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '-' || ch == '_') {
+			return ""
+		}
+	}
+	return trimmed
+}
+
+// exceedSessionBurst caps how many distinct session_id rotations from the same
+// (IP, UA, store, event, product) bucket can bypass dedup within one TTL window.
+func (c *dedupCache) exceedSessionBurst(baseKey string, ttlSeconds int64, maxDistinct int) bool {
+	now := time.Now().Unix()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if len(c.burstWindow) > 10000 {
+		for k, v := range c.burstWindow {
+			if now-v.windowStart > 7200 {
+				delete(c.burstWindow, k)
+			}
+		}
+		if len(c.burstWindow) > 50000 {
+			c.burstWindow = make(map[string]burstCounter)
+		}
+	}
+
+	cur, ok := c.burstWindow[baseKey]
+	if !ok || (now-cur.windowStart) >= ttlSeconds {
+		c.burstWindow[baseKey] = burstCounter{windowStart: now, count: 1}
+		return false
+	}
+	if cur.count >= maxDistinct {
+		return true
+	}
+	cur.count++
+	c.burstWindow[baseKey] = cur
+	return false
 }
 
 func (c *dedupCache) isDuplicate(key string, ttlSeconds int64) bool {
@@ -317,12 +371,13 @@ func (h *AnalyticsHandler) TrackEvent(c *fiber.Ctx) error {
 	clientIP := c.IP()
 
 	uaHash := fmt.Sprintf("%x", sha256.Sum256([]byte(ua)))[:12]
-	sessionToken := strings.TrimSpace(req.SessionID)
+	sessionToken := sanitizePublicSessionID(req.SessionID)
+	baseDedupKey := fmt.Sprintf("%s:%s:%d:%s:%d", clientIP, uaHash, storeID, event, req.ProductID)
 	var dedupKey string
 	if sessionToken != "" {
 		dedupKey = fmt.Sprintf("%s:%s:%s:%d:%s:%d", clientIP, sessionToken, uaHash, storeID, event, req.ProductID)
 	} else {
-		dedupKey = fmt.Sprintf("%s:%s:%d:%s:%d", clientIP, uaHash, storeID, event, req.ProductID)
+		dedupKey = baseDedupKey
 	}
 
 	// TTL: 1 Hour (3600s) for view events; 30 seconds for action clicks to prevent rapid spam clicking
@@ -333,6 +388,10 @@ func (h *AnalyticsHandler) TrackEvent(c *fiber.Ctx) error {
 
 	if telemetryDedup.isDuplicate(dedupKey, ttl) {
 		// Event within deduplication window, return OK without duplicating counters
+		return c.JSON(fiber.Map{"success": true, "message": "Event tercatat."})
+	}
+	if sessionToken != "" && telemetryDedup.exceedSessionBurst("evt:"+baseDedupKey, ttl, 8) {
+		// Caps random session_id rotation from a single IP+UA within the dedup window.
 		return c.JSON(fiber.Map{"success": true, "message": "Event tercatat."})
 	}
 
@@ -1429,7 +1488,7 @@ func (h *AnalyticsHandler) GetStoreAnalyticsProducts(c *fiber.Ctx) error {
 	if search != "" {
 		escapedSearch := escapeLikePattern(strings.ToLower(search))
 		searchLike := "%" + escapedSearch + "%"
-		query = query.Where("(LOWER(name) LIKE ? OR LOWER(class) LIKE ? OR LOWER(scientific_name) LIKE ?)", searchLike, searchLike, searchLike)
+		query = query.Where("(LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(class) LIKE ? ESCAPE '\\' OR LOWER(scientific_name) LIKE ? ESCAPE '\\')", searchLike, searchLike, searchLike)
 	}
 
 	// Get total matching count
@@ -1917,19 +1976,18 @@ func (h *AnalyticsHandler) TrackSearchEvent(c *fiber.Ctx) error {
 	}
 
 	// Cache session search intent for server-side search-to-click attribution
-	sessID := strings.TrimSpace(req.SessionID)
-	if sessID == "" {
-		sessID = c.Get("X-Session-ID")
+	rawSessID := strings.TrimSpace(req.SessionID)
+	if rawSessID == "" {
+		rawSessID = c.Get("X-Session-ID")
 	}
-	if runes := []rune(sessID); len(runes) > 80 {
-		sessID = string(runes[:80])
-	}
+	sessID := sanitizePublicSessionID(rawSessID)
 	globalSessionSearchCache.put(c.IP(), sessID, cleanKw, pType)
 
 	// Sliding-window keyword deduplication per IP + SessionID (CGNAT resilience) + Store + Keyword (TTL 60s)
-	// Prevents repeated enter-pressing from inflating search analytics without dropping distinct users behind shared NAT.
+	// Prevents repeated enter-pressing and random session_id rotation from inflating search analytics.
+	baseSearchKey := fmt.Sprintf("search:%s:%s:%s", c.IP(), strings.ToLower(storeSlug), cleanKw)
 	dedupKey := fmt.Sprintf("search:%s:%s:%s:%s", c.IP(), sessID, strings.ToLower(storeSlug), cleanKw)
-	if telemetryDedup.isDuplicate(dedupKey, 60) {
+	if telemetryDedup.isDuplicate(dedupKey, 60) || (sessID != "" && telemetryDedup.exceedSessionBurst(baseSearchKey, 60, 8)) {
 		return c.Status(fiber.StatusAccepted).JSON(fiber.Map{
 			"success": true,
 			"message": "Search telemetry deduplicated.",

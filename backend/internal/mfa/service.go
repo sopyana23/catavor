@@ -37,15 +37,15 @@ const (
 
 	// SetupPurpose dan SetupAudience membatasi kredensial staf yang belum
 	// mengaktifkan MFA agar HANYA dapat mengakses endpoint pendaftaran 2FA.
-	SetupPurpose          = "mfa_setup"
-	SetupAudience         = "catavor-mfa-enrollment"
-	SetupTTL              = 10 * time.Minute
-	PendingEnrollmentTTL  = 10 * time.Minute
-	FreshReauthMaxAge     = 10 * time.Minute
-	MaxChallengeFailures  = 3
-	MaxFailedAttempts     = 5
-	FailureWindow         = 15 * time.Minute
-	LockoutDuration       = 15 * time.Minute
+	SetupPurpose         = "mfa_setup"
+	SetupAudience        = "catavor-mfa-enrollment"
+	SetupTTL             = 10 * time.Minute
+	PendingEnrollmentTTL = 10 * time.Minute
+	FreshReauthMaxAge    = 10 * time.Minute
+	MaxChallengeFailures = 3
+	MaxFailedAttempts    = 5
+	FailureWindow        = 15 * time.Minute
+	LockoutDuration      = 15 * time.Minute
 
 	FactorTOTP       = "totp"
 	FactorBackupCode = "backup_code"
@@ -71,9 +71,9 @@ const SettingKeyPlatformStaffMFARequired = "platform_staff_mfa_required"
 // IsPlatformStaffMFAPolicyRequired membaca kebijakan global kewajiban MFA untuk
 // staf pengelola platform dari tabel settings.
 // Nilai balik (required, explicit):
-// - explicit=true jika setting eksplisit tersimpan di DB ("true"/"false").
-// - explicit=false jika belum ada; default environment (false di local/development,
-//   fail-closed true di staging/production).
+//   - explicit=true jika setting eksplisit tersimpan di DB ("true"/"false").
+//   - explicit=false jika belum ada; default environment (false di local/development,
+//     fail-closed true di staging/production).
 func IsPlatformStaffMFAPolicyRequired(db *gorm.DB) (required bool, explicit bool) {
 	defaultRequired := true
 	if config.AppConfig != nil && (config.AppConfig.AppEnv == "local" || config.AppConfig.AppEnv == "development") {

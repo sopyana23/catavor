@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   isPendingBlobUrl,
   resolveOrUploadDeferredImage,
+  revokeAttachmentBlobUrls,
+  revokeRemovedAttachmentBlobUrls,
   rollbackUploadedStorageObject,
   stageDeferredImageFile,
   visibleImageUrlValue,
@@ -104,4 +106,35 @@ test('rollbackUploadedStorageObject sends DELETE /api/storage/file?key=...', asy
   assert.equal(calls.length, 1);
   assert.equal(calls[0].method, 'DELETE');
   assert.equal(calls[0].url, '/api/storage/file?key=stores%2F12%2Fbranding%2F2026%2F12%2Fa.png');
+});
+
+test('revokeAttachmentBlobUrls revokes blob_url and distinct blob file_url while ignoring http URLs', () => {
+  const { revoked } = mockURLObject();
+  revokeAttachmentBlobUrls([
+    { blob_url: 'blob:att-1', file_url: '/storage/support/a.png' },
+    { blob_url: 'blob:att-2', file_url: 'blob:att-2' },
+    { blob_url: null, file_url: 'blob:att-3' },
+    { blob_url: 'https://catavor.com/a.png', file_url: '/storage/support/b.png' },
+    null,
+  ]);
+  assert.deepEqual(revoked, ['blob:att-1', 'blob:att-2', 'blob:att-3']);
+});
+
+test('revokeRemovedAttachmentBlobUrls revokes only removed items and handles full clear and unmount', () => {
+  const { revoked } = mockURLObject();
+  const a1 = { blob_url: 'blob:item-1', file_url: '/storage/support/1.png' };
+  const a2 = { blob_url: 'blob:item-2', file_url: '/storage/support/2.png' };
+  const a3 = { blob_url: 'blob:item-3', file_url: 'blob:item-3' };
+
+  // Removing a1 from [a1, a2] revokes only blob:item-1
+  revokeRemovedAttachmentBlobUrls([a1, a2], [a2]);
+  assert.deepEqual(revoked, ['blob:item-1']);
+
+  // Adding a3 keeps a2 alive (no revocations)
+  revokeRemovedAttachmentBlobUrls([a2], [a2, a3]);
+  assert.deepEqual(revoked, ['blob:item-1']);
+
+  // Clearing list revokes both remaining blobs once each
+  revokeRemovedAttachmentBlobUrls([a2, a3], []);
+  assert.deepEqual(revoked, ['blob:item-1', 'blob:item-2', 'blob:item-3']);
 });

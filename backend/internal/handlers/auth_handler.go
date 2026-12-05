@@ -1292,28 +1292,51 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 			orderNotes = fmt.Sprintf("Pendaftaran awal toko %s (%s)", storeTitle, requestedPlan)
 		}
 
+		planNameSnap := requestedPlan
+		planVersionSnap := 1
+		maxItemsSnap := 0
+		maxImagesSnap := 0
+		storageLimitSnap := int64(0)
+		var resolvedPlanRow models.SubscriptionPlan
+		if err := tx.Where("LOWER(code) = ?", strings.ToLower(requestedPlan)).First(&resolvedPlanRow).Error; err == nil {
+			if strings.TrimSpace(resolvedPlanRow.Name) != "" {
+				planNameSnap = resolvedPlanRow.Name
+			}
+			if resolvedPlanRow.Version > 0 {
+				planVersionSnap = resolvedPlanRow.Version
+			}
+			maxItemsSnap = resolvedPlanRow.MaxItems
+			maxImagesSnap = resolvedPlanRow.MaxImagesPerItem
+			storageLimitSnap = resolvedPlanRow.StorageLimitBytes
+		}
+
 		createdSubOrder = models.SubscriptionOrder{
-			StoreID:           newStore.ID,
-			UserID:            targetUser.ID,
-			OrderNumber:       orderNumber,
-			Type:              "initial",
-			PlanCode:          requestedPlan,
-			BillingCycle:      billingCycle,
-			DurationMonths:    durationMonths,
-			OriginalAmount:    origAmount,
-			DiscountAmount:    discountAmount,
-			FinalAmount:       finalAmount,
-			UniqueCode:        uniqueCode,
-			CouponCode:        cleanCoupon,
-			PaymentMethod:     payMethod,
-			PaymentMode:       effectiveMode,
-			SenderAccountName: senderName,
-			SenderPhone:       senderPhone,
-			PaymentProofURL:   validatedProofURL,
-			PaymentStatus:     orderPaymentStatus,
-			Notes:             orderNotes,
-			PaidAt:            orderPaidAt,
-			ExpiresAt:         orderExpiresAt,
+			StoreID:                   newStore.ID,
+			UserID:                    targetUser.ID,
+			OrderNumber:               orderNumber,
+			Type:                      "initial",
+			PlanCode:                  requestedPlan,
+			PlanNameSnapshot:          planNameSnap,
+			PlanVersionSnapshot:       planVersionSnap,
+			MaxItemsSnapshot:          maxItemsSnap,
+			MaxImagesPerItemSnapshot:  maxImagesSnap,
+			StorageLimitBytesSnapshot: storageLimitSnap,
+			BillingCycle:              billingCycle,
+			DurationMonths:            durationMonths,
+			OriginalAmount:            origAmount,
+			DiscountAmount:            discountAmount,
+			FinalAmount:               finalAmount,
+			UniqueCode:                uniqueCode,
+			CouponCode:                cleanCoupon,
+			PaymentMethod:             payMethod,
+			PaymentMode:               effectiveMode,
+			SenderAccountName:         senderName,
+			SenderPhone:               senderPhone,
+			PaymentProofURL:           validatedProofURL,
+			PaymentStatus:             orderPaymentStatus,
+			Notes:                     orderNotes,
+			PaidAt:                    orderPaidAt,
+			ExpiresAt:                 orderExpiresAt,
 		}
 		if effectiveMode == "gateway_aulaa" && finalAmount.IsPositive() {
 			createdSubOrder.GatewayProvider = "aulaa"

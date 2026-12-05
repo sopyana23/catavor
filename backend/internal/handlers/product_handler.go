@@ -334,7 +334,7 @@ func isMediaURLReferencedElsewhere(db *gorm.DB, excludeProductID uint, mediaURL 
 	}
 	var otherDetailedCount int64
 	db.Model(&models.Product{}).
-		Where("deleted_at IS NULL AND id != ? AND CAST(detailed_info AS TEXT) LIKE ?", excludeProductID, "%"+escapeLikePattern(mediaURL)+"%").
+		Where("deleted_at IS NULL AND id != ? AND CAST(detailed_info AS TEXT) LIKE ? ESCAPE '\\'", excludeProductID, "%"+escapeLikePattern(mediaURL)+"%").
 		Count(&otherDetailedCount)
 	return otherDetailedCount > 0
 }
@@ -511,12 +511,12 @@ func (h *ProductHandler) Index(c *fiber.Ctx) error {
 		if h.db.Dialector.Name() == "postgres" {
 			// Matches idx_products_active_search_trgm (N-76) and avoids LEFT JOIN fanout on COUNT/list.
 			query = query.Where(
-				"((LOWER(COALESCE(products.name, '')) || ' ' || LOWER(COALESCE(products.class, '')) || ' ' || LOWER(COALESCE(products.attributes::text, ''))) LIKE ? OR LOWER(products.description) LIKE ? OR EXISTS (SELECT 1 FROM categories c_srch WHERE c_srch.id = products.category_id AND LOWER(c_srch.name) LIKE ?))",
+				"((LOWER(COALESCE(products.name, '')) || ' ' || LOWER(COALESCE(products.class, '')) || ' ' || LOWER(COALESCE(products.attributes::text, ''))) LIKE ? ESCAPE '\\' OR LOWER(products.description) LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM categories c_srch WHERE c_srch.id = products.category_id AND LOWER(c_srch.name) LIKE ? ESCAPE '\\'))",
 				searchTerm, searchTerm, searchTerm,
 			)
 		} else {
 			query = query.Where(
-				"(LOWER(products.name) LIKE ? OR LOWER(products.description) LIKE ? OR LOWER(products.class) LIKE ? OR LOWER(CAST(products.attributes AS TEXT)) LIKE ? OR EXISTS (SELECT 1 FROM categories c_srch WHERE c_srch.id = products.category_id AND LOWER(c_srch.name) LIKE ?))",
+				"(LOWER(products.name) LIKE ? ESCAPE '\\' OR LOWER(products.description) LIKE ? ESCAPE '\\' OR LOWER(products.class) LIKE ? ESCAPE '\\' OR LOWER(CAST(products.attributes AS TEXT)) LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM categories c_srch WHERE c_srch.id = products.category_id AND LOWER(c_srch.name) LIKE ? ESCAPE '\\'))",
 				searchTerm, searchTerm, searchTerm, searchTerm, searchTerm,
 			)
 		}
@@ -990,9 +990,10 @@ func (h *ProductHandler) Store(c *fiber.Ctx) error {
 	})
 
 	if txErr != nil {
+		log.Error().Err(txErr).Uint("store_id", store.ID).Msg("ProductHandler.Store transaction failed")
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
-			"message": "Gagal menyimpan produk baru: " + txErr.Error(),
+			"message": "Gagal menyimpan produk baru. Silakan coba lagi.",
 		})
 	}
 
@@ -1419,9 +1420,10 @@ func (h *ProductHandler) Update(c *fiber.Ctx) error {
 	})
 
 	if txErr != nil {
+		log.Error().Err(txErr).Uint("store_id", store.ID).Uint("product_id", product.ID).Msg("ProductHandler.Update transaction failed")
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
-			"message": "Gagal memperbarui produk: " + txErr.Error(),
+			"message": "Gagal memperbarui produk. Silakan coba lagi.",
 		})
 	}
 
@@ -1628,7 +1630,7 @@ func (h *ProductHandler) Destroy(c *fiber.Ctx) error {
 
 		// Also soft delete corresponding fauna record if table exists
 		if tx.Migrator().HasTable("faunas") {
-			_ = tx.Table("faunas").Where("id = ?", product.ID).Update("deleted_at", time.Now().UTC()).Error
+			_ = tx.Table("faunas").Where("id = ? AND store_id = ?", product.ID, store.ID).Update("deleted_at", time.Now().UTC()).Error
 		}
 
 		// Record Activity Log atomically within transaction
@@ -1653,9 +1655,10 @@ func (h *ProductHandler) Destroy(c *fiber.Ctx) error {
 	})
 
 	if txErr != nil {
+		log.Error().Err(txErr).Uint("store_id", store.ID).Uint("product_id", product.ID).Msg("ProductHandler.Destroy transaction failed")
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
-			"message": "Gagal menghapus produk: " + txErr.Error(),
+			"message": "Gagal menghapus produk. Silakan coba lagi.",
 		})
 	}
 

@@ -39,6 +39,44 @@ export function revokePendingBlobUrl(url?: string | null): void {
   }
 }
 
+export function revokeAttachmentBlobUrls(
+  items?: ReadonlyArray<{ blob_url?: string | null; file_url?: string | null } | null> | null,
+): void {
+  if (!Array.isArray(items)) return;
+  for (const item of items) {
+    if (!item) continue;
+    revokePendingBlobUrl(item.blob_url);
+    if (item.file_url && item.file_url !== item.blob_url) {
+      revokePendingBlobUrl(item.file_url);
+    }
+  }
+}
+
+export function revokeRemovedAttachmentBlobUrls(
+  prev?: ReadonlyArray<{ blob_url?: string | null; file_url?: string | null } | null> | null,
+  next?: ReadonlyArray<{ blob_url?: string | null; file_url?: string | null } | null> | null,
+): void {
+  if (!Array.isArray(prev) || prev.length === 0) return;
+  const activeUrls = new Set<string>();
+  if (Array.isArray(next)) {
+    for (const item of next) {
+      if (!item) continue;
+      if (isPendingBlobUrl(item.blob_url)) activeUrls.add(item.blob_url as string);
+      if (isPendingBlobUrl(item.file_url)) activeUrls.add(item.file_url as string);
+    }
+  }
+  const seenRevoked = new Set<string>();
+  for (const item of prev) {
+    if (!item) continue;
+    for (const candidate of [item.blob_url, item.file_url]) {
+      if (isPendingBlobUrl(candidate) && !activeUrls.has(candidate as string) && !seenRevoked.has(candidate as string)) {
+        seenRevoked.add(candidate as string);
+        revokePendingBlobUrl(candidate);
+      }
+    }
+  }
+}
+
 export function validateSquareImageDimensions(file: File): Promise<boolean> {
   if (typeof window === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
     return Promise.resolve(true);

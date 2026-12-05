@@ -36,10 +36,12 @@ function New-CryptoHex32 {
 
 $jwtKey = New-CryptoHex32
 $mfaKey = New-CryptoHex32
+$auditKey = New-CryptoHex32
+$tlsAskKey = New-CryptoHex32
 $redisPass = New-CryptoHex32
 $dbPass = New-CryptoHex32
 
-if (($jwtKey -eq $mfaKey) -or ($jwtKey.Length -lt 64) -or ($mfaKey.Length -lt 64)) {
+if (($jwtKey -eq $mfaKey) -or ($auditKey -eq $jwtKey) -or ($auditKey -eq $mfaKey) -or ($jwtKey.Length -lt 64) -or ($mfaKey.Length -lt 64) -or ($auditKey.Length -lt 64) -or ($tlsAskKey.Length -lt 64)) {
     throw "[ABORT] Validasi entropi atau pemisahan kunci CSPRNG gagal."
 }
 
@@ -47,6 +49,8 @@ $content = [System.IO.File]::ReadAllText($TemplateFile, [System.Text.Encoding]::
 $map = [ordered]@{
     "<GENERATE_WITH_DEPLOY_SCRIPT>"                = $jwtKey
     "<GENERATE_DISTINCT_WITH_DEPLOY_SCRIPT>"       = $mfaKey
+    "<GENERATE_AUDIT_HMAC_KEY_WITH_DEPLOY_SCRIPT>" = $auditKey
+    "<GENERATE_TLS_ASK_SECRET_WITH_DEPLOY_SCRIPT>" = $tlsAskKey
     "<GENERATE_REDIS_PASSWORD_WITH_DEPLOY_SCRIPT>" = $redisPass
     "<GENERATE_DB_PASSWORD_WITH_DEPLOY_SCRIPT>"    = $dbPass
 }
@@ -59,7 +63,7 @@ foreach ($k in $map.Keys) {
 }
 
 if ($DryRun) {
-    Write-Output "[OK] DryRun berhasil: JWT_SECRET (64 hex) != MFA_ENCRYPTION_KEY (64 hex), REDIS_PASSWORD & DB_PASSWORD siap. Tidak menulis ke disk."
+    Write-Output "[OK] DryRun berhasil: JWT_SECRET, MFA_ENCRYPTION_KEY, AUDIT_HMAC_KEY, CUSTOM_DOMAIN_TLS_ASK_SECRET, REDIS_PASSWORD & DB_PASSWORD (64 hex terpisah) siap. Tidak menulis ke disk."
     exit 0
 }
 

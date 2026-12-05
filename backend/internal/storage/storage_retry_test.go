@@ -41,4 +41,3 @@ func TestReadSeeker_RewindSafety(t *testing.T) {
 		t.Errorf("read 2 content mismatch: got %q, want %q", string(b2), string(content))
 	}
 }
-

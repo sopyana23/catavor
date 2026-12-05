@@ -104,15 +104,42 @@ func (s *LocalStorageService) Upload(ctx context.Context, key string, r io.Reade
 	}
 	// Tolak path absolut, skema drive, dan traversal sebelum menyentuh disk.
 	if filepath.IsAbs(cleanKey) || strings.Contains(cleanKey, ":") ||
-		cleanKey == ".." || strings.HasPrefix(cleanKey, "../") || strings.Contains(cleanKey, "/../") {
+		cleanKey == ".." || strings.HasPrefix(cleanKey, "../") || strings.Contains(cleanKey, "/../") ||
+		!filepath.IsLocal(filepath.FromSlash(cleanKey)) {
 		return "", fmt.Errorf("invalid storage key: %q", key)
 	}
 
-	targetPath := filepath.Join(root, filepath.FromSlash(cleanKey))
+	absRoot, err := filepath.Abs(root)
+	if err != nil {
+		return "", fmt.Errorf("failed to resolve storage root: %w", err)
+	}
+	if err := os.MkdirAll(absRoot, 0755); err != nil {
+		return "", fmt.Errorf("failed to prepare storage root: %w", err)
+	}
+	if resolvedRoot, err := filepath.EvalSymlinks(absRoot); err == nil {
+		absRoot = resolvedRoot
+	}
+
+	targetPath := filepath.Join(absRoot, filepath.FromSlash(cleanKey))
 
 	// Ensure subdirectories exist
 	if err := os.MkdirAll(filepath.Dir(targetPath), 0755); err != nil {
 		return "", fmt.Errorf("failed to create directory structure: %w", err)
+	}
+
+	// Verify resolved parent directory remains strictly within absRoot (prevents symlink directory escape)
+	resolvedParent, err := filepath.EvalSymlinks(filepath.Dir(targetPath))
+	if err != nil {
+		return "", fmt.Errorf("failed to resolve destination directory: %w", err)
+	}
+	relParent, err := filepath.Rel(absRoot, resolvedParent)
+	if err != nil || relParent == ".." || strings.HasPrefix(relParent, ".."+string(os.PathSeparator)) || filepath.IsAbs(relParent) {
+		return "", fmt.Errorf("refusing to upload outside storage root via symlink: %q", key)
+	}
+
+	// Reject writing through an existing symlink file at destination
+	if fi, lstatErr := os.Lstat(targetPath); lstatErr == nil && fi.Mode()&os.ModeSymlink != 0 {
+		return "", fmt.Errorf("refusing to overwrite symlink at storage destination: %q", key)
 	}
 
 	out, err := os.Create(targetPath)
@@ -566,10 +593,51 @@ func (s *S3StorageService) ListObjects(ctx context.Context, prefix string) ([]St
 	return objects, nil
 }
 
+// normalizeSafeS3DeletePrefix validates a prefix before bulk S3/mirror deletion.
+// Rejects empty strings, traversal segments, and bare root namespaces ("stores",
+// "private"), and always appends a trailing "/" so "stores/7" never matches "stores/70/".
+func normalizeSafeS3DeletePrefix(prefix string) (string, error) {
+	raw := strings.TrimSpace(prefix)
+	if raw == "" {
+		return "", fmt.Errorf("refusing to delete empty prefix from S3 bucket")
+	}
+	normalized := strings.ReplaceAll(raw, `\`, "/")
+	normalized = strings.TrimLeft(normalized, "/")
+	if normalized == "" || strings.Contains(normalized, ":") {
+		return "", fmt.Errorf("invalid S3 delete prefix: %q", prefix)
+	}
+	trimmed := strings.TrimRight(normalized, "/")
+	if trimmed == "" {
+		return "", fmt.Errorf("refusing to delete root prefix from S3 bucket")
+	}
+	segments := strings.Split(trimmed, "/")
+	for _, seg := range segments {
+		if seg == "" || seg == "." || seg == ".." {
+			return "", fmt.Errorf("invalid traversal segment in S3 delete prefix: %q", prefix)
+		}
+	}
+	switch strings.ToLower(trimmed) {
+	case "stores", "private", "private/stores", "support", "private/support", "branding", "public":
+		return "", fmt.Errorf("refusing to delete bare root namespace prefix: %q", prefix)
+	}
+	return trimmed + "/", nil
+}
+
 func (s *S3StorageService) DeletePrefix(ctx context.Context, prefix string) error {
-	cleanPrefix := strings.TrimLeft(filepath.ToSlash(prefix), "/")
-	if cleanPrefix == "" {
-		return fmt.Errorf("refusing to delete empty prefix from S3 bucket")
+	cleanPrefix, err := normalizeSafeS3DeletePrefix(prefix)
+	if err != nil {
+		return err
+	}
+
+	// Mirror cleanup: remove local mirror directory if configured and contained within root.
+	if mirrorDir, _, ok := s.resolveMirrorPath(strings.TrimSuffix(cleanPrefix, "/")); ok {
+		if rmErr := os.RemoveAll(mirrorDir); rmErr != nil && !os.IsNotExist(rmErr) {
+			log.Warn().Err(rmErr).Str("prefix", cleanPrefix).Str("mirror_dir", mirrorDir).Msg("S3 DeletePrefix: failed to clean local mirror directory")
+		}
+	}
+
+	if s.client == nil {
+		return fmt.Errorf("s3 client unavailable")
 	}
 
 	opts := minio.ListObjectsOptions{

@@ -1546,7 +1546,7 @@ func (h *NotificationHandler) findAdminBroadcastByParam(rawID string) (models.No
 	var notif models.Notification
 	q := h.DB.Where("is_broadcast = ? OR created_by > 0", true)
 	if len(cleanID) >= 8 {
-		q = q.Where("(id = ? OR id = ? OR id LIKE ?)", notifID, cleanID, escapeLikePattern(cleanID)+"%")
+		q = q.Where("(id = ? OR id = ? OR id LIKE ? ESCAPE '\\')", notifID, cleanID, escapeLikePattern(cleanID)+"%")
 	} else {
 		q = q.Where("(id = ? OR id = ?)", notifID, cleanID)
 	}
@@ -1908,15 +1908,15 @@ func (h *NotificationHandler) SuperadminIndex(c *fiber.Ctx) error {
 		}
 
 		if q != "" {
-			term := "%" + strings.ToLower(q) + "%"
+			term := "%" + escapeLikePattern(strings.ToLower(q)) + "%"
 			tx = tx.Where(`(
-				LOWER(notifications.title) LIKE ?
-				OR LOWER(notifications.message) LIKE ?
-				OR LOWER(notifications.target_name) LIKE ?
+				LOWER(notifications.title) LIKE ? ESCAPE '\'
+				OR LOWER(notifications.message) LIKE ? ESCAPE '\'
+				OR LOWER(notifications.target_name) LIKE ? ESCAPE '\'
 				OR EXISTS (
 					SELECT 1 FROM notification_recipients nr
 					WHERE nr.notification_id = notifications.id
-					  AND LOWER(nr.recipient_name) LIKE ?
+					  AND LOWER(nr.recipient_name) LIKE ? ESCAPE '\'
 				)
 			)`, term, term, term, term)
 		}
@@ -2176,8 +2176,8 @@ func (h *NotificationHandler) SearchStores(c *fiber.Ctx) error {
 	cleanQ = strings.TrimPrefix(strings.TrimPrefix(cleanQ, "ID"), "id")
 	cleanQ = strings.TrimSpace(cleanQ)
 
-	term := "%" + strings.ToLower(cleanQ) + "%"
-	rawTerm := "%" + strings.ToLower(rawQ) + "%"
+	term := "%" + escapeLikePattern(strings.ToLower(cleanQ)) + "%"
+	rawTerm := "%" + escapeLikePattern(strings.ToLower(rawQ)) + "%"
 
 	var stores []StoreResult
 	query := h.DB.Table("stores").
@@ -2185,9 +2185,9 @@ func (h *NotificationHandler) SearchStores(c *fiber.Ctx) error {
 		Joins("LEFT JOIN users ON users.id = stores.user_id")
 
 	if parsedID, err := strconv.ParseUint(cleanQ, 10, 64); err == nil && parsedID > 0 {
-		query = query.Where("stores.id = ? OR stores.user_id = ? OR LOWER(stores.slug) LIKE ? OR LOWER(stores.store_title) LIKE ?", parsedID, parsedID, term, term)
+		query = query.Where("(stores.id = ? OR stores.user_id = ? OR LOWER(stores.slug) LIKE ? ESCAPE '\\' OR LOWER(stores.store_title) LIKE ? ESCAPE '\\')", parsedID, parsedID, term, term)
 	} else {
-		query = query.Where("LOWER(stores.slug) LIKE ? OR LOWER(stores.store_title) LIKE ? OR LOWER(stores.about_title) LIKE ? OR LOWER(stores.custom_domain) LIKE ? OR LOWER(users.name) LIKE ? OR LOWER(users.email) LIKE ? OR LOWER(stores.slug) LIKE ?", term, term, term, term, term, term, rawTerm)
+		query = query.Where("(LOWER(stores.slug) LIKE ? ESCAPE '\\' OR LOWER(stores.store_title) LIKE ? ESCAPE '\\' OR LOWER(stores.about_title) LIKE ? ESCAPE '\\' OR LOWER(stores.custom_domain) LIKE ? ESCAPE '\\' OR LOWER(users.name) LIKE ? ESCAPE '\\' OR LOWER(users.email) LIKE ? ESCAPE '\\' OR LOWER(stores.slug) LIKE ? ESCAPE '\\')", term, term, term, term, term, term, rawTerm)
 	}
 
 	query.Order("stores.store_title ASC, stores.id DESC").Limit(20).Scan(&stores)
@@ -2220,15 +2220,15 @@ func (h *NotificationHandler) SearchUsers(c *fiber.Ctx) error {
 	cleanQ = strings.TrimPrefix(strings.TrimPrefix(cleanQ, "ID"), "id")
 	cleanQ = strings.TrimSpace(cleanQ)
 
-	term := "%" + strings.ToLower(cleanQ) + "%"
+	term := "%" + escapeLikePattern(strings.ToLower(cleanQ)) + "%"
 
 	var users []UserResult
 	query := h.DB.Table("users").Select("id, name, email, platform_role")
 
 	if parsedID, err := strconv.ParseUint(cleanQ, 10, 64); err == nil && parsedID > 0 {
-		query = query.Where("id = ? OR LOWER(name) LIKE ? OR LOWER(email) LIKE ?", parsedID, term, term)
+		query = query.Where("(id = ? OR LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(email) LIKE ? ESCAPE '\\')", parsedID, term, term)
 	} else {
-		query = query.Where("LOWER(name) LIKE ? OR LOWER(email) LIKE ?", term, term)
+		query = query.Where("(LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(email) LIKE ? ESCAPE '\\')", term, term)
 	}
 
 	query.Order("name ASC, id DESC").Limit(20).Scan(&users)

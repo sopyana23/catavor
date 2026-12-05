@@ -60,25 +60,25 @@ type Config struct {
 	// bantuan). Direktori ini SENGAJA berada di luar pohon yang dilayani
 	// route statis /storage sehingga tidak mungkin bocor lewat HTTP tanpa
 	// otorisasi. Key privat selalu berawalan "private/".
-	StoragePrivateRoot    string
-	StoragePublicURL      string
-	S3Endpoint            string
-	S3Region              string
-	S3Bucket              string
-	S3AccessKeyID         string
-	S3SecretAccessKey     string
-	S3UsePathStyle        bool
-	S3SSL                 bool
-	DesktopDistDir        string
-	TabletDistDir         string
-	MobileDistDir         string
-	AllowedOrigins             []string
-	HSTSIncludeSubDomains      bool
-	HSTSPreload                bool
-	PlatformDomains            []string
-	CustomDomainCNAMETarget    string
-	CustomDomainEdgeIP         string
-	CustomDomainTLSAskSecret   string
+	StoragePrivateRoot       string
+	StoragePublicURL         string
+	S3Endpoint               string
+	S3Region                 string
+	S3Bucket                 string
+	S3AccessKeyID            string
+	S3SecretAccessKey        string
+	S3UsePathStyle           bool
+	S3SSL                    bool
+	DesktopDistDir           string
+	TabletDistDir            string
+	MobileDistDir            string
+	AllowedOrigins           []string
+	HSTSIncludeSubDomains    bool
+	HSTSPreload              bool
+	PlatformDomains          []string
+	CustomDomainCNAMETarget  string
+	CustomDomainEdgeIP       string
+	CustomDomainTLSAskSecret string
 }
 
 var AppConfig *Config
@@ -289,33 +289,33 @@ func LoadConfig() *Config {
 		MFAEncryptionKey:   mfaKey,
 		// Default aktif. Endpoint MFA hanya berguna bagi akun yang mendaftar
 		// sendiri, jadi menyalakannya tidak memaksa siapa pun.
-		MFAEnabled:            resolveMFAEnabled(),
-		GoogleClientID:        getEnv("GOOGLE_CLIENT_ID", ""),
-		GoogleClientSecret:    getEnv("GOOGLE_CLIENT_SECRET", ""),
-		GoogleRedirectURI:     getEnv("GOOGLE_REDIRECT_URI", "http://localhost:"+port),
-		SQLiteSourcePath:      getEnv("SQLITE_SOURCE_PATH", "../legacy/laravel/database/database.sqlite"),
-		StorageDir:            storageDir,
-		StorageDriver:         getEnv("STORAGE_DRIVER", "local"),
-		StorageLocalRoot:      storageLocalRoot,
-		StoragePrivateRoot:    storagePrivateRoot,
-		StoragePublicURL:      strings.TrimRight(storagePublicURL, "/"),
-		S3Endpoint:            getEnv("S3_ENDPOINT", "http://localhost:9000"),
-		S3Region:              getEnv("S3_REGION", "us-east-1"),
-		S3Bucket:              getEnv("S3_BUCKET", "catavor-uploads"),
-		S3AccessKeyID:         getEnv("S3_ACCESS_KEY_ID", ""),
-		S3SecretAccessKey:     getEnv("S3_SECRET_ACCESS_KEY", ""),
-		S3UsePathStyle:        s3UsePathStyle,
-		S3SSL:                 s3SSL,
-		DesktopDistDir:        resolveDir("DESKTOP_DIST_DIR", "public/desktop"),
-		TabletDistDir:         resolveDir("TABLET_DIST_DIR", "public/tablet"),
-		MobileDistDir:         resolveDir("MOBILE_DIST_DIR", "public/mobile"),
-		AllowedOrigins:             origins,
-		HSTSIncludeSubDomains:      hstsIncludeSub,
-		HSTSPreload:                hstsPreload,
-		PlatformDomains:            platformDomains,
-		CustomDomainCNAMETarget:    strings.TrimSpace(getEnv("CUSTOM_DOMAIN_CNAME_TARGET", "cname.catavor.com")),
-		CustomDomainEdgeIP:         strings.TrimSpace(getEnv("CUSTOM_DOMAIN_EDGE_IP", "")),
-		CustomDomainTLSAskSecret:   strings.TrimSpace(getEnv("CUSTOM_DOMAIN_TLS_ASK_SECRET", "")),
+		MFAEnabled:               resolveMFAEnabled(),
+		GoogleClientID:           getEnv("GOOGLE_CLIENT_ID", ""),
+		GoogleClientSecret:       getEnv("GOOGLE_CLIENT_SECRET", ""),
+		GoogleRedirectURI:        getEnv("GOOGLE_REDIRECT_URI", "http://localhost:"+port),
+		SQLiteSourcePath:         getEnv("SQLITE_SOURCE_PATH", "../legacy/laravel/database/database.sqlite"),
+		StorageDir:               storageDir,
+		StorageDriver:            getEnv("STORAGE_DRIVER", "local"),
+		StorageLocalRoot:         storageLocalRoot,
+		StoragePrivateRoot:       storagePrivateRoot,
+		StoragePublicURL:         strings.TrimRight(storagePublicURL, "/"),
+		S3Endpoint:               getEnv("S3_ENDPOINT", "http://localhost:9000"),
+		S3Region:                 getEnv("S3_REGION", "us-east-1"),
+		S3Bucket:                 getEnv("S3_BUCKET", "catavor-uploads"),
+		S3AccessKeyID:            getEnv("S3_ACCESS_KEY_ID", ""),
+		S3SecretAccessKey:        getEnv("S3_SECRET_ACCESS_KEY", ""),
+		S3UsePathStyle:           s3UsePathStyle,
+		S3SSL:                    s3SSL,
+		DesktopDistDir:           resolveDir("DESKTOP_DIST_DIR", "public/desktop"),
+		TabletDistDir:            resolveDir("TABLET_DIST_DIR", "public/tablet"),
+		MobileDistDir:            resolveDir("MOBILE_DIST_DIR", "public/mobile"),
+		AllowedOrigins:           origins,
+		HSTSIncludeSubDomains:    hstsIncludeSub,
+		HSTSPreload:              hstsPreload,
+		PlatformDomains:          platformDomains,
+		CustomDomainCNAMETarget:  strings.TrimSpace(getEnv("CUSTOM_DOMAIN_CNAME_TARGET", "cname.catavor.com")),
+		CustomDomainEdgeIP:       strings.TrimSpace(getEnv("CUSTOM_DOMAIN_EDGE_IP", "")),
+		CustomDomainTLSAskSecret: strings.TrimSpace(getEnv("CUSTOM_DOMAIN_TLS_ASK_SECRET", "")),
 	}
 
 	return AppConfig
@@ -358,10 +358,10 @@ func resolveMFAKey(jwtSecret, appEnv string) string {
 
 func (c *Config) GetPostgresDSN() string {
 	if c.DBPassword == "" {
-		return fmt.Sprintf("host=%s port=%s user=%s dbname=%s sslmode=%s",
+		return fmt.Sprintf("host=%s port=%s user=%s dbname=%s sslmode=%s TimeZone=UTC",
 			c.DBHost, c.DBPort, c.DBUser, c.DBName, c.DBSSLMode)
 	}
-	return fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
+	return fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s TimeZone=UTC",
 		c.DBHost, c.DBPort, c.DBUser, c.DBPassword, c.DBName, c.DBSSLMode)
 }
 

@@ -478,8 +478,8 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 	}
 
 	return c.JSON(fiber.Map{
-		"success":        true,
-		"key":            objectKey,
+		"success": true,
+		"key":     objectKey,
 		// storage_key adalah nama field yang dipakai klien untuk meneruskan
 		// key ke pembuatan record (mis. lampiran tiket bantuan). Untuk objek
 		// privat, url kosong dan HANYA key ini yang dapat dipakai untuk

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"catavor-backend/internal/models"
+	"catavor-backend/internal/security"
 	"catavor-backend/internal/storage"
 
 	"github.com/rs/zerolog/log"
@@ -71,19 +72,26 @@ func PurgeExpiredClosedTickets(db *gorm.DB, storageDriver storage.StorageService
 		}
 
 		for _, att := range attachments {
-			cleanKey := strings.TrimLeft(filepath.ToSlash(att.StorageKey), "/")
+			cleanKey := strings.TrimLeft(filepath.ToSlash(strings.TrimSpace(att.StorageKey)), "/")
 			if cleanKey == "" && att.FileURL != "" {
 				if idx := strings.Index(att.FileURL, "/storage/"); idx != -1 {
-					cleanKey = strings.TrimLeft(filepath.ToSlash(att.FileURL[idx+len("/storage/"):]), "/")
+					cleanKey = strings.TrimLeft(filepath.ToSlash(strings.TrimSpace(att.FileURL[idx+len("/storage/"):])), "/")
 				}
 			}
 
-			if cleanKey != "" {
-				filesToDelete = append(filesToDelete, fileCleanupItem{
-					cleanKey: cleanKey,
-					fileSize: att.FileSize,
-				})
+			if cleanKey == "" {
+				continue
 			}
+			if !filepath.IsLocal(filepath.FromSlash(cleanKey)) ||
+				filepath.ToSlash(filepath.Clean(cleanKey)) != cleanKey ||
+				!(strings.HasPrefix(cleanKey, "support/") || strings.HasPrefix(cleanKey, "private/support/")) {
+				log.Warn().Uint("attachment_id", att.ID).Str("key", cleanKey).Msg("PDP Ticket Retention Sweeper: skipping out-of-namespace attachment key")
+				continue
+			}
+			filesToDelete = append(filesToDelete, fileCleanupItem{
+				cleanKey: cleanKey,
+				fileSize: att.FileSize,
+			})
 		}
 
 		var messageIDs []uint
@@ -113,6 +121,10 @@ func PurgeExpiredClosedTickets(db *gorm.DB, storageDriver storage.StorageService
 	// 3. Multi-Layer Rollback (AGENTS.md Rule 10):
 	// Physical File Deletion (Storage Erasure) executed ONLY AFTER database commit succeeds.
 	storageRoot := GetStorageRoot()
+	absStorageRoot, _ := filepath.Abs(storageRoot)
+	if resolvedRoot, err := filepath.EvalSymlinks(absStorageRoot); err == nil {
+		absStorageRoot = resolvedRoot
+	}
 	ctx := context.Background()
 
 	for _, item := range filesToDelete {
@@ -122,11 +134,19 @@ func PurgeExpiredClosedTickets(db *gorm.DB, storageDriver storage.StorageService
 			}
 		}
 
-		localPath := filepath.Join(storageRoot, filepath.FromSlash(item.cleanKey))
-		if rmErr := os.Remove(localPath); rmErr != nil && !os.IsNotExist(rmErr) {
-			log.Warn().Err(rmErr).Str("path", localPath).Msg("PDP Ticket Retention Sweeper: failed to remove local attachment file")
+		localRel := strings.TrimPrefix(item.cleanKey, storage.PrivateKeyPrefix)
+		localPath := filepath.Join(absStorageRoot, filepath.FromSlash(localRel))
+		if resolvedDir, dirErr := filepath.EvalSymlinks(filepath.Dir(localPath)); dirErr == nil {
+			if rel, relErr := filepath.Rel(absStorageRoot, resolvedDir); relErr == nil &&
+				rel != ".." && !strings.HasPrefix(rel, ".."+string(os.PathSeparator)) && !filepath.IsAbs(rel) {
+				if fi, lstatErr := os.Lstat(localPath); lstatErr == nil && fi.Mode()&os.ModeSymlink == 0 {
+					if rmErr := os.Remove(localPath); rmErr != nil && !os.IsNotExist(rmErr) {
+						log.Warn().Err(rmErr).Str("path", localPath).Msg("PDP Ticket Retention Sweeper: failed to remove local attachment file")
+					}
+					_ = os.Remove(localPath + ".fiber.gz")
+				}
+			}
 		}
-		_ = os.Remove(localPath + ".fiber.gz")
 
 		stats.PurgedFiles++
 		stats.FreedBytes += int64(item.fileSize)
@@ -184,7 +204,7 @@ func RemoveOwnerTicketFiles(ctx context.Context, db *gorm.DB, driver storage.Sto
 	var cleanupErr error
 	for _, key := range keys {
 		var refs int64
-		if err := db.Model(&models.SupportAttachment{}).Where("storage_key = ? OR file_url LIKE ?", key, "%/storage/"+key).Count(&refs).Error; err != nil {
+		if err := db.Model(&models.SupportAttachment{}).Where("storage_key = ? OR file_url LIKE ? ESCAPE '\\'", key, "%/storage/"+security.EscapeLikePattern(key)).Count(&refs).Error; err != nil {
 			cleanupErr = errors.Join(cleanupErr, err)
 			continue
 		}

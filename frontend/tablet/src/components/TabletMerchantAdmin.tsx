@@ -4685,8 +4685,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   };
 
   // User stores list for Danger Zone multi-store coordination (uses state declared at top)
-  const handleStoreDeleted = (_deletedSlug: string, remainingStores: any[], newToken?: string) => {
-    if (newToken) {
+  const handleStoreDeleted = (_deletedSlug: string, remainingStores: any[], sessionRotated?: boolean) => {
+    if (sessionRotated) {
       try {
         markClientSessionActive();
       } catch {}

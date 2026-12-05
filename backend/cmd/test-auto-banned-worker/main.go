@@ -139,19 +139,19 @@ func main() {
 
 		suspended35DaysAgo := time.Now().AddDate(0, 0, -35)
 		user := models.User{
-			Name:     "merchant_ghosting",
-			Email:    "ghost@example.com",
+			Name:  "merchant_ghosting",
+			Email: "ghost@example.com",
 		}
 		db.Create(&user)
 
 		store := models.Store{
-			UserID:               user.ID,
-			Slug:                 "toko-pelanggar-35hari",
-			StoreTitle:           "Toko Pelanggar 35 Hari",
-			DormancyStatus:       "suspended",
-			SuspensionReason:     "moderation_violation",
-			DormancySuspendedAt:  &suspended35DaysAgo,
-			IsBlacklisted:        false,
+			UserID:              user.ID,
+			Slug:                "toko-pelanggar-35hari",
+			StoreTitle:          "Toko Pelanggar 35 Hari",
+			DormancyStatus:      "suspended",
+			SuspensionReason:    "moderation_violation",
+			DormancySuspendedAt: &suspended35DaysAgo,
+			IsBlacklisted:       false,
 		}
 		db.Create(&store)
 
@@ -190,19 +190,19 @@ func main() {
 
 		suspended40DaysAgo := time.Now().AddDate(0, 0, -40)
 		user := models.User{
-			Name:     "merchant_appealing",
-			Email:    "appeal@example.com",
+			Name:  "merchant_appealing",
+			Email: "appeal@example.com",
 		}
 		db.Create(&user)
 
 		store := models.Store{
-			UserID:               user.ID,
-			Slug:                 "toko-sedang-banding",
-			StoreTitle:           "Toko Sedang Banding",
-			DormancyStatus:       "suspended",
-			SuspensionReason:     "moderation_violation",
-			DormancySuspendedAt:  &suspended40DaysAgo,
-			IsBlacklisted:        false,
+			UserID:              user.ID,
+			Slug:                "toko-sedang-banding",
+			StoreTitle:          "Toko Sedang Banding",
+			DormancyStatus:      "suspended",
+			SuspensionReason:    "moderation_violation",
+			DormancySuspendedAt: &suspended40DaysAgo,
+			IsBlacklisted:       false,
 		}
 		db.Create(&store)
 
@@ -245,18 +245,18 @@ func main() {
 
 		suspended45DaysAgo := time.Now().AddDate(0, 0, -45)
 		user := models.User{
-			Name:     "merchant_under_review",
-			Email:    "review@example.com",
+			Name:  "merchant_under_review",
+			Email: "review@example.com",
 		}
 		db.Create(&user)
 
 		store := models.Store{
-			UserID:               user.ID,
-			Slug:                 "toko-investigasi-admin",
-			StoreTitle:           "Toko Investigasi Admin",
-			DormancyStatus:       "suspended",
-			SuspensionReason:     "moderation_violation",
-			DormancySuspendedAt:  &suspended45DaysAgo,
+			UserID:              user.ID,
+			Slug:                "toko-investigasi-admin",
+			StoreTitle:          "Toko Investigasi Admin",
+			DormancyStatus:      "suspended",
+			SuspensionReason:    "moderation_violation",
+			DormancySuspendedAt: &suspended45DaysAgo,
 		}
 		db.Create(&store)
 
@@ -290,18 +290,18 @@ func main() {
 
 		suspended32DaysAgo := time.Now().AddDate(0, 0, -32)
 		user := models.User{
-			Name:     "merchant_appeal_rejected",
-			Email:    "rejected@example.com",
+			Name:  "merchant_appeal_rejected",
+			Email: "rejected@example.com",
 		}
 		db.Create(&user)
 
 		store := models.Store{
-			UserID:               user.ID,
-			Slug:                 "toko-banding-ditolak",
-			StoreTitle:           "Toko Banding Ditolak",
-			DormancyStatus:       "suspended",
-			SuspensionReason:     "moderation_violation",
-			DormancySuspendedAt:  &suspended32DaysAgo,
+			UserID:              user.ID,
+			Slug:                "toko-banding-ditolak",
+			StoreTitle:          "Toko Banding Ditolak",
+			DormancyStatus:      "suspended",
+			SuspensionReason:    "moderation_violation",
+			DormancySuspendedAt: &suspended32DaysAgo,
 		}
 		db.Create(&store)
 
@@ -335,18 +335,18 @@ func main() {
 
 		suspended25DaysAgo := time.Now().AddDate(0, 0, -25)
 		user := models.User{
-			Name:     "merchant_day_25",
-			Email:    "day25@example.com",
+			Name:  "merchant_day_25",
+			Email: "day25@example.com",
 		}
 		db.Create(&user)
 
 		store := models.Store{
-			UserID:               user.ID,
-			Slug:                 "toko-baru-hari-25",
-			StoreTitle:           "Toko Baru Hari 25",
-			DormancyStatus:       "suspended",
-			SuspensionReason:     "moderation_violation",
-			DormancySuspendedAt:  &suspended25DaysAgo,
+			UserID:              user.ID,
+			Slug:                "toko-baru-hari-25",
+			StoreTitle:          "Toko Baru Hari 25",
+			DormancyStatus:      "suspended",
+			SuspensionReason:    "moderation_violation",
+			DormancySuspendedAt: &suspended25DaysAgo,
 		}
 		db.Create(&store)
 
@@ -370,18 +370,18 @@ func main() {
 
 		suspended60DaysAgo := time.Now().AddDate(0, 0, -60)
 		user := models.User{
-			Name:     "merchant_expired_plan",
-			Email:    "expired@example.com",
+			Name:  "merchant_expired_plan",
+			Email: "expired@example.com",
 		}
 		db.Create(&user)
 
 		store := models.Store{
-			UserID:               user.ID,
-			Slug:                 "toko-habis-langganan",
-			StoreTitle:           "Toko Habis Langganan",
-			DormancyStatus:       "suspended",
-			SuspensionReason:     "plan_expired", // NOT moderation_violation
-			DormancySuspendedAt:  &suspended60DaysAgo,
+			UserID:              user.ID,
+			Slug:                "toko-habis-langganan",
+			StoreTitle:          "Toko Habis Langganan",
+			DormancyStatus:      "suspended",
+			SuspensionReason:    "plan_expired", // NOT moderation_violation
+			DormancySuspendedAt: &suspended60DaysAgo,
 		}
 		db.Create(&store)
 
@@ -406,18 +406,18 @@ func main() {
 
 		suspended35DaysAgo := time.Now().AddDate(0, 0, -35)
 		user := models.User{
-			Name:     "merchant_concurrent",
-			Email:    "concurrent@example.com",
+			Name:  "merchant_concurrent",
+			Email: "concurrent@example.com",
 		}
 		db.Create(&user)
 
 		store := models.Store{
-			UserID:               user.ID,
-			Slug:                 "toko-uji-konkurensi",
-			StoreTitle:           "Toko Uji Konkurensi",
-			DormancyStatus:       "suspended",
-			SuspensionReason:     "moderation_violation",
-			DormancySuspendedAt:  &suspended35DaysAgo,
+			UserID:              user.ID,
+			Slug:                "toko-uji-konkurensi",
+			StoreTitle:          "Toko Uji Konkurensi",
+			DormancyStatus:      "suspended",
+			SuspensionReason:    "moderation_violation",
+			DormancySuspendedAt: &suspended35DaysAgo,
 		}
 		db.Create(&store)
 
