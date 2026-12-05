@@ -1,0 +1,1131 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
+import { deriveCatalogFacets } from '../../../shared/catalog/catalogMetricsFacets';
+import type { GatewayActivationSuccessData, GatewayOrderTerminalData } from '../../../shared/finance/GatewayCheckoutExperience';
+import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
+import { type PlatformFaqItem, resolvePlatformIdentity } from '../../../shared/platform/companyProfile';
+import type { DetailedAnalyticsData } from '../components/AnalyticsPage';
+import type { StoreQuotaData, SubscriptionPlanData } from '../components/SubscriptionModal';
+import { getStorefrontDefaultWA, parseWAContacts } from '../constants/catalogCoreDefaults';
+import type { Fauna, ItemCategoryType } from '../constants/catalogCoreDefaults';
+import { API_BASE } from '../utils/apiClient';
+import { isCatalogChooserRoute, isReservedStoreSlug, isTokenExpired, resolveActiveStoreSlug } from '../utils/appRouteHelpers';
+import { appendViewParam } from '../utils/authSync';
+import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
+import { useModalBackHandler } from '../utils/navigation';
+import { isPlatformAdmin } from '../utils/rbac';
+
+export interface CatalogMetricsData {
+  total_items: number;
+  active_items: number;
+  archived_items: number;
+  out_of_stock_items?: number;
+  low_stock_items?: number;
+  total_categories: number;
+  total_value: number;
+  by_type: Record<string, number>;
+  by_category: Record<string, number>;
+  by_subtype?: Record<string, number>;
+  categories_by_type?: Record<string, Record<string, number>>;
+  subtypes_by_type?: Record<string, Record<string, number>>;
+}
+
+interface FlexibleSetter {
+  (updater: (prev: any) => any): void;
+  (value: any): void;
+}
+
+export function useStorefrontCatalog(ctx: {
+  activePublicTab: any;
+  adminTab: any;
+  desktopSuspendedView: any;
+  error: any;
+  faunas: any[];
+  getStoreSlug: (...args: any[]) => any;
+  isStoreSuspended: any;
+  isSuspendedAccount: any;
+  platformSettings: any;
+  selectedFauna: any;
+  setAdminTab: FlexibleSetter;
+  setDesktopSuspendedView: FlexibleSetter;
+  setPortalTab: FlexibleSetter;
+  setSelectedFauna: FlexibleSetter;
+  setSettings: FlexibleSetter;
+  setSseAuthEpoch: FlexibleSetter;
+  setStoreSlug: FlexibleSetter;
+  setToken: FlexibleSetter;
+  setUserStores: FlexibleSetter;
+  setView: FlexibleSetter;
+  settings: any;
+  showToast: (...args: any[]) => any;
+  sseAuthInitRef: React.MutableRefObject<any>;
+  storeSlug: any;
+  token: any;
+  userStores: any[];
+  view: any;
+}, fwdRef: React.MutableRefObject<any>) {
+  const { activePublicTab, adminTab, desktopSuspendedView, error, faunas, getStoreSlug, isStoreSuspended, isSuspendedAccount, platformSettings, selectedFauna, setAdminTab, setDesktopSuspendedView, setPortalTab, setSelectedFauna, setSettings, setSseAuthEpoch, setStoreSlug, setToken, setUserStores, setView, settings, showToast, sseAuthInitRef, storeSlug, token, userStores, view } = ctx;
+  const handleUnauthorized = (...args: any[]) => fwdRef.current.handleUnauthorized(...args);
+  const loadData = (...args: any[]) => fwdRef.current.loadData(...args);
+  const setCreateStoreFieldErrors = (...args: any[]) => fwdRef.current.setCreateStoreFieldErrors(...args);
+  const setSettingsForm = (...args: any[]) => fwdRef.current.setSettingsForm(...args);
+  const setShowDiscardConfirmModal = (...args: any[]) => fwdRef.current.setShowDiscardConfirmModal(...args);
+
+  const [search, setSearch] = useState<string>('')
+  const [classFilter, setClassFilter] = useState<string>('all')
+  const [habitatFilter, setHabitatFilter] = useState<string>('all')
+  const [productTypeFilter, setProductTypeFilter] = useState<string>('all')
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'name_asc'>('newest')
+  const [showStickyQuickSearch, setShowStickyQuickSearch] = useState<boolean>(false);
+  const desktopToolbarRef = useRef<HTMLElement | null>(null);
+  const desktopQuickScrollStateRef = useRef(INITIAL_SMART_SCROLL_REVEAL_STATE);
+  useEffect(() => {
+      const canShow = !error && view === 'catalog' && activePublicTab === 'catalog' && !selectedFauna;
+      if (!canShow) {
+        desktopQuickScrollStateRef.current = { ...INITIAL_SMART_SCROLL_REVEAL_STATE };
+        setShowStickyQuickSearch(false);
+      }
+  
+      const handleSmartScroll = () => {
+        const currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const previewOffset = (document.querySelector('.desktop-preview-bar') as HTMLElement | null)?.getBoundingClientRect().height || 0;
+        const hasScrolledPastToolbar = desktopToolbarRef.current
+          ? desktopToolbarRef.current.getBoundingClientRect().bottom <= (previewOffset + 8)
+          : currentScrollY > 360;
+  
+        const nextState = stepSmartScrollReveal(desktopQuickScrollStateRef.current, {
+          currentScrollY,
+          maxScroll,
+          canShowFloatingBar: canShow,
+          hasScrolledPastTrigger: hasScrolledPastToolbar,
+          hideDeltaPx: 10,
+          revealDeltaPx: 6,
+        });
+        desktopQuickScrollStateRef.current = nextState;
+        setShowStickyQuickSearch(nextState.visible);
+      };
+  
+      window.addEventListener('scroll', handleSmartScroll, { passive: true });
+      return () => window.removeEventListener('scroll', handleSmartScroll);
+    }, [error, view, activePublicTab, selectedFauna]);
+  const getSubtypeLabel = (prodType: string) => {
+      switch (prodType) {
+        case 'food': return 'Semua Menu / Saji';
+        case 'fauna': return 'Semua Asal / Habitat';
+        case 'service': return 'Semua Model Layanan';
+        case 'digital': return 'Semua Format / Lisensi';
+        case 'property': return 'Semua Tipe Properti';
+        default: return 'Semua Tipe / Variasi';
+      }
+    };
+  const [catalogMetrics, setCatalogMetrics] = useState<CatalogMetricsData | null>(null);
+  const [catalogMetricsLoading, setCatalogMetricsLoading] = useState<boolean>(false);
+  const [detailRecommendations, setDetailRecommendations] = useState<Fauna[] | null>(null);
+  const [adminItemsRefreshKey, setAdminItemsRefreshKey] = useState<number>(0);
+  const activeDetailRequestIdRef = useRef<number | null>(null);
+  const activeEditHydrateIdRef = useRef<number | null>(null);
+  const [serverCatalogItems, setServerCatalogItems] = useState<Fauna[]>([]);
+  const [serverPagination, setServerPagination] = useState<{
+      currentPage: number;
+      totalPages: number;
+      totalItems: number;
+      hasNext: boolean;
+    }>({
+      currentPage: 1,
+      totalPages: 1,
+      totalItems: 0,
+      hasNext: false
+    });
+  const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(false);
+  const [isFetchingMore, setIsFetchingMore] = useState<boolean>(false);
+  const [debouncedSearch, setDebouncedSearch] = useState<string>(search);
+  const [serverAdminItems, setServerAdminItems] = useState<Fauna[] | null>(null);
+  const [serverAdminTotal, setServerAdminTotal] = useState<number | null>(null);
+  const [serverAdminTotalPages, setServerAdminTotalPages] = useState<number | null>(null);
+  const [isServerFiltering, setIsServerFiltering] = useState<boolean>(false);
+  const availableProductTypes = useMemo(() => {
+      if (catalogMetrics?.by_type && Object.keys(catalogMetrics.by_type).length > 0) {
+        return Object.entries(catalogMetrics.by_type)
+          .filter(([, count]) => Number(count) > 0)
+          .map(([k]) => k as ItemCategoryType);
+      }
+      const types = serverCatalogItems.map(f => (f.product_type || 'physical') as ItemCategoryType).filter(Boolean);
+      return Array.from(new Set(types));
+    }, [catalogMetrics, serverCatalogItems]);
+  const isHybridStore = availableProductTypes.length > 1;
+  const availableCategories = useMemo(() => {
+      if (productTypeFilter === 'all') {
+        if (catalogMetrics?.by_category && Object.keys(catalogMetrics.by_category).length > 0) {
+          return Object.keys(catalogMetrics.by_category).filter(k => k && k !== 'Lainnya');
+        }
+      } else if (catalogMetrics?.categories_by_type) {
+        return Object.keys(catalogMetrics.categories_by_type[productTypeFilter] || {}).filter(Boolean);
+      }
+      const scoped = productTypeFilter === 'all'
+        ? serverCatalogItems
+        : serverCatalogItems.filter(f => (f.product_type || 'physical') === productTypeFilter);
+      return Array.from(new Set(scoped.map(f => f.class).filter(Boolean)));
+    }, [catalogMetrics, serverCatalogItems, productTypeFilter]);
+  const availableSubTypes = useMemo(() => {
+      if (productTypeFilter === 'all') {
+        if (catalogMetrics?.by_subtype && Object.keys(catalogMetrics.by_subtype).length > 0) {
+          return Object.keys(catalogMetrics.by_subtype).filter(Boolean);
+        }
+      } else if (catalogMetrics?.subtypes_by_type) {
+        return Object.keys(catalogMetrics.subtypes_by_type[productTypeFilter] || {}).filter(Boolean);
+      }
+      const scoped = productTypeFilter === 'all'
+        ? serverCatalogItems
+        : serverCatalogItems.filter(f => (f.product_type || 'physical') === productTypeFilter);
+      return Array.from(new Set(scoped.map(f => f.habitat).filter(Boolean)));
+    }, [catalogMetrics, serverCatalogItems, productTypeFilter]);
+  useEffect(() => {
+      const handler = setTimeout(() => {
+        setDebouncedSearch(search);
+      }, 300);
+      return () => clearTimeout(handler);
+    }, [search]);
+  const fetchServerCatalog = useCallback(async (page: number, append: boolean = false) => {
+      const slug = storeSlug || getStoreSlug();
+      if (!slug || isReservedStoreSlug(slug) || view !== 'catalog') return;
+  
+      if (append) {
+        setIsFetchingMore(true);
+      } else {
+        setIsCatalogLoading(true);
+      }
+  
+      try {
+        const params = new URLSearchParams();
+        params.set('page', String(page));
+        params.set('limit', '16');
+        if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim());
+        if (productTypeFilter !== 'all') params.set('type', productTypeFilter);
+        if (classFilter !== 'all') params.set('class', classFilter);
+        if (habitatFilter !== 'all') params.set('habitat', habitatFilter);
+        if (sortBy) params.set('sort', sortBy);
+  
+        const res = await fetch(`${API_BASE}/u/${slug}/products?${params.toString()}`, {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json && json.success && Array.isArray(json.data)) {
+            if (append) {
+              setServerCatalogItems(prev => {
+                const existingIds = new Set(prev.map(item => item.id));
+                const newItems = json.data.filter((item: Fauna) => !existingIds.has(item.id));
+                return [...prev, ...newItems];
+              });
+            } else {
+              setServerCatalogItems(json.data);
+            }
+  
+            if (json.pagination) {
+              setServerPagination({
+                currentPage: json.pagination.current_page || page,
+                totalPages: json.pagination.total_pages || 1,
+                totalItems: json.pagination.total_items ?? json.data.length,
+                hasNext: Boolean(json.pagination.has_next)
+              });
+            }
+  
+            // Anonymous Search Telemetry & Demand Gap Ingestion (Zero PII & Honeypot Trap)
+            const totalFound = json.pagination?.total_items ?? json.data.length;
+            if (debouncedSearch.trim().length >= 2 && !append) {
+              try {
+                const sid = getAnonymousSessionId();
+                fetch('/api/telemetry/search', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    keyword: debouncedSearch.trim(),
+                    store_slug: slug,
+                    product_type: productTypeFilter,
+                    category_slug: classFilter !== 'all' ? classFilter : '',
+                    result_count: totalFound,
+                    is_zero_result: totalFound === 0,
+                    session_id: sid,
+                    _hp_check: ''
+                  }),
+                  keepalive: true
+                }).catch(() => {});
+              } catch {}
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to fetch server catalog:', err);
+      } finally {
+        setIsCatalogLoading(false);
+        setIsFetchingMore(false);
+      }
+    }, [storeSlug, view, debouncedSearch, productTypeFilter, classFilter, habitatFilter, sortBy]);
+  useEffect(() => {
+      if (view === 'catalog' && activePublicTab === 'catalog') {
+        fetchServerCatalog(1, false);
+      }
+    }, [fetchServerCatalog, view, activePublicTab]);
+  const filteredFaunas = useMemo(() => {
+      if (view === 'catalog') {
+        return serverCatalogItems;
+      }
+  
+      let result = faunas.filter(item => {
+        const itemType = item.product_type || 'physical';
+        const matchesProductType = productTypeFilter === 'all' || itemType === productTypeFilter;
+        const matchesSearch = !search.trim() || 
+          item.name.toLowerCase().includes(search.toLowerCase()) ||
+          (item.scientific_name && item.scientific_name.toLowerCase().includes(search.toLowerCase())) ||
+          (item.description && item.description.toLowerCase().includes(search.toLowerCase()));
+        
+        const matchesClass = classFilter === 'all' || item.class === classFilter;
+        const matchesHabitat = habitatFilter === 'all' || item.habitat === habitatFilter;
+  
+        return matchesProductType && matchesSearch && matchesClass && matchesHabitat;
+      });
+  
+      if (sortBy === 'price_asc') {
+        result.sort((a, b) => a.price - b.price);
+      } else if (sortBy === 'price_desc') {
+        result.sort((a, b) => b.price - a.price);
+      } else if (sortBy === 'name_asc') {
+        result.sort((a, b) => a.name.localeCompare(b.name));
+      } else if (sortBy === 'oldest') {
+        result.sort((a, b) => a.id - b.id);
+      } else {
+        // 'newest' default
+        result.sort((a, b) => b.id - a.id);
+      }
+  
+      return result;
+    }, [view, serverCatalogItems, faunas, search, classFilter, habitatFilter, productTypeFilter, sortBy]);
+  const [showCrudModal, setShowCrudModal] = useState<boolean>(() => {
+      if (typeof window === 'undefined') return false;
+      const p = window.location.pathname.toLowerCase();
+      const q = new URLSearchParams(window.location.search);
+      const hasCreate = p.includes('/admin/items/create') || p.includes('/admin/items/new') || q.get('action') === 'create' || q.get('action') === 'new';
+      const hasEdit = p.includes('/admin/items/edit') || Boolean(q.get('edit')) || (q.get('action') === 'edit' && Boolean(q.get('id')));
+      return hasCreate || hasEdit;
+    })
+  const [isDetailActive, setIsDetailActive] = useState<boolean>(() => {
+      if (typeof window === 'undefined') return false;
+      const initialItem = new URLSearchParams(window.location.search).get('item');
+      return Boolean(initialItem);
+    })
+  const activeDetailItemIdRef = useRef<string | null>(
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('item') : null
+    )
+  const desktopAdItemCount = useMemo(() => {
+      if (view !== 'catalog' || !storeSlug) return 0;
+      if (isDetailActive && selectedFauna) return Math.max(filteredFaunas.length, 1);
+      if (activePublicTab !== 'catalog') return 0;
+      return filteredFaunas.length;
+    }, [view, storeSlug, isDetailActive, selectedFauna, activePublicTab, filteredFaunas.length]);
+  useEffect(() => {
+      const isAdminOrSystemView = view === 'admin';
+      syncGoogleAdSenseHead(platformSettings, {
+        storePlan: settings?.plan,
+        isAdminView: isAdminOrSystemView,
+        isPublicCatalog: view === 'catalog' && Boolean(storeSlug) && (activePublicTab === 'catalog' || isDetailActive),
+        pathname: typeof window !== 'undefined' ? window.location.pathname : '',
+        itemCount: desktopAdItemCount,
+        isSuspended: isStoreSuspended,
+        dormancyStatus: settings?.dormancy_status,
+        isBlacklisted: Boolean(settings?.is_blacklisted),
+      });
+    }, [platformSettings, settings?.plan, settings?.dormancy_status, settings?.is_blacklisted, view, storeSlug, activePublicTab, isDetailActive, desktopAdItemCount, isStoreSuspended]);
+  const isDetailActiveRef = useRef<boolean>(false)
+  useEffect(() => {
+      isDetailActiveRef.current = isDetailActive;
+      if (isDetailActive) {
+        if ('scrollRestoration' in window.history) {
+          window.history.scrollRestoration = 'manual';
+        }
+      }
+    }, [isDetailActive]);
+  const handleCloseDetail = useCallback(() => {
+      setShowCrudModal(false);
+      setShowDiscardConfirmModal(false);
+      const wasDetail = isDetailActiveRef.current || !!activeDetailItemIdRef.current || isDetailActive;
+      setIsDetailActive(false);
+      setSelectedFauna(null);
+      activeDetailItemIdRef.current = null;
+      isDetailActiveRef.current = false;
+  
+      const slug = storeSlug || getStoreSlug() || '';
+      if (slug) {
+        const cleanUrl = view === 'admin' ? `/${slug}/admin/items` : `/${slug}`;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+  
+      if (wasDetail) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        if (document.documentElement) document.documentElement.scrollTop = 0;
+        if (document.body) document.body.scrollTop = 0;
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+          if (document.documentElement) document.documentElement.scrollTop = 0;
+          if (document.body) document.body.scrollTop = 0;
+        });
+        setTimeout(() => {
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+          if (document.documentElement) document.documentElement.scrollTop = 0;
+          if (document.body) document.body.scrollTop = 0;
+        }, 50);
+        setTimeout(() => {
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+          if (document.documentElement) document.documentElement.scrollTop = 0;
+          if (document.body) document.body.scrollTop = 0;
+        }, 150);
+      }
+    }, [isDetailActive, view, storeSlug])
+  const [showPurchaseOptions, setShowPurchaseOptions] = useState<boolean>(false)
+  const [showRekberExplainerModal, setShowRekberExplainerModal] = useState<boolean>(false)
+  const [purchaseQty, setPurchaseQty] = useState<number>(1)
+  const [showMarketplacesSubMenu, setShowMarketplacesSubMenu] = useState<boolean>(false)
+  const [displayLimit, setDisplayLimit] = useState<number>(8)
+  const [loadingMore, setLoadingMore] = useState<boolean>(false)
+  const [actionMenuData, setActionMenuData] = useState<{ type: 'store' | 'item' | 'admin_menu'; item?: any } | null>(null)
+  const [reportModalData, setReportModalData] = useState<{ type: 'store' | 'item' | 'admin_menu'; item?: any } | null>(null)
+  const [reportReason, setReportReason] = useState<string>('fraud')
+  const [reportNotes, setReportNotes] = useState<string>('')
+  const [reportEmail, setReportEmail] = useState<string>('')
+  const [reportFormError, setReportFormError] = useState<string | null>(null)
+  const [isSubmittingReport, setIsSubmittingReport] = useState<boolean>(false)
+  useModalBackHandler({
+      isOpen: Boolean(actionMenuData),
+      onClose: () => setActionMenuData(null),
+      modalId: 'desktop-action-menu-modal'
+    })
+  useModalBackHandler({
+      isOpen: Boolean(reportModalData),
+      onClose: () => {
+        setReportModalData(null);
+        setReportFormError(null);
+      },
+      modalId: 'desktop-report-modal'
+    })
+  const [adminSearch, setAdminSearch] = useState<string>('')
+  const [adminProductTypeFilter, setAdminProductTypeFilter] = useState<'all' | 'physical' | 'food' | 'service' | 'digital' | 'fauna' | 'property' | 'plant'>('all')
+  const [adminClassFilter, setAdminClassFilter] = useState<string>('all')
+  const [adminActiveFilter, setAdminActiveFilter] = useState<'all' | 'active' | 'archived'>('all')
+  const [adminSortBy, setAdminSortBy] = useState<'newest' | 'oldest' | 'name_asc' | 'price_asc' | 'price_desc'>('newest')
+  const [adminPage, setAdminPage] = useState<number>(1)
+  const [adminPerPage, setAdminPerPage] = useState<number>(10)
+  const [storeQuota, setStoreQuota] = useState<StoreQuotaData | null>(null)
+  const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanData[]>([])
+  const [dynamicFaqs, setDynamicFaqs] = useState<PlatformFaqItem[]>([])
+  const desktopIdentity = resolvePlatformIdentity(platformSettings);
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false)
+  const [gatewayActivationSuccess, setGatewayActivationSuccess] = useState<GatewayActivationSuccessData | null>(null)
+  const [gatewayOrderTerminal, setGatewayOrderTerminal] = useState<GatewayOrderTerminalData | null>(null)
+  useModalBackHandler({
+      isOpen: Boolean(gatewayActivationSuccess),
+      onClose: () => setGatewayActivationSuccess(null),
+      modalId: 'desktop-gateway-activation-success-modal'
+    })
+  useModalBackHandler({
+      isOpen: Boolean(gatewayOrderTerminal),
+      onClose: () => setGatewayOrderTerminal(null),
+      modalId: 'desktop-gateway-order-terminal-modal'
+    })
+  const [initialSubscriptionOrders, setInitialSubscriptionOrders] = useState<any[] | null>(null);
+  const [initialProofOrder, setInitialProofOrder] = useState<any | null>(null);
+  const [initialProofUrl, setInitialProofUrl] = useState<string | null>(null);
+  const [showDetailActionDropdown, setShowDetailActionDropdown] = useState<boolean>(false)
+  const detailActionDropdownRef = useRef<HTMLDivElement>(null)
+  const [openCardActionMenuId, setOpenCardActionMenuId] = useState<number | null>(null)
+  const storeWAContacts = useMemo(() => parseWAContacts(settings.whatsapp_number), [settings.whatsapp_number])
+  const storefrontWA = useMemo(() => getStorefrontDefaultWA(storeWAContacts, settings.whatsapp_number), [storeWAContacts, settings.whatsapp_number])
+  const desktopCatalogMetricsInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
+  const desktopCatalogMetricsLastFetchRef = useRef<{ key: string; ts: number } | null>(null);
+  const fetchCatalogMetrics = useCallback(async (slugOverride?: string, forceRefresh: boolean = false) => {
+      if (isSuspendedAccount || settings.dormancy_status === 'suspended' || settings.is_suspended) {
+        setCatalogMetricsLoading(false);
+        return;
+      }
+      const slug = slugOverride || storeSlug || getStoreSlug();
+      if (!slug || isReservedStoreSlug(slug)) return;
+      const curToken = getClientSessionMarker();
+      const isMerchantAdmin = Boolean(curToken && (view === 'admin' || (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('/admin'))));
+      const reqKey = `${slug.toLowerCase()}:${isMerchantAdmin ? 'm' : 'p'}`;
+      if (!forceRefresh) {
+        if (desktopCatalogMetricsInFlightRef.current?.key === reqKey) {
+          return desktopCatalogMetricsInFlightRef.current.promise;
+        }
+        const last = desktopCatalogMetricsLastFetchRef.current;
+        if (last && last.key === reqKey && Date.now() - last.ts < 2500) {
+          return;
+        }
+      }
+      setCatalogMetricsLoading(true);
+      const runFetch = (async () => {
+        try {
+          const res = await fetch(`${API_BASE}/u/${slug}/catalog-metrics${isMerchantAdmin ? '?view=merchant' : ''}`, {
+            headers: {
+              'Accept': 'application/json',
+              'X-Store-Slug': slug
+            }
+          });
+          if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.data) {
+              setCatalogMetrics(json.data);
+              desktopCatalogMetricsLastFetchRef.current = { key: reqKey, ts: Date.now() };
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to fetch catalog metrics from Redis:', err);
+        } finally {
+          if (desktopCatalogMetricsInFlightRef.current?.key === reqKey) {
+            desktopCatalogMetricsInFlightRef.current = null;
+          }
+          setCatalogMetricsLoading(false);
+        }
+      })();
+      desktopCatalogMetricsInFlightRef.current = { key: reqKey, promise: runFetch };
+      return runFetch;
+    }, [storeSlug, view, isSuspendedAccount, settings.dormancy_status, settings.is_suspended]);
+  const adminFacets = useMemo(
+      () => deriveCatalogFacets(catalogMetrics as any, serverAdminItems ?? [], adminProductTypeFilter),
+      [catalogMetrics, serverAdminItems, adminProductTypeFilter]
+    );
+  const availableAdminCategories = adminFacets.availableCategories;
+  const adminCategoryCounts = adminFacets.categoryCounts;
+  const publicFacets = useMemo(
+      () => deriveCatalogFacets(catalogMetrics as any, serverCatalogItems, productTypeFilter),
+      [catalogMetrics, serverCatalogItems, productTypeFilter]
+    );
+  const totalCatalogItemsCount = publicFacets.totalItemsCount;
+  const categoryCounts = publicFacets.categoryCounts;
+  const productTypeCounts = publicFacets.productTypeCounts;
+  const subTypeCounts = publicFacets.subTypeCounts;
+  const displayedAdminItems = useMemo(() => {
+      return serverAdminItems ?? [];
+    }, [serverAdminItems]);
+  const displayedTotalItems = serverAdminTotal !== null ? serverAdminTotal : (catalogMetrics?.total_items ?? displayedAdminItems.length);
+  const displayedTotalPages = serverAdminTotalPages !== null ? serverAdminTotalPages : 1;
+  const isPopStateRef = useRef<boolean>(false)
+  const isInitialLoadRef = useRef<boolean>(true)
+  const isUserNavRef = useRef<boolean>(false)
+  const markUserNavigation = useCallback(() => {
+      isPopStateRef.current = false;
+      isInitialLoadRef.current = false;
+      isUserNavRef.current = true;
+    }, [])
+  useEffect(() => {
+      const handleUserPointer = (e: MouseEvent | TouchEvent) => {
+        const target = e.target as HTMLElement | null;
+        if (!target) return;
+        if (target.closest('button, a, .nav-item, .fauna-card, [role="button"], [data-nav]')) {
+          if (!target.closest('[data-back], .back-btn, .btn-back, .btn-back-circle, [aria-label*="kembali" i], [aria-label*="back" i], [aria-label*="batal" i], [title*="kembali" i], [title*="batal" i]')) {
+            markUserNavigation();
+          }
+        }
+      };
+      window.addEventListener('pointerdown', handleUserPointer, { capture: true, passive: true });
+      return () => {
+        window.removeEventListener('pointerdown', handleUserPointer, { capture: true });
+      };
+    }, [markUserNavigation]);
+  useEffect(() => {
+      try {
+        if (typeof window !== 'undefined') {
+          const urlParams = new URLSearchParams(window.location.search);
+          if (urlParams.get('view') === 'desktop' || (!urlParams.get('view') && window.innerWidth >= 1024)) {
+            document.cookie = 'catavor_device=desktop; path=/; max-age=2592000; SameSite=Lax';
+          }
+        }
+      } catch {}
+    }, []);
+  useEffect(() => {
+      if (view !== 'admin' || adminTab !== 'items') return;
+      const slug = storeSlug || getStoreSlug();
+      if (!slug || isReservedStoreSlug(slug)) return;
+  
+      const timer = setTimeout(async () => {
+        setIsServerFiltering(true);
+        try {
+          const queryParams = new URLSearchParams({
+            view: 'merchant',
+            page: String(adminPage),
+            limit: String(adminPerPage),
+            sort: adminSortBy,
+          });
+          if (adminSearch.trim()) queryParams.set('search', adminSearch.trim());
+          if (adminProductTypeFilter !== 'all') queryParams.set('product_type', adminProductTypeFilter);
+          if (adminClassFilter !== 'all') queryParams.set('class', adminClassFilter);
+          if (adminActiveFilter !== 'all') queryParams.set('status', adminActiveFilter);
+  
+          const curToken = (getClientSessionMarker()) || token;
+          const res = await fetch(`${API_BASE}/u/${slug}/products?${queryParams.toString()}`, {
+            credentials: 'include', headers: { 'Accept': 'application/json' }
+          });
+          const data = await res.json();
+          if (data && data.success && Array.isArray(data.data)) {
+            setServerAdminItems(data.data);
+            if (data.pagination) {
+              setServerAdminTotal(data.pagination.total_items ?? data.data.length);
+              setServerAdminTotalPages(data.pagination.total_pages ?? Math.max(1, Math.ceil((data.pagination.total_items ?? data.data.length) / adminPerPage)));
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to fetch server-side admin items:', err);
+        } finally {
+          setIsServerFiltering(false);
+        }
+      }, 250);
+  
+      fetchCatalogMetrics(slug);
+      return () => clearTimeout(timer);
+    }, [view, adminTab, storeSlug, adminPage, adminPerPage, adminSortBy, adminSearch, adminProductTypeFilter, adminClassFilter, adminActiveFilter, token, adminItemsRefreshKey, fetchCatalogMetrics]);
+  const [adminUser, setAdminUser] = useState<{id?: number, name: string, email: string, payment_status?: string, store_slug?: string, store_title?: string, store_theme?: string, store_plan?: string, platform_role?: string, is_superadmin?: boolean, is_admin?: boolean, permissions?: string[], has_custom_password?: boolean, is_password_changed?: boolean} | null>(
+      localStorage.getItem('catavor_user') ? JSON.parse(localStorage.getItem('catavor_user')!) : null
+    )
+  const adminUserRef = useRef(adminUser);
+  adminUserRef.current = adminUser;
+  useEffect(() => {
+      if (!sseAuthInitRef.current) {
+        sseAuthInitRef.current = true;
+        return;
+      }
+      setSseAuthEpoch(v => v + 1);
+    }, [token, adminUser?.id]);
+  const [isPasswordChanged, setIsPasswordChanged] = useState<boolean>(() => {
+      if (typeof window === 'undefined') return true;
+      try {
+        const savedUser = localStorage.getItem('catavor_user');
+        if (savedUser) {
+          const u = JSON.parse(savedUser);
+          if (u.email === 'admin@catavor.local' && u.is_password_changed === false) {
+            return false;
+          }
+        }
+      } catch {}
+      const saved = localStorage.getItem('catavor_password_changed');
+      if (saved !== null) return saved === 'true';
+      return true;
+    });
+  const [showStoreDropdown, setShowStoreDropdown] = useState<boolean>(false);
+  const [isFirstTimeLogin, setIsFirstTimeLogin] = useState<boolean>(() => {
+      if (typeof window === 'undefined') return false;
+      const hasActiveSlug = Boolean(localStorage.getItem('catavor_active_slug') || sessionStorage.getItem('catavor_active_slug_selected'));
+      if (hasActiveSlug) return false;
+      return isCatalogChooserRoute(window.location.pathname);
+    });
+  const [showStoreSwitcherModal, setShowStoreSwitcherModal] = useState<boolean>(() => {
+      if (typeof window === 'undefined') return false;
+      const curToken = getClientSessionMarker();
+      if (!curToken || isTokenExpired(curToken)) return false;
+      if (!isCatalogChooserRoute(window.location.pathname)) return false;
+      try {
+        const rawStores = localStorage.getItem('catavor_stores');
+        let parsed = rawStores ? JSON.parse(rawStores) : [];
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          const rawUser = localStorage.getItem('catavor_user');
+          if (rawUser) {
+            const u = JSON.parse(rawUser);
+            if (Array.isArray(u?.stores)) parsed = u.stores;
+          }
+        }
+        if (Array.isArray(parsed) && parsed.length === 1 && parsed[0]?.slug) {
+          return false;
+        }
+      } catch {}
+      return true;
+    });
+  const [storeChooserComplianceAlert, setStoreChooserComplianceAlert] = useState<{
+      type: 'banned' | 'suspended' | 'info';
+      message: string;
+      bannedSlug?: string;
+    } | null>(null);
+  const [switchingStoreSlug, setSwitchingStoreSlug] = useState<string | null>(null);
+  const [showCreateStoreModal, setShowCreateStoreModal] = useState<boolean>(false);
+  const [createStoreForm, setCreateStoreForm] = useState({
+      store_name: '',
+      store_slug: '',
+      store_slogan: '',
+      whatsapp_number: '',
+      store_theme: 'navy'
+    });
+  const [createStoreLoading, setCreateStoreLoading] = useState<boolean>(false);
+  const [createStoreError, setCreateStoreError] = useState<string | null>(null);
+  const [createStoreSlugChecking, setCreateStoreSlugChecking] = useState<boolean>(false);
+  const [createStoreSlugStatus, setCreateStoreSlugStatus] = useState<{ available: boolean; message: string } | null>(null);
+  const isStoreOwner = Boolean(
+      token &&
+      adminUser &&
+      (
+        isPlatformAdmin(adminUser) ||
+        (
+          storeSlug &&
+          !isReservedStoreSlug(storeSlug) &&
+          (
+            (adminUser.store_slug && adminUser.store_slug.toLowerCase() === storeSlug.toLowerCase()) ||
+            ((adminUser as any).username && (adminUser as any).username.toLowerCase() === storeSlug.toLowerCase()) ||
+            (userStores && userStores.some(s => s.slug.toLowerCase() === storeSlug.toLowerCase()))
+          )
+        ) ||
+        (
+          (!storeSlug || isReservedStoreSlug(storeSlug || '')) &&
+          Boolean(adminUser.store_slug || resolveActiveStoreSlug() || (userStores && userStores.length > 0))
+        )
+      )
+    );
+  const fetchMyStores = async () => {
+      const { runFetchMyStores } = await import('../actions/desktopDeferredActions');
+      return runFetchMyStores({ getStoreSlug, loadData, setAdminTab, setIsFirstTimeLogin, setSettings, setShowStoreSwitcherModal, setStoreSlug, setUserStores, setView, storeSlug, token });
+    };
+  useEffect(() => {
+      const handleRouteSync = () => {
+        const path = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+        if (isCatalogChooserRoute(path)) {
+          const curToken = token || getClientSessionMarker();
+          if (!curToken || isTokenExpired(curToken)) {
+            setShowStoreSwitcherModal(false);
+            setStoreChooserComplianceAlert(null);
+            return;
+          }
+          let parsedStores: any[] = [];
+          try {
+            const raw = localStorage.getItem('catavor_stores');
+            if (raw) parsedStores = JSON.parse(raw);
+          } catch {}
+          if (!parsedStores.length && Array.isArray((adminUser as any)?.stores)) {
+            parsedStores = (adminUser as any).stores;
+          }
+          parsedStores = parsedStores.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
+          if (parsedStores.length === 1 && parsedStores[0]?.slug) {
+            const singleSlug = parsedStores[0].slug;
+            try {
+              sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
+              localStorage.setItem('catavor_active_slug', singleSlug);
+            } catch {}
+            setShowStoreSwitcherModal(false);
+            setIsFirstTimeLogin(false);
+            setStoreSlug(singleSlug);
+            setView('admin');
+            setAdminTab('items');
+            window.history.replaceState({}, '', appendViewParam(`/${singleSlug}/admin`));
+            loadData(singleSlug);
+            return;
+          }
+  
+          setShowStoreSwitcherModal(true);
+          const hasActiveSlug = Boolean(localStorage.getItem('catavor_active_slug') || sessionStorage.getItem('catavor_active_slug_selected'));
+          setIsFirstTimeLogin(!hasActiveSlug);
+          fetchMyStores();
+        } else {
+          setShowStoreSwitcherModal(false);
+          setStoreChooserComplianceAlert(null);
+        }
+      };
+      handleRouteSync();
+      window.addEventListener('popstate', handleRouteSync);
+      return () => window.removeEventListener('popstate', handleRouteSync);
+    }, [token, adminUser]);
+  useEffect(() => {
+      if (!isSuspendedAccount || view !== 'admin') return;
+  
+      const enforceSuspendedRoute = () => {
+        if (typeof window === 'undefined') return;
+        const path = window.location.pathname.toLowerCase();
+        if (isCatalogChooserRoute(path)) return;
+  
+        const slug = (storeSlug || getStoreSlug() || '').toLowerCase();
+        const allowedBase = slug ? `/${slug}/admin` : '/admin';
+        const allowedAppeal = `${allowedBase}/appeal`;
+  
+        if (path === allowedAppeal || path.startsWith(`${allowedAppeal}/`)) {
+          if (desktopSuspendedView !== 'chat') {
+            setDesktopSuspendedView('chat');
+          }
+        } else {
+          if (desktopSuspendedView !== 'hub') {
+            setDesktopSuspendedView('hub');
+          }
+          if (path !== allowedBase && !path.endsWith('/admin')) {
+            window.history.replaceState({}, '', allowedBase);
+          }
+        }
+      };
+  
+      enforceSuspendedRoute();
+      window.addEventListener('popstate', enforceSuspendedRoute);
+      return () => window.removeEventListener('popstate', enforceSuspendedRoute);
+    }, [isSuspendedAccount, view, storeSlug, desktopSuspendedView]);
+  const openStoreChooserModal = () => {
+      setIsFirstTimeLogin(false);
+      if (!userStores || userStores.length === 0) {
+        try {
+          const raw = localStorage.getItem('catavor_stores');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setUserStores(parsed);
+            }
+          }
+        } catch {}
+      }
+      fetchMyStores();
+      setShowStoreSwitcherModal(true);
+    };
+  const handleCloseStoreChooserModal = async () => {
+      const { runHandleCloseStoreChooserModal } = await import('../actions/desktopDeferredActions');
+      return runHandleCloseStoreChooserModal({ adminUser, loadData, setIsFirstTimeLogin, setPortalTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setView, storeSlug, userStores });
+    };
+  useModalBackHandler({
+      isOpen: showStoreSwitcherModal,
+      onClose: handleCloseStoreChooserModal,
+      modalId: 'desktop-store-switcher'
+    });
+  useEffect(() => {
+      if (token) {
+        fetchMyStores();
+      }
+    }, [token, showStoreSwitcherModal]);
+  const [analyticsPeriod, setAnalyticsPeriod] = useState<'7d' | '30d' | '90d'>('7d');
+  const [analyticsData, setAnalyticsData] = useState<DetailedAnalyticsData | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState<boolean>(false);
+  const analyticsCacheRef = useRef<Map<string, { data: DetailedAnalyticsData; timestamp: number }>>(new Map());
+  const fetchAnalytics = async (period: '7d' | '30d' | '90d' = analyticsPeriod, forceRefresh: boolean = false) => {
+      const { runFetchAnalytics } = await import('../actions/desktopDeferredActions');
+      return runFetchAnalytics(period, forceRefresh, { adminUser, analyticsCacheRef, analyticsPeriod, getStoreSlug, isSuspendedAccount, setAnalyticsData, setAnalyticsLoading, settings, storeSlug, token });
+    };
+  const getAnonymousSessionId = (): string => {
+      if (typeof window === 'undefined') return '';
+      try {
+        let sid = sessionStorage.getItem('catavor_sid');
+        if (!sid) {
+          sid = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
+          sessionStorage.setItem('catavor_sid', sid);
+        }
+        return sid;
+      } catch {
+        return '';
+      }
+    };
+  const getTrafficAttribution = (): { source: string; medium: string; campaign: string } => {
+      if (typeof window === 'undefined') return { source: 'direct', medium: 'direct', campaign: '' };
+      try {
+        const cached = sessionStorage.getItem('catavor_attribution');
+        if (cached) {
+          return JSON.parse(cached);
+        }
+  
+        const urlParams = new URLSearchParams(window.location.search);
+        const utmSource = urlParams.get('utm_source');
+        const utmMedium = urlParams.get('utm_medium') || 'referral';
+        const utmCampaign = urlParams.get('utm_campaign') || '';
+  
+        let source = utmSource || '';
+        if (!source && document.referrer) {
+          try {
+            const refHost = new URL(document.referrer).hostname.toLowerCase();
+            if (refHost.includes('instagram.com')) source = 'instagram';
+            else if (refHost.includes('tiktok.com')) source = 'tiktok';
+            else if (refHost.includes('whatsapp.com') || refHost.includes('wa.me')) source = 'whatsapp';
+            else if (refHost.includes('facebook.com') || refHost.includes('fb.com')) source = 'facebook';
+            else if (refHost.includes('google.com')) source = 'google';
+            else if (refHost.includes('shopee') || refHost.includes('tokopedia') || refHost.includes('lazada')) source = 'marketplace';
+            else if (!refHost.includes(window.location.hostname)) source = refHost;
+          } catch {}
+        }
+  
+        if (!source) source = 'direct';
+  
+        const attribution = { source, medium: utmMedium, campaign: utmCampaign };
+        sessionStorage.setItem('catavor_attribution', JSON.stringify(attribution));
+        return attribution;
+      } catch {
+        return { source: 'direct', medium: 'direct', campaign: '' };
+      }
+    };
+  const trackAnalytics = (
+      eventType: 'store_view' | 'product_view' | 'direct_wa_click' | 'marketplace_click' | 'rekber_click' | 'video_view' | 'wa_click' | 'product_wa_click',
+      productId?: number,
+      productType?: string,
+      metadata?: Record<string, any>
+    ) => {
+      const currentSlug = storeSlug || getStoreSlug();
+      if (!currentSlug) return;
+      if (isStoreOwner) return;
+      const sid = getAnonymousSessionId();
+      const attr = getTrafficAttribution();
+      try {
+        const resolvedProductName = metadata?.product_name || (productId && selectedFauna?.id === productId ? selectedFauna?.name : '') || '';
+        const payload = {
+          store_slug: currentSlug,
+          event: eventType,
+          product_id: productId || 0,
+          product_name: resolvedProductName,
+          product_type: productType,
+          session_id: sid,
+          source: attr.source,
+          medium: attr.medium,
+          campaign: attr.campaign,
+          metadata: {
+            ...metadata,
+            product_name: resolvedProductName,
+            referrer: typeof document !== 'undefined' ? document.referrer || '' : '',
+            timezone: typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '',
+            screen_width: typeof window !== 'undefined' ? window.screen?.width : 0,
+            utm_source: attr.source,
+            utm_medium: attr.medium,
+            utm_campaign: attr.campaign
+          }
+        };
+  
+        const jsonStr = JSON.stringify(payload);
+        if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+          const blob = new Blob([jsonStr], { type: 'application/json' });
+          navigator.sendBeacon(`${API_BASE}/analytics/track`, blob);
+        } else {
+          fetch(`${API_BASE}/analytics/track`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: jsonStr,
+            keepalive: true
+          }).catch(() => { });
+        }
+      } catch (err) {
+        // Telemetry should be non-blocking
+      }
+    };
+  useEffect(() => {
+      if (isSuspendedAccount) return;
+      const currentToken = token || getClientSessionMarker();
+      if (view === 'admin' && currentToken) {
+        fetchAnalytics(analyticsPeriod);
+        if (adminTab === 'items') {
+          fetchCatalogMetrics();
+        }
+      }
+    }, [view, adminTab, storeSlug, token, analyticsPeriod, fetchCatalogMetrics, isSuspendedAccount]);
+  useEffect(() => {
+      if (view === 'catalog' && storeSlug && !isStoreOwner) {
+        trackAnalytics('store_view');
+      }
+    }, [view, storeSlug, isStoreOwner]);
+  useEffect(() => {
+      if (selectedFauna?.id && !isStoreOwner) {
+        trackAnalytics('product_view', selectedFauna.id, selectedFauna.product_type);
+      }
+    }, [selectedFauna?.id, isStoreOwner]);
+  const handleSwitchStore = async (targetSlug: string) => {
+      const { runHandleSwitchStore } = await import('../actions/desktopDeferredActions');
+      return runHandleSwitchStore(targetSlug, { adminUser, handleUnauthorized, isFirstTimeLogin, loadData, setAdminTab, setAdminUser, setIsFirstTimeLogin, setPortalTab, setSettingsForm, setShowStoreDropdown, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setSwitchingStoreSlug, setToken, setUserStores, setView, showToast, storeSlug, token });
+    };
+  const checkCreateStoreSlug = (slug: string) => {
+      const clean = slug.toLowerCase().replace(/[^a-z0-9-]/g, '');
+      setCreateStoreForm(prev => ({ ...prev, store_slug: clean }));
+      if (clean.length < 3) {
+        setCreateStoreSlugStatus(null);
+        setCreateStoreSlugChecking(false);
+        return;
+      }
+      setCreateStoreSlugChecking(true);
+      const timer = setTimeout(async () => {
+        try {
+          const res = await fetch(`${API_BASE}/check-slug/${clean}`);
+          const data = await res.json();
+          setCreateStoreSlugStatus({
+            available: data.available,
+            message: data.message || (data.available ? 'Username tersedia' : 'Username sudah digunakan')
+          });
+        } catch {
+          setCreateStoreSlugStatus(null);
+        } finally {
+          setCreateStoreSlugChecking(false);
+        }
+      }, 400);
+      return () => clearTimeout(timer);
+    };
+  const handleCreateStoreSubmit = async (e: React.FormEvent) => {
+      e.preventDefault();
+      const { runHandleCreateStoreSubmit } = await import('../actions/desktopDeferredActions');
+      return runHandleCreateStoreSubmit(e, {
+        createStoreForm,
+        createStoreSlugStatus,
+        adminUser,
+        setCreateStoreFieldErrors,
+        setCreateStoreError,
+        setCreateStoreLoading,
+        setToken,
+        setAdminUser,
+        setUserStores,
+        setSettingsForm,
+        setStoreSlug,
+        setShowCreateStoreModal,
+        setShowStoreDropdown,
+        setShowStoreSwitcherModal,
+        setCreateStoreForm,
+        setCreateStoreSlugStatus,
+        setPortalTab,
+        setView,
+        setAdminTab,
+        loadData,
+        showToast,
+      });
+    };
+
+  return {
+    actionMenuData,
+    activeDetailItemIdRef,
+    activeDetailRequestIdRef,
+    activeEditHydrateIdRef,
+    adminActiveFilter,
+    adminCategoryCounts,
+    adminClassFilter,
+    adminPage,
+    adminPerPage,
+    adminProductTypeFilter,
+    adminSearch,
+    adminSortBy,
+    adminUser,
+    adminUserRef,
+    analyticsData,
+    analyticsLoading,
+    analyticsPeriod,
+    availableAdminCategories,
+    availableCategories,
+    availableProductTypes,
+    availableSubTypes,
+    catalogMetrics,
+    categoryCounts,
+    checkCreateStoreSlug,
+    classFilter,
+    createStoreError,
+    createStoreForm,
+    createStoreLoading,
+    createStoreSlugChecking,
+    createStoreSlugStatus,
+    debouncedSearch,
+    desktopAdItemCount,
+    desktopCatalogMetricsLastFetchRef,
+    desktopIdentity,
+    desktopToolbarRef,
+    detailActionDropdownRef,
+    detailRecommendations,
+    displayedAdminItems,
+    displayedTotalItems,
+    displayedTotalPages,
+    dynamicFaqs,
+    fetchAnalytics,
+    fetchCatalogMetrics,
+    fetchMyStores,
+    fetchServerCatalog,
+    filteredFaunas,
+    gatewayActivationSuccess,
+    gatewayOrderTerminal,
+    getSubtypeLabel,
+    habitatFilter,
+    handleCloseDetail,
+    handleCloseStoreChooserModal,
+    handleCreateStoreSubmit,
+    handleSwitchStore,
+    initialProofOrder,
+    initialProofUrl,
+    initialSubscriptionOrders,
+    isCatalogLoading,
+    isDetailActive,
+    isDetailActiveRef,
+    isFetchingMore,
+    isFirstTimeLogin,
+    isHybridStore,
+    isInitialLoadRef,
+    isPasswordChanged,
+    isPopStateRef,
+    isServerFiltering,
+    isStoreOwner,
+    isSubmittingReport,
+    isUserNavRef,
+    openCardActionMenuId,
+    openStoreChooserModal,
+    productTypeCounts,
+    productTypeFilter,
+    reportEmail,
+    reportFormError,
+    reportModalData,
+    reportNotes,
+    reportReason,
+    search,
+    serverAdminItems,
+    serverCatalogItems,
+    serverPagination,
+    setActionMenuData,
+    setAdminActiveFilter,
+    setAdminClassFilter,
+    setAdminItemsRefreshKey,
+    setAdminPage,
+    setAdminPerPage,
+    setAdminProductTypeFilter,
+    setAdminSearch,
+    setAdminSortBy,
+    setAdminUser,
+    setAnalyticsPeriod,
+    setCatalogMetrics,
+    setClassFilter,
+    setCreateStoreForm,
+    setDetailRecommendations,
+    setDisplayLimit,
+    setDynamicFaqs,
+    setGatewayActivationSuccess,
+    setGatewayOrderTerminal,
+    setHabitatFilter,
+    setInitialProofOrder,
+    setInitialProofUrl,
+    setInitialSubscriptionOrders,
+    setIsDetailActive,
+    setIsFirstTimeLogin,
+    setIsPasswordChanged,
+    setIsSubmittingReport,
+    setOpenCardActionMenuId,
+    setProductTypeFilter,
+    setPurchaseQty,
+    setReportEmail,
+    setReportFormError,
+    setReportModalData,
+    setReportNotes,
+    setReportReason,
+    setSearch,
+    setServerAdminItems,
+    setShowCreateStoreModal,
+    setShowCrudModal,
+    setShowDetailActionDropdown,
+    setShowMarketplacesSubMenu,
+    setShowPurchaseOptions,
+    setShowRekberExplainerModal,
+    setShowStoreDropdown,
+    setShowStoreSwitcherModal,
+    setShowSubscriptionModal,
+    setSortBy,
+    setStoreChooserComplianceAlert,
+    setStoreQuota,
+    setSubscriptionPlans,
+    showCreateStoreModal,
+    showCrudModal,
+    showDetailActionDropdown,
+    showMarketplacesSubMenu,
+    showPurchaseOptions,
+    showRekberExplainerModal,
+    showStickyQuickSearch,
+    showStoreDropdown,
+    showStoreSwitcherModal,
+    showSubscriptionModal,
+    sortBy,
+    storeChooserComplianceAlert,
+    storeQuota,
+    storeWAContacts,
+    storefrontWA,
+    subTypeCounts,
+    subscriptionPlans,
+    switchingStoreSlug,
+    totalCatalogItemsCount,
+    trackAnalytics,
+  };
+}

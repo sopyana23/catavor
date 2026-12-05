@@ -16,6 +16,148 @@ interface FlexibleSetter {
   (value: any): void;
 }
 
+const getTicketCategoryMeta = (val?: string) => {
+      const c = (val || 'general').toLowerCase();
+      switch (c) {
+        case 'billing':
+        case 'payment':
+          return {
+            label: 'Pembayaran & Paket Pro',
+            shortLabel: 'Pembayaran',
+            bg: 'rgba(16, 185, 129, 0.12)',
+            color: '#059669',
+            border: '1px solid rgba(16, 185, 129, 0.3)'
+          };
+        case 'technical':
+          return {
+            label: 'Kendala Teknis & Fitur',
+            shortLabel: 'Teknis & Fitur',
+            bg: 'rgba(99, 102, 241, 0.12)',
+            color: '#4f46e5',
+            border: '1px solid rgba(99, 102, 241, 0.3)'
+          };
+        case 'catalog_help':
+        case 'catalog':
+          return {
+            label: 'Bantuan Pengelolaan Katalog',
+            shortLabel: 'Bantuan Katalog',
+            bg: 'rgba(245, 158, 11, 0.12)',
+            color: '#d97706',
+            border: '1px solid rgba(245, 158, 11, 0.3)'
+          };
+        case 'compliance':
+        case 'suspension':
+        case 'appeal':
+          return {
+            label: 'Banding Kepatuhan & Akun',
+            shortLabel: 'Kepatuhan & Banding',
+            bg: 'rgba(239, 68, 68, 0.12)',
+            color: '#dc2626',
+            border: '1px solid rgba(239, 68, 68, 0.3)'
+          };
+        case 'account':
+          return {
+            label: 'Kendala Akun & Profil',
+            shortLabel: 'Akun & Profil',
+            bg: 'rgba(236, 72, 153, 0.12)',
+            color: '#db2777',
+            border: '1px solid rgba(236, 72, 153, 0.3)'
+          };
+        case 'general':
+        default:
+          return {
+            label: 'Pertanyaan Umum',
+            shortLabel: 'Umum',
+            bg: 'rgba(14, 165, 233, 0.12)',
+            color: '#0284c7',
+            border: '1px solid rgba(14, 165, 233, 0.3)'
+          };
+      }
+    };
+
+const getTicketPriorityMeta = (priority?: string) => {
+      const p = (priority || 'medium').toLowerCase();
+      switch (p) {
+        case 'urgent':
+          return {
+            label: 'Mendesak',
+            color: '#ef4444',
+            bg: 'rgba(239, 68, 68, 0.12)',
+            border: 'rgba(239, 68, 68, 0.28)'
+          };
+        case 'high':
+          return {
+            label: 'Tinggi',
+            color: '#ea580c',
+            bg: 'rgba(249, 115, 22, 0.12)',
+            border: 'rgba(249, 115, 22, 0.28)'
+          };
+        case 'low':
+          return {
+            label: 'Rendah',
+            color: '#64748b',
+            bg: 'rgba(100, 116, 139, 0.1)',
+            border: 'rgba(100, 116, 139, 0.22)'
+          };
+        case 'medium':
+        default:
+          return {
+            label: 'Sedang',
+            color: '#0284c7',
+            bg: 'rgba(2, 132, 199, 0.1)',
+            border: 'rgba(2, 132, 199, 0.22)'
+          };
+      }
+    };
+
+const getTicketStatusBadge = (status?: string) => {
+      const s = (status || 'open').toLowerCase();
+      switch (s) {
+        case 'resolved':
+        case 'closed':
+          return {
+            label: 'Selesai',
+            icon: '✓',
+            color: '#10b981',
+            bg: 'rgba(16, 185, 129, 0.12)',
+            border: 'rgba(16, 185, 129, 0.28)'
+          };
+        case 'in_progress':
+          return {
+            label: 'Sedang Diproses',
+            icon: '●',
+            color: '#f59e0b',
+            bg: 'rgba(245, 158, 11, 0.12)',
+            border: 'rgba(245, 158, 11, 0.28)'
+          };
+        case 'waiting_agent':
+          return {
+            label: 'Menunggu CS',
+            icon: '●',
+            color: '#8b5cf6',
+            bg: 'rgba(139, 92, 246, 0.12)',
+            border: 'rgba(139, 92, 246, 0.28)'
+          };
+        case 'waiting_user':
+          return {
+            label: 'Menunggu Balasan Anda',
+            icon: '●',
+            color: '#ec4899',
+            bg: 'rgba(236, 72, 153, 0.12)',
+            border: 'rgba(236, 72, 153, 0.28)'
+          };
+        case 'open':
+        default:
+          return {
+            label: 'Tiket Terbuka',
+            icon: '●',
+            color: '#3b82f6',
+            bg: 'rgba(59, 130, 246, 0.12)',
+            border: 'rgba(59, 130, 246, 0.28)'
+          };
+      }
+    };
+
 export interface DesktopMerchantHelpViewProps {
   adminUser: any;
   csatComment: any;
@@ -27,9 +169,6 @@ export interface DesktopMerchantHelpViewProps {
   filteredTickets: any[];
   getAuthHeaders: any;
   getStoreSlug: () => string | null;
-  getTicketCategoryMeta: any;
-  getTicketPriorityMeta: any;
-  getTicketStatusBadge: any;
   handleDownloadDocument: any;
   handleSubmitCSAT: any;
   handleUploadSupportAttachment: any;
@@ -101,9 +240,6 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
   filteredTickets,
   getAuthHeaders,
   getStoreSlug,
-  getTicketCategoryMeta,
-  getTicketPriorityMeta,
-  getTicketStatusBadge,
   handleDownloadDocument,
   handleSubmitCSAT,
   handleUploadSupportAttachment,

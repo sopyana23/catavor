@@ -1,3 +1,23 @@
+import { isPlatformAdminPathname } from '../utils/appRouteHelpers';
+import type { UserStoreSummary } from '../constants/catalogCoreDefaults';
+import { clearClientSessionMarker } from '../../../shared/auth/cookieSession';
+import { isSuperAdmin } from '../utils/rbac';
+import { clearStoredRegistrationToken, getStoredRegistrationToken, isVerificationTokenErrorResponse, sendRegistrationOtpApi } from '../../../shared/auth/registrationOtp';
+import { clearRegistrationDrafts, trySilentCookieRefresh } from '../utils/authSync';
+import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
+import { isTokenExpired } from '../utils/appRouteHelpers';
+import { parseModerationCase } from '../utils/notificationHelpers';
+import { DEFAULT_MASTER_CATEGORIES } from '../constants/catalogCoreDefaults';
+import type { TicketAttachment } from '../constants/catalogCoreDefaults';
+import { isCatalogChooserRoute, isReservedStoreSlug, resolveActiveStoreSlug } from '../utils/appRouteHelpers';
+import { MAX_PRODUCT_PHOTOS, getChatFirstName, type Fauna, type ItemCategoryType, type SupportTicket } from '../constants/catalogCoreDefaults';
+import { isPlatformAdmin } from '../utils/rbac';
+import { getSavedUserSlug } from '../utils/authSync';
+import { persistSafeRegistrationDraft } from '../../../shared/auth/ephemeralRegistrationCredentials';
+import { getItemModerationMeta } from '../../../shared/moderation/itemModerationBadge';
+import { hasFullProductDetail } from '../../../shared/catalog/catalogMetricsFacets';
+import apiClient from '../utils/apiClient';
+import { createInitialTypeDrafts } from '../utils/catalogDraftBuffer';
 import type React from 'react';
 import { API_BASE } from '../utils/apiClient';
 import { COOKIE_SESSION_MARKER, markClientSessionActive } from '../../../shared/auth/cookieSession';
@@ -592,4 +612,3069 @@ export async function runHandleSettingsSave(
   } finally {
     ctx.setSettingsLoading(false);
   }
+}
+
+
+export async function runFetchSupportTickets(silent: boolean | undefined, pageToFetch: number | undefined, ctx: any) {
+  const { adminUser, debouncedTicketSearch, desktopIsFetchingTicketsRef, desktopLastTicketsFetchTimeRef, dynamicPlatformFavicon, fetchTicketDetails, getAuthHeaders, getStoreSlug, isFirstTicketLoadRef, playSupportChime, prevTicketMessagesRef, readTicketIdsRef, selectedTicket, setAdminTab, setLoadingTickets, setSelectedTicket, setTicketMetrics, setTicketTotalItems, setTicketTotalPages, setTickets, showToast, storeSlug, ticketFilter, ticketLimit, ticketPage, token } = ctx;
+  if (silent === undefined) silent = false;
+  if (pageToFetch === undefined) pageToFetch = ticketPage;
+    if (!token) return;
+    const now = Date.now();
+    // Guard: Hindari duplicate in-flight requests yang memicu request storm
+    if (desktopIsFetchingTicketsRef.current) return;
+    // Guard: Throttle silent re-fetches minimal 1200ms antar pemanggilan
+    if (silent && now - desktopLastTicketsFetchTimeRef.current < 1200) return;
+
+    desktopIsFetchingTicketsRef.current = true;
+    desktopLastTicketsFetchTimeRef.current = now;
+
+    try {
+      if (!silent) setLoadingTickets(true);
+      const queryParams = new URLSearchParams();
+      queryParams.set('page', String(pageToFetch));
+      queryParams.set('limit', String(ticketLimit));
+      if (ticketFilter !== 'all') {
+        queryParams.set('status', ticketFilter);
+      }
+      if (debouncedTicketSearch.trim()) {
+        queryParams.set('q', debouncedTicketSearch.trim());
+      }
+
+      const activeSlug = storeSlug || getStoreSlug() || resolveActiveStoreSlug();
+      if (activeSlug) {
+        queryParams.set('store_slug', activeSlug);
+      }
+
+      const res = await fetch(`${API_BASE}/support/tickets?${queryParams.toString()}`, {
+        headers: getAuthHeaders()
+      });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.data)) {
+        if (data.pagination) {
+          setTicketTotalPages(data.pagination.total_pages || 1);
+          setTicketTotalItems(data.pagination.total_items || data.data.length);
+        }
+        if (data.metrics) {
+          setTicketMetrics({
+            total: Number(data.metrics.total) || 0,
+            active: Number(data.metrics.active) || 0,
+            resolved: Number(data.metrics.resolved) || 0
+          });
+        } else {
+          // Client-side fallback if server metrics is not yet provided:
+          // Update only when fetching all without search filter to keep counts stable across tab switches
+          if (ticketFilter === 'all' && !debouncedTicketSearch.trim()) {
+            const allItems = data.data;
+            const act = allItems.filter((t: any) => t.status === 'open' || t.status === 'in_progress' || t.status === 'waiting_agent' || t.status === 'waiting_user').length;
+            const res = allItems.filter((t: any) => t.status === 'resolved' || t.status === 'closed').length;
+            setTicketMetrics({
+              total: data.pagination?.total_items || allItems.length,
+              active: act,
+              resolved: res
+            });
+          }
+        }
+        const mappedTickets: SupportTicket[] = data.data.map((t: any) => {
+          const msgs = Array.isArray(t.messages) ? t.messages : [];
+          const hasUnreadAgent = msgs.some((m: any) => (m.sender_type === 'agent' || m.sender_type === 'support') && !m.read_at);
+          const isViewed = selectedTicket?.id === t.id || readTicketIdsRef.current.has(t.id) || readTicketIdsRef.current.has(String(t.id));
+          const unreadCount = isViewed ? 0 : (t.unread_count !== undefined ? t.unread_count : (hasUnreadAgent ? msgs.filter((m: any) => (m.sender_type === 'agent' || m.sender_type === 'support') && !m.read_at).length : 0));
+          const hasUnread = unreadCount > 0;
+
+          return {
+            id: t.id,
+            ticket_number: t.ticket_number,
+            store_id: t.store_id,
+            store_slug: t.store_slug || t.store?.slug,
+            store: t.store,
+            subject: t.subject,
+            category: t.category,
+            priority: t.priority,
+            status: t.status,
+            raw_updated_at: t.updated_at,
+            raw_last_message_at: t.last_message_at || t.updated_at,
+            unread_count: unreadCount,
+            has_unread: hasUnread,
+            rating: t.rating,
+            rating_comment: t.rating_comment,
+            rated_at: t.rated_at,
+            sla_due_at: t.sla_due_at,
+            sla_breached: t.sla_breached,
+            created_at: new Date(t.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+            updated_at: new Date(t.updated_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+            last_message_at: t.last_message_at ? new Date(t.last_message_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : undefined,
+            messages: msgs.map((m: any) => ({
+              id: m.id,
+              sender: m.sender_type || 'user',
+              sender_name: m.sender_type === 'agent' 
+                ? 'Catavor Official Support' 
+                : getChatFirstName(m.sender?.name || adminUser?.name || 'Pengelola'),
+              message: m.message,
+              timestamp: new Date(m.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+              read_at: m.read_at,
+              attachments: Array.isArray(m.attachments) ? m.attachments : []
+            }))
+          };
+        });
+
+        // Deteksi balasan baru dari CS untuk memicu notifikasi toast & audio chime
+        if (!isFirstTicketLoadRef.current) {
+          let totalNewIncoming = 0;
+          let latestTicket: any = null;
+          let latestSnippet = '';
+
+          mappedTickets.forEach(t => {
+            const prevCount = prevTicketMessagesRef.current[String(t.id)] || 0;
+            const curCount = t.messages.length;
+            if (curCount > prevCount && prevCount > 0) {
+              const newMsgs = t.messages.slice(prevCount);
+              const agentMsgs = newMsgs.filter((m: any) => m.sender === 'agent' || m.sender === 'support');
+              if (agentMsgs.length > 0) {
+                totalNewIncoming += agentMsgs.length;
+                latestTicket = t;
+                const lastMsg = agentMsgs[agentMsgs.length - 1];
+                latestSnippet = lastMsg?.message ? (lastMsg.message.length > 50 ? lastMsg.message.substring(0, 50) + '...' : lastMsg.message) : '';
+
+                // Jika pengguna tidak sedang membuka chat tiket ini, lepas dari daftar tiket yang sudah dibaca
+                if (selectedTicket?.id !== t.id) {
+                  readTicketIdsRef.current.delete(t.id);
+                  readTicketIdsRef.current.delete(String(t.id));
+                }
+              }
+            }
+          });
+
+          if (totalNewIncoming > 0 && latestTicket) {
+            const toastText = totalNewIncoming === 1 
+              ? '1 pesan masuk' 
+              : `${totalNewIncoming} pesan masuk`;
+
+            const targetTicket = latestTicket;
+            showToast(
+              toastText,
+              'info',
+              undefined,
+              () => {
+                setSelectedTicket(targetTicket);
+                fetchTicketDetails(targetTicket.id);
+                setAdminTab('help');
+                const slug = getStoreSlug();
+                const tNum = (targetTicket as any).ticket_number || targetTicket.id;
+                if (slug) window.history.pushState({}, '', `/${slug}/admin/help?ticket=${tNum}`);
+              }
+            );
+            playSupportChime();
+
+            if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+              try {
+                new Notification('Balasan Baru dari CS Catavor', {
+                  body: `Tiket #${(targetTicket as any).ticket_number || targetTicket.id}: ${latestSnippet}`,
+                  icon: dynamicPlatformFavicon
+                });
+              } catch {}
+            }
+          }
+        }
+
+        const counts: Record<string, number> = {};
+        mappedTickets.forEach(t => {
+          counts[String(t.id)] = t.messages.length;
+        });
+        prevTicketMessagesRef.current = counts;
+        isFirstTicketLoadRef.current = false;
+
+        setTickets(mappedTickets);
+
+        // Auto-restore selected ticket on initial page reload ONLY if explicitly in URL query params
+        const urlTicketId = (new URLSearchParams(window.location.search)).get('ticket');
+        if (urlTicketId && !selectedTicket) {
+          const matched = mappedTickets.find(t => String(t.id) === String(urlTicketId) || (t.ticket_number && t.ticket_number.toLowerCase() === String(urlTicketId).toLowerCase()));
+          if (matched) {
+            setSelectedTicket(matched);
+            fetchTicketDetails(matched.id);
+          }
+        }
+
+        // Sinkronisasi status tiket aktif jika status diupdate oleh CS (tanpa menimpa thread pesan lengkap)
+        if (selectedTicket) {
+          const updatedActive = mappedTickets.find(t => t.id === selectedTicket.id);
+          if (updatedActive && updatedActive.status !== selectedTicket.status) {
+            setSelectedTicket((prev: any) => prev ? { ...prev, status: updatedActive.status } : prev);
+          }
+        }
+      }
+    } catch (e) {
+      console.error("Gagal mengambil daftar tiket support:", e);
+    } finally {
+      desktopIsFetchingTicketsRef.current = false;
+      if (!silent) setLoadingTickets(false);
+    }
+  
+}
+
+export async function runProcessGoogleUserPayload(googleUser: { email?: string; name?: string; google_id?: string; avatar?: string; token?: string; credential?: string }, ctx: any) {
+  const { desktopLastTokenCheckTimeRef, desktopVerifiedTokenRef, fetchMyStores, getStoreSlug, loadData, registerPlan, setAdminTab, setAdminUser, setIsFirstTimeLogin, setIsPasswordChanged, setMfaChallenge, setMfaSetupPending, setPortalTab, setRegisterForm, setRegisterStep, setSettingsSubTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setToken, setUserStores, setView, showToast, token } = ctx;
+
+    try {
+      if (!googleUser.email && !googleUser.token && !googleUser.credential) {
+        showToast('Gagal mendapatkan informasi email dari Google. Pastikan izin akses profil disetujui.', 'error');
+        return;
+      }
+
+      const currentRequestedSlug = getStoreSlug();
+      const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase().split('?')[0].replace(/\/+$/, '') : '';
+      const isPlatformAdminPortal = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
+      const authPortal = isPlatformAdminPortal ? 'admin' : 'merchant';
+
+      const res = await fetch(`${API_BASE}/auth/google`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Auth-Portal': authPortal,
+          ...(currentRequestedSlug ? { 'X-Store-Slug': currentRequestedSlug } : {})
+        },
+        body: JSON.stringify({
+          email: googleUser.email || '',
+          name: googleUser.name || '',
+          google_id: googleUser.google_id || '',
+          avatar: googleUser.avatar || '',
+          token: googleUser.token || '',
+          credential: googleUser.credential || '',
+          portal: authPortal,
+          store_slug: currentRequestedSlug || '',
+          plan: registerPlan,
+          timezone: (await import('../../../shared/timezone/timezoneHelpers')).detectBrowserTimezone()
+        })
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        if (data.mfa_required && data.challenge) {
+          setMfaChallenge({
+            challenge: data.challenge,
+            email: data.user?.email || googleUser.email || 'akun Anda',
+            slug: currentRequestedSlug || '',
+          });
+          return;
+        }
+        if ((data.mfa_setup_required || data.requires_2fa_setup) && data.setup_token) {
+          setMfaSetupPending({
+            setupToken: data.setup_token,
+            email: data.user?.email || googleUser.email || 'staf pengelola',
+            slug: currentRequestedSlug || '',
+          });
+          return;
+        }
+        if (data.success && !data.requires_store_info && data.user && (data.user.store_slug || data.active_store?.slug || isPlatformAdmin(data.user))) {
+          // Existing User with complete store -> Immediate Auto Login to Admin Dashboard
+          desktopLastTokenCheckTimeRef.current = Date.now();
+          desktopVerifiedTokenRef.current = COOKIE_SESSION_MARKER;
+          markClientSessionActive();
+          localStorage.setItem('catavor_user', JSON.stringify(data.user));
+          if (data.stores) {
+            localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
+            setUserStores(data.stores);
+          }
+          localStorage.setItem('catavor_password_changed', 'true');
+          const userTheme = data.active_store?.store_theme || data.user.store_theme || 'navy';
+          document.documentElement.setAttribute('data-theme', userTheme);
+          document.body.setAttribute('data-theme', userTheme);
+          setToken(COOKIE_SESSION_MARKER);
+          setAdminUser(data.user);
+          setIsPasswordChanged(true);
+
+          if (isPlatformAdmin(data.user)) {
+            setStoreSlug(null);
+            setPortalTab('home');
+            setView('admin');
+            window.history.pushState({}, '', '/admin');
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
+            showToast('Selamat datang di Platform Console!', 'success');
+            return;
+          }
+
+          // Case 1: Specific store login (e.g. /adidas/login or /adidas/admin)
+          if (currentRequestedSlug) {
+            sessionStorage.removeItem('catavor_auth_redirect');
+            const targetSlug = currentRequestedSlug;
+            saveUserActiveSlug(data.user.id, targetSlug);
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
+            setStoreSlug(targetSlug);
+            setIsFirstTimeLogin(false);
+            setShowStoreSwitcherModal(false);
+            setPortalTab('home');
+            setView('admin');
+            setAdminTab('items');
+            window.history.pushState({}, '', `/${targetSlug}/admin/items`);
+            loadData(targetSlug);
+            showToast(`Selamat datang di ${data.active_store?.store_title || targetSlug}!`, 'success');
+            return;
+          }
+
+          // Case 2: General login from root /login
+          const availableStores = (data.stores && Array.isArray(data.stores)) ? data.stores : [];
+          if (availableStores.length === 1 && availableStores[0]?.slug) {
+            const singleSlug = availableStores[0].slug;
+            saveUserActiveSlug(data.user.id, singleSlug);
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
+            setStoreSlug(singleSlug);
+            setIsFirstTimeLogin(false);
+            setShowStoreSwitcherModal(false);
+            setPortalTab('home');
+            setView('admin');
+            setAdminTab('items');
+            window.history.pushState({}, '', `/${singleSlug}/admin/items`);
+            loadData(singleSlug);
+            showToast(`Selamat datang di ${availableStores[0].store_title || singleSlug}!`, 'success');
+            return;
+          }
+
+          // Case 3: Merchant with >= 2 stores - Check if user has a remembered active store
+          const rememberedSlug = getSavedUserSlug(data.user.id);
+          if (rememberedSlug && availableStores.some((s: any) => s.slug === rememberedSlug)) {
+            saveUserActiveSlug(data.user.id, rememberedSlug);
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
+            setStoreSlug(rememberedSlug);
+            setIsFirstTimeLogin(false);
+            setShowStoreSwitcherModal(false);
+            setPortalTab('home');
+            setView('admin');
+            setAdminTab('items');
+            window.history.pushState({}, '', `/${rememberedSlug}/admin/items`);
+            loadData(rememberedSlug);
+            const matchedStore = availableStores.find((s: any) => s.slug === rememberedSlug);
+            showToast(`Selamat datang kembali di ${matchedStore?.store_title || rememberedSlug}!`, 'success');
+            return;
+          }
+
+          let redirectRestored = false;
+          try {
+            const savedRedirect = sessionStorage.getItem('catavor_auth_redirect');
+            if (savedRedirect) {
+              sessionStorage.removeItem('catavor_auth_redirect');
+              const parsed = JSON.parse(savedRedirect);
+              if (parsed.path && parsed.path.includes('/admin')) {
+                window.history.pushState({}, '', parsed.path);
+                setView('admin');
+                if (parsed.tab) setAdminTab(parsed.tab);
+                if (parsed.settingsSubTab) setSettingsSubTab(parsed.settingsSubTab);
+                redirectRestored = true;
+                const pathSlug = parsed.path.split('/').filter(Boolean)[0];
+                if (pathSlug && !isReservedStoreSlug(pathSlug)) {
+                  saveUserActiveSlug(data.user.id, pathSlug);
+                  broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
+                  setStoreSlug(pathSlug);
+                  loadData(pathSlug);
+                }
+              }
+            }
+          } catch (e) {}
+
+          if (!redirectRestored) {
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
+            try {
+              sessionStorage.removeItem('catavor_active_slug_selected');
+            } catch {}
+            setStoreSlug(null);
+            setIsFirstTimeLogin(true);
+            setShowStoreSwitcherModal(true);
+            setStoreChooserComplianceAlert(null);
+            document.documentElement.setAttribute('data-theme', 'navy');
+            document.body.setAttribute('data-theme', 'navy');
+            window.history.pushState({}, '', '/catalogs');
+            fetchMyStores();
+            showToast('Silakan pilih profil katalog yang ingin Anda kelola.', 'info');
+          }
+        } else {
+          // New User OR User without completed store_slug -> Redirect to Store Setup Screen (Step 2)
+          if (data.user) {
+            markClientSessionActive();
+            localStorage.setItem('catavor_user', JSON.stringify(data.user));
+            setToken(COOKIE_SESSION_MARKER);
+            setAdminUser(data.user);
+          }
+          const userEmail = data.google_data?.email || data.user?.email || googleUser.email;
+          const userName = data.google_data?.name || data.user?.name || googleUser.name;
+          const userGoogleId = data.google_data?.google_id || data.user?.google_id || googleUser.google_id;
+          const userAvatar = data.google_data?.avatar || data.user?.avatar || googleUser.avatar;
+          const googleRegToken = data.google_registration_token || data.google_data?.google_registration_token || '';
+
+          const updatedForm = {
+            name: userName,
+            email: userEmail,
+            password: '',
+            google_id: userGoogleId,
+            google_registration_token: googleRegToken,
+            avatar: userAvatar,
+            store_name: '',
+            store_slug: ''
+          };
+          setRegisterForm(updatedForm);
+          persistSafeRegistrationDraft(updatedForm);
+          setStoreSlug('');
+          setRegisterStep(2);
+          setPortalTab('register');
+          window.history.pushState({ tab: 'register', step: 2 }, '', '/register/step-2');
+          showToast('Otentikasi Google Berhasil! Silakan lengkapi Informasi Katalog & Link Username Anda di Langkah 2.', 'info');
+        }
+      } else {
+        showToast(data.message || 'Gagal otentikasi Google SSO.', 'error');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Terjadi kesalahan saat otentikasi Google SSO.', 'error');
+    }
+  
+}
+
+export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
+  const { activeEditHydrateIdRef, catalogMetrics, getStoreSlug, lastPaidPriceRef, setAdminTab, setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudMode, setCustomClass, setCustomConservationStatus, setCustomHabitat, setCustomShippingCoverage, setEditId, setEditingModerationMeta, setIsFreePrice, setShowCrudModal, setShowCustomClassInput, setShowCustomConservationStatusInput, setShowCustomHabitatInput, setShowCustomShippingCoverageInput, setUploadProgressText, setView, settings, showToast, storeQuota, storeSlug, typeDraftsRef } = ctx;
+
+    if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
+      showToast('Edit item nonaktif: toko dibekukan', 'error');
+      return;
+    }
+    const itemModMeta = getItemModerationMeta((rawItem as any).moderation_status);
+    if (itemModMeta && itemModMeta.isLocked) {
+      showToast(itemModMeta.bannerDescription, 'error');
+      return;
+    }
+    if ((rawItem as any).is_active === false && (rawItem as any).moderation_status !== 'needs_fix') {
+      const maxActive = storeQuota?.max_items ?? (settings.plan === 'free' ? 15 : -1);
+      const currentActive = storeQuota?.active_items_count ?? catalogMetrics?.active_items ?? 0;
+      if (maxActive !== -1 && currentActive >= maxActive) {
+        showToast(`Kuota aktif penuh (${currentActive}/${maxActive}). Arsipkan item lain`, 'error');
+        setView('admin');
+        setAdminTab('subscription');
+        const slug = getStoreSlug();
+        if (slug) window.history.pushState({}, '', `/${slug}/admin/subscription`);
+        return;
+      }
+    }
+
+    let item = rawItem;
+    if (rawItem?.id && !hasFullProductDetail(rawItem)) {
+      activeEditHydrateIdRef.current = rawItem.id;
+      try {
+        const slug = storeSlug || getStoreSlug() || '';
+        const res = await apiClient.get<any>(`/products/${rawItem.id}`, { slug });
+        if (activeEditHydrateIdRef.current !== rawItem.id) return;
+        if (res && res.success && res.data) {
+          item = res.data;
+        } else {
+          showToast(res?.message || 'Gagal memuat detail lengkap item untuk diedit.', 'error');
+          return;
+        }
+      } catch {
+        showToast('Gagal memuat detail lengkap item untuk diedit.', 'error');
+        return;
+      }
+    }
+    setEditingModerationMeta(
+      (item as any).moderation_status && (item as any).moderation_status !== 'none'
+        ? { status: String((item as any).moderation_status), reason: String((item as any).moderation_reason || '') }
+        : null
+    );
+
+    const itemType = (item.product_type || 'physical') as ItemCategoryType;
+    const { getItemTypeFormConfig, getAvailabilityStatusOptions } = await import('../constants/catalogDomainConstants');
+    const typeConfig = getItemTypeFormConfig(itemType);
+    const minOrderVal = item.min_order ?? item.attributes?.min_order ?? 1;
+    const maxOrderVal = (item.max_order !== null && item.max_order !== undefined) ? item.max_order : (item.attributes?.max_order ?? '');
+    const isRekberEnabled = item.detailed_info?.enable_wa_rekber !== undefined
+      ? Boolean(item.detailed_info.enable_wa_rekber)
+      : (item.attributes?.enable_wa_rekber !== undefined ? Boolean(item.attributes.enable_wa_rekber) : true);
+    const isDirectEnabled = item.detailed_info?.enable_wa_direct !== undefined
+      ? Boolean(item.detailed_info.enable_wa_direct)
+      : (item.attributes?.enable_wa_direct !== undefined ? Boolean(item.attributes.enable_wa_direct) : true);
+
+    setCrudMode('edit')
+    setEditId(item.id)
+    setCrudForm({
+      name: item.name,
+      scientific_name: item.scientific_name || '',
+      class: item.class || typeConfig.defaultCategory,
+      habitat: item.attributes?.habitat || item.habitat || 'General',
+      diet: item.attributes?.diet || item.diet || '',
+      conservation_status: item.conservation_status || getAvailabilityStatusOptions(itemType)[0].value,
+      price: item.price,
+      min_order: minOrderVal,
+      max_order: maxOrderVal,
+      video_url: item.video_url || '',
+      is_shipping_available: item.is_shipping_available,
+      description: item.description,
+      image_url: item.image_url,
+      native_region: item.detailed_info?.native_region || '',
+      lifespan: item.detailed_info?.lifespan || '',
+      weight: item.detailed_info?.weight || '',
+      shipping_terms: item.detailed_info?.shipping_terms || '',
+      warranty_info: item.detailed_info?.warranty_info || '',
+      shipping_coverage: item.detailed_info?.shipping_coverage || (item.is_shipping_available ? 'Bisa Kirim se-Indonesia' : 'Ambil Sendiri di Toko (No Shipping)'),
+      purchase_links: item.detailed_info?.purchase_links || [
+        ...(item.detailed_info?.shopee_url ? [{ platform: 'Shopee', url: item.detailed_info.shopee_url }] : []),
+        ...(item.detailed_info?.tokopedia_url ? [{ platform: 'Tokopedia', url: item.detailed_info.tokopedia_url }] : []),
+        ...(item.detailed_info?.lazada_url ? [{ platform: 'Lazada', url: item.detailed_info.lazada_url }] : []),
+        ...(item.detailed_info?.bukalapak_url ? [{ platform: 'Bukalapak', url: item.detailed_info.bukalapak_url }] : []),
+        ...(item.detailed_info?.custom_shop_url ? [{ platform: item.detailed_info.custom_shop_name || 'Marketplace', url: item.detailed_info.custom_shop_url }] : [])
+      ],
+      enable_wa_rekber: isRekberEnabled,
+      enable_wa_direct: isDirectEnabled,
+      whatsapp_contact_id: item.detailed_info?.whatsapp_contact_id || 'default',
+      product_type: itemType,
+      is_active: (item as any).is_active !== false,
+      attributes: {
+        condition: (item.attributes?.condition as any) ?? 'Baru',
+        weight: item.attributes?.weight ?? 100,
+        brand: item.attributes?.brand ?? '',
+        variant: item.attributes?.variant ?? '',
+        file_format: item.attributes?.file_format ?? 'PDF',
+        file_size: item.attributes?.file_size ?? '10 MB',
+        license_type: item.attributes?.license_type ?? 'Lisensi Personal',
+        duration: item.attributes?.duration ?? '1 Sesi / 1 Jam',
+        service_location: item.attributes?.service_location ?? 'Datang ke Toko',
+        service_area: item.attributes?.service_area ?? '',
+        transaction_type: (item.attributes?.transaction_type as any) ?? 'Dijual',
+        certificate: item.attributes?.certificate ?? 'SHM (Sertifikat Hak Milik)',
+        land_area: String(item.attributes?.land_area ?? '120'),
+        building_area: String(item.attributes?.building_area ?? '90'),
+        bedrooms: item.attributes?.bedrooms ?? 3,
+        bathrooms: item.attributes?.bathrooms ?? 2,
+        floors: String(item.attributes?.floors ?? '2 Lantai'),
+        electricity: item.attributes?.electricity ?? '2200 VA',
+        water_source: item.attributes?.water_source ?? 'PDAM & Sumur Bor',
+        furnishing: item.attributes?.furnishing ?? 'Semi-Furnished',
+        carport: item.attributes?.carport ?? '1 Mobil',
+        facing: item.attributes?.facing ?? 'Timur',
+        property_location: item.attributes?.property_location ?? 'BSD City, Tangerang Selatan',
+        facilities: item.attributes?.facilities ?? 'One Gate System, Keamanan 24 Jam, Taman Bermain, Akses Jalan 2 Mobil',
+        halal_status: item.attributes?.halal_status ?? 'Bersertifikat Halal Resmi (BPJPH / MUI)',
+        portion_size: item.attributes?.portion_size ?? '',
+        prep_time: item.attributes?.prep_time ?? '',
+        storage_temp: item.attributes?.storage_temp === 'Suhu Ruang (Kering & Sejuk)' ? 'Suhu Ruang' : (item.attributes?.storage_temp || 'Suhu Ruang'),
+        expired_info: item.attributes?.expired_info ?? '',
+        sunlight: item.attributes?.sunlight ?? 'Partial Sun (Teduh Terang)',
+        watering: item.attributes?.watering ?? 'Sedang (2-3 Hari Sekali)',
+        planting_medium: item.attributes?.planting_medium ?? 'Campuran Tanah, Sekam & Kompos',
+        plant_size: item.attributes?.plant_size ?? 'Sedang (30 - 60 cm)',
+        protection_status: item.attributes?.protection_status ?? 'Non-Dilindungi (Aman Diperjualbelikan)',
+        delivery_condition: item.attributes?.delivery_condition ?? 'Tanaman + Pot Asli & Media'
+      }
+    })
+    typeDraftsRef.current = createInitialTypeDrafts(
+      itemType,
+      item.class || typeConfig.defaultCategory,
+      item.attributes,
+      item.detailed_info?.shipping_coverage || (item.is_shipping_available ? 'Bisa Kirim se-Indonesia' : 'Ambil Sendiri di Toko (No Shipping)'),
+      item.conservation_status || getAvailabilityStatusOptions(itemType)[0].value
+    );
+    setCustomClass('')
+    setShowCustomClassInput(false)
+    setCustomHabitat('')
+    setShowCustomHabitatInput(false)
+    setCustomConservationStatus('')
+    setShowCustomConservationStatusInput(false)
+    setCustomShippingCoverage('')
+    setShowCustomShippingCoverageInput(false)
+    const initialImages = item.detailed_info?.images && Array.isArray(item.detailed_info.images) && item.detailed_info.images.length > 0
+      ? item.detailed_info.images
+      : [item.image_url];
+    setCrudImages(initialImages)
+    setCrudImageFiles(initialImages.map(() => null))
+    setUploadProgressText(null)
+    setCrudError(null)
+    const itemPrice = Number(item.price || 0);
+    setIsFreePrice(itemPrice === 0);
+    lastPaidPriceRef.current = itemPrice > 0 ? itemPrice : 0;
+    setCrudFieldErrors({});
+    setShowCrudModal(true)
+  
+}
+
+export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
+  const { adminTab, crudForm, crudImageFiles, crudImages, crudMode, customClass, customConservationStatus, customHabitat, desktopCatalogMetricsLastFetchRef, editId, fetchMyQuota, getAuthHeaders, getStoreSlug, handleUnauthorized, inlineStoreWaInputRef, inlineStoreWaNumber, isDetailActive, isFreePrice, loadData, normalizeUploadedUrl, platformSettings, resetCrudState, selectedFauna, setAdminItemsRefreshKey, setCrudError, setCrudFieldErrors, setCrudLoading, setInlineStoreWaError, setInlineStoreWaNumber, setSelectedFauna, setSettings, setSettingsForm, setShowCrudModal, setUploadProgressText, settings, showCustomClassInput, showCustomConservationStatusInput, showCustomHabitatInput, showToast, storeSlug, storefrontWA, token, view } = ctx;
+
+    e.preventDefault()
+    setCrudError(null)
+
+    const [
+      { getItemTypeFormConfig, getAvailabilityStatusOptions },
+      { validateCatalogItemForm, focusCatalogFieldError },
+      { validateQuickWANumber, isAnyWAChannelActive, saveQuickStoreWhatsApp }
+    ] = await Promise.all([
+      import('../constants/catalogDomainConstants'),
+      import('../../../shared/catalog/itemFormValidation'),
+      import('../../../shared/whatsapp/quickStoreWhatsApp')
+    ]);
+
+    const typeConfig = getItemTypeFormConfig(crudForm.product_type)
+
+    const rawFilteredImages = crudImages.map((img: string) => img.trim()).filter(Boolean)
+    const selectedClass = showCustomClassInput ? customClass.trim() : crudForm.class
+    const selectedHabitat = showCustomHabitatInput ? customHabitat.trim() : crudForm.habitat
+    const selectedConservationStatus = showCustomConservationStatusInput ? customConservationStatus.trim() : crudForm.conservation_status
+    const termsVal = (crudForm.shipping_terms || '').trim()
+    const isNoShipping = termsVal.toLowerCase().includes('ambil sendiri') || termsVal.toLowerCase().includes('pickup only') || termsVal.toLowerCase().includes('dine-in') || termsVal.toLowerCase().includes('no shipping')
+
+    const validation = validateCatalogItemForm({
+      productType: crudForm.product_type,
+      name: crudForm.name,
+      category: selectedClass,
+      price: isFreePrice ? 0 : crudForm.price,
+      isFreePrice,
+      minOrder: crudForm.min_order,
+      conservationStatus: selectedConservationStatus || crudForm.conservation_status,
+      photoCount: rawFilteredImages.length,
+      maxPhotos: MAX_PRODUCT_PHOTOS,
+      description: crudForm.description,
+      habitat: selectedHabitat,
+      diet: crudForm.diet,
+      purchaseLinks: crudForm.purchase_links,
+      attributes: crudForm.attributes
+    });
+
+    if (!validation.valid) {
+      setCrudFieldErrors(validation.errors);
+      showToast(validation.firstMessage || 'Mohon lengkapi kolom wajib yang ditandai merah.', 'error');
+      focusCatalogFieldError(validation.firstField, document);
+      return;
+    }
+
+    setCrudFieldErrors({});
+    setCrudLoading(true)
+
+    const currentSlug = getStoreSlug() || storeSlug || '';
+    const hasConfiguredStoreWA = Boolean(storefrontWA?.cleanNumber);
+    const itemNeedsWA = isAnyWAChannelActive(
+      crudForm.product_type,
+      crudForm.enable_wa_direct,
+      crudForm.enable_wa_rekber,
+      settings.enable_wa_direct !== false,
+      settings.enable_wa_rekber !== false,
+      platformSettings.rekber_enabled !== '0'
+    );
+
+    if (!hasConfiguredStoreWA && itemNeedsWA) {
+      const waCheck = validateQuickWANumber(inlineStoreWaNumber);
+      if (!waCheck.valid) {
+        const msg = waCheck.message || 'Nomor WhatsApp toko wajib diisi terlebih dahulu.';
+        setInlineStoreWaError(msg);
+        setCrudError(msg);
+        showToast(msg, 'error');
+        setCrudLoading(false);
+        try {
+          inlineStoreWaInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          inlineStoreWaInputRef.current?.focus();
+        } catch {}
+        return;
+      }
+    }
+
+    const isNoMinMax = crudForm.product_type === 'service' || crudForm.product_type === 'property';
+    const minOrderNum = isNoMinMax ? 1 : Math.max(1, parseInt(String(crudForm.min_order)) || 1);
+    const maxOrderParsed = isNoMinMax ? null : (crudForm.max_order !== '' && crudForm.max_order !== null && crudForm.max_order !== undefined ? parseInt(String(crudForm.max_order)) : null);
+    const maxOrderNum = isNoMinMax ? null : ((maxOrderParsed && maxOrderParsed > 0) ? Math.max(minOrderNum, maxOrderParsed) : null);
+
+    try {
+      if (!hasConfiguredStoreWA && itemNeedsWA) {
+        setUploadProgressText('Menyimpan nomor WhatsApp toko ke profil...');
+        const waSaveRes = await saveQuickStoreWhatsApp({
+          apiBase: API_BASE,
+          token,
+          storeSlug: currentSlug,
+          rawNumber: inlineStoreWaNumber
+        });
+        if (!waSaveRes.ok || !waSaveRes.whatsappNumber) {
+          const msg = waSaveRes.message || 'Gagal menyimpan nomor WhatsApp toko.';
+          setInlineStoreWaError(msg);
+          setCrudError(msg);
+          showToast(msg, 'error');
+          setCrudLoading(false);
+          setUploadProgressText(null);
+          return;
+        }
+        setSettings((prev: any) => {
+          const next = { ...prev, whatsapp_number: waSaveRes.whatsappNumber! };
+          try {
+            if (currentSlug) localStorage.setItem(`catavor_store_${currentSlug.toLowerCase()}`, JSON.stringify(next));
+            localStorage.setItem('catavor_settings', JSON.stringify(next));
+          } catch {}
+          return next;
+        });
+        setSettingsForm((prev: any) => ({ ...prev, whatsapp_number: waSaveRes.whatsappNumber! }));
+        setInlineStoreWaNumber('');
+        setInlineStoreWaError(null);
+      }
+
+      // Step A: Deferred Upload Execution - upload any staged File objects right now
+      const uploadedImages: string[] = [];
+
+      for (let i = 0; i < crudImages.length; i++) {
+        const imgVal = crudImages[i].trim();
+        if (!imgVal) continue;
+
+        const pendingFile = crudImageFiles[i];
+        if (pendingFile && imgVal.startsWith('blob:')) {
+          setUploadProgressText(`Mengunggah foto ${uploadedImages.length + 1}...`);
+          const formData = new FormData();
+          formData.append('image', pendingFile);
+
+          const uploadRes = await fetch(`${API_BASE}/storage/upload?category=products${currentSlug ? `&slug=${encodeURIComponent(currentSlug)}` : ''}`, {
+            method: 'POST',
+            headers: {
+              'Accept': 'application/json',
+              ...(currentSlug ? { 'X-Store-Slug': currentSlug } : {})
+            },
+            body: formData
+          });
+
+          const uploadData = await uploadRes.json();
+          if (!uploadRes.ok || !uploadData.success || !uploadData.url) {
+            throw new Error(uploadData.message || `Gagal mengunggah foto ke-${i + 1}`);
+          }
+          uploadedImages.push(normalizeUploadedUrl(uploadData.url));
+        } else {
+          uploadedImages.push(imgVal);
+        }
+      }
+
+      setUploadProgressText('Menyimpan data item...');
+
+      const isFauna = crudForm.product_type === 'fauna';
+      const isPlant = crudForm.product_type === 'plant';
+      const effectiveAvailabilityStatus = selectedConservationStatus || crudForm.conservation_status || getAvailabilityStatusOptions(crudForm.product_type)[0].value;
+
+      const payload = {
+        name: crudForm.name,
+        scientific_name: (isFauna || isPlant) ? (crudForm.scientific_name || '') : '',
+        class: selectedClass,
+        habitat: isFauna ? (selectedHabitat || '') : '',
+        diet: isFauna ? (crudForm.diet || '') : '',
+        conservation_status: effectiveAvailabilityStatus,
+        price: isFreePrice ? 0 : Number(crudForm.price),
+        min_order: minOrderNum,
+        max_order: maxOrderNum,
+        video_url: crudForm.video_url || null,
+        is_shipping_available: !isNoShipping,
+        description: crudForm.description,
+        image_url: uploadedImages[0],
+        gallery_images: uploadedImages,
+        product_type: crudForm.product_type,
+        is_active: crudForm.is_active !== false,
+        attributes: {
+          ...crudForm.attributes,
+          conservation_status: effectiveAvailabilityStatus,
+          ...(isFauna ? { habitat: selectedHabitat || '', diet: crudForm.diet || '' } : {}),
+          min_order: minOrderNum,
+          max_order: maxOrderNum,
+          file_format: crudForm.attributes.file_format || 'PDF',
+          enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
+          enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
+          whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
+        },
+        detailed_info: {
+          conservation_status: effectiveAvailabilityStatus,
+          native_region: crudForm.native_region,
+          lifespan: crudForm.lifespan,
+          weight: crudForm.weight,
+          shipping_terms: termsVal,
+          warranty_info: crudForm.product_type === 'service' ? '' : crudForm.warranty_info,
+          shipping_coverage: termsVal || 'Bisa Kirim se-Indonesia',
+          images: uploadedImages,
+          purchase_links: crudForm.purchase_links.filter((link: any) => link.platform.trim() !== '' && link.url.trim() !== ''),
+          enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
+          enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
+          whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
+        }
+      }
+
+      const url = crudMode === 'create' 
+        ? `${API_BASE}/products` 
+        : `${API_BASE}/products/${editId}`
+      const method = crudMode === 'create' ? 'POST' : 'PUT'
+
+      const res = await fetch(url, {
+        method: method,
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload)
+      })
+
+      const data = await res.json()
+      if (res.ok && data.success) {
+        if (crudImages && Array.isArray(crudImages)) {
+          crudImages.forEach(img => {
+            if (img && img.startsWith('blob:')) {
+              try { URL.revokeObjectURL(img); } catch (_) {}
+            }
+          });
+        }
+        setShowCrudModal(false);
+        resetCrudState('physical');
+
+        const slug = storeSlug || getStoreSlug() || '';
+        const targetCleanUrl = (isDetailActive && selectedFauna?.id)
+          ? `/${slug}/admin/items?item=${selectedFauna.id}`
+          : `/${slug}/admin/items`;
+        if (slug) {
+          window.history.replaceState({}, '', targetCleanUrl);
+        }
+
+        if (data.data && isDetailActive && selectedFauna) {
+          setSelectedFauna(data.data);
+        }
+
+        apiClient.invalidate();
+        desktopCatalogMetricsLastFetchRef.current = null;
+        setAdminItemsRefreshKey((prev: number) => prev + 1);
+        loadData();
+        fetchMyQuota();
+        showToast(crudMode === 'create' ? 'Item katalog berhasil ditambahkan!' : 'Item katalog berhasil diperbarui!');
+        if (view === 'admin') {
+          sessionStorage.setItem('catavor_desktop_view', 'admin');
+          sessionStorage.setItem('catavor_desktop_admin_tab', adminTab || 'items');
+        }
+      } else {
+        if (res.status === 401) {
+          handleUnauthorized()
+        } else if (data.errors) {
+          const firstErr = Object.values(data.errors)[0] as string[]
+          setCrudError(firstErr[0])
+          showToast(firstErr[0], 'error')
+        } else {
+          setCrudError(data.message || 'Terjadi kesalahan sistem.')
+          showToast(data.message || 'Gagal menyimpan item katalog.', 'error')
+        }
+      }
+    } catch (err: any) {
+      console.error(err)
+      const errDetail = err?.message || 'Koneksi terputus ke server.'
+      setCrudError(errDetail)
+      showToast(errDetail, 'error')
+    } finally {
+      setCrudLoading(false)
+      setUploadProgressText(null)
+    }
+  
+}
+
+
+export async function runFinalizeLogin(data: any, currentRequestedSlug: string | null, ctx: any) {
+  const { desktopLastTokenCheckTimeRef, desktopVerifiedTokenRef, fetchMyStores, loadData, setAdminTab, setAdminUser, setIsFirstTimeLogin, setIsPasswordChanged, setLoginForm, setPortalTab, setSettingsForm, setSettingsSubTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setToken, setUserStores, setView, showToast } = ctx;
+
+      desktopLastTokenCheckTimeRef.current = Date.now();
+      desktopVerifiedTokenRef.current = COOKIE_SESSION_MARKER;
+      markClientSessionActive()
+      localStorage.setItem('catavor_user', JSON.stringify(data.user))
+      if (data.stores) {
+        localStorage.setItem('catavor_stores', JSON.stringify(data.stores))
+        setUserStores(data.stores)
+      }
+      const isPassChanged = Boolean(
+        data.user?.email === 'admin@catavor.local' && (data.is_password_changed === false || data.user?.is_password_changed === false)
+          ? false
+          : true
+      );
+      localStorage.setItem('catavor_password_changed', isPassChanged ? 'true' : 'false');
+      const loginTheme = data.active_store?.store_theme || data.user?.store_theme || 'navy';
+      document.documentElement.setAttribute('data-theme', loginTheme);
+      document.body.setAttribute('data-theme', loginTheme);
+      setSettingsForm((prev: any) => ({ ...prev, store_theme: loginTheme }));
+
+      setToken(COOKIE_SESSION_MARKER)
+      setAdminUser(data.user)
+      setIsPasswordChanged(isPassChanged)
+      setLoginForm({ email: '', password: '' })
+
+      if (isPlatformAdmin(data.user)) {
+        setStoreSlug(null);
+        setPortalTab('home');
+        setView('admin');
+        window.history.pushState({}, '', '/admin');
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
+        showToast('Selamat datang di Platform Console!', 'success');
+        return;
+      }
+
+      // Case 1: Specific store login (e.g. /adidas/login or /adidas/admin)
+      if (currentRequestedSlug) {
+        sessionStorage.removeItem('catavor_auth_redirect');
+        const targetSlug = currentRequestedSlug;
+        saveUserActiveSlug(data.user.id, targetSlug);
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
+        setStoreSlug(targetSlug);
+        setIsFirstTimeLogin(false);
+        setShowStoreSwitcherModal(false);
+        setPortalTab('home');
+        setView('admin');
+        setAdminTab('items');
+        window.history.pushState({}, '', `/${targetSlug}/admin/items`);
+        loadData(targetSlug);
+        showToast(`Selamat datang di ${data.active_store?.store_title || targetSlug}!`, 'success');
+        return;
+      }
+
+      // Case 2: General login from root /login
+      const availableStores = (data.stores && Array.isArray(data.stores)) ? data.stores : [];
+      if (availableStores.length === 1 && availableStores[0]?.slug) {
+        const singleSlug = availableStores[0].slug;
+        saveUserActiveSlug(data.user.id, singleSlug);
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
+        setStoreSlug(singleSlug);
+        setIsFirstTimeLogin(false);
+        setShowStoreSwitcherModal(false);
+        setPortalTab('home');
+        setView('admin');
+        setAdminTab('items');
+        window.history.pushState({}, '', `/${singleSlug}/admin/items`);
+        loadData(singleSlug);
+        showToast(`Selamat datang di ${availableStores[0].store_title || singleSlug}!`, 'success');
+        return;
+      }
+
+      // Case 3: Merchant with >= 2 stores - Check if user has a remembered active store
+      const rememberedSlug = getSavedUserSlug(data.user.id);
+      if (rememberedSlug && availableStores.some((s: any) => s.slug === rememberedSlug)) {
+        saveUserActiveSlug(data.user.id, rememberedSlug);
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
+        setStoreSlug(rememberedSlug);
+        setIsFirstTimeLogin(false);
+        setShowStoreSwitcherModal(false);
+        setPortalTab('home');
+        setView('admin');
+        setAdminTab('items');
+        window.history.pushState({}, '', `/${rememberedSlug}/admin/items`);
+        loadData(rememberedSlug);
+        const matchedStore = availableStores.find((s: any) => s.slug === rememberedSlug);
+        showToast(`Selamat datang kembali di ${matchedStore?.store_title || rememberedSlug}!`, 'success');
+        return;
+      }
+
+      let redirectRestored = false;
+      try {
+        const savedRedirect = sessionStorage.getItem('catavor_auth_redirect');
+        if (savedRedirect) {
+          sessionStorage.removeItem('catavor_auth_redirect');
+          const parsed = JSON.parse(savedRedirect);
+          if (parsed.path && parsed.path.includes('/admin')) {
+            window.history.pushState({}, '', parsed.path);
+            setView('admin');
+            if (parsed.tab) setAdminTab(parsed.tab);
+            if (parsed.settingsSubTab) setSettingsSubTab(parsed.settingsSubTab);
+            redirectRestored = true;
+            const pathSlug = parsed.path.split('/').filter(Boolean)[0];
+            if (pathSlug && !isReservedStoreSlug(pathSlug)) {
+              saveUserActiveSlug(data.user.id, pathSlug);
+              broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
+              setStoreSlug(pathSlug);
+              loadData(pathSlug);
+            }
+          }
+        }
+      } catch (e) {}
+
+      if (!redirectRestored) {
+        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user.id, token: COOKIE_SESSION_MARKER });
+        try {
+          sessionStorage.removeItem('catavor_active_slug_selected');
+        } catch {}
+        setStoreSlug(null);
+        setIsFirstTimeLogin(true);
+        setShowStoreSwitcherModal(true);
+        setStoreChooserComplianceAlert(null);
+        document.documentElement.setAttribute('data-theme', 'navy');
+        document.body.setAttribute('data-theme', 'navy');
+        window.history.pushState({}, '', '/catalogs');
+        fetchMyStores();
+        showToast('Silakan pilih profil katalog yang ingin Anda kelola.', 'info');
+      }
+  
+}
+
+export async function runHandleRegisterSubmit(e: React.FormEvent | undefined, vToken: string | undefined, ctx: any) {
+  const { agreeTerms, fetchMyQuota, fetchNotificationsFromBackend, loadData, registerForm, registerPlan, setAdminTab, setAdminUser, setAgreeTermsError, setIsPasswordChanged, setPortalTab, setRegOTPCooldown, setRegOtpNextAction, setRegOtpNotice, setRegisterError, setRegisterForm, setRegisterLoading, setSettingsForm, setShowRegOTPModal, setStoreSlug, setToken, setUserStores, setVerificationToken, setView, showToast, verificationToken } = ctx;
+
+    if (e) e.preventDefault();
+    if (!agreeTerms) {
+      setAgreeTermsError(true);
+      showToast('Silakan centang persetujuan Syarat & Ketentuan serta Kebijakan Privasi terlebih dahulu.', 'error');
+      return;
+    }
+    setAgreeTermsError(false);
+    if (registerPlan === 'pro_starter' || registerPlan === 'pro_business') {
+      // Defer API registration & token storage until checkout submission!
+      setPortalTab('checkout');
+      return;
+    }
+
+    const finalizeRegistration = async (resolvedToken?: string) => {
+      setRegisterLoading(true);
+      setRegisterError(null);
+
+      try {
+        let effectiveGoogleId = registerForm.google_id;
+        if (!effectiveGoogleId) {
+          try {
+            const u = localStorage.getItem('catavor_user');
+            if (u) {
+              const parsedU = JSON.parse(u);
+              if (parsedU.google_id) effectiveGoogleId = parsedU.google_id;
+            }
+          } catch {}
+        }
+
+        const candidateToken = !effectiveGoogleId
+          ? (resolvedToken || getStoredRegistrationToken(registerForm.email) || (verificationToken && !getStoredRegistrationToken(registerForm.email) ? '' : verificationToken))
+          : '';
+        if (!effectiveGoogleId && !candidateToken) {
+          const otpRes = await sendRegistrationOtpApi(API_BASE, registerForm.email, registerForm.name);
+          if (!otpRes.ok && otpRes.status !== 429) {
+            setRegisterError(otpRes.message);
+            return;
+          }
+          setRegOtpNotice(otpRes.status === 429 ? otpRes.message : null);
+          setRegOTPCooldown(otpRes.ok ? 60 : 30);
+          setRegOtpNextAction('free_submit');
+          setShowRegOTPModal(true);
+          return;
+        }
+
+        const res = await fetch(`${API_BASE}/register`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            ...registerForm,
+            google_id: effectiveGoogleId || undefined,
+            plan: 'free',
+            payment_status: 'none',
+            verification_token: !effectiveGoogleId ? candidateToken : undefined,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta'
+          })
+        });
+
+        const data = await res.json();
+        if (res.ok && data.success) {
+          setVerificationToken('');
+          clearRegistrationDrafts();
+          markClientSessionActive();
+          localStorage.setItem('catavor_user', JSON.stringify(data.user));
+          if (data.stores) {
+            localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
+            setUserStores(data.stores);
+          }
+          localStorage.setItem('catavor_password_changed', 'true');
+          
+          const initialTheme = data.user?.store_theme || 'navy';
+          document.documentElement.setAttribute('data-theme', initialTheme);
+          document.body.setAttribute('data-theme', initialTheme);
+          setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme }));
+
+          setToken(COOKIE_SESSION_MARKER);
+          setAdminUser(data.user);
+          setIsPasswordChanged(true);
+          setRegisterForm({ name: '', email: '', password: '', store_name: '', store_slug: '' });
+          if (data.user?.store_slug) {
+            saveUserActiveSlug(data.user.id, data.user.store_slug);
+            localStorage.setItem('catavor_active_slug', data.user.store_slug);
+            try { sessionStorage.setItem('catavor_active_slug_selected', data.user.store_slug); } catch {}
+          }
+          setStoreSlug(data.user.store_slug);
+          setPortalTab('home');
+          setView('admin');
+          setAdminTab('items');
+          window.history.pushState({}, '', appendViewParam(`/${data.user.store_slug}/admin/items`));
+          broadcastAuthEvent({ type: 'LOGIN_SUCCESS', userId: data.user?.id || '0', token: COOKIE_SESSION_MARKER });
+          loadData(data.user.store_slug);
+          fetchMyQuota();
+          fetchNotificationsFromBackend(1, false);
+          showToast('Selamat Datang! Akun dan katalog usaha Anda berhasil dibuat.');
+        } else {
+          if (!effectiveGoogleId && isVerificationTokenErrorResponse(res.status, data?.message)) {
+            clearStoredRegistrationToken();
+            setVerificationToken('');
+            const otpRes = await sendRegistrationOtpApi(API_BASE, registerForm.email, registerForm.name);
+            setRegOtpNotice(otpRes.ok ? data.message : otpRes.message);
+            setRegOTPCooldown(otpRes.ok ? 60 : 30);
+            setRegOtpNextAction('free_submit');
+            setShowRegOTPModal(true);
+            return;
+          }
+          if (data.errors) {
+            const firstErr = Object.values(data.errors)[0] as string[];
+            setRegisterError(firstErr[0] || 'Gagal mendaftar.');
+          } else {
+            setRegisterError(data.message || 'Registrasi gagal.');
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        setRegisterError('Koneksi terputus. Pastikan server backend Catavor aktif.');
+      } finally {
+        setRegisterLoading(false);
+      }
+    };
+
+    await finalizeRegistration(vToken);
+  
+}
+
+export async function runProcessCheckoutSubmission(isFreeCoupon: boolean, ctx: any) {
+  const { appliedCoupon, fetchMyQuota, fetchNotificationsFromBackend, loadData, paymentMethod, paymentProofPreview, registerBillingCycle, registerForm, registerPlan, setAdminTab, setAdminUser, setIsPasswordChanged, setPortalTab, setRegisterError, setRegisterLoading, setSettingsForm, setShowPaymentSuccessModal, setStoreSlug, setToken, setView, showToast, verificationToken } = ctx;
+
+    setRegisterLoading(true);
+    setRegisterError(null);
+    try {
+      let effectiveGoogleId = registerForm.google_id;
+      if (!effectiveGoogleId) {
+        try {
+          const u = localStorage.getItem('catavor_user');
+          if (u) {
+            const parsedU = JSON.parse(u);
+            if (parsedU.google_id) effectiveGoogleId = parsedU.google_id;
+          }
+        } catch {}
+      }
+
+      const payload = {
+        ...registerForm,
+        google_id: effectiveGoogleId || undefined,
+        plan: registerPlan,
+        billing_cycle: registerBillingCycle,
+        coupon_code: appliedCoupon?.code || '',
+        payment_method: paymentMethod,
+        payment_status: isFreeCoupon ? 'approved' : 'pending_approval',
+        payment_proof_url: isFreeCoupon ? null : paymentProofPreview,
+        verification_token: verificationToken || undefined,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta'
+      };
+
+      const res = await fetch(`${API_BASE}/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        markClientSessionActive();
+        localStorage.setItem('catavor_user', JSON.stringify(data.user));
+        if (data.stores && Array.isArray(data.stores)) {
+          localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
+        }
+        if (data.user?.store_slug) {
+          localStorage.setItem('catavor_active_slug', data.user.store_slug);
+        }
+        localStorage.setItem('catavor_password_changed', 'true');
+
+        const initialTheme = data.user?.store_theme || 'navy';
+        document.documentElement.setAttribute('data-theme', initialTheme);
+        document.body.setAttribute('data-theme', initialTheme);
+        setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme }));
+
+        setToken(COOKIE_SESSION_MARKER);
+        setAdminUser(data.user);
+        setIsPasswordChanged(true);
+        if (data.user?.store_slug) {
+          setStoreSlug(data.user.store_slug);
+          window.history.pushState({}, '', `/${data.user.store_slug}/admin/items`);
+          loadData(data.user.store_slug);
+        }
+
+        if (data.payment_url) {
+          window.location.href = data.payment_url;
+          return;
+        }
+        if (data.requires_payment_action) {
+          showToast('Tautan bayar belum siap. Cek menu Langganan', 'error');
+          return;
+        }
+
+        setPortalTab('home');
+        setView('admin');
+        setAdminTab('items');
+        setShowPaymentSuccessModal(true);
+        fetchMyQuota();
+        fetchNotificationsFromBackend(1, false);
+      } else {
+        if (data.errors) {
+          const firstErr = Object.values(data.errors)[0] as string[];
+          showToast(firstErr[0] || 'Gagal memproses pendaftaran.', 'error');
+        } else {
+          showToast(data.message || 'Pendaftaran gagal.', 'error');
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Koneksi terputus. Pastikan server backend Catavor aktif.', 'error');
+    } finally {
+      setRegisterLoading(false);
+    }
+  
+}
+
+export async function runHandleProfileUpdate(e: React.FormEvent, ctx: any) {
+  const { adminUser, getAuthHeaders, handleUnauthorized, profileForm, setAdminUser, setIsPasswordChanged, setMfaStepUpAction, setProfileError, setProfileFieldErrors, setProfileForm, setProfileLoading, setProfileSuccess, setToken, showToast } = ctx;
+
+    e.preventDefault()
+    setProfileSuccess(null)
+    setProfileError(null)
+    const { validateProfileNameField, focusFieldByKey } = await import('../../../shared/validation/commonFormValidation')
+    const validation = validateProfileNameField(profileForm.name)
+    if (!validation.valid) {
+      setProfileFieldErrors(validation.errors)
+      setProfileError(validation.errors.name || null)
+      focusFieldByKey('profile_name', document)
+      return
+    }
+    setProfileFieldErrors({})
+    setProfileLoading(true)
+
+    const applyProfileSuccess = (resData: any) => {
+      if (resData.token) {
+        markClientSessionActive()
+        setToken(COOKIE_SESSION_MARKER)
+      }
+      localStorage.setItem('catavor_user', JSON.stringify(resData.user))
+      localStorage.setItem('catavor_password_changed', 'true')
+      setAdminUser(resData.user)
+      setIsPasswordChanged(true)
+      setProfileForm((prev: any) => ({ ...prev, password: '' }))
+      setProfileSuccess('Profil admin berhasil diperbarui!')
+      showToast('Profil admin berhasil diperbarui!')
+      setTimeout(() => setProfileSuccess(null), 2000)
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/profile`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(profileForm)
+      })
+
+      const data = await res.json()
+      if (res.ok && data.success) {
+        applyProfileSuccess(data)
+      } else if (res.status === 428 && data.code === 'MFA_STEP_UP_REQUIRED') {
+        setMfaStepUpAction({
+          email: (adminUser as any)?.email || profileForm.email || 'akun Anda',
+          execute: async (mfaCode: string, factorType: string) => {
+            const stepRes = await fetch(`${API_BASE}/profile`, {
+              method: 'POST',
+              headers: getAuthHeaders(),
+              body: JSON.stringify({ ...profileForm, mfa_code: mfaCode, factor_type: factorType })
+            })
+            const stepData = await stepRes.json()
+            if (!stepRes.ok || !stepData.success) {
+              throw new Error(stepData.message || 'Verifikasi faktor kedua gagal.')
+            }
+            setMfaStepUpAction(null)
+            applyProfileSuccess(stepData)
+          }
+        })
+      } else {
+        if (res.status === 401 && data.code !== 'REAUTH_REQUIRED' && data.code !== 'MFA_CODE_INVALID' && data.code !== 'MFA_CODE_REUSED') {
+          handleUnauthorized()
+        } else if (data.errors) {
+          const firstErr = Object.values(data.errors)[0] as string[]
+          setProfileError(firstErr[0])
+          showToast(firstErr[0], 'error')
+        } else {
+          setProfileError(data.message || 'Gagal memperbarui profil.')
+          showToast(data.message || 'Gagal memperbarui profil.', 'error')
+        }
+      }
+    } catch (err) {
+      console.error(err)
+      setProfileError('Hubungan ke server terputus.')
+      showToast('Koneksi internet terputus. Gagal memperbarui profil.', 'error')
+    } finally {
+      setProfileLoading(false)
+    }
+  
+}
+
+export async function runHandleFirstPasswordSubmit(e: React.FormEvent, ctx: any) {
+  const { adminUser, firstPasswordForm, setAdminUser, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordLoading, setIsPasswordChanged, setMfaStepUpAction, setToken } = ctx;
+
+    e.preventDefault()
+    setFirstPasswordError(null)
+
+    const { validateFirstPasswordFields, focusFieldByKey } = await import('../../../shared/validation/commonFormValidation')
+    const validation = validateFirstPasswordFields({
+      name: firstPasswordForm.name,
+      email: firstPasswordForm.email,
+      password: firstPasswordForm.password,
+      confirmPassword: firstPasswordForm.confirm_password,
+    })
+    if (!validation.valid) {
+      setFirstPasswordFieldErrors(validation.errors)
+      if (validation.firstErrorKey) {
+        setFirstPasswordError(validation.errors[validation.firstErrorKey] || null)
+        focusFieldByKey(`first_pwd_${validation.firstErrorKey}`, document)
+      }
+      return
+    }
+    setFirstPasswordFieldErrors({})
+
+    const firstPayload = {
+      name: firstPasswordForm.name,
+      email: firstPasswordForm.email,
+      password: firstPasswordForm.password
+    }
+
+    const applyFirstPwdSuccess = (resData: any) => {
+      if (resData.token) {
+        markClientSessionActive()
+        setToken(COOKIE_SESSION_MARKER)
+      }
+      localStorage.setItem('catavor_user', JSON.stringify(resData.user))
+      localStorage.setItem('catavor_password_changed', 'true')
+      setAdminUser(resData.user)
+      setIsPasswordChanged(true)
+    }
+
+    setFirstPasswordLoading(true)
+    try {
+      const res = await fetch(`${API_BASE}/profile`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(firstPayload)
+      })
+
+      const data = await res.json()
+      if (res.ok && data.success) {
+        applyFirstPwdSuccess(data)
+      } else if (res.status === 428 && data.code === 'MFA_STEP_UP_REQUIRED') {
+        setMfaStepUpAction({
+          email: firstPasswordForm.email || (adminUser as any)?.email || 'akun Anda',
+          execute: async (mfaCode: string, factorType: string) => {
+            const stepRes = await fetch(`${API_BASE}/profile`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: JSON.stringify({ ...firstPayload, mfa_code: mfaCode, factor_type: factorType })
+            })
+            const stepData = await stepRes.json()
+            if (!stepRes.ok || !stepData.success) {
+              throw new Error(stepData.message || 'Verifikasi faktor kedua gagal.')
+            }
+            setMfaStepUpAction(null)
+            applyFirstPwdSuccess(stepData)
+          }
+        })
+      } else {
+        setFirstPasswordError(data.message || 'Gagal mengubah password.')
+      }
+    } catch (err) {
+      console.error(err)
+      setFirstPasswordError('Hubungan ke server terputus.')
+    } finally {
+      setFirstPasswordLoading(false)
+    }
+  
+}
+
+export async function runHandleLoginSubmit(e: React.FormEvent, ctx: any) {
+  const { finalizeLogin, getStoreSlug, loginForm, setLoginError, setLoginFieldErrors, setLoginLoading, setMfaChallenge, setMfaSetupPending } = ctx;
+
+    e.preventDefault()
+    setLoginError(null)
+    const { validateLoginFields, focusFieldByKey } = await import('../../../shared/validation/commonFormValidation')
+    const validation = validateLoginFields({
+      email: loginForm.email,
+      password: loginForm.password,
+    })
+    if (!validation.valid) {
+      setLoginFieldErrors(validation.errors)
+      if (validation.firstErrorKey) {
+        focusFieldByKey(`login_${validation.firstErrorKey}`, document)
+      }
+      return
+    }
+    setLoginFieldErrors({})
+    setLoginLoading(true)
+
+    const currentRequestedSlug = getStoreSlug();
+    const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase().split('?')[0].replace(/\/+$/, '') : '';
+    const isPlatformAdminPortal = !isCatalogChooserRoute(curPath) && (curPath === '/admin' || curPath.startsWith('/admin/') || curPath === '/platform' || curPath.startsWith('/platform/') || curPath === '/ops' || curPath.startsWith('/ops/'));
+    const authPortal = isPlatformAdminPortal ? 'admin' : 'merchant';
+
+    try {
+      const res = await fetch(`${API_BASE}/login`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Auth-Portal': authPortal,
+          ...(currentRequestedSlug ? { 'X-Store-Slug': currentRequestedSlug } : {})
+        },
+        body: JSON.stringify({
+          ...loginForm,
+          portal: authPortal,
+          store_slug: currentRequestedSlug || ''
+        })
+      })
+
+      const data = await res.json()
+      if (res.ok && data.success && data.mfa_required) {
+        setMfaChallenge({ challenge: data.challenge, email: loginForm.email, slug: currentRequestedSlug || '' })
+        return
+      }
+      if (res.ok && data.success && (data.mfa_setup_required || data.requires_2fa_setup) && data.setup_token) {
+        setMfaSetupPending({ setupToken: data.setup_token, email: loginForm.email, slug: currentRequestedSlug || '' })
+        return
+      }
+      if (res.ok && data.success && data.user) {
+        await finalizeLogin(data, currentRequestedSlug)
+      } else {
+        setLoginError(data.message || 'Email atau password salah.')
+      }
+    } catch (err) {
+      console.error(err)
+      setLoginError('Koneksi terputus ke server.')
+    } finally {
+      setLoginLoading(false)
+    }
+  
+}
+
+export async function runHandleSwitchStore(targetSlug: string, ctx: any) {
+  const { adminUser, handleUnauthorized, isFirstTimeLogin, loadData, setAdminTab, setAdminUser, setIsFirstTimeLogin, setPortalTab, setSettingsForm, setShowStoreDropdown, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setSwitchingStoreSlug, setToken, setUserStores, setView, showToast, storeSlug, token } = ctx;
+
+    if (!targetSlug) return;
+    let activeAuthToken = (() => {
+      try {
+        return getClientSessionMarker();
+      } catch {
+        return null;
+      }
+    })() || token;
+    if (!activeAuthToken || isTokenExpired(activeAuthToken)) {
+      const refreshed = await trySilentCookieRefresh();
+      if (refreshed) {
+        activeAuthToken = refreshed;
+        setToken(COOKIE_SESSION_MARKER);
+      }
+    }
+    if (!activeAuthToken) {
+      handleUnauthorized('Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
+      return;
+    }
+
+    setIsFirstTimeLogin(false);
+    if (storeSlug && targetSlug.toLowerCase() === storeSlug.toLowerCase() && !isFirstTimeLogin) {
+      setShowStoreDropdown(false);
+      setShowStoreSwitcherModal(false);
+      setView('admin');
+      if (typeof window !== 'undefined') {
+        const path = window.location.pathname.toLowerCase();
+        if (isCatalogChooserRoute(path) || path.includes('/catalogs') || !path.startsWith(`/${targetSlug.toLowerCase()}`)) {
+          window.history.pushState({}, '', appendViewParam(`/${targetSlug}/admin`));
+        }
+      }
+      return;
+    }
+    setSwitchingStoreSlug(targetSlug);
+    try {
+      const performSwitch = (bearer: string) => fetch(`${API_BASE}/user/stores/switch`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({ slug: targetSlug })
+      });
+
+      let res = await performSwitch(activeAuthToken);
+      if (res.status === 401) {
+        const latestStored = (() => {
+          try { return getClientSessionMarker(); } catch { return null; }
+        })();
+        if (latestStored && latestStored !== activeAuthToken && !isTokenExpired(latestStored)) {
+          activeAuthToken = latestStored;
+          setToken(latestStored);
+          res = await performSwitch(latestStored);
+        } else {
+          const refreshed = await trySilentCookieRefresh();
+          if (refreshed) {
+            activeAuthToken = refreshed;
+            setToken(COOKIE_SESSION_MARKER);
+            res = await performSwitch(refreshed);
+          }
+        }
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        const nextToken = COOKIE_SESSION_MARKER;
+        if (!data.mfa_required && !data.mfa_setup_required) {
+          markClientSessionActive();
+          setToken(COOKIE_SESSION_MARKER);
+        }
+        if (data.user) {
+          localStorage.setItem('catavor_user', JSON.stringify(data.user));
+          setAdminUser(data.user);
+        } else if (adminUser) {
+          const updatedUser = {
+            ...adminUser,
+            store_slug: data.active_store?.slug || targetSlug,
+            store_title: data.active_store?.store_title || adminUser.store_title,
+            store_theme: data.active_store?.store_theme || adminUser.store_theme,
+            store_plan: data.active_store?.plan || adminUser.store_plan,
+            payment_status: data.active_store?.payment_status || adminUser.payment_status,
+          };
+          localStorage.setItem('catavor_user', JSON.stringify(updatedUser));
+          setAdminUser(updatedUser);
+        }
+        if (data.stores) {
+          localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
+          setUserStores(data.stores);
+        }
+
+        const newTheme = data.active_store?.store_theme || data.user?.store_theme || 'navy';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        document.body.setAttribute('data-theme', newTheme);
+        setSettingsForm((prev: any) => ({ ...prev, store_theme: newTheme }));
+
+        const currentUserId = data.user?.id || adminUser?.id;
+        if (currentUserId) {
+          saveUserActiveSlug(currentUserId, targetSlug);
+          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: targetSlug, token: nextToken });
+        } else {
+          try {
+            localStorage.setItem('catavor_active_slug', targetSlug);
+            sessionStorage.setItem('catavor_active_slug_selected', targetSlug);
+          } catch {}
+        }
+        setStoreSlug(targetSlug);
+        setShowStoreDropdown(false);
+        setShowStoreSwitcherModal(false);
+        setStoreChooserComplianceAlert(null);
+        setView('admin');
+        setAdminTab('items');
+        setPortalTab('home');
+        window.history.pushState({}, '', appendViewParam(`/${targetSlug}/admin/items`));
+        await loadData(targetSlug);
+        showToast(`Beralih ke profil katalog "${data.active_store?.store_title || targetSlug}"`, 'success');
+      } else if (res.status === 401) {
+        handleUnauthorized(data?.message || 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
+      } else {
+        showToast(data.message || 'Gagal beralih profil katalog', 'error');
+      }
+    } catch (err) {
+      showToast('Terjadi kesalahan koneksi saat beralih profil katalog', 'error');
+    } finally {
+      setSwitchingStoreSlug(null);
+    }
+  
+}
+
+export async function runFetchAnalytics(period: '7d' | '30d' | '90d' | undefined, forceRefresh: boolean | undefined, ctx: any) {
+  const { adminUser, analyticsCacheRef, analyticsPeriod, getStoreSlug, isSuspendedAccount, setAnalyticsData, setAnalyticsLoading, settings, storeSlug, token } = ctx;
+  if (period === undefined) period = analyticsPeriod;
+  if (forceRefresh === undefined) forceRefresh = false;
+
+    if (isSuspendedAccount || settings.dormancy_status === 'suspended' || settings.is_suspended) {
+      setAnalyticsLoading(false);
+      return;
+    }
+    const currentToken = token || getClientSessionMarker();
+    const currentSlug = storeSlug || getStoreSlug() || (adminUser as any)?.store_slug;
+    if (!currentToken || !currentSlug) return;
+
+    const cacheKey = `${currentSlug}:${period}`;
+    const cached = analyticsCacheRef.current.get(cacheKey);
+    const now = Date.now();
+
+    // SWR Pattern: Serve valid cache immediately (< 60 seconds) without network spinner
+    if (!forceRefresh && cached && (now - cached.timestamp < 60_000)) {
+      setAnalyticsData(cached.data);
+      return;
+    }
+
+    setAnalyticsLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/admin/analytics?period=${period}`, {
+        headers: {
+          'X-Store-Slug': currentSlug,
+          'Accept': 'application/json'
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && data.data) {
+          analyticsCacheRef.current.set(cacheKey, { data: data.data, timestamp: Date.now() });
+          setAnalyticsData(data.data);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch analytics:', err);
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  
+}
+
+export async function runFetchTicketDetails(ticketId: number | string, ctx: any) {
+  const { adminUser, desktopFetchTicketsPingRef, desktopIsFetchingTicketDetailsRef, getAuthHeaders, readTicketIdsRef, setSelectedTicket, setSupportUnreadCount, setTickets, token } = ctx;
+
+    if (!token) return;
+    // Guard: hindari request paralel yang sama untuk ticketId yang sedang dimuat
+    if (desktopIsFetchingTicketDetailsRef.current === ticketId || String(desktopIsFetchingTicketDetailsRef.current) === String(ticketId)) {
+      return;
+    }
+    desktopIsFetchingTicketDetailsRef.current = ticketId;
+
+    try {
+      const res = await fetch(`${API_BASE}/support/tickets/${ticketId}`, {
+        headers: getAuthHeaders()
+      });
+      const data = await res.json();
+      if (data.success && data.data) {
+        const t = data.data.ticket || data.data;
+        const msgList = Array.isArray(data.data.messages) ? data.data.messages : (Array.isArray(t.messages) ? t.messages : []);
+        const mapped: SupportTicket = {
+          id: t.id,
+          ticket_number: t.ticket_number,
+          store_id: t.store_id,
+          store_slug: t.store_slug || t.store?.slug,
+          store: t.store,
+          subject: t.subject,
+          category: t.category,
+          priority: t.priority,
+          status: t.status,
+          raw_updated_at: t.updated_at,
+          raw_last_message_at: t.last_message_at || t.updated_at,
+          unread_count: 0,
+          has_unread: false,
+          rating: t.rating,
+          rating_comment: t.rating_comment,
+          rated_at: t.rated_at,
+          sla_due_at: t.sla_due_at,
+          sla_breached: t.sla_breached,
+          created_at: new Date(t.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          updated_at: new Date(t.updated_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          last_message_at: t.last_message_at ? new Date(t.last_message_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : undefined,
+          messages: msgList.map((m: any) => ({
+            id: m.id,
+            sender: m.sender_type || 'user',
+            sender_name: m.sender_type === 'agent' 
+              ? 'Catavor Official Support' 
+              : getChatFirstName(m.sender?.name || adminUser?.name || 'Pengelola'),
+            message: m.message,
+            timestamp: new Date(m.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+            read_at: m.read_at,
+            attachments: Array.isArray(m.attachments) ? m.attachments : []
+          }))
+        };
+        setSelectedTicket((prev: any) => {
+          if (!prev || prev.id !== mapped.id) return mapped;
+          if (
+            prev.status === mapped.status &&
+            prev.messages.length === mapped.messages.length &&
+            prev.updated_at === mapped.updated_at &&
+            prev.rating === mapped.rating &&
+            prev.rating_comment === mapped.rating_comment
+          ) {
+            return prev;
+          }
+          return mapped;
+        });
+
+        sessionStorage.setItem('catavor_merchant_active_ticket', String(mapped.id));
+        try {
+          sessionStorage.setItem('catavor_merchant_active_ticket_data', JSON.stringify(mapped));
+        } catch {}
+
+        // Tandai tiket sebagai dibaca di referensi lokal & panggil API mark-read di backend
+        readTicketIdsRef.current.add(t.id);
+        readTicketIdsRef.current.add(String(t.id));
+        readTicketIdsRef.current.add(ticketId);
+        readTicketIdsRef.current.add(String(ticketId));
+
+        setSupportUnreadCount((prev: any) => Math.max(0, prev - 1));
+
+        fetch(`${API_BASE}/support/tickets/${ticketId}/mark-read`, {
+          method: 'POST',
+          headers: getAuthHeaders()
+        }).then(() => {
+          if (desktopFetchTicketsPingRef.current) {
+            desktopFetchTicketsPingRef.current();
+          }
+        }).catch(() => {});
+
+        // Hapus efek belum dibaca di UI tiket lokal
+        setTickets((prev: any) => prev.map((item: any) => (item.id === t.id || String(item.id) === String(t.id) || item.id === ticketId || String(item.id) === String(ticketId)) ? { ...item, unread_count: 0, has_unread: false, status: item.status === 'waiting_user' ? 'in_progress' : item.status } : item));
+      }
+    } catch (e) {
+      console.error("Gagal memuat detail tiket:", e);
+    } finally {
+      desktopIsFetchingTicketDetailsRef.current = null;
+    }
+  
+}
+
+export async function runHandleOpenAppealTicket(notif: any, ctx: any) {
+  const { fetchTicketDetails, getStoreSlug, handleClearSelectedNotification, handleStartOrOpenAppeal, isSuspendedAccount, setAdminTab, setNewTicketForm, setSelectedTicket, setShowCreateTicketModal, showToast, tickets } = ctx;
+
+    const modCase = parseModerationCase(notif);
+    if (!modCase.isAppealEligible) {
+      showToast('Sanksi pemblokiran/penghapusan permanen bersifat final dan tidak menerima pengajuan banding.', 'error');
+      return;
+    }
+
+    if (isSuspendedAccount) {
+      handleClearSelectedNotification(false);
+      handleStartOrOpenAppeal();
+      return;
+    }
+
+    const slug = getStoreSlug();
+
+    // SaaS Best Practice: Jika permohonan banding sudah diajukan dan sedang aktif, langsung arahkan ke ruang obrolan tiket tersebut
+    const existingAppeal = tickets.find((t: any) => 
+      (t.category === 'catalog_help' || (t.subject || '').toLowerCase().includes('banding') || (t.subject || '').toLowerCase().includes('pembekuan') || (t.subject || '').toLowerCase().includes('suspend') || (t.category || '').toLowerCase() === 'compliance') &&
+      t.status !== 'closed' && t.status !== 'resolved'
+    );
+
+    if (existingAppeal) {
+      setSelectedTicket(existingAppeal);
+      fetchTicketDetails(existingAppeal.id);
+      handleClearSelectedNotification(false);
+      setAdminTab('help');
+      setShowCreateTicketModal(false);
+      showToast(`Permohonan banding Anda sedang aktif diproses (Tiket #${existingAppeal.id}).`, 'info');
+      if (slug) {
+        window.history.pushState({}, '', `/${slug}/admin/help?ticket=${existingAppeal.id}`);
+      }
+      return;
+    }
+
+    handleClearSelectedNotification(false);
+    setAdminTab('help');
+    setShowCreateTicketModal(true);
+
+    const subject = `Banding Kepatuhan Moderasi - #${modCase.reportNumber || 'RPT-MODERASI'}`;
+    const targetLabel = modCase.targetType === 'store' ? 'Profil Toko' : 'Item Katalog';
+    const draftMessage = `Yth. Tim Kepatuhan & Trust & Safety Catavor,
+
+Saya bermaksud mengajukan permohonan banding resmi dan klarifikasi atas tindakan moderasi yang diberlakukan terhadap:
+
+• Nomor Laporan/Kasus: #${modCase.reportNumber || 'RPT-MODERASI'}
+• Entitas Terdampak: ${modCase.targetName || 'Item Terkait'} (${targetLabel})
+• Dugaan Pelanggaran: ${modCase.reason}
+• Tindakan Moderasi: ${modCase.statusBadge}
+• Catatan Peninjau: "${modCase.notes || 'Penonaktifan sementara atas dasar kepatuhan kebijakan'}"
+
+--- ALASAN & FAKTA KLARIFIKASI BANDING ---
+[Jelaskan mengapa produk/toko Anda telah sesuai dengan pedoman atau lampirkan perbaikan data yang telah Anda lakukan]
+
+1. Penjelasan legalitas / keaslian / izin edar:
+2. Perbaikan deskripsi / foto yang telah dilakukan:
+3. Dokumen pendukung terlampir:
+
+Mohon kiranya tim Trust & Safety dapat meninjau kembali kasus ini dan memulihkan visibilitas etalase kami.
+
+Terima kasih atas perhatian dan kerja samanya.`;
+
+    setNewTicketForm({
+      subject,
+      category: 'compliance',
+      priority: 'high',
+      message: draftMessage
+    });
+
+    if (slug) {
+      window.history.pushState({}, '', `/${slug}/admin/help`);
+    }
+  
+}
+
+export async function runHandleUploadSupportAttachment(files: FileList | null, isReply: boolean | undefined, ctx: any) {
+  const { getStoreSlug, setIsUploadingAttachment, setTicketNewAttachments, setTicketReplyAttachments, showToast, storeSlug, ticketNewAttachments, ticketReplyAttachments } = ctx;
+  if (isReply === undefined) isReply = false;
+
+    if (!files || files.length === 0) return;
+    const currentAttachments = isReply ? ticketReplyAttachments : ticketNewAttachments;
+    if (currentAttachments.length + files.length > 5) {
+      showToast('Maksimum 5 file lampiran per pengiriman.', 'error');
+      return;
+    }
+
+    setIsUploadingAttachment(true);
+    try {
+      const uploaded: TicketAttachment[] = [];
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (file.size > 10 * 1024 * 1024) {
+          showToast(`File ${file.name} melebihi batas 10MB.`, 'error');
+          continue;
+        }
+
+        const formData = new FormData();
+        formData.append('image', file);
+        formData.append('category', 'support');
+
+        const currentSlug = storeSlug || getStoreSlug() || '';
+        const res = await fetch(`${API_BASE}/storage/upload?category=support`, {
+          method: 'POST',
+          headers: {
+            ...(currentSlug ? { 'X-Store-Slug': currentSlug } : {})
+          },
+          body: formData
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          const lowerName = (file.name || '').toLowerCase();
+          let detectedType = file.type || '';
+          if (!detectedType) {
+            if (lowerName.endsWith('.pdf')) detectedType = 'application/pdf';
+            else if (lowerName.endsWith('.png')) detectedType = 'image/png';
+            else if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) detectedType = 'image/jpeg';
+            else if (lowerName.endsWith('.webp')) detectedType = 'image/webp';
+            else if (lowerName.endsWith('.gif')) detectedType = 'image/gif';
+            else detectedType = 'application/octet-stream';
+          }
+          const localBlobUrl = URL.createObjectURL(file);
+          uploaded.push({
+            file_url: data.file_url || data.url || localBlobUrl,
+            storage_key: data.key || data.storage_key || '',
+            file_name: file.name,
+            file_size: file.size,
+            file_type: detectedType,
+            blob_url: localBlobUrl
+          });
+        } else {
+          showToast(data.message || `Gagal mengunggah ${file.name}`, 'error');
+        }
+      }
+
+      if (uploaded.length > 0) {
+        if (isReply) {
+          setTicketReplyAttachments((prev: any) => [...prev, ...uploaded]);
+        } else {
+          setTicketNewAttachments((prev: any) => [...prev, ...uploaded]);
+        }
+        showToast(`${uploaded.length} file berhasil dilampirkan!`);
+      }
+    } catch (err) {
+      console.error("Error uploading attachment:", err);
+      showToast('Terjadi kesalahan saat mengunggah berkas lampiran.', 'error');
+    } finally {
+      setIsUploadingAttachment(false);
+    }
+  
+}
+
+export async function runHandleOpenFixItem(notif: any, ctx: any) {
+  const { faunas, getStoreSlug, handleClearSelectedNotification, openEditModal, setActiveImageIndex, setAdminTab, setIsDetailActive, setSelectedFauna, setView, showToast, storeSlug } = ctx;
+
+    let targetItemId: number | null = null;
+    const actionUrl = notif?.action_url || notif?.actionUrl || '';
+    if (actionUrl) {
+      try {
+        const dummyBase = 'http://localhost';
+        const parsed = new URL(actionUrl.startsWith('http') ? actionUrl : `${dummyBase}/${actionUrl.replace(/^\//, '')}`);
+        const editVal = parsed.searchParams.get('item') || parsed.searchParams.get('item_id') || parsed.searchParams.get('edit');
+        if (editVal) targetItemId = parseInt(editVal, 10);
+      } catch {}
+    }
+    if (!targetItemId && (notif?.item_id || notif?.itemId || notif?.fauna_id || notif?.faunaId)) {
+      targetItemId = Number(notif.item_id || notif.itemId || notif.fauna_id || notif.faunaId);
+    }
+    if (!targetItemId) {
+      const modCase = parseModerationCase(notif);
+      if (modCase.targetName) {
+        const matched = faunas.find((f: any) => (f.name || '').toLowerCase() === modCase.targetName.toLowerCase());
+        if (matched) targetItemId = matched.id;
+      }
+    }
+
+    handleClearSelectedNotification(false);
+
+    setView('admin');
+    setAdminTab('items');
+    const slug = storeSlug || getStoreSlug();
+
+    if (targetItemId) {
+      let resolvedItem = faunas.find((f: any) => f.id === targetItemId) || null;
+      if (!resolvedItem) {
+        try {
+          const res = await apiClient.get<any>(`/products/${targetItemId}`, { slug: slug || '' });
+          if (res?.success && res?.data) {
+            resolvedItem = res.data;
+          }
+        } catch (err) {
+          console.error('Failed to fetch item for fix view', err);
+        }
+      }
+
+      if (resolvedItem) {
+        setSelectedFauna(resolvedItem);
+        setActiveImageIndex(0);
+        if ((resolvedItem as any).moderation_status === 'needs_fix') {
+          openEditModal(resolvedItem);
+          showToast('Membuka formulir perbaikan item untuk diajukan tinjauan ulang.', 'info');
+          return;
+        }
+        setIsDetailActive(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (slug) window.history.pushState({}, '', `/${slug}/admin/items?item=${targetItemId}`);
+        return;
+      }
+
+      if (slug) window.history.pushState({}, '', `/${slug}/admin/items?item=${targetItemId}`);
+      showToast('Item tidak ditemukan pada inventaris aktif. Silakan periksa daftar inventaris.', 'info');
+    } else {
+      if (slug) window.history.pushState({}, '', `/${slug}/admin/items`);
+      showToast('Membuka inventaris. Silakan pilih item yang perlu diperbaiki.', 'info');
+    }
+  
+}
+
+export async function runHandleDownloadDocument(att: any, e: React.MouseEvent | undefined, ctx: any) {
+  const { token } = ctx;
+
+    if (e) e.stopPropagation();
+    if (!att) return;
+    const isImage = (att.file_type && att.file_type.startsWith('image/')) || 
+      /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_name || '') || 
+      /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_url || '');
+    const fileName = att.file_name || (isImage ? 'Lampiran_Gambar.jpg' : 'Dokumen.pdf');
+    const authToken = token || getClientSessionMarker() || '';
+
+    try {
+      const targetUrl = att.id ? `/api/support/attachments/${att.id}?download=1` : att.file_url;
+      const res = await fetch(targetUrl, {
+        credentials: 'include'
+      });
+      if (res.ok) {
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        return;
+      }
+    } catch (err) {
+      console.warn('Direct download blob error, falling back:', err);
+    }
+
+    const link = document.createElement('a');
+    link.href = att.id ? `/api/support/attachments/${att.id}?download=1` : att.file_url;
+    link.download = fileName;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  
+}
+
+export async function runHandleSubmitCSAT(ticketId: string | number, ctx: any) {
+  const { csatComment, csatRating, getAuthHeaders, setIsSubmittingCSAT, setSelectedTicket, setTickets, showToast, token } = ctx;
+
+    if (!token || !ticketId) return;
+    setIsSubmittingCSAT(true);
+    try {
+      const res = await fetch(`${API_BASE}/support/tickets/${ticketId}/rating`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          rating: csatRating,
+          comment: csatComment.trim()
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('Terima kasih! Ulasan kepuasan Anda berhasil disimpan.', 'success');
+        setSelectedTicket((prev: any) => prev ? { ...prev, rating: csatRating, rating_comment: csatComment.trim(), rated_at: new Date().toISOString() } : null);
+        setTickets((prev: any) => prev.map((t: any) => (t.id === ticketId || String(t.id) === String(ticketId)) ? { ...t, rating: csatRating, rating_comment: csatComment.trim(), rated_at: new Date().toISOString() } : t));
+      } else {
+        showToast(data.message || 'Gagal mengirim rating CSAT.', 'error');
+      }
+    } catch (err: any) {
+      showToast(err.message || 'Gagal menghubungi server.', 'error');
+    } finally {
+      setIsSubmittingCSAT(false);
+    }
+  
+}
+
+export async function runHandleCustomDomainSave(e: React.FormEvent, ctx: any) {
+  const { authFetch, customDomainInput, fetchMyQuota, setCustomDomainLoading, showToast } = ctx;
+
+      e.preventDefault();
+      setCustomDomainLoading(true);
+      try {
+        const res = await authFetch(`${API_BASE}/subscription/custom-domain`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ custom_domain: customDomainInput })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Gagal menyimpan custom domain');
+        }
+        showToast(data.message || 'Pengaturan custom domain berhasil disimpan!', 'success');
+        fetchMyQuota();
+      } catch (err: any) {
+        showToast(err.message || 'Gagal menyimpan custom domain', 'error');
+      } finally {
+        setCustomDomainLoading(false);
+      }
+    
+}
+
+export async function runHandleThemeSelect(themeId: string, themeName: string, ctx: any) {
+  const { getAuthHeaders, getStoreSlug, setSettings, setSettingsForm, settings, showToast, token } = ctx;
+
+      setSettingsForm((prev: any) => ({ ...prev, store_theme: themeId }));
+      setSettings((prev: any) => ({ ...prev, store_theme: themeId }));
+      document.documentElement.setAttribute('data-theme', themeId);
+      document.body.setAttribute('data-theme', themeId);
+  
+      const slug = getStoreSlug();
+  
+      // 1. Immediately persist to LocalStorage for instant F5 refresh persistence
+      try {
+        if (slug) {
+          const key = `catavor_store_${slug.toLowerCase()}`;
+          const existing = localStorage.getItem(key);
+          let parsed = existing ? JSON.parse(existing) : {};
+          parsed.store_theme = themeId;
+          localStorage.setItem(key, JSON.stringify(parsed));
+          localStorage.setItem('catavor_settings', JSON.stringify({ ...settings, store_theme: themeId }));
+        }
+      } catch (e) {}
+  
+      // 2. Immediately persist to API Database in background
+      if (token) {
+        try {
+          const payload = {
+            store_theme: themeId
+          };
+  
+          const res = await fetch(`${API_BASE}/stores/update`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(payload)
+          });
+  
+          const resData = await res.json();
+          if (res.ok && resData.success) {
+            showToast(`Tema "${themeName}" berhasil diterapkan & disimpan!`, 'success');
+          } else {
+            console.warn('API store_theme update response:', resData);
+            showToast(`Tema "${themeName}" diterapkan!`, 'success');
+          }
+        } catch (e) {
+          console.error(e);
+          showToast(`Tema "${themeName}" diterapkan secara lokal!`, 'info');
+        }
+      } else {
+        showToast(`Tema "${themeName}" diterapkan!`, 'success');
+      }
+    
+}
+
+export async function runHandleToggleActiveStatus(item: Fauna, newActive: boolean, ctx: any) {
+  const { faunas, getAuthHeaders, getStoreSlug, loadData, setSelectedFauna, settings, showToast, storeQuota, storeSlug } = ctx;
+
+      if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
+        showToast('Operasional toko sedang dibekukan sementara.', 'error');
+        return;
+      }
+      if (newActive) {
+        const maxActive = storeQuota?.max_items ?? (settings.plan === 'free' ? 15 : -1);
+        const currentActive = storeQuota?.active_items_count ?? faunas.filter((f: any) => (f as any).is_active !== false).length;
+        if (maxActive !== -1 && currentActive >= maxActive) {
+          showToast(`Kuota penuh (${maxActive} item). Upgrade paket`, 'error');
+          return;
+        }
+      }
+  
+      try {
+        const res = await fetch(`${API_BASE}/products/${item.id}`, {
+          method: 'PUT',
+          headers: {
+            ...getAuthHeaders(),
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            name: item.name,
+            scientific_name: item.scientific_name,
+            class: item.class,
+            price: item.price,
+            description: item.description,
+            is_active: newActive
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          apiClient.invalidate();
+          showToast(newActive ? 'Produk berhasil diaktifkan kembali!' : 'Produk berhasil diarsipkan.');
+          setSelectedFauna((prev: any) => prev ? { ...prev, is_active: newActive } : null);
+          const activeSlug = storeSlug || getStoreSlug() || '';
+          loadData(activeSlug);
+        } else {
+          showToast(data.message || 'Gagal memperbarui status produk.', 'error');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Koneksi terputus. Gagal memperbarui status produk.', 'error');
+      }
+    
+}
+
+export async function runHandleExportCatalog(format: 'csv' | 'json' | undefined, ctx: any) {
+  const { getStoreSlug, showToast, storeSlug, token } = ctx;
+  if (format === undefined) format = 'csv';
+
+      const slug = storeSlug || getStoreSlug() || '';
+      if (!token) {
+        showToast('Sesi autentikasi tidak ditemukan', 'error');
+        return;
+      }
+      showToast(`Menyiapkan berkas ekspor data item ${format.toUpperCase()}...`);
+      try {
+        const queryParams = new URLSearchParams({ format });
+        if (slug) queryParams.set('slug', slug);
+        const res = await fetch(`${API_BASE}/products/export?${queryParams.toString()}`, {
+          headers: {
+            ...(slug ? { 'X-Store-Slug': slug } : {})
+          }
+        });
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => ({}));
+          showToast(errJson.message || 'Gagal mengekspor data item katalog', 'error');
+          return;
+        }
+        const blob = await res.blob();
+        const contentDisposition = res.headers.get('Content-Disposition');
+        let filename = `katalog-items-${slug}-${format === 'csv' ? 'data.csv' : 'items.json'}`;
+        if (contentDisposition) {
+          const match = contentDisposition.match(/filename="?([^";]+)"?/);
+          if (match && match[1]) filename = match[1];
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Data item katalog (${format.toUpperCase()}) berhasil diunduh!`);
+      } catch {
+        showToast(`Gagal mengunduh berkas ekspor ${format.toUpperCase()}`, 'error');
+      }
+    
+}
+
+export async function runHandleDeleteMasterOption(field: 'class' | 'habitat' | 'conservation_status' | 'shipping_coverage', value: string, ctx: any) {
+  const { getUniqueClasses, getUniqueConservationStatuses, getUniqueHabitats, getUniqueShippingCoverages, masterCategoryContextTab, setDeleteMasterModalData, showToast } = ctx;
+
+      if (field === 'class' && (DEFAULT_MASTER_CATEGORIES[masterCategoryContextTab as ItemCategoryType] || []).includes(value)) {
+        showToast(`Kategori "${value}" adalah standar bawaan sistem dan tidak dapat dihapus.`, 'error')
+        return
+      }
+  
+      // Determine the list of available options for replacement
+      let options: string[] = []
+      if (field === 'class') options = getUniqueClasses()
+      else if (field === 'habitat') options = getUniqueHabitats()
+      else if (field === 'conservation_status') options = getUniqueConservationStatuses()
+      else if (field === 'shipping_coverage') options = getUniqueShippingCoverages()
+  
+      // Filter out the value to delete and any "+ Tambah Baru..." or "__NEW__" items
+      const replacementOptions = options.filter(opt => opt !== value && opt !== '+ Tambah Baru...' && opt !== '__NEW__')
+  
+      if (replacementOptions.length === 0) {
+        showToast('Tidak ada opsi pengganti lain yang tersedia untuk menghapus opsi ini.', 'error')
+        return
+      }
+  
+      setDeleteMasterModalData({
+        field,
+        value,
+        replacementOptions,
+        selectedReplacement: replacementOptions[0]
+      })
+    
+}
+
+export async function runHandleAddMasterOption(field: 'class' | 'habitat' | 'conservation_status' | 'shipping_coverage', value: string, resetInput: (val: string) => void, productTypeOverride: ItemCategoryType | undefined, ctx: any) {
+  const { checkAuthResponse, getAuthHeaders, loadData, masterCategoryContextTab, setCrudLoading, showToast, syncMasterOptionsFromStore } = ctx;
+
+      const trimmed = value.trim()
+      if (!trimmed) {
+        showToast('Nilai opsi tidak boleh kosong.', 'error')
+        return
+      }
+  
+      const effectiveType = productTypeOverride || masterCategoryContextTab
+      if (field === 'class') {
+        const isAlreadyDefault = (DEFAULT_MASTER_CATEGORIES[effectiveType as ItemCategoryType] || []).some(
+          (c: any) => c.toLowerCase() === trimmed.toLowerCase()
+        )
+        if (isAlreadyDefault) {
+          showToast(`Kategori "${trimmed}" sudah tersedia sebagai standar bawaan sistem.`, 'error')
+          return
+        }
+      }
+  
+      try {
+        setCrudLoading(true)
+        const res = await fetch(`${API_BASE}/stores/add-master-option`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ 
+            field, 
+            value: trimmed, 
+            product_type: field === 'class' ? effectiveType : undefined 
+          })
+        })
+        let data: any = {}
+        try { data = await res.json() } catch {}
+        if (!checkAuthResponse(res, data)) return
+        if (res.ok && data.success) {
+          syncMasterOptionsFromStore(data.data)
+          apiClient.invalidate()
+          showToast('Kategori/Opsi baru berhasil ditambahkan!')
+          resetInput('')
+          loadData()
+        } else {
+          showToast(data.message || 'Gagal menambahkan opsi baru.', 'error')
+        }
+      } catch (err) {
+        showToast('Terjadi kesalahan koneksi saat menambah opsi baru.', 'error')
+      } finally {
+        setCrudLoading(false)
+      }
+    
+}
+
+export async function runHandleRenameMasterOption(field: 'class' | 'habitat' | 'conservation_status' | 'shipping_coverage', oldValue: string, newValue: string, ctx: any) {
+  const { checkAuthResponse, getAuthHeaders, loadData, masterCategoryContextTab, setCrudLoading, setRenameMasterModalData, showToast, syncMasterOptionsFromStore } = ctx;
+
+      if (field === 'class' && (DEFAULT_MASTER_CATEGORIES[masterCategoryContextTab as ItemCategoryType] || []).includes(oldValue)) {
+        showToast(`Kategori "${oldValue}" adalah standar bawaan sistem dan tidak dapat diubah namanya.`, 'error')
+        setRenameMasterModalData(null)
+        return
+      }
+  
+      const trimmed = newValue.trim()
+      if (!trimmed) {
+        showToast('Nama opsi tidak boleh kosong.', 'error')
+        return
+      }
+      if (trimmed === oldValue) {
+        setRenameMasterModalData(null)
+        return
+      }
+  
+      if (field === 'class') {
+        const isAlreadyDefault = (DEFAULT_MASTER_CATEGORIES[masterCategoryContextTab as ItemCategoryType] || []).some(
+          (c: any) => c.toLowerCase() === trimmed.toLowerCase()
+        )
+        if (isAlreadyDefault) {
+          showToast(`Kategori "${trimmed}" sudah merupakan standar bawaan sistem.`, 'error')
+          return
+        }
+      }
+  
+      try {
+        setCrudLoading(true)
+        const res = await fetch(`${API_BASE}/stores/rename-master-option`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ field, old_value: oldValue, new_value: trimmed, product_type: field === 'class' ? masterCategoryContextTab : undefined })
+        })
+        let data: any = {}
+        try { data = await res.json() } catch {}
+        if (!checkAuthResponse(res, data)) return
+        if (res.ok && data.success) {
+          syncMasterOptionsFromStore(data.data)
+          apiClient.invalidate()
+          showToast('Nama kategori/opsi berhasil diubah dan disinkronkan!')
+          setRenameMasterModalData(null)
+          loadData()
+        } else {
+          showToast(data.message || 'Gagal mengubah nama opsi.', 'error')
+        }
+      } catch (err) {
+        showToast('Terjadi kesalahan koneksi saat mengubah nama opsi.', 'error')
+      } finally {
+        setCrudLoading(false)
+      }
+    
+}
+
+export async function runHandleExecuteProductDelete(ctx: any) {
+  const { adminTab, desktopCatalogMetricsLastFetchRef, fetchMyQuota, getAuthHeaders, handleCloseDetail, handleUnauthorized, itemToDelete, loadData, setAdminItemsRefreshKey, setIsDeletingItem, setItemToDelete, settings, showToast, view } = ctx;
+
+      if (!itemToDelete) return;
+      if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
+        showToast('Hapus item nonaktif: toko dibekukan', 'error');
+        setItemToDelete(null);
+        return;
+      }
+  
+      setIsDeletingItem(true);
+      try {
+        const res = await fetch(`${API_BASE}/products/${itemToDelete.id}`, {
+          method: 'DELETE',
+          headers: getAuthHeaders()
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          apiClient.invalidate();
+          desktopCatalogMetricsLastFetchRef.current = null;
+          setAdminItemsRefreshKey((prev: any) => prev + 1);
+          showToast('Data item berhasil dihapus permanen!');
+          setItemToDelete(null);
+          handleCloseDetail();
+          loadData();
+          fetchMyQuota();
+          if (view === 'admin') {
+            sessionStorage.setItem('catavor_desktop_view', 'admin');
+            sessionStorage.setItem('catavor_desktop_admin_tab', adminTab || 'items');
+          }
+        } else {
+          if (res.status === 401) {
+            handleUnauthorized();
+          } else {
+            showToast(data.message || 'Gagal menghapus data item.', 'error');
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Koneksi terputus. Gagal menghapus data item.', 'error');
+      } finally {
+        setIsDeletingItem(false);
+      }
+    
+}
+
+export async function runFetchDetails(id: number, ctx: any) {
+  const { activeDetailItemIdRef, activeDetailRequestIdRef, faunas, getStoreSlug, handleCloseDetail, serverAdminItems, serverCatalogItems, setActiveImageIndex, setDetailRecommendations, setIsDetailActive, setSelectedFauna, showToast, storeSlug } = ctx;
+
+      try {
+        const currentSlug = storeSlug || getStoreSlug() || '';
+        activeDetailItemIdRef.current = String(id);
+        activeDetailRequestIdRef.current = id;
+        setDetailRecommendations(null);
+        const localItem = serverCatalogItems.find((f: any) => f.id === id) || (serverAdminItems || []).find((f: any) => f.id === id) || faunas.find((f: any) => f.id === id);
+        if (localItem) {
+          setSelectedFauna(localItem);
+          setActiveImageIndex(0);
+          setIsDetailActive(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+  
+        const [res, recRes] = await Promise.all([
+          apiClient.get<any>(`/products/${id}`, { slug: currentSlug }),
+          apiClient.get<any>(`/products/${id}/recommendations`, { slug: currentSlug }).catch(() => null),
+        ]);
+        if (activeDetailRequestIdRef.current !== id) return;
+        if (recRes && recRes.success && Array.isArray(recRes.data)) {
+          setDetailRecommendations(recRes.data);
+        }
+        if (res && res.success && res.data) {
+          if (!localItem) {
+            setActiveImageIndex(0);
+            setIsDetailActive(true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          setSelectedFauna(res.data);
+          activeDetailItemIdRef.current = String(res.data.id);
+        } else if (!localItem) {
+          showToast?.(res?.message || 'Item tidak ditemukan atau sedang dinonaktifkan.', 'error');
+          handleCloseDetail();
+        }
+      } catch (err: any) {
+        if (activeDetailRequestIdRef.current !== id) return;
+        console.error(err);
+        if (!serverCatalogItems.some((f: any) => f.id === id) && !faunas.some((f: any) => f.id === id)) {
+          showToast?.(err?.message || 'Gagal mengambil data detail.', 'error');
+          handleCloseDetail();
+        }
+      }
+    
+}
+
+export async function runHandleMarkAsRead(notifId: string | number, ctx: any) {
+  const { getStoreSlug, notifUnreadCount, notifications, popoverNotifications, setNotifUnreadCount, setNotifications, setPopoverNotifications, showToast, storeSlug } = ctx;
+
+      const targetId = String(notifId);
+      const prevNotifications = notifications;
+      const prevPopover = popoverNotifications;
+      const prevUnread = notifUnreadCount;
+      const wasUnread =
+        prevNotifications.some((n: any) => String(n.id) === targetId && !n.read) ||
+        prevPopover.some((n: any) => String(n.id) === targetId && !n.read);
+  
+      setNotifications((prev: any) => prev.map((n: any) => String(n.id) === targetId ? { ...n, read: true } : n));
+      setPopoverNotifications((prev: any) => prev.map((n: any) => String(n.id) === targetId ? { ...n, read: true } : n));
+      if (wasUnread) {
+        setNotifUnreadCount((prev: any) => Math.max(0, prev - 1));
+      }
+      try {
+        const token = getClientSessionMarker();
+        if (!token && !localStorage.getItem('catavor_user')) return;
+        const slug = storeSlug || getStoreSlug() || '';
+        const res = await fetch(`/api/notifications/${encodeURIComponent(notifId)}/read`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+            ...(slug ? { 'X-Store-Slug': slug } : {})
+          }
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+      } catch (err) {
+        setNotifications(prevNotifications);
+        setPopoverNotifications(prevPopover);
+        setNotifUnreadCount(prevUnread);
+        showToast('Gagal menandai notifikasi terbaca', 'error');
+        console.warn('Failed to mark read on server:', err);
+      }
+    
+}
+
+export async function runHandleMarkAllAsRead(ctx: any) {
+  const { getStoreSlug, notifUnreadCount, notifications, popoverNotifications, setNotifUnreadCount, setNotifications, setPopoverNotifications, showToast, storeSlug } = ctx;
+
+      const prevNotifications = notifications;
+      const prevPopover = popoverNotifications;
+      const prevUnread = notifUnreadCount;
+      setNotifications((prev: any) => prev.map((n: any) => ({ ...n, read: true })));
+      setPopoverNotifications((prev: any) => prev.map((n: any) => ({ ...n, read: true })));
+      setNotifUnreadCount(0);
+      try {
+        const token = getClientSessionMarker();
+        if (!token && !localStorage.getItem('catavor_user')) return;
+        const slug = storeSlug || getStoreSlug() || '';
+        const res = await fetch('/api/notifications/read-all', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+            ...(slug ? { 'X-Store-Slug': slug } : {})
+          }
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        showToast('Semua notifikasi telah ditandai dibaca!');
+      } catch (err) {
+        setNotifications(prevNotifications);
+        setPopoverNotifications(prevPopover);
+        setNotifUnreadCount(prevUnread);
+        showToast('Gagal menandai semua notifikasi terbaca', 'error');
+        console.warn('Failed to mark all read on server:', err);
+      }
+    
+}
+
+export async function runHandleClearReadNotifications(ctx: any) {
+  const { fetchNotificationsFromBackend, getStoreSlug, notifTotal, notifications, popoverNotifications, setNotifTotal, setNotifications, setPopoverNotifications, showToast, storeSlug } = ctx;
+
+      const prevNotifications = notifications;
+      const prevPopover = popoverNotifications;
+      const prevTotal = notifTotal;
+      const removedCount = prevNotifications.filter((n: any) => n.read).length;
+      setNotifications((prev: any) => prev.filter((n: any) => !n.read));
+      setPopoverNotifications((prev: any) => prev.filter((n: any) => !n.read));
+      if (removedCount > 0) {
+        setNotifTotal((c: any) => Math.max(0, c - removedCount));
+      }
+      try {
+        const token = getClientSessionMarker();
+        if (!token && !localStorage.getItem('catavor_user')) return;
+        const slug = storeSlug || getStoreSlug() || '';
+        const res = await fetch('/api/notifications/clear-read', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+            ...(slug ? { 'X-Store-Slug': slug } : {})
+          }
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        showToast('Riwayat notifikasi terbaca telah dibersihkan!');
+        fetchNotificationsFromBackend(1, false);
+      } catch (err) {
+        setNotifications(prevNotifications);
+        setPopoverNotifications(prevPopover);
+        setNotifTotal(prevTotal);
+        showToast('Gagal membersihkan riwayat notifikasi terbaca', 'error');
+        console.warn('Failed to clear read notifications on server:', err);
+      }
+    
+}
+
+export async function runHandleExtendStoreActivity(ctx: any) {
+  const { getStoreSlug, setExtendingActivity, setSettings, setUserStores, showToast, storeSlug } = ctx;
+
+      try {
+        setExtendingActivity(true);
+        const token = getClientSessionMarker();
+        if (!token) return;
+        const slug = storeSlug || getStoreSlug() || '';
+        const res = await fetch('/api/stores/extend-activity', {
+          method: 'POST',
+          headers: {
+            'Accept': 'application/json',
+            ...(slug ? { 'X-Store-Slug': slug } : {})
+          }
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast('Masa aktif katalog berhasil diperpanjang 45 hari!');
+          const nextAct = data.last_activity_at || new Date().toISOString();
+          setSettings((prev: any) => ({
+            ...prev,
+            dormancy_status: 'active',
+            is_suspended: false,
+            suspension_reason: 'none',
+            dormancy_suspended_at: undefined,
+            last_activity_at: nextAct
+          }));
+          setUserStores((prev: any[]) => {
+            const updated = prev.map((s: any) =>
+              s.slug?.toLowerCase() === slug.toLowerCase()
+                ? { ...s, dormancy_status: 'active', is_suspended: false, suspension_reason: 'none', last_activity_at: nextAct }
+                : s
+            );
+            try { localStorage.setItem('catavor_stores', JSON.stringify(updated)); } catch {}
+            return updated;
+          });
+        } else {
+          showToast(data.message || 'Gagal memperpanjang masa aktif', 'error');
+        }
+      } catch (err) {
+        showToast('Gagal menghubungi server', 'error');
+      } finally {
+        setExtendingActivity(false);
+      }
+    
+}
+
+export async function runHandleDismissNotification(notifId: string | number, ctx: any) {
+  const { getStoreSlug, handleClearSelectedNotification, notifTotal, notifUnreadCount, notifications, popoverNotifications, selectedNotificationDetail, setNotifTotal, setNotifUnreadCount, setNotifications, setPopoverNotifications, setSelectedNotificationDetail, showToast, storeSlug } = ctx;
+
+      const targetId = String(notifId);
+      const prevNotifications = notifications;
+      const prevPopover = popoverNotifications;
+      const prevUnread = notifUnreadCount;
+      const prevTotal = notifTotal;
+      const prevSelectedDetail = selectedNotificationDetail;
+      const removed =
+        prevNotifications.find((n: any) => String(n.id) === targetId) ||
+        prevPopover.find((n: any) => String(n.id) === targetId);
+  
+      setNotifications((prev: any[]) => prev.filter((n: any) => String(n.id) !== targetId));
+      setPopoverNotifications((prev: any[]) => prev.filter((n: any) => String(n.id) !== targetId));
+      if (removed) {
+        if (!removed.read) setNotifUnreadCount((c: any) => Math.max(0, c - 1));
+        setNotifTotal((c: any) => Math.max(0, c - 1));
+      }
+      if (selectedNotificationDetail && String(selectedNotificationDetail.id) === targetId) {
+        handleClearSelectedNotification(true);
+      }
+      try {
+        const token = getClientSessionMarker();
+        if (!token && !localStorage.getItem('catavor_user')) return;
+        const slug = storeSlug || getStoreSlug() || '';
+        const res = await fetch(`/api/notifications/${encodeURIComponent(notifId)}/dismiss`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+            ...(slug ? { 'X-Store-Slug': slug } : {})
+          }
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        showToast('Notifikasi diabaikan dari daftar');
+      } catch (err) {
+        setNotifications(prevNotifications);
+        setPopoverNotifications(prevPopover);
+        setNotifUnreadCount(prevUnread);
+        setNotifTotal(prevTotal);
+        if (prevSelectedDetail && String(prevSelectedDetail.id) === targetId) {
+          setSelectedNotificationDetail(prevSelectedDetail);
+        }
+        showToast('Gagal mengabaikan notifikasi', 'error');
+        console.warn('Failed to dismiss notification on server:', err);
+      }
+    
+}
+
+
+export async function runFetchActivityLogs(pageToFetch: number | undefined, append: boolean | undefined, category: string | undefined, search: string | undefined, limit: number | undefined, ctx: any) {
+  const { activityCategory, activityLimit, activityRequestSeqRef, activitySearch, getStoreSlug, setActivityHasMore, setActivityLoading, setActivityLogs, setActivityPage, setActivityTotal, settings, storeSlug } = ctx;
+  if (pageToFetch === undefined) pageToFetch = 1;
+  if (append === undefined) append = false;
+  if (category === undefined) category = activityCategory;
+  if (search === undefined) search = activitySearch;
+  if (limit === undefined) limit = activityLimit;
+
+      const reqSeq = ++activityRequestSeqRef.current;
+      try {
+        if (settings.dormancy_status === 'suspended' || settings.is_suspended) {
+          if (reqSeq === activityRequestSeqRef.current) {
+            setActivityLoading(false);
+          }
+          return;
+        }
+        const token = getClientSessionMarker();
+        if (!token) {
+          if (reqSeq === activityRequestSeqRef.current) {
+            setActivityLoading(false);
+          }
+          return;
+        }
+        const slug = storeSlug || getStoreSlug() || '';
+        if (isPlatformAdminPathname() || !slug || isReservedStoreSlug(slug)) {
+          if (reqSeq === activityRequestSeqRef.current) {
+            setActivityLoading(false);
+          }
+          return;
+        }
+        setActivityLoading(true);
+        const endpoint = '/api/activity-logs';
+  
+        const queryParams = new URLSearchParams({
+          page: String(pageToFetch),
+          limit: String(limit),
+          category: category || '',
+          q: search || '',
+        });
+  
+        const res = await fetch(`${endpoint}?${queryParams.toString()}`, {
+          headers: {
+            'Accept': 'application/json',
+            ...(slug ? { 'X-Store-Slug': slug } : {})
+          }
+        });
+        if (reqSeq !== activityRequestSeqRef.current) return;
+        if (res.ok) {
+          const json = await res.json();
+          if (reqSeq !== activityRequestSeqRef.current) return;
+          const dataList = Array.isArray(json.data) ? json.data : [];
+          if (append) {
+            setActivityLogs((prev: any) => {
+              const existingIds = new Set(prev.map((item: any) => item.id));
+              const newItems = dataList.filter((item: any) => !existingIds.has(item.id));
+              return [...prev, ...newItems];
+            });
+          } else {
+            setActivityLogs(dataList);
+          }
+          setActivityPage(pageToFetch);
+          setActivityTotal(json.total || 0);
+          setActivityHasMore(Boolean(json.has_more));
+        }
+      } catch (err) {
+        if (reqSeq === activityRequestSeqRef.current) {
+          console.warn('Failed to fetch activity logs:', err);
+        }
+      } finally {
+        if (reqSeq === activityRequestSeqRef.current) {
+          setActivityLoading(false);
+        }
+      }
+    
+}
+
+export async function runFetchMyStores(ctx: any) {
+  const { getStoreSlug, loadData, setAdminTab, setIsFirstTimeLogin, setSettings, setShowStoreSwitcherModal, setStoreSlug, setUserStores, setView, storeSlug, token } = ctx;
+
+      const currentToken = (getClientSessionMarker()) || token;
+      if (!currentToken) return;
+      try {
+        const res = await fetch(`${API_BASE}/user/stores`, {
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json'
+          }
+        });
+        const data = await res.json();
+        if (data.success && Array.isArray(data.stores)) {
+          const normalizedStores: UserStoreSummary[] = data.stores.map((st: any) => ({
+            ...st,
+            is_suspended: Boolean(st.is_suspended || st.dormancy_status === 'suspended'),
+            item_count: typeof st.item_count === 'number' ? st.item_count : Number(st.products_count ?? st.product_count ?? st.total_items ?? st.total_products ?? 0)
+          }));
+          setUserStores(normalizedStores);
+          try {
+            localStorage.setItem('catavor_stores', JSON.stringify(normalizedStores));
+          } catch {}
+  
+          const activeStores = normalizedStores.filter(s => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
+          const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+          if (isCatalogChooserRoute(curPath) && activeStores.length === 1 && activeStores[0]?.slug) {
+            const singleSlug = activeStores[0].slug;
+            try {
+              sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
+              localStorage.setItem('catavor_active_slug', singleSlug);
+            } catch {}
+            setShowStoreSwitcherModal(false);
+            setIsFirstTimeLogin(false);
+            setStoreSlug(singleSlug);
+            setView('admin');
+            setAdminTab('items');
+            window.history.replaceState({}, '', `/${singleSlug}/admin`);
+            loadData(singleSlug);
+            return;
+          }
+  
+          const currentSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
+          const activeMatch = normalizedStores.find(st => st.slug.toLowerCase() === currentSlug);
+          if (activeMatch) {
+            const isSusp = Boolean(activeMatch.is_suspended || activeMatch.dormancy_status === 'suspended');
+            setSettings((prev: any) => ({
+              ...prev,
+              dormancy_status: activeMatch.dormancy_status || (isSusp ? 'suspended' : 'active'),
+              is_suspended: isSusp,
+              suspension_reason: activeMatch.suspension_reason || prev.suspension_reason
+            }));
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch user stores:', err);
+      }
+    
+}
+
+export async function runHandleCloseStoreChooserModal(ctx: any) {
+  const { adminUser, loadData, setIsFirstTimeLogin, setPortalTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setView, storeSlug, userStores } = ctx;
+
+      setShowStoreSwitcherModal(false);
+      setStoreChooserComplianceAlert(null);
+      setIsFirstTimeLogin(false);
+      const isChooserUrl = typeof window !== 'undefined' && isCatalogChooserRoute(window.location.pathname);
+      if (isChooserUrl) {
+        const isValid = (s?: string | null) => Boolean(s && !isReservedStoreSlug(s));
+        const activeSlug = 
+          (isValid(storeSlug) ? storeSlug : null) ||
+          (isValid(resolveActiveStoreSlug()) ? resolveActiveStoreSlug() : null) ||
+          (isValid(adminUser?.store_slug) ? adminUser?.store_slug : null) ||
+          (userStores && userStores.find((s: any) => isValid(s.slug))?.slug) ||
+          null;
+  
+        if (activeSlug && isValid(activeSlug)) {
+          setStoreSlug(activeSlug);
+          try { localStorage.setItem('catavor_active_slug', activeSlug); } catch {}
+          setView('admin');
+          if (window.history.length > 1) {
+            window.history.back();
+          } else {
+            window.history.pushState({}, '', appendViewParam(`/${activeSlug}/admin`));
+          }
+          loadData(activeSlug);
+        } else {
+          setView('catalog');
+          setPortalTab('home');
+          if (window.history.length > 1) {
+            window.history.back();
+          } else {
+            window.history.pushState({}, '', '/');
+          }
+        }
+      }
+    
+}
+
+export async function runHandleBatchImageUpload(files: FileList, ctx: any) {
+  const { crudImageFiles, crudImages, setCrudError, setCrudImageFiles, setCrudImages, showToast } = ctx;
+
+      if (!files || files.length === 0) return
+      setCrudError(null)
+  
+      const fileArray = Array.from(files)
+      if (fileArray.length > MAX_PRODUCT_PHOTOS) {
+        showToast(`Maksimal ${MAX_PRODUCT_PHOTOS} foto. Hanya ${MAX_PRODUCT_PHOTOS} foto pertama yang akan diproses.`, 'info')
+      }
+      const filesToAdd = fileArray.slice(0, MAX_PRODUCT_PHOTOS)
+  
+      const existingPairs: { url: string; file: File | null }[] = []
+      crudImages.forEach((u: any, i: number) => {
+        const trimmed = u.trim()
+        if (trimmed) {
+          existingPairs.push({ url: trimmed, file: crudImageFiles[i] || null })
+        }
+      })
+  
+      const newPairs = filesToAdd.map(file => ({
+        url: URL.createObjectURL(file),
+        file
+      }))
+  
+      const combinedPairs = [...existingPairs, ...newPairs].slice(0, MAX_PRODUCT_PHOTOS)
+      if (combinedPairs.length === 0) {
+        setCrudImages([''])
+        setCrudImageFiles([null])
+      } else {
+        setCrudImages(combinedPairs.map(p => p.url))
+        setCrudImageFiles(combinedPairs.map(p => p.file))
+      }
+      showToast(`${filesToAdd.length} foto berhasil dipilih! Klik "Simpan Item" untuk mengunggah.`)
+    
+}
+
+export async function runHandleAccountBanned(msg: any | undefined, ctx: any) {
+  const { setActivePublicTab, setAdminUser, setIsPasswordChanged, setLoginForm, setPortalTab, setStoreQuota, setStoreSlug, setToken, setUserStores, setView, showToast } = ctx;
+  if (msg === undefined) msg = 'Akun dan profil katalog Anda telah dinonaktifkan secara permanen oleh platform karena pelanggaran kepatuhan. Sesi login telah dicabut.';
+
+      try {
+        clearClientSessionMarker();
+        localStorage.removeItem('catavor_user');
+        localStorage.removeItem('catavor_stores');
+        localStorage.removeItem('catavor_password_changed');
+        localStorage.removeItem('catavor_settings');
+        localStorage.removeItem('catavor_active_slug');
+        sessionStorage.removeItem('catavor_active_slug_selected');
+        Object.keys(localStorage).forEach(key => {
+          if (key.startsWith('catavor_store_') || key.startsWith('catavor_auth') || key.startsWith('catavor_admin')) {
+            localStorage.removeItem(key);
+          }
+        });
+        sessionStorage.removeItem('catavor_auth_redirect');
+        sessionStorage.removeItem('catavor_portal_tab');
+      } catch (e) {}
+  
+      document.documentElement.setAttribute('data-theme', 'navy');
+      document.body.setAttribute('data-theme', 'navy');
+      setToken(null);
+      setAdminUser(null);
+      setUserStores([]);
+      setStoreQuota(null);
+      setStoreSlug(null);
+      setIsPasswordChanged(true);
+      setView('catalog');
+      setActivePublicTab('catalog');
+      setPortalTab('home');
+      setLoginForm({ email: '', password: '' });
+      window.history.pushState({}, '', '/');
+      broadcastAuthEvent({ type: 'LOGOUT', explicit: true });
+      showToast(msg, 'error');
+    
+}
+
+export async function runHandleStoreBannedEviction(bannedSlug: string | undefined, customMessage: string | undefined, ctx: any) {
+  const { fetchMyStores, getStoreSlug, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, showToast, storeSlug } = ctx;
+
+      const slugToEvict = (bannedSlug || storeSlug || getStoreSlug() || '').toLowerCase();
+      const message = customMessage || `Profil katalog '${slugToEvict}' telah dinonaktifkan secara permanen karena pelanggaran pedoman platform. Anda dapat beralih ke profil katalog Anda yang lain di bawah ini.`;
+  
+      showToast(message, 'error');
+      setStoreChooserComplianceAlert({
+        type: 'banned',
+        message: message,
+        bannedSlug: slugToEvict
+      });
+  
+      try {
+        if (slugToEvict) {
+          sessionStorage.removeItem(`catavor_store_suspended_${slugToEvict}`);
+          localStorage.removeItem(`catavor_store_${slugToEvict}`);
+        }
+        sessionStorage.removeItem('catavor_active_slug_selected');
+        localStorage.removeItem('catavor_active_slug');
+      } catch {}
+  
+      document.documentElement.setAttribute('data-theme', 'navy');
+      document.body.setAttribute('data-theme', 'navy');
+      setStoreSlug(null);
+      fetchMyStores();
+  
+      window.history.pushState({ chooser: true }, '', '/catalogs');
+      setShowStoreSwitcherModal(true);
+    
+}
+
+export async function runHandleOpenPolicy(type: 'terms' | 'privacy' | 'acceptable_use', ctx: any) {
+  const { isUserNavRef, registerBillingCycle, registerPlan, registerStep, setPortalTab, setPreviousPortalTab } = ctx;
+
+      setPreviousPortalTab('register');
+      sessionStorage.setItem('catavor_policy_return_tab', 'register');
+      sessionStorage.setItem('catavor_policy_return_step', String(registerStep || 3));
+      sessionStorage.setItem('catavor_policy_return_plan', registerPlan);
+      isUserNavRef.current = true;
+  
+      const currentStepUrl = registerStep === 1 
+        ? '/register' 
+        : registerStep === 2 
+          ? '/register/step-2' 
+          : `/register/step-3${registerPlan !== 'free' ? '?plan=' + registerPlan : ''}`;
+  
+      if (typeof window !== 'undefined') {
+        window.history.replaceState(
+          { tab: 'register', step: registerStep || 3, plan: registerPlan, billing: registerBillingCycle },
+          '',
+          currentStepUrl
+        );
+  
+        const targetPolicyUrl = type === 'terms' ? '/terms' : type === 'privacy' ? '/privacy' : '/acceptable-use';
+        window.history.pushState(
+          { tab: type, fromTab: 'register', fromStep: registerStep || 3, plan: registerPlan },
+          '',
+          targetPolicyUrl
+        );
+      }
+  
+      setPortalTab(type);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      document.body.scrollTop = 0;
+      document.documentElement.scrollTop = 0;
+    
+}
+
+export async function runHandleLogout(ctx: any) {
+  const { adminUser, getAuthHeaders, handleUnauthorized, setPortalTab, setShowStoreSwitcherModal, setStoreSlug } = ctx;
+
+      const isStaff = isPlatformAdmin(adminUser) || isSuperAdmin(adminUser);
+      const targetLoginUrl = isStaff ? '/admin' : '/login';
+      try {
+        await fetch(`${API_BASE}/logout`, {
+          method: 'POST',
+          headers: getAuthHeaders()
+        })
+      } catch (err) {
+        console.error(err)
+      } finally {
+        setShowStoreSwitcherModal(false)
+        setStoreSlug(null)
+        broadcastAuthEvent({ type: 'LOGOUT', explicit: true })
+        handleUnauthorized('Sesi telah ditutup.', false, false, targetLoginUrl)
+        setPortalTab('login')
+        if (typeof window !== 'undefined') {
+          window.location.href = targetLoginUrl;
+        }
+      }
+    
+}
+
+export async function runHandleUpgradeToPro(ctx: any) {
+  const { getAuthHeaders, loadData, showToast } = ctx;
+
+      try {
+        const res = await fetch(`${API_BASE}/stores/upgrade-plan`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ plan: 'pro' })
+        })
+        const data = await res.json()
+        if (data.success) {
+          showToast('Selamat! Toko Anda telah berhasil di-upgrade ke Plan Pro (Unlimited)!', 'success')
+          loadData()
+        } else {
+          showToast(data.message || 'Gagal upgrade plan', 'error')
+        }
+      } catch (err) {
+        showToast('Terjadi kesalahan saat upgrade plan', 'error')
+      }
+    
+}
+
+export async function runOpenDocumentPreview(att: any, ctx: any) {
+  const { setDocPreview, supportAttachmentSrc } = ctx;
+
+      if (!att) return;
+      const isImage = (att.file_type && att.file_type.startsWith('image/')) || 
+        /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_name || '') || 
+        /\.(jpe?g|png|webp|gif|svg|avif|bmp|ico|heic)(\?.*)?$/i.test(att.file_url || '');
+      const isPdf = (att.file_type || '').includes('pdf') || 
+        (att.file_name || '').toLowerCase().endsWith('.pdf') || 
+        (att.file_url || '').toLowerCase().endsWith('.pdf');
+  
+      setDocPreview({
+        isOpen: true,
+        id: att.id,
+        url: supportAttachmentSrc(att),
+        blobUrl: att.blob_url || att.blobUrl,
+        fileName: att.file_name || (isPdf ? 'Dokumen.pdf' : isImage ? 'Lampiran_Gambar.jpg' : 'Berkas_Lampiran'),
+        fileSize: att.file_size,
+        fileType: att.file_type || (isPdf ? 'application/pdf' : isImage ? 'image/jpeg' : 'application/octet-stream')
+      });
+    
+}
+
+export async function runHandleNavigateToTicketFromNotif(notifItem: any, ctx: any) {
+  const { extractTicketFromNotif, fetchTicketDetails, getStoreSlug, handleClearSelectedNotification, setAdminTab, setSelectedTicket, setShowCreateTicketModal, tickets } = ctx;
+
+      const ticketRef = extractTicketFromNotif(notifItem);
+      setAdminTab('help');
+      setShowCreateTicketModal(false);
+      handleClearSelectedNotification(false);
+      const slug = getStoreSlug();
+  
+      if (ticketRef) {
+        const found = tickets.find((t: any) => String(t.id) === String(ticketRef) || String(t.ticket_number) === String(ticketRef));
+        if (found) {
+          setSelectedTicket(found);
+          fetchTicketDetails(found.id);
+        } else {
+          fetchTicketDetails(ticketRef);
+        }
+        if (slug) {
+          window.history.pushState({}, '', `/${slug}/admin/help?ticket=${ticketRef}`);
+        }
+      } else {
+        setSelectedTicket(null);
+        if (slug) {
+          window.history.pushState({}, '', `/${slug}/admin/help`);
+        }
+      }
+    
+}
+
+export async function runFetchTicketsPing(ctx: any) {
+  const { getAuthHeaders, getStoreSlug, isStoreOwner, setSupportUnreadCount, storeSlug, token, view } = ctx;
+
+      // Only ping support tickets if user is logged in, is the store owner, and in admin view
+      if (!token || !isStoreOwner || view !== 'admin') return;
+      try {
+        const slug = storeSlug || getStoreSlug() || '';
+        const queryParams = new URLSearchParams();
+        if (slug) {
+          queryParams.set('store_slug', slug);
+        }
+        const res = await fetch(`${API_BASE}/support/tickets-ping?${queryParams.toString()}`, {
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          const d = await res.json();
+          if (d.success && typeof d.unread_count === 'number') {
+            setSupportUnreadCount(d.unread_count);
+          }
+        }
+      } catch {}
+    
 }

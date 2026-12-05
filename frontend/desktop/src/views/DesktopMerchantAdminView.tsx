@@ -97,9 +97,6 @@ export interface DesktopMerchantAdminViewProps {
   getAuthHeaders: any;
   getCategoryOptionsForType: (type?: any) => string[];
   getStoreSlug: () => string | null;
-  getTicketCategoryMeta: any;
-  getTicketPriorityMeta: any;
-  getTicketStatusBadge: any;
   goToCatalog: any;
   handleAddMasterOption: (field: any, val: string, setter?: any) => any;
   handleClearSelectedNotification: any;
@@ -387,9 +384,6 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
   getAuthHeaders,
   getCategoryOptionsForType,
   getStoreSlug,
-  getTicketCategoryMeta,
-  getTicketPriorityMeta,
-  getTicketStatusBadge,
   goToCatalog,
   handleAddMasterOption,
   handleClearSelectedNotification,
@@ -3333,9 +3327,6 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                     filteredTickets={filteredTickets}
                     getAuthHeaders={getAuthHeaders}
                     getStoreSlug={getStoreSlug}
-                    getTicketCategoryMeta={getTicketCategoryMeta}
-                    getTicketPriorityMeta={getTicketPriorityMeta}
-                    getTicketStatusBadge={getTicketStatusBadge}
                     handleDownloadDocument={handleDownloadDocument}
                     handleSubmitCSAT={handleSubmitCSAT}
                     handleUploadSupportAttachment={handleUploadSupportAttachment}

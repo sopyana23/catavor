@@ -66,22 +66,43 @@ const RULES = [
   { name: 'raf', add: /requestAnimationFrame\s*\(/, clean: /cancelAnimationFrame\s*\(/ },
 ];
 
+function collectSourceFiles(platform: 'mobile' | 'desktop'): string[] {
+  const srcDir = path.join(ROOT, 'frontend', platform, 'src');
+  const files = [path.join(srcDir, 'App.tsx')];
+  const hooksDir = path.join(srcDir, 'hooks');
+  if (fs.existsSync(hooksDir)) {
+    const walk = (dir: string) => {
+      for (const ent of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+        const full = path.join(dir, ent.name);
+        if (ent.isDirectory()) walk(full);
+        else if (/\.(ts|tsx)$/.test(ent.name)) files.push(full);
+      }
+    };
+    walk(hooksDir);
+  }
+  return files;
+}
+
 for (const platform of ['mobile', 'desktop'] as const) {
   test(`${platform}/App.tsx: tidak ada useEffect ber-resource tanpa cleanup`, () => {
-    const file = path.join(ROOT, 'frontend', platform, 'src', 'App.tsx');
-    const src = fs.readFileSync(file, 'utf8');
+    const files = collectSourceFiles(platform);
 
     const leaks: string[] = [];
     let checked = 0;
 
-    for (const block of findEffects(src)) {
-      const code = block.body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-      const hits = RULES.filter((r) => r.add.test(code));
-      if (!hits.length) continue;
-      checked++;
-      const missing = hits.filter((r) => !r.clean.test(code));
-      if (missing.length) {
-        leaks.push(`L${block.line}: ${missing.map((r) => r.name).join(', ')}`);
+    for (const file of files) {
+      const src = fs.readFileSync(file, 'utf8');
+      const rel = path.relative(ROOT, file).replace(/\\/g, '/');
+
+      for (const block of findEffects(src)) {
+        const code = block.body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+        const hits = RULES.filter((r) => r.add.test(code));
+        if (!hits.length) continue;
+        checked++;
+        const missing = hits.filter((r) => !r.clean.test(code));
+        if (missing.length) {
+          leaks.push(`${rel}:L${block.line}: ${missing.map((r) => r.name).join(', ')}`);
+        }
       }
     }
 
