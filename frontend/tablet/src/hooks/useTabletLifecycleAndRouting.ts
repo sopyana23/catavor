@@ -1,0 +1,619 @@
+import type { UserRBACInfo } from '../utils/rbac';
+import { RESERVED_SLUGS, extractSlugFromPath, isCatalogChooserRoute } from '../utils/tabletRouteHelpers';
+import { COOKIE_SESSION_MARKER, getClientSessionMarker, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
+import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword';
+import { resolveBrandingAssetSrc, seedPlatformBrandingCache, syncDocumentBranding, usePlatformBranding } from '../../../shared/branding/platformBranding';
+import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
+import type { TabletCatalogAdContext } from '../components/TabletStoreCatalog';
+import { isTokenExpired } from '../utils/auth';
+import { broadcastAuthEvent, clearRegistrationDrafts, hasValidSessionToken, resolveAuthenticatedRedirect, trySilentCookieRefresh } from '../utils/authSync';
+import { syncGoogleAdSenseHead } from '../utils/googleAdSense';
+import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
+import { useModalBackHandler } from '../utils/navigation';
+import { resolveProofImageUrl } from '../utils/proofImageUrl';
+import { isPlatformAdmin } from '../utils/rbac';
+import { useCallback, useEffect, useState } from 'react';
+
+export interface UseTabletLifecycleAndRoutingCtx {
+  token: string | null;
+  setToken: React.Dispatch<React.SetStateAction<string | null>>;
+  currentUser: UserRBACInfo | null;
+  setCurrentUser: React.Dispatch<React.SetStateAction<UserRBACInfo | null>>;
+  handleUnauthorizedRef: React.MutableRefObject<(msg?: string, redirectUrl?: string) => void>;
+}
+
+export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCtx) {
+  const { token, setToken, currentUser, setCurrentUser, handleUnauthorizedRef } = ctx;
+
+  const [storeTheme, setStoreTheme] = useState<string>(() => {
+    return localStorage.getItem('catavor_theme') || 'navy';
+  });
+
+  const [isAppInitializing, setIsAppInitializing] = useState<boolean>(true);
+
+  const [initialProofUrl, setInitialProofUrl] = useState<string | null>(null);
+
+  const [initialSubscriptionOrders, setInitialSubscriptionOrders] = useState<any[]>([]);
+
+  const [currentPath, setCurrentPath] = useState<string>(() => {
+    return typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '/';
+  });
+
+  const [activeSlug, setActiveSlug] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return extractSlugFromPath(window.location.pathname);
+  });
+
+  const [platformSettings, setPlatformSettings] = useState<Record<string, any>>({});
+
+  const platformBranding = usePlatformBranding({
+    syncHead: !activeSlug,
+    isStorefront: Boolean(activeSlug),
+    initialSettings: platformSettings,
+  });
+
+  const dynamicPlatformLightLogo = resolveBrandingAssetSrc(platformBranding, 'light');
+
+  const dynamicPlatformDarkLogo = resolveBrandingAssetSrc(platformBranding, 'dark');
+
+  const [tabletCatalogAdCtx, setTabletCatalogAdCtx] = useState<TabletCatalogAdContext>({
+    itemCount: 0,
+    isSuspended: false,
+    dormancyStatus: undefined,
+    isBlacklisted: false,
+    isPublicCatalogTab: false,
+  });
+
+  const [storeInfo, setStoreInfo] = useState<{ title?: string; logo_url?: string; theme?: string; plan?: string; is_suspended?: boolean; dormancy_status?: string; is_blacklisted?: boolean } | null>(() => {
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('catavor_settings');
+        if (raw) {
+          const s = JSON.parse(raw);
+          return { title: s.store_title, logo_url: s.store_logo_url, theme: s.store_theme };
+        }
+      } catch { }
+    }
+    return null;
+  });
+
+  const [rekberSettings, setRekberSettings] = useState<{ logoUrl: string; partnerName: string; websiteUrl: string; waNumber: string }>({
+    logoUrl: '',
+    partnerName: 'Rekber Syariah',
+    websiteUrl: 'https://rekbersyariah.com',
+    waNumber: '62811220227'
+  });
+
+  const [subscriptionPlans, setSubscriptionPlans] = useState<any[]>([]);
+
+  const [platformFaqs, setPlatformFaqs] = useState<any[]>([]);
+
+  const initialRecoveryEntry = (() => {
+    if (typeof window === 'undefined') {
+      return { isRecoveryRoute: false, initialStep: 1 as const, prefillEmail: '', prefillOtp: '' };
+    }
+    const curToken = getClientSessionMarker();
+    if (curToken && !isTokenExpired(curToken)) {
+      return { isRecoveryRoute: false, initialStep: 1 as const, prefillEmail: '', prefillOtp: '' };
+    }
+    return resolveForgotPasswordEntryRoute(window.location.pathname, window.location.search);
+  })();
+
+  const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(initialRecoveryEntry.isRecoveryRoute);
+
+  const [forgotPasswordStep, setForgotPasswordStep] = useState<1 | 2>(initialRecoveryEntry.initialStep);
+
+  const [forgotEmail, setForgotEmail] = useState(initialRecoveryEntry.prefillEmail);
+
+  const [forgotOtpPrefill, setForgotOtpPrefill] = useState(initialRecoveryEntry.prefillOtp);
+
+  const openForgotPasswordModal = (prefillEmail = '') => {
+    setForgotPasswordStep(1);
+    setForgotEmail(prefillEmail);
+    setForgotOtpPrefill('');
+    setShowForgotPasswordModal(true);
+  };
+
+  useModalBackHandler({
+    isOpen: showForgotPasswordModal,
+    onClose: () => setShowForgotPasswordModal(false),
+    modalId: 'tablet-forgot-password-modal',
+  });
+
+  useEffect(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('view') === 'tablet' || (!urlParams.get('view') && window.innerWidth >= 768 && window.innerWidth < 1024)) {
+          document.cookie = 'catavor_device=tablet; path=/; max-age=2592000; SameSite=Lax';
+        }
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    const initApp = async () => {
+      if (typeof window !== 'undefined') {
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderParam = urlParams.get('order');
+        const proofParam = urlParams.get('proof');
+        if (orderParam && proofParam) {
+          try {
+            const effectiveToken = token || getClientSessionMarker();
+            const res = await fetch('/api/subscription/orders', {
+              headers: {
+                'Accept': 'application/json',
+                
+              }
+            });
+            const data = await res.json();
+            if (res.ok && data.success && isMounted) {
+              const orderList = data.data || data.orders || [];
+              setInitialSubscriptionOrders(orderList);
+              const matched = orderList.find((o: any) =>
+                String(o.order_number).toLowerCase() === orderParam.toLowerCase() ||
+                String(o.id) === orderParam
+              );
+              if (matched) {
+                const rawUrl = resolveProofImageUrl(matched, effectiveToken);
+                if (rawUrl) {
+                  setInitialProofUrl(rawUrl);
+                  // Preload the image into browser cache so it paints on frame 0
+                  await new Promise<void>((resolve) => {
+                    const img = new window.Image();
+                    img.src = rawUrl;
+                    img.onload = () => resolve();
+                    img.onerror = () => resolve();
+                    setTimeout(resolve, 3500);
+                  });
+                }
+              }
+            }
+          } catch (err) {
+            console.error('Failed to preload tablet subscription proof image:', err);
+          }
+        }
+      }
+      if (isMounted) {
+        setTimeout(() => setIsAppInitializing(false), 150);
+      }
+    };
+    initApp();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    // Platform pages (public landing, login, register, platform admin, policies) always use the platform default theme ('navy')
+    const isPlatformPage =
+      currentPath === '/' || currentPath === '/login' || currentPath === '/forgot-password' || currentPath === '/reset-password' ||
+      currentPath === '/bantuan' || currentPath === '/help' || currentPath === '/support' ||
+      currentPath === '/tentang-kami' || currentPath === '/tentang' || currentPath === '/about' ||
+      currentPath === '/kontak' || currentPath === '/contact' ||
+      currentPath === '/register' || currentPath.startsWith('/register/') ||
+      currentPath === '/checkout' || currentPath.startsWith('/admin') ||
+      currentPath === '/terms' || currentPath === '/privacy' || currentPath === '/syarat-ketentuan' || currentPath === '/kebijakan-privasi' ||
+      currentPath === '/acceptable-use' || currentPath === '/acceptable_use' || currentPath === '/ketentuan-penggunaan' ||
+      currentPath === '/policies' || currentPath === '/kebijakan' || currentPath === '/legal' ||
+      currentPath === '/prohibited' || currentPath === '/barang-terlarang' ||
+      currentPath === '/subscription' || currentPath === '/ketentuan-langganan' ||
+      currentPath === '/transactions' || currentPath === '/pedoman-transaksi' ||
+      currentPath === '/moderation' || currentPath === '/standar-moderasi';
+    const resolvedTheme = isPlatformPage ? 'navy' : (storeTheme || 'navy');
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
+    document.body.setAttribute('data-theme', resolvedTheme);
+    if (!isPlatformPage) {
+      localStorage.setItem('catavor_theme', resolvedTheme);
+    }
+  }, [storeTheme, currentPath]);
+
+  useEffect(() => {
+    const fetchPlatformSettings = async () => {
+      try {
+        const res = await fetch('/api/settings');
+        if (res.ok) {
+          const data = await res.json();
+          const s = data.data || data;
+          if (s) {
+            setPlatformSettings(s);
+            seedPlatformBrandingCache(s);
+            if (!activeSlug) {
+              syncDocumentBranding(s, { isStorefront: false });
+            }
+            // Identitas mitra escrow dipakai landing publik (kartu Rekber).
+            // Desktop & mobile sudah memakainya; tablet belum, sehingga
+            // landing tablet menampilkan ikon generik alih-alih logo mitra.
+            setRekberSettings({
+              logoUrl: (s.rekber_logo_url || '').trim(),
+              partnerName: (s.rekber_partner_name || 'Rekber Syariah').trim(),
+              websiteUrl: (s.rekber_website_url || 'https://rekbersyariah.com').trim(),
+              waNumber: ((s.rekber_wa_number || '62811220227').trim().replace(/\D/g, '') || '62811220227')
+            });
+            if (s.ga_measurement_id) {
+              const isGaEnabled = s.ga_enabled === '1' || s.ga_enabled === 'true';
+              initGoogleAnalytics(s.ga_measurement_id, isGaEnabled);
+              trackPageView(window.location.pathname + window.location.search);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to fetch platform settings for GA4 / AdSense:', err);
+      }
+    };
+    fetchPlatformSettings();
+    const fetchPlans = async () => {
+      try {
+        const res = await fetch('/api/subscription/plans', {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store'
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.success && Array.isArray(json.data)) {
+            setSubscriptionPlans(json.data);
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to fetch tablet subscription plans:', err);
+      }
+    };
+    const fetchFaqs = async () => {
+      try {
+        const res = await fetch('/api/faqs', { cache: 'no-store' });
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.success && Array.isArray(json.data)) {
+            setPlatformFaqs(json.data);
+          }
+        }
+      } catch {
+        // Graceful fallback
+      }
+    };
+    fetchPlans();
+    fetchFaqs();
+    const handleSyncSettings = () => {
+      fetchPlatformSettings();
+    };
+    const handleSyncPlans = () => {
+      fetchPlans();
+    };
+    const handleSyncFaqs = () => {
+      fetchFaqs();
+    };
+    window.addEventListener('catavor_platform_settings_updated', handleSyncSettings);
+    window.addEventListener('catavor_settings_updated', handleSyncSettings);
+    window.addEventListener('catavor_plans_updated', handleSyncPlans);
+    window.addEventListener('catavor_faqs_updated', handleSyncFaqs);
+    return () => {
+      window.removeEventListener('catavor_platform_settings_updated', handleSyncSettings);
+      window.removeEventListener('catavor_settings_updated', handleSyncSettings);
+      window.removeEventListener('catavor_plans_updated', handleSyncPlans);
+      window.removeEventListener('catavor_faqs_updated', handleSyncFaqs);
+    };
+  }, []);
+
+  useEffect(() => {
+    const isAdminRoute =
+      currentPath === '/admin' ||
+      currentPath.startsWith('/admin/') ||
+      currentPath.includes('/admin') ||
+      currentPath.startsWith('/platform') ||
+      currentPath.startsWith('/ops');
+    syncGoogleAdSenseHead(platformSettings, {
+      storePlan: storeInfo?.plan,
+      isAdminView: isAdminRoute,
+      isPublicCatalog: Boolean(activeSlug) && !isAdminRoute && tabletCatalogAdCtx.isPublicCatalogTab,
+      pathname: currentPath,
+      itemCount: tabletCatalogAdCtx.itemCount,
+      isSuspended: Boolean(storeInfo?.is_suspended || tabletCatalogAdCtx.isSuspended),
+      dormancyStatus: tabletCatalogAdCtx.dormancyStatus ?? storeInfo?.dormancy_status,
+      isBlacklisted: Boolean(storeInfo?.is_blacklisted || tabletCatalogAdCtx.isBlacklisted),
+    });
+  }, [platformSettings, storeInfo?.plan, storeInfo?.is_suspended, storeInfo?.dormancy_status, storeInfo?.is_blacklisted, activeSlug, currentPath, tabletCatalogAdCtx]);
+
+  useEffect(() => {
+    setTabletCatalogAdCtx({
+      itemCount: 0,
+      isSuspended: false,
+      dormancyStatus: undefined,
+      isBlacklisted: false,
+      isPublicCatalogTab: false,
+    });
+    if (!activeSlug) {
+      setStoreInfo(null);
+      return;
+    }
+    setStoreInfo(null);
+    let isMounted = true;
+    const fetchStoreProfile = async () => {
+      try {
+        const st = await fetchStoreProfileDeduped(activeSlug);
+        if (st && isMounted) {
+          setStoreInfo({
+            title: st.store_title || st.name,
+            logo_url: st.store_logo_url,
+            theme: st.store_theme,
+            plan: st.plan || 'free',
+            is_suspended: Boolean(st.is_suspended),
+            dormancy_status: st.dormancy_status,
+            is_blacklisted: Boolean(st.is_blacklisted),
+          });
+          if (st.store_theme) {
+            setStoreTheme(st.store_theme);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load store profile in tablet:', err);
+      }
+    };
+    fetchStoreProfile();
+    return () => { isMounted = false; };
+  }, [activeSlug]);
+
+  useEffect(() => {
+    if (!token) return;
+    let isMounted = true;
+    const verifySession = async () => {
+      if (!token) return;
+      let activeToken = token;
+      if (isTokenExpired(activeToken)) {
+        const refreshed = await trySilentCookieRefresh();
+        if (!refreshed) {
+          handleUnauthorizedRef.current();
+          return;
+        }
+        activeToken = refreshed;
+        setToken(refreshed);
+      }
+      try {
+        const res = await fetch('/api/auth/verify', {
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+        if (!isMounted) return;
+
+        const refreshedToken = res.headers.get('X-Refreshed-Token');
+        if (refreshedToken) {
+          try {
+            markClientSessionActive();
+            setToken(COOKIE_SESSION_MARKER);
+            broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
+          } catch {}
+        }
+        if (res.ok) {
+          const data = await res.json();
+          if (data.valid && data.user) {
+            setCurrentUser(data.user);
+            localStorage.setItem('catavor_user', JSON.stringify(data.user));
+            if (data.stores && Array.isArray(data.stores)) {
+              try {
+                localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
+              } catch { }
+            }
+            if (data.active_store?.store_theme || data.user?.store_theme) {
+              setStoreTheme(data.active_store?.store_theme || data.user?.store_theme);
+            }
+            if (data.active_store?.slug) {
+              localStorage.setItem('catavor_active_slug', data.active_store.slug);
+            }
+            const curPath = window.location.pathname.toLowerCase();
+            const isGuestOnlyRoute = curPath === '/login' || curPath.endsWith('/login') || curPath === '/checkout' || curPath.startsWith('/checkout') || curPath === '/register' || curPath.startsWith('/register');
+            if (isGuestOnlyRoute || ((curPath === '/admin' || isCatalogChooserRoute(curPath)) && !isPlatformAdmin(data.user))) {
+              clearRegistrationDrafts();
+              const destination = resolveAuthenticatedRedirect(data.user);
+              const destPath = destination.split('?')[0].toLowerCase();
+              if (destPath !== curPath) {
+                navigateTo(destination);
+              }
+            }
+          } else {
+            handleUnauthorizedRef.current();
+          }
+        } else if (res.status === 401 || res.status === 403) {
+          if (res.status === 401) {
+            if (hasClientSessionMarker()) {
+              const refreshed = await trySilentCookieRefresh();
+              if (refreshed) { setToken(COOKIE_SESSION_MARKER); return; }
+            }
+          }
+          handleUnauthorizedRef.current();
+        }
+      } catch (err) {
+        console.warn('Session verification error:', err);
+      }
+    };
+    verifySession();
+    return () => {
+      isMounted = false;
+    };
+  }, [token]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (typeof window !== 'undefined' && window.__catavor_is_modal_popping) return;
+      const pathname = window.location.pathname.toLowerCase();
+
+      // Intercept return from policies to registration step 3 if user came from register step 3
+      const policyReturnStep = sessionStorage.getItem('catavor_policy_return_step');
+      if (policyReturnStep === '3' && (pathname === '/register' || pathname === '/register/step-1' || pathname === '/register/step-2')) {
+        sessionStorage.removeItem('catavor_policy_return_step');
+        sessionStorage.removeItem('catavor_policy_return_tab');
+        const plan = sessionStorage.getItem('catavor_register_plan') || 'free';
+        window.history.replaceState({}, '', `/register/step-3${plan !== 'free' ? '?plan=' + plan : ''}`);
+        setCurrentPath('/register/step-3');
+        return;
+      }
+      if (pathname === '/register/step-3') {
+        sessionStorage.removeItem('catavor_policy_return_step');
+        sessionStorage.removeItem('catavor_policy_return_tab');
+      }
+
+      setCurrentPath(pathname);
+      const parts = pathname.split('/').filter(Boolean);
+      if (parts.length > 0 && !RESERVED_SLUGS.includes(parts[0])) {
+        setActiveSlug(parts[0]);
+      } else {
+        setActiveSlug(null);
+      }
+
+      const curToken = getClientSessionMarker() || token;
+      if (curToken && !isTokenExpired(curToken)) {
+        const rawUser = localStorage.getItem('catavor_user');
+        let u: any = currentUser;
+        if (!u && rawUser) {
+          try { u = JSON.parse(rawUser); } catch { }
+        }
+        const isStaff = isPlatformAdmin(u);
+        const shouldRedirect =
+          pathname === '/login' ||
+          pathname === '/forgot-password' ||
+          pathname === '/reset-password' ||
+          pathname.endsWith('/login') ||
+          pathname === '/checkout' ||
+          pathname.startsWith('/checkout') ||
+          pathname === '/register' ||
+          pathname.startsWith('/register') ||
+          (pathname === '/admin' && !isStaff) ||
+          isCatalogChooserRoute(pathname);
+
+        if (shouldRedirect) {
+          clearRegistrationDrafts();
+          const destination = resolveAuthenticatedRedirect(u);
+          const destPath = destination.split('?')[0].toLowerCase();
+          if (destPath !== pathname) {
+            window.history.replaceState({}, '', destination);
+            setCurrentPath(destPath);
+            const pParts = destPath.split('/').filter(Boolean);
+            if (pParts.length > 0 && !RESERVED_SLUGS.includes(pParts[0])) {
+              setActiveSlug(pParts[0]);
+            }
+          }
+        }
+      } else {
+        const recovery = resolveForgotPasswordEntryRoute(pathname, window.location.search);
+        if (recovery.isRecoveryRoute) {
+          setForgotEmail(recovery.prefillEmail);
+          setForgotOtpPrefill(recovery.prefillOtp);
+          setForgotPasswordStep(recovery.initialStep);
+          setShowForgotPasswordModal(true);
+        } else {
+          setShowForgotPasswordModal(false);
+        }
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [token, currentUser]);
+
+  useEffect(() => {
+    const pathname = window.location.pathname.toLowerCase();
+    const curToken = getClientSessionMarker() || token;
+    if (curToken && !isTokenExpired(curToken)) {
+      const rawUser = localStorage.getItem('catavor_user');
+      let u: any = currentUser;
+      if (!u && rawUser) {
+        try { u = JSON.parse(rawUser); } catch { }
+      }
+      const isStaff = isPlatformAdmin(u);
+      const shouldRedirect =
+        pathname === '/login' ||
+        pathname === '/forgot-password' ||
+        pathname === '/reset-password' ||
+        pathname.endsWith('/login') ||
+        pathname === '/checkout' ||
+        pathname.startsWith('/checkout') ||
+        pathname === '/register' ||
+        pathname.startsWith('/register') ||
+        ((pathname === '/admin' || pathname.startsWith('/admin/')) && !isStaff) ||
+        isCatalogChooserRoute(pathname);
+
+      if (shouldRedirect) {
+        clearRegistrationDrafts();
+        const destination = resolveAuthenticatedRedirect(u);
+        const destPath = destination.split('?')[0].toLowerCase();
+        if (destPath !== pathname) {
+          window.history.replaceState({}, '', destination);
+          setCurrentPath(destPath);
+          const parts = destPath.split('/').filter(Boolean);
+          if (parts.length > 0 && !RESERVED_SLUGS.includes(parts[0])) {
+            setActiveSlug(parts[0]);
+          }
+        }
+      }
+    }
+  }, []);
+
+  const navigateTo = (path: string, options?: { replace?: boolean }) => {
+    if (options?.replace) {
+      window.history.replaceState({}, '', path);
+    } else {
+      window.history.pushState({}, '', path);
+    }
+    const [pathname, searchPart = ''] = path.split('?');
+    const normalizedPath = pathname.toLowerCase();
+    setCurrentPath(normalizedPath);
+    const slug = extractSlugFromPath(normalizedPath);
+    setActiveSlug(slug);
+    const recovery = resolveForgotPasswordEntryRoute(normalizedPath, searchPart);
+    if (recovery.isRecoveryRoute && !hasValidSessionToken()) {
+      setForgotEmail(recovery.prefillEmail);
+      setForgotOtpPrefill(recovery.prefillOtp);
+      setForgotPasswordStep(recovery.initialStep);
+      setShowForgotPasswordModal(true);
+    }
+  };
+
+  const isPlatformAdminPath = currentPath === '/admin' || currentPath.startsWith('/admin/') || currentPath === '/platform' || currentPath.startsWith('/platform/') || currentPath === '/ops' || currentPath.startsWith('/ops/');
+
+  const handleThemeChange = useCallback((newTheme: string) => {
+    setStoreTheme(prev => (prev === newTheme ? prev : newTheme));
+  }, []);
+
+  return {
+    activeSlug,
+    currentPath,
+    dynamicPlatformDarkLogo,
+    dynamicPlatformLightLogo,
+    forgotEmail,
+    forgotOtpPrefill,
+    forgotPasswordStep,
+    handleThemeChange,
+    initialProofUrl,
+    initialRecoveryEntry,
+    initialSubscriptionOrders,
+    isAppInitializing,
+    isPlatformAdminPath,
+    navigateTo,
+    openForgotPasswordModal,
+    platformBranding,
+    platformFaqs,
+    platformSettings,
+    rekberSettings,
+    setActiveSlug,
+    setCurrentPath,
+    setForgotEmail,
+    setForgotOtpPrefill,
+    setForgotPasswordStep,
+    setInitialProofUrl,
+    setInitialSubscriptionOrders,
+    setIsAppInitializing,
+    setPlatformFaqs,
+    setPlatformSettings,
+    setRekberSettings,
+    setShowForgotPasswordModal,
+    setStoreInfo,
+    setStoreTheme,
+    setSubscriptionPlans,
+    setTabletCatalogAdCtx,
+    showForgotPasswordModal,
+    storeInfo,
+    storeTheme,
+    subscriptionPlans,
+    tabletCatalogAdCtx,
+  };
+}

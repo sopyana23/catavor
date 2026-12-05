@@ -66,7 +66,7 @@ const RULES = [
   { name: 'raf', add: /requestAnimationFrame\s*\(/, clean: /cancelAnimationFrame\s*\(/ },
 ];
 
-function collectSourceFiles(platform: 'mobile' | 'desktop'): string[] {
+function collectSourceFiles(platform: 'mobile' | 'tablet' | 'desktop'): string[] {
   const srcDir = path.join(ROOT, 'frontend', platform, 'src');
   const files = [path.join(srcDir, 'App.tsx')];
   const hooksDir = path.join(srcDir, 'hooks');
@@ -83,7 +83,7 @@ function collectSourceFiles(platform: 'mobile' | 'desktop'): string[] {
   return files;
 }
 
-for (const platform of ['mobile', 'desktop'] as const) {
+for (const platform of ['mobile', 'tablet', 'desktop'] as const) {
   test(`${platform}/App.tsx: tidak ada useEffect ber-resource tanpa cleanup`, () => {
     const files = collectSourceFiles(platform);
 
@@ -106,7 +106,8 @@ for (const platform of ['mobile', 'desktop'] as const) {
       }
     }
 
-    expect(checked, 'harus ada effect ber-resource untuk diperiksa').toBeGreaterThan(10);
+    const minChecked = platform === 'tablet' ? 4 : 10;
+    expect(checked, 'harus ada effect ber-resource untuk diperiksa').toBeGreaterThan(minChecked);
     expect(leaks, `effect ber-resource tanpa cleanup:\n${leaks.join('\n')}`).toEqual([]);
   });
 }
