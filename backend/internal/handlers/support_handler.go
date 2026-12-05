@@ -279,7 +279,7 @@ func (h *SupportHandler) ListMyTickets(c *fiber.Ctx) error {
 	}
 
 	isStaff := user.IsPlatformStaff()
-	canReadStaffTickets := isStaff && (user.IsSuperadmin() || services.GetRBACService().HasPermission(user, "support:tickets:read"))
+	canReadStaffTickets := isStaff && (user.IsSuperadmin() || services.GetRBACServiceForDB(h.db).HasPermission(user, "support:tickets:read"))
 
 	baseQuery := h.db.Model(&models.SupportTicket{})
 	if !canReadStaffTickets {
@@ -519,7 +519,7 @@ func (h *SupportHandler) GetTicketDetails(c *fiber.Ctx) error {
 
 	// Scoped ownership check: user must own the ticket, or be platform staff with support:tickets:read
 	isStaff := user.IsPlatformStaff()
-	canReadStaffTickets := isStaff && (user.IsSuperadmin() || services.GetRBACService().HasPermission(user, "support:tickets:read"))
+	canReadStaffTickets := isStaff && (user.IsSuperadmin() || services.GetRBACServiceForDB(h.db).HasPermission(user, "support:tickets:read"))
 
 	q := h.db.Preload("User").Preload("Store")
 	if !canReadStaffTickets {
@@ -690,8 +690,8 @@ func (h *SupportHandler) CreateTicket(c *fiber.Ctx) error {
 	targetSlug := strings.TrimSpace(req.StoreSlug)
 
 	canScopeStaffStore := isStaff && (user.IsSuperadmin() ||
-		services.GetRBACService().HasPermission(user, "support:tickets:reply") ||
-		services.GetRBACService().HasPermission(user, "support:tickets:read"))
+		services.GetRBACServiceForDB(h.db).HasPermission(user, "support:tickets:reply") ||
+		services.GetRBACServiceForDB(h.db).HasPermission(user, "support:tickets:read"))
 
 	if targetSlug != "" {
 		if err := h.db.Where("slug = ?", targetSlug).First(&store).Error; err == nil && store.ID != 0 {
@@ -1733,7 +1733,7 @@ func (h *SupportHandler) AssignTicket(c *fiber.Ctx) error {
 				"message": "Akun agen target tidak ditemukan.",
 			})
 		}
-		rbac := services.GetRBACService()
+		rbac := services.GetRBACServiceForDB(h.db)
 		if !targetUser.IsSuperadmin() && !rbac.HasPermission(&targetUser, "support:tickets:reply") && !rbac.HasPermission(&targetUser, "support:tickets:read") {
 			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
 				"success": false,
@@ -2695,6 +2695,9 @@ func (h *SupportHandler) ResetDefaultCannedResponses(c *fiber.Ctx) error {
 
 // SeedDefaultCannedResponses populates standard industry quick replies into database.
 func SeedDefaultCannedResponses(db *gorm.DB) {
+	if db == nil {
+		return
+	}
 	var count int64
 	db.Model(&models.SupportCannedResponse{}).Count(&count)
 	if count > 0 {
@@ -2911,7 +2914,7 @@ func (h *SupportHandler) GetSupportTicketsPing(c *fiber.Ctx) error {
 	}
 
 	isStaff := user.IsPlatformStaff()
-	canReadSupportStaff := isStaff && (user.IsSuperadmin() || services.GetRBACService().HasPermission(user, "support:tickets:read"))
+	canReadSupportStaff := isStaff && (user.IsSuperadmin() || services.GetRBACServiceForDB(h.db).HasPermission(user, "support:tickets:read"))
 
 	var unreadTicketsCount int64
 	if canReadSupportStaff {
@@ -3034,7 +3037,7 @@ func (h *SupportHandler) ServeAttachment(c *fiber.Ctx) error {
 	// 3. Strict RBAC & Internal-Note Confidentiality Check
 	// SECURITY: Lampiran catatan internal staf (is_internal_note = true) tidak boleh diakses
 	// ataupun di-oracle keberadaannya oleh merchant pemilik tiket sekalipun atau staf tanpa izin support:tickets:read.
-	canReadSupportStaff := isStaff && (user.IsSuperadmin() || services.GetRBACService().HasPermission(user, "support:tickets:read"))
+	canReadSupportStaff := isStaff && (user.IsSuperadmin() || services.GetRBACServiceForDB(h.db).HasPermission(user, "support:tickets:read"))
 	if !canReadSupportStaff && (attachment.Message == nil || attachment.Message.IsInternalNote) {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 			"success": false,

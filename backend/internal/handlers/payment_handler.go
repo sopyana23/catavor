@@ -566,13 +566,13 @@ func (h *PaymentHandler) processAdOrderWebhook(
 	}
 }
 
-func canCallerAccessOrderStore(c *fiber.Ctx, targetStoreID uint, targetUserID uint, extraStaffPerms ...string) (isPlatformStaff bool, allowed bool, denyStatus int, denyMsg string) {
+func canCallerAccessOrderStore(db *gorm.DB, c *fiber.Ctx, targetStoreID uint, targetUserID uint, extraStaffPerms ...string) (isPlatformStaff bool, allowed bool, denyStatus int, denyMsg string) {
 	var callerStoreID uint
 	if sid, ok := c.Locals("store_id").(uint); ok {
 		callerStoreID = sid
 	}
 	if u, ok := c.Locals("user").(*models.User); ok && u != nil && u.IsPlatformStaff() {
-		rbac := services.GetRBACService()
+		rbac := services.GetRBACServiceForDB(db)
 		canManage := u.IsSuperadmin() ||
 			rbac.HasPermission(u, "finance:orders:read") ||
 			rbac.HasPermission(u, "finance:orders:manage")
@@ -630,7 +630,7 @@ func (h *PaymentHandler) SyncOrderStatus(c *fiber.Ctx) error {
 	}
 
 	// SECURITY (N-41): Prevent cross-tenant IDOR / BOLA when invoked by a merchant or unauthorized staff.
-	isPlatformStaff, allowed, denyStatus, denyMsg := canCallerAccessOrderStore(c, order.StoreID, order.UserID)
+	isPlatformStaff, allowed, denyStatus, denyMsg := canCallerAccessOrderStore(h.db, c, order.StoreID, order.UserID)
 	if !allowed {
 		if denyStatus == fiber.StatusNotFound {
 			log.Warn().
@@ -1034,7 +1034,7 @@ func (h *PaymentHandler) SyncAdOrderStatus(c *fiber.Ctx) error {
 		}
 	}
 
-	isPlatformStaff, allowed, denyStatus, denyMsg := canCallerAccessOrderStore(c, adOrder.StoreID, adOrder.UserID, "monetization:google:manage", "system:settings:manage")
+	isPlatformStaff, allowed, denyStatus, denyMsg := canCallerAccessOrderStore(h.db, c, adOrder.StoreID, adOrder.UserID, "monetization:google:manage", "system:settings:manage")
 	if !allowed {
 		msg := denyMsg
 		if denyStatus == fiber.StatusNotFound {

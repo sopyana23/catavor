@@ -60,6 +60,20 @@ func InvalidateReportMetricsCache() {
 
 // GetReportMetrics retrieves aggregated report counts, utilizing Redis cache with graceful DB fallback
 func GetReportMetrics(db *gorm.DB) map[string]int64 {
+	if db == nil {
+		return map[string]int64{
+			"pending":       0,
+			"investigating": 0,
+			"re_review":     0,
+			"action_taken":  0,
+			"banned":        0,
+			"dismissed":     0,
+			"resolved":      0,
+			"item_count":    0,
+			"catalog_count": 0,
+			"total":         0,
+		}
+	}
 	ctx := context.Background()
 	cacheKey := "catavor:reports:metrics"
 
@@ -802,7 +816,7 @@ func (h *ReportHandler) UpdateStatus(c *fiber.Ctx) error {
 		actionTaken == "catalog_reactivated" || actionTaken == "account_banned"
 	if isStoreEnforcement {
 		userVal, _ := c.Locals("user").(*models.User)
-		canSuspendStore := userVal != nil && (userVal.IsSuperadmin() || services.GetRBACService().HasPermission(userVal, "compliance:stores:suspend"))
+		canSuspendStore := userVal != nil && (userVal.IsSuperadmin() || services.GetRBACServiceForDB(h.db).HasPermission(userVal, "compliance:stores:suspend"))
 		if !canSuspendStore {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"success": false,

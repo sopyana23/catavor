@@ -384,7 +384,7 @@ func (h *MFAHandler) ConfirmEnrollment(c *fiber.Ctx) error {
 				errStatus, errCode, errMsg = fiber.StatusUnauthorized, "PASSWORD_CHANGED", "Kredensial akun telah berubah. Silakan login ulang."
 				return errors.New(errCode)
 			}
-			if !mfa.IsMFAMandatoryWithDB(h.db, &locked) {
+			if !mfa.IsMFAMandatoryWithDB(tx, &locked) {
 				errStatus, errCode, errMsg = fiber.StatusUnauthorized, "MFA_SETUP_TOKEN_INVALID", "Hak akses akun telah berubah. Silakan login ulang."
 				return errors.New(errCode)
 			}
@@ -540,7 +540,7 @@ func (h *MFAHandler) ConfirmEnrollment(c *fiber.Ctx) error {
 			"platform_role":       finalUser.PlatformRole,
 			"is_superadmin":       finalUser.IsSuperadmin(),
 			"is_admin":            finalUser.IsPlatformStaff(),
-			"permissions":         services.GetRBACService().GetUserPermissions(&finalUser),
+			"permissions":         services.GetRBACServiceForDB(h.db).GetUserPermissions(&finalUser),
 			"is_password_changed": finalUser.IsPasswordChanged,
 			"has_custom_password": finalUser.HasCustomPassword,
 			"store_slug":          activeStore.Slug,
@@ -690,7 +690,7 @@ func (h *MFAHandler) VerifyChallenge(c *fiber.Ctx) error {
 			"platform_role":       full.PlatformRole,
 			"is_superadmin":       full.IsSuperadmin(),
 			"is_admin":            full.IsPlatformStaff(),
-			"permissions":         services.GetRBACService().GetUserPermissions(&full),
+			"permissions":         services.GetRBACServiceForDB(h.db).GetUserPermissions(&full),
 			"is_password_changed": full.IsPasswordChanged,
 			"has_custom_password": full.HasCustomPassword,
 			"store_slug":          activeStore.Slug,
