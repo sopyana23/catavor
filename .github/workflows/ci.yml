@@ -107,14 +107,14 @@ jobs:
           thresholds = [
               ("internal/security", 85.0),
               ("internal/config", 85.0),
-              ("internal/database", 70.0),
-              ("internal/middleware", 70.0),
-              ("internal/storage", 70.0),
-              ("internal/mfa", 68.0),
-              ("cmd/admin-cli", 68.0),
-              ("internal/models", 65.0),
-              ("internal/handlers", 65.0),
-              ("internal/services", 65.0),
+              ("internal/mfa", 84.0),
+              ("cmd/admin-cli", 77.0),
+              ("internal/middleware", 76.0),
+              ("internal/storage", 76.0),
+              ("internal/database", 73.0),
+              ("internal/services", 73.0),
+              ("internal/handlers", 72.5),
+              ("internal/models", 70.0),
           ]
           failed = False
           for pkg, minimum in thresholds:
