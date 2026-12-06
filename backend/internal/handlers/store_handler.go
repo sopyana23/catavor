@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"catavor-backend/internal/config"
 	"catavor-backend/internal/database"
@@ -2410,24 +2411,42 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 		req.StoreTheme = "navy"
 	}
 
-	if req.StoreTitle == "" || req.StoreSlug == "" {
-		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
-			"success": false,
-			"message": "Nama profil katalog dan link username (slug) wajib diisi.",
-		})
+	fieldErrors := fiber.Map{}
+	trimmedTitle := strings.TrimSpace(req.StoreTitle)
+	if trimmedTitle == "" {
+		fieldErrors["store_name"] = "Nama katalog / usaha wajib diisi."
+	} else if utf8.RuneCountInString(trimmedTitle) < 3 {
+		fieldErrors["store_name"] = "Nama katalog / usaha minimal 3 karakter."
 	}
 
-	if len(req.StoreSlug) < 3 {
+	if req.StoreSlug == "" {
+		fieldErrors["store_slug"] = "Link username katalog wajib diisi."
+	} else if len(req.StoreSlug) < 3 {
+		fieldErrors["store_slug"] = "Link username minimal 3 karakter huruf atau angka."
+	}
+
+	if len(fieldErrors) > 0 {
+		msg := "Nama profil katalog dan link username (slug) wajib diisi."
+		if trimmedTitle != "" || req.StoreSlug != "" {
+			if nameErr, ok := fieldErrors["store_name"].(string); ok && nameErr != "" {
+				msg = nameErr
+			} else if slugErr, ok := fieldErrors["store_slug"].(string); ok && slugErr != "" {
+				msg = slugErr
+			}
+		}
 		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
-			"success": false,
-			"message": "Link username minimal 3 karakter huruf atau angka.",
+			"success":      false,
+			"message":      msg,
+			"field_errors": fieldErrors,
 		})
 	}
 
 	if IsReservedSlug(req.StoreSlug) {
+		msg := fmt.Sprintf("Link username / slug '%s' adalah nama merek sistem Catavor yang dilindungi atau kata kunci yang dicadangkan.", req.StoreSlug)
 		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
-			"success": false,
-			"message": fmt.Sprintf("Link username / slug '%s' adalah nama merek sistem Catavor yang dilindungi atau kata kunci yang dicadangkan.", req.StoreSlug),
+			"success":      false,
+			"message":      msg,
+			"field_errors": fiber.Map{"store_slug": msg},
 		})
 	}
 
@@ -2435,9 +2454,11 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 	var blacklistedCreateCount int64
 	h.db.Model(&models.BlacklistedSlug{}).Where("LOWER(slug) = ?", req.StoreSlug).Count(&blacklistedCreateCount)
 	if blacklistedCreateCount > 0 {
+		msg := "Pendaftaran ditolak: Nama pengguna / slug toko ini telah dinonaktifkan secara permanen oleh platform dan tidak dapat digunakan kembali."
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-			"success": false,
-			"message": "Pendaftaran ditolak: Nama pengguna / slug toko ini telah dinonaktifkan secara permanen oleh platform dan tidak dapat digunakan kembali.",
+			"success":      false,
+			"message":      msg,
+			"field_errors": fiber.Map{"store_slug": msg},
 		})
 	}
 
@@ -2445,9 +2466,11 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 	var count int64
 	h.db.Model(&models.Store{}).Where("LOWER(slug) = ?", req.StoreSlug).Count(&count)
 	if count > 0 {
+		msg := "Link username toko sudah terpakai. Silakan pilih nama lain."
 		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
-			"success": false,
-			"message": "Link username toko sudah terpakai. Silakan pilih nama lain.",
+			"success":      false,
+			"message":      msg,
+			"field_errors": fiber.Map{"store_slug": msg},
 		})
 	}
 
@@ -2508,9 +2531,11 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 	if txErr != nil {
 		lowerErr := strings.ToLower(txErr.Error())
 		if strings.Contains(lowerErr, "unique") || strings.Contains(lowerErr, "duplicate") {
+			msg := "Link username toko sudah terpakai. Silakan pilih nama lain."
 			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
-				"success": false,
-				"message": "Link username toko sudah terpakai. Silakan pilih nama lain.",
+				"success":      false,
+				"message":      msg,
+				"field_errors": fiber.Map{"store_slug": msg},
 			})
 		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -2901,12 +2926,23 @@ func (h *StoreHandler) DeleteStore(c *fiber.Ctx) error {
 	// Fetch remaining active stores of user as sanitized summary DTOs
 	remainingSummaries, remainingStores, _ := buildUserStoreSummaries(h.db, user.ID)
 
+	claims, _ := c.Locals("claims").(*middleware.JWTClaims)
+	deletedWasActive := claims == nil || claims.StoreID == 0 || claims.StoreID == store.ID || strings.EqualFold(claims.StoreSlug, store.Slug)
+
 	var nextToken string
 	var nextStore *models.Store
 	var nextStoreSummary interface{}
-	if len(remainingStores) > 0 {
-		nextStore = &remainingStores[0]
+	if len(remainingSummaries) > 0 {
 		nextStoreSummary = remainingSummaries[0]
+	}
+	if !deletedWasActive && claims != nil {
+		for i := range remainingStores {
+			if (claims.StoreID != 0 && remainingStores[i].ID == claims.StoreID) ||
+				(claims.StoreSlug != "" && strings.EqualFold(remainingStores[i].Slug, claims.StoreSlug)) {
+				nextStore = &remainingStores[i]
+				break
+			}
+		}
 	}
 	var rotErr error
 	nextToken, rotErr = h.rotateStoreContextSession(c, user, nextStore, cfg)
@@ -2921,6 +2957,7 @@ func (h *StoreHandler) DeleteStore(c *fiber.Ctx) error {
 		"remaining_count":  len(remainingSummaries),
 		"session_rotated":  nextToken != "",
 		"authenticated":    nextToken != "",
+		"chooser_required": deletedWasActive,
 		"next_store":       nextStoreSummary,
 	})
 }
