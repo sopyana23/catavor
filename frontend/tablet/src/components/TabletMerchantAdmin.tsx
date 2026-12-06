@@ -870,6 +870,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const availableThemes = [
     { id: 'navy', name: 'Royal Navy', color: '#1e3a8a', desc: 'Klasik, elegan & profesional (Light Mode)' },
+    { id: 'atelier', name: 'Atelier Ivory', color: '#6b4226', desc: 'Editorial kertas gading hangat & serif butik' },
+    { id: 'velvet', name: 'Oxblood Velvet', color: '#e0869a', desc: 'Dark editorial plum-burgundy & dusty rose' },
     { id: 'emerald', name: 'Midnight Emerald', color: '#10b981', desc: 'Nuansa hijau alami modern' },
     { id: 'sage', name: 'Sage & Limestone', color: '#527863', desc: 'Earthy, tenang & organik' },
     { id: 'cream', name: 'Warm Cream', color: '#0f5132', desc: 'Kemewahan hangat & artisanal' },

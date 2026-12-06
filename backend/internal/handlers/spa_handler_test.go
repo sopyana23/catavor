@@ -90,6 +90,20 @@ func TestSPAHandler_StoreThemeMetaInjection_PublicVsAdminIsolation(t *testing.T)
 		StoreTheme:     "admin-dark",
 		DormancyStatus: "active",
 	})
+	mustCreate(t, db, &models.Store{
+		UserID:         103,
+		Slug:           "toko-atelier",
+		StoreTitle:     "Atelier Studio",
+		StoreTheme:     "atelier",
+		DormancyStatus: "active",
+	})
+	mustCreate(t, db, &models.Store{
+		UserID:         104,
+		Slug:           "toko-velvet",
+		StoreTitle:     "Velvet House",
+		StoreTheme:     "velvet",
+		DormancyStatus: "active",
+	})
 
 	spaHandler := NewSPAHandler(cfg, db)
 	app := fiber.New()
@@ -134,5 +148,38 @@ func TestSPAHandler_StoreThemeMetaInjection_PublicVsAdminIsolation(t *testing.T)
 	expectedFallbackMeta := `<meta name="catavor-store-theme" content="navy" data-slug="toko-invalid" />`
 	if !strings.Contains(bodyFallback, expectedFallbackMeta) {
 		t.Fatalf("expected fallback HTML to contain %s, got:\n%s", expectedFallbackMeta, bodyFallback)
+	}
+
+	// 4. Editorial themes (atelier & velvet) inject accurately on public routes and stay absent on admin routes
+	for _, tc := range []struct {
+		slug  string
+		theme string
+	}{
+		{slug: "toko-atelier", theme: "atelier"},
+		{slug: "toko-velvet", theme: "velvet"},
+	} {
+		reqEd := httptest.NewRequest(http.MethodGet, "/"+tc.slug, nil)
+		reqEd.Host = "catavor.com"
+		respEd, err := app.Test(reqEd)
+		if err != nil {
+			t.Fatalf("%s public request failed: %v", tc.slug, err)
+		}
+		bodyEdBytes, _ := io.ReadAll(respEd.Body)
+		bodyEd := string(bodyEdBytes)
+		wantMeta := `<meta name="catavor-store-theme" content="` + tc.theme + `" data-slug="` + tc.slug + `" />`
+		if !strings.Contains(bodyEd, wantMeta) {
+			t.Fatalf("expected %s HTML to contain %s, got:\n%s", tc.slug, wantMeta, bodyEd)
+		}
+
+		reqEdAdmin := httptest.NewRequest(http.MethodGet, "/"+tc.slug+"/admin/settings", nil)
+		reqEdAdmin.Host = "catavor.com"
+		respEdAdmin, err := app.Test(reqEdAdmin)
+		if err != nil {
+			t.Fatalf("%s admin request failed: %v", tc.slug, err)
+		}
+		bodyEdAdminBytes, _ := io.ReadAll(respEdAdmin.Body)
+		if strings.Contains(string(bodyEdAdminBytes), `catavor-store-theme`) {
+			t.Fatalf("%s admin HTML MUST NOT contain catavor-store-theme meta", tc.slug)
+		}
 	}
 }

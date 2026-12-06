@@ -214,9 +214,11 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
                 <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
                   Pilihan Tema Visual Katalog
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
                   {[
                     { id: 'navy', name: 'Royal Navy', color: '#1d4ed8' },
+                    { id: 'atelier', name: 'Atelier Ivory', color: '#6b4226' },
+                    { id: 'velvet', name: 'Oxblood Velvet', color: '#e0869a' },
                     { id: 'emerald', name: 'Emerald', color: '#10b981' },
                     { id: 'nordic', name: 'Slate', color: '#5b7c99' },
                     { id: 'cyberpunk', name: 'Cyberpunk', color: '#a855f7' },

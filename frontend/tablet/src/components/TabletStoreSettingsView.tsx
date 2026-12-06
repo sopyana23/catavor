@@ -37,6 +37,8 @@ import {
   Flower2,
   Leaf,
   Compass,
+  Feather,
+  Gem,
   FileCode,
   ShieldCheck,
   Lock,
@@ -1376,13 +1378,15 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   ];
 
   const themePresets = [
-    { id: 'navy', name: 'Biru Putih (Default)', desc: 'Tema standar platform biru-putih yang bersih, modern, dan selaras dengan tampilan utama Catavor.', bg: '#f8fafc', primary: '#2563eb', accent: '#93c5fd', cardBg: '#ffffff', light: true, IconComponent: Compass },
-    { id: 'emerald', name: 'Midnight Emerald', desc: 'Nuansa gelap modern dengan kaca transparan & aksen hijau emerald.', bg: '#080c14', primary: '#10b981', accent: '#f59e0b', cardBg: '#0f172a', IconComponent: Trees },
-    { id: 'nordic', name: 'Midnight Slate', desc: 'Nuansa gelap slate yang elegan & tenang dengan aksen dusty blue & pendar malam modern.', bg: '#0f141a', primary: '#5b7c99', accent: '#8eb0cc', cardBg: '#17202a', IconComponent: Moon },
-    { id: 'cyberpunk', name: 'Cyberpunk Neon', desc: 'Gaya futuristik dengan warna ungu royal & efek neon cyan.', bg: '#0b0716', primary: '#a855f7', accent: '#06b6d4', cardBg: '#150d2a', IconComponent: Zap },
-    { id: 'ocean', name: 'Oceanic Azure', desc: 'Desain profesional biru gelap korporat & cyan segar.', bg: '#081021', primary: '#3b82f6', accent: '#38bdf8', cardBg: '#0f1c38', IconComponent: Waves },
-    { id: 'pastel', name: 'Pastel Bloom', desc: 'Tema terang estetik yang lembut dengan sentuhan pink rose & putih.', bg: '#f8fafc', primary: '#e11d48', accent: '#fda4af', cardBg: '#ffffff', light: true, IconComponent: Flower2 },
-    { id: 'sage', name: 'Sage & Limestone', desc: 'Nuansa organik mewah perpaduan hijau sage menyejukkan dengan kehangatan batu kapur cream.', bg: '#f4f0e8', primary: '#527863', accent: '#d1c2ab', cardBg: '#ffffff', light: true, IconComponent: Leaf }
+    { id: 'navy', name: 'Biru Putih (Default)', desc: 'Tema standar platform biru-putih yang bersih, modern, dan selaras dengan tampilan utama Catavor.', bg: '#f8fafc', primary: '#2563eb', accent: '#93c5fd', cardBg: '#ffffff', light: true, editorial: false, IconComponent: Compass },
+    { id: 'atelier', name: 'Atelier Ivory', desc: 'Gaya editorial kertas gading hangat, tinta espresso, bingkai hairline, dan tipografi serif butik modern.', bg: '#faf6f0', primary: '#6b4226', accent: '#a47551', cardBg: '#fffdf9', light: true, editorial: true, IconComponent: Feather },
+    { id: 'velvet', name: 'Oxblood Velvet', desc: 'Nuansa gelap plum-burgundy estetik, aksen dusty rose, garis tipis elegan, dan tajuk serif editorial.', bg: '#130b0f', primary: '#e0869a', accent: '#c9a27e', cardBg: '#1d1217', light: false, editorial: true, IconComponent: Gem },
+    { id: 'emerald', name: 'Midnight Emerald', desc: 'Nuansa gelap modern dengan kaca transparan & aksen hijau emerald.', bg: '#080c14', primary: '#10b981', accent: '#f59e0b', cardBg: '#0f172a', light: false, editorial: false, IconComponent: Trees },
+    { id: 'nordic', name: 'Midnight Slate', desc: 'Nuansa gelap slate yang elegan & tenang dengan aksen dusty blue & pendar malam modern.', bg: '#0f141a', primary: '#5b7c99', accent: '#8eb0cc', cardBg: '#17202a', light: false, editorial: false, IconComponent: Moon },
+    { id: 'cyberpunk', name: 'Cyberpunk Neon', desc: 'Gaya futuristik dengan warna ungu royal & efek neon cyan.', bg: '#0b0716', primary: '#a855f7', accent: '#06b6d4', cardBg: '#150d2a', light: false, editorial: false, IconComponent: Zap },
+    { id: 'ocean', name: 'Oceanic Azure', desc: 'Desain profesional biru gelap korporat & cyan segar.', bg: '#081021', primary: '#3b82f6', accent: '#38bdf8', cardBg: '#0f1c38', light: false, editorial: false, IconComponent: Waves },
+    { id: 'pastel', name: 'Pastel Bloom', desc: 'Tema terang estetik yang lembut dengan sentuhan pink rose & putih.', bg: '#f8fafc', primary: '#e11d48', accent: '#fda4af', cardBg: '#ffffff', light: true, editorial: false, IconComponent: Flower2 },
+    { id: 'sage', name: 'Sage & Limestone', desc: 'Nuansa organik mewah perpaduan hijau sage menyejukkan dengan kehangatan batu kapur cream.', bg: '#f4f0e8', primary: '#527863', accent: '#d1c2ab', cardBg: '#ffffff', light: true, editorial: false, IconComponent: Leaf }
   ];
 
   return (
@@ -1565,28 +1569,45 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                         <span style={{ width: '14px', height: '14px', borderRadius: '50%', backgroundColor: t.primary, boxShadow: `0 0 5px ${t.primary}` }} />
                         <span style={{ width: '14px', height: '14px', borderRadius: '50%', backgroundColor: t.accent }} />
                       </div>
-                      <h4 style={{ fontSize: '0.92rem', fontWeight: 800, color: t.light ? '#0f172a' : '#ffffff', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <h4 style={{ fontSize: t.editorial ? '1.08rem' : '0.92rem', fontWeight: t.editorial ? 700 : 800, fontFamily: t.editorial ? "'Cormorant Garamond', Georgia, serif" : 'inherit', color: t.light ? '#1f1815' : '#ffffff', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {t.name}
                       </h4>
                     </div>
 
-                    {isActive && (
-                      <span style={{
-                        fontSize: '0.68rem',
-                        fontWeight: 800,
-                        color: t.primary,
-                        padding: '0.2rem 0.6rem',
-                        borderRadius: '20px',
-                        backgroundColor: `${t.primary}20`,
-                        border: `1px solid ${t.primary}50`,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.25rem',
-                        flexShrink: 0
-                      }}>
-                        <CheckCircle2 size={12} /> Aktif
-                      </span>
-                    )}
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                      {t.editorial && !isActive && (
+                        <span style={{
+                          fontSize: '0.62rem',
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.07em',
+                          color: t.primary,
+                          padding: '0.16rem 0.48rem',
+                          borderRadius: '4px',
+                          backgroundColor: `${t.primary}16`,
+                          border: `1px solid ${t.primary}38`
+                        }}>
+                          Editorial
+                        </span>
+                      )}
+                      {isActive && (
+                        <span style={{
+                          fontSize: '0.68rem',
+                          fontWeight: 800,
+                          color: t.primary,
+                          padding: '0.2rem 0.6rem',
+                          borderRadius: '20px',
+                          backgroundColor: `${t.primary}20`,
+                          border: `1px solid ${t.primary}50`,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.25rem',
+                          flexShrink: 0
+                        }}>
+                          <CheckCircle2 size={12} /> Aktif
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <p style={{

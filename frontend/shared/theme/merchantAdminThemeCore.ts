@@ -12,6 +12,7 @@ const LIGHT_THEME_NAMES = new Set([
   'pastel',
   'cream',
   'sage',
+  'atelier',
   'light',
   'minimalist',
 ]);
@@ -23,6 +24,7 @@ const DARK_THEME_NAMES = new Set([
   'cyberpunk',
   'ocean',
   'nordic',
+  'velvet',
 ]);
 
 export function normalizeMerchantAdminThemeMode(raw?: string | null): MerchantAdminThemeMode {

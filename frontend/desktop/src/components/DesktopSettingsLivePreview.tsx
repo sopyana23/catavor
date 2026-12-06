@@ -8,7 +8,9 @@ export interface DesktopSettingsLivePreviewProps {
   settingsSubTab: 'general' | 'contact' | 'about' | 'theme' | 'domain';
 }
 
-const THEME_SWATCHES: Record<string, { label: string; bg: string; primary: string; light?: boolean }> = {
+const THEME_SWATCHES: Record<string, { label: string; bg: string; primary: string; light?: boolean; serif?: boolean }> = {
+  atelier: { label: 'Atelier Ivory', bg: '#faf6f0', primary: '#6b4226', light: true, serif: true },
+  velvet: { label: 'Oxblood Velvet', bg: '#130b0f', primary: '#e0869a', serif: true },
   emerald: { label: 'Midnight Emerald', bg: '#080c14', primary: '#10b981' },
   nordic: { label: 'Midnight Slate', bg: '#0f141a', primary: '#5b7c99' },
   cyberpunk: { label: 'Cyberpunk Neon', bg: '#0b0716', primary: '#c084fc' },
@@ -156,9 +158,10 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div
                   style={{
-                    fontSize: '0.95rem',
-                    fontWeight: 800,
-                    lineHeight: 1.25,
+                    fontSize: themeMeta.serif ? '1.1rem' : '0.95rem',
+                    fontWeight: themeMeta.serif ? 600 : 800,
+                    fontFamily: themeMeta.serif ? "'Cormorant Garamond', Georgia, serif" : 'inherit',
+                    lineHeight: 1.2,
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap'

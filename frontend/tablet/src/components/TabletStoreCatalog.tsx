@@ -3604,7 +3604,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           margin: '1.5rem auto 1.25rem auto',
           padding: isTabletMini ? '0 1rem' : '0 1.5rem'
         }}>
-          <div style={{
+          <div className="tablet-storefront-hero" style={{
             backgroundColor: 'var(--bg-card)',
             borderRadius: '1.15rem',
             border: '1px solid var(--border-light)',
@@ -3618,7 +3618,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           }}>
             {/* Brand Left: Avatar + Title + Slogan + Badges */}
             <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', flex: 1, minWidth: isTabletMini ? '240px' : '280px' }}>
-              <div style={{
+              <div className="tablet-storefront-hero-avatar" style={{
                 width: isTabletMini ? '64px' : '76px',
                 height: isTabletMini ? '64px' : '76px',
                 borderRadius: '1.15rem',
@@ -3642,7 +3642,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                  <h1 style={{
+                  <h1 className="tablet-storefront-hero-title" style={{
                     fontSize: isTabletMini ? '1.25rem' : '1.45rem',
                     fontWeight: 800,
                     margin: 0,
@@ -3672,7 +3672,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
                   {settings.about_location && (
                     <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <MapPin size={14} style={{ color: '#38bdf8' }} />
+                      <MapPin size={14} style={{ color: 'var(--accent-blue, #38bdf8)' }} />
                       <span style={{ maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {settings.about_location}
                       </span>
@@ -3680,7 +3680,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                   )}
 
                   {settings.show_hours && (
-                    <span style={{ fontSize: '0.8rem', color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--status-success-text, #047857)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
                       <Clock size={14} /> Buka Layanan
                     </span>
                   )}
@@ -4351,7 +4351,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         padding: '0 0.85rem',
                         borderRadius: '999px',
                         backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-deep)',
-                        color: productTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
+                        color: productTypeFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                         border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                         fontSize: '0.78rem',
                         fontWeight: 700,
@@ -4375,7 +4375,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           padding: '0 0.85rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'physical' ? 'var(--primary)' : 'var(--bg-deep)',
-                          color: productTypeFilter === 'physical' ? '#ffffff' : 'var(--text-secondary)',
+                          color: productTypeFilter === 'physical' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                           border: productTypeFilter === 'physical' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                           fontSize: '0.78rem',
                           fontWeight: 700,
@@ -4400,7 +4400,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           padding: '0 0.85rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'food' ? 'var(--primary)' : 'var(--bg-deep)',
-                          color: productTypeFilter === 'food' ? '#ffffff' : 'var(--text-secondary)',
+                          color: productTypeFilter === 'food' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                           border: productTypeFilter === 'food' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                           fontSize: '0.78rem',
                           fontWeight: 700,
@@ -4425,7 +4425,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           padding: '0 0.85rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'service' ? 'var(--primary)' : 'var(--bg-deep)',
-                          color: productTypeFilter === 'service' ? '#ffffff' : 'var(--text-secondary)',
+                          color: productTypeFilter === 'service' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                           border: productTypeFilter === 'service' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                           fontSize: '0.78rem',
                           fontWeight: 700,
@@ -4450,7 +4450,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           padding: '0 0.85rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'digital' ? 'var(--primary)' : 'var(--bg-deep)',
-                          color: productTypeFilter === 'digital' ? '#ffffff' : 'var(--text-secondary)',
+                          color: productTypeFilter === 'digital' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                           border: productTypeFilter === 'digital' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                           fontSize: '0.78rem',
                           fontWeight: 700,
@@ -4475,7 +4475,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           padding: '0 0.85rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'fauna' ? 'var(--primary)' : 'var(--bg-deep)',
-                          color: productTypeFilter === 'fauna' ? '#ffffff' : 'var(--text-secondary)',
+                          color: productTypeFilter === 'fauna' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                           border: productTypeFilter === 'fauna' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                           fontSize: '0.78rem',
                           fontWeight: 700,
@@ -4500,7 +4500,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           padding: '0 0.85rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'plant' ? 'var(--primary)' : 'var(--bg-deep)',
-                          color: productTypeFilter === 'plant' ? '#ffffff' : 'var(--text-secondary)',
+                          color: productTypeFilter === 'plant' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                           border: productTypeFilter === 'plant' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                           fontSize: '0.78rem',
                           fontWeight: 700,
@@ -4525,7 +4525,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                           padding: '0 0.85rem',
                           borderRadius: '999px',
                           backgroundColor: productTypeFilter === 'property' ? 'var(--primary)' : 'var(--bg-deep)',
-                          color: productTypeFilter === 'property' ? '#ffffff' : 'var(--text-secondary)',
+                          color: productTypeFilter === 'property' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                           border: productTypeFilter === 'property' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                           fontSize: '0.78rem',
                           fontWeight: 700,
@@ -4848,7 +4848,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                             borderRadius: '0.55rem',
                             backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-card)',
                             border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                            color: isActive ? '#ffffff' : 'var(--text-primary)',
+                            color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--text-primary)',
                             fontWeight: 700,
                             fontSize: '0.84rem',
                             cursor: 'pointer',

@@ -284,6 +284,62 @@
   --btn-secondary-border: rgba(82, 120, 99, 0.32);
 }
 
+/* Theme 8: Atelier Ivory (Editorial Warm Paper, Espresso Ink & Serif Pairing) */
+:root[data-theme="atelier"], html[data-theme="atelier"], body[data-theme="atelier"], [data-theme="atelier"] {
+  --font-heading: 'Cormorant Garamond', 'Georgia', 'Times New Roman', serif;
+  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --bg-deep: #faf6f0;
+  --bg-card: #fffdf9;
+  --bg-card-hover: #f3ece2;
+  --border-light: rgba(62, 43, 33, 0.14);
+  --border-hover: rgba(107, 66, 38, 0.38);
+  --primary: #6b4226;
+  --primary-glow: rgba(107, 66, 38, 0.09);
+  --primary-hover: #52311a;
+  --on-primary: #fffdf9;
+  --secondary: #a47551;
+  --accent-blue: #5c6f78;
+  --accent-purple: #7d5a68;
+  --text-primary: #1f1815;
+  --text-secondary: #4e423b;
+  --text-muted: #665850;
+  --header-bg: #faf6f0;
+  --card-bg-gradient: linear-gradient(180deg, #fffdf9 0%, #f8f2e9 100%);
+  --hero-title-gradient: linear-gradient(135deg, #1f1815 0%, #6b4226 58%, #8f5b38 100%);
+  --emerald-title-gradient: linear-gradient(135deg, #6b4226 0%, #8f5b38 60%, #a47551 100%);
+  --btn-secondary-bg: rgba(107, 66, 38, 0.07);
+  --btn-secondary-text: #1f1815;
+  --btn-secondary-border: rgba(62, 43, 33, 0.24);
+}
+
+/* Theme 9: Oxblood Velvet (Dark Editorial Plum-Burgundy, Dusty Rose & Serif Pairing) */
+:root[data-theme="velvet"], html[data-theme="velvet"], body[data-theme="velvet"], [data-theme="velvet"] {
+  --font-heading: 'Cormorant Garamond', 'Georgia', 'Times New Roman', serif;
+  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --bg-deep: #130b0f;
+  --bg-card: #1d1217;
+  --bg-card-hover: #291a21;
+  --border-light: rgba(224, 134, 154, 0.17);
+  --border-hover: rgba(224, 134, 154, 0.42);
+  --primary: #e0869a;
+  --primary-glow: rgba(224, 134, 154, 0.14);
+  --primary-hover: #eb9cae;
+  --on-primary: #190a0f;
+  --secondary: #c9a27e;
+  --accent-blue: #9fb5c9;
+  --accent-purple: #c69cb5;
+  --text-primary: #f7efea;
+  --text-secondary: #d8c6cc;
+  --text-muted: #b49aa3;
+  --header-bg: #130b0f;
+  --card-bg-gradient: linear-gradient(180deg, rgba(31, 19, 25, 0.98) 0%, rgba(22, 13, 17, 0.98) 100%);
+  --hero-title-gradient: linear-gradient(135deg, #f7efea 0%, #e0869a 55%, #c9a27e 100%);
+  --emerald-title-gradient: linear-gradient(135deg, #e0869a 0%, #c9a27e 60%, #f7efea 100%);
+  --btn-secondary-bg: rgba(224, 134, 154, 0.12);
+  --btn-secondary-text: #f7efea;
+  --btn-secondary-border: rgba(224, 134, 154, 0.34);
+}
+
 /* Derived design tokens (WCAG 2.1 AA calibrated >= 4.5:1) */
 :root,
 [data-theme] {
@@ -326,7 +382,8 @@
 [data-theme="emerald"],
 [data-theme="cyberpunk"],
 [data-theme="ocean"],
-[data-theme="nordic"] {
+[data-theme="nordic"],
+[data-theme="velvet"] {
   --status-success-text: #34d399;
   --status-warning-text: #fbbf24;
   --status-info-text: #38bdf8;
@@ -368,14 +425,29 @@
   --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
 
+[data-theme="velvet"] {
+  color-scheme: dark;
+  --on-primary: #190a0f;
+  --warning: #f59e0b;
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.52);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.34);
+}
+
 :root,
 [data-theme="navy"],
 [data-theme="admin-light"],
 [data-theme="pastel"],
 [data-theme="cream"],
-[data-theme="sage"] {
+[data-theme="sage"],
+[data-theme="atelier"] {
   color-scheme: light;
   --on-primary: #ffffff;
+}
+
+[data-theme="atelier"] {
+  --on-primary: #fffdf9;
+  --shadow-lg: 0 12px 32px -12px rgba(45, 29, 20, 0.14);
+  --shadow-md: 0 4px 14px -6px rgba(45, 29, 20, 0.10);
 }
 
 :root,

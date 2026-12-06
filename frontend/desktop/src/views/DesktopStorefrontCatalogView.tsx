@@ -168,14 +168,14 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                         </span>
                         {settings.about_location && (
                           <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <MapPin size={14} style={{ color: '#38bdf8' }} />
+                            <MapPin size={14} style={{ color: 'var(--accent-blue, #38bdf8)' }} />
                             <span style={{ maxWidth: '280px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {settings.about_location}
                             </span>
                           </span>
                         )}
                         {settings.show_hours && (
-                          <span style={{ fontSize: '0.78rem', color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                          <span style={{ fontSize: '0.78rem', color: 'var(--status-success-text, #047857)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
                             <Clock size={14} /> Buka Layanan
                           </span>
                         )}
@@ -202,7 +202,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                           boxShadow: '0 4px 14px var(--primary-glow)',
                           backgroundColor: 'var(--primary)',
                           borderColor: 'var(--primary)',
-                          color: '#ffffff'
+                          color: 'var(--on-primary, #ffffff)'
                         }}
                       >
                         <MessageCircle size={17} />
@@ -304,7 +304,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                     fontWeight: 800,
                     borderRadius: '0.6rem',
                     background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
-                    color: '#ffffff',
+                    color: 'var(--on-primary, #ffffff)',
                     border: 'none',
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
@@ -601,7 +601,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                               style={{
                                 border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                                 backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                color: productTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)'
+                                color: productTypeFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
                               }}
                             >
                               <Layers size={13} />
@@ -615,7 +615,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                 style={{
                                   border: productTypeFilter === 'physical' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                                   backgroundColor: productTypeFilter === 'physical' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'physical' ? '#ffffff' : 'var(--text-secondary)'
+                                  color: productTypeFilter === 'physical' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
                                 }}
                               >
                                 <Package size={13} />
@@ -630,7 +630,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                 style={{
                                   border: productTypeFilter === 'food' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                                   backgroundColor: productTypeFilter === 'food' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'food' ? '#ffffff' : 'var(--text-secondary)'
+                                  color: productTypeFilter === 'food' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
                                 }}
                               >
                                 <Utensils size={13} />
@@ -645,7 +645,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                 style={{
                                   border: productTypeFilter === 'service' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                                   backgroundColor: productTypeFilter === 'service' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'service' ? '#ffffff' : 'var(--text-secondary)'
+                                  color: productTypeFilter === 'service' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
                                 }}
                               >
                                 <Wrench size={13} />
@@ -660,7 +660,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                 style={{
                                   border: productTypeFilter === 'digital' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                                   backgroundColor: productTypeFilter === 'digital' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'digital' ? '#ffffff' : 'var(--text-secondary)'
+                                  color: productTypeFilter === 'digital' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
                                 }}
                               >
                                 <FileCode size={13} />
@@ -675,7 +675,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                 style={{
                                   border: productTypeFilter === 'fauna' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                                   backgroundColor: productTypeFilter === 'fauna' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'fauna' ? '#ffffff' : 'var(--text-secondary)'
+                                  color: productTypeFilter === 'fauna' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
                                 }}
                               >
                                 <PawPrint size={13} />
@@ -690,7 +690,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                 style={{
                                   border: productTypeFilter === 'plant' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                                   backgroundColor: productTypeFilter === 'plant' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'plant' ? '#ffffff' : 'var(--text-secondary)'
+                                  color: productTypeFilter === 'plant' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
                                 }}
                               >
                                 <Sprout size={13} />
@@ -705,7 +705,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                 style={{
                                   border: productTypeFilter === 'property' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                                   backgroundColor: productTypeFilter === 'property' ? 'var(--primary)' : 'var(--bg-card-hover)',
-                                  color: productTypeFilter === 'property' ? '#ffffff' : 'var(--text-secondary)'
+                                  color: productTypeFilter === 'property' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
                                 }}
                               >
                                 <Building2 size={13} />

@@ -658,7 +658,7 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 
 func sanitizePublicStoreThemeToken(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "navy", "dark", "emerald", "cyberpunk", "ocean", "nordic", "pastel", "cream", "sage":
+	case "navy", "dark", "emerald", "cyberpunk", "ocean", "nordic", "pastel", "cream", "sage", "atelier", "velvet":
 		return strings.ToLower(strings.TrimSpace(raw))
 	default:
 		return "navy"

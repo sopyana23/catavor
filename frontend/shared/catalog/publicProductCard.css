@@ -37,7 +37,7 @@
   .catavor-product-card:hover .catavor-product-card__cta {
     background-color: var(--primary);
     border-color: var(--primary);
-    color: #ffffff;
+    color: var(--on-primary, #ffffff);
   }
 }
 

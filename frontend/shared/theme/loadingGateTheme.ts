@@ -52,6 +52,8 @@ const VALID_PUBLIC_STORE_THEMES = new Set([
   'pastel',
   'cream',
   'sage',
+  'atelier',
+  'velvet',
 ]);
 
 export function isPlatformAdminConsolePathname(pathname?: string | null): boolean {
@@ -324,6 +326,36 @@ export function getThemeGateStyles(
         subtitleColor: '#4a5b50',
         trackBg: 'rgba(65, 97, 79, 0.15)',
         accent: '#41614f',
+      };
+    case 'atelier':
+      return {
+        themeId: 'atelier',
+        isDark: false,
+        bg: '#faf6f0',
+        bgGradient: 'radial-gradient(circle at 50% 30%, rgba(164, 117, 81, 0.11) 0%, #faf6f0 72%)',
+        cardBg: '#fffdf9',
+        logoBoxBg: '#fffdf9',
+        logoBoxBorder: '1px solid rgba(107, 66, 38, 0.24)',
+        logoBoxShadow: '0 12px 32px rgba(45, 29, 20, 0.08)',
+        titleColor: '#1f1815',
+        subtitleColor: '#4e423b',
+        trackBg: 'rgba(107, 66, 38, 0.14)',
+        accent: '#6b4226',
+      };
+    case 'velvet':
+      return {
+        themeId: 'velvet',
+        isDark: true,
+        bg: '#130b0f',
+        bgGradient: 'radial-gradient(circle at 50% 30%, rgba(224, 134, 154, 0.16) 0%, #130b0f 74%)',
+        cardBg: '#1d1217',
+        logoBoxBg: '#fffdf9',
+        logoBoxBorder: '1px solid rgba(224, 134, 154, 0.34)',
+        logoBoxShadow: '0 14px 36px rgba(0, 0, 0, 0.55)',
+        titleColor: '#f7efea',
+        subtitleColor: '#d8c6cc',
+        trackBg: 'rgba(224, 134, 154, 0.20)',
+        accent: '#e0869a',
       };
     case 'navy':
     default:

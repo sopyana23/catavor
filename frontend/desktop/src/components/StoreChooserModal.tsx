@@ -64,6 +64,44 @@ export const getStoreChooserTheme = (isFreshLogin: boolean, activeTheme?: string
   const themeName = isFreshLogin ? 'navy' : (activeTheme || 'navy');
 
   switch (themeName) {
+    case 'atelier':
+      return {
+        isLight: true,
+        bgDeep: '#faf6f0',
+        bgCard: '#fffdf9',
+        bgCardHover: '#f3ece2',
+        borderLight: 'rgba(62, 43, 33, 0.14)',
+        borderHover: 'rgba(107, 66, 38, 0.38)',
+        primary: '#6b4226',
+        primaryHover: '#52311a',
+        primaryGlow: 'rgba(107, 66, 38, 0.12)',
+        accentLight: '#a47551',
+        textPrimary: '#1f1815',
+        textSecondary: '#4e423b',
+        textMuted: '#665850',
+        headerBg: '#fffdf9',
+        headerGradient: 'linear-gradient(135deg, #6b4226 0%, #52311a 100%)',
+        userCardBg: 'rgba(107, 66, 38, 0.08)'
+      };
+    case 'velvet':
+      return {
+        isLight: false,
+        bgDeep: '#130b0f',
+        bgCard: '#1d1217',
+        bgCardHover: '#291a21',
+        borderLight: 'rgba(224, 134, 154, 0.18)',
+        borderHover: 'rgba(224, 134, 154, 0.42)',
+        primary: '#e0869a',
+        primaryHover: '#eb9cae',
+        primaryGlow: 'rgba(224, 134, 154, 0.22)',
+        accentLight: '#c9a27e',
+        textPrimary: '#f7efea',
+        textSecondary: '#d8c6cc',
+        textMuted: '#b49aa3',
+        headerBg: '#1d1217',
+        headerGradient: 'linear-gradient(135deg, #6f263c 0%, #3d1421 100%)',
+        userCardBg: 'rgba(224, 134, 154, 0.12)'
+      };
     case 'sage':
       return {
         isLight: true,

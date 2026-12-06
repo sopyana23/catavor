@@ -2611,9 +2611,11 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
                     Tema Warna Tampilan
                   </label>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.4rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem' }}>
                     {[
                       { id: 'navy', label: 'Navy', color: '#1d4ed8' },
+                      { id: 'atelier', label: 'Atelier Ivory', color: '#6b4226' },
+                      { id: 'velvet', label: 'Oxblood Velvet', color: '#e0869a' },
                       { id: 'emerald', label: 'Emerald', color: '#10b981' },
                       { id: 'nordic', label: 'Slate', color: '#5b7c99' },
                       { id: 'ocean', label: 'Ocean', color: '#3b82f6' },

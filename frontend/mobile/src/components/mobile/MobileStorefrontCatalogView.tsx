@@ -119,7 +119,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                             fontWeight: 800,
                             borderRadius: '0.5rem',
                             background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)',
-                            color: '#ffffff',
+                            color: 'var(--on-primary, #ffffff)',
                             border: 'none',
                             cursor: 'pointer',
                             whiteSpace: 'nowrap',
@@ -353,7 +353,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                           cursor: 'pointer',
                                           whiteSpace: 'nowrap',
                                           backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-deep)',
-                                          color: productTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
+                                          color: productTypeFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                           boxShadow: productTypeFilter === 'all' ? '0 2px 8px var(--primary-glow)' : 'none',
                                           transition: 'all 0.2s ease'
                                         }}
@@ -373,7 +373,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                             cursor: 'pointer',
                                             whiteSpace: 'nowrap',
                                             backgroundColor: productTypeFilter === 'physical' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'physical' ? '#ffffff' : 'var(--text-secondary)',
+                                            color: productTypeFilter === 'physical' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                             boxShadow: productTypeFilter === 'physical' ? '0 2px 8px var(--primary-glow)' : 'none',
                                             transition: 'all 0.2s ease'
                                           }}
@@ -394,7 +394,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                             cursor: 'pointer',
                                             whiteSpace: 'nowrap',
                                             backgroundColor: productTypeFilter === 'food' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'food' ? '#ffffff' : 'var(--text-secondary)',
+                                            color: productTypeFilter === 'food' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                             boxShadow: productTypeFilter === 'food' ? '0 2px 8px var(--primary-glow)' : 'none',
                                             transition: 'all 0.2s ease'
                                           }}
@@ -415,7 +415,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                             cursor: 'pointer',
                                             whiteSpace: 'nowrap',
                                             backgroundColor: productTypeFilter === 'service' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'service' ? '#ffffff' : 'var(--text-secondary)',
+                                            color: productTypeFilter === 'service' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                             boxShadow: productTypeFilter === 'service' ? '0 2px 8px var(--primary-glow)' : 'none',
                                             transition: 'all 0.2s ease'
                                           }}
@@ -436,7 +436,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                             cursor: 'pointer',
                                             whiteSpace: 'nowrap',
                                             backgroundColor: productTypeFilter === 'digital' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'digital' ? '#ffffff' : 'var(--text-secondary)',
+                                            color: productTypeFilter === 'digital' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                             boxShadow: productTypeFilter === 'digital' ? '0 2px 8px var(--primary-glow)' : 'none',
                                             transition: 'all 0.2s ease'
                                           }}
@@ -457,7 +457,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                             cursor: 'pointer',
                                             whiteSpace: 'nowrap',
                                             backgroundColor: productTypeFilter === 'fauna' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'fauna' ? '#ffffff' : 'var(--text-secondary)',
+                                            color: productTypeFilter === 'fauna' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                             boxShadow: productTypeFilter === 'fauna' ? '0 2px 8px var(--primary-glow)' : 'none',
                                             transition: 'all 0.2s ease'
                                           }}
@@ -478,7 +478,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                             cursor: 'pointer',
                                             whiteSpace: 'nowrap',
                                             backgroundColor: productTypeFilter === 'property' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'property' ? '#ffffff' : 'var(--text-secondary)',
+                                            color: productTypeFilter === 'property' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                             boxShadow: productTypeFilter === 'property' ? '0 2px 8px var(--primary-glow)' : 'none',
                                             transition: 'all 0.2s ease'
                                           }}
@@ -499,7 +499,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                             cursor: 'pointer',
                                             whiteSpace: 'nowrap',
                                             backgroundColor: productTypeFilter === 'plant' ? 'var(--primary)' : 'var(--bg-deep)',
-                                            color: productTypeFilter === 'plant' ? '#ffffff' : 'var(--text-secondary)',
+                                            color: productTypeFilter === 'plant' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                             boxShadow: productTypeFilter === 'plant' ? '0 2px 8px var(--primary-glow)' : 'none',
                                             transition: 'all 0.2s ease'
                                           }}

@@ -811,9 +811,11 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.45rem', color: 'var(--text-primary)' }}>
                   Tema Visual Etalase
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.45rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.45rem' }}>
                   {[
                     { id: 'navy', label: 'Navy', color: '#1e3a8a' },
+                    { id: 'atelier', label: 'Atelier Ivory', color: '#6b4226' },
+                    { id: 'velvet', label: 'Oxblood Velvet', color: '#e0869a' },
                     { id: 'emerald', label: 'Emerald', color: '#059669' },
                     { id: 'sage', label: 'Sage', color: '#527863' },
                     { id: 'cream', label: 'Cream', color: '#b45309' },

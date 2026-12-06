@@ -83,7 +83,7 @@ function createFakeBrowser(initialStorage: Record<string, string> = {}, meta?: {
   };
 }
 
-test('all 12 loading gate palettes satisfy WCAG 2.1 AA (>= 4.5:1) for title and subtitle on bg', () => {
+test('all 14 loading gate palettes satisfy WCAG 2.1 AA (>= 4.5:1) for title and subtitle on bg', () => {
   const themes = [
     'portal',
     'admin-light',
@@ -97,6 +97,8 @@ test('all 12 loading gate palettes satisfy WCAG 2.1 AA (>= 4.5:1) for title and 
     'pastel',
     'cream',
     'sage',
+    'atelier',
+    'velvet',
   ];
 
   for (const theme of themes) {
@@ -201,7 +203,32 @@ test('Public storefront loading gate follows selected store theme and ignores ad
     assert.equal(liveCyber.styles.bg, '#0b0716');
     assert.equal(liveCyber.styles.accent, '#b46ef8');
 
-    // 4. Default public store with no cache/meta falls back to Platform Blue-White ('navy')
+    // 4. Editorial themes (atelier light & velvet dark) resolve directly from live store theme
+    const liveAtelier = resolveLoadingGateTheme({
+      pathname: '/toko-atelier',
+      storeSlug: 'toko-atelier',
+      storeTheme: 'atelier',
+      hasLoadedStoreTheme: true,
+    });
+    assert.equal(liveAtelier.kind, 'public-store');
+    assert.equal(liveAtelier.themeId, 'atelier');
+    assert.equal(liveAtelier.styles.isDark, false);
+    assert.equal(liveAtelier.styles.bg, '#faf6f0');
+    assert.equal(liveAtelier.styles.accent, '#6b4226');
+
+    const liveVelvet = resolveLoadingGateTheme({
+      pathname: '/toko-velvet',
+      storeSlug: 'toko-velvet',
+      storeTheme: 'velvet',
+      hasLoadedStoreTheme: true,
+    });
+    assert.equal(liveVelvet.kind, 'public-store');
+    assert.equal(liveVelvet.themeId, 'velvet');
+    assert.equal(liveVelvet.styles.isDark, true);
+    assert.equal(liveVelvet.styles.bg, '#130b0f');
+    assert.equal(liveVelvet.styles.accent, '#e0869a');
+
+    // 5. Default public store with no cache/meta falls back to Platform Blue-White ('navy')
     const defaultStore = resolveLoadingGateTheme({
       pathname: '/toko-baru',
       storeSlug: 'toko-baru',

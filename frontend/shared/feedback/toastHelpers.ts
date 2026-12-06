@@ -19,6 +19,7 @@ const LIGHT_THEME_NAMES = new Set([
   'pastel',
   'cream',
   'sage',
+  'atelier',
   'light',
   'minimalist',
 ]);
