@@ -2434,6 +2434,45 @@ func (h *AuthHandler) Logout(c *fiber.Ctx) error {
 	})
 }
 
+// ClearGoogleRegistration clears the HttpOnly catavor_google_reg cookie when a user backs out
+// of Google SSO onboarding (e.g. returning to Step 1 or exiting the register wizard) so manual
+// registration with another email is never bound to a prior Google SSO session.
+// If an incomplete Google-only onboarding session cookie exists for a non-staff user with zero
+// stores, that storeless onboarding session is also revoked and cleared; active merchant/staff
+// sessions are never touched.
+func (h *AuthHandler) ClearGoogleRegistration(c *fiber.Ctx) error {
+	clearGoogleRegCookie(c, h.cfg)
+
+	if h.db != nil && h.cfg != nil {
+		if claims := middleware.ExtractOptionalClaims(c, h.cfg); claims != nil && claims.UserID > 0 && claims.ID != "" {
+			var u models.User
+			if err := h.db.Select("id", "google_id", "platform_role", "token_version").First(&u, claims.UserID).Error; err == nil {
+				if !u.IsPlatformStaff() && u.GoogleID != nil && *u.GoogleID != "" {
+					var storeCount int64
+					h.db.Model(&models.Store{}).Where("user_id = ?", u.ID).Count(&storeCount)
+					if storeCount == 0 {
+						ttl := 24 * time.Hour
+						if claims.ExpiresAt != nil {
+							if remaining := time.Until(claims.ExpiresAt.Time); remaining > 0 {
+								ttl = remaining
+							}
+						}
+						database.BlacklistToken(claims.ID, ttl)
+						middleware.RevokeSessionFingerprint(claims.ID)
+						_ = services.RevokeSessionByTokenID(h.db, claims.ID)
+						clearSessionCookie(c, h.cfg)
+					}
+				}
+			}
+		}
+	}
+
+	return c.JSON(fiber.Map{
+		"success": true,
+		"message": "Status registrasi Google SSO berhasil direset.",
+	})
+}
+
 func (h *AuthHandler) UpdateProfile(c *fiber.Ctx) error {
 	if h.db == nil {
 		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
@@ -2967,6 +3006,10 @@ func (h *AuthHandler) SendRegistrationOTP(c *fiber.Ctx) error {
 		})
 	}
 
+	// Memulai pendaftaran email manual wajib memutus cookie registrasi Google SSO lama
+	// agar pendaftaran manual tidak pernah mewarisi identitas Google SSO sebelumnya.
+	clearGoogleRegCookie(c, h.cfg)
+
 	// N-17: jangan bocorkan status pendaftaran pada respons HTTP.
 	// Ketiga kondisi (honeypot, blacklist, email terdaftar, email baru) mengembalikan responsSeragam.
 	responsSeragam := fiber.Map{
@@ -3057,6 +3100,10 @@ func (h *AuthHandler) ForgotPasswordRequest(c *fiber.Ctx) error {
 			"message": "Format alamat email tidak valid.",
 		})
 	}
+
+	// Memulai pendaftaran email manual wajib memutus cookie registrasi Google SSO lama
+	// agar pendaftaran manual tidak pernah mewarisi identitas Google SSO sebelumnya.
+	clearGoogleRegCookie(c, h.cfg)
 
 	const uniformRecoveryMsg = "Jika email terdaftar, instruksi pemulihan telah dikirimkan ke kotak masuk Anda."
 

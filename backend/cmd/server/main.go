@@ -651,6 +651,7 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 	api.Post("/register", middleware.AuthRateLimiter(), authHandler.Register)
 	api.Post("/auth/register", middleware.AuthRateLimiter(), authHandler.Register)
 	api.Post("/auth/google", middleware.AuthRateLimiter(), authHandler.GoogleAuth)
+	api.Post("/auth/clear-google-registration", middleware.AuthRateLimiter(), authHandler.ClearGoogleRegistration)
 	api.Post("/auth/send-registration-otp", middleware.AuthRateLimiter(), authHandler.SendRegistrationOTP)
 	api.Post("/send-register-otp", middleware.AuthRateLimiter(), authHandler.SendRegistrationOTP)
 	api.Post("/auth/verify-registration-otp", middleware.AuthRateLimiter(), authHandler.VerifyRegistrationOTP)

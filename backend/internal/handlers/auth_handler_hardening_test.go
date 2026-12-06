@@ -3,7 +3,9 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -739,5 +741,177 @@ func TestW5AuthHandler_DeleteAccountPostgres(t *testing.T) {
 	pgDB.Model(&models.UserSession{}).Where("user_id = ?", user.ID).Count(&sessCnt)
 	if uCnt != 0 || sCnt != 0 || pCnt != 0 || tCnt != 0 || sessCnt != 0 {
 		t.Fatalf("expected all account records purged, got user=%d store=%d prod=%d ticket=%d sess=%d", uCnt, sCnt, pCnt, tCnt, sessCnt)
+	}
+}
+
+func TestAuthHandler_ClearGoogleRegistration_AndManualSwitchAfterSSO(t *testing.T) {
+	w3WithNilGlobalDB(t)
+	cfg := testCfg()
+	db := w5SetupAuthDB(t, "w5_clear_google_reg")
+	h := NewAuthHandler(cfg, db)
+	database.DB = db
+	services.InitOTPService(db)
+
+	// Seed free plan for Register
+	mustCreate(t, db, &models.SubscriptionPlan{
+		Code:     "free",
+		Name:     "Free",
+		IsActive: true,
+		MaxItems: 50,
+	})
+
+	// 1. Storeless Google user (Case A incomplete onboarding)
+	storelessGID := "gid-storeless-reset"
+	storelessUser := &models.User{
+		Name:         "Storeless Google",
+		Email:        "storeless.sso@auth.test",
+		GoogleID:     &storelessGID,
+		PlatformRole: "merchant",
+	}
+	mustCreate(t, db, storelessUser)
+	storelessTok, storelessJTI := w5IssueVerifiedBearer(t, db, cfg, storelessUser, nil)
+
+	// 2. Active merchant with store (must NEVER have session cookie cleared by ClearGoogleRegistration)
+	activeGID := "gid-active-merchant"
+	activeUser := &models.User{
+		Name:         "Active Merchant",
+		Email:        "active.merchant@auth.test",
+		GoogleID:     &activeGID,
+		PlatformRole: "merchant",
+	}
+	mustCreate(t, db, activeUser)
+	activeStore := &models.Store{UserID: activeUser.ID, Slug: "toko-active-keep", StoreTitle: "Toko Active Keep"}
+	mustCreate(t, db, activeStore)
+	activeTok, activeJTI := w5IssueVerifiedBearer(t, db, cfg, activeUser, activeStore)
+
+	app := fiber.New()
+	app.Post("/auth/clear-google-registration", h.ClearGoogleRegistration)
+	app.Post("/auth/send-registration-otp", h.SendRegistrationOTP)
+	app.Post("/register", h.Register)
+
+	// A. ClearGoogleRegistration clears catavor_google_reg AND revokes storeless Google onboarding session
+	reqStoreless := httptest.NewRequest(http.MethodPost, "/auth/clear-google-registration", nil)
+	reqStoreless.AddCookie(&http.Cookie{Name: googleRegCookieName, Value: "grt_stale_token"})
+	reqStoreless.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: storelessTok})
+	respStoreless, err := app.Test(reqStoreless, -1)
+	if err != nil {
+		t.Fatalf("clear-google-registration storeless failed: %v", err)
+	}
+	if respStoreless.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", respStoreless.StatusCode)
+	}
+	clearedGoogleCookie := false
+	clearedSessionCookie := false
+	for _, ck := range respStoreless.Cookies() {
+		if ck.Name == googleRegCookieName && ck.MaxAge < 0 {
+			clearedGoogleCookie = true
+		}
+		if ck.Name == middleware.SessionCookieName && ck.MaxAge < 0 {
+			clearedSessionCookie = true
+		}
+	}
+	if !clearedGoogleCookie {
+		t.Fatalf("expected %s cookie to be cleared (MaxAge < 0)", googleRegCookieName)
+	}
+	if !clearedSessionCookie {
+		t.Fatalf("expected storeless Google onboarding %s cookie to be cleared", middleware.SessionCookieName)
+	}
+	if !database.IsTokenBlacklisted(storelessJTI) {
+		t.Fatalf("expected storeless Google onboarding session JTI to be blacklisted")
+	}
+
+	// B. ClearGoogleRegistration clears catavor_google_reg but PRESERVES active merchant session with a store
+	reqActive := httptest.NewRequest(http.MethodPost, "/auth/clear-google-registration", nil)
+	reqActive.AddCookie(&http.Cookie{Name: googleRegCookieName, Value: "grt_other"})
+	reqActive.AddCookie(&http.Cookie{Name: middleware.SessionCookieName, Value: activeTok})
+	respActive, err := app.Test(reqActive, -1)
+	if err != nil {
+		t.Fatalf("clear-google-registration active failed: %v", err)
+	}
+	if respActive.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", respActive.StatusCode)
+	}
+	activeGoogleCleared := false
+	activeSessionCleared := false
+	for _, ck := range respActive.Cookies() {
+		if ck.Name == googleRegCookieName && ck.MaxAge < 0 {
+			activeGoogleCleared = true
+		}
+		if ck.Name == middleware.SessionCookieName && ck.MaxAge < 0 {
+			activeSessionCleared = true
+		}
+	}
+	if !activeGoogleCleared {
+		t.Fatalf("expected %s cookie to be cleared for active user too", googleRegCookieName)
+	}
+	if activeSessionCleared || database.IsTokenBlacklisted(activeJTI) {
+		t.Fatalf("must NOT revoke or clear session cookie of merchant who already owns a store")
+	}
+
+	// C. SendRegistrationOTP also clears any leftover catavor_google_reg cookie
+	reqOTP := httptest.NewRequest(http.MethodPost, "/auth/send-registration-otp", strings.NewReader(`{"email":"manual.new@auth.test","name":"Manual User"}`))
+	reqOTP.Header.Set("Content-Type", "application/json")
+	reqOTP.AddCookie(&http.Cookie{Name: googleRegCookieName, Value: "grt_old_sso"})
+	respOTP, err := app.Test(reqOTP, -1)
+	if err != nil {
+		t.Fatalf("send-registration-otp failed: %v", err)
+	}
+	if respOTP.StatusCode != http.StatusOK {
+		t.Fatalf("send-registration-otp expected 200, got %d", respOTP.StatusCode)
+	}
+	otpClearedGoogleCookie := false
+	for _, ck := range respOTP.Cookies() {
+		if ck.Name == googleRegCookieName && ck.MaxAge < 0 {
+			otpClearedGoogleCookie = true
+		}
+	}
+	if !otpClearedGoogleCookie {
+		t.Fatalf("SendRegistrationOTP must clear stale %s cookie", googleRegCookieName)
+	}
+
+	// D. Manual registration with a DIFFERENT email succeeds even if a stale catavor_google_reg cookie for SSO email exists
+	staleGRT, err := h.IssueGoogleRegistrationToken("sso.previous@auth.test", "gid-prev-sso")
+	if err != nil {
+		t.Fatalf("issue stale GRT: %v", err)
+	}
+	// Seed verified OTP token for manual.new@auth.test
+	manualToken := "vt_manual_switch_after_sso_12345"
+	mustCreate(t, db, &models.EmailVerificationOTP{
+		Email:     "manual.new@auth.test",
+		Purpose:   "registration",
+		OTPHash:   "consumed:manual_test",
+		Token:     manualToken,
+		ExpiresAt: time.Now().UTC().Add(15 * time.Minute),
+	})
+
+	reqManual := httptest.NewRequest(http.MethodPost, "/register", strings.NewReader(fmt.Sprintf(`{
+		"name":"Manual User",
+		"email":"manual.new@auth.test",
+		"password":"KatalogBaru#9271!Qz",
+		"verification_token":"%s",
+		"store_name":"Toko Manual Baru",
+		"store_slug":"toko-manual-baru",
+		"whatsapp_number":"081234567890"
+	}`, manualToken)))
+	reqManual.Header.Set("Content-Type", "application/json")
+	reqManual.AddCookie(&http.Cookie{Name: googleRegCookieName, Value: staleGRT})
+	respManual, err := app.Test(reqManual, -1)
+	if err != nil {
+		t.Fatalf("manual register after SSO failed: %v", err)
+	}
+	if respManual.StatusCode != http.StatusOK {
+		rawBody, _ := io.ReadAll(respManual.Body)
+		t.Fatalf("manual register with different email expected 200, got %d: %s", respManual.StatusCode, string(rawBody))
+	}
+
+	var createdUser models.User
+	if err := db.Where("LOWER(email) = ?", "manual.new@auth.test").First(&createdUser).Error; err != nil {
+		t.Fatalf("expected manual.new@auth.test to be created: %v", err)
+	}
+	if createdUser.GoogleID != nil && *createdUser.GoogleID != "" {
+		t.Fatalf("manual user must NOT inherit stale GoogleID, got %q", *createdUser.GoogleID)
+	}
+	if !createdUser.HasCustomPassword {
+		t.Fatalf("manual user must have HasCustomPassword=true")
 	}
 }
