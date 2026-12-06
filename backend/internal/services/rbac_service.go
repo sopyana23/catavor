@@ -89,6 +89,13 @@ func requireRBACSuperadmin(actor *models.User) error {
 	return nil
 }
 
+func (s *RBACService) requireDB() error {
+	if s == nil || s.db == nil {
+		return errors.New("database belum diinisialisasi")
+	}
+	return nil
+}
+
 func InitRBACService(db *gorm.DB) *RBACService {
 	svc := GetRBACService()
 	svc.cacheLock.Lock()
@@ -147,6 +154,9 @@ func GetRBACServiceForDB(db *gorm.DB) *RBACService {
 
 // RefreshCache rebuilds the in-memory role-permission matrix cache for instant lookups.
 func (s *RBACService) RefreshCache() {
+	if s == nil {
+		return
+	}
 	s.cacheLock.Lock()
 	defer s.cacheLock.Unlock()
 
@@ -179,7 +189,7 @@ func (s *RBACService) RefreshCache() {
 
 // IsRegisteredStaffRole melaporkan apakah slug merupakan role staf bawaan atau custom role aktif di DB.
 func (s *RBACService) IsRegisteredStaffRole(slug string) bool {
-	if strings.ContainsRune(slug, '\x00') {
+	if s == nil || strings.ContainsRune(slug, '\x00') {
 		return false
 	}
 	norm := models.NormalizePlatformRole(slug)
@@ -210,7 +220,7 @@ func (s *RBACService) IsRegisteredStaffRole(slug string) bool {
 }
 
 func (s *RBACService) isStaffForService(roleSlug string) bool {
-	if roleSlug == "" {
+	if s == nil || roleSlug == "" {
 		return false
 	}
 	if s.db == nil {
@@ -320,7 +330,7 @@ func StartRBACCacheSubscriber(ctx context.Context) {
 
 // HasPermission checks if the user possesses the required permission.
 func (s *RBACService) HasPermission(user *models.User, requiredPermission string) bool {
-	if user == nil || strings.ContainsRune(user.PlatformRole, '\x00') {
+	if s == nil || user == nil || strings.ContainsRune(user.PlatformRole, '\x00') {
 		return false
 	}
 
@@ -355,7 +365,7 @@ func (s *RBACService) HasPermission(user *models.User, requiredPermission string
 
 // GetUserPermissions returns all active permission keys for a user.
 func (s *RBACService) GetUserPermissions(user *models.User) []string {
-	if user == nil || strings.ContainsRune(user.PlatformRole, '\x00') {
+	if s == nil || user == nil || strings.ContainsRune(user.PlatformRole, '\x00') {
 		return []string{}
 	}
 
@@ -405,6 +415,9 @@ type RoleMatrixResponse struct {
 
 // GetMatrix returns all platform roles with populated permissions and the full permission catalog.
 func (s *RBACService) GetMatrix() (*RoleMatrixResponse, error) {
+	if err := s.requireDB(); err != nil {
+		return nil, err
+	}
 	var roles []models.PlatformRole
 	if err := s.db.Preload("Permissions").Order("is_system DESC, name ASC").Find(&roles).Error; err != nil {
 		return nil, err
@@ -436,6 +449,9 @@ func (s *RBACService) UpdateRolePermissions(roleSlug string, permissionKeys []st
 	// SECURITY (N-05): role superadmin memiliki hak akses absolut wildcard dan matriks izinnya tidak dapat diubah
 	if roleSlug == "superadmin" {
 		return fmt.Errorf("%w: role 'superadmin' memiliki akses absolut wildcard dan matriks izinnya tidak dapat diubah", ErrRBACConflict)
+	}
+	if err := s.requireDB(); err != nil {
+		return err
 	}
 
 	var role models.PlatformRole
@@ -545,6 +561,9 @@ func (s *RBACService) validateAssignablePermissions(permissionKeys []string) ([]
 	if len(uniqueKeys) == 0 {
 		return nil, uniqueKeys, nil
 	}
+	if err := s.requireDB(); err != nil {
+		return nil, nil, err
+	}
 
 	var perms []models.PlatformPermission
 	if err := s.db.Where("key IN ?", uniqueKeys).Find(&perms).Error; err != nil {
@@ -580,6 +599,9 @@ type AdminStaffUser struct {
 
 // GetStaffList retrieves all registered platform administrators and operational staff.
 func (s *RBACService) GetStaffList() ([]AdminStaffUser, error) {
+	if err := s.requireDB(); err != nil {
+		return nil, err
+	}
 	var users []models.User
 	if err := s.db.Where("platform_role != ? AND platform_role != ? AND platform_role IS NOT NULL", "merchant", "").
 		Order("platform_role ASC, name ASC").
@@ -629,6 +651,9 @@ func (s *RBACService) AssignStaffRole(targetEmailOrID string, roleSlug string, a
 	}
 	if _, reserved := models.ReservedNonStaffRoles[roleSlug]; reserved {
 		return fmt.Errorf("%w: role '%s' tidak valid untuk penugasan staf — gunakan endpoint pencabutan untuk menurunkan akses", ErrRBACValidation, roleSlug)
+	}
+	if err := s.requireDB(); err != nil {
+		return err
 	}
 
 	var targetUser models.User
@@ -741,6 +766,9 @@ func (s *RBACService) CreateStaffUser(params CreateStaffParams) (*models.User, e
 	if _, reserved := models.ReservedNonStaffRoles[roleSlug]; reserved {
 		return nil, fmt.Errorf("%w: role '%s' tidak valid untuk akun staf pengelola platform", ErrRBACValidation, roleSlug)
 	}
+	if err := s.requireDB(); err != nil {
+		return nil, err
+	}
 
 	// Cek apakah email sudah terdaftar (baik sebagai merchant maupun pengelola)
 	var existingUser models.User
@@ -803,6 +831,9 @@ func (s *RBACService) CreateStaffUser(params CreateStaffParams) (*models.User, e
 func (s *RBACService) RevokeStaffRole(targetUserID uint, actor *models.User) error {
 	// SECURITY (N-05): tolak bila aktor bukan superadmin (pertahanan berlapis).
 	if err := requireRBACSuperadmin(actor); err != nil {
+		return err
+	}
+	if err := s.requireDB(); err != nil {
 		return err
 	}
 
@@ -896,6 +927,9 @@ func (s *RBACService) CreateCustomRole(slug, name, description string, permissio
 	if !customRoleSlugRegex.MatchString(slug) {
 		return nil, fmt.Errorf("%w: slug role harus 3-50 karakter huruf kecil, angka, atau garis bawah (diawali huruf, diakhiri huruf/angka)", ErrRBACValidation)
 	}
+	if err := s.requireDB(); err != nil {
+		return nil, err
+	}
 
 	var existing models.PlatformRole
 	if err := s.db.Where("slug = ?", slug).First(&existing).Error; err == nil {
@@ -966,6 +1000,9 @@ func (s *RBACService) UpdateCustomRole(slug, name, description string, permissio
 	name = strings.TrimSpace(name)
 	if slug == "" || name == "" {
 		return nil, fmt.Errorf("%w: slug dan nama role wajib diisi", ErrRBACValidation)
+	}
+	if err := s.requireDB(); err != nil {
+		return nil, err
 	}
 
 	var role models.PlatformRole
@@ -1043,6 +1080,9 @@ func (s *RBACService) DeleteCustomRole(slug string, actor *models.User) error {
 	slug = models.NormalizePlatformRole(slug)
 	if slug == "" {
 		return fmt.Errorf("%w: slug role wajib diisi", ErrRBACValidation)
+	}
+	if err := s.requireDB(); err != nil {
+		return err
 	}
 
 	var role models.PlatformRole

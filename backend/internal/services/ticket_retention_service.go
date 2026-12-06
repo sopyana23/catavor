@@ -32,6 +32,9 @@ func expiredClosedTickets(db *gorm.DB, now time.Time) *gorm.DB {
 }
 
 func PreviewTicketRetention(db *gorm.DB, age int) (int64, error) {
+	if db == nil {
+		return 0, fmt.Errorf("database unavailable")
+	}
 	now := time.Now().UTC()
 	samples := db.Table("(VALUES ('closed','billing',?::timestamptz),('closed','technical',?::timestamptz)) AS samples(status,category,closed_at)", now.AddDate(0, 0, -age), now.AddDate(0, 0, -age))
 	var eligible int64
@@ -45,6 +48,9 @@ func PreviewTicketRetention(db *gorm.DB, age int) (int64, error) {
 // - Sensitive Categories (billing, account): 30 days retention post-closure
 // - Standard Categories (technical, catalog_help, general): 60 days retention post-closure
 func PurgeExpiredClosedTickets(db *gorm.DB, storageDriver storage.StorageService) (stats TicketRetentionStats, err error) {
+	if db == nil {
+		return stats, fmt.Errorf("database unavailable")
+	}
 	now := time.Now().UTC()
 	type fileCleanupItem struct {
 		cleanKey string
@@ -165,6 +171,9 @@ func PurgeExpiredClosedTickets(db *gorm.DB, storageDriver storage.StorageService
 
 // DeleteOwnerTicketRecords prepares physical cleanup inside the account transaction.
 func DeleteOwnerTicketRecords(tx *gorm.DB, userID uint) (int64, []string, error) {
+	if tx == nil {
+		return 0, nil, fmt.Errorf("database transaction unavailable")
+	}
 	if userID == 0 {
 		return 0, nil, fmt.Errorf("missing owner ID")
 	}
@@ -200,6 +209,12 @@ func DeleteOwnerTicketRecords(tx *gorm.DB, userID uint) (int64, []string, error)
 }
 
 func RemoveOwnerTicketFiles(ctx context.Context, db *gorm.DB, driver storage.StorageService, keys []string) (int64, error) {
+	if len(keys) == 0 {
+		return 0, nil
+	}
+	if db == nil {
+		return 0, fmt.Errorf("database unavailable")
+	}
 	var removed int64
 	var cleanupErr error
 	for _, key := range keys {
@@ -229,6 +244,9 @@ func RemoveOwnerTicketFiles(ctx context.Context, db *gorm.DB, driver storage.Sto
 func PurgeUserTicketsAndAttachments(db *gorm.DB, driver storage.StorageService, userID uint) (int64, int64, error) {
 	if userID == 0 {
 		return 0, 0, nil
+	}
+	if db == nil {
+		return 0, 0, fmt.Errorf("database unavailable")
 	}
 	var tickets int64
 	var keys []string

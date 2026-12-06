@@ -121,6 +121,9 @@ func defaultPlanFeaturesByCode(code string) []models.PlanFeatureItem {
 // SeedSubscriptionPlans inserts default subscription tiers only if missing; existing rows
 // preserve administrator-configured pricing, promos, descriptions, and features.
 func SeedSubscriptionPlans(db *gorm.DB) error {
+	if db == nil {
+		return errors.New("database connection unavailable")
+	}
 	defaultPlans := []models.SubscriptionPlan{
 		{
 			Code:               "free",
@@ -217,6 +220,9 @@ func SeedSubscriptionPlans(db *gorm.DB) error {
 
 // GetSubscriptionPlans returns all active subscription plans ordered by SortOrder.
 func GetSubscriptionPlans(db *gorm.DB) ([]models.SubscriptionPlan, error) {
+	if db == nil {
+		return nil, errors.New("database connection unavailable")
+	}
 	var plans []models.SubscriptionPlan
 	err := db.Where("is_active = ?", true).Order("sort_order asc").Find(&plans).Error
 	return plans, err
@@ -224,6 +230,9 @@ func GetSubscriptionPlans(db *gorm.DB) ([]models.SubscriptionPlan, error) {
 
 // GetAllSubscriptionPlans returns all plans (including inactive ones) for platform admin consoles.
 func GetAllSubscriptionPlans(db *gorm.DB) ([]models.SubscriptionPlan, error) {
+	if db == nil {
+		return nil, errors.New("database connection unavailable")
+	}
 	var plans []models.SubscriptionPlan
 	err := db.Order("sort_order asc, id asc").Find(&plans).Error
 	return plans, err
@@ -442,6 +451,9 @@ func UpdateSubscriptionPlan(db *gorm.DB, rawCode string, req AdminUpdatePlanRequ
 
 // GetPlanByCode retrieves a specific plan by its code (e.g. 'free', 'pro_starter', 'pro_business').
 func GetPlanByCode(db *gorm.DB, code string) (*models.SubscriptionPlan, error) {
+	if db == nil {
+		return nil, errors.New("database connection unavailable")
+	}
 	var plan models.SubscriptionPlan
 	err := db.Where("code = ?", code).First(&plan).Error
 	if err != nil {
@@ -457,6 +469,9 @@ func GetPlanByCode(db *gorm.DB, code string) (*models.SubscriptionPlan, error) {
 func GetStoreQuotaInfo(db *gorm.DB, storeID uint, strg ...storage.StorageService) (*StoreQuotaInfo, error) {
 	if storeID == 0 {
 		return nil, fmt.Errorf("invalid store id")
+	}
+	if db == nil {
+		return nil, errors.New("database connection unavailable")
 	}
 
 	// 1. Try Redis Cache HIT (termasuk toko dengan StorageUsedBytes == 0 agar tidak sinkronisasi disk tiap request)
@@ -701,6 +716,9 @@ func CanUploadStorage(db *gorm.DB, storeID uint, incomingBytes int64) (bool, str
 
 // CanEditOrReactivateProduct guards against anti-cheat bypasses on archived products.
 func CanEditOrReactivateProduct(db *gorm.DB, storeID uint, productID uint, willBeActive bool) (bool, string) {
+	if db == nil {
+		return false, "Layanan basis data sedang tidak tersedia."
+	}
 	var product models.Product
 	if err := db.Where("id = ? AND store_id = ?", productID, storeID).First(&product).Error; err != nil {
 		return false, "Produk tidak ditemukan."
@@ -746,6 +764,9 @@ func CanEditOrReactivateProduct(db *gorm.DB, storeID uint, productID uint, willB
 // paket yang salah ketik akan diterima diam-diam dan toko terikat ke kode yang
 // tidak ada, sementara kuotanya diam-diam memakai kuota paket free.
 func getPlanByCodeStrict(db *gorm.DB, code string) (*models.SubscriptionPlan, error) {
+	if db == nil {
+		return nil, errors.New("database connection unavailable")
+	}
 	code = strings.ToLower(strings.TrimSpace(code))
 	if code == "" {
 		return nil, fmt.Errorf("kode paket langganan kosong")
@@ -759,6 +780,9 @@ func getPlanByCodeStrict(db *gorm.DB, code string) (*models.SubscriptionPlan, er
 
 // UpgradeStorePlan handles instant upgrade or renewal of a store subscription.
 func UpgradeStorePlan(db *gorm.DB, storeID uint, targetPlanCode string, durationMonths int) (*StoreQuotaInfo, error) {
+	if db == nil {
+		return nil, errors.New("database connection unavailable")
+	}
 	if durationMonths <= 0 {
 		durationMonths = 1
 	}
@@ -843,6 +867,9 @@ func UpgradeStorePlan(db *gorm.DB, storeID uint, targetPlanCode string, duration
 // menuju paket dengan SortOrder lebih rendah (mis. pro_business -> pro_starter / free, atau
 // pro_starter -> free), atau pembatalan kembali ke paket aktif saat ini.
 func ScheduleStoreDowngrade(db *gorm.DB, storeID uint, targetPlanCode string) (*StoreQuotaInfo, error) {
+	if db == nil {
+		return nil, errors.New("database connection unavailable")
+	}
 	targetPlanCode = strings.ToLower(strings.TrimSpace(targetPlanCode))
 	targetPlan, err := getPlanByCodeStrict(db, targetPlanCode)
 	if err != nil {
@@ -1412,6 +1439,9 @@ func resolveOrderPaymentFamily(mode string) string {
 
 // CreateSubscriptionOrder handles checkout calculation, mid-cycle proration, relational coupon reservation, invoice creation, and plan activation.
 func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateOrderRequest) (*models.SubscriptionOrder, *StoreQuotaInfo, error) {
+	if db == nil {
+		return nil, nil, errors.New("database connection unavailable")
+	}
 	// Sweep expired pending invoices first so freed unique_codes & coupons are immediately available.
 	_ = ProcessExpiredPendingOrders(db)
 
@@ -1780,6 +1810,9 @@ func CreateSubscriptionOrder(db *gorm.DB, storeID uint, userID uint, req CreateO
 // ReconcileStorePlanAfterOrderRevertInTx ensures reverting/refunding a paid invoice only rolls back the store
 // when no other active paid invoice currently entitles the store to a plan.
 func ReconcileStorePlanAfterOrderRevertInTx(tx *gorm.DB, storeID uint, revertedOrderID uint) error {
+	if tx == nil {
+		return errors.New("database transaction unavailable")
+	}
 	now := time.Now().UTC()
 	var candidates []models.SubscriptionOrder
 	if err := tx.Where("store_id = ? AND payment_status = ? AND id <> ? AND plan_code <> ?",
@@ -1827,6 +1860,9 @@ func ReconcileStorePlanAfterOrderRevertInTx(tx *gorm.DB, storeID uint, revertedO
 // RejectSubscriptionOrder marks a subscription invoice as rejected, releases reserved coupon quota,
 // and reconciles store tier cleanly without wiping a newer active paid plan.
 func RejectSubscriptionOrder(db *gorm.DB, orderID uint, adminID uint, reason string) (*models.SubscriptionOrder, error) {
+	if db == nil {
+		return nil, errors.New("database connection unavailable")
+	}
 	var order models.SubscriptionOrder
 	cleanReason := strings.TrimSpace(reason)
 	if cleanReason == "" {
@@ -1889,6 +1925,9 @@ func RejectSubscriptionOrder(db *gorm.DB, orderID uint, adminID uint, reason str
 // ResetSubscriptionOrderToPending returns an invoice back to pending verification queue cleanly
 // without wiping a newer active paid plan when resetting an older historical invoice.
 func ResetSubscriptionOrderToPending(db *gorm.DB, orderID uint, adminID uint) (*models.SubscriptionOrder, error) {
+	if db == nil {
+		return nil, errors.New("database connection unavailable")
+	}
 	var order models.SubscriptionOrder
 	txErr := db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&order, orderID).Error; err != nil {
@@ -2057,6 +2096,9 @@ func RestoreArchivedProducts(db *gorm.DB, storeID uint) (int64, *StoreQuotaInfo,
 
 // GetStoreSubscriptionOrders returns all subscription invoices / orders for a store.
 func GetStoreSubscriptionOrders(db *gorm.DB, storeID uint) ([]models.SubscriptionOrder, error) {
+	if db == nil {
+		return nil, errors.New("database connection unavailable")
+	}
 	var orders []models.SubscriptionOrder
 	err := db.Where("store_id = ?", storeID).Order("created_at desc").Find(&orders).Error
 	return orders, err
@@ -2110,6 +2152,9 @@ func CancelPendingSubscriptionOrder(db *gorm.DB, storeID uint, orderID uint) (*m
 
 // CancelStoreDowngrade removes any scheduled plan downgrade.
 func CancelStoreDowngrade(db *gorm.DB, storeID uint) (*StoreQuotaInfo, error) {
+	if db == nil {
+		return nil, errors.New("database connection unavailable")
+	}
 	var store models.Store
 	var hadScheduledDowngrade bool
 
@@ -2410,6 +2455,9 @@ func reconcileStoreObjects(
 // across both local disk and cloud object storage (Cloudflare R2/S3),
 // while pruning abandoned orphaned files (>2 hours) in the store's product prefix.
 func SyncStoreStorageUsed(db *gorm.DB, storeID uint, strg ...storage.StorageService) int64 {
+	if db == nil || storeID == 0 {
+		return 0
+	}
 	var totalBytes int64 = 0
 
 	// 1. Gather all active referenced storage keys for this store
@@ -2509,6 +2557,9 @@ func SyncStoreStorageUsed(db *gorm.DB, storeID uint, strg ...storage.StorageServ
 
 func cachedStorageUsageAfterScanError(db *gorm.DB, storeID uint, err error) int64 {
 	log.Warn().Err(err).Uint("store_id", storeID).Msg("Storage scan skipped: media references unavailable")
+	if db == nil || storeID == 0 {
+		return 0
+	}
 	var store models.Store
 	if db.Select("storage_used_bytes").First(&store, storeID).Error != nil {
 		return 0

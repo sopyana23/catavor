@@ -438,6 +438,9 @@ func VerifyActivityLogChain(db *gorm.DB, limit int) (*AuditChainReport, error) {
 // - All records (>365 days): moved to archived_activity_logs before hot pruning.
 func CleanOldActivityLogs(db *gorm.DB) (processed int64, cycleErr error) {
 	defer func() { observeCycle("activity_log_cleaner", 24*time.Hour, processed, cycleErr) }()
+	if db == nil {
+		return 0, fmt.Errorf("database unavailable")
+	}
 	now := time.Now().UTC()
 	freeCutoff := now.AddDate(0, 0, -90)
 	globalCutoff := now.AddDate(0, 0, -365)

@@ -207,6 +207,12 @@ func retryDeletedStoreMedia(db *gorm.DB) {
 // QueueClosedAccountMedia commits alongside the verified account closure so a
 // crash between the database commit and physical deletion remains recoverable.
 func QueueClosedAccountMedia(tx *gorm.DB, ownerID uint, keys []string) error {
+	if tx == nil {
+		return errors.New("database transaction unavailable")
+	}
+	if ownerID == 0 {
+		return errors.New("missing owner ID")
+	}
 	data, err := json.Marshal(keys)
 	if err != nil {
 		return err
@@ -215,6 +221,12 @@ func QueueClosedAccountMedia(tx *gorm.DB, ownerID uint, keys []string) error {
 }
 
 func RemoveClosedAccountMedia(ctx context.Context, db *gorm.DB, driver storage.StorageService, cfg *config.Config, ownerID uint) error {
+	if db == nil {
+		return errors.New("database unavailable")
+	}
+	if ownerID == 0 {
+		return nil
+	}
 	var pending struct{ SupportKeys string }
 	result := db.Raw("UPDATE pending_owner_media_deletions SET last_attempt_at=? WHERE owner_id=? AND NOT EXISTS (SELECT 1 FROM users WHERE id=?) RETURNING support_keys::text", time.Now().UTC(), ownerID, ownerID).Scan(&pending)
 	if result.Error != nil || result.RowsAffected == 0 {
