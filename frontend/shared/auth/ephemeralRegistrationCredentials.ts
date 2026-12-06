@@ -22,6 +22,7 @@ export interface RegistrationFormDraft {
   password?: string;
   store_name?: string;
   store_slug?: string;
+  whatsapp_number?: string;
   google_id?: string;
   google_registration_token?: string;
   avatar?: string;

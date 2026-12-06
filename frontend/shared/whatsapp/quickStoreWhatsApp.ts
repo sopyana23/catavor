@@ -34,6 +34,90 @@ export function validateQuickWANumber(raw: string): { valid: boolean; normalized
   return { valid: true, normalized };
 }
 
+/** Validate mandatory business WhatsApp number during registration or new catalog creation. */
+export function validateStoreWhatsAppNumber(raw: string): { valid: boolean; normalized: string; message?: string } {
+  const normalized = normalizeQuickWANumber(raw);
+  if (!normalized) {
+    return {
+      valid: false,
+      normalized: '',
+      message: 'Nomor WhatsApp bisnis wajib diisi agar katalog siap menerima pesanan.'
+    };
+  }
+  if (normalized.length < 9 || normalized.length > 16) {
+    return {
+      valid: false,
+      normalized,
+      message: 'Nomor WhatsApp belum valid. Masukkan 9–15 digit angka aktif (contoh: 081234567890).'
+    };
+  }
+  return { valid: true, normalized };
+}
+
+/** Format normalized international digits (e.g. 6281234567890) into clean readable preview (+62 812-3456-7890). */
+export function formatWhatsAppPreview(rawOrNormalized: string): string {
+  const normalized = normalizeQuickWANumber(rawOrNormalized);
+  if (!normalized) return '';
+  if (normalized.startsWith('62') && normalized.length >= 10) {
+    const rest = normalized.slice(2);
+    const p1 = rest.slice(0, 3);
+    const p2 = rest.slice(3, 7);
+    const p3 = rest.slice(7);
+    return `+62 ${[p1, p2, p3].filter(Boolean).join('-')}`;
+  }
+  return `+${normalized.replace(/(\d{3,4})(?=\d)/g, '$1 ')}`.trim();
+}
+
+export interface ReusableStoreWhatsApp {
+  cleanDigits: string;
+  displayText: string;
+  sourceTitle?: string;
+}
+
+export interface ReusableStoreWhatsAppCandidate {
+  slug?: string | null;
+  store_title?: string | null;
+  whatsapp_number?: string | null;
+}
+
+/** Extract a reusable WhatsApp number from active store settings or existing user stores. */
+export function extractReusableStoreWhatsApp(
+  stores?: ReadonlyArray<ReusableStoreWhatsAppCandidate> | null,
+  activeStoreSlug?: string | null,
+  fallbackRaw?: string | null
+): ReusableStoreWhatsApp | null {
+  const direct = resolveStoreDisplayWhatsApp(fallbackRaw);
+  if (direct) {
+    const activeMatch = Array.isArray(stores)
+      ? stores.find((s) => String(s?.slug || '').toLowerCase() === String(activeStoreSlug || '').toLowerCase())
+      : undefined;
+    return {
+      cleanDigits: direct.cleanDigits,
+      displayText: formatWhatsAppPreview(direct.cleanDigits),
+      sourceTitle: typeof activeMatch?.store_title === 'string' ? activeMatch.store_title : undefined
+    };
+  }
+  if (!Array.isArray(stores) || stores.length === 0) return null;
+  const ordered = activeStoreSlug
+    ? [
+        ...stores.filter((s) => String(s?.slug || '').toLowerCase() === activeStoreSlug.toLowerCase()),
+        ...stores.filter((s) => String(s?.slug || '').toLowerCase() !== activeStoreSlug.toLowerCase())
+      ]
+    : stores;
+  for (const st of ordered) {
+    const rawWa = typeof st?.whatsapp_number === 'string' ? st.whatsapp_number : '';
+    const parsed = resolveStoreDisplayWhatsApp(rawWa);
+    if (parsed) {
+      return {
+        cleanDigits: parsed.cleanDigits,
+        displayText: formatWhatsAppPreview(parsed.cleanDigits),
+        sourceTitle: typeof st?.store_title === 'string' && st.store_title.trim() ? st.store_title.trim() : undefined
+      };
+    }
+  }
+  return null;
+}
+
 export interface ActiveWAChannelParams {
   productType: string;
   enableWaDirect?: boolean;

@@ -1,6 +1,8 @@
 import React from 'react';
 import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
 import { deriveAutoStoreSlug } from '../../../shared/validation/commonFormValidation';
+import { StoreWhatsAppField } from '../../../shared/whatsapp/StoreWhatsAppField';
+import type { ReusableStoreWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { AlertCircle, Store, X } from 'lucide-react';
 
 interface FlexibleSetter {
@@ -17,6 +19,7 @@ export interface DesktopCreateStoreModalProps {
   createStoreSlugChecking: any;
   createStoreSlugStatus: any;
   handleCreateStoreSubmit: any;
+  reusableStoreWA?: ReusableStoreWhatsApp | null;
   setCreateStoreFieldErrors: FlexibleSetter;
   setCreateStoreForm: FlexibleSetter;
   setShowCreateStoreModal: FlexibleSetter;
@@ -31,6 +34,7 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
   createStoreSlugChecking,
   createStoreSlugStatus,
   handleCreateStoreSubmit,
+  reusableStoreWA,
   setCreateStoreFieldErrors,
   setCreateStoreForm,
   setShowCreateStoreModal
@@ -189,18 +193,22 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
                 />
               </div>
 
-              <div>
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
-                  Nomor WhatsApp Bisnis (Opsional)
-                </label>
-                <input
-                  type="tel"
-                  placeholder="Contoh: 6281234567890"
-                  value={createStoreForm.whatsapp_number}
-                  onChange={(e) => setCreateStoreForm(prev => ({ ...prev, whatsapp_number: e.target.value }))}
-                  style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '0.6rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontSize: '0.9rem', boxSizing: 'border-box' }}
-                />
-              </div>
+              <StoreWhatsAppField
+                id="desktop-create-store-whatsapp"
+                dataFieldKey="create_store_whatsapp_number"
+                surface="themed"
+                value={createStoreForm.whatsapp_number || ''}
+                onChange={(nextVal) => {
+                  setCreateStoreForm(prev => ({ ...prev, whatsapp_number: nextVal }));
+                  if (createStoreFieldErrors.whatsapp_number) {
+                    setCreateStoreFieldErrors(prev => ({ ...prev, whatsapp_number: undefined }));
+                  }
+                }}
+                error={createStoreFieldErrors.whatsapp_number}
+                disabled={createStoreLoading}
+                enterKeyHint="done"
+                reuseSuggestion={reusableStoreWA}
+              />
 
               <div>
                 <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>

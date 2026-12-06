@@ -33,7 +33,9 @@ import {
   persistSafeRegistrationDraft,
   readSafeRegistrationDraft,
 } from '../../../shared/auth/ephemeralRegistrationCredentials';
-import { isValidEmailAddress } from '../../../shared/validation/commonFormValidation';
+import { focusFieldByKey, isValidEmailAddress, validateRegistrationStep2Fields } from '../../../shared/validation/commonFormValidation';
+import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { StoreWhatsAppField } from '../../../shared/whatsapp/StoreWhatsAppField';
 import { getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 
@@ -83,6 +85,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
     password: string;
     store_name: string;
     store_slug: string;
+    whatsapp_number: string;
     google_id?: string;
     google_registration_token?: string;
   }>(() => {
@@ -96,13 +99,14 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             password: parsed.password || '',
             store_name: parsed.store_name || '',
             store_slug: parsed.store_slug || '',
+            whatsapp_number: parsed.whatsapp_number || '',
             google_id: parsed.google_id || '',
             google_registration_token: parsed.google_registration_token || ''
           };
         }
       } catch {}
     }
-    return { name: '', email: '', password: '', store_name: '', store_slug: '', google_id: '', google_registration_token: '' };
+    return { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '', google_id: '', google_registration_token: '' };
   });
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -156,6 +160,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             password: parsed.password ? parsed.password : prev.password,
             store_name: parsed.store_name !== undefined ? parsed.store_name : prev.store_name,
             store_slug: parsed.store_slug !== undefined ? parsed.store_slug : prev.store_slug,
+            whatsapp_number: parsed.whatsapp_number !== undefined ? parsed.whatsapp_number : prev.whatsapp_number,
             google_id: parsed.google_id !== undefined ? parsed.google_id : prev.google_id,
             google_registration_token: parsed.google_registration_token ? parsed.google_registration_token : prev.google_registration_token
           }));
@@ -304,12 +309,20 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
   };
 
   const validateStep2 = (): boolean => {
-    const errors: Record<string, string> = {};
-    if (!registerForm.store_name.trim()) errors.store_name = 'Nama toko / usaha wajib diisi.';
-    if (!registerForm.store_slug.trim()) errors.store_slug = 'Username link toko wajib diisi.';
-    else if (registerForm.store_slug.length < 3) errors.store_slug = 'Username minimal 3 karakter.';
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
+    const validation = validateRegistrationStep2Fields({
+      storeName: registerForm.store_name || '',
+      storeSlug: registerForm.store_slug || '',
+      whatsappNumber: registerForm.whatsapp_number || '',
+    });
+    const nextErrors: Record<string, string> = {};
+    if (validation.errors.store_name) nextErrors.store_name = validation.errors.store_name;
+    if (validation.errors.store_slug) nextErrors.store_slug = validation.errors.store_slug;
+    if (validation.errors.whatsapp_number) nextErrors.whatsapp_number = validation.errors.whatsapp_number;
+    setFieldErrors(nextErrors);
+    if (!validation.valid && validation.firstErrorKey) {
+      focusFieldByKey(`tablet_register_${validation.firstErrorKey}`, document);
+    }
+    return validation.valid;
   };
 
   // Submit Free Plan Registration directly
@@ -358,6 +371,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
           store_name: registerForm.store_name.trim(),
           store_title: registerForm.store_name.trim(),
           store_slug: registerForm.store_slug.trim().toLowerCase(),
+          whatsapp_number: normalizeQuickWANumber(registerForm.whatsapp_number || ''),
           plan: 'free',
           billing_cycle: 'monthly',
           duration_months: 1,
@@ -852,16 +866,17 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             onSubmit={(e) => {
               e.preventDefault();
               if (!validateStep2()) {
-                setRegisterError('Mohon lengkapi nama dan link username toko Anda.');
+                setRegisterError(null);
                 return;
               }
               setRegisterError(null);
               setFieldErrors({});
+              persistSafeRegistrationDraft(registerForm);
               onNavigateStep(3);
             }}
             style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}
           >
-            <div>
+            <div data-field-key="tablet_register_store_name">
               <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>
                 Nama Toko / Usaha / Brand *
               </label>
@@ -890,7 +905,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
               )}
             </div>
 
-            <div>
+            <div data-field-key="tablet_register_store_slug">
               <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>
                 Username Link Domain Toko (Slug) *
               </label>
@@ -925,6 +940,20 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                 Link website resmi toko Anda yang dapat dibagikan langsung ke WhatsApp &amp; Instagram.
               </span>
             </div>
+
+            <StoreWhatsAppField
+              id="tablet-register-whatsapp"
+              dataFieldKey="tablet_register_whatsapp_number"
+              surface="light"
+              value={registerForm.whatsapp_number || ''}
+              onChange={(nextVal) => {
+                setRegisterForm({ ...registerForm, whatsapp_number: nextVal });
+                if (fieldErrors.whatsapp_number) setFieldErrors(prev => ({ ...prev, whatsapp_number: '' }));
+              }}
+              error={fieldErrors.whatsapp_number}
+              disabled={registerLoading}
+              enterKeyHint="next"
+            />
 
             <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
               <button

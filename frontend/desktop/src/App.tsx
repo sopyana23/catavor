@@ -5,6 +5,8 @@ import './App.css'
 const SharedForgotPasswordModal = React.lazy(() => import('../../shared/auth/SharedForgotPasswordModal').then(m => ({ default: m.SharedForgotPasswordModal })))
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword'
 import { SharedBackToTopButton } from '../../shared/navigation/SharedBackToTopButton'
+import { extractReusableStoreWhatsApp } from '../../shared/whatsapp/quickStoreWhatsApp'
+import { focusFieldByKey, validateRegistrationStep2Fields } from '../../shared/validation/commonFormValidation'
 
 import { hasRegistrationCheckoutDraft } from '../../shared/navigation/portalTabRoute';
 
@@ -187,7 +189,7 @@ function App() {
           tab: 'home' as const,
           step: 1 as const,
           plan: 'free' as const,
-          form: { name: '', email: '', password: '', store_name: '', store_slug: '' }
+          form: { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '' }
         };
       }
       const urlParams = new URLSearchParams(window.location.search);
@@ -274,8 +276,8 @@ function App() {
         ? (urlBilling as 'monthly' | 'annual')
         : ((savedBilling === 'annual' || savedBilling === 'monthly' ? savedBilling : 'monthly') as 'monthly' | 'annual');
       let finalForm: any = savedFormDraft
-        ? { name: '', email: '', password: '', store_name: '', store_slug: '', ...savedFormDraft }
-        : { name: '', email: '', password: '', store_name: '', store_slug: '' };
+        ? { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '', ...savedFormDraft }
+        : { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '' };
       try {
         const u = localStorage.getItem('catavor_user');
         if (u) {
@@ -299,7 +301,7 @@ function App() {
         step: 1 as const,
         plan: 'free' as const,
         billing: 'monthly' as const,
-        form: { name: '', email: '', password: '', store_name: '', store_slug: '' }
+        form: { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '' }
       };
     }
   };
@@ -730,21 +732,24 @@ const {
       setRegisterStep(1);
       return false;
     }
-    const errors: Record<string, string> = {};
-    if (!registerForm.store_name || !registerForm.store_name.trim()) {
-      errors.store_name = 'Nama Katalog / Bisnis wajib diisi.';
+    const validation = validateRegistrationStep2Fields({
+      storeName: registerForm.store_name || '',
+      storeSlug: registerForm.store_slug || '',
+      whatsappNumber: registerForm.whatsapp_number || '',
+    });
+    const nextErrors: Record<string, string> = {};
+    if (validation.errors.store_name) nextErrors.store_name = validation.errors.store_name;
+    if (validation.errors.store_slug) nextErrors.store_slug = validation.errors.store_slug;
+    if (validation.errors.whatsapp_number) nextErrors.whatsapp_number = validation.errors.whatsapp_number;
+    setFieldErrors(nextErrors);
+    if (!validation.valid && validation.firstErrorKey) {
+      focusFieldByKey(`register_${validation.firstErrorKey}`, document);
     }
-    if (!registerForm.store_slug || !registerForm.store_slug.trim()) {
-      errors.store_slug = 'Link Username Katalog wajib diisi.';
-    } else if (registerForm.store_slug.length < 3) {
-      errors.store_slug = 'Link Username Katalog minimal 3 karakter.';
-    }
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
+    return validation.valid;
   };
 
   const resetRegisterFormState = () => {
-    setRegisterForm({ name: '', email: '', password: '', store_name: '', store_slug: '', google_id: '', avatar: '' });
+    setRegisterForm({ name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '', google_id: '', avatar: '' });
     setRegisterStep(1);
     setRegisterError(null);
     setFieldErrors({});
@@ -3227,6 +3232,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       createStoreSlugChecking={createStoreSlugChecking}
       createStoreSlugStatus={createStoreSlugStatus}
       handleCreateStoreSubmit={handleCreateStoreSubmit}
+      reusableStoreWA={extractReusableStoreWhatsApp(userStores, storeSlug, settings?.whatsapp_number || settingsForm?.whatsapp_number)}
       setCreateStoreFieldErrors={setCreateStoreFieldErrors}
       setCreateStoreForm={setCreateStoreForm}
       setShowCreateStoreModal={setShowCreateStoreModal}

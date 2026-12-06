@@ -1,6 +1,8 @@
 import React from 'react';
 import { CatalogFieldError, catalogInvalidInputStyle } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { deriveAutoStoreSlug } from '../../../../shared/validation/commonFormValidation';
+import { extractReusableStoreWhatsApp } from '../../../../shared/whatsapp/quickStoreWhatsApp';
+import { StoreWhatsAppField } from '../../../../shared/whatsapp/StoreWhatsAppField';
 import { TabletCustomSelect } from '../../components/TabletCustomSelect';
 import { AlertCircle, Edit3, FileCode, FileSpreadsheet, HardDriveDownload, Info, Plus, Save, Store as StoreIcon, Trash2, X } from 'lucide-react';
 
@@ -786,29 +788,22 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                 />
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
-                  Nomor WhatsApp Bisnis (Opsional)
-                </label>
-                <input
-                  type="text"
-                  value={createStoreForm.whatsapp_number}
-                  onChange={(e: any) => setCreateStoreForm((prev: any) => ({ ...prev, whatsapp_number: e.target.value }))}
-                  placeholder="Contoh: 6281234567890"
-                  disabled={createStoreLoading}
-                  style={{
-                    width: '100%',
-                    minHeight: '44px',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: '0.6rem',
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.88rem',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
+              <StoreWhatsAppField
+                id="tablet-create-store-whatsapp"
+                dataFieldKey="create_store_whatsapp_number"
+                surface="themed"
+                value={createStoreForm.whatsapp_number || ''}
+                onChange={(nextVal) => {
+                  setCreateStoreForm((prev: any) => ({ ...prev, whatsapp_number: nextVal }));
+                  if (createStoreFieldErrors.whatsapp_number) {
+                    setCreateStoreFieldErrors((prev: any) => ({ ...prev, whatsapp_number: undefined }));
+                  }
+                }}
+                error={createStoreFieldErrors.whatsapp_number}
+                disabled={createStoreLoading}
+                enterKeyHint="done"
+                reuseSuggestion={extractReusableStoreWhatsApp(userStores, storeSlug, storeSettings?.whatsapp_number)}
+              />
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.45rem', color: 'var(--text-primary)' }}>

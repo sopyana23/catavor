@@ -1,3 +1,5 @@
+import { validateStoreWhatsAppNumber } from '../whatsapp/quickStoreWhatsApp.ts';
+
 export type FieldErrors<K extends string = string> = Partial<Record<K, string>>;
 
 export interface ValidationOutcome<K extends string = string> {
@@ -176,10 +178,11 @@ export function deriveAutoStoreSlug(storeName: string): string {
 export function validateCreateStoreFields(input: {
   storeName: string;
   storeSlug: string;
+  whatsappNumber?: string;
   slugUnavailable?: boolean;
   slugMessage?: string;
-}): ValidationOutcome<'store_name' | 'store_slug'> {
-  const errors: FieldErrors<'store_name' | 'store_slug'> = {};
+}): ValidationOutcome<'store_name' | 'store_slug' | 'whatsapp_number'> {
+  const errors: FieldErrors<'store_name' | 'store_slug' | 'whatsapp_number'> = {};
   const trimmedName = (input.storeName || '').trim();
   const nameCharCount = Array.from(trimmedName).length;
   if (!trimmedName) {
@@ -205,7 +208,25 @@ export function validateCreateStoreFields(input: {
   } else if (input.slugUnavailable) {
     errors.store_slug = input.slugMessage || 'Username link katalog sudah digunakan. Silakan pilih username lain.';
   }
-  return finalizeOutcome(errors, ['store_name', 'store_slug']);
+
+  const waCheck = validateStoreWhatsAppNumber(input.whatsappNumber || '');
+  if (!waCheck.valid) {
+    errors.whatsapp_number = waCheck.message || 'Nomor WhatsApp bisnis wajib diisi.';
+  }
+
+  return finalizeOutcome(errors, ['store_name', 'store_slug', 'whatsapp_number']);
+}
+
+export function validateRegistrationStep2Fields(input: {
+  storeName: string;
+  storeSlug: string;
+  whatsappNumber: string;
+}): ValidationOutcome<'store_name' | 'store_slug' | 'whatsapp_number'> {
+  return validateCreateStoreFields({
+    storeName: input.storeName,
+    storeSlug: input.storeSlug,
+    whatsappNumber: input.whatsappNumber,
+  });
 }
 
 export function validateSupportTicketFields(input: {

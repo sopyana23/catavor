@@ -8,6 +8,7 @@ import { GatewayProcessingStepperCard, GatewayDisruptionPanel } from '../../../.
 import { ManualPaymentDestinationBox } from '../../../../shared/finance/ManualPaymentDestinationBox';
 import { focusFieldByKey } from '../../../../shared/validation/commonFormValidation';
 import { CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { formatWhatsAppPreview } from '../../../../shared/whatsapp/quickStoreWhatsApp';
 import React from 'react';
 
 const SharedCheckoutOnboardingGate = React.lazy(() => import('../../../../shared/subscription/SharedCheckoutOnboardingGate').then((m) => ({ default: m.SharedCheckoutOnboardingGate })));
@@ -178,6 +179,20 @@ export const MobileCheckoutView: React.FC<MobileCheckoutViewProps> = ({ ctx }) =
                   return (
                     <>
                       <div style={{ padding: '0.9rem', borderRadius: '0.75rem', border: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                        {registerForm?.store_name && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontSize: '0.78rem', color: '#64748b' }}>
+                            <span>Katalog:</span>
+                            <strong style={{ color: '#0f172a', textAlign: 'right' }}>{registerForm.store_name}</strong>
+                          </div>
+                        )}
+                        {registerForm?.whatsapp_number && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontSize: '0.78rem', color: '#64748b' }}>
+                            <span>WhatsApp Bisnis:</span>
+                            <strong style={{ color: '#047857', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', textAlign: 'right' }}>
+                              {formatWhatsAppPreview(registerForm.whatsapp_number)}
+                            </strong>
+                          </div>
+                        )}
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#64748b' }}>
                           <span>Paket:</span>
                           <strong style={{ color: '#0f172a' }}>

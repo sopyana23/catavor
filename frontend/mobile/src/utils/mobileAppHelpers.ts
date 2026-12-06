@@ -451,8 +451,8 @@ export const loadSavedRegistrationState = () => {
         ? (urlBilling as 'monthly' | 'annual')
         : ((savedBilling === 'annual' || savedBilling === 'monthly' ? savedBilling : 'monthly') as 'monthly' | 'annual');
       const finalForm: any = savedFormDraft
-        ? { name: '', email: '', password: '', store_name: '', store_slug: '', ...savedFormDraft }
-        : { name: '', email: '', password: '', store_name: '', store_slug: '' };
+        ? { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '', ...savedFormDraft }
+        : { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '' };
       const finalCoupon = savedCoupon ? JSON.parse(savedCoupon) : null;
       const finalPaymentMethod: ManualMethodId = (savedPaymentMethod === 'qris' || savedPaymentMethod === 'ewallet' || savedPaymentMethod === 'bank')
         ? (savedPaymentMethod as ManualMethodId)

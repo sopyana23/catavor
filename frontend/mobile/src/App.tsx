@@ -17,7 +17,7 @@ import type { GatewayActivationSuccessData, GatewayDisruptionState, GatewayFlowP
 import { getCatalogReportReasons } from '../../shared/reporting/reportReasons'
 export { getCatalogReportReasons }
 
-import type { FieldErrors } from '../../shared/validation/commonFormValidation'
+import { focusFieldByKey, validateRegistrationStep2Fields, type FieldErrors } from '../../shared/validation/commonFormValidation'
 
 import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPassword'
 
@@ -887,21 +887,24 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       setRegisterStep(1);
       return false;
     }
-    const errors: Record<string, string> = {};
-    if (!registerForm.store_name || !registerForm.store_name.trim()) {
-      errors.store_name = 'Nama Katalog / Bisnis wajib diisi.';
+    const validation = validateRegistrationStep2Fields({
+      storeName: registerForm.store_name || '',
+      storeSlug: registerForm.store_slug || '',
+      whatsappNumber: registerForm.whatsapp_number || '',
+    });
+    const nextErrors: Record<string, string> = {};
+    if (validation.errors.store_name) nextErrors.store_name = validation.errors.store_name;
+    if (validation.errors.store_slug) nextErrors.store_slug = validation.errors.store_slug;
+    if (validation.errors.whatsapp_number) nextErrors.whatsapp_number = validation.errors.whatsapp_number;
+    setFieldErrors(nextErrors);
+    if (!validation.valid && validation.firstErrorKey) {
+      focusFieldByKey(`mobile_register_${validation.firstErrorKey}`, document);
     }
-    if (!registerForm.store_slug || !registerForm.store_slug.trim()) {
-      errors.store_slug = 'Link Username Katalog wajib diisi.';
-    } else if (registerForm.store_slug.length < 3) {
-      errors.store_slug = 'Link Username Katalog minimal 3 karakter.';
-    }
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
+    return validation.valid;
   };
 
   const resetRegisterFormState = () => {
-    setRegisterForm({ name: '', email: '', password: '', store_name: '', store_slug: '', google_id: '', avatar: '' });
+    setRegisterForm({ name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '', google_id: '', avatar: '' });
     setRegisterStep(1);
     setRegisterError(null);
     setFieldErrors({});

@@ -3,6 +3,7 @@ import { persistSafeRegistrationDraft } from '../../../shared/auth/ephemeralRegi
 import { getStoredRegistrationToken, normalizeRegEmail, sendRegistrationOtpApi } from '../../../shared/auth/registrationOtp';
 import { type DynamicSubscriptionPlan, getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
+import { StoreWhatsAppField } from '../../../shared/whatsapp/StoreWhatsAppField';
 import { API_BASE } from '../utils/apiClient';
 import { AlertCircle, AlertTriangle, ArrowRight, Calendar, Check, CheckCircle, ChevronLeft, ChevronRight, Crown, Home, Loader2, Sparkles, Star, Store, Zap } from 'lucide-react';
 
@@ -471,11 +472,7 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                   onSubmit={async (e) => {
                     e.preventDefault();
                     if (!validateStep2()) {
-                      setRegisterError('Mohon periksa kembali isian Anda. Lengkapi bidang formulir yang belum diisi.');
-                      setTimeout(() => {
-                        const el = document.getElementById('register-error-banner');
-                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                      }, 50);
+                      setRegisterError(null);
                       return;
                     }
 
@@ -497,6 +494,7 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                       }
                       setRegisterError(null);
                       setFieldErrors({});
+                      persistSafeRegistrationDraft(registerForm);
                       goToRegisterStep(3);
                     } catch (err) {
                       setRegisterError('Gagal memeriksa ketersediaan username. Silakan coba lagi.');
@@ -513,7 +511,7 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                     </div>
                   )}
 
-                  <div>
+                  <div data-field-key="register_store_name">
                     <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>Nama Katalog / Usaha *</label>
                     <input 
                       type="text" 
@@ -533,7 +531,7 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                     )}
                   </div>
 
-                  <div>
+                  <div data-field-key="register_store_slug">
                     <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem', display: 'block' }}>Link Tautan Katalog (ID Unik) *</label>
                     <div style={{ display: 'flex', alignItems: 'stretch' }}>
                       <span style={{
@@ -592,6 +590,20 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                       </div>
                     )}
                   </div>
+
+                  <StoreWhatsAppField
+                    id="desktop-register-whatsapp"
+                    dataFieldKey="register_whatsapp_number"
+                    surface="light"
+                    value={registerForm.whatsapp_number || ''}
+                    onChange={(nextVal) => {
+                      setRegisterForm({ ...registerForm, whatsapp_number: nextVal });
+                      if (fieldErrors.whatsapp_number) setFieldErrors(prev => ({ ...prev, whatsapp_number: '' }));
+                    }}
+                    error={fieldErrors.whatsapp_number}
+                    disabled={registerLoading}
+                    enterKeyHint="next"
+                  />
 
                   <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
                     <button 

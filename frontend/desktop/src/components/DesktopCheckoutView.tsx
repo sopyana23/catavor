@@ -50,6 +50,11 @@ import {
   type CouponPlanOption
 } from '../../../shared/finance/couponPlanScope';
 import {
+  formatWhatsAppPreview,
+  validateStoreWhatsAppNumber
+} from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { StoreWhatsAppField } from '../../../shared/whatsapp/StoreWhatsAppField';
+import {
   Sparkles,
   ShieldAlert,
   CreditCard,
@@ -153,6 +158,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
     password: string;
     store_name: string;
     store_slug: string;
+    whatsapp_number: string;
     google_id?: string;
     google_registration_token?: string;
     avatar?: string;
@@ -172,13 +178,14 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
           password: parsed.password || '',
           store_name: parsed.store_name || localUser?.store_title || '',
           store_slug: parsed.store_slug || localUser?.store_slug || '',
+          whatsapp_number: parsed.whatsapp_number || localUser?.whatsapp_number || '',
           google_id: parsed.google_id || localUser?.google_id || '',
           google_registration_token: parsed.google_registration_token || '',
           avatar: parsed.avatar || localUser?.avatar || ''
         };
       } catch {}
     }
-    return { name: '', email: '', password: '', store_name: '', store_slug: '', google_id: '', google_registration_token: '', avatar: '' };
+    return { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '', google_id: '', google_registration_token: '', avatar: '' };
   });
 
   const isGoogleAuth = Boolean(
@@ -218,7 +225,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
   }, [registerForm.email, registerForm.store_slug, onBack]);
 
   const [showAccountFormEdit, setShowAccountFormEdit] = useState<boolean>(() => {
-    return !registerForm.name || !registerForm.email || !registerForm.store_name;
+    return !registerForm.name || !registerForm.email || !registerForm.store_name || !validateStoreWhatsAppNumber(registerForm.whatsapp_number).valid;
   });
 
   const [showOtpModal, setShowOtpModal] = useState<boolean>(false);
@@ -564,6 +571,12 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
       setShowAccountFormEdit(true);
       return;
     }
+    const waCheck = validateStoreWhatsAppNumber(registerForm.whatsapp_number || '');
+    if (!waCheck.valid) {
+      setRegisterError(waCheck.message || 'Nomor WhatsApp bisnis wajib diisi.');
+      setShowAccountFormEdit(true);
+      return;
+    }
 
     const effectivePlan = planOverride || (isFreeBypass && registerPlan === 'free' ? 'free' : registerPlan);
     if (planOverride === 'free') {
@@ -637,6 +650,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
         verification_token: !isGoogleAuth ? effectiveVerifToken : undefined,
         store_name: registerForm.store_name.trim(),
         store_slug: registerForm.store_slug.trim().toLowerCase(),
+        whatsapp_number: waCheck.normalized,
         plan: effectivePlan,
         billing_cycle: registerBillingCycle,
         coupon_code: appliedCoupon?.code || '',
@@ -1355,6 +1369,12 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
                     <span style={{ color: '#64748b' }}>Domain:</span>
                     <span style={{ color: '#2563eb', fontWeight: 700 }}>catavor.com/{registerForm.store_slug}</span>
                   </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: '#64748b' }}>WhatsApp Bisnis:</span>
+                    <strong style={{ color: '#047857', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' }}>
+                      {formatWhatsAppPreview(registerForm.whatsapp_number) || '-'}
+                    </strong>
+                  </div>
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -1510,6 +1530,15 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
                       />
                     </div>
                   </div>
+
+                  <StoreWhatsAppField
+                    id="desktop-checkout-whatsapp"
+                    surface="light"
+                    compact
+                    value={registerForm.whatsapp_number || ''}
+                    onChange={(nextVal) => setRegisterForm({ ...registerForm, whatsapp_number: nextVal })}
+                    enterKeyHint="done"
+                  />
                 </div>
               )}
             </div>

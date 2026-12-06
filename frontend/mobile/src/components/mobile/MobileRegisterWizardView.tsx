@@ -4,6 +4,7 @@ import { persistSafeRegistrationDraft } from '../../../../shared/auth/ephemeralR
 import { getStoredRegistrationToken, sendRegistrationOtpApi, normalizeRegEmail } from '../../../../shared/auth/registrationOtp';
 import { type DynamicSubscriptionPlan, resolvePlanPricing, resolvePlanHighlight, getPlanFeaturesList } from '../../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../../shared/subscription/PlanPricingBadge';
+import { StoreWhatsAppField } from '../../../../shared/whatsapp/StoreWhatsAppField';
 import React from 'react';
 
 export interface MobileRegisterWizardViewProps {
@@ -431,7 +432,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                     onSubmit={async (e) => {
                       e.preventDefault();
                       if (!validateStep2()) {
-                        setRegisterError('Mohon periksa kembali isian Anda. Lengkapi bidang formulir yang belum diisi.');
+                        setRegisterError(null);
                         return;
                       }
 
@@ -449,6 +450,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                         }
                         setRegisterError(null);
                         setFieldErrors({});
+                        persistSafeRegistrationDraft(registerForm);
                         goToRegisterStep(3);
                       } catch (err) {
                         setRegisterError('Gagal memeriksa ketersediaan username. Silakan coba lagi.');
@@ -458,7 +460,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                     }}
                     style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}
                   >
-                    <div>
+                    <div data-field-key="mobile_register_store_name">
                       <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Nama Katalog / Usaha *</label>
                       <input
                         type="text"
@@ -485,7 +487,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                       )}
                     </div>
 
-                    <div>
+                    <div data-field-key="mobile_register_store_slug">
                       <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.35rem', display: 'block' }}>Link Tautan Katalog (ID Unik) *</label>
                       <div style={{
                         display: 'flex',
@@ -545,7 +547,27 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                           {slugStatus.message}
                         </div>
                       )}
+                      {!slugChecking && !slugStatus && fieldErrors.store_slug && (
+                        <div style={{ fontSize: '0.72rem', color: '#dc2626', marginTop: '0.3rem', fontWeight: 600 }}>
+                          {fieldErrors.store_slug}
+                        </div>
+                      )}
                     </div>
+
+                    <StoreWhatsAppField
+                      id="mobile-register-whatsapp"
+                      dataFieldKey="mobile_register_whatsapp_number"
+                      surface="light"
+                      compact
+                      value={registerForm.whatsapp_number || ''}
+                      onChange={(nextVal) => {
+                        setRegisterForm({ ...registerForm, whatsapp_number: nextVal });
+                        if (fieldErrors.whatsapp_number) setFieldErrors((prev: any) => ({ ...prev, whatsapp_number: '' }));
+                      }}
+                      error={fieldErrors.whatsapp_number}
+                      disabled={registerLoading}
+                      enterKeyHint="next"
+                    />
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginTop: '0.35rem', width: '100%', boxSizing: 'border-box' }}>
                       <button

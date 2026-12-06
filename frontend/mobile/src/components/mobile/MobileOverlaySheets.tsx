@@ -8,6 +8,8 @@ import { getCatalogReportReasons } from '../../../../shared/reporting/reportReas
 import { MAX_REPORT_NOTES_LENGTH, MAX_REPORT_EMAIL_LENGTH, submitPublicReport } from '../../../../shared/reporting/submitReport';
 import { catalogInvalidInputStyle, CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { deriveAutoStoreSlug } from '../../../../shared/validation/commonFormValidation';
+import { extractReusableStoreWhatsApp } from '../../../../shared/whatsapp/quickStoreWhatsApp';
+import { StoreWhatsAppField } from '../../../../shared/whatsapp/StoreWhatsAppField';
 import { GatewayActivationSuccessModal, GatewayOrderTerminalModal } from '../../../../shared/finance/GatewayCheckoutExperience';
 import React from 'react';
 
@@ -2501,19 +2503,23 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 </div>
 
                 {/* Nomor WhatsApp */}
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
-                    Nomor WhatsApp Bisnis
-                  </label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="081234567890"
-                    value={createStoreForm.whatsapp_number}
-                    onChange={(e) => setCreateStoreForm((prev: any) => ({ ...prev, whatsapp_number: e.target.value }))}
-                    style={{ fontSize: '0.85rem', padding: '0.65rem 0.85rem', borderRadius: '0.6rem' }}
-                  />
-                </div>
+                <StoreWhatsAppField
+                  id="mobile-overlay-create-store-whatsapp"
+                  dataFieldKey="create_store_whatsapp_number"
+                  surface="themed"
+                  compact
+                  value={createStoreForm.whatsapp_number || ''}
+                  onChange={(nextVal) => {
+                    setCreateStoreForm((prev: any) => ({ ...prev, whatsapp_number: nextVal }));
+                    if (createStoreFieldErrors.whatsapp_number) {
+                      setCreateStoreFieldErrors((prev: any) => ({ ...prev, whatsapp_number: undefined }));
+                    }
+                  }}
+                  error={createStoreFieldErrors.whatsapp_number}
+                  disabled={createStoreLoading}
+                  enterKeyHint="done"
+                  reuseSuggestion={extractReusableStoreWhatsApp(userStores, storeSlug, settings?.whatsapp_number || settingsForm?.whatsapp_number)}
+                />
 
                 {/* Tema Visual Katalog */}
                 <div className="form-group" style={{ marginBottom: 0 }}>

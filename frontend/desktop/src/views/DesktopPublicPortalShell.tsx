@@ -5,6 +5,7 @@ import { CookieConsentBanner } from '../../../shared/monetization/CookieConsentB
 import { hasRegistrationCheckoutDraft } from '../../../shared/navigation/portalTabRoute';
 import { scrollToStickyAnchor } from '../../../shared/navigation/scrollAnchor';
 import { SharedCheckoutOnboardingGate } from '../../../shared/subscription/SharedCheckoutOnboardingGate';
+import { extractReusableStoreWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { type PolicyKey } from '../components/PlatformPoliciesView';
 import { SwipeableToast } from '../components/SwipeableToast';
 import { type UserStoreSummary } from '../constants/catalogDomainConstants';
@@ -952,6 +953,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
       createStoreSlugChecking={createStoreSlugChecking}
       createStoreSlugStatus={createStoreSlugStatus}
       handleCreateStoreSubmit={handleCreateStoreSubmit}
+      reusableStoreWA={extractReusableStoreWhatsApp(userStores, storeSlug, settings?.whatsapp_number || settingsForm?.whatsapp_number)}
       setCreateStoreFieldErrors={setCreateStoreFieldErrors}
       setCreateStoreForm={setCreateStoreForm}
       setShowCreateStoreModal={setShowCreateStoreModal}

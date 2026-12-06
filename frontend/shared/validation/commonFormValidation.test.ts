@@ -88,27 +88,29 @@ test('validateFirstPasswordFields & validateProfileNameField enforce Indonesian 
 });
 
 test('validateCreateStoreFields & validateSupportTicketFields check required fields cleanly', () => {
-  const storeFail = validateCreateStoreFields({ storeName: '  ', storeSlug: '' });
+  const storeFail = validateCreateStoreFields({ storeName: '  ', storeSlug: '', whatsappNumber: '' });
   assert.equal(storeFail.valid, false);
   assert.equal(storeFail.firstErrorKey, 'store_name');
   assert.ok(storeFail.errors.store_slug);
+  assert.ok(storeFail.errors.whatsapp_number);
 
-  const shortBoth = validateCreateStoreFields({ storeName: 'AB', storeSlug: 'ab' });
+  const shortBoth = validateCreateStoreFields({ storeName: 'AB', storeSlug: 'ab', whatsappNumber: '081234567890' });
   assert.equal(shortBoth.valid, false);
   assert.equal(shortBoth.firstErrorKey, 'store_name');
   assert.match(shortBoth.errors.store_name || '', /minimal 3 karakter/i);
   assert.match(shortBoth.errors.store_slug || '', /minimal 3 karakter/i);
+  assert.equal(shortBoth.errors.whatsapp_number, undefined);
 
-  const shortNameValidSlug = validateCreateStoreFields({ storeName: 'XY', storeSlug: 'toko-xyz' });
+  const shortNameValidSlug = validateCreateStoreFields({ storeName: 'XY', storeSlug: 'toko-xyz', whatsappNumber: '081234567890' });
   assert.equal(shortNameValidSlug.valid, false);
   assert.equal(shortNameValidSlug.firstErrorKey, 'store_name');
   assert.equal(shortNameValidSlug.errors.store_slug, undefined);
 
-  const invalidSlugFormat = validateCreateStoreFields({ storeName: 'Studio Foto', storeSlug: '-studio-' });
+  const invalidSlugFormat = validateCreateStoreFields({ storeName: 'Studio Foto', storeSlug: '-studio-', whatsappNumber: '081234567890' });
   assert.equal(invalidSlugFormat.valid, false);
   assert.equal(invalidSlugFormat.firstErrorKey, 'store_slug');
 
-  const reservedSlug = validateCreateStoreFields({ storeName: 'Toko Admin', storeSlug: 'admin' });
+  const reservedSlug = validateCreateStoreFields({ storeName: 'Toko Admin', storeSlug: 'admin', whatsappNumber: '081234567890' });
   assert.equal(reservedSlug.valid, false);
   assert.equal(reservedSlug.firstErrorKey, 'store_slug');
   assert.match(reservedSlug.errors.store_slug || '', /dicadangkan/i);
@@ -116,16 +118,27 @@ test('validateCreateStoreFields & validateSupportTicketFields check required fie
   assert.equal(isReservedCatalogSlug('catalogs'), true);
   assert.equal(isReservedCatalogSlug('studio-foto'), false);
 
+  const missingWA = validateCreateStoreFields({ storeName: 'Studio Foto', storeSlug: 'studio-foto', whatsappNumber: '' });
+  assert.equal(missingWA.valid, false);
+  assert.equal(missingWA.firstErrorKey, 'whatsapp_number');
+  assert.match(missingWA.errors.whatsapp_number || '', /wajib diisi/i);
+
+  const shortWA = validateCreateStoreFields({ storeName: 'Studio Foto', storeSlug: 'studio-foto', whatsappNumber: '08123' });
+  assert.equal(shortWA.valid, false);
+  assert.equal(shortWA.firstErrorKey, 'whatsapp_number');
+  assert.match(shortWA.errors.whatsapp_number || '', /belum valid/i);
+
   assert.equal(deriveAutoStoreSlug('  Studio Foto & Kopi!  '), 'studio-foto-kopi');
   assert.equal(deriveAutoStoreSlug('AB'), 'ab');
 
-  const validStore = validateCreateStoreFields({ storeName: 'Studio Foto', storeSlug: 'studio-foto' });
+  const validStore = validateCreateStoreFields({ storeName: 'Studio Foto', storeSlug: 'studio-foto', whatsappNumber: '0812-3456-7890' });
   assert.equal(validStore.valid, true);
   assert.equal(validStore.firstErrorKey, null);
 
   const slugTaken = validateCreateStoreFields({
     storeName: 'Kopi Jaya',
     storeSlug: 'kopi',
+    whatsappNumber: '081234567890',
     slugUnavailable: true,
     slugMessage: 'Sudah terpakai',
   });

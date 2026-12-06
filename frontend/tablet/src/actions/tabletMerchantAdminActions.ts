@@ -11,7 +11,7 @@ import { getItemModerationMeta } from '../../../shared/moderation/itemModeration
 import { isPendingBlobUrl, rollbackUploadedStorageObject, uploadDeferredImageFile } from '../../../shared/upload/deferredImageUpload';
 import { focusFieldByKey, validateCreateStoreFields } from '../../../shared/validation/commonFormValidation';
 import type { FieldErrors } from '../../../shared/validation/commonFormValidation';
-import { isAnyWAChannelActive, saveQuickStoreWhatsApp, validateQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { isAnyWAChannelActive, normalizeQuickWANumber, saveQuickStoreWhatsApp, validateQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import type { CatalogStoreItem } from '../components/StoreChooserModal';
 import { isTokenExpired } from '../utils/auth';
 import { appendViewParam, broadcastAuthEvent, saveUserActiveSlug, trySilentCookieRefresh } from '../utils/authSync';
@@ -827,6 +827,7 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
     const validation = validateCreateStoreFields({
       storeName: createStoreForm.store_name,
       storeSlug: createStoreForm.store_slug,
+      whatsappNumber: createStoreForm.whatsapp_number || '',
       slugUnavailable: Boolean(createStoreSlugStatus && !createStoreSlugStatus.available),
       slugMessage: createStoreSlugStatus?.message,
     });
@@ -843,6 +844,7 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
     setCreateStoreError(null);
     try {
       const liveToken = (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : null) || token;
+      const normalizedWA = normalizeQuickWANumber(createStoreForm.whatsapp_number || '');
       const res = await fetch('/api/user/stores/create', {
         method: 'POST',
         credentials: 'include',
@@ -852,6 +854,7 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
         },
         body: JSON.stringify({
           ...createStoreForm,
+          whatsapp_number: normalizedWA,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta',
         })
       });

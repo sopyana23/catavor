@@ -1,7 +1,7 @@
 import React from 'react';
 import { validateCatalogItemForm, focusCatalogFieldError } from '../../../shared/catalog/itemFormValidation';
 import { isPlatformAdmin } from '../utils/rbac';
-import { isAnyWAChannelActive, validateQuickWANumber, saveQuickStoreWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { isAnyWAChannelActive, normalizeQuickWANumber, saveQuickStoreWhatsApp, validateQuickWANumber, validateStoreWhatsAppNumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import apiClient, { API_BASE } from '../utils/apiClient';
 import { getAvailabilityStatusOptions, type Fauna, type ItemCategoryType, getItemTypeFormConfig, type SupportTicket, getChatFirstName, cacheLogoAsBase64, isTokenExpired, isCatalogChooserRoute, type TicketAttachment, DEFAULT_MASTER_CATEGORIES, checkIsStoreSuspended } from '../utils/mobileAppConstants';
 import { appendViewParam, broadcastAuthEvent, saveUserActiveSlug, getSavedUserSlug, clearRegistrationDrafts, trySilentCookieRefresh } from '../utils/authSync';
@@ -530,7 +530,8 @@ export async function runProcessGoogleUserPayload(ctx: Record<string, any>, goog
             google_registration_token: googleRegToken,
             avatar: userAvatar,
             store_name: '',
-            store_slug: ''
+            store_slug: '',
+            whatsapp_number: ''
           };
           setRegisterForm(updatedForm);
           persistSafeRegistrationDraft(updatedForm);
@@ -538,7 +539,7 @@ export async function runProcessGoogleUserPayload(ctx: Record<string, any>, goog
           setRegisterStep(2);
           setPortalTab('register');
           window.history.pushState({ tab: 'register', step: 2 }, '', '/register/step-2');
-          showToast('Otentikasi Google Berhasil! Silakan lengkapi Informasi Katalog & Link Username Anda di Langkah 2.', 'info');
+          showToast('Otentikasi Google Berhasil! Silakan lengkapi Informasi Katalog, Link Username, & WhatsApp Bisnis Anda di Langkah 2.', 'info');
         }
       } else {
         showToast(data.message || 'Gagal otentikasi Google SSO.', 'error');
@@ -998,6 +999,14 @@ export async function runProcessCheckoutSubmission(ctx: Record<string, any>, isF
     verificationToken,
   } = ctx;
 
+    const waCheck = validateStoreWhatsAppNumber(registerForm.whatsapp_number || '');
+    if (!waCheck.valid) {
+      const msg = waCheck.message || 'Nomor WhatsApp bisnis wajib diisi.';
+      setRegisterError(msg);
+      showToast(msg, 'error');
+      return;
+    }
+
     const mergedCheckoutSettings = { ...(settings || {}), ...platformSettings };
     const { isMaintenance: checkoutMaintenance } = resolveEnabledPaymentFamilies(mergedCheckoutSettings);
     const activeFamily = resolveEffectiveCheckoutFamily(selectedPaymentFamily, mergedCheckoutSettings);
@@ -1058,6 +1067,7 @@ export async function runProcessCheckoutSubmission(ctx: Record<string, any>, isF
       const isAulaa = isAulaaSelected;
       const payload = {
         ...registerForm,
+        whatsapp_number: waCheck.normalized,
         verification_token: !registerForm.google_id ? effectiveToken : undefined,
         plan: effectivePlan,
         billing_cycle: registerBillingCycle,
@@ -1094,9 +1104,10 @@ export async function runProcessCheckoutSubmission(ctx: Record<string, any>, isF
         localStorage.setItem('catavor_password_changed', 'true');
 
         const initialTheme = data.user?.store_theme || 'navy';
+        const initialWA = data.user?.whatsapp_number || waCheck.normalized;
         document.documentElement.setAttribute('data-theme', initialTheme);
         document.body.setAttribute('data-theme', initialTheme);
-        setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme }));
+        setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme, whatsapp_number: initialWA }));
 
         if (data.user?.store_slug) {
           saveUserActiveSlug(data.user.id, data.user.store_slug);
@@ -1920,6 +1931,7 @@ export async function runHandleRegisterSubmit(ctx: Record<string, any>, e?: Reac
     setRegisterError(null);
 
     try {
+      const normalizedWA = normalizeQuickWANumber(registerForm.whatsapp_number || '');
       const res = await fetch(`${API_BASE}/register`, {
         method: 'POST',
         credentials: 'include',
@@ -1929,6 +1941,7 @@ export async function runHandleRegisterSubmit(ctx: Record<string, any>, e?: Reac
         },
         body: JSON.stringify({
           ...registerForm,
+          whatsapp_number: normalizedWA,
           verification_token: !registerForm.google_id ? effectiveToken : undefined,
           plan: 'free',
           payment_status: 'none',
@@ -1949,14 +1962,15 @@ export async function runHandleRegisterSubmit(ctx: Record<string, any>, e?: Reac
         localStorage.setItem('catavor_password_changed', 'true');
 
         const initialTheme = data.user?.store_theme || 'navy';
+        const initialWA = data.user?.whatsapp_number || normalizedWA;
         document.documentElement.setAttribute('data-theme', initialTheme);
         document.body.setAttribute('data-theme', initialTheme);
-        setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme }));
+        setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme, whatsapp_number: initialWA }));
 
         setToken(COOKIE_SESSION_MARKER);
         setAdminUser(data.user);
         setIsPasswordChanged(true);
-        setRegisterForm({ name: '', email: '', password: '', store_name: '', store_slug: '' });
+        setRegisterForm({ name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '' });
         if (data.user?.store_slug) {
           saveUserActiveSlug(data.user.id, data.user.store_slug);
           localStorage.setItem('catavor_active_slug', data.user.store_slug);
@@ -2144,6 +2158,7 @@ export async function runHandleCreateStoreSubmit(ctx: Record<string, any>, e: Re
     const validation = validateCreateStoreFields({
       storeName: createStoreForm.store_name,
       storeSlug: createStoreForm.store_slug,
+      whatsappNumber: createStoreForm.whatsapp_number || '',
       slugUnavailable: Boolean(createStoreSlugStatus && !createStoreSlugStatus.available),
       slugMessage: createStoreSlugStatus?.message,
     });
@@ -2160,6 +2175,7 @@ export async function runHandleCreateStoreSubmit(ctx: Record<string, any>, e: Re
     setCreateStoreError(null);
     try {
       const liveToken = (getClientSessionMarker()) || token;
+      const normalizedWA = normalizeQuickWANumber(createStoreForm.whatsapp_number || '');
       const res = await fetch(`${API_BASE}/user/stores/create`, {
         method: 'POST',
         credentials: 'include',
@@ -2169,6 +2185,7 @@ export async function runHandleCreateStoreSubmit(ctx: Record<string, any>, e: Re
         },
         body: JSON.stringify({
           ...createStoreForm,
+          whatsapp_number: normalizedWA,
           timezone: detectBrowserTimezone(),
         })
       });

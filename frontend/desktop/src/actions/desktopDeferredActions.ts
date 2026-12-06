@@ -31,6 +31,7 @@ import {
   type SocialLinkInput,
 } from '../../../shared/validation/commonFormValidation';
 import { detectBrowserTimezone } from '../../../shared/timezone/timezoneHelpers';
+import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import {
   buildFreshStoreSettingsSeed,
   clearCatalogChooserNotice,
@@ -49,6 +50,7 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
   const validation = validateCreateStoreFields({
     storeName: ctx.createStoreForm.store_name,
     storeSlug: ctx.createStoreForm.store_slug,
+    whatsappNumber: ctx.createStoreForm.whatsapp_number || '',
     slugUnavailable: Boolean(ctx.createStoreSlugStatus && !ctx.createStoreSlugStatus.available),
     slugMessage: ctx.createStoreSlugStatus?.message,
   });
@@ -64,6 +66,7 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
   ctx.setCreateStoreLoading(true);
   ctx.setCreateStoreError(null);
   try {
+    const normalizedWA = normalizeQuickWANumber(ctx.createStoreForm.whatsapp_number || '');
     const res = await fetch(`${API_BASE}/user/stores/create`, {
       method: 'POST',
       credentials: 'include',
@@ -73,6 +76,7 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
       },
       body: JSON.stringify({
         ...ctx.createStoreForm,
+        whatsapp_number: normalizedWA,
         timezone: detectBrowserTimezone(),
       }),
     });
@@ -1045,7 +1049,8 @@ export async function runProcessGoogleUserPayload(googleUser: { email?: string; 
             google_registration_token: googleRegToken,
             avatar: userAvatar,
             store_name: '',
-            store_slug: ''
+            store_slug: '',
+            whatsapp_number: ''
           };
           setRegisterForm(updatedForm);
           persistSafeRegistrationDraft(updatedForm);
@@ -1053,7 +1058,7 @@ export async function runProcessGoogleUserPayload(googleUser: { email?: string; 
           setRegisterStep(2);
           setPortalTab('register');
           window.history.pushState({ tab: 'register', step: 2 }, '', '/register/step-2');
-          showToast('Otentikasi Google Berhasil! Silakan lengkapi Informasi Katalog & Link Username Anda di Langkah 2.', 'info');
+          showToast('Otentikasi Google Berhasil! Silakan lengkapi Informasi Katalog, Link Username, & WhatsApp Bisnis Anda di Langkah 2.', 'info');
         }
       } else {
         showToast(data.message || 'Gagal otentikasi Google SSO.', 'error');
@@ -1675,6 +1680,7 @@ export async function runHandleRegisterSubmit(e: React.FormEvent | undefined, vT
           return;
         }
 
+        const normalizedWA = normalizeQuickWANumber(registerForm.whatsapp_number || '');
         const res = await fetch(`${API_BASE}/register`, {
           method: 'POST',
           headers: {
@@ -1683,6 +1689,7 @@ export async function runHandleRegisterSubmit(e: React.FormEvent | undefined, vT
           },
           body: JSON.stringify({
             ...registerForm,
+            whatsapp_number: normalizedWA,
             google_id: effectiveGoogleId || undefined,
             plan: 'free',
             payment_status: 'none',
@@ -1704,14 +1711,15 @@ export async function runHandleRegisterSubmit(e: React.FormEvent | undefined, vT
           localStorage.setItem('catavor_password_changed', 'true');
           
           const initialTheme = data.user?.store_theme || 'navy';
+          const initialWA = data.user?.whatsapp_number || normalizedWA;
           document.documentElement.setAttribute('data-theme', initialTheme);
           document.body.setAttribute('data-theme', initialTheme);
-          setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme }));
+          setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme, whatsapp_number: initialWA }));
 
           setToken(COOKIE_SESSION_MARKER);
           setAdminUser(data.user);
           setIsPasswordChanged(true);
-          setRegisterForm({ name: '', email: '', password: '', store_name: '', store_slug: '' });
+          setRegisterForm({ name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '' });
           if (data.user?.store_slug) {
             saveUserActiveSlug(data.user.id, data.user.store_slug);
             localStorage.setItem('catavor_active_slug', data.user.store_slug);
@@ -1774,8 +1782,10 @@ export async function runProcessCheckoutSubmission(isFreeCoupon: boolean, ctx: a
         } catch {}
       }
 
+      const normalizedWA = normalizeQuickWANumber(registerForm.whatsapp_number || '');
       const payload = {
         ...registerForm,
+        whatsapp_number: normalizedWA,
         google_id: effectiveGoogleId || undefined,
         plan: registerPlan,
         billing_cycle: registerBillingCycle,
@@ -1809,9 +1819,10 @@ export async function runProcessCheckoutSubmission(isFreeCoupon: boolean, ctx: a
         localStorage.setItem('catavor_password_changed', 'true');
 
         const initialTheme = data.user?.store_theme || 'navy';
+        const initialWA = data.user?.whatsapp_number || normalizedWA;
         document.documentElement.setAttribute('data-theme', initialTheme);
         document.body.setAttribute('data-theme', initialTheme);
-        setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme }));
+        setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme, whatsapp_number: initialWA }));
 
         setToken(COOKIE_SESSION_MARKER);
         setAdminUser(data.user);
