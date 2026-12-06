@@ -22,6 +22,7 @@ import {
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { revokeRemovedAttachmentBlobUrls, revokeAttachmentBlobUrls } from '../../../shared/upload/deferredImageUpload';
 import type { DocumentPreviewData } from '../components/DocumentPreviewModal';
+import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 
 export function useMobileCatalogAndStores(ctx: Record<string, any>, fwdRef: React.MutableRefObject<Record<string, any>>) {
   const {
@@ -1097,8 +1098,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
           invalidateStoreProfileCache(currentSlug);
           setStoreChooserComplianceAlert(notice);
           setIsFirstTimeLogin(true);
-          document.documentElement.setAttribute('data-theme', 'navy');
-          document.body.setAttribute('data-theme', 'navy');
+          applyPublicStoreTheme('navy', { forcePublic: true });
           setStoreSlug(null);
           setView('tabs');
           setActiveTab('catalog');

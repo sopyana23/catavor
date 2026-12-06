@@ -4,7 +4,24 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Catavor Tablet - Platform Katalog Digital</title>
+    <!-- Zero-FOUC Merchant Admin & Platform Default Theme Bootstrap -->
+    <script>
+      (function() {
+        try {
+          var p = (window.location.pathname || '').replace(/\/+$/, '');
+          var isMerchantAdmin = /^\/(?!admin$|platform(?:\/|$)|ops(?:\/|$)|support(?:\/|$)|staff(?:\/|$)|login(?:\/|$)|register(?:\/|$)|auth(?:\/|$)|api(?:\/|$)|help(?:\/|$)|kebijakan(?:\/|$)|privacy(?:\/|$)|terms(?:\/|$)|docs(?:\/|$))[^/]+\/admin(?:\/|$)/i.test(p);
+          if (isMerchantAdmin) {
+            var mode = localStorage.getItem('catavor_merchant_admin_theme') === 'dark' ? 'admin-dark' : 'admin-light';
+            document.documentElement.setAttribute('data-theme', mode);
+            document.documentElement.style.colorScheme = mode === 'admin-dark' ? 'dark' : 'light';
+          } else {
+            document.documentElement.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
     <!-- Tri-Frontend Universal Device & Form-Factor Classifier Engine -->
     <script>
       (function() {

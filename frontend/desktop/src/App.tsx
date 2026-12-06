@@ -18,6 +18,7 @@ import {
   seedPlatformBrandingCache,
   syncDocumentBranding
 } from '../../shared/branding/platformBranding'
+import { useMerchantAdminTheme } from '../../shared/theme/merchantAdminTheme'
 import type { StagedImageSelection } from '../../shared/upload/deferredImageUpload';
 const SubscriptionModal = React.lazy(() => import('./components/SubscriptionModal').then(m => ({ default: m.SubscriptionModal })))
 
@@ -694,17 +695,12 @@ const {
     document.documentElement.scrollTop = 0;
   }, [portalTab, storeSlug, registerStep]);
 
-  // Theme Mode (Temporarily defaulted to 'dark')
-  const [themeMode, setThemeMode] = useState<'dark' | 'cream'>('dark');
-
-  useEffect(() => {
-    document.body.setAttribute('data-theme', 'dark');
-    localStorage.setItem('catavor_theme', 'dark');
-  }, [themeMode]);
-
-  const toggleTheme = () => {
-    setThemeMode(prev => (prev === 'dark' ? 'cream' : 'dark'));
-  };
+  // Merchant Admin Light/Dark Mode (Default: 'light' = Platform Blue-White; strictly decoupled from Public Storefront theme)
+  const {
+    themeMode,
+    adminDataTheme: merchantAdminDataTheme,
+    toggleThemeMode: toggleTheme,
+  } = useMerchantAdminTheme(false);
   
   // Registration form state
   const [registerForm, setRegisterForm] = useState(initialRegState.form);
@@ -1675,6 +1671,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     adminTab,
     adminUser,
     analyticsPeriod,
+    merchantAdminThemeMode: themeMode,
     crudForm,
     editId,
     faunas,
@@ -2898,6 +2895,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               supportReplyIdemRef={supportReplyIdemRef}
               suspendedAppealInfo={suspendedAppealInfo}
               themeMode={themeMode}
+              onToggleTheme={toggleTheme}
               ticketFieldErrors={ticketFieldErrors}
               ticketFilter={ticketFilter}
               ticketJumpPage={ticketJumpPage}
@@ -3251,10 +3249,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
         switchingSlug={switchingStoreSlug}
         isFirstTimeLogin={isFirstTimeLogin}
         activeTheme={(() => {
-          if (storeChooserComplianceAlert) return 'navy';
-          const isValid = (s?: string | null) => Boolean(s && !isReservedStoreSlug(s));
-          const targetSlug = (isValid(storeSlug) ? storeSlug : null) || (isValid(resolveActiveStoreSlug()) ? resolveActiveStoreSlug() : null) || (isValid(adminUser?.store_slug) ? adminUser?.store_slug : null);
-          return userStores.find(s => s.slug?.toLowerCase() === targetSlug?.toLowerCase())?.store_theme || (settingsForm as any)?.store_theme || (settings as any)?.store_theme || (adminUser as any)?.store_theme || 'navy';
+          if (storeChooserComplianceAlert || isFirstTimeLogin) return 'navy';
+          if (view === 'admin') return merchantAdminDataTheme;
+          return 'navy';
         })()}
       />
       </React.Suspense>

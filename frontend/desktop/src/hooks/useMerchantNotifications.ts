@@ -5,6 +5,7 @@ import { notifyUnauthorized } from '../utils/apiClient';
 import { checkIsStoreSuspended } from '../utils/appRouteHelpers';
 import { useModalBackHandler } from '../utils/navigation';
 import { normalizeNotification } from '../utils/notificationHelpers';
+import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -487,8 +488,7 @@ export function useMerchantNotifications(ctx: {
                     localStorage.removeItem('catavor_active_slug');
                   } catch {}
   
-                  document.documentElement.setAttribute('data-theme', 'navy');
-                  document.body.setAttribute('data-theme', 'navy');
+                  applyPublicStoreTheme('navy', { forcePublic: true });
                   setStoreSlug(null);
                   fetchMyStores();
   

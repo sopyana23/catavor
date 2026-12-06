@@ -1228,7 +1228,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                               borderRadius: '0.3rem',
                                               border: 'none',
                                               backgroundColor: analyticsPeriod === '7d' ? 'var(--primary)' : 'transparent',
-                                              color: analyticsPeriod === '7d' ? '#ffffff' : 'var(--text-secondary)',
+                                              color: analyticsPeriod === '7d' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                               cursor: 'pointer'
                                             }}
                                           >
@@ -1250,7 +1250,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                               borderRadius: '0.3rem',
                                               border: 'none',
                                               backgroundColor: analyticsPeriod === '30d' ? 'var(--primary)' : 'transparent',
-                                              color: analyticsPeriod === '30d' ? '#ffffff' : 'var(--text-secondary)',
+                                              color: analyticsPeriod === '30d' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                               cursor: 'pointer'
                                             }}
                                           >

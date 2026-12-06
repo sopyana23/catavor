@@ -302,6 +302,7 @@ export interface DesktopMerchantAdminViewProps {
   supportReplyIdemRef: any;
   suspendedAppealInfo: any;
   themeMode: any;
+  onToggleTheme?: () => void;
   ticketFieldErrors: any;
   ticketFilter: any;
   ticketJumpPage: any;
@@ -590,6 +591,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
   supportReplyIdemRef,
   suspendedAppealInfo,
   themeMode,
+  onToggleTheme,
   ticketFieldErrors,
   ticketFilter,
   ticketJumpPage,
@@ -1080,6 +1082,8 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
               settings={settings}
               storeSlug={storeSlug}
               adminUser={adminUser}
+              adminThemeMode={themeMode === 'dark' ? 'dark' : 'light'}
+              onToggleAdminTheme={onToggleTheme}
               unreadCount={unreadCount}
               unreadTicketsCount={unreadTicketsCount}
               totalItemsCount={totalCatalogItemsCount}

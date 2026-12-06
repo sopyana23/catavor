@@ -11,6 +11,7 @@ import { shouldDeferCatalogPopstateToModal } from '../../../shared/navigation/it
 import { hasActiveModalOverlay } from '../utils/navigation';
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword';
 import { hasPendingCatalogChooserNotice, readCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
+import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 
 export function useMobileRouteAndPopstateSync(ctx: Record<string, any>, fwdRef: React.MutableRefObject<Record<string, any>>) {
   const {
@@ -161,13 +162,7 @@ useEffect(() => {
       setIsFirstTimeLogin(!hasSavedActive || Boolean(pendingNotice));
       setShowStoreSwitcherModal(true);
       fetchMyStores();
-      const resolvedTheme = (() => {
-        if (!hasSavedActive) return 'navy';
-        const activeSlug = resolveActiveStoreSlug();
-        return userStores.find((s: any) => s.slug?.toLowerCase() === activeSlug?.toLowerCase())?.store_theme || 'navy';
-      })();
-      document.documentElement.setAttribute('data-theme', resolvedTheme);
-      document.body.setAttribute('data-theme', resolvedTheme);
+      applyPublicStoreTheme('navy', { forcePublic: true });
       return;
     }
 
@@ -550,8 +545,7 @@ useEffect(() => {
             setIsFirstTimeLogin(true);
             setShowStoreSwitcherModal(true);
             fetchMyStores();
-            document.documentElement.setAttribute('data-theme', 'navy');
-            document.body.setAttribute('data-theme', 'navy');
+            applyPublicStoreTheme('navy', { forcePublic: true });
             window.history.replaceState({}, '', '/catalogs');
             showToast('Silakan pilih profil katalog yang ingin Anda kelola.', 'info');
             return;

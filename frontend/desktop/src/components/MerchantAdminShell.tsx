@@ -37,7 +37,9 @@ import {
   FileCode,
   HardDriveDownload,
   Share2,
-  Megaphone
+  Megaphone,
+  Sun,
+  Moon
 } from 'lucide-react';
 
 export interface MerchantAdminShellProps {
@@ -69,6 +71,8 @@ export interface MerchantAdminShellProps {
   onMarkAsRead?: (id: string | number) => void;
   onMarkAllAsRead?: () => void;
   onSelectNotification?: (notif: any) => void;
+  adminThemeMode?: 'light' | 'dark';
+  onToggleAdminTheme?: () => void;
   children: React.ReactNode;
 }
 
@@ -101,8 +105,11 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
   onMarkAsRead,
   onMarkAllAsRead,
   onSelectNotification,
+  adminThemeMode = 'light',
+  onToggleAdminTheme,
   children
 }) => {
+  const isDarkAdmin = adminThemeMode === 'dark';
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [storeSearchQuery, setStoreSearchQuery] = useState('');
   const [showNotifPopover, setShowNotifPopover] = useState(false);
@@ -625,7 +632,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                             height: '32px',
                             borderRadius: '8px',
                             backgroundColor: isCurrent ? 'var(--primary)' : 'var(--bg-card-hover)',
-                            color: isCurrent ? '#ffffff' : 'var(--text-primary)',
+                            color: isCurrent ? 'var(--on-primary)' : 'var(--text-primary)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -679,7 +686,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                               height: '22px',
                               borderRadius: '6px',
                               backgroundColor: 'var(--primary)',
-                              color: '#ffffff',
+                              color: 'var(--on-primary)',
                               flexShrink: 0
                             }}
                             title="Katalog Aktif"
@@ -1139,6 +1146,34 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                {onToggleAdminTheme && (
+                  <button
+                    type="button"
+                    data-testid="merchant-admin-theme-toggle"
+                    onClick={onToggleAdminTheme}
+                    aria-pressed={isDarkAdmin}
+                    aria-label={isDarkAdmin ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'}
+                    title={isDarkAdmin ? 'Beralih ke Mode Terang (Biru Putih)' : 'Beralih ke Mode Gelap'}
+                    style={{
+                      height: '36px',
+                      padding: '0 0.78rem',
+                      borderRadius: '0.55rem',
+                      backgroundColor: 'var(--bg-card-hover)',
+                      border: '1px solid var(--border-light)',
+                      color: 'var(--text-primary)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.42rem',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    {isDarkAdmin ? <Sun size={15} style={{ color: '#fbbf24' }} /> : <Moon size={15} style={{ color: 'var(--primary)' }} />}
+                    <span>{isDarkAdmin ? 'Terang' : 'Gelap'}</span>
+                  </button>
+                )}
                 {/* 2. Tombol Ganti Profil / Pilih Toko Lain (Prominent & Eye-Catching) */}
                 <button
                   type="button"
@@ -1234,6 +1269,47 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                     <HardDrive size={13} />
                     <span>{Math.round(storeQuota.storage_usage_percent)}% Storage</span>
                   </div>
+                )}
+
+                {/* Merchant Admin Light/Dark Mode Toggle (Top Utility Zone) */}
+                {onToggleAdminTheme && (
+                  <button
+                    type="button"
+                    data-testid="merchant-admin-theme-toggle"
+                    onClick={onToggleAdminTheme}
+                    aria-pressed={isDarkAdmin}
+                    aria-label={isDarkAdmin ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'}
+                    title={isDarkAdmin ? 'Beralih ke Mode Terang (Biru Putih)' : 'Beralih ke Mode Gelap'}
+                    style={{
+                      padding: '0.45rem 0.78rem',
+                      borderRadius: '0.55rem',
+                      backgroundColor: 'var(--bg-card-hover)',
+                      border: '1px solid var(--border-light)',
+                      color: 'var(--text-primary)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.42rem',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = 'var(--primary)';
+                      e.currentTarget.style.backgroundColor = 'var(--primary-soft)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = 'var(--border-light)';
+                      e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
+                    }}
+                  >
+                    {isDarkAdmin ? (
+                      <Sun size={15} style={{ color: '#fbbf24', flexShrink: 0 }} />
+                    ) : (
+                      <Moon size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                    )}
+                    <span>{isDarkAdmin ? 'Terang' : 'Gelap'}</span>
+                  </button>
                 )}
 
                 {/* Notification Bell & Popover (Desktop - Single Primary Entry Point) */}

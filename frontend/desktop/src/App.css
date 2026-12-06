@@ -2527,7 +2527,7 @@
 .desktop-settings-tab-btn.active {
   border: 1px solid var(--primary);
   background-color: var(--primary);
-  color: #ffffff;
+  color: var(--on-primary, #ffffff);
   box-shadow: 0 2px 10px var(--primary-glow, rgba(16, 185, 129, 0.25));
 }
 

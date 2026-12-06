@@ -19,6 +19,11 @@ import { initGoogleAnalytics, trackPageView } from '../utils/googleAnalytics';
 import { useModalBackHandler } from '../utils/navigation';
 import { resolveProofImageUrl } from '../utils/proofImageUrl';
 import { isPlatformAdmin } from '../utils/rbac';
+import {
+  applyMerchantAdminTheme,
+  applyPublicStoreTheme,
+  isMerchantAdminPathname,
+} from '../../../shared/theme/merchantAdminTheme';
 import { useCallback, useEffect, useState } from 'react';
 
 export interface UseTabletLifecycleAndRoutingCtx {
@@ -32,9 +37,7 @@ export interface UseTabletLifecycleAndRoutingCtx {
 export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCtx) {
   const { token, setToken, currentUser, setCurrentUser, handleUnauthorizedRef } = ctx;
 
-  const [storeTheme, setStoreTheme] = useState<string>(() => {
-    return localStorage.getItem('catavor_theme') || 'navy';
-  });
+  const [storeTheme, setStoreTheme] = useState<string>('navy');
 
   const [isAppInitializing, setIsAppInitializing] = useState<boolean>(true);
 
@@ -212,27 +215,44 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
   }, []);
 
   useEffect(() => {
-    // Platform pages (public landing, login, register, platform admin, policies) always use the platform default theme ('navy')
-    const isPlatformPage =
-      currentPath === '/' || currentPath === '/login' || currentPath === '/forgot-password' || currentPath === '/reset-password' ||
-      currentPath === '/bantuan' || currentPath === '/help' || currentPath === '/support' ||
-      currentPath === '/tentang-kami' || currentPath === '/tentang' || currentPath === '/about' ||
-      currentPath === '/kontak' || currentPath === '/contact' ||
-      currentPath === '/register' || currentPath.startsWith('/register/') ||
-      currentPath === '/checkout' || currentPath.startsWith('/admin') ||
-      currentPath === '/terms' || currentPath === '/privacy' || currentPath === '/syarat-ketentuan' || currentPath === '/kebijakan-privasi' ||
-      currentPath === '/acceptable-use' || currentPath === '/acceptable_use' || currentPath === '/ketentuan-penggunaan' ||
-      currentPath === '/policies' || currentPath === '/kebijakan' || currentPath === '/legal' ||
-      currentPath === '/prohibited' || currentPath === '/barang-terlarang' ||
-      currentPath === '/subscription' || currentPath === '/ketentuan-langganan' ||
-      currentPath === '/transactions' || currentPath === '/pedoman-transaksi' ||
-      currentPath === '/moderation' || currentPath === '/standar-moderasi';
-    const resolvedTheme = isPlatformPage ? 'navy' : (storeTheme || 'navy');
-    document.documentElement.setAttribute('data-theme', resolvedTheme);
-    document.body.setAttribute('data-theme', resolvedTheme);
-    if (!isPlatformPage) {
-      localStorage.setItem('catavor_theme', resolvedTheme);
+    const normalizedPath = (currentPath || '/').toLowerCase();
+    // Platform Staff Console (/admin, /platform, /ops) manages its own Light/Dark theme independently
+    const isPlatformStaffConsole =
+      !isCatalogChooserRoute(normalizedPath) &&
+      (normalizedPath === '/admin' ||
+        normalizedPath.startsWith('/admin/') ||
+        normalizedPath === '/platform' ||
+        normalizedPath.startsWith('/platform/') ||
+        normalizedPath === '/ops' ||
+        normalizedPath.startsWith('/ops/'));
+    if (isPlatformStaffConsole) return;
+
+    // Merchant Admin (/<slug>/admin...) strictly uses Merchant Admin Light/Dark mode (decoupled from storefront theme)
+    if (isMerchantAdminPathname(normalizedPath)) {
+      applyMerchantAdminTheme();
+      return;
     }
+
+    // Platform pages (public landing, login, register, policies, catalogs) always use Platform Blue-White ('navy')
+    const isPlatformPage =
+      normalizedPath === '/' || normalizedPath === '/login' || normalizedPath === '/forgot-password' || normalizedPath === '/reset-password' ||
+      normalizedPath === '/bantuan' || normalizedPath === '/help' || normalizedPath === '/support' ||
+      normalizedPath === '/tentang-kami' || normalizedPath === '/tentang' || normalizedPath === '/about' ||
+      normalizedPath === '/kontak' || normalizedPath === '/contact' ||
+      normalizedPath === '/register' || normalizedPath.startsWith('/register/') ||
+      normalizedPath === '/checkout' || isCatalogChooserRoute(normalizedPath) ||
+      normalizedPath === '/terms' || normalizedPath === '/privacy' || normalizedPath === '/syarat-ketentuan' || normalizedPath === '/kebijakan-privasi' ||
+      normalizedPath === '/acceptable-use' || normalizedPath === '/acceptable_use' || normalizedPath === '/ketentuan-penggunaan' ||
+      normalizedPath === '/policies' || normalizedPath === '/kebijakan' || normalizedPath === '/legal' ||
+      normalizedPath === '/prohibited' || normalizedPath === '/barang-terlarang' ||
+      normalizedPath === '/subscription' || normalizedPath === '/ketentuan-langganan' ||
+      normalizedPath === '/transactions' || normalizedPath === '/pedoman-transaksi' ||
+      normalizedPath === '/moderation' || normalizedPath === '/standar-moderasi';
+    if (isPlatformPage) {
+      applyPublicStoreTheme('navy', { isAdminActive: false, forcePublic: true });
+      return;
+    }
+    applyPublicStoreTheme(storeTheme || 'navy', { isAdminActive: false, forcePublic: true });
   }, [storeTheme, currentPath]);
 
   useEffect(() => {

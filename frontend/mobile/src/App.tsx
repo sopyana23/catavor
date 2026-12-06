@@ -23,6 +23,7 @@ import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPasswor
 
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext'
 import { usePlatformBranding, resolveBrandingAssetSrc, seedPlatformBrandingCache, syncDocumentBranding } from '../../shared/branding/platformBranding'
+import { applyMerchantAdminTheme, applyPublicStoreTheme, useMerchantAdminTheme } from '../../shared/theme/merchantAdminTheme'
 import { revokePendingBlobUrl, type StagedImageSelection } from '../../shared/upload/deferredImageUpload'
 
 import { SwipeableToast } from './components/SwipeableToast'
@@ -763,17 +764,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     );
   };
 
-  // Theme Mode (Temporarily defaulted to 'dark')
-  const [themeMode, setThemeMode] = useState<'dark' | 'cream'>('dark');
-
-  useEffect(() => {
-    document.body.setAttribute('data-theme', 'dark');
-    localStorage.setItem('catavor_theme', 'dark');
-  }, [themeMode]);
-
-  const toggleTheme = () => {
-    setThemeMode(prev => (prev === 'dark' ? 'cream' : 'dark'));
-  };
+  // Merchant Admin Light/Dark Mode (Default: 'light' = Platform Blue-White; strictly decoupled from Public Storefront theme)
+  const {
+    themeMode,
+    isDarkAdmin,
+    adminDataTheme: merchantAdminDataTheme,
+    toggleThemeMode: toggleTheme,
+  } = useMerchantAdminTheme(false);
 
   // Registration form state
   const [registerForm, setRegisterForm] = useState(initialRegState.form);
@@ -2851,6 +2848,36 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setShowStoreSwitcherModal(true);
   }, [adminUser?.id, settings?.store_title, userStores]);
 
+  // Authoritative Mobile Theme Sync:
+  // - Merchant Admin (activeTab === 'admin' && storeSlug && !isDetailActive) -> strictly Light ('admin-light') or Dark ('admin-dark')
+  // - Public Storefront (/:slug & item detail) -> merchant's store_theme (default 'navy' = Platform Blue-White)
+  // - Platform Portal / Landing / Catalog Chooser -> Platform Blue-White ('navy')
+  // - Platform Staff Console (/admin, /platform, /ops) -> self-managed independently
+  useEffect(() => {
+    const curPath = window.location.pathname.toLowerCase();
+    const isPlatformStaffConsole =
+      !isCatalogChooserRoute(curPath) &&
+      (curPath === '/admin' ||
+        curPath.startsWith('/admin/') ||
+        curPath === '/platform' ||
+        curPath.startsWith('/platform/') ||
+        curPath === '/ops' ||
+        curPath.startsWith('/ops/'));
+    if (isPlatformStaffConsole) return;
+
+    const currentActiveSlug = storeSlug || getStoreSlug();
+    if (activeTab === 'admin' && currentActiveSlug && !isDetailActive) {
+      applyMerchantAdminTheme(themeMode);
+      return;
+    }
+    if (currentActiveSlug) {
+      const publicTheme = (settings as any)?.store_theme || (adminUser as any)?.store_theme || 'navy';
+      applyPublicStoreTheme(publicTheme, { isAdminActive: false, forcePublic: true });
+    } else {
+      applyPublicStoreTheme('navy', { isAdminActive: false, forcePublic: true });
+    }
+  }, [activeTab, storeSlug, isDetailActive, themeMode, (settings as any)?.store_theme, (adminUser as any)?.store_theme]);
+
   const earlyAppViewCtx: Record<string, any> = {
     BROKEN_IMG_FALLBACK, MAX_PRODUCT_PHOTOS, POLICY_TAB_LABELS, TICKET_CATEGORIES, TICKET_PRIORITIES, aboutSubView,
     actionMenuData, activeImageIndex, activeLightboxImage, activeTab, activityCategory, activityHasMore,
@@ -2943,7 +2970,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     showToast, simulatedOrderToast, slugCheckMessage, slugCheckStatus, slugChecking, slugStatus,
     sortBy, storeChooserComplianceAlert, storeQuota, storeSlug, storeWAContacts, storefrontWA,
     subscriptionPlans, supportAttachmentSrc, supportCreateIdemRef, supportReplyIdemRef, suspendedAppealInfo, switchingStoreSlug,
-    syncMasterOptionsFromStore, themeMode, ticketFieldErrors, ticketFilter, ticketMetrics, ticketNewAttachments,
+    syncMasterOptionsFromStore, themeMode, isDarkAdmin, merchantAdminDataTheme, toggleTheme, ticketFieldErrors, ticketFilter, ticketMetrics, ticketNewAttachments,
     ticketPage, ticketReplyAttachments, ticketReplyText, ticketSearch, ticketTotalItems, ticketTotalPages,
     tickets, toast, token, totalAdminPages, totalCatalogItemsCount, totalNotificationsCount,
     trackAnalytics, typeDraftsRef, unreadCount, unreadTicketsCount, uploadProgressText, uploadingIndex,
@@ -3204,7 +3231,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
                 padding: '0.26rem 0.65rem',
                 borderRadius: '999px',
                 backgroundColor: 'var(--primary)',
-                color: '#ffffff',
+                color: 'var(--on-primary)',
                 border: 'none',
                 fontSize: '0.68rem',
                 fontWeight: 800,

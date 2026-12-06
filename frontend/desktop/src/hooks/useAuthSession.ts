@@ -25,6 +25,7 @@ import { appendViewParam, broadcastAuthEvent, clearRegistrationDrafts, clearUser
 import { smartBack } from '../utils/navigation';
 import { resolveProofImageUrl } from '../utils/proofImageUrl';
 import { isPlatformAdmin, isSuperAdmin } from '../utils/rbac';
+import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 
 const DEFAULT_TIMEZONE = 'Asia/Jakarta';
 
@@ -244,8 +245,7 @@ export function useAuthSession(ctx: {
       }
       clearClientAuthStorage(adminUser?.id);
       clearUserActiveSlug(adminUser?.id);
-      document.documentElement.setAttribute('data-theme', 'navy');
-      document.body.setAttribute('data-theme', 'navy');
+      applyPublicStoreTheme('navy', { forcePublic: true });
       setToken(null);
       setAdminUser(null);
       setUserStores([]);
@@ -1017,8 +1017,7 @@ export function useAuthSession(ctx: {
               setSelectedFauna(null);
               setIsDetailActive(false);
               desktopLastLoadedSlugRef.current = '';
-              document.documentElement.setAttribute('data-theme', 'navy');
-              document.body.setAttribute('data-theme', 'navy');
+              applyPublicStoreTheme('navy', { forcePublic: true });
               setStoreSlug(null);
               setIsFirstTimeLogin(true);
               setStoreChooserComplianceAlert(
@@ -1164,8 +1163,7 @@ export function useAuthSession(ctx: {
             setSettings(fetchedSettings);
             setSettingsForm(fetchedSettings);
             const currentTheme = fetchedSettings.store_theme || 'navy';
-            document.documentElement.setAttribute('data-theme', currentTheme);
-            document.body.setAttribute('data-theme', currentTheme);
+            applyPublicStoreTheme(currentTheme);
             try {
               if (slug) {
                 localStorage.setItem(`catavor_store_${slug.toLowerCase()}`, JSON.stringify(fetchedSettings));
@@ -1211,8 +1209,7 @@ export function useAuthSession(ctx: {
               localStorage.removeItem('catavor_active_slug');
               sessionStorage.removeItem('catavor_active_slug_selected');
             } catch {}
-            document.documentElement.setAttribute('data-theme', 'navy');
-            document.body.setAttribute('data-theme', 'navy');
+            applyPublicStoreTheme('navy', { forcePublic: true });
             setError(settingsData?.message || 'Katalog / Store tidak ditemukan.');
           }
         }
@@ -1233,8 +1230,7 @@ export function useAuthSession(ctx: {
             default_require_comment_email: '0',
             default_verify_comment_email_domain: '0'
           };
-          document.documentElement.setAttribute('data-theme', 'navy');
-          document.body.setAttribute('data-theme', 'navy');
+          applyPublicStoreTheme('navy', { forcePublic: true });
           setSettings(emptySettings);
           setSettingsForm(emptySettings);
           setFaunas([]);

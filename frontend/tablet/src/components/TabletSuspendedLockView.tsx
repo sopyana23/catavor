@@ -8,7 +8,9 @@ import {
   CheckCircle2,
   RefreshCw,
   Scale,
-  ArrowLeft
+  ArrowLeft,
+  Sun,
+  Moon
 } from 'lucide-react';
 import type { CatalogStoreItem } from './StoreChooserModal';
 const TabletHelpdeskView = React.lazy(() => import('./TabletHelpdeskView').then(m => ({ default: m.TabletHelpdeskView })));
@@ -36,6 +38,9 @@ export interface TabletSuspendedLockViewProps {
   onExtendActivity?: () => void;
   extendingActivity?: boolean;
   onUpdateUnreadCount: (cnt: number) => void;
+  isDarkAdmin?: boolean;
+  adminDataTheme?: 'admin-light' | 'admin-dark';
+  onToggleAdminTheme?: () => void;
 }
 
 export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = ({
@@ -58,7 +63,10 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
   onRefreshStatus,
   onExtendActivity,
   extendingActivity = false,
-  onUpdateUnreadCount
+  onUpdateUnreadCount,
+  isDarkAdmin = false,
+  adminDataTheme = 'admin-light',
+  onToggleAdminTheme
 }) => {
   const suspensionCaseId = `SUSP-${storeSettings.id || '0'}-${(storeSlug || 'CAT').toUpperCase().slice(0, 8)}`;
   const isModerationViolation = storeSettings.suspension_reason === 'moderation_violation';
@@ -173,6 +181,33 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
             >
               <ArrowLeft size={16} strokeWidth={1.75} />
               Kembali ke Ringkasan Status
+            </button>
+          )}
+          {onToggleAdminTheme && (
+            <button
+              type="button"
+              data-testid="merchant-admin-theme-toggle"
+              onClick={onToggleAdminTheme}
+              aria-pressed={isDarkAdmin}
+              aria-label={isDarkAdmin ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'}
+              title={isDarkAdmin ? 'Beralih ke Mode Terang (Biru Putih)' : 'Beralih ke Mode Gelap'}
+              style={{
+                minHeight: '44px',
+                padding: '0 0.85rem',
+                borderRadius: '0.65rem',
+                border: '1px solid var(--border-light)',
+                backgroundColor: 'var(--bg-deep)',
+                color: 'var(--text-primary)',
+                fontWeight: 700,
+                fontSize: '0.82rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                cursor: 'pointer'
+              }}
+            >
+              {isDarkAdmin ? <Sun size={16} style={{ color: '#fbbf24' }} /> : <Moon size={16} style={{ color: 'var(--primary)' }} />}
+              <span>{isDarkAdmin ? 'Terang' : 'Gelap'}</span>
             </button>
           )}
           <button
@@ -439,7 +474,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
                     borderRadius: '0.75rem',
                     border: isDormancySuspension ? '1px solid var(--border-light)' : 'none',
                     backgroundColor: isDormancySuspension ? 'var(--bg-deep)' : 'var(--primary)',
-                    color: isDormancySuspension ? 'var(--text-primary)' : '#ffffff',
+                    color: isDormancySuspension ? 'var(--text-primary)' : 'var(--on-primary)',
                     fontWeight: 800,
                     fontSize: '0.88rem',
                     display: 'inline-flex',
@@ -472,7 +507,7 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
             }}
             onLogout={onLogout}
             switchingSlug={switchingSlug}
-            activeTheme={storeSettings.store_theme || 'navy'}
+            activeTheme={adminDataTheme}
           />
         </React.Suspense>
       )}

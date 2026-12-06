@@ -13,6 +13,7 @@ const StoreChooserModal = React.lazy(() => import('../../components/StoreChooser
 const TabletSubscriptionModal = React.lazy(() => import('../../components/TabletSubscriptionModal').then(m => ({ default: m.TabletSubscriptionModal })));
 
 export interface TabletMerchantOverlayModalsProps {
+  adminDataTheme?: 'admin-light' | 'admin-dark';
   confirmDeleteProduct: any;
   createStoreError: any;
   createStoreFieldErrors: any;
@@ -72,6 +73,7 @@ export interface TabletMerchantOverlayModalsProps {
 }
 
 export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsProps> = ({
+  adminDataTheme = 'admin-light',
   confirmDeleteProduct,
   createStoreError,
   createStoreFieldErrors,
@@ -563,7 +565,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
         onCreateNewStore={handleOpenCreateStoreFromChooser}
         onLogout={onLogout}
         switchingSlug={switchingSlug}
-        activeTheme={storeChooserComplianceAlert ? 'navy' : (storeSettings.store_theme || 'navy')}
+        activeTheme={storeChooserComplianceAlert || isFirstTimeLogin ? 'navy' : adminDataTheme}
       />
 </React.Suspense>
 )}

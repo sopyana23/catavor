@@ -1031,10 +1031,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
 
         setSettingsForm(fetched);
 
-        if (currentTheme) {
-          document.documentElement.setAttribute('data-theme', currentTheme);
-          document.body.setAttribute('data-theme', currentTheme);
-        }
+        // Storefront theme ONLY applies to Public Catalog pages; keep Merchant Admin Light/Dark untouched.
 
         const activeSlug = (data.slug || storeSlug || '').toLowerCase();
         setSettingsSlug(activeSlug);
@@ -1207,11 +1204,6 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           onThemeChange(settingsForm.store_theme);
         }
 
-        if (settingsForm.store_theme) {
-          document.documentElement.setAttribute('data-theme', settingsForm.store_theme);
-          document.body.setAttribute('data-theme', settingsForm.store_theme);
-        }
-
         const activeSlug = (cleanNewSlug || currentNormalized).toLowerCase();
         try {
           if (activeSlug) {
@@ -1261,11 +1253,9 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     }
   };
 
-  // Dedicated Theme Selection (Instant local + API persistence identical to Desktop & Mobile)
+  // Dedicated Storefront Theme Selection (Applies ONLY to Public Catalog & Item pages; Merchant Admin stays Light/Dark)
   const handleThemeSelect = async (themeId: string, themeName: string) => {
     setSettingsForm(prev => ({ ...prev, store_theme: themeId }));
-    document.documentElement.setAttribute('data-theme', themeId);
-    document.body.setAttribute('data-theme', themeId);
     if (onThemeChange) onThemeChange(themeId);
 
     const slug = (storeSlug || '').toLowerCase();
@@ -1289,9 +1279,9 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
         });
         const resData = await res.json();
         if (res.ok && resData.success) {
-          showToast(`Tema "${themeName}" berhasil diterapkan & disimpan!`);
+          showToast(`Tema etalase publik "${themeName}" berhasil disimpan!`);
         } else {
-          showToast(`Tema "${themeName}" diterapkan!`);
+          showToast(`Tema etalase publik "${themeName}" disimpan!`);
         }
       } catch {
         showToast(`Tema "${themeName}" diterapkan secara lokal!`);
@@ -1386,13 +1376,13 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   ];
 
   const themePresets = [
+    { id: 'navy', name: 'Biru Putih (Default)', desc: 'Tema standar platform biru-putih yang bersih, modern, dan selaras dengan tampilan utama Catavor.', bg: '#f8fafc', primary: '#2563eb', accent: '#93c5fd', cardBg: '#ffffff', light: true, IconComponent: Compass },
     { id: 'emerald', name: 'Midnight Emerald', desc: 'Nuansa gelap modern dengan kaca transparan & aksen hijau emerald.', bg: '#080c14', primary: '#10b981', accent: '#f59e0b', cardBg: '#0f172a', IconComponent: Trees },
     { id: 'nordic', name: 'Midnight Slate', desc: 'Nuansa gelap slate yang elegan & tenang dengan aksen dusty blue & pendar malam modern.', bg: '#0f141a', primary: '#5b7c99', accent: '#8eb0cc', cardBg: '#17202a', IconComponent: Moon },
     { id: 'cyberpunk', name: 'Cyberpunk Neon', desc: 'Gaya futuristik dengan warna ungu royal & efek neon cyan.', bg: '#0b0716', primary: '#a855f7', accent: '#06b6d4', cardBg: '#150d2a', IconComponent: Zap },
     { id: 'ocean', name: 'Oceanic Azure', desc: 'Desain profesional biru gelap korporat & cyan segar.', bg: '#081021', primary: '#3b82f6', accent: '#38bdf8', cardBg: '#0f1c38', IconComponent: Waves },
     { id: 'pastel', name: 'Pastel Bloom', desc: 'Tema terang estetik yang lembut dengan sentuhan pink rose & putih.', bg: '#f8fafc', primary: '#e11d48', accent: '#fda4af', cardBg: '#ffffff', light: true, IconComponent: Flower2 },
-    { id: 'sage', name: 'Sage & Limestone', desc: 'Nuansa organik mewah perpaduan hijau sage menyejukkan dengan kehangatan batu kapur cream.', bg: '#f4f0e8', primary: '#527863', accent: '#d1c2ab', cardBg: '#ffffff', light: true, IconComponent: Leaf },
-    { id: 'navy', name: 'Royal Navy', desc: 'Tema terang estetik & elegan perpaduan biru navy klasik dan putih bersih.', bg: '#f8fafc', primary: '#1e3a8a', accent: '#93c5fd', cardBg: '#ffffff', light: true, IconComponent: Compass }
+    { id: 'sage', name: 'Sage & Limestone', desc: 'Nuansa organik mewah perpaduan hijau sage menyejukkan dengan kehangatan batu kapur cream.', bg: '#f4f0e8', primary: '#527863', accent: '#d1c2ab', cardBg: '#ffffff', light: true, IconComponent: Leaf }
   ];
 
   return (
@@ -1522,10 +1512,10 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div style={{ paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-light)' }}>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.35rem 0' }}>
-              Pilih Preset Tema Estetik Katalog
+              Tema Warna Etalase Publik Katalog
             </h3>
             <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-              Klik salah satu opsi tema di bawah ini. Tema akan langsung diterapkan dan disimpan secara permanen.
+              Pilih palet warna yang tampil kepada pengunjung pada halaman publik katalog dan detail item Anda. Pengaturan ini khusus halaman publik dan tidak mengubah tema panel admin (gunakan tombol Mode Terang/Gelap di bilah navigasi samping).
             </p>
           </div>
 

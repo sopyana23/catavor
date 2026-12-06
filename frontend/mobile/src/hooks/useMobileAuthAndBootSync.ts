@@ -23,6 +23,7 @@ import {
   purgeDeletedCatalogClientState,
 } from '../../../shared/store/catalogLifecycleSync';
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
+import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 
 export function useMobileAuthAndBootSync(ctx: Record<string, any>, fwdRef: React.MutableRefObject<Record<string, any>>) {
   const {
@@ -169,8 +170,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       sessionStorage.removeItem('catavor_portal_tab');
     } catch (e) { }
 
-    document.documentElement.setAttribute('data-theme', 'navy');
-    document.body.setAttribute('data-theme', 'navy');
+    applyPublicStoreTheme('navy', { forcePublic: true });
     setToken(null);
     setAdminUser(null);
     setUserStores([]);
@@ -209,8 +209,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     }
     clearClientAuthStorage(adminUser?.id);
     clearUserActiveSlug(adminUser?.id);
-    document.documentElement.setAttribute('data-theme', 'navy');
-    document.body.setAttribute('data-theme', 'navy');
+    applyPublicStoreTheme('navy', { forcePublic: true });
     setToken(null);
     setAdminUser(null);
     setUserStores([]);
@@ -253,8 +252,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       localStorage.removeItem('catavor_active_slug');
     } catch { }
 
-    document.documentElement.setAttribute('data-theme', 'navy');
-    document.body.setAttribute('data-theme', 'navy');
+    applyPublicStoreTheme('navy', { forcePublic: true });
     setStoreSlug(null);
     fetchMyStores();
 
@@ -1136,8 +1134,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
             setSelectedFauna(null);
             setIsDetailActive(false);
             mobileLastLoadedSlugRef.current = '';
-            document.documentElement.setAttribute('data-theme', 'navy');
-            document.body.setAttribute('data-theme', 'navy');
+            applyPublicStoreTheme('navy', { forcePublic: true });
             setStoreSlug(null);
             setPortalTab('home');
             setView('tabs');
@@ -1292,8 +1289,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
           setSettings(fetchedSettings);
           setSettingsForm(fetchedSettings);
           const currentTheme = fetchedSettings.store_theme || 'navy';
-          document.documentElement.setAttribute('data-theme', currentTheme);
-          document.body.setAttribute('data-theme', currentTheme);
+          applyPublicStoreTheme(currentTheme);
           try {
             if (slug) {
               localStorage.setItem(`catavor_store_${slug.toLowerCase()}`, JSON.stringify(fetchedSettings));
@@ -1341,8 +1337,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
             localStorage.removeItem('catavor_active_slug');
             sessionStorage.removeItem('catavor_active_slug_selected');
           } catch { }
-          document.documentElement.setAttribute('data-theme', 'navy');
-          document.body.setAttribute('data-theme', 'navy');
+          applyPublicStoreTheme('navy', { forcePublic: true });
           setError(settingsData?.message || 'Katalog / Store tidak ditemukan.');
         }
       }
@@ -1363,8 +1358,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
           default_require_comment_email: '0',
           default_verify_comment_email_domain: '0'
         };
-        document.documentElement.setAttribute('data-theme', 'navy');
-        document.body.setAttribute('data-theme', 'navy');
+        applyPublicStoreTheme('navy', { forcePublic: true });
         setSettings(emptySettings);
         setSettingsForm(emptySettings);
         setFaunas([]);

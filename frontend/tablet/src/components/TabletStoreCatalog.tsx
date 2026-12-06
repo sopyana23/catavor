@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
@@ -902,8 +903,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
             };
             setSettings(fetched);
             const theme = fetched.store_theme || 'navy';
-            document.documentElement.setAttribute('data-theme', theme);
-            document.body.setAttribute('data-theme', theme);
+            applyPublicStoreTheme(theme, { isAdminActive: false, forcePublic: true });
           }
         }
       });
@@ -925,8 +925,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         };
         setSettings(fetched);
         const theme = fetched.store_theme || 'navy';
-        document.documentElement.setAttribute('data-theme', theme);
-        document.body.setAttribute('data-theme', theme);
+        applyPublicStoreTheme(theme, { isAdminActive: false, forcePublic: true });
 
         // 1B. Fetch lightweight SQL catalog metrics/facets (instead of 500 raw products)
         if (isSuspended) {

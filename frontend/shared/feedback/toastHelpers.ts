@@ -14,6 +14,7 @@ export interface ToastPalette {
 }
 
 const LIGHT_THEME_NAMES = new Set([
+  'admin-light',
   'navy',
   'pastel',
   'cream',

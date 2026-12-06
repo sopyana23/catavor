@@ -951,21 +951,21 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                           {mobileSettingsTab === 'theme' && (
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                                               <div style={{ paddingBottom: '0.5rem', borderBottom: '1px solid var(--border-light)' }}>
-                                                <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.25rem 0' }}>Pilih Preset Tema Estetik Katalog</h3>
-                                                <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', margin: 0 }}>
-                                                  Ubah warna background, kartu produk, tombol WhatsApp &amp; aksen katalog secara instan.
+                                                <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.25rem 0' }}>Tema Warna Etalase Publik Katalog</h3>
+                                                <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
+                                                  Palet warna ini khusus untuk halaman publik katalog &amp; detail item Anda, dan tidak mengubah tema panel admin (gunakan tombol Mode Terang/Gelap di bagian atas panel admin).
                                                 </p>
                                               </div>
 
                                               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                                                 {[
+                                                  { id: 'navy', name: 'Biru Putih (Default)', desc: 'Tema standar platform biru-putih yang bersih, modern, dan selaras dengan tampilan utama Catavor.', bg: '#f8fafc', primary: '#2563eb', accent: '#93c5fd', cardBg: '#ffffff', light: true, IconComponent: Compass },
                                                   { id: 'emerald', name: 'Midnight Emerald', desc: 'Nuansa gelap modern dengan kaca transparan & aksen hijau emerald.', bg: '#080c14', primary: '#10b981', accent: '#f59e0b', cardBg: '#0f172a', IconComponent: Trees },
                                                   { id: 'nordic', name: 'Midnight Slate', desc: 'Nuansa gelap slate yang elegan & tenang dengan aksen dusty blue & pendar malam modern.', bg: '#0f141a', primary: '#5b7c99', accent: '#8eb0cc', cardBg: '#17202a', IconComponent: Moon },
                                                   { id: 'cyberpunk', name: 'Cyberpunk Neon', desc: 'Gaya futuristik dengan warna ungu royal & efek neon cyan.', bg: '#0b0716', primary: '#a855f7', accent: '#06b6d4', cardBg: '#150d2a', IconComponent: Zap },
                                                   { id: 'ocean', name: 'Oceanic Azure', desc: 'Desain profesional biru gelap korporat & cyan segar.', bg: '#080121', primary: '#3b82f6', accent: '#38bdf8', cardBg: '#0f1c38', IconComponent: Waves },
                                                   { id: 'pastel', name: 'Pastel Bloom', desc: 'Tema terang estetik yang lembut dengan sentuhan pink rose & putih.', bg: '#f8fafc', primary: '#e11d48', accent: '#fda4af', cardBg: '#ffffff', light: true, IconComponent: Flower2 },
-                                                  { id: 'sage', name: 'Sage & Limestone', desc: 'Nuansa organik mewah perpaduan hijau sage menyejukkan dengan kehangatan batu kapur cream.', bg: '#f4f0e8', primary: '#527863', accent: '#d1c2ab', cardBg: '#ffffff', light: true, IconComponent: Leaf },
-                                                  { id: 'navy', name: 'Royal Navy', desc: 'Tema terang estetik & elegan perpaduan biru navy klasik dan putih bersih.', bg: '#f8fafc', primary: '#1e3a8a', accent: '#93c5fd', cardBg: '#ffffff', light: true, IconComponent: Compass }
+                                                  { id: 'sage', name: 'Sage & Limestone', desc: 'Nuansa organik mewah perpaduan hijau sage menyejukkan dengan kehangatan batu kapur cream.', bg: '#f4f0e8', primary: '#527863', accent: '#d1c2ab', cardBg: '#ffffff', light: true, IconComponent: Leaf }
                                                 ].map(t => {
                                                   const isActive = (settingsForm.store_theme || 'navy') === t.id;
                                                   const IconComp = t.IconComponent;

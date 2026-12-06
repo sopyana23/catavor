@@ -50,6 +50,8 @@ test('form-factor budgets scale cleanly across mobile, tablet, and desktop', () 
 });
 
 test('theme palette adapts contrast tokens for light vs dark themes and status label avoids repetition', () => {
+  assert.equal(detectIsLightTheme('admin-light'), true);
+  assert.equal(detectIsLightTheme('admin-dark'), false);
   assert.equal(detectIsLightTheme('cream'), true);
   assert.equal(detectIsLightTheme('navy'), true);
   assert.equal(detectIsLightTheme('emerald'), false);

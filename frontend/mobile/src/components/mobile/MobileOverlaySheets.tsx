@@ -1,4 +1,5 @@
-import { AlertTriangle, Download, ExternalLink, ShieldCheck, Edit3, Info, Sparkles, CheckCircle2, SlidersHorizontal, Check, Search, X, Store, Package, Share2, ChevronRight, LogOut, Archive, ShieldAlert, Layers, ArrowUpDown, Shield, Scale, MessageCircle, Plus, Save, Trash2, HardDriveDownload, FileSpreadsheet, FileCode, Loader2 } from 'lucide-react';
+import { AlertTriangle, Download, ExternalLink, ShieldCheck, Edit3, Info, Sparkles, CheckCircle2, SlidersHorizontal, Check, Search, X, Store, Package, Share2, ChevronRight, LogOut, Archive, ShieldAlert, Layers, ArrowUpDown, Shield, Scale, MessageCircle, Plus, Save, Trash2, HardDriveDownload, FileSpreadsheet, FileCode, Loader2, Sun, Moon } from 'lucide-react';
+import { isDarkThemeName } from '../../../../shared/theme/merchantAdminTheme';
 import { MobileSheetStack, MobileCustomSelect } from '../MobileCustomSelect';
 import apiClient, { API_BASE } from '../../utils/apiClient';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
@@ -98,6 +99,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
     handleToggleActiveStatus,
     isAdminSheetDragging,
     isClosingQuickPolicy,
+    isDarkAdmin,
     isDetailActive,
     isExportingCatalog,
     isFirstTimeLogin,
@@ -110,9 +112,11 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
     lightboxIndex,
     loadData,
     masterCategoryContextTab,
+    merchantAdminDataTheme,
     mfaChallenge,
     mfaSetupPending,
     mfaStepUpAction,
+    toggleTheme,
     openArchiveConfirmModal,
     pendingNotifDelete,
     platformSettings,
@@ -302,7 +306,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                     Konfirmasi Hapus
                   </h3>
                 </div>
-                <MobileSheetStack isDark={settings.store_theme !== 'pastel'}>
+                <MobileSheetStack isDark={activeTab === 'admin' ? Boolean(isDarkAdmin) : isDarkThemeName(settings.store_theme)}>
                   <div>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '1.15rem', lineHeight: '1.45', textAlign: 'center' }}>
                       Anda yakin ingin menghapus <strong>"{deleteMasterModalData.value}"</strong>?
@@ -1392,6 +1396,49 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             {/* Menu List */}
             {actionMenuData.type === 'admin_menu' ? (
               <div style={{ padding: '0.85rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                {/* Option 0: Mode Tampilan Panel Admin (Terang / Gelap) */}
+                {toggleTheme && (
+                  <button
+                    type="button"
+                    data-testid="merchant-admin-sheet-theme-toggle"
+                    className="action-menu-btn"
+                    onClick={() => {
+                      toggleTheme();
+                    }}
+                    aria-pressed={Boolean(isDarkAdmin)}
+                  >
+                    <div
+                      className="action-menu-icon-box"
+                      style={{
+                        backgroundColor: isDarkAdmin ? 'rgba(251, 191, 36, 0.14)' : 'var(--primary-soft)',
+                        color: isDarkAdmin ? '#fbbf24' : 'var(--primary)'
+                      }}
+                    >
+                      {isDarkAdmin ? <Sun size={18} /> : <Moon size={18} />}
+                    </div>
+                    <div className="action-menu-text-box">
+                      <span className="action-menu-title">Mode Tampilan Panel Admin</span>
+                      <span className="action-menu-desc">
+                        {isDarkAdmin ? 'Aktif: Mode Gelap — ketuk untuk ke Mode Terang' : 'Aktif: Mode Terang (Biru Putih) — ketuk untuk ke Mode Gelap'}
+                      </span>
+                    </div>
+                    <span
+                      style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 800,
+                        padding: '0.2rem 0.55rem',
+                        borderRadius: '999px',
+                        backgroundColor: 'var(--primary-soft)',
+                        color: 'var(--primary)',
+                        border: '1px solid var(--border-light)',
+                        flexShrink: 0
+                      }}
+                    >
+                      {isDarkAdmin ? 'Gelap' : 'Terang'}
+                    </span>
+                  </button>
+                )}
+
                 {/* Option 1: Bagikan */}
                 <button
                   type="button"
@@ -2331,10 +2378,9 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
         switchingSlug={switchingStoreSlug}
         isFirstTimeLogin={isFirstTimeLogin}
         activeTheme={(() => {
-          if (storeChooserComplianceAlert) return 'navy';
-          const isValid = (s?: string | null) => Boolean(s && !isReservedStoreSlug(s));
-          const targetSlug = (isValid(storeSlug) ? storeSlug : null) || (isValid(resolveActiveStoreSlug()) ? resolveActiveStoreSlug() : null) || (isValid(adminUser?.store_slug) ? adminUser?.store_slug : null);
-          return userStores.find((s: any) => s.slug?.toLowerCase() === targetSlug?.toLowerCase())?.store_theme || (settingsForm as any)?.store_theme || (settings as any)?.store_theme || (adminUser as any)?.store_theme || 'navy';
+          if (storeChooserComplianceAlert || isFirstTimeLogin) return 'navy';
+          if (activeTab === 'admin') return merchantAdminDataTheme || 'admin-light';
+          return 'navy';
         })()}
       /></React.Suspense>
 )}

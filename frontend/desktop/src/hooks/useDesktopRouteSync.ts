@@ -9,6 +9,11 @@ import apiClient from '../utils/apiClient';
 import { INITIAL_TICKETS, isCatalogChooserRoute, isReservedStoreSlug, isTokenExpired, resolveActiveStoreSlug } from '../utils/appRouteHelpers';
 import { appendViewParam, clearRegistrationDrafts, resolveAuthenticatedRedirect } from '../utils/authSync';
 import { isPlatformAdmin } from '../utils/rbac';
+import {
+  applyMerchantAdminTheme,
+  applyPublicStoreTheme,
+  type MerchantAdminThemeMode,
+} from '../../../shared/theme/merchantAdminTheme';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -20,6 +25,7 @@ export function useDesktopRouteSync(ctx: {
   adminTab: any;
   adminUser: any;
   analyticsPeriod: any;
+  merchantAdminThemeMode?: MerchantAdminThemeMode;
   crudForm: any;
   editId: any;
   faunas: any[];
@@ -77,23 +83,36 @@ export function useDesktopRouteSync(ctx: {
   userStores: any[];
   view: any;
 }, fwdRef: React.MutableRefObject<any>) {
-  const { activeDetailItemIdRef, adminTab, adminUser, analyticsPeriod, crudForm, editId, faunas, fetchActivityLogs, fetchAnalytics, fetchMyStores, fetchTicketDetails, getStoreSlug, handleCloseDetail, isDetailActiveRef, isPopStateRef, loading, resetCrudState, selectedFauna, selectedTicket, serverAdminItems, serverCatalogItems, setActivePublicTab, setAdminTab, setAdminUser, setCrudForm, setCrudMode, setEditId, setForgotEmail, setForgotOtpPrefill, setForgotPasswordStep, setIsDetailActive, setIsFirstTimeLogin, setIsPasswordChanged, setMasterCategoryContextTab, setPortalTab, setProfileSubTab, setRegisterBillingCycle, setRegisterPlan, setRegisterStep, setSelectedFauna, setSelectedTicket, setSettingsSubTab, setShowCrudModal, setShowForgotPasswordModal, setShowQRModal, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setToken, setView, settings, settingsForm, settingsSubTab, showCrudModal, showStoreSwitcherModal, showToast, storeSlug, token, userStores, view } = ctx;
+  const { activeDetailItemIdRef, adminTab, adminUser, analyticsPeriod, crudForm, editId, faunas, fetchActivityLogs, fetchAnalytics, fetchMyStores, fetchTicketDetails, getStoreSlug, handleCloseDetail, isDetailActiveRef, isPopStateRef, loading, merchantAdminThemeMode, resetCrudState, selectedFauna, selectedTicket, serverAdminItems, serverCatalogItems, setActivePublicTab, setAdminTab, setAdminUser, setCrudForm, setCrudMode, setEditId, setForgotEmail, setForgotOtpPrefill, setForgotPasswordStep, setIsDetailActive, setIsFirstTimeLogin, setIsPasswordChanged, setMasterCategoryContextTab, setPortalTab, setProfileSubTab, setRegisterBillingCycle, setRegisterPlan, setRegisterStep, setSelectedFauna, setSelectedTicket, setSettingsSubTab, setShowCrudModal, setShowForgotPasswordModal, setShowQRModal, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setToken, setView, settings, settingsForm, settingsSubTab, showCrudModal, showStoreSwitcherModal, showToast, storeSlug, token, userStores, view } = ctx;
   const fetchDetails = (...args: any[]) => fwdRef.current.fetchDetails(...args);
   const goToRegisterStep = (...args: any[]) => fwdRef.current.goToRegisterStep(...args);
   const loadData = (...args: any[]) => fwdRef.current.loadData(...args);
   const openEditModal = (...args: any[]) => fwdRef.current.openEditModal(...args);
 
   useEffect(() => {
-      const currentActiveSlug = storeSlug || getStoreSlug() || adminUser?.store_slug;
-      if (currentActiveSlug) {
-        const activeTheme = (settings as any)?.store_theme || (settingsForm as any)?.store_theme || adminUser?.store_theme || 'navy';
-        document.documentElement.setAttribute('data-theme', activeTheme);
-        document.body.setAttribute('data-theme', activeTheme);
-      } else {
-        document.documentElement.setAttribute('data-theme', 'navy');
-        document.body.setAttribute('data-theme', 'navy');
+      const currentPath = window.location.pathname.toLowerCase();
+      const isPlatformRoute =
+        !isCatalogChooserRoute(currentPath) &&
+        (currentPath === '/admin' ||
+          currentPath.startsWith('/admin/') ||
+          currentPath === '/platform' ||
+          currentPath.startsWith('/platform/') ||
+          currentPath === '/ops' ||
+          currentPath.startsWith('/ops/'));
+      if (isPlatformRoute) return;
+
+      const currentActiveSlug = storeSlug || getStoreSlug();
+      if (view === 'admin' && currentActiveSlug) {
+        applyMerchantAdminTheme(merchantAdminThemeMode);
+        return;
       }
-    }, [storeSlug, (settings as any)?.store_theme, (settingsForm as any)?.store_theme, adminUser?.store_theme]);
+      if (currentActiveSlug) {
+        const activeTheme = (settings as any)?.store_theme || adminUser?.store_theme || 'navy';
+        applyPublicStoreTheme(activeTheme, { isAdminActive: false, forcePublic: true });
+      } else {
+        applyPublicStoreTheme('navy', { isAdminActive: false, forcePublic: true });
+      }
+    }, [view, storeSlug, merchantAdminThemeMode, (settings as any)?.store_theme, adminUser?.store_theme]);
   useEffect(() => {
       const path = window.location.pathname.toLowerCase();
   
@@ -251,13 +270,7 @@ export function useDesktopRouteSync(ctx: {
         setIsFirstTimeLogin(!hasSavedActive || Boolean(pendingNotice));
         setShowStoreSwitcherModal(true);
         fetchMyStores();
-        const resolvedTheme = (() => {
-          if (!hasSavedActive || pendingNotice) return 'navy';
-          const activeSlug = resolveActiveStoreSlug();
-          return userStores.find(s => s.slug?.toLowerCase() === activeSlug?.toLowerCase())?.store_theme || 'navy';
-        })();
-        document.documentElement.setAttribute('data-theme', resolvedTheme);
-        document.body.setAttribute('data-theme', resolvedTheme);
+        applyPublicStoreTheme('navy', { forcePublic: true });
         return;
       }
   
@@ -490,8 +503,7 @@ export function useDesktopRouteSync(ctx: {
               setIsFirstTimeLogin(true);
               setShowStoreSwitcherModal(true);
               fetchMyStores();
-              document.documentElement.setAttribute('data-theme', 'navy');
-              document.body.setAttribute('data-theme', 'navy');
+              applyPublicStoreTheme('navy', { forcePublic: true });
               window.history.replaceState({}, '', '/catalogs');
               showToast('Silakan pilih profil katalog yang ingin Anda kelola.', 'info');
               return;
@@ -1167,8 +1179,7 @@ export function useDesktopRouteSync(ctx: {
           setStoreSlug(null);
           setIsFirstTimeLogin(true);
           fetchMyStores();
-          document.documentElement.setAttribute('data-theme', 'navy');
-          document.body.setAttribute('data-theme', 'navy');
+          applyPublicStoreTheme('navy', { forcePublic: true });
           setShowStoreSwitcherModal(true);
         } else if (path === '/login' || path === '/forgot-password' || path === '/reset-password') {
           const curToken = token || getClientSessionMarker();

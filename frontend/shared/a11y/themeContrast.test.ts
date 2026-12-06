@@ -47,9 +47,9 @@ function parseThemeTokens(css: string, theme: string): Record<string, string> {
 }
 
 const SPA_FILES = [
-  { name: 'desktop', path: resolve(currentDir, '../../desktop/src/index.css'), themes: ['dark', 'emerald', 'cyberpunk', 'ocean', 'nordic', 'pastel', 'cream', 'sage', 'navy'] },
-  { name: 'tablet', path: resolve(currentDir, '../../tablet/src/index.css'), themes: ['navy', 'emerald', 'cyberpunk', 'ocean', 'nordic', 'pastel', 'cream', 'sage'] },
-  { name: 'mobile', path: resolve(currentDir, '../../mobile/src/index.css'), themes: ['dark', 'emerald', 'cyberpunk', 'ocean', 'nordic', 'pastel', 'cream', 'sage', 'navy'] },
+  { name: 'desktop', path: resolve(currentDir, '../../desktop/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'emerald', 'cyberpunk', 'ocean', 'nordic', 'pastel', 'cream', 'sage'] },
+  { name: 'tablet', path: resolve(currentDir, '../../tablet/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'emerald', 'cyberpunk', 'ocean', 'nordic', 'pastel', 'cream', 'sage'] },
+  { name: 'mobile', path: resolve(currentDir, '../../mobile/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'emerald', 'cyberpunk', 'ocean', 'nordic', 'pastel', 'cream', 'sage'] },
 ];
 
 for (const spa of SPA_FILES) {

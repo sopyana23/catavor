@@ -32,6 +32,7 @@ import {
 } from '../../../shared/validation/commonFormValidation';
 import { detectBrowserTimezone } from '../../../shared/timezone/timezoneHelpers';
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { applyMerchantAdminTheme, applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 import {
   buildFreshStoreSettingsSeed,
   clearCatalogChooserNotice,
@@ -100,8 +101,7 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
       }
       const newSlug = data.store?.slug || ctx.createStoreForm.store_slug;
       const newTheme = data.store?.store_theme || ctx.createStoreForm.store_theme || 'navy';
-      document.documentElement.setAttribute('data-theme', newTheme);
-      document.body.setAttribute('data-theme', newTheme);
+      applyMerchantAdminTheme();
       const freshSeed = buildFreshStoreSettingsSeed(data.store, newSlug, newTheme);
       ctx.setSettings?.((prev: any) => ({ ...(prev || {}), ...freshSeed }));
       ctx.setSettingsForm((prev: any) => ({ ...(prev || {}), ...freshSeed }));
@@ -607,8 +607,7 @@ export async function runHandleSettingsSave(
       } catch {}
 
       if (updated.store_theme) {
-        document.documentElement.setAttribute('data-theme', updated.store_theme);
-        document.body.setAttribute('data-theme', updated.store_theme);
+        applyPublicStoreTheme(updated.store_theme);
       }
 
       if (data.authenticated || data.slug_changed) {
@@ -919,8 +918,7 @@ export async function runProcessGoogleUserPayload(googleUser: { email?: string; 
           }
           localStorage.setItem('catavor_password_changed', 'true');
           const userTheme = data.active_store?.store_theme || data.user.store_theme || 'navy';
-          document.documentElement.setAttribute('data-theme', userTheme);
-          document.body.setAttribute('data-theme', userTheme);
+          applyPublicStoreTheme(userTheme);
           setToken(COOKIE_SESSION_MARKER);
           setAdminUser(data.user);
           setIsPasswordChanged(true);
@@ -1021,8 +1019,7 @@ export async function runProcessGoogleUserPayload(googleUser: { email?: string; 
             setIsFirstTimeLogin(true);
             setShowStoreSwitcherModal(true);
             setStoreChooserComplianceAlert(null);
-            document.documentElement.setAttribute('data-theme', 'navy');
-            document.body.setAttribute('data-theme', 'navy');
+            applyPublicStoreTheme('navy', { forcePublic: true });
             window.history.pushState({}, '', '/catalogs');
             fetchMyStores();
             showToast('Silakan pilih profil katalog yang ingin Anda kelola.', 'info');
@@ -1599,8 +1596,7 @@ export async function runFinalizeLogin(data: any, currentRequestedSlug: string |
       );
       localStorage.setItem('catavor_password_changed', isPassChanged ? 'true' : 'false');
       const loginTheme = data.active_store?.store_theme || data.user?.store_theme || 'navy';
-      document.documentElement.setAttribute('data-theme', loginTheme);
-      document.body.setAttribute('data-theme', loginTheme);
+      applyPublicStoreTheme(loginTheme);
       setSettingsForm((prev: any) => ({ ...prev, store_theme: loginTheme }));
 
       setToken(COOKIE_SESSION_MARKER)
@@ -1704,8 +1700,7 @@ export async function runFinalizeLogin(data: any, currentRequestedSlug: string |
         setIsFirstTimeLogin(true);
         setShowStoreSwitcherModal(true);
         setStoreChooserComplianceAlert(null);
-        document.documentElement.setAttribute('data-theme', 'navy');
-        document.body.setAttribute('data-theme', 'navy');
+        applyPublicStoreTheme('navy', { forcePublic: true });
         window.history.pushState({}, '', '/catalogs');
         fetchMyStores();
         showToast('Silakan pilih profil katalog yang ingin Anda kelola.', 'info');
@@ -1784,8 +1779,7 @@ export async function runHandleRegisterSubmit(e: React.FormEvent | undefined, vT
           
           const initialTheme = data.user?.store_theme || 'navy';
           const initialWA = data.user?.whatsapp_number || normalizedWA;
-          document.documentElement.setAttribute('data-theme', initialTheme);
-          document.body.setAttribute('data-theme', initialTheme);
+          applyMerchantAdminTheme();
           setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme, whatsapp_number: initialWA }));
 
           setToken(COOKIE_SESSION_MARKER);
@@ -1883,8 +1877,7 @@ export async function runProcessCheckoutSubmission(isFreeCoupon: boolean, ctx: a
 
         const initialTheme = data.user?.store_theme || 'navy';
         const initialWA = data.user?.whatsapp_number || normalizedWA;
-        document.documentElement.setAttribute('data-theme', initialTheme);
-        document.body.setAttribute('data-theme', initialTheme);
+        applyMerchantAdminTheme();
         setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme, whatsapp_number: initialWA }));
 
         setToken(COOKIE_SESSION_MARKER);
@@ -2289,8 +2282,7 @@ export async function runHandleSwitchStore(targetSlug: string, ctx: any) {
         }
 
         const newTheme = data.active_store?.store_theme || data.user?.store_theme || 'navy';
-        document.documentElement.setAttribute('data-theme', newTheme);
-        document.body.setAttribute('data-theme', newTheme);
+        applyMerchantAdminTheme();
         const switchedSeed = buildFreshStoreSettingsSeed(data.active_store, targetSlug, newTheme);
         setSettings?.((prev: any) => ({ ...(prev || {}), ...switchedSeed }));
         setSettingsForm((prev: any) => ({ ...(prev || {}), ...switchedSeed }));
@@ -2804,8 +2796,7 @@ export async function runHandleThemeSelect(themeId: string, themeName: string, c
 
       setSettingsForm((prev: any) => ({ ...prev, store_theme: themeId }));
       setSettings((prev: any) => ({ ...prev, store_theme: themeId }));
-      document.documentElement.setAttribute('data-theme', themeId);
-      document.body.setAttribute('data-theme', themeId);
+      // Storefront theme ONLY applies to Public Catalog pages; keep Merchant Admin Light/Dark untouched.
   
       const slug = getStoreSlug();
   
@@ -2836,17 +2827,17 @@ export async function runHandleThemeSelect(themeId: string, themeName: string, c
   
           const resData = await res.json();
           if (res.ok && resData.success) {
-            showToast(`Tema "${themeName}" berhasil diterapkan & disimpan!`, 'success');
+            showToast(`Tema etalase publik "${themeName}" berhasil disimpan!`, 'success');
           } else {
             console.warn('API store_theme update response:', resData);
-            showToast(`Tema "${themeName}" diterapkan!`, 'success');
+            showToast(`Tema etalase publik "${themeName}" disimpan!`, 'success');
           }
         } catch (e) {
           console.error(e);
-          showToast(`Tema "${themeName}" diterapkan secara lokal!`, 'info');
+          showToast(`Tema etalase publik "${themeName}" disimpan secara lokal!`, 'info');
         }
       } else {
-        showToast(`Tema "${themeName}" diterapkan!`, 'success');
+        showToast(`Tema etalase publik "${themeName}" dipilih!`, 'success');
       }
     
 }
@@ -3629,8 +3620,7 @@ export async function runHandleAccountBanned(msg: any | undefined, ctx: any) {
         sessionStorage.removeItem('catavor_portal_tab');
       } catch (e) {}
   
-      document.documentElement.setAttribute('data-theme', 'navy');
-      document.body.setAttribute('data-theme', 'navy');
+      applyPublicStoreTheme('navy', { forcePublic: true });
       setToken(null);
       setAdminUser(null);
       setUserStores([]);
@@ -3669,8 +3659,7 @@ export async function runHandleStoreBannedEviction(bannedSlug: string | undefine
         localStorage.removeItem('catavor_active_slug');
       } catch {}
   
-      document.documentElement.setAttribute('data-theme', 'navy');
-      document.body.setAttribute('data-theme', 'navy');
+      applyPublicStoreTheme('navy', { forcePublic: true });
       setStoreSlug(null);
       fetchMyStores();
   

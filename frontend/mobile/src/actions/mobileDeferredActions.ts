@@ -18,6 +18,7 @@ import { resolveOrUploadDeferredImage, rollbackUploadedStorageObject, stageDefer
 import { parseModerationCase } from '../utils/mobileAppHelpers';
 import { buildFreshStoreSettingsSeed, clearCatalogChooserNotice, hasPendingCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
+import { applyMerchantAdminTheme, applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 
 export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.FormEvent) {
   const {
@@ -494,8 +495,7 @@ export async function runProcessGoogleUserPayload(ctx: Record<string, any>, goog
           }
           localStorage.setItem('catavor_password_changed', 'true');
           const userTheme = data.active_store?.store_theme || data.user.store_theme || 'navy';
-          document.documentElement.setAttribute('data-theme', userTheme);
-          document.body.setAttribute('data-theme', userTheme);
+          applyPublicStoreTheme(userTheme);
           setToken(COOKIE_SESSION_MARKER);
           setAdminUser(data.user);
           setIsPasswordChanged(true);
@@ -1185,8 +1185,7 @@ export async function runProcessCheckoutSubmission(ctx: Record<string, any>, isF
 
         const initialTheme = data.user?.store_theme || 'navy';
         const initialWA = data.user?.whatsapp_number || waCheck.normalized;
-        document.documentElement.setAttribute('data-theme', initialTheme);
-        document.body.setAttribute('data-theme', initialTheme);
+        applyMerchantAdminTheme();
         setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme, whatsapp_number: initialWA }));
 
         if (data.user?.store_slug) {
@@ -1416,7 +1415,7 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
           localStorage.setItem('catavor_settings', JSON.stringify(updated));
         } catch { }
 
-        document.documentElement.setAttribute('data-theme', updated.store_theme);
+        applyPublicStoreTheme(updated.store_theme);
 
         if (data.slug_changed && data.new_slug) {
           const newSlug = data.new_slug;
@@ -1607,8 +1606,7 @@ export async function runHandleSwitchStore(ctx: Record<string, any>, targetSlug:
         }
 
         const newTheme = data.active_store?.store_theme || data.user?.store_theme || 'navy';
-        document.documentElement.setAttribute('data-theme', newTheme);
-        document.body.setAttribute('data-theme', newTheme);
+        applyMerchantAdminTheme();
         const switchedSeed = buildFreshStoreSettingsSeed(data.active_store, targetSlug, newTheme);
         setSettings((prev: any) => ({ ...(prev || {}), ...switchedSeed }));
         setSettingsForm((prev: any) => ({ ...(prev || {}), ...switchedSeed }));
@@ -2043,8 +2041,7 @@ export async function runHandleRegisterSubmit(ctx: Record<string, any>, e?: Reac
 
         const initialTheme = data.user?.store_theme || 'navy';
         const initialWA = data.user?.whatsapp_number || normalizedWA;
-        document.documentElement.setAttribute('data-theme', initialTheme);
-        document.body.setAttribute('data-theme', initialTheme);
+        applyMerchantAdminTheme();
         setSettingsForm((prev: any) => ({ ...prev, store_theme: initialTheme, whatsapp_number: initialWA }));
 
         setToken(COOKIE_SESSION_MARKER);
@@ -2289,8 +2286,7 @@ export async function runHandleCreateStoreSubmit(ctx: Record<string, any>, e: Re
         }
         const newSlug = data.store?.slug || createStoreForm.store_slug;
         const newTheme = data.store?.store_theme || createStoreForm.store_theme || 'navy';
-        document.documentElement.setAttribute('data-theme', newTheme);
-        document.body.setAttribute('data-theme', newTheme);
+        applyMerchantAdminTheme();
         const freshSeed = buildFreshStoreSettingsSeed(data.store, newSlug, newTheme);
         setSettings?.((prev: any) => ({ ...(prev || {}), ...freshSeed }));
         setSettingsForm((prev: any) => ({ ...(prev || {}), ...freshSeed }));
@@ -3025,8 +3021,7 @@ export async function runHandleThemeSelect(ctx: Record<string, any>, themeId: st
 
     setSettingsForm((prev: any) => ({ ...prev, store_theme: themeId }));
     setSettings((prev: any) => ({ ...prev, store_theme: themeId }));
-    document.documentElement.setAttribute('data-theme', themeId);
-    document.body.setAttribute('data-theme', themeId);
+    // Storefront theme ONLY applies to Public Catalog pages; keep Merchant Admin Light/Dark untouched.
 
     const slug = getStoreSlug();
 
@@ -3057,17 +3052,17 @@ export async function runHandleThemeSelect(ctx: Record<string, any>, themeId: st
 
         const resData = await res.json();
         if (res.ok && resData.success) {
-          showToast(`Tema "${themeName}" berhasil diterapkan & disimpan!`, 'success');
+          showToast(`Tema etalase publik "${themeName}" berhasil disimpan!`, 'success');
         } else {
           console.warn('API store_theme update response:', resData);
-          showToast(`Tema "${themeName}" diterapkan!`, 'success');
+          showToast(`Tema etalase publik "${themeName}" disimpan!`, 'success');
         }
       } catch (e) {
         console.error(e);
-        showToast(`Tema "${themeName}" diterapkan secara lokal!`, 'info');
+        showToast(`Tema etalase publik "${themeName}" disimpan secara lokal!`, 'info');
       }
     } else {
-      showToast(`Tema "${themeName}" diterapkan!`, 'success');
+      showToast(`Tema etalase publik "${themeName}" dipilih!`, 'success');
     }
   
 }

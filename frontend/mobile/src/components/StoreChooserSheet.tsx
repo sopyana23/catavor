@@ -197,26 +197,46 @@ export const getStoreChooserTheme = (isFreshLogin: boolean, activeTheme?: string
         headerGradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
         userCardBg: 'rgba(255, 255, 255, 0.04)'
       };
+    case 'admin-dark':
+      return {
+        isLight: false,
+        bgDeep: '#0b1120',
+        bgCard: '#111827',
+        bgCardHover: '#1e293b',
+        borderLight: 'rgba(148, 163, 184, 0.18)',
+        borderHover: 'rgba(96, 165, 250, 0.42)',
+        primary: '#4f94fa',
+        primaryHover: '#3b82f6',
+        primaryGlow: 'rgba(59, 130, 246, 0.24)',
+        accentLight: '#93c5fd',
+        textPrimary: '#f1f5f9',
+        textSecondary: '#cbd5e1',
+        textMuted: '#94a3b8',
+        headerBg: '#0f172a',
+        headerGradient: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+        userCardBg: 'rgba(59, 130, 246, 0.12)'
+      };
+    case 'admin-light':
     case 'navy':
     default:
-      // Default: Deep Navy Blue Theme (#1e3a8a matching active dashboard controls & soft slate blue tint)
+      // Default Platform Theme: Biru Putih (matching Landing Page)
       return {
         isLight: true,
         bgDeep: '#f8fafc',
         bgCard: '#ffffff',
         bgCardHover: '#f1f5f9',
-        borderLight: 'rgba(226, 232, 240, 0.9)',
-        borderHover: 'rgba(30, 58, 138, 0.35)',
-        primary: '#1e3a8a',
-        primaryHover: '#172554',
-        primaryGlow: 'rgba(30, 58, 138, 0.28)',
+        borderLight: '#e2e8f0',
+        borderHover: 'rgba(37, 99, 235, 0.35)',
+        primary: '#2563eb',
+        primaryHover: '#1d4ed8',
+        primaryGlow: 'rgba(37, 99, 235, 0.18)',
         accentLight: '#3b82f6',
         textPrimary: '#0f172a',
-        textSecondary: '#1e3a8a',
-        textMuted: '#64748b',
+        textSecondary: '#334155',
+        textMuted: '#475569',
         headerBg: '#ffffff',
-        headerGradient: 'linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%)',
-        userCardBg: 'rgba(30, 58, 138, 0.08)'
+        headerGradient: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+        userCardBg: 'rgba(37, 99, 235, 0.08)'
       };
   }
 };

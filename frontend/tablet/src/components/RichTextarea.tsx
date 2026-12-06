@@ -1773,18 +1773,15 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
 
   const [isFocused, setIsFocused] = useState(false);
 
-  // Dynamic Theme Auto-Detection (from localStorage / DOM when not explicitly provided)
+  // Dynamic Theme Auto-Detection (from DOM data-theme when not explicitly provided)
   const [detectedIsDark, setDetectedIsDark] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const currentTheme = document.documentElement.getAttribute('data-theme') || 
-                           document.body.getAttribute('data-theme') || 
-                           localStorage.getItem('catavor_theme');
+                           document.body.getAttribute('data-theme');
       if (currentTheme) {
-        const darkThemes = ['dark', 'emerald', 'cyberpunk', 'ocean', 'nordic'];
+        const darkThemes = ['admin-dark', 'dark', 'emerald', 'cyberpunk', 'ocean', 'nordic'];
         return darkThemes.includes(currentTheme.toLowerCase());
       }
-      const adminMode = localStorage.getItem('catavor_admin_theme_mode');
-      if (adminMode) return adminMode === 'dark';
       return document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
     }
     return false;
@@ -1794,16 +1791,10 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     const checkTheme = () => {
       if (typeof window !== 'undefined') {
         const currentTheme = document.documentElement.getAttribute('data-theme') || 
-                             document.body.getAttribute('data-theme') || 
-                             localStorage.getItem('catavor_theme');
+                             document.body.getAttribute('data-theme');
         if (currentTheme) {
-          const darkThemes = ['dark', 'emerald', 'cyberpunk', 'ocean', 'nordic'];
+          const darkThemes = ['admin-dark', 'dark', 'emerald', 'cyberpunk', 'ocean', 'nordic'];
           setDetectedIsDark(darkThemes.includes(currentTheme.toLowerCase()));
-          return;
-        }
-        const adminMode = localStorage.getItem('catavor_admin_theme_mode');
-        if (adminMode) {
-          setDetectedIsDark(adminMode === 'dark');
           return;
         }
         setDetectedIsDark(document.documentElement.classList.contains('dark') || document.body.classList.contains('dark'));
@@ -1811,6 +1802,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     };
 
     window.addEventListener('storage', checkTheme);
+    window.addEventListener('catavor_merchant_admin_theme_changed', checkTheme);
     let observer: MutationObserver | null = null;
     if (typeof document !== 'undefined') {
       observer = new MutationObserver(checkTheme);
@@ -1819,6 +1811,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     }
     return () => {
       window.removeEventListener('storage', checkTheme);
+      window.removeEventListener('catavor_merchant_admin_theme_changed', checkTheme);
       if (observer) observer.disconnect();
     };
   }, []);

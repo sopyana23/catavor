@@ -13,6 +13,7 @@ import { LANDING_INDUSTRIES } from '../constants/landingConstants';
 import { appendViewParam, broadcastAuthEvent, clearRegistrationDrafts, hasValidSessionToken, resolveAuthenticatedRedirect, saveUserActiveSlug } from '../utils/authSync';
 import { isPlatformAdmin } from '../utils/rbac';
 import { checkUrlSecurity } from '../utils/urlSecurity';
+import { applyMerchantAdminTheme, applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 import { AlertCircle, ArrowRight, ChevronLeft, Home, Layers, Lock, MessageCircle, ShieldCheck, Store, X } from 'lucide-react';
 
 const DesktopLandingHomeView = React.lazy(() => import('../views/DesktopLandingHomeView').then(m => ({ default: m.DesktopLandingHomeView })))
@@ -460,8 +461,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
                           setIsFirstTimeLogin(true);
                           setShowStoreSwitcherModal(true);
                           fetchMyStores();
-                          document.documentElement.setAttribute('data-theme', 'navy');
-                          document.body.setAttribute('data-theme', 'navy');
+                          applyPublicStoreTheme('navy', { forcePublic: true });
                           window.history.pushState({ chooser: true }, '', '/catalogs');
                         } else if (storesList.length > 1 && isSessionStoreValid) {
                           const activeSlug = selectedSessionSlug!;
@@ -847,8 +847,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
               } catch {}
               setIsPasswordChanged(true);
               const initialTheme = registeredUser?.store_theme || 'navy';
-              document.documentElement.setAttribute('data-theme', initialTheme);
-              document.body.setAttribute('data-theme', initialTheme);
+              applyMerchantAdminTheme();
               setSettingsForm(prev => ({ ...prev, store_theme: initialTheme }));
 
               const slug = registeredUser?.store_slug || localStorage.getItem('catavor_active_slug') || '';

@@ -15,7 +15,7 @@ const THEME_SWATCHES: Record<string, { label: string; bg: string; primary: strin
   ocean: { label: 'Oceanic Azure', bg: '#081021', primary: '#3b82f6' },
   pastel: { label: 'Pastel Bloom', bg: '#f8fafc', primary: '#e11d48', light: true },
   sage: { label: 'Sage & Limestone', bg: '#f4f0e8', primary: '#527863', light: true },
-  navy: { label: 'Royal Navy', bg: '#f8fafc', primary: '#1e3a8a', light: true },
+  navy: { label: 'Biru Putih (Default)', bg: '#f8fafc', primary: '#2563eb', light: true },
   dark: { label: 'Executive Dark', bg: '#080c14', primary: '#10b981' }
 };
 

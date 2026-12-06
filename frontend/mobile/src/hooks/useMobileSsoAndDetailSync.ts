@@ -11,6 +11,7 @@ import apiClient, { API_BASE } from '../utils/apiClient';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { restoreTypeDraft } from '../utils/catalogDraftBuffer';
 import { resolveRecommendationsList } from '../../../shared/catalog/catalogMetricsFacets';
+import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 
 export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
   const {
@@ -727,8 +728,7 @@ useEffect(() => {
       localStorage.setItem('catavor_password_changed', isPassChanged ? 'true' : 'false');
 
       const loginTheme = data.active_store?.store_theme || data.user?.store_theme || 'navy';
-      document.documentElement.setAttribute('data-theme', loginTheme);
-      document.body.setAttribute('data-theme', loginTheme);
+      applyPublicStoreTheme(loginTheme);
       setSettingsForm((prev: any) => ({ ...prev, store_theme: loginTheme }));
 
       setToken(COOKIE_SESSION_MARKER)
