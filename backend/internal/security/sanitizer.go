@@ -320,6 +320,63 @@ func SanitizePhone(phone string) string {
 	return cleaned
 }
 
+// NormalizeWhatsAppNumber extracts digits from a phone string (or first contact in a JSON array)
+// and normalizes Indonesian local numbers (08.../8...) into international format (62...).
+func NormalizeWhatsAppNumber(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
+		var rawList []map[string]interface{}
+		if err := json.Unmarshal([]byte(trimmed), &rawList); err == nil {
+			for _, item := range rawList {
+				for _, key := range []string{"number", "phone", "whatsapp"} {
+					if v, ok := item[key].(string); ok && strings.TrimSpace(v) != "" {
+						trimmed = v
+						break
+					}
+				}
+				if !strings.HasPrefix(strings.TrimSpace(trimmed), "[") {
+					break
+				}
+			}
+		}
+	}
+
+	var b strings.Builder
+	b.Grow(len(trimmed))
+	for _, r := range trimmed {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	digits := b.String()
+	if digits == "" {
+		return ""
+	}
+	if strings.HasPrefix(digits, "0") {
+		return "62" + digits[1:]
+	}
+	if strings.HasPrefix(digits, "8") {
+		return "62" + digits
+	}
+	return digits
+}
+
+// ValidateWhatsAppNumber normalizes and validates a mandatory business WhatsApp number.
+// WhatsApp numbers are intentionally non-unique across stores/catalogs.
+func ValidateWhatsAppNumber(raw string) (string, string) {
+	normalized := NormalizeWhatsAppNumber(raw)
+	if normalized == "" {
+		return "", "Nomor WhatsApp bisnis wajib diisi agar katalog siap menerima pesanan."
+	}
+	if len(normalized) < 9 || len(normalized) > 16 {
+		return normalized, "Nomor WhatsApp belum valid. Masukkan 9-15 digit angka aktif (contoh: 081234567890)."
+	}
+	return normalized, ""
+}
+
 type WAContactSanitized struct {
 	ID               string `json:"id"`
 	Label            string `json:"label"`

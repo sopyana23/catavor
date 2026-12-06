@@ -765,7 +765,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	req.Name = security.SanitizePlainText(req.Name, 100)
 	req.StoreTitle = security.SanitizePlainText(req.StoreTitle, 100)
 	req.StoreSlug = security.SanitizeSlug(req.StoreSlug)
-	req.WhatsappNumber = security.SanitizePhone(req.WhatsappNumber)
+	req.WhatsappNumber = strings.TrimSpace(req.WhatsappNumber)
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
 
 	if req.GoogleID != "" && req.Name == "" {
@@ -902,6 +902,16 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 			})
 		}
 	}
+
+	normalizedWA, waErr := security.ValidateWhatsAppNumber(req.WhatsappNumber)
+	if waErr != "" {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+			"success":      false,
+			"message":      waErr,
+			"field_errors": fiber.Map{"whatsapp_number": waErr},
+		})
+	}
+	req.WhatsappNumber = normalizedWA
 
 	slug := req.StoreSlug
 	if len(slug) < 3 {

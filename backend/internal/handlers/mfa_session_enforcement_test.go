@@ -555,6 +555,7 @@ func TestAllSessionIssuersEnforceSharedMFAPolicy(t *testing.T) {
 		"password":                  "DaftarToko#2026!",
 		"store_name":                "Toko Registrasi MFA",
 		"slug":                      "toko-reg-mfa",
+		"whatsapp_number":           "081234567890",
 		"google_id":                 regGoogleID,
 		"google_registration_token": grtMFA,
 	})

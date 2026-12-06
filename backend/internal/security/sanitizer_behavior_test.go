@@ -261,6 +261,36 @@ func TestSanitizePhone(t *testing.T) {
 	}
 }
 
+func TestNormalizeAndValidateWhatsAppNumber(t *testing.T) {
+	normCases := []struct{ in, want string }{
+		{"0812-3456-7890", "6281234567890"},
+		{"+62 812 3456 7890", "6281234567890"},
+		{"81234567890", "6281234567890"},
+		{"60123456789", "60123456789"},
+		{`[{"id":"wa_1","number":"0812-3456-7890"}]`, "6281234567890"},
+		{"   ", ""},
+		{"abc---", ""},
+	}
+	for _, tc := range normCases {
+		if got := NormalizeWhatsAppNumber(tc.in); got != tc.want {
+			t.Errorf("NormalizeWhatsAppNumber(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+
+	if got, errMsg := ValidateWhatsAppNumber(""); errMsg == "" || got != "" {
+		t.Errorf("expected empty WA rejection, got (%q, %q)", got, errMsg)
+	}
+	if _, errMsg := ValidateWhatsAppNumber("08123"); errMsg == "" {
+		t.Errorf("expected too-short WA rejection")
+	}
+	if _, errMsg := ValidateWhatsAppNumber("6281234567890123456"); errMsg == "" {
+		t.Errorf("expected too-long WA rejection")
+	}
+	if got, errMsg := ValidateWhatsAppNumber("0812-3456-7890"); errMsg != "" || got != "6281234567890" {
+		t.Errorf("expected valid normalized WA, got (%q, %q)", got, errMsg)
+	}
+}
+
 // ============================================================================
 // SanitizeSlug
 // ============================================================================

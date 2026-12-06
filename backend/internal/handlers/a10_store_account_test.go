@@ -120,8 +120,9 @@ func TestCreateAndSwitchStore_MultiStoreDTOAndBannedFilter(t *testing.T) {
 	app.Post("/user/stores/switch", inject, sh.SwitchStore)
 
 	cr := call(t, app, "POST", "/user/stores/create", map[string]any{
-		"store_name": "Toko Baru Kedua",
-		"store_slug": "toko-kedua-a10",
+		"store_name":      "Toko Baru Kedua",
+		"store_slug":      "toko-kedua-a10",
+		"whatsapp_number": "081234567890",
 	})
 	if cr.Status != 200 {
 		t.Fatalf("create store status = %d; body=%s", cr.Status, cr.Raw)
@@ -146,8 +147,9 @@ func TestCreateAndSwitchStore_MultiStoreDTOAndBannedFilter(t *testing.T) {
 
 	// Duplicate slug rejected cleanly with 422
 	dup := call(t, app, "POST", "/user/stores/create", map[string]any{
-		"store_name": "Duplikat",
-		"store_slug": "toko-kedua-a10",
+		"store_name":      "Duplikat",
+		"store_slug":      "toko-kedua-a10",
+		"whatsapp_number": "081234567890",
 	})
 	if dup.Status != 422 {
 		t.Fatalf("duplicate slug status = %d, want 422; body=%s", dup.Status, dup.Raw)

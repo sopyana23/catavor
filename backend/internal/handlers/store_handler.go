@@ -2406,7 +2406,7 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 	req.StoreTitle = security.SanitizePlainText(req.StoreTitle, 100)
 	req.StoreSlug = security.SanitizeSlug(req.StoreSlug)
 	req.StoreSlogan = security.SanitizePlainText(req.StoreSlogan, 255)
-	req.WhatsappNumber = security.SanitizePhone(req.WhatsappNumber)
+	req.WhatsappNumber = strings.TrimSpace(req.WhatsappNumber)
 	if req.StoreTheme == "" {
 		req.StoreTheme = "navy"
 	}
@@ -2425,13 +2425,22 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 		fieldErrors["store_slug"] = "Link username minimal 3 karakter huruf atau angka."
 	}
 
+	normalizedWA, waErr := security.ValidateWhatsAppNumber(req.WhatsappNumber)
+	if waErr != "" {
+		fieldErrors["whatsapp_number"] = waErr
+	} else {
+		req.WhatsappNumber = normalizedWA
+	}
+
 	if len(fieldErrors) > 0 {
-		msg := "Nama profil katalog dan link username (slug) wajib diisi."
-		if trimmedTitle != "" || req.StoreSlug != "" {
+		msg := "Nama profil katalog, link username (slug), dan nomor WhatsApp bisnis wajib diisi."
+		if trimmedTitle != "" || req.StoreSlug != "" || normalizedWA != "" {
 			if nameErr, ok := fieldErrors["store_name"].(string); ok && nameErr != "" {
 				msg = nameErr
 			} else if slugErr, ok := fieldErrors["store_slug"].(string); ok && slugErr != "" {
 				msg = slugErr
+			} else if wErr, ok := fieldErrors["whatsapp_number"].(string); ok && wErr != "" {
+				msg = wErr
 			}
 		}
 		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{

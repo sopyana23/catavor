@@ -169,15 +169,15 @@ func TestW5AuthHandler_GoogleTokenAndRegisterPaths(t *testing.T) {
 	// Bukti A: valid google_registration_token -> 200
 	if st, body := w5Req(t, app, http.MethodPost, "/register", fmt.Sprintf(`{
 		"name":"Google User A","email":"google-a@auth.test","google_id":"gid-bukti-a",
-		"google_registration_token":"%s","store_slug":"toko-google-a","store_title":"Toko Google A"
+		"google_registration_token":"%s","store_slug":"toko-google-a","store_title":"Toko Google A","whatsapp_number":"081234567890"
 	}`, grt), nil); st != http.StatusOK {
 		t.Fatalf("Bukti A register expected 200, got %d: %s", st, body)
 	}
 
-	// Bukti B: valid credential via injected h.googleVerifier -> 200
+	// Bukti B: valid credential via injected h.googleVerifier -> 200 (also verifies same WA number is allowed non-uniquely)
 	if st, body := w5Req(t, app, http.MethodPost, "/register", `{
 		"name":"Google User B","email":"google-b@auth.test","credential":"valid-google-cred",
-		"store_slug":"toko-google-b"
+		"store_slug":"toko-google-b","whatsapp_number":"081234567890"
 	}`, nil); st != http.StatusOK {
 		t.Fatalf("Bukti B register expected 200, got %d: %s", st, body)
 	}
@@ -185,7 +185,7 @@ func TestW5AuthHandler_GoogleTokenAndRegisterPaths(t *testing.T) {
 	// Bukti C: active authenticated Google session -> 200
 	if st, body := w5Req(t, app, http.MethodPost, "/register", `{
 		"name":"Google User C","email":"google-c@auth.test","google_id":"gid-bukti-c",
-		"store_slug":"toko-google-c","store_title":"Toko Google C"
+		"store_slug":"toko-google-c","store_title":"Toko Google C","whatsapp_number":"+62 812-3456-7890"
 	}`, map[string]string{"Authorization": "Bearer " + tokC}); st != http.StatusOK {
 		t.Fatalf("Bukti C register expected 200, got %d: %s", st, body)
 	}
@@ -209,7 +209,7 @@ func TestW5AuthHandler_GoogleTokenAndRegisterPaths(t *testing.T) {
 		}
 		st, body := w5Req(t, app, http.MethodPost, "/register", fmt.Sprintf(`{
 			"name":"Test","email":"%s","google_id":"gid-%s",
-			"google_registration_token":"%s","store_slug":"%s"
+			"google_registration_token":"%s","store_slug":"%s","whatsapp_number":"081234567890"
 		}`, tc.email, tc.slug, tokReg, tc.slug), nil)
 		if st != tc.want {
 			t.Fatalf("register(%s, %s) expected %d, got %d: %s", tc.email, tc.slug, tc.want, st, body)
