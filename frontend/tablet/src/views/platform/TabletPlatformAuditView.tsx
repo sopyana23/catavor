@@ -77,15 +77,23 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
   return (
     (
             <div style={{
+              flex: 1,
+              minHeight: 0,
               height: '100%',
               overflowY: 'auto',
-              padding: '1.25rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1.15rem',
+              overflowX: 'hidden',
+              width: '100%',
               boxSizing: 'border-box',
-              WebkitOverflowScrolling: 'touch'
+              WebkitOverflowScrolling: 'touch',
+              overscrollBehavior: 'contain'
             }}>
+              <div style={{
+                padding: '1.25rem 1.25rem 3.5rem 1.25rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '1.15rem',
+                boxSizing: 'border-box'
+              }}>
               {/* Integrated Filter Toolbar */}
               <div style={{
                 padding: '0.85rem 1.15rem',
@@ -346,6 +354,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                 backgroundColor: 'var(--bg-card)',
                 border: '1px solid var(--border-light)',
                 overflow: 'hidden',
+                flexShrink: 0,
                 display: 'flex',
                 flexDirection: 'column'
               }}>
@@ -1207,6 +1216,7 @@ export const TabletPlatformAuditView: React.FC<TabletPlatformAuditViewProps> = (
                   </div>
                 </div>
               )}
+              </div>
             </div>
           )
   );

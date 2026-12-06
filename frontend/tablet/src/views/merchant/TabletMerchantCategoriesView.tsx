@@ -45,18 +45,27 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
 
           return (
             <div style={{
-              height: '100vh',
+              flex: 1,
+              minHeight: 0,
+              height: '100%',
               overflowY: 'auto',
-              padding: isNarrowScreen || isNavExpanded ? '1rem 1.15rem 5rem 1.15rem' : '1.5rem 2rem 5rem 2rem',
-              maxWidth: '1040px',
-              margin: '0 auto',
+              overflowX: 'hidden',
+              WebkitOverflowScrolling: 'touch',
+              overscrollBehavior: 'contain',
               width: '100%',
-              boxSizing: 'border-box',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1.25rem',
-              transition: 'padding 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+              boxSizing: 'border-box'
             }}>
+              <div style={{
+                padding: isNarrowScreen || isNavExpanded ? '1rem 1.15rem 5rem 1.15rem' : '1.5rem 2rem 5rem 2rem',
+                maxWidth: '1040px',
+                margin: '0 auto',
+                width: '100%',
+                boxSizing: 'border-box',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '1.25rem',
+                transition: 'padding 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+              }}>
               {/* 1. Header & Stats Card */}
               <div style={{
                 padding: '1.25rem 1.5rem',
@@ -521,6 +530,7 @@ export const TabletMerchantCategoriesView: React.FC<TabletMerchantCategoriesView
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                   <strong style={{ color: 'var(--text-primary)' }}>Standar Taksonomi Modern:</strong> Master Data katalog difokuskan penuh pada <strong style={{ color: 'var(--text-primary)' }}>Kategori Etalase</strong> di atas. Bidang operasional seperti <strong style={{ color: 'var(--text-primary)' }}>Status Ketersediaan</strong> (<em>Tersedia, Pre-Order, Koleksi, Habis</em>) dan <strong style={{ color: 'var(--text-primary)' }}>Ketentuan Pengiriman</strong> telah distandarisasi langsung pada formulir produk dan filter pencarian katalog.
                 </div>
+              </div>
               </div>
             </div>
           );

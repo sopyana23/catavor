@@ -78,6 +78,8 @@ export const TabletMasterDetailView: React.FC<TabletMasterDetailViewProps> = ({
       style={{
         display: 'flex',
         flexDirection: 'column',
+        flex: 1,
+        minHeight: 0,
         width: '100%',
         height: '100%',
         overflow: 'hidden',
@@ -149,8 +151,8 @@ export const TabletMasterDetailView: React.FC<TabletMasterDetailViewProps> = ({
       <div style={{
         display: 'flex',
         flex: 1,
+        minHeight: 0,
         width: '100%',
-        height: '100%',
         overflow: 'hidden'
       }}>
         {/* Left Pane: Master List (Contracted when space is constrained to maximize Room Chat width) */}
@@ -160,6 +162,7 @@ export const TabletMasterDetailView: React.FC<TabletMasterDetailViewProps> = ({
             minWidth: isNarrowTablet ? '100%' : '250px',
             maxWidth: isNarrowTablet ? '100%' : isSpaciousTablet ? '310px' : '275px',
             flexShrink: 0,
+            minHeight: 0,
             height: '100%',
             display: 'flex',
             flexDirection: 'column',
@@ -177,9 +180,12 @@ export const TabletMasterDetailView: React.FC<TabletMasterDetailViewProps> = ({
           <div style={{
             flex: 1,
             minWidth: 0,
+            minHeight: 0,
             width: isNarrowTablet ? '100%' : 'auto',
             height: '100%',
             overflowY: 'auto',
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehavior: 'contain',
             backgroundColor: 'var(--bg-card)',
             display: 'flex',
             flexDirection: 'column'

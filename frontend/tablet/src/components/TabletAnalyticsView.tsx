@@ -946,20 +946,30 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
   return (
     <div
       style={{
-        padding: '1.5rem',
-        maxWidth: '1100px',
-        margin: '0 auto',
-        width: '100%',
-        boxSizing: 'border-box',
-        overflowY: 'auto',
         flex: 1,
         minHeight: 0,
-        color: 'var(--text-primary)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1.25rem'
+        height: '100%',
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        WebkitOverflowScrolling: 'touch',
+        overscrollBehavior: 'contain',
+        width: '100%',
+        boxSizing: 'border-box'
       }}
     >
+      <div
+        style={{
+          padding: '1.5rem 1.5rem 4rem 1.5rem',
+          maxWidth: '1100px',
+          margin: '0 auto',
+          width: '100%',
+          boxSizing: 'border-box',
+          color: 'var(--text-primary)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1.25rem'
+        }}
+      >
       {/* 1. Header Toolbar with Period Switcher & Action Buttons */}
       <div
         className="glass-panel"
@@ -3861,6 +3871,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
           totalViews={storeViews}
         />
       )}
+      </div>
     </div>
   );
 };

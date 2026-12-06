@@ -1016,7 +1016,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
   }) : null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, height: '100%', width: '100%', overflow: 'hidden' }}>
 
       {/* ===================================================================
           1. TOP TABLET STATS BANNER
@@ -1278,7 +1278,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
               </div>
 
               {/* Tickets List */}
-              <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.55rem', minHeight: 0 }}>
+              <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: '0.55rem', minHeight: 0 }}>
                 {loadingTickets ? (
                   <div style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
                     <Loader size={22} className="animate-spin" style={{ margin: '0 auto 0.5rem auto' }} />
@@ -1859,7 +1859,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                 </div>
 
                 {/* Messages Scroll Area */}
-                <div style={{ flex: 1, overflowY: 'auto', padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   {ticketDetails.messages.map((msg, index) => {
                     const isStaff = msg.sender === 'support' || msg.sender === 'agent';
                     const isSystemBot = msg.sender === 'system';

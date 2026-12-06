@@ -182,7 +182,8 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
   const kMinStores = data?.k_anonymity_min_stores || 3;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflowY: 'auto', padding: '1.15rem', gap: '1rem', boxSizing: 'border-box' }}>
+    <div style={{ flex: 1, minHeight: 0, height: '100%', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', width: '100%', boxSizing: 'border-box' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', padding: '1.15rem 1.15rem 3.5rem 1.15rem', gap: '1rem', boxSizing: 'border-box' }}>
       {/* Header Bar */}
       <div
         style={{
@@ -1363,6 +1364,7 @@ export const TabletMarketIntelView: React.FC<TabletMarketIntelViewProps> = ({
           items={selectedDimension.items}
         />
       )}
+      </div>
     </div>
   );
 };

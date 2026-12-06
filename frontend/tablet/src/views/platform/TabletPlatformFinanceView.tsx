@@ -142,7 +142,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
 }) => {
   return (
     (
-            <div className="finance-workspace" style={{ ...financeColors(isDark, theme), display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+            <div className="finance-workspace" style={{ ...financeColors(isDark, theme), display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, height: '100%', overflow: 'hidden' }}>
               <div className="finance-toolbar">
                 <FinanceNav section={financeSubTab} select={setFinanceSubTab} settings={canManagePaymentSettings}
                   coupons={canManageCoupons} pending={pendingOrdersCount} orders={canReadOrders} plans={canManagePlans}/>
@@ -203,7 +203,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
               </div>
 
               {financeSubTab === 'orders' ? (
-                <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {(() => {
                     const totalVerifiedRevenue = Number(orderPage.summary?.revenue ?? 0);
                     const revenueRedacted = !canReadRevenue || Boolean(orderPage.summary?.revenue_redacted);
@@ -1035,7 +1035,7 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                 </div>
               ) : financeSubTab === 'settings' ? (
                 /* VIEW 2: KONFIGURASI SISTEM PEMBAYARAN PLATFORM */
-                <div className="finance-scroll-pane" style={{ flex: 1, overflowY: 'auto', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <div className="finance-scroll-pane" style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '1.25rem 1.25rem 3.5rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', boxSizing: 'border-box' }}>
                   <PaymentModePicker
                     value={googleSettings.payment_system_mode || 'gateway_aulaa'}
                     gatewayEnabled={googleSettings.payment_gateway_aulaa_enabled}
@@ -1709,9 +1709,9 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                       );
                   })()}
                 </div>
-              ) : (
+              ) : financeSubTab === 'coupons' ? (
                 /* VIEW 3: MANAJEMEN KUPON PLATFORM (TABLET) */
-                <div className="finance-scroll-pane" style={{ flex: 1, overflowY: 'auto', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <div className="finance-scroll-pane" style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '1.25rem 1.25rem 3.5rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', boxSizing: 'border-box' }}>
                   {/* Top Bar: Search & Stats */}
                   <div style={{
                     display: 'flex',
@@ -1993,10 +1993,10 @@ export const TabletPlatformFinanceView: React.FC<TabletPlatformFinanceViewProps>
                   })()}
                   <FinancePager list={couponPage} device="tablet" />
                 </div>
-              )}
+              ) : null}
 
               {financeSubTab === 'plans' && canManagePlans && (
-                <div style={{ padding: '1rem 1.25rem' }}>
+                <div className="finance-scroll-pane" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '1rem 1.25rem 3.5rem 1.25rem', boxSizing: 'border-box' }}>
                   <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
 <AdminSubscriptionPlansConsole
                     device="tablet"

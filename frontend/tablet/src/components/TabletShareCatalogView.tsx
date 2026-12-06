@@ -109,22 +109,32 @@ export const TabletShareCatalogView: React.FC<TabletShareCatalogViewProps> = ({
   };
 
   return (
-    <div 
-      className="animate-fade-in"
+    <div
       style={{
-        padding: '1.75rem',
-        maxWidth: '1000px',
-        margin: '0 auto',
-        width: '100%',
-        boxSizing: 'border-box',
+        flex: 1,
+        minHeight: 0,
+        height: '100%',
         overflowY: 'auto',
-        height: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1.5rem',
-        paddingBottom: '5rem'
+        overflowX: 'hidden',
+        WebkitOverflowScrolling: 'touch',
+        overscrollBehavior: 'contain',
+        width: '100%',
+        boxSizing: 'border-box'
       }}
     >
+      <div 
+        className="animate-fade-in"
+        style={{
+          padding: '1.75rem 1.75rem 5rem 1.75rem',
+          maxWidth: '1000px',
+          margin: '0 auto',
+          width: '100%',
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1.5rem'
+        }}
+      >
       {/* Header Info */}
       <div 
         style={{
@@ -466,6 +476,7 @@ export const TabletShareCatalogView: React.FC<TabletShareCatalogViewProps> = ({
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

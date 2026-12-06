@@ -146,7 +146,7 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
     <aside
       style={{
         width: isExpanded ? '240px' : '74px',
-        height: '100vh',
+        height: '100%',
         backgroundColor: 'var(--bg-card)',
         borderRight: '1px solid var(--border-light)',
         display: 'flex',
@@ -155,13 +155,15 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
         transition: 'width 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
         zIndex: 100,
         flexShrink: 0,
+        overflow: 'hidden',
         position: 'relative'
       }}
     >
       {/* Top Header / Branding */}
-      <div>
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <div style={{
           height: '64px',
+          flexShrink: 0,
           display: 'flex',
           alignItems: 'center',
           justifyContent: isExpanded ? 'space-between' : 'center',
@@ -281,7 +283,7 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
         </div>
 
         {/* Navigation List */}
-        <nav style={{ padding: '0.75rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', overflowY: 'auto', maxHeight: 'calc(100vh - 180px)' }}>
+        <nav style={{ flex: 1, minHeight: 0, padding: '0.75rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
           {navGroups.map((group, gIdx) => {
             const visibleItems = group.items.filter(item => item.visible !== false);
             if (visibleItems.length === 0) return null;
@@ -395,7 +397,8 @@ export const TabletRailNav: React.FC<TabletRailNavProps> = ({
         borderTop: '1px solid var(--border-light)',
         display: 'flex',
         flexDirection: 'column',
-        gap: '0.4rem'
+        gap: '0.4rem',
+        flexShrink: 0
       }}>
         {toggleTheme && (
           <button

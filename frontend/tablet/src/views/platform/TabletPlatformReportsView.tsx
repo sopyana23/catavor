@@ -193,7 +193,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                   </div>
 
                   {/* Master List of Reports */}
-                  <div style={{ flex: 1, overflowY: 'auto', padding: '0.65rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '0.65rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     {reportsLoading ? (
                       <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-muted)' }}>
                         <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 0.5rem' }} />
@@ -480,7 +480,7 @@ export const TabletPlatformReportsView: React.FC<TabletPlatformReportsViewProps>
                   ];
 
                   return (
-                    <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem', overflowY: 'auto' }}>
+                    <div style={{ flex: 1, minHeight: 0, padding: '1.25rem 1.25rem 3rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem', overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', boxSizing: 'border-box' }}>
                       {/* Section 1: Entity Profile & Evidence Card */}
                       <div style={{
                         padding: '1.25rem',

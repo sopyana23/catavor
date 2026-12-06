@@ -70,8 +70,8 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
       style={{
         display: 'flex',
         flexDirection: 'column',
-        width: '100vw',
-        height: '100vh',
+        width: '100%',
+        height: '100dvh',
         overflow: 'hidden',
         backgroundColor: 'var(--bg-deep)',
         color: 'var(--text-primary)'
@@ -241,7 +241,9 @@ export const TabletSuspendedLockView: React.FC<TabletSuspendedLockViewProps> = (
           flex: 1,
           minHeight: 0,
           overflowY: 'auto',
-          padding: '2rem 1.5rem',
+          WebkitOverflowScrolling: 'touch',
+          overscrollBehavior: 'contain',
+          padding: '2rem 1.5rem 3.5rem 1.5rem',
           display: 'flex',
           alignItems: 'flex-start',
           justifyContent: 'center'

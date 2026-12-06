@@ -104,7 +104,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
 }) => {
   return (
     (
-            <div style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: 'var(--bg-main)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, height: '100%', overflow: 'hidden', backgroundColor: 'var(--bg-main)' }}>
               {/* Segmented Sub-Tab Switcher Bar */}
               <div style={{
                 padding: '0.85rem 1.5rem',
@@ -113,7 +113,8 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                 alignItems: 'center',
                 gap: '0.65rem',
                 backgroundColor: 'var(--bg-deep)',
-                flexWrap: 'wrap'
+                flexWrap: 'wrap',
+                flexShrink: 0
               }}>
                 {canManageSystemSettings && (
                   <button
@@ -322,7 +323,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
               </div>
 
               {/* Subtab Content Area */}
-              <div style={{ flex: 1, overflowY: 'auto' }}>
+              <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', paddingBottom: '3rem' }}>
                 {!canManageSystemSettings && masterSubTab !== 'templates' && masterSubTab !== 'branding' && (
                   <AccessDeniedPanel
                     moduleName="Konfigurasi Master Sistem"

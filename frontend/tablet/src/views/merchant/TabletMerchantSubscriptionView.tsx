@@ -75,7 +75,18 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
 }) => {
   return (
     (
-          <div style={{ padding: '2rem', maxWidth: '960px', margin: '0 auto', width: '100%', boxSizing: 'border-box', overflowY: 'auto', flex: 1, minHeight: 0 }}>
+          <div style={{
+            flex: 1,
+            minHeight: 0,
+            height: '100%',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehavior: 'contain',
+            width: '100%',
+            boxSizing: 'border-box'
+          }}>
+            <div style={{ padding: '1.75rem 2rem 4rem 2rem', maxWidth: '960px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
               <div>
                 <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 0.35rem 0' }}>
@@ -1529,6 +1540,7 @@ export const TabletMerchantSubscriptionView: React.FC<TabletMerchantSubscription
               />,
               document.body
             )}
+            </div>
           </div>
         )
   );

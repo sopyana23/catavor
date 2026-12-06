@@ -68,7 +68,27 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
 }) => {
   return (
     (
-          <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <div style={{
+            flex: 1,
+            minHeight: 0,
+            height: '100%',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehavior: 'contain',
+            width: '100%',
+            boxSizing: 'border-box'
+          }}>
+            <div style={{
+              padding: '1.25rem 1.25rem 4rem 1.25rem',
+              maxWidth: '1080px',
+              margin: '0 auto',
+              width: '100%',
+              boxSizing: 'border-box',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1.25rem'
+            }}>
             {selectedNotif && normalizeNotification(selectedNotif).hasDetailArticle ? (() => {
               const norm = normalizeNotification(selectedNotif);
               const modCase = norm.modCase;
@@ -1107,6 +1127,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                 />
               </div>
             )}
+            </div>
           </div>
         )
   );

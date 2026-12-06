@@ -1267,7 +1267,10 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           });
           if (presRes.ok) {
             const presJson = await presRes.json();
-            setActivePresences(presJson.presences || presJson.data || []);
+            const nextPresences = Array.isArray(presJson?.presences)
+              ? presJson.presences
+              : (Array.isArray(presJson?.data) ? presJson.data : []);
+            setActivePresences(nextPresences);
           }
         } catch { }
       }
@@ -2680,8 +2683,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       '--text-secondary': theme.textSecondary,
       '--text-muted': isDark ? '#94a3b8' : '#64748b',
       display: 'flex',
-      width: '100vw',
-      height: '100vh',
+      width: '100%',
+      height: '100dvh',
       overflow: 'hidden',
       backgroundColor: 'var(--bg-deep)',
       color: 'var(--text-primary)'
@@ -2755,7 +2758,8 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
       {/* 2. Main Executive Tablet Workspace */}
       <main style={{
         flex: 1,
-        height: '100vh',
+        height: '100%',
+        minHeight: 0,
         overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
@@ -2851,10 +2855,10 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
         </header>
 
         {/* 3. Dynamic Module View Body */}
-        <div style={{ flex: 1, height: 'calc(100vh - 64px)', overflow: 'hidden' }}>
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           {/* TAB 1: DASHBOARD (RINGKASAN EKSEKUTIF) */}
           {activeView === 'dashboard' && (
-            <div style={{ padding: '1.5rem', overflowY: 'auto', height: '100%', boxSizing: 'border-box' }}>
+            <div style={{ flex: 1, minHeight: 0, padding: '1.5rem 1.5rem 3.5rem 1.5rem', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', height: '100%', boxSizing: 'border-box' }}>
               <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
                 {/* Executive Action Center: Perlu Tindakan Administrator */}
@@ -3363,7 +3367,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
           {/* TAB 6: STAFF & RBAC */}
           {(activeView === 'staff' || activeView === 'rbac') && canAccessRBAC && (
-            <div style={{ height: '100%', overflowY: 'auto' }}>
+            <div style={{ flex: 1, minHeight: 0, height: '100%', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', boxSizing: 'border-box' }}>
               <ErrorBoundary sectionName="Manajemen Staf & Role RBAC">
                 <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
 <AdminRBACManagement
@@ -3381,7 +3385,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
           {/* TAB 7: BROADCAST (SIARAN PENGUMUMAN) */}
           {activeView === 'broadcast' && canAccessBroadcast && (
-            <div style={{ padding: '1.25rem', height: '100%', overflowY: 'auto', boxSizing: 'border-box' }}>
+            <div style={{ flex: 1, minHeight: 0, padding: '1.25rem 1.25rem 3.5rem 1.25rem', height: '100%', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', boxSizing: 'border-box' }}>
               <ErrorBoundary sectionName="Siaran Broadcast">
                 <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
 <AdminBroadcastConsole
@@ -3418,7 +3422,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           )}
 
           {activeView === 'automation' && canAccessAutomation && (
-            <div style={{ padding: '1.25rem', height: '100%', overflowY: 'auto', boxSizing: 'border-box' }}>
+            <div style={{ flex: 1, minHeight: 0, padding: '1.25rem 1.25rem 3.5rem 1.25rem', height: '100%', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', boxSizing: 'border-box' }}>
               <ErrorBoundary sectionName="Mesin otomasi">
                 <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
 <TabletAutomationConsole token={token} canManage={hasPermission(currentUser, 'system:automation:manage') || isSuperAdmin(currentUser)}
@@ -3430,7 +3434,7 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
 
           {/* TAB 9: MONETIZATION (GOOGLE ADSENSE & GA4) */}
           {activeView === 'monetization' && canAccessMonetization && (
-            <div style={{ flex: 1, overflowY: 'auto', padding: '1.5rem', boxSizing: 'border-box', height: '100%' }}>
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '1.5rem 1.5rem 3.5rem 1.5rem', boxSizing: 'border-box', height: '100%' }}>
               <div style={{ maxWidth: '960px', margin: '0 auto', width: '100%' }}>
                 <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
 <AdminMonetizationConsole
@@ -3456,56 +3460,60 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           {/* TAB: DIRECT KEBIJAKAN & LEGALITAS PLATFORM */}
           {activeView === 'policies' && canManageSystemSettings && (
             <div style={{
+              flex: 1,
+              minHeight: 0,
               height: '100%',
               overflowY: 'auto',
-              padding: '1.25rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1.15rem',
+              overflowX: 'hidden',
               boxSizing: 'border-box',
-              WebkitOverflowScrolling: 'touch'
+              WebkitOverflowScrolling: 'touch',
+              overscrollBehavior: 'contain'
             }}>
-              <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+              <div style={{ padding: '1.25rem 1.25rem 3.5rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '1.15rem', boxSizing: 'border-box' }}>
+                <ErrorBoundary sectionName="Manajemen Kebijakan Platform">
+                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
 <TabletPolicyManager
-                  token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
-                  isDark={isDark}
-                  theme={theme}
-                  showToast={showToast}
-                  backLabel="Kembali"
-                  onBack={() => {
-                    smartBack(() => handleSwitchView('dashboard'));
-                  }}
-                />
+                    token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
+                    isDark={isDark}
+                    theme={theme}
+                    showToast={showToast}
+                    backLabel="Kembali"
+                    onBack={() => {
+                      smartBack(() => handleSwitchView('dashboard'));
+                    }}
+                  />
 </React.Suspense>
-              </ErrorBoundary>
+                </ErrorBoundary>
+              </div>
             </div>
           )}
 
           {/* TAB: BRANDING & LOGO PLATFORM */}
           {activeView === 'branding' && (canManageSystemSettings || canAccessMasterData) && (
             <div style={{
+              flex: 1,
+              minHeight: 0,
               height: '100%',
               overflowY: 'auto',
-              padding: '1.25rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1.15rem',
+              overflowX: 'hidden',
               boxSizing: 'border-box',
-              WebkitOverflowScrolling: 'touch'
+              WebkitOverflowScrolling: 'touch',
+              overscrollBehavior: 'contain'
             }}>
-              <ErrorBoundary sectionName="Branding & Logo Platform">
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+              <div style={{ padding: '1.25rem 1.25rem 3.5rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '1.15rem', boxSizing: 'border-box' }}>
+                <ErrorBoundary sectionName="Branding & Logo Platform">
+                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
 <PlatformBrandingConsole
-                  token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
-                  apiBaseUrl="/api"
-                  isDark={isDark}
-                  device="tablet"
-                  canEdit={canManageSystemSettings}
-                  showToast={(_type, msg) => showToast(msg, _type === 'error' ? 'error' : 'success')}
-                />
+                    token={token || (hasClientSessionMarker() ? COOKIE_SESSION_MARKER : '')}
+                    apiBaseUrl="/api"
+                    isDark={isDark}
+                    device="tablet"
+                    canEdit={canManageSystemSettings}
+                    showToast={(_type, msg) => showToast(msg, _type === 'error' ? 'error' : 'success')}
+                  />
 </React.Suspense>
-              </ErrorBoundary>
+                </ErrorBoundary>
+              </div>
             </div>
           )}
 
@@ -3518,45 +3526,47 @@ export const TabletPlatformConsole: React.FC<TabletPlatformConsoleProps> = ({
           {/* TAB: KEAMANAN AKUN, MFA & PERANGKAT TERHUBUNG */}
           {activeView === 'security' && (
             <div style={{
+              flex: 1,
+              minHeight: 0,
               height: '100%',
               overflowY: 'auto',
-              padding: '1.25rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1.25rem',
+              overflowX: 'hidden',
               boxSizing: 'border-box',
-              WebkitOverflowScrolling: 'touch'
+              WebkitOverflowScrolling: 'touch',
+              overscrollBehavior: 'contain'
             }}>
-              <ErrorBoundary sectionName="Keamanan & Sesi Staf">
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+              <div style={{ padding: '1.25rem 1.25rem 3.5rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', boxSizing: 'border-box' }}>
+                <ErrorBoundary sectionName="Keamanan & Sesi Staf">
+                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
 <MFASettingsView
-                  token={token}
-                  apiBase="/api"
-                  showToast={(type, message) => showToast(message, type as 'success' | 'error')}
-                  onTokenUpdate={(newTok) => {
-                    try {
-                      markClientSessionActive();
-                      broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
-                    } catch {}
-                  }}
-                />
+                    token={token}
+                    apiBase="/api"
+                    showToast={(type, message) => showToast(message, type as 'success' | 'error')}
+                    onTokenUpdate={(newTok) => {
+                      try {
+                        markClientSessionActive();
+                        broadcastAuthEvent({ type: 'LOGIN_SUCCESS', token: COOKIE_SESSION_MARKER });
+                      } catch {}
+                    }}
+                  />
 </React.Suspense>
-                <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
+                  <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: theme.textSecondary, fontSize: '0.875rem' }}>Memuat konsol...</div>}>
 <TabletConnectedDevicesView
-                  token={token}
-                  showToast={showToast}
-                  onLogoutCurrent={onLogout}
-                  onLogout={onLogout}
-                  onUnauthorized={onLogout}
-                />
+                    token={token}
+                    showToast={showToast}
+                    onLogoutCurrent={onLogout}
+                    onLogout={onLogout}
+                    onUnauthorized={onLogout}
+                  />
 </React.Suspense>
-              </ErrorBoundary>
+                </ErrorBoundary>
+              </div>
             </div>
           )}
 
           {/* ACCESS DENIED PANEL FOR RESTRICTED DIRECT URL */}
           {!isViewPermitted(activeView, caps) && (
-            <div style={{ padding: '2rem', overflowY: 'auto', height: '100%', boxSizing: 'border-box' }}>
+            <div style={{ flex: 1, minHeight: 0, padding: '2rem', overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', height: '100%', boxSizing: 'border-box' }}>
               <AccessDeniedPanel
                 moduleName={viewMetadata.title}
                 roleSlug={currentUser?.platform_role}

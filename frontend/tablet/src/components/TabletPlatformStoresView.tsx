@@ -490,7 +490,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, height: '100%', overflow: 'hidden' }}>
       {/* 1. Tablet Header & KPI Bar - Only rendered when not embedded with a parent header */}
       {!hideHeader && (
         <div
@@ -1116,7 +1116,7 @@ export const TabletPlatformStoresView: React.FC<TabletPlatformStoresViewProps> =
       </div>
 
       {/* 3. Tablet Content Area: Table List View vs Touch Card Grid */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '1.25rem 1.5rem' }}>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '1.25rem 1.5rem 3.5rem 1.5rem' }}>
         {loading ? (
           <div style={{ padding: '4rem 1rem', textAlign: 'center' }}>
             <RefreshCw size={32} className="animate-spin" color="#10b981" style={{ margin: '0 auto 1rem auto' }} />

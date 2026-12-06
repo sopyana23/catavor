@@ -411,7 +411,7 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                   </div>
 
                   {/* Tickets Master List */}
-                  <div style={{ flex: 1, overflowY: 'auto', padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                  <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                     {ticketsLoading ? (
                       <div style={{ padding: '3rem 1rem', textAlign: 'center', color: 'var(--text-muted)' }}>
                         <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 0.5rem', display: 'block', color: 'var(--primary)' }} />
@@ -1075,7 +1075,10 @@ export const TabletPlatformSupportView: React.FC<TabletPlatformSupportViewProps>
                     {/* Messages Thread Stream */}
                     <div style={{
                       flex: 1,
+                      minHeight: 0,
                       overflowY: 'auto',
+                      WebkitOverflowScrolling: 'touch',
+                      overscrollBehavior: 'contain',
                       padding: '1.25rem',
                       display: 'flex',
                       flexDirection: 'column',

@@ -3438,8 +3438,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   return (
     <div style={{
       display: 'flex',
-      width: '100vw',
-      height: '100vh',
+      width: '100%',
+      height: '100dvh',
       overflow: 'hidden',
       backgroundColor: 'var(--bg-deep)',
       color: 'var(--text-primary)'
@@ -3484,7 +3484,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       {/* 1. ADAPTIVE TABLET ICON-RAIL (74px or 250px expanded) */}
       <aside style={{
         width: isNavExpanded ? '250px' : '74px',
-        height: '100vh',
+        height: '100%',
         backgroundColor: 'var(--bg-card)',
         borderRight: '1px solid var(--border-light)',
         display: 'flex',
@@ -3628,7 +3628,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           </div>
 
           {/* Navigation Items (Scrollable in Rail) */}
-          <div style={{ flex: 1, overflowY: 'auto', padding: '0.65rem 0.45rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '0.65rem 0.45rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {navGroups.map((group, gIdx) => (
               <div key={gIdx} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                 {isNavExpanded && (
@@ -3841,7 +3841,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       <main style={{
         flex: 1,
         minWidth: 0,
-        height: '100vh',
+        minHeight: 0,
+        height: '100%',
         overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column'
@@ -3859,9 +3860,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             width: '100%',
             margin: '0 auto',
             boxSizing: 'border-box',
+            flex: 1,
+            minHeight: 0,
             overflowY: 'auto',
+            overflowX: 'hidden',
             height: '100%',
-            WebkitOverflowScrolling: 'touch'
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehavior: 'contain'
           }}>
             {/* Page Header Bar: Title & Desktop-style Action Buttons */}
             <div style={{
@@ -5205,18 +5210,20 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
         )}
 
         {FEATURE_MERCHANT_SPONSORED_ADS_ENABLED && activeTab === 'ads' && (
-          <div style={{ padding: isNarrowScreen ? '1.15rem' : '2rem', maxWidth: '1040px', margin: '0 auto', width: '100%', boxSizing: 'border-box', overflowY: 'auto', flex: 1, minHeight: 0 }}>
-            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
+          <div style={{ flex: 1, minHeight: 0, height: '100%', overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', width: '100%', boxSizing: 'border-box' }}>
+            <div style={{ padding: isNarrowScreen ? '1.15rem 1.15rem 3.5rem 1.15rem' : '2rem 2rem 3.5rem 2rem', maxWidth: '1040px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+              <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
 <MerchantAdsView
-              device="tablet"
-              compact={isNarrowScreen || isNavExpanded}
-              isDark={storeSettings.store_theme !== 'pastel'}
-              token={token}
-              storeSlug={storeSlug}
-              settings={storeSettings}
-              onToast={(msg, type) => showToast(msg, type)}
-            />
+                device="tablet"
+                compact={isNarrowScreen || isNavExpanded}
+                isDark={storeSettings.store_theme !== 'pastel'}
+                token={token}
+                storeSlug={storeSlug}
+                settings={storeSettings}
+                onToast={(msg, type) => showToast(msg, type)}
+              />
 </React.Suspense>
+            </div>
           </div>
         )}
 
@@ -5317,13 +5324,25 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             TAB 9: KEBIJAKAN & KETENTUAN PLATFORM (TABLET NATIVE VIEW)
             =================================================================== */}
         {activeTab === 'policies' && (
-          <ErrorBoundary sectionName="Kebijakan Platform">
-            <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
+          <div style={{
+            flex: 1,
+            minHeight: 0,
+            height: '100%',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehavior: 'contain',
+            width: '100%',
+            boxSizing: 'border-box'
+          }}>
+            <ErrorBoundary sectionName="Kebijakan Platform">
+              <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat modul...</div>}>
 <TabletPoliciesView
-              onOpenHelpdesk={() => setActiveTab('help')}
-            />
+                onOpenHelpdesk={() => setActiveTab('help')}
+              />
 </React.Suspense>
-          </ErrorBoundary>
+            </ErrorBoundary>
+          </div>
         )}
 
         {/* ===================================================================
