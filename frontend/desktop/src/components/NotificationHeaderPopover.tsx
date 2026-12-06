@@ -74,7 +74,10 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        triggerRef?.current?.focus();
+      }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
@@ -136,6 +139,8 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
   return (
     <div
       ref={popoverRef}
+      role="dialog"
+      aria-label="Ringkasan notifikasi terbaru"
       className="animate-scale-up"
       style={{
         position: 'absolute',
@@ -353,6 +358,7 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
 
       {/* 3. Notification Feed - Elevated Distinct Cards */}
       <div
+        className="catavor-inbox-scroll"
         style={{
           maxHeight: '340px',
           overflowY: 'auto',
@@ -401,19 +407,20 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
         ) : (
           displayedList.map((norm) => {
             const hasDetail = norm.hasDetailArticle;
-            const isClickActionable = hasDetail || norm.isTicketNotif || norm.isDirectNav || norm.isExternal;
 
             return (
-              <div
+              <button
                 key={norm.id}
+                type="button"
+                className="catavor-inbox-row-btn"
                 onClick={() => {
                   onMarkAsRead(norm.id);
-                  if (isClickActionable) {
-                    onClose();
-                    onSelectNotification(norm.item);
-                  }
+                  onClose();
+                  onSelectNotification(norm.item);
                 }}
                 style={{
+                  width: '100%',
+                  textAlign: 'left',
                   padding: '0.75rem 0.85rem',
                   borderRadius: '0.65rem',
                   display: 'flex',
@@ -426,7 +433,9 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
                     ? '1px solid var(--primary)'
                     : '1px solid var(--border-hover, var(--border-light))',
                   boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
-                  marginBottom: '0.45rem'
+                  marginBottom: '0.45rem',
+                  color: 'inherit',
+                  font: 'inherit'
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
@@ -539,11 +548,11 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
                         boxShadow: '0 0 8px var(--primary)'
                       }}
                     />
-                  ) : isClickActionable ? (
+                  ) : (
                     <ChevronRight size={14} style={{ color: 'var(--text-muted)', opacity: 0.5 }} />
-                  ) : null}
+                  )}
                 </div>
-              </div>
+              </button>
             );
           })
         )}
@@ -608,7 +617,7 @@ export const NotificationHeaderPopover: React.FC<NotificationHeaderPopoverProps>
             e.currentTarget.style.transform = 'none';
           }}
         >
-          <span>Buka Pusat Notifikasi Lengkap</span>
+          <span>Buka Kotak Masuk Notifikasi</span>
           <ArrowRight size={14} />
         </button>
       </div>

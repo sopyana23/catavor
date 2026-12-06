@@ -1129,7 +1129,14 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                 } else if (norm.isExternal && norm.actionUrl) {
                   handleSafeExternalRedirect(norm.actionUrl);
                 } else {
-                  showToast('Notifikasi ditandai dibaca');
+                  setSelectedNotificationDetail(n);
+                  try {
+                    sessionStorage.setItem('catavor_active_desktop_notification_id', String(n.id));
+                    sessionStorage.setItem('catavor_active_desktop_notification_data', JSON.stringify(n));
+                  } catch {}
+                  setAdminTab('notifications');
+                  const slug = storeSlug || getStoreSlug();
+                  if (slug) window.history.pushState({}, '', `/${slug}/admin/notifications?id=${n.id}`);
                 }
               }}
               onOpenCreateItem={() => openCreateModal('physical')}

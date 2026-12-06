@@ -843,3 +843,75 @@ input::placeholder, textarea::placeholder, select::placeholder, .form-input::pla
   background: #10b981;
 }
 
+/* Visually hidden utility (accessible to screen readers) */
+.catavor-sr-only:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Desktop Split-Pane Inbox Scrollbar (Standard CSS + @supports fallback) */
+.catavor-inbox-scroll {
+  --inbox-scroll-thumb: color-mix(in srgb, var(--text-muted) 55%, transparent);
+  --inbox-scroll-track: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--inbox-scroll-thumb) var(--inbox-scroll-track);
+  overscroll-behavior: contain;
+}
+
+@supports not (scrollbar-color: auto) {
+  .catavor-inbox-scroll {
+    scrollbar-width: auto;
+  }
+
+  .catavor-inbox-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .catavor-inbox-scroll::-webkit-scrollbar-track {
+    background: var(--inbox-scroll-track);
+  }
+
+  .catavor-inbox-scroll::-webkit-scrollbar-thumb {
+    background: var(--inbox-scroll-thumb);
+    border-radius: 9999px;
+  }
+}
+
+/* Desktop Split-Pane Inbox Row Hover & Focus States */
+.catavor-inbox-item {
+  position: relative;
+  border-radius: 0.72rem;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.catavor-inbox-item:hover .catavor-inbox-item-delete,
+.catavor-inbox-item:focus-within .catavor-inbox-item-delete {
+  opacity: 1;
+}
+
+.catavor-inbox-item-delete {
+  opacity: 0;
+  transition: opacity 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.catavor-inbox-btn:focus-visible,
+.catavor-inbox-row-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+@media (max-width: 1120px) {
+  .catavor-inbox-split {
+    grid-template-columns: minmax(290px, 330px) minmax(0, 1fr) !important;
+  }
+}
+
+

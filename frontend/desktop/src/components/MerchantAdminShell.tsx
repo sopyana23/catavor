@@ -106,6 +106,12 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [storeSearchQuery, setStoreSearchQuery] = useState('');
   const [showNotifPopover, setShowNotifPopover] = useState(false);
+  const isOnNotificationsTab = adminTab === 'notifications';
+  React.useEffect(() => {
+    if (isOnNotificationsTab && showNotifPopover) {
+      setShowNotifPopover(false);
+    }
+  }, [isOnNotificationsTab, showNotifPopover]);
   useModalBackHandler({
     isOpen: showNotifPopover,
     onClose: () => setShowNotifPopover(false),
@@ -266,14 +272,6 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
           id: 'policies',
           label: 'Ketentuan & Kebijakan',
           icon: <Scale size={18} />
-        },
-        {
-          id: 'notifications',
-          label: 'Pusat Notifikasi',
-          icon: <BellRing size={18} />,
-          badge: unreadCount > 0 ? unreadCount : null,
-          badgeColor: '#ef4444',
-          badgeTextColor: '#ffffff'
         }
       ]
     }
@@ -317,7 +315,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
       case 'analytics': return 'Statistik & Analisis Trafik';
       case 'ads': return 'Promosi & Iklan Etalase';
       case 'subscription': return 'Paket Langganan & Kuota Katalog';
-      case 'notifications': return 'Pusat Notifikasi Sistem';
+      case 'notifications': return 'Kotak Masuk Notifikasi';
       case 'audit_logs': return 'Riwayat Aktivitas & Audit Trail';
       case 'settings': return 'Pengaturan Profil & Tampilan Katalog';
       case 'profile': return 'Profil Pengelola & Log Aktivitas Akun';
@@ -1238,35 +1236,51 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                   </div>
                 )}
 
-                {/* Notification Bell & Popover (Desktop) */}
+                {/* Notification Bell & Popover (Desktop - Single Primary Entry Point) */}
                 <div style={{ position: 'relative' }}>
                   <button
                     ref={notifTriggerRef}
                     type="button"
+                    className="catavor-inbox-btn"
                     onClick={() => {
+                      if (isOnNotificationsTab) {
+                        setShowNotifPopover(false);
+                        return;
+                      }
                       if (onOpenNotifications) {
                         onOpenNotifications();
                       }
                       setShowNotifPopover(prev => !prev);
                     }}
+                    aria-label={
+                      isOnNotificationsTab
+                        ? `Kotak Masuk Notifikasi (aktif)${unreadCount > 0 ? `, ${unreadCount} belum dibaca` : ''}`
+                        : `Notifikasi${unreadCount > 0 ? `, ${unreadCount} belum dibaca` : ''}`
+                    }
+                    aria-current={isOnNotificationsTab ? 'page' : undefined}
+                    aria-haspopup={isOnNotificationsTab ? undefined : 'dialog'}
+                    aria-expanded={isOnNotificationsTab ? undefined : showNotifPopover}
                     style={{
                       position: 'relative',
-                      padding: '0.45rem 0.75rem',
+                      padding: isOnNotificationsTab ? '0.45rem 0.8rem' : '0.45rem 0.75rem',
                       borderRadius: '0.55rem',
-                      backgroundColor: showNotifPopover ? 'var(--primary-glow)' : 'var(--bg-card-hover)',
-                      border: showNotifPopover ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                      color: 'var(--text-primary)',
+                      backgroundColor: (showNotifPopover || isOnNotificationsTab) ? 'var(--primary-glow)' : 'var(--bg-card-hover)',
+                      border: (showNotifPopover || isOnNotificationsTab) ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                      color: isOnNotificationsTab ? 'var(--primary)' : 'var(--text-primary)',
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '0.4rem',
+                      gap: '0.42rem',
                       fontSize: '0.78rem',
                       fontWeight: 700,
-                      cursor: 'pointer',
+                      cursor: isOnNotificationsTab ? 'default' : 'pointer',
                       transition: 'all 0.15s ease'
                     }}
-                    title="Pusat Notifikasi Sistem"
+                    title={isOnNotificationsTab ? 'Anda sedang berada di Kotak Masuk Notifikasi' : 'Notifikasi & Kotak Masuk'}
                   >
-                    <Bell size={15} color={unreadCount > 0 ? '#f59e0b' : 'var(--text-secondary)'} />
+                    <Bell size={15} color={isOnNotificationsTab ? 'var(--primary)' : unreadCount > 0 ? '#f59e0b' : 'var(--text-secondary)'} />
+                    {isOnNotificationsTab && (
+                      <span style={{ fontSize: '0.74rem', fontWeight: 800 }}>Kotak Masuk</span>
+                    )}
                     {unreadCount > 0 && (
                       <span style={{
                         backgroundColor: '#ef4444',
@@ -1282,26 +1296,28 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                     )}
                   </button>
 
-                  <NotificationHeaderPopover
-                    isOpen={showNotifPopover}
-                    onClose={() => setShowNotifPopover(false)}
-                    notifications={notifications}
-                    unreadCount={unreadCount}
-                    onMarkAsRead={(id) => onMarkAsRead?.(id)}
-                    onMarkAllAsRead={() => onMarkAllAsRead?.()}
-                    onSelectNotification={(notif) => {
-                      setShowNotifPopover(false);
-                      onSelectNotification?.(notif);
-                    }}
-                    onViewAllNotifications={() => {
-                      setShowNotifPopover(false);
-                      onClearSelectedNotification?.();
-                      setAdminTab('notifications');
-                      const slug = storeSlug;
-                      if (slug) window.history.pushState({}, '', `/${slug}/admin/notifications`);
-                    }}
-                    triggerRef={notifTriggerRef}
-                  />
+                  {!isOnNotificationsTab && (
+                    <NotificationHeaderPopover
+                      isOpen={showNotifPopover}
+                      onClose={() => setShowNotifPopover(false)}
+                      notifications={notifications}
+                      unreadCount={unreadCount}
+                      onMarkAsRead={(id) => onMarkAsRead?.(id)}
+                      onMarkAllAsRead={() => onMarkAllAsRead?.()}
+                      onSelectNotification={(notif) => {
+                        setShowNotifPopover(false);
+                        onSelectNotification?.(notif);
+                      }}
+                      onViewAllNotifications={() => {
+                        setShowNotifPopover(false);
+                        onClearSelectedNotification?.();
+                        setAdminTab('notifications');
+                        const slug = storeSlug;
+                        if (slug) window.history.pushState({}, '', `/${slug}/admin/notifications`);
+                      }}
+                      triggerRef={notifTriggerRef}
+                    />
+                  )}
                 </div>
 
                 {/* Subtle Divider between Utilities and Page Actions */}
