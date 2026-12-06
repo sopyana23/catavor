@@ -289,14 +289,13 @@ func (h *ActivityLogHandler) GetStoreActivityLogs(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	userVal := c.Locals("user")
-	if userVal == nil {
+	user, ok := c.Locals("user").(*models.User)
+	if !ok || user == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"success": false,
 			"message": "Autentikasi diperlukan.",
 		})
 	}
-	user := userVal.(*models.User)
 
 	activeStore, err := resolveMerchantAuditStore(h.db, c, user, false)
 	if err != nil {
@@ -355,14 +354,13 @@ func (h *ActivityLogHandler) ExportStoreActivityLogs(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	userVal := c.Locals("user")
-	if userVal == nil {
+	user, ok := c.Locals("user").(*models.User)
+	if !ok || user == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"success": false,
 			"message": "Autentikasi diperlukan.",
 		})
 	}
-	user := userVal.(*models.User)
 
 	activeStore, err := resolveMerchantAuditStore(h.db, c, user, false)
 	if err != nil {
@@ -383,14 +381,13 @@ func (h *ActivityLogHandler) GetSuperadminAuditLogs(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	userVal := c.Locals("user")
-	if userVal == nil {
+	user, ok := c.Locals("user").(*models.User)
+	if !ok || user == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"success": false,
 			"message": "Autentikasi diperlukan.",
 		})
 	}
-	user := userVal.(*models.User)
 
 	// RBAC Permission Check
 	if !services.GetRBACServiceForDB(h.db).HasPermission(user, "audit:logs:read") {
@@ -458,14 +455,13 @@ func (h *ActivityLogHandler) ExportSuperadminAuditLogs(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	userVal := c.Locals("user")
-	if userVal == nil {
+	user, ok := c.Locals("user").(*models.User)
+	if !ok || user == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"success": false,
 			"message": "Autentikasi diperlukan.",
 		})
 	}
-	user := userVal.(*models.User)
 
 	if !services.GetRBACServiceForDB(h.db).HasPermission(user, "audit:logs:read") {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
@@ -487,14 +483,13 @@ func (h *ActivityLogHandler) VerifySuperadminAuditChain(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	userVal := c.Locals("user")
-	if userVal == nil {
+	user, ok := c.Locals("user").(*models.User)
+	if !ok || user == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"success": false,
 			"message": "Autentikasi diperlukan.",
 		})
 	}
-	user := userVal.(*models.User)
 
 	if !services.GetRBACServiceForDB(h.db).HasPermission(user, "audit:logs:read") {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
@@ -549,14 +544,13 @@ func (h *ActivityLogHandler) GetActivitySummary(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	userVal := c.Locals("user")
-	if userVal == nil {
+	user, ok := c.Locals("user").(*models.User)
+	if !ok || user == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"success": false,
 			"message": "Autentikasi diperlukan.",
 		})
 	}
-	user := userVal.(*models.User)
 
 	activeStore, err := resolveMerchantAuditStore(h.db, c, user, true)
 	if err != nil {

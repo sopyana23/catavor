@@ -257,13 +257,17 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 			return c.Redirect(targetURL, fiber.StatusMovedPermanently)
 		}
 	}
+	cfg := h.cfg
+	if cfg == nil {
+		cfg = &config.Config{}
+	}
 	if isCustomHost {
 		lowerPath := strings.ToLower(strings.TrimRight(path, "/"))
 		if lowerPath == "" {
 			lowerPath = "/"
 		}
 		trimmedSegs := strings.Split(strings.Trim(lowerPath, "/"), "/")
-		canonicalBase := strings.TrimRight(h.cfg.AppURL, "/")
+		canonicalBase := strings.TrimRight(cfg.AppURL, "/")
 		isPrivateSlugSubroute := len(trimmedSegs) >= 2 && (trimmedSegs[1] == "admin" ||
 			trimmedSegs[1] == "login" ||
 			trimmedSegs[1] == "forgot-password" ||
@@ -322,8 +326,8 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 
 	// 1. Explicit query parameter (?view=...) takes top priority for dev & testing override
 	if viewQuery == "tablet" {
-		targetDist = h.cfg.TabletDistDir
-		fallbackDist = h.cfg.DesktopDistDir
+		targetDist = cfg.TabletDistDir
+		fallbackDist = cfg.DesktopDistDir
 		c.Cookie(&fiber.Cookie{
 			Name:     "catavor_device",
 			Value:    "tablet",
@@ -332,8 +336,8 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 			SameSite: "Lax",
 		})
 	} else if viewQuery == "mobile" {
-		targetDist = h.cfg.MobileDistDir
-		fallbackDist = h.cfg.DesktopDistDir
+		targetDist = cfg.MobileDistDir
+		fallbackDist = cfg.DesktopDistDir
 		c.Cookie(&fiber.Cookie{
 			Name:     "catavor_device",
 			Value:    "mobile",
@@ -342,8 +346,8 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 			SameSite: "Lax",
 		})
 	} else if viewQuery == "desktop" {
-		targetDist = h.cfg.DesktopDistDir
-		fallbackDist = h.cfg.MobileDistDir
+		targetDist = cfg.DesktopDistDir
+		fallbackDist = cfg.MobileDistDir
 		c.Cookie(&fiber.Cookie{
 			Name:     "catavor_device",
 			Value:    "desktop",
@@ -353,30 +357,30 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		})
 		// 2. Explicit Tablet Device signals (iPad / Tablet UA) take precedence over generic mobile hints
 	} else if isTabletUA {
-		targetDist = h.cfg.TabletDistDir
-		fallbackDist = h.cfg.DesktopDistDir
+		targetDist = cfg.TabletDistDir
+		fallbackDist = cfg.DesktopDistDir
 		// 3. Explicit Mobile Phone signals (Phone UA)
 	} else if isMobileUA {
-		targetDist = h.cfg.MobileDistDir
-		fallbackDist = h.cfg.DesktopDistDir
+		targetDist = cfg.MobileDistDir
+		fallbackDist = cfg.DesktopDistDir
 		// 4. Client-side classifier cookie (set by browser measuring actual viewport width)
 	} else if deviceCookie == "tablet" {
-		targetDist = h.cfg.TabletDistDir
-		fallbackDist = h.cfg.DesktopDistDir
+		targetDist = cfg.TabletDistDir
+		fallbackDist = cfg.DesktopDistDir
 	} else if deviceCookie == "mobile" {
-		targetDist = h.cfg.MobileDistDir
-		fallbackDist = h.cfg.DesktopDistDir
+		targetDist = cfg.MobileDistDir
+		fallbackDist = cfg.DesktopDistDir
 	} else if deviceCookie == "desktop" {
-		targetDist = h.cfg.DesktopDistDir
-		fallbackDist = h.cfg.MobileDistDir
+		targetDist = cfg.DesktopDistDir
+		fallbackDist = cfg.MobileDistDir
 		// 5. Generic Mobile Client Hint (?1) without explicit tablet or desktop signals
 	} else if secCHMobile == "?1" {
-		targetDist = h.cfg.MobileDistDir
-		fallbackDist = h.cfg.DesktopDistDir
+		targetDist = cfg.MobileDistDir
+		fallbackDist = cfg.DesktopDistDir
 		// 6. Default fallback (Desktop)
 	} else {
-		targetDist = h.cfg.DesktopDistDir
-		fallbackDist = h.cfg.MobileDistDir
+		targetDist = cfg.DesktopDistDir
+		fallbackDist = cfg.MobileDistDir
 	}
 
 	indexPath := resolveIndexHTML(targetDist)
@@ -384,7 +388,7 @@ func (h *SPAHandler) ServeSPA(c *fiber.Ctx) error {
 		indexPath = resolveIndexHTML(fallbackDist)
 	}
 	if indexPath == "" {
-		indexPath = resolveIndexHTML(h.cfg.DesktopDistDir)
+		indexPath = resolveIndexHTML(cfg.DesktopDistDir)
 	}
 
 	if indexPath == "" {

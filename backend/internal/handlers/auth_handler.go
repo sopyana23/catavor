@@ -2040,6 +2040,11 @@ func claimsEmailVerified(v any) bool {
 	}
 }
 
+var (
+	googleTokenInfoEndpoint = "https://oauth2.googleapis.com/tokeninfo"
+	googleUserInfoEndpoint  = "https://www.googleapis.com/oauth2/v3/userinfo"
+)
+
 // verifyGoogleCredential cryptographically validates Google ID Token or Access Token via official Google endpoints
 func verifyGoogleCredential(credentialStr string, expectedClientID string) (email, name, googleID, avatar string, err error) {
 	expectedClientID = strings.TrimSpace(expectedClientID)
@@ -2060,7 +2065,7 @@ func verifyGoogleCredential(credentialStr string, expectedClientID string) (emai
 	}
 
 	// 1. Validate ID Token using Google TokenInfo endpoint (verifies Google's RSA signature, issuer, audience, and expiry)
-	tURL := "https://oauth2.googleapis.com/tokeninfo?id_token=" + url.QueryEscape(credentialStr)
+	tURL := googleTokenInfoEndpoint + "?id_token=" + url.QueryEscape(credentialStr)
 	resp, tErr := client.Get(tURL)
 	if tErr == nil && resp.StatusCode == http.StatusOK {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
@@ -2094,7 +2099,7 @@ func verifyGoogleCredential(credentialStr string, expectedClientID string) (emai
 	// terlebih dahulu bila GOOGLE_CLIENT_ID dikonfigurasi, agar access token dari aplikasi OAuth pihak ketiga
 	// tidak dapat dipakai menembus autentikasi Catavor (RFC 9700 / Confused Deputy Prevention).
 	if expectedClientID != "" {
-		atURL := "https://oauth2.googleapis.com/tokeninfo?access_token=" + url.QueryEscape(credentialStr)
+		atURL := googleTokenInfoEndpoint + "?access_token=" + url.QueryEscape(credentialStr)
 		atResp, atErr := client.Get(atURL)
 		if atErr != nil || atResp == nil || atResp.StatusCode != http.StatusOK {
 			if atResp != nil {
@@ -2113,7 +2118,7 @@ func verifyGoogleCredential(credentialStr string, expectedClientID string) (emai
 		}
 	}
 
-	uReq, uErr := http.NewRequest("GET", "https://www.googleapis.com/oauth2/v3/userinfo", nil)
+	uReq, uErr := http.NewRequest("GET", googleUserInfoEndpoint, nil)
 	if uErr == nil {
 		uReq.Header.Set("Authorization", "Bearer "+credentialStr)
 		uResp, err := client.Do(uReq)

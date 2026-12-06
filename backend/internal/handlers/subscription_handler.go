@@ -276,15 +276,14 @@ func (h *SubscriptionHandler) UpgradePlan(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	storeIDVal := c.Locals("store_id")
-	if storeIDVal == nil {
+	storeID, ok := c.Locals("store_id").(uint)
+	if !ok || storeID == 0 {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 			"success": false,
 			"code":    "STORE_REQUIRED",
 			"message": "Autentikasi toko diperlukan.",
 		})
 	}
-	storeID := storeIDVal.(uint)
 
 	// Security Defense: Restrict direct plan upgrade to staff holding finance:orders:manage
 	user, _ := c.Locals("user").(*models.User)
@@ -339,15 +338,14 @@ func (h *SubscriptionHandler) ScheduleDowngrade(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	storeIDVal := c.Locals("store_id")
-	if storeIDVal == nil {
+	storeID, ok := c.Locals("store_id").(uint)
+	if !ok || storeID == 0 {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 			"success": false,
 			"code":    "STORE_REQUIRED",
 			"message": "Autentikasi toko diperlukan.",
 		})
 	}
-	storeID := storeIDVal.(uint)
 
 	var req struct {
 		TargetPlanCode string `json:"target_plan_code"`
@@ -480,15 +478,14 @@ func (h *SubscriptionHandler) UpdateCustomDomain(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	storeIDVal := c.Locals("store_id")
-	if storeIDVal == nil {
+	storeID, ok := c.Locals("store_id").(uint)
+	if !ok || storeID == 0 {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 			"success": false,
 			"code":    "STORE_REQUIRED",
 			"message": "Autentikasi toko diperlukan.",
 		})
 	}
-	storeID := storeIDVal.(uint)
 
 	var store models.Store
 	if err := h.db.First(&store, storeID).Error; err != nil {
@@ -680,15 +677,14 @@ func (h *SubscriptionHandler) VerifyCustomDomain(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	storeIDVal := c.Locals("store_id")
-	if storeIDVal == nil {
+	storeID, ok := c.Locals("store_id").(uint)
+	if !ok || storeID == 0 {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 			"success": false,
 			"code":    "STORE_REQUIRED",
 			"message": "Autentikasi toko diperlukan.",
 		})
 	}
-	storeID := storeIDVal.(uint)
 
 	var store models.Store
 	if err := h.db.First(&store, storeID).Error; err != nil {
@@ -851,15 +847,14 @@ func (h *SubscriptionHandler) RemoveCustomDomain(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	storeIDVal := c.Locals("store_id")
-	if storeIDVal == nil {
+	storeID, ok := c.Locals("store_id").(uint)
+	if !ok || storeID == 0 {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 			"success": false,
 			"code":    "STORE_REQUIRED",
 			"message": "Autentikasi toko diperlukan.",
 		})
 	}
-	storeID := storeIDVal.(uint)
 
 	var store models.Store
 	if err := h.db.First(&store, storeID).Error; err != nil {
@@ -904,6 +899,12 @@ func (h *SubscriptionHandler) ResolveCustomDomain(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"success":          true,
 			"is_custom_domain": false,
+		})
+	}
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
 		})
 	}
 	resolved, err := services.ResolveActiveStoreByCustomDomain(h.db, h.cfg, host)
@@ -964,23 +965,21 @@ func (h *SubscriptionHandler) CreateOrder(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	storeIDVal := c.Locals("store_id")
-	userIDVal := c.Locals("user_id")
-	if userIDVal == nil {
+	userID, ok := security.UserIDFromLocals(c.Locals("user_id"))
+	if !ok || userID == 0 {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"success": false,
 			"message": "Autentikasi diperlukan.",
 		})
 	}
-	if storeIDVal == nil {
+	storeID, ok := c.Locals("store_id").(uint)
+	if !ok || storeID == 0 {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 			"success": false,
 			"code":    "STORE_REQUIRED",
 			"message": "Autentikasi toko diperlukan.",
 		})
 	}
-	storeID := storeIDVal.(uint)
-	userID := userIDVal.(uint)
 
 	var req services.CreateOrderRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -1388,15 +1387,14 @@ func (h *SubscriptionHandler) CancelDowngrade(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	storeIDVal := c.Locals("store_id")
-	if storeIDVal == nil {
+	storeID, ok := c.Locals("store_id").(uint)
+	if !ok || storeID == 0 {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 			"success": false,
 			"code":    "STORE_REQUIRED",
 			"message": "Autentikasi toko diperlukan.",
 		})
 	}
-	storeID := storeIDVal.(uint)
 
 	quota, err := services.CancelStoreDowngrade(h.db, storeID)
 	if err != nil {
@@ -1423,15 +1421,14 @@ func (h *SubscriptionHandler) CancelOrder(c *fiber.Ctx) error {
 			"message": "Database belum diinisialisasi.",
 		})
 	}
-	storeIDVal := c.Locals("store_id")
-	if storeIDVal == nil {
+	storeID, ok := c.Locals("store_id").(uint)
+	if !ok || storeID == 0 {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 			"success": false,
 			"code":    "STORE_REQUIRED",
 			"message": "Autentikasi toko diperlukan.",
 		})
 	}
-	storeID := storeIDVal.(uint)
 
 	idParam := strings.TrimSpace(c.Params("id"))
 	orderID, err := strconv.ParseUint(idParam, 10, 64)
@@ -1506,11 +1503,7 @@ func (h *SubscriptionHandler) ApproveOrder(c *fiber.Ctx) error {
 		})
 	}
 
-	adminIDVal := c.Locals("user_id")
-	var adminID uint = 0
-	if adminIDVal != nil {
-		adminID = adminIDVal.(uint)
-	}
+	adminID, _ := security.UserIDFromLocals(c.Locals("user_id"))
 
 	order, quota, err := services.ApproveSubscriptionOrder(h.db, uint(orderIDVal), adminID)
 	if err != nil {
@@ -1604,11 +1597,7 @@ func (h *SubscriptionHandler) RejectOrder(c *fiber.Ctx) error {
 		finalReason = strings.TrimSpace(req.RejectionReason)
 	}
 
-	adminIDVal := c.Locals("user_id")
-	var adminID uint = 0
-	if adminIDVal != nil {
-		adminID = adminIDVal.(uint)
-	}
+	adminID, _ := security.UserIDFromLocals(c.Locals("user_id"))
 
 	order, err := services.RejectSubscriptionOrder(h.db, uint(orderIDVal), adminID, finalReason)
 	if err != nil {
@@ -1635,6 +1624,12 @@ func (h *SubscriptionHandler) RejectOrder(c *fiber.Ctx) error {
 
 // AdminUpdateOrder handles PUT /api/admin/subscription/orders/:id for frontend compatibility
 func (h *SubscriptionHandler) AdminUpdateOrder(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	var req struct {
 		Status          string `json:"status"` // active | paid | rejected | pending | pending_verification
 		Reason          string `json:"reason"`
@@ -1660,10 +1655,7 @@ func (h *SubscriptionHandler) AdminUpdateOrder(c *fiber.Ctx) error {
 				"message": "ID pesanan langganan tidak valid.",
 			})
 		}
-		var adminID uint = 0
-		if adminIDVal := c.Locals("user_id"); adminIDVal != nil {
-			adminID = adminIDVal.(uint)
-		}
+		adminID, _ := security.UserIDFromLocals(c.Locals("user_id"))
 		order, err := services.ResetSubscriptionOrderToPending(h.db, uint(orderIDVal), adminID)
 		if err != nil {
 			status := fiber.StatusBadRequest

@@ -170,6 +170,12 @@ func (h *CategoryHandler) Index(c *fiber.Ctx) error {
 
 // Store creates a new category for the authenticated store.
 func (h *CategoryHandler) Store(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	store, ok := c.Locals("store").(*models.Store)
 	if !ok || store == nil {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
@@ -278,6 +284,12 @@ func (h *CategoryHandler) Store(c *fiber.Ctx) error {
 
 // Update modifies an existing category.
 func (h *CategoryHandler) Update(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	store, ok := c.Locals("store").(*models.Store)
 	if !ok || store == nil {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
@@ -365,6 +377,12 @@ func (h *CategoryHandler) Update(c *fiber.Ctx) error {
 
 // Destroy deletes a category safely.
 func (h *CategoryHandler) Destroy(c *fiber.Ctx) error {
+	if h.db == nil {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"success": false,
+			"message": "Database belum diinisialisasi.",
+		})
+	}
 	store, ok := c.Locals("store").(*models.Store)
 	if !ok || store == nil {
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
