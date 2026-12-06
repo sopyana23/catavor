@@ -113,7 +113,7 @@ jobs:
               ("internal/middleware", 88.0),
               ("internal/storage", 86.0),
               ("internal/database", 82.0),
-              ("internal/services", 81.0),
+              ("internal/services", 86.0),
               ("internal/handlers", 86.5),
               ("internal/models", 95.0),
           ]
