@@ -194,19 +194,49 @@ func (m Money) ClampZero() Money {
 	return m
 }
 
-// Add menjumlahkan dua Money secara eksplisit.
+// Add menjumlahkan dua Money secara eksplisit dengan klem aman agar tidak wrap pada batas int64.
 func (m Money) Add(other Money) Money {
+	if other.minor > 0 && m.minor > math.MaxInt64-other.minor {
+		return Money{minor: math.MaxInt64}
+	}
+	if other.minor < 0 && m.minor < math.MinInt64-other.minor {
+		return Money{minor: math.MinInt64}
+	}
 	return Money{minor: m.minor + other.minor}
 }
 
-// Sub mengurangkan dua Money tanpa floating-point drift.
+// Sub mengurangkan dua Money tanpa floating-point drift dan dengan klem aman pada batas int64.
 func (m Money) Sub(other Money) Money {
+	if other.minor < 0 {
+		if other.minor == math.MinInt64 {
+			if m.minor >= 0 {
+				return Money{minor: math.MaxInt64}
+			}
+			return Money{minor: int64(uint64(m.minor) - uint64(other.minor))}
+		}
+		if m.minor > math.MaxInt64+other.minor {
+			return Money{minor: math.MaxInt64}
+		}
+	} else if other.minor > 0 && m.minor < math.MinInt64+other.minor {
+		return Money{minor: math.MinInt64}
+	}
 	return Money{minor: m.minor - other.minor}
 }
 
-// MulInt mengalikan Money dengan pengali bilangan bulat (misal jumlah hari / qty).
+// MulInt mengalikan Money dengan pengali bilangan bulat (misal jumlah hari / qty) dengan klem aman.
 func (m Money) MulInt(factor int64) Money {
-	return Money{minor: m.minor * factor}
+	if m.minor == 0 || factor == 0 {
+		return Money{}
+	}
+	var prod big.Int
+	prod.Mul(big.NewInt(m.minor), big.NewInt(factor))
+	if !prod.IsInt64() {
+		if prod.Sign() > 0 {
+			return Money{minor: math.MaxInt64}
+		}
+		return Money{minor: math.MinInt64}
+	}
+	return Money{minor: prod.Int64()}
 }
 
 // Prorate menghitung porsi proporsional (m * remaining / total) menggunakan math/big.Int
@@ -249,12 +279,16 @@ func (m Money) RoundToRupiahStep(stepRupiah int64) Money {
 	return Money{minor: q.Int64()}
 }
 
-// RupiahInt64 mengembalikan nilai Rupiah utuh dengan pembulatan ke bilangan bulat terdekat.
+// RupiahInt64 mengembalikan nilai Rupiah utuh dengan pembulatan ke bilangan bulat terdekat tanpa overflow int64.
 func (m Money) RupiahInt64() int64 {
-	if m.minor >= 0 {
-		return (m.minor + MoneyScale/2) / MoneyScale
+	q := m.minor / MoneyScale
+	r := m.minor % MoneyScale
+	if r >= MoneyScale/2 {
+		q++
+	} else if r <= -MoneyScale/2 {
+		q--
 	}
-	return (m.minor - MoneyScale/2) / MoneyScale
+	return q
 }
 
 // Float64 mengembalikan representasi float64 untuk adaptor lama selama transisi.
@@ -269,7 +303,7 @@ func (m Money) FormatDecimal() string {
 	var mag uint64
 	if v < 0 {
 		sign = "-"
-		mag = uint64(-v)
+		mag = -uint64(v)
 	} else {
 		mag = uint64(v)
 	}

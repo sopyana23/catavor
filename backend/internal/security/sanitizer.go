@@ -647,18 +647,26 @@ func ClampText(text string, maxLen int) string {
 	return text
 }
 
-// ValidateOrderLimits validates and clamps min and max purchase quantities
+// ValidateOrderLimits validates and clamps min and max purchase quantities safely within INT4 bounds.
 func ValidateOrderLimits(minVal interface{}, maxVal interface{}) (int, *int) {
 	minOrder := 1
 	if minVal != nil {
 		switch v := minVal.(type) {
 		case float64:
-			if v >= 1 {
-				minOrder = int(v)
+			if !math.IsNaN(v) && !math.IsInf(v, 0) && v >= 1 {
+				if v >= float64(math.MaxInt32) {
+					minOrder = math.MaxInt32
+				} else {
+					minOrder = int(v)
+				}
 			}
 		case int:
 			if v >= 1 {
-				minOrder = v
+				if v > math.MaxInt32 {
+					minOrder = math.MaxInt32
+				} else {
+					minOrder = v
+				}
 			}
 		}
 	}
@@ -667,8 +675,13 @@ func ValidateOrderLimits(minVal interface{}, maxVal interface{}) (int, *int) {
 	if maxVal != nil {
 		switch v := maxVal.(type) {
 		case float64:
-			if v > 0 {
-				valInt := int(v)
+			if !math.IsNaN(v) && !math.IsInf(v, 0) && v > 0 {
+				var valInt int
+				if v >= float64(math.MaxInt32) {
+					valInt = math.MaxInt32
+				} else {
+					valInt = int(v)
+				}
 				if valInt < minOrder {
 					valInt = minOrder
 				}
@@ -677,6 +690,9 @@ func ValidateOrderLimits(minVal interface{}, maxVal interface{}) (int, *int) {
 		case int:
 			if v > 0 {
 				valInt := v
+				if valInt > math.MaxInt32 {
+					valInt = math.MaxInt32
+				}
 				if valInt < minOrder {
 					valInt = minOrder
 				}

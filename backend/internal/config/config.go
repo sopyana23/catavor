@@ -357,6 +357,9 @@ func resolveMFAKey(jwtSecret, appEnv string) string {
 }
 
 func (c *Config) GetPostgresDSN() string {
+	if c == nil {
+		return ""
+	}
 	if c.DBPassword == "" {
 		return fmt.Sprintf("host=%s port=%s user=%s dbname=%s sslmode=%s TimeZone=UTC",
 			c.DBHost, c.DBPort, c.DBUser, c.DBName, c.DBSSLMode)
