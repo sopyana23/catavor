@@ -105,9 +105,9 @@ jobs:
                       totals[pkg][1] += stmts
 
           thresholds = [
-              ("internal/security", 85.0),
-              ("internal/config", 85.0),
-              ("internal/mfa", 84.0),
+              ("internal/security", 92.0),
+              ("internal/config", 93.0),
+              ("internal/mfa", 92.0),
               ("cmd/server", 80.0),
               ("cmd/admin-cli", 86.0),
               ("internal/middleware", 88.0),
