@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -24,34 +23,33 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-var sweepStaticTestDirsOnce sync.Once
+var (
+	sweepStaticTestDirsOnce sync.Once
+	serverStaticRootDir     string
+	serverStaticRootErr     error
+)
 
 // newServerStaticTempDir sweeps stale static test directories left by prior exited test
-// processes on Windows (where fasthttp.FS caches open file handles briefly) and registers
-// a GC-assisted retry cleanup for the newly created directory.
+// processes on Windows (where fasthttp.FS retains open file handles until process exit)
+// and allocates a unique subdirectory under ONE shared process root so %TEMP% never grows.
 func newServerStaticTempDir(t *testing.T, pattern string) string {
 	t.Helper()
 	sweepStaticTestDirsOnce.Do(func() {
-		for _, glob := range []string{"catavor-static-test-*", "catavor-p0-static-*"} {
+		for _, glob := range []string{"catavor-static-test-*", "catavor-p0-static-*", "catavor-w9-static-*"} {
 			stale, _ := filepath.Glob(filepath.Join(os.TempDir(), glob))
 			for _, d := range stale {
 				_ = os.RemoveAll(d)
 			}
 		}
+		serverStaticRootDir, serverStaticRootErr = os.MkdirTemp("", "catavor-static-test-")
 	})
-	dir, err := os.MkdirTemp("", pattern)
+	if serverStaticRootErr != nil || serverStaticRootDir == "" {
+		t.Fatalf("MkdirTemp process static root: %v", serverStaticRootErr)
+	}
+	dir, err := os.MkdirTemp(serverStaticRootDir, pattern)
 	if err != nil {
 		t.Fatalf("MkdirTemp %s: %v", pattern, err)
 	}
-	t.Cleanup(func() {
-		for i := 0; i < 3; i++ {
-			if err := os.RemoveAll(dir); err == nil {
-				return
-			}
-			runtime.GC()
-			time.Sleep(20 * time.Millisecond)
-		}
-	})
 	return dir
 }
 
