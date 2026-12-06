@@ -143,7 +143,7 @@ export const DesktopPublicOverlayModals: React.FC<DesktopPublicOverlayModalsProp
       digital: 'Item Digital',
       service: 'Layanan Jasa',
       plant: 'Tanaman',
-      fauna: 'Satwa / Hewan',
+      fauna: 'Hewan',
       property: 'Properti',
     };
     const itemTypeLabel = typeLabels[pType] || 'Item';
@@ -211,7 +211,7 @@ Terima kasih.`;
       } else if (pType === 'fauna') {
         template = `Halo *{store_title}*, saya berminat membeli / mengadopsi hewan berikut:
 
-*Satwa/Hewan:* {item_name}
+*Hewan:* {item_name}
 *Harga:* {item_price}
 
 Saya ingin bertransaksi menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})* dengan proteksi garansi hidup & kesehatan saat tiba.
@@ -547,7 +547,7 @@ Terima kasih.`;
                                     : selectedFauna.product_type === 'digital'
                                     ? `Halo *${settings.store_title || 'Catavor'}*, saya ingin membeli produk digital berlisensi resmi berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon instruksi pembayaran dan link pengiriman file digital resminya. Terima kasih.`
                                     : selectedFauna.product_type === 'fauna'
-                                    ? `Halo *${settings.store_title || 'Catavor'}*, saya tertarik membeli / mengadopsi satwa atau tanaman hias berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon info ketersediaan, kondisi kesehatan, dan opsi pengiriman bergaransi hidup. Terima kasih.`
+                                    ? `Halo *${settings.store_title || 'Catavor'}*, saya tertarik membeli / mengadopsi hewan berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon info ketersediaan, kondisi kesehatan, dan opsi pengiriman bergaransi hidup. Terima kasih.`
                                     : `Halo ${settings.store_title || 'Catavor'}, saya tertarik untuk membeli *${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)}) secara langsung.`
                                 )}
                                 target="_blank"

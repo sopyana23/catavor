@@ -1,6 +1,7 @@
 import { MessageCircle, Utensils, ShieldCheck, Download, ShoppingBag, ShoppingCart, Package, Briefcase, FileCode, PawPrint, Leaf, Building2, Wrench, Sprout } from 'lucide-react';
 import { COOKIE_SESSION_MARKER } from '../../../shared/auth/cookieSession';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
+import { formatCatalogCardSpecLine } from '../../../shared/catalog/catalogCardHelpers';
 
 export interface UserStoreSummary {
   id: number;
@@ -674,28 +675,7 @@ export const formatDisplayPrice = (val: number | string): string => {
 };
 
 export const renderLandingItemSubtitle = (item: any): string => {
-  if (!item) return '';
-  const pType = item.product_type;
-  if (pType === 'digital') {
-    return `${item.attributes?.file_format ? item.attributes.file_format + ' • ' : ''}${item.attributes?.file_size || 'Digital File'}${item.attributes?.license_type ? ' • ' + item.attributes.license_type : ''}`;
-  }
-  if (pType === 'physical') {
-    return `${item.attributes?.brand ? item.attributes.brand + ' • ' : ''}${item.attributes?.weight ? item.attributes.weight + 'g' : (item.attributes?.material || 'Produk Fisik')}`;
-  }
-  if (pType === 'service') {
-    return `Durasi: ${item.attributes?.duration || '1 Sesi'}${item.attributes?.service_location ? ' • ' + item.attributes.service_location : ''}`;
-  }
-  if (pType === 'food') {
-    return `Exp: ${item.attributes?.expired_info || '7 Hari'}${item.attributes?.storage_temp ? ' • ' + item.attributes.storage_temp : ''}`;
-  }
-  if (pType === 'property') {
-    return `${item.attributes?.transaction_type || 'Dijual'} • ${item.attributes?.certificate || 'SHM'}${item.attributes?.land_area ? ' • LT ' + item.attributes.land_area + 'm²' : ''}${item.attributes?.building_area ? ' • LB ' + item.attributes.building_area + 'm²' : ''}`;
-  }
-  if (pType === 'plant') {
-    return `${item.attributes?.sunlight ? item.attributes.sunlight + ' • ' : ''}${item.attributes?.watering ? item.attributes.watering + ' • ' : ''}${item.scientific_name && item.scientific_name !== 'N/A' ? item.scientific_name : item.class}`;
-  }
-  // fauna
-  return `${item.habitat ? item.habitat + ' • ' : ''}${item.detailed_info?.native_region ? item.detailed_info.native_region + ' • ' : ''}${item.scientific_name && item.scientific_name !== 'N/A' ? item.scientific_name : (item.class || 'Satwa')}`;
+  return formatCatalogCardSpecLine(item);
 };
 
 export const generateLandingWAMessage = (item: any): string => {
@@ -719,7 +699,7 @@ export const generateLandingWAMessage = (item: any): string => {
     return `Halo *${merchant}*, saya ingin membeli produk digital berlisensi resmi berikut:\n*${name}* (Harga: ${price})\n\nMohon instruksi pembayaran dan link pengiriman file digital resminya. Terima kasih.`;
   }
   if (pType === 'fauna') {
-    return `Halo *${merchant}*, saya tertarik membeli / mengadopsi satwa berikut:\n*${name}* (Harga: ${price})\n\nMohon info ketersediaan, kondisi kesehatan, dan opsi pengiriman bergaransi hidup. Terima kasih.`;
+    return `Halo *${merchant}*, saya tertarik membeli / mengadopsi hewan berikut:\n*${name}* (Harga: ${price})\n\nMohon info ketersediaan, kondisi kesehatan, dan opsi pengiriman bergaransi hidup. Terima kasih.`;
   }
   if (pType === 'plant') {
     return `Halo *${merchant}*, saya tertarik membeli tanaman hias berikut:\n*${name}* (Harga: ${price})\n\nMohon info ketersediaan stok, kondisi tanaman, dan panduan pengiriman amannya. Terima kasih.`;
@@ -784,7 +764,7 @@ export const CATALOG_TYPES_INFO = [
     id: 'fauna',
     name: 'Hewan & Peliharaan',
     tagline: 'Aquascape, Ikan Hias, Reptil, Burung & Pet Shop',
-    description: 'Katalog spesifikasi satwa hidup dengan taksonomi latin ilmiah, daerah asal persebaran, karakter jinak, dan garansi hidup.',
+    description: 'Katalog spesifikasi hewan hidup dengan taksonomi latin ilmiah, daerah asal persebaran, karakter jinak, dan garansi hidup.',
     icon: PawPrint,
     color: '#059669',
     bgColor: '#ecfdf5',

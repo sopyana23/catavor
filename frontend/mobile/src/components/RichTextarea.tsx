@@ -1920,9 +1920,11 @@ export const condenseMobileTitle = (rawLabel?: string): string => {
     'Deskripsi & Isi Materi Digital': 'Deskripsi Materi Digital',
 
     // Fauna / Live Animals
-    'Pengiriman & Garansi Live Arrival (Satwa)': 'Pengiriman Satwa (Live Arrival)',
-    'Ketentuan Garansi D.O.A (Dead On Arrival)': 'Garansi Satwa (D.O.A)',
-    'Deskripsi & Kondisi Satwa': 'Deskripsi Satwa',
+    'Pengiriman & Garansi Live Arrival (Hewan)': 'Pengiriman Hewan (Live Arrival)',
+    'Pengiriman & Garansi Live Arrival (Satwa)': 'Pengiriman Hewan (Live Arrival)',
+    'Ketentuan Garansi D.O.A (Dead On Arrival)': 'Garansi Hewan (D.O.A)',
+    'Deskripsi & Kondisi Hewan': 'Deskripsi Hewan',
+    'Deskripsi & Kondisi Satwa': 'Deskripsi Hewan',
 
     // Services
     'Area Layanan, Reservasi & Ketentuan Pengerjaan': 'Layanan & Reservasi',
@@ -1957,14 +1959,14 @@ export const condenseMobileTitle = (rawLabel?: string): string => {
   // Domain terms simplification
   if (/pengiriman/i.test(simplified)) {
     if (/digital/i.test(simplified)) return 'Pengiriman File Digital';
-    if (/satwa/i.test(simplified)) return 'Pengiriman Satwa';
+    if (/satwa|hewan/i.test(simplified)) return 'Pengiriman Hewan';
     if (/tanaman/i.test(simplified)) return 'Pengiriman Tanaman';
     if (/kemasan|f&b|kuliner/i.test(simplified)) return 'Ketentuan Pengiriman F&B';
     return 'Ketentuan Pengiriman';
   }
 
   if (/garansi|retur|doa|d\.o\.a/i.test(simplified)) {
-    if (/doa|d\.o\.a/i.test(simplified)) return 'Garansi Satwa (D.O.A)';
+    if (/doa|d\.o\.a/i.test(simplified)) return 'Garansi Hewan (D.O.A)';
     if (/segar/i.test(simplified)) return 'Garansi Segar Tanaman';
     if (/retur/i.test(simplified)) return 'Garansi & Retur';
     return 'Ketentuan Garansi';
@@ -1975,7 +1977,7 @@ export const condenseMobileTitle = (rawLabel?: string): string => {
   }
 
   if (/deskripsi/i.test(simplified)) {
-    if (/satwa/i.test(simplified)) return 'Deskripsi Satwa';
+    if (/satwa|hewan/i.test(simplified)) return 'Deskripsi Hewan';
     if (/tanaman/i.test(simplified)) return 'Deskripsi Tanaman';
     if (/properti/i.test(simplified)) return 'Deskripsi Properti';
     if (/layanan/i.test(simplified)) return 'Deskripsi Layanan';

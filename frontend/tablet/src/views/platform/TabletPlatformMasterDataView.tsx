@@ -364,7 +364,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                             Otoritas Terpusat Platform
                           </strong>
                           <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                            Platform Catavor bermitra resmi eksklusif dengan <strong>rekbersyariah.com</strong>. Layanan Rekber Syariah aktif untuk 6 tipe katalog: <strong>Barang Fisik, Menu Kuliner, Item Digital, Jasa & Layanan, Tanaman, dan Satwa/Hewan</strong> (Properti otomatis dikecualikan via Notaris/PPAT).
+                            Platform Catavor bermitra resmi eksklusif dengan <strong>rekbersyariah.com</strong>. Layanan Rekber Syariah aktif untuk 6 tipe katalog: <strong>Barang Fisik, Menu Kuliner, Item Digital, Jasa & Layanan, Tanaman, dan Hewan</strong> (Properti otomatis dikecualikan via Notaris/PPAT).
                           </p>
                         </div>
                       </div>
@@ -746,7 +746,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                               { key: 'digital', label: 'Item Digital', icon: <FileCode size={14} /> },
                               { key: 'service', label: 'Jasa/Layanan', icon: <Briefcase size={14} /> },
                               { key: 'plant', label: 'Tanaman', icon: <Sprout size={14} /> },
-                              { key: 'fauna', label: 'Satwa/Hewan', icon: <PawPrint size={14} /> },
+                              { key: 'fauna', label: 'Hewan', icon: <PawPrint size={14} /> },
                             ].map((tab) => (
                               <button
                                 key={tab.key}
@@ -876,7 +876,7 @@ export const TabletPlatformMasterDataView: React.FC<TabletPlatformMasterDataView
                                     tmpl = googleSettings.rekber_template_fauna || REKBER_FACTORY_DEFAULTS.rekber_template_fauna;
                                     sampleName = 'Kucing British Shorthair Pedigree';
                                     samplePrice = 'Rp 4.500.000';
-                                    typeLabel = 'Satwa / Hewan';
+                                    typeLabel = 'Hewan';
                                   } else {
                                     tmpl = googleSettings.rekber_template_physical || googleSettings.rekber_template_general || REKBER_FACTORY_DEFAULTS.rekber_template_physical;
                                   }

@@ -1013,7 +1013,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
     const clean = (pType || '').toLowerCase().trim();
     switch (clean) {
       case 'fauna':
-        return 'Satwa';
+        return 'Hewan';
       case 'plant':
         return 'Tanaman';
       case 'physical':

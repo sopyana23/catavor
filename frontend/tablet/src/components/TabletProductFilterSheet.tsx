@@ -333,7 +333,7 @@ export const TabletProductFilterSheet: React.FC<TabletProductFilterSheetProps> =
                   { key: 'digital', label: 'Digital' },
                   { key: 'property', label: 'Properti' },
                   { key: 'plant', label: 'Tanaman' },
-                  { key: 'fauna', label: 'Satwa / Hewan' }
+                  { key: 'fauna', label: 'Hewan' }
                 ]
                   .filter((opt) => opt.key === 'all' || !availableProductTypes || availableProductTypes.length === 0 || availableProductTypes.includes(opt.key))
                   .map((opt) => {

@@ -45,7 +45,7 @@ export const DesktopCategoryTaxonomyManager: React.FC<DesktopCategoryTaxonomyMan
       { id: 'food', label: 'Kuliner & F&B', desc: 'Makanan siap santap, minuman segar, camilan, bakery, frozen food, dan katering' },
       { id: 'service', label: 'Jasa & Layanan', desc: 'Jasa konsultasi, perbaikan/servis, desain kreatif, kursus, dan pengerjaan profesional' },
       { id: 'digital', label: 'Produk Digital', desc: 'E-book, template dokumen, source code, video materi, dan lisensi aset digital' },
-      { id: 'fauna', label: 'Hewan Peliharaan', desc: 'Satwa peliharaan, ikan hias, reptil, amfibi, burung, mamalia, dan serangga hidup' },
+      { id: 'fauna', label: 'Hewan', desc: 'Hewan peliharaan, ikan hias, reptil, amfibi, burung, mamalia, dan serangga hidup' },
       { id: 'plant', label: 'Tanaman & Flora', desc: 'Tanaman hias, bunga anggrek, bibit buah, kaktus, sukulen, bonsai, dan media tanam' },
       { id: 'property', label: 'Properti & Aset', desc: 'Rumah tinggal, apartemen, tanah kavling, ruko, ruang usaha, dan villa' }
     ];

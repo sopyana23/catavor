@@ -513,7 +513,7 @@ function App() {
       digital: 'Item Digital',
       service: 'Layanan Jasa',
       plant: 'Tanaman',
-      fauna: 'Satwa / Hewan',
+      fauna: 'Hewan',
       property: 'Properti',
     };
     const itemTypeLabel = typeLabels[pType] || 'Item';
@@ -581,7 +581,7 @@ Terima kasih.`;
       } else if (pType === 'fauna') {
         template = `Halo *{store_title}*, saya berminat membeli / mengadopsi hewan berikut:
 
-*Satwa/Hewan:* {item_name}
+*Hewan:* {item_name}
 *Harga:* {item_price}
 
 Saya ingin bertransaksi menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})* dengan proteksi garansi hidup & kesehatan saat tiba.

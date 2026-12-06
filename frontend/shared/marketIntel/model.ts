@@ -618,7 +618,7 @@ const PRODUCT_TYPE_LABELS: Record<string, string> = {
   digital: 'Produk Digital',
   service: 'Jasa & Layanan',
   plant: 'Tanaman & Flora',
-  fauna: 'Satwa & Hewan',
+  fauna: 'Hewan',
   property: 'Properti & Lahan',
 };
 

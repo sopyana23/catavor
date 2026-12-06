@@ -1574,7 +1574,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                     Perlindungan Keamanan Otoritas Terpusat Platform
                   </strong>
                   <p style={{ margin: 0, fontSize: '0.74rem', color: theme.textSecondary, lineHeight: 1.45 }}>
-                    Platform Catavor bermitra resmi secara eksklusif dengan <strong>rekbersyariah.com</strong>. Layanan Rekber Syariah aktif untuk 6 tipe katalog: <strong>Barang Fisik, Menu Kuliner, Item Digital, Jasa & Layanan, Tanaman, dan Satwa/Hewan</strong>. Tipe <strong>Properti</strong> secara otomatis dikecualikan karena proses transaksi properti bertransaksi melalui jalur legal Notaris / PPAT / AJB langsung. Konfigurasi ini dikontrol terpusat oleh Admin Platform untuk menjamin keamanan dana pembeli.
+                    Platform Catavor bermitra resmi secara eksklusif dengan <strong>rekbersyariah.com</strong>. Layanan Rekber Syariah aktif untuk 6 tipe katalog: <strong>Barang Fisik, Menu Kuliner, Item Digital, Jasa & Layanan, Tanaman, dan Hewan</strong>. Tipe <strong>Properti</strong> secara otomatis dikecualikan karena proses transaksi properti bertransaksi melalui jalur legal Notaris / PPAT / AJB langsung. Konfigurasi ini dikontrol terpusat oleh Admin Platform untuk menjamin keamanan dana pembeli.
                   </p>
                 </div>
               </div>
@@ -1960,7 +1960,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                       { key: 'digital', label: 'Item Digital', icon: <FileCode size={14} /> },
                       { key: 'service', label: 'Jasa & Layanan', icon: <Briefcase size={14} /> },
                       { key: 'plant', label: 'Tanaman', icon: <Sprout size={14} /> },
-                      { key: 'fauna', label: 'Satwa / Hewan', icon: <PawPrint size={14} /> },
+                      { key: 'fauna', label: 'Hewan', icon: <PawPrint size={14} /> },
                     ].map((tab) => (
                       <button
                         key={tab.key}
@@ -2183,7 +2183,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <label style={{ fontSize: '0.74rem', fontWeight: 700, color: theme.textPrimary, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                             <PawPrint size={13} style={{ color: '#10b981' }} />
-                            <span>Template Transaksi Satwa / Hewan (Garansi Hidup):</span>
+                            <span>Template Transaksi Hewan (Garansi Hidup):</span>
                           </label>
                           <span style={{ fontSize: '0.67rem', color: theme.textMuted }}>
                             Dapat dihapus & disesuaikan langsung
@@ -2236,7 +2236,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                             case 'digital': return 'Item Digital';
                             case 'service': return 'Layanan Jasa';
                             case 'plant': return 'Tanaman';
-                            case 'fauna': return 'Satwa / Hewan';
+                            case 'fauna': return 'Hewan';
                             default: return 'Barang Fisik';
                           }
                         })()}):
@@ -2298,7 +2298,7 @@ export const PlatformMasterDataView: React.FC<PlatformMasterDataViewProps> = ({
                           tmpl = googleSettings.rekber_template_fauna || REKBER_FACTORY_DEFAULTS.rekber_template_fauna;
                           sampleName = 'Kucing British Shorthair Pedigree';
                           samplePrice = 'Rp 4.500.000';
-                          typeLabel = 'Satwa / Hewan';
+                          typeLabel = 'Hewan';
                         } else {
                           tmpl = googleSettings.rekber_template_physical || googleSettings.rekber_template_general || REKBER_FACTORY_DEFAULTS.rekber_template_physical;
                         }

@@ -59,7 +59,7 @@ export const CATALOG_TYPES_INFO = [
     id: 'fauna',
     name: 'Hewan & Peliharaan',
     tagline: 'Aquascape, Ikan Hias, Reptil, Burung & Pet Shop',
-    description: 'Katalog spesifikasi satwa hidup dengan taksonomi latin ilmiah, daerah asal persebaran, karakter jinak, dan garansi hidup.',
+    description: 'Katalog spesifikasi hewan hidup dengan taksonomi latin ilmiah, daerah asal persebaran, karakter jinak, dan garansi hidup.',
     icon: PawPrint,
     color: '#059669',
     bgColor: '#ecfdf5',

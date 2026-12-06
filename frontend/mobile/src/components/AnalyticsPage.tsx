@@ -787,7 +787,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     { key: 'digital', label: 'File Digital', icon: Download },
     { key: 'food', label: 'Kuliner & FnB', icon: UtensilsCrossed },
     { key: 'property', label: 'Properti', icon: Home },
-    { key: 'fauna', label: 'Satwa', icon: Heart },
+    { key: 'fauna', label: 'Hewan', icon: Heart },
     { key: 'plant', label: 'Tanaman', icon: Sprout }
   ];
 

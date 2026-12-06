@@ -1309,7 +1309,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                     Otoritas Terpusat Platform
                   </strong>
                   <p style={{ margin: 0, fontSize: '0.72rem', color: theme.textSecondary, lineHeight: 1.4 }}>
-                    Platform Catavor bermitra resmi eksklusif dengan <strong>rekbersyariah.com</strong>. Layanan Rekber Syariah aktif untuk 6 tipe katalog: <strong>Barang Fisik, Menu Kuliner, Item Digital, Jasa & Layanan, Tanaman, dan Satwa/Hewan</strong> (Properti otomatis dikecualikan via Notaris/PPAT).
+                    Platform Catavor bermitra resmi eksklusif dengan <strong>rekbersyariah.com</strong>. Layanan Rekber Syariah aktif untuk 6 tipe katalog: <strong>Barang Fisik, Menu Kuliner, Item Digital, Jasa & Layanan, Tanaman, dan Hewan</strong> (Properti otomatis dikecualikan via Notaris/PPAT).
                   </p>
                 </div>
               </div>
@@ -1928,7 +1928,7 @@ export const MobilePlatformMasterDataView: React.FC<MobilePlatformMasterDataView
                         tmpl = googleSettings.rekber_template_fauna || REKBER_FACTORY_DEFAULTS.rekber_template_fauna;
                         sampleName = 'Kucing British Shorthair Pedigree';
                         samplePrice = 'Rp 4.500.000';
-                        typeLabel = 'Satwa / Hewan';
+                        typeLabel = 'Hewan';
                       } else {
                         tmpl = googleSettings.rekber_template_physical || googleSettings.rekber_template_general || REKBER_FACTORY_DEFAULTS.rekber_template_physical;
                       }

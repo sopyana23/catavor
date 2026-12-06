@@ -824,7 +824,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
     { key: 'digital', label: 'Item Digital', icon: Download },
     { key: 'service', label: 'Jasa & Layanan', icon: Briefcase },
     { key: 'plant', label: 'Tanaman & Bibit', icon: Sprout },
-    { key: 'fauna', label: 'Satwa Peliharaan', icon: Heart },
+    { key: 'fauna', label: 'Hewan', icon: Heart },
     { key: 'property', label: 'Properti & Aset', icon: Home }
   ];
 
