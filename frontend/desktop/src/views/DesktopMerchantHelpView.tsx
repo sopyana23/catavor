@@ -9,7 +9,7 @@ import { OfficialContactModal } from '../components/OfficialContactModal';
 import { getChatFirstName } from '../constants/catalogDomainConstants';
 import { API_BASE } from '../utils/apiClient';
 import { smartBack } from '../utils/navigation';
-import { ArrowLeft, Bot, Clock, Download, Eye, FileText, Headphones, HelpCircle, Image, Info, Loader, MessageSquare, Paperclip, Plus, RefreshCw, Scale, Search, Send, ShieldAlert, ShieldCheck, Star, Store, Tag, Upload, User, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Bot, Clock, Download, Eye, FileText, Headphones, HelpCircle, Image, Info, Loader, MessageSquare, Paperclip, Plus, RefreshCw, Scale, Search, Send, ShieldAlert, ShieldCheck, Star, Store, Tag, Upload, User, X } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -299,6 +299,18 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
   tickets,
   userStores
 }) => {
+  const [showKbPanel, setShowKbPanel] = React.useState(false);
+  const autoSelectedTicketRef = React.useRef<string | number | null>(null);
+
+  React.useEffect(() => {
+    if (selectedTicket || loadingTickets || !filteredTickets || filteredTickets.length === 0) return;
+    const first = filteredTickets[0];
+    if (!first || autoSelectedTicketRef.current === first.id) return;
+    autoSelectedTicketRef.current = first.id;
+    setSelectedTicket(first);
+    fetchTicketDetails(first.id);
+  }, [selectedTicket, loadingTickets, filteredTickets, setSelectedTicket, fetchTicketDetails]);
+
   return (
     (
                 <ErrorBoundary sectionName="Pusat Bantuan & Tiket">
@@ -329,22 +341,19 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                 }) : null;
 
                 return (
-                  <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', paddingTop: '0.25rem' }}>
+                  <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem', width: '100%' }}>
                   
-                  {/* Top Stats Banner Bar */}
-                  <div className="glass-panel" style={{ 
-                    padding: '1.5rem 2rem', 
-                    borderRadius: '1.25rem', 
-                    border: '1px solid var(--primary-glow)', 
-                    background: 'var(--card-bg-gradient)', 
-                    boxShadow: '0 8px 30px rgba(0, 0, 0, 0.3)',
+                  {/* Compact Single-Row Command Bar (Consistent with Split-Pane Inbox) */}
+                  <div style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: '1.5rem'
+                    flexWrap: 'wrap',
+                    gap: '0.75rem',
+                    padding: '0.1rem 0.15rem'
                   }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                      {(settings.dormancy_status === 'suspended' || settings.is_suspended) && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                      {isSuspendedAccount && (
                         <button
                           type="button"
                           onClick={() => {
@@ -355,92 +364,106 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                             });
                           }}
                           style={{
-                            padding: '0.55rem 0.95rem',
-                            borderRadius: '0.65rem',
-                            fontSize: '0.8rem',
+                            padding: '0.45rem 0.82rem',
+                            borderRadius: '0.58rem',
+                            fontSize: '0.76rem',
                             fontWeight: 700,
-                            backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                            color: '#ffffff',
-                            border: '1px solid rgba(255, 255, 255, 0.15)',
+                            backgroundColor: 'var(--bg-card)',
+                            color: 'var(--text-primary)',
+                            border: '1px solid var(--border-light)',
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '0.45rem',
+                            gap: '0.4rem',
                             cursor: 'pointer',
-                            transition: 'all 0.2s ease'
+                            whiteSpace: 'nowrap'
                           }}
                           title="Kembali ke Beranda Banding"
                         >
-                          <ArrowLeft size={16} />
+                          <ArrowLeft size={15} />
                           <span>Kembali</span>
                         </button>
                       )}
                       <div style={{ 
-                        width: '44px', 
-                        height: '44px', 
-                        borderRadius: '0.85rem', 
-                        backgroundColor: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'rgba(239, 68, 68, 0.12)' : 'var(--primary-glow)', 
+                        width: '38px', 
+                        height: '38px', 
+                        borderRadius: '0.72rem', 
+                        backgroundColor: isSuspendedAccount ? 'rgba(239, 68, 68, 0.12)' : 'var(--primary-glow)', 
                         display: 'flex', 
                         alignItems: 'center', 
                         justifyContent: 'center', 
-                        color: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? '#ef4444' : 'var(--primary)', 
-                        border: '1px solid var(--border-light)'
+                        color: isSuspendedAccount ? '#ef4444' : 'var(--primary)', 
+                        border: '1px solid var(--border-hover, var(--border-light))',
+                        flexShrink: 0
                       }}>
-                        {(settings.dormancy_status === 'suspended' || settings.is_suspended) ? (
-                          <Scale size={22} />
-                        ) : (
-                          <HelpCircle size={22} />
-                        )}
+                        {isSuspendedAccount ? <Scale size={18} /> : <HelpCircle size={18} />}
                       </div>
-                      <div>
-                        <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                          {(settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'Pusat Banding Kepatuhan & Tiket' : 'Pusat Tiket Support Catavor'}
-                        </h3>
-                        <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                          {(settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'Layanan Klarifikasi dan Pemulihan Profil Katalog' : 'Layanan Bantuan & Monitoring Kendala Pengelolaan Katalog'}
-                        </span>
+                      <div style={{ minWidth: 0 }}>
+                        <h1 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
+                          {isSuspendedAccount ? 'Pusat Banding Kepatuhan & Tiket' : 'Pusat Bantuan & Tiket'}
+                        </h1>
+                        <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', margin: '0.14rem 0 0 0' }}>
+                          Total <strong style={{ color: 'var(--text-primary)' }}>{ticketMetrics.total}</strong> tiket
+                          {' • '}
+                          <strong style={{ color: ticketMetrics.active > 0 ? '#f59e0b' : 'var(--text-primary)' }}>{ticketMetrics.active}</strong> aktif diproses
+                        </p>
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                      <div style={{ display: 'flex', gap: '0.85rem', padding: '0.45rem 0.95rem', background: 'var(--bg-deep)', borderRadius: '0.75rem', border: '1px solid var(--border-light)', fontSize: '0.8rem' }}>
-                        <div>
-                          <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.68rem', fontWeight: 600 }}>Total Tiket</span>
-                          <strong style={{ color: 'var(--text-primary)', fontSize: '0.98rem' }}>{ticketMetrics.total}</strong>
-                        </div>
-                        <div style={{ width: '1px', backgroundColor: 'var(--border-light)' }} />
-                        <div>
-                          <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.68rem', fontWeight: 600 }}>Aktif Diproses</span>
-                          <strong style={{ color: '#f59e0b', fontSize: '0.98rem' }}>{ticketMetrics.active}</strong>
-                        </div>
-                      </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      {!isSuspendedAccount && (
+                        <button
+                          type="button"
+                          className="catavor-inbox-btn"
+                          aria-expanded={showKbPanel}
+                          onClick={() => setShowKbPanel(prev => !prev)}
+                          style={{
+                            padding: '0.46rem 0.85rem',
+                            borderRadius: '0.58rem',
+                            fontSize: '0.77rem',
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.4rem',
+                            backgroundColor: showKbPanel ? 'var(--primary-glow)' : 'var(--bg-card)',
+                            color: showKbPanel ? 'var(--primary)' : 'var(--text-primary)',
+                            border: showKbPanel ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          <BookOpen size={14} />
+                          <span>{showKbPanel ? 'Tutup Panduan' : 'Panduan Mandiri'}</span>
+                        </button>
+                      )}
 
                       {/* Official Contact Button (Desktop) */}
                       <button
                         type="button"
+                        className="catavor-inbox-btn"
                         onClick={() => setShowOfficialContactModal(true)}
                         style={{
-                          padding: '0.65rem 1.15rem',
-                          borderRadius: '0.75rem',
-                          fontSize: '0.85rem',
+                          padding: '0.46rem 0.88rem',
+                          borderRadius: '0.58rem',
+                          fontSize: '0.77rem',
                           fontWeight: 700,
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: '0.45rem',
-                          backgroundColor: 'var(--bg-deep)',
+                          gap: '0.4rem',
+                          backgroundColor: 'var(--bg-card)',
                           color: 'var(--text-primary)',
                           border: '1px solid var(--border-light)',
                           cursor: 'pointer',
-                          transition: 'all 0.15s ease'
+                          whiteSpace: 'nowrap'
                         }}
                       >
-                        <Headphones size={16} color="var(--primary)" />
+                        <Headphones size={14} color="var(--primary)" />
                         <span>Kontak Resmi</span>
                       </button>
 
                       {!(isSuspendedAccount && activeAppeal) ? (
                         <button
                           type="button"
-                          className="btn-primary"
+                          className="btn-primary catavor-inbox-btn"
                           onClick={() => {
                             if (isSuspendedAccount) {
                               setNewTicketForm({
@@ -453,40 +476,42 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                             setShowCreateTicketModal(true);
                           }}
                           style={{
-                            padding: '0.65rem 1.25rem',
-                            borderRadius: '0.75rem',
-                            fontSize: '0.85rem',
+                            padding: '0.48rem 0.98rem',
+                            borderRadius: '0.58rem',
+                            fontSize: '0.78rem',
                             fontWeight: 800,
-                            display: 'flex',
+                            display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '0.45rem',
-                            boxShadow: '0 4px 16px var(--primary-glow)'
+                            gap: '0.4rem',
+                            whiteSpace: 'nowrap',
+                            boxShadow: '0 4px 14px var(--primary-glow)'
                           }}
                         >
-                          {isSuspendedAccount ? <Scale size={18} /> : <Plus size={18} />}
-                          <span>{isSuspendedAccount ? 'Ajukan Banding Baru' : 'Buat Tiket Support Baru'}</span>
+                          {isSuspendedAccount ? <Scale size={15} /> : <Plus size={15} />}
+                          <span>{isSuspendedAccount ? 'Ajukan Banding Baru' : 'Buat Tiket Baru'}</span>
                         </button>
                       ) : (
                         <div style={{
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: '0.5rem',
-                          padding: '0.55rem 1rem',
-                          borderRadius: '0.75rem',
+                          gap: '0.45rem',
+                          padding: '0.45rem 0.85rem',
+                          borderRadius: '0.58rem',
                           backgroundColor: 'rgba(245, 158, 11, 0.12)',
                           border: '1px solid rgba(245, 158, 11, 0.35)',
                           color: '#f59e0b',
-                          fontSize: '0.82rem',
-                          fontWeight: 700
+                          fontSize: '0.77rem',
+                          fontWeight: 700,
+                          whiteSpace: 'nowrap'
                         }}>
-                          <Clock size={16} />
-                          <span>Banding Sedang Ditinjau (Tiket #{activeAppeal.id})</span>
+                          <Clock size={14} />
+                          <span>Banding Ditinjau (#{activeAppeal.id})</span>
                         </div>
                       )}
                     </div>
                   </div>
 
-                  {!isSuspendedAccount && (
+                  {!isSuspendedAccount && showKbPanel && (
                     <SharedHelpKnowledgeBase
                       formFactor="desktop"
                       onOpenCreateTicket={(prefill) => {
@@ -502,8 +527,8 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                     />
                   )}
 
-                  {/* MASTER-DETAIL TICKET LAYOUT (Adaptive column width prioritizing Room Chat) */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'clamp(260px, 24%, 300px) 1fr', gap: '1.25rem', height: 'calc(100vh - 190px)', minHeight: '620px', maxHeight: 'calc(100vh - 190px)' }}>
+                  {/* MASTER-DETAIL TICKET LAYOUT (Balanced Desktop Split-Pane) */}
+                  <div className="desktop-help-split">
                     
                     {/* LEFT PANEL: TICKET LIST & FILTERS */}
                     <div className="glass-panel" style={{ minWidth: 0, padding: '1rem', borderRadius: '1.1rem', border: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '0.85rem', height: '100%', minHeight: 0, boxSizing: 'border-box', overflow: 'hidden' }}>
@@ -601,7 +626,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                       </div>
 
                       {/* Tickets List */}
-                      <div style={{ 
+                      <div className="catavor-inbox-scroll" style={{ 
                         display: 'flex', 
                         flexDirection: 'column', 
                         gap: '0.65rem', 

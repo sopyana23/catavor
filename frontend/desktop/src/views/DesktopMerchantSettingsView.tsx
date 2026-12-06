@@ -5,6 +5,7 @@ import { SharedTimezonePicker } from '../../../shared/timezone/SharedTimezonePic
 import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../shared/upload/deferredImageUpload';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
+import { DesktopSettingsLivePreview } from '../components/DesktopSettingsLivePreview';
 import { LazyRichTextarea as RichTextarea } from '../components/LazyRichTextarea';
 import { OperationalHoursBuilder, WhatsAppContactsManager } from '../components/StoreSettingsBuilders';
 import { ABOUT_ICONS_OPTIONS, renderSocialIcon, SOCIAL_MEDIA_OPTIONS } from '../constants/catalogDomainConstants';
@@ -176,7 +177,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
 
                   {/* 1. TEMA & TAMPILAN SUB-TAB */}
                   {settingsSubTab === 'theme' && (
-                    <div style={{ maxWidth: '650px', marginTop: '1rem' }} className="animate-fade-in">
+                    <div style={{ width: '100%', marginTop: '1.15rem' }} className="animate-fade-in">
                       <div style={{ paddingBottom: '0.75rem', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-light)' }}>
                         <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.35rem 0' }}>Pilih Preset Tema Estetik Katalog</h3>
                         <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
@@ -184,7 +185,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                         </p>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                      <div className="desktop-settings-themes-grid">
                         {[
                           { id: 'emerald', name: 'Midnight Emerald', desc: 'Nuansa gelap modern dengan kaca transparan & aksen hijau emerald.', bg: '#080c14', primary: '#10b981', accent: '#f59e0b', cardBg: '#0f172a', IconComponent: Trees },
                           { id: 'nordic', name: 'Midnight Slate', desc: 'Nuansa gelap slate yang elegan & tenang dengan aksen dusty blue & pendar malam modern.', bg: '#0f141a', primary: '#5b7c99', accent: '#8eb0cc', cardBg: '#17202a', IconComponent: Moon },
@@ -274,9 +275,22 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                     </div>
                   )}
 
-                  {/* FORM SUB-TABS (General, Contact, About) */}
+                  {/* FORM SUB-TABS (General, Contact, About) - 2-Column Desktop Layout with Live Preview */}
                   {(settingsSubTab === 'general' || settingsSubTab === 'contact' || settingsSubTab === 'about') && (
-                    <form noValidate onSubmit={handleSettingsSave} style={{ maxWidth: '600px', marginTop: '1rem' }} className="animate-fade-in">
+                    <div className="desktop-settings-split animate-fade-in" style={{ marginTop: '1.15rem' }}>
+                    <form
+                      noValidate
+                      onSubmit={handleSettingsSave}
+                      className="glass-panel"
+                      style={{
+                        width: '100%',
+                        padding: '1.5rem 1.75rem',
+                        borderRadius: '1rem',
+                        border: '1px solid var(--border-light)',
+                        backgroundColor: 'var(--bg-card)',
+                        boxSizing: 'border-box'
+                      }}
+                    >
                       {settingsSuccess && (
                         <div className="alert-message alert-success">
                           {settingsSuccess}
@@ -897,6 +911,13 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                         </button>
                       </div>
                     </form>
+                    <DesktopSettingsLivePreview
+                      settingsForm={settingsForm}
+                      settingsSlug={settingsSlug}
+                      storeSlug={storeSlug}
+                      settingsSubTab={settingsSubTab}
+                    />
+                    </div>
                   )}
 
                   {/* Modal Konfirmasi Penggantian Tautan / Slug Katalog */}

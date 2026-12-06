@@ -59,14 +59,19 @@ export const DesktopCategoryTaxonomyManager: React.FC<DesktopCategoryTaxonomyMan
         border: '1px solid var(--border-light)',
         boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)'
       }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div>
-            <h4 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <Package size={18} style={{ color: 'var(--primary)' }} /> Master Kategori Etalase
-            </h4>
-            <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>
-              Pilih tipe katalog di bawah untuk mengelola taksonomi kategori etalase produk Anda.
-            </p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border-light)', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
+            <div style={{ width: '38px', height: '38px', borderRadius: '0.72rem', backgroundColor: 'var(--primary-glow)', border: '1px solid var(--border-hover, var(--border-light))', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <Package size={18} />
+            </div>
+            <div>
+              <h1 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+                Master Kategori Etalase
+              </h1>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0.18rem 0 0 0' }}>
+                Kelola kategori standar dan kategori kustom per tipe katalog bisnis Anda.
+              </p>
+            </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '0.25rem 0.6rem', borderRadius: '4px', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', border: '1px solid var(--border-light)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -126,8 +131,8 @@ export const DesktopCategoryTaxonomyManager: React.FC<DesktopCategoryTaxonomyMan
           <span><strong style={{ color: 'var(--text-primary)' }}>{activeTypeDef.label}:</strong> {activeTypeDef.desc}</span>
         </div>
 
-        {/* Categories Tag-Based Layout (Horizontal Wrapping to Save Space) */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', marginBottom: '1.25rem' }}>
+        {/* Categories 2-Column Side-by-Side Layout (Standard vs Custom + Add Form) */}
+        <div className="desktop-taxonomy-split" style={{ marginBottom: '1.15rem' }}>
           
           {/* 1. Kategori Standar Sistem (Tags) */}
           <div style={{
@@ -312,37 +317,38 @@ export const DesktopCategoryTaxonomyManager: React.FC<DesktopCategoryTaxonomyMan
                 })}
               </div>
             )}
+
+            {/* Add Custom Category Form (Embedded Directly inside Custom Column for Balanced Width) */}
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.95rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-light)' }}>
+              <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+                <input 
+                  type="text" 
+                  className="form-input" 
+                  aria-label={`Tambah kategori ${activeTypeDef.label} kustom baru`}
+                  placeholder={`Tambah kategori ${activeTypeDef.label} baru...`}
+                  value={newClassInput}
+                  onChange={(e) => setNewClassInput(e.target.value)}
+                  style={{ width: '100%', height: '38px', fontSize: '0.82rem', paddingLeft: '2.15rem', boxShadow: 'none', boxSizing: 'border-box' }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddMasterOption('class', newClassInput, setNewClassInput);
+                    }
+                  }}
+                />
+                <Plus size={14} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
+              </div>
+              <button 
+                type="button" 
+                className="btn-primary" 
+                style={{ padding: '0 1rem', fontSize: '0.8rem', height: '38px', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap', borderRadius: '0.5rem', boxShadow: 'none', flexShrink: 0 }}
+                onClick={() => handleAddMasterOption('class', newClassInput, setNewClassInput)}
+              >
+                <Plus size={14} /> Tambah
+              </button>
+            </div>
           </div>
 
-        </div>
-
-        {/* Add Custom Category Form */}
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', paddingTop: '1rem', borderTop: '1px solid var(--border-light)' }}>
-          <div style={{ position: 'relative', flex: 1 }}>
-            <input 
-              type="text" 
-              className="form-input" 
-              placeholder={`Tambah kategori ${activeTypeDef.label} kustom baru... (tekan Enter untuk menyimpan)`}
-              value={newClassInput}
-              onChange={(e) => setNewClassInput(e.target.value)}
-              style={{ width: '100%', height: '38px', fontSize: '0.84rem', paddingLeft: '2.25rem', boxShadow: 'none' }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddMasterOption('class', newClassInput, setNewClassInput);
-                }
-              }}
-            />
-            <Plus size={14} style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-          </div>
-          <button 
-            type="button" 
-            className="btn-primary" 
-            style={{ padding: '0 1.25rem', fontSize: '0.82rem', height: '38px', display: 'flex', alignItems: 'center', gap: '0.45rem', whiteSpace: 'nowrap', borderRadius: '0.5rem', boxShadow: 'none' }}
-            onClick={() => handleAddMasterOption('class', newClassInput, setNewClassInput)}
-          >
-            <Plus size={14} /> Tambah Kategori
-          </button>
         </div>
 
         {/* Subtle Best Practice Callout */}

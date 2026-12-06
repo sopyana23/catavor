@@ -337,57 +337,33 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                     </div>
                   </div>
 
-                  {/* TAB 1: PROFIL PENGGUNA */}
+                  {/* TAB 1: PROFIL PENGGUNA (2-Column Desktop Balanced Layout) */}
                   {profileSubTab === 'info' && (
-                    <div className="glass-panel" style={{ maxWidth: '640px', padding: '1.75rem', borderRadius: '1rem', border: '1px solid var(--border-light)', background: 'var(--card-bg-gradient)' }}>
-                      {profileSuccess && (
-                        <div className="alert-message alert-success" style={{ marginBottom: '1.25rem' }}>
-                          {profileSuccess}
+                    <div className="desktop-profile-split animate-fade-in">
+                      {/* Left Card: Identitas Pengelola Form */}
+                      <div className="glass-panel" style={{ width: '100%', padding: '1.6rem 1.75rem', borderRadius: '1rem', border: '1px solid var(--border-light)', background: 'var(--card-bg-gradient)', boxSizing: 'border-box' }}>
+                        <div style={{ marginBottom: '1.15rem', paddingBottom: '0.85rem', borderBottom: '1px solid var(--border-light)' }}>
+                          <h3 style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                            Identitas Pengelola
+                          </h3>
+                          <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
+                            Perbarui nama tampilan yang tercatat pada aktivitas pengelolaan katalog Anda.
+                          </p>
                         </div>
-                      )}
-                      {profileError && (
-                        <div className="alert-message alert-error" style={{ marginBottom: '1.25rem' }}>
-                          {profileError}
-                        </div>
-                      )}
 
-                      {/* Account Summary Overview Card */}
-                      <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                        gap: '0.85rem',
-                        marginBottom: '1.5rem',
-                        padding: '1.1rem',
-                        borderRadius: '0.85rem',
-                        backgroundColor: 'var(--bg-deep)',
-                        border: '1px solid var(--border-light)'
-                      }}>
-                        <div>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Role Akun</span>
-                          <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--primary)', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Shield size={14} />
-                            {(adminUser as any)?.role === 'superadmin' || (adminUser as any)?.is_superadmin ? 'Superadmin Platform' : 'Pengelola Katalog (Merchant)'}
+                        {profileSuccess && (
+                          <div className="alert-message alert-success" style={{ marginBottom: '1.15rem' }}>
+                            {profileSuccess}
                           </div>
-                        </div>
-
-                        <div>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>ID Akun Pengguna</span>
-                          <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '0.2rem', fontFamily: 'monospace' }}>
-                            #{(adminUser as any)?.id || '-'}
+                        )}
+                        {profileError && (
+                          <div className="alert-message alert-error" style={{ marginBottom: '1.15rem' }}>
+                            {profileError}
                           </div>
-                        </div>
+                        )}
 
-                        <div>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Status Otentikasi</span>
-                          <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#10b981', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <Check size={14} />
-                            Aktif &amp; Terverifikasi
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Edit Profile Name Form */}
-                      <form noValidate onSubmit={handleProfileUpdate} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                        {/* Edit Profile Name Form */}
+                        <form noValidate onSubmit={handleProfileUpdate} style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
                         <div className="form-group" data-field-key="profile_name">
                           <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>Nama Lengkap Pengelola / Admin *</label>
                           <input 
@@ -467,14 +443,57 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                           </button>
                         </div>
                       </form>
+                      </div>
+
+                      {/* Right Column: Account Summary + Backup Password Card */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', minWidth: 0 }}>
+                        {/* Account Summary Overview Card */}
+                        <div
+                          className="glass-panel"
+                          style={{
+                            padding: '1.35rem 1.5rem',
+                            borderRadius: '1rem',
+                            border: '1px solid var(--border-light)',
+                            background: 'var(--card-bg-gradient)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.95rem'
+                          }}
+                        >
+                          <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                            <Shield size={16} style={{ color: 'var(--primary)' }} />
+                            <span>Ringkasan Status Akun</span>
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.75rem' }}>
+                            <div style={{ padding: '0.8rem 0.9rem', borderRadius: '0.72rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
+                              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Role Akun</span>
+                              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--primary)', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                                <Shield size={13} />
+                                {(adminUser as any)?.role === 'superadmin' || (adminUser as any)?.is_superadmin ? 'Superadmin' : 'Merchant'}
+                              </div>
+                            </div>
+                            <div style={{ padding: '0.8rem 0.9rem', borderRadius: '0.72rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
+                              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>ID Akun</span>
+                              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '0.2rem', fontFamily: 'monospace' }}>
+                                #{(adminUser as any)?.id || '-'}
+                              </div>
+                            </div>
+                            <div style={{ padding: '0.8rem 0.9rem', borderRadius: '0.72rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
+                              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Otentikasi</span>
+                              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#10b981', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                                <Check size={13} />
+                                Terverifikasi
+                              </div>
+                            </div>
+                          </div>
+                        </div>
 
                       {/* Backup Password Accordion Section */}
-                      <div style={{
-                        marginTop: '1.5rem',
-                        backgroundColor: 'var(--bg-deep)',
+                      <div className="glass-panel" style={{
+                        background: 'var(--card-bg-gradient)',
                         border: '1px solid var(--border-light)',
-                        borderRadius: '0.85rem',
-                        padding: '1.15rem'
+                        borderRadius: '1rem',
+                        padding: '1.35rem 1.5rem'
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
                           <div>
@@ -1163,6 +1182,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                           </div>
                         )}
                       </div>
+                      </div>
                     </div>
                   )}
 
@@ -1688,19 +1708,25 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                     </div>
                   )}
 
-                  {/* TAB 3: SESI & PERANGKAT TERHUBUNG */}
+                  {/* TAB 3: SESI & PERANGKAT TERHUBUNG (2-Column Balanced Grid) */}
                   {profileSubTab === 'security' && (
                     <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat pengaturan keamanan...</div>}>
-                      <MFASettingsView
-                        token={token || ''}
-                        apiBase={API_BASE}
-                        showToast={(type, msg) => showToast(msg, type)}
-                        onTokenUpdate={(nextTok) => {
-                          markClientSessionActive()
-                          setToken(COOKIE_SESSION_MARKER)
-                        }}
-                      />
-                      <ConnectedDevicesView token={token || ''} apiBase={API_BASE} onLogoutCurrent={handleLogout} showToast={(type, msg) => showToast(msg, type)} />
+                      <div className="desktop-security-split animate-fade-in">
+                        <div style={{ minWidth: 0 }}>
+                          <MFASettingsView
+                            token={token || ''}
+                            apiBase={API_BASE}
+                            showToast={(type, msg) => showToast(msg, type)}
+                            onTokenUpdate={(nextTok) => {
+                              markClientSessionActive()
+                              setToken(COOKIE_SESSION_MARKER)
+                            }}
+                          />
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <ConnectedDevicesView token={token || ''} apiBase={API_BASE} onLogoutCurrent={handleLogout} showToast={(type, msg) => showToast(msg, type)} />
+                        </div>
+                      </div>
                     </React.Suspense>
                   )}
 

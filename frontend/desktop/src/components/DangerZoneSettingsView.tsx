@@ -295,68 +295,68 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
   };
 
   return (
-    <div style={{ maxWidth: '850px', margin: '0 auto', padding: '0.5rem 0' }} className="animate-fade-in">
-      {/* Top Banner Alert: Tenang, Informatif, Profesional */}
-      <div style={{
-        padding: '1.25rem 1.5rem',
-        borderRadius: '1rem',
-        background: 'var(--card-bg-gradient, var(--bg-card))',
-        border: '1px solid var(--border-light)',
-        marginBottom: '1.5rem',
-        display: 'flex',
-        alignItems: 'flex-start',
-        gap: '1rem'
-      }}>
-        <div style={{
-          width: '42px',
-          height: '42px',
-          borderRadius: '10px',
-          background: 'var(--btn-secondary-bg, rgba(255,255,255,0.05))',
-          border: '1px solid var(--border-light)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'var(--text-secondary)',
-          flexShrink: 0
-        }}>
-          <FolderMinus size={22} />
-        </div>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <span style={{
-              padding: '0.2rem 0.6rem',
-              borderRadius: '6px',
-              backgroundColor: 'var(--btn-secondary-bg, rgba(255,255,255,0.06))',
+    <div style={{ width: '100%', padding: '0.25rem 0' }} className="animate-fade-in">
+      <div className="desktop-danger-split">
+        {/* Left Column: Overview + Backup Data */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', minWidth: 0 }}>
+          {/* Top Banner Alert: Tenang, Informatif, Profesional */}
+          <div style={{
+            padding: '1.25rem 1.45rem',
+            borderRadius: '1rem',
+            background: 'var(--card-bg-gradient, var(--bg-card))',
+            border: '1px solid var(--border-light)',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '0.9rem'
+          }}>
+            <div style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '10px',
+              background: 'var(--btn-secondary-bg, rgba(255,255,255,0.05))',
+              border: '1px solid var(--border-light)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               color: 'var(--text-secondary)',
-              fontWeight: 700,
-              fontSize: '0.72rem',
-              letterSpacing: '0.04em',
-              border: '1px solid var(--border-light)'
+              flexShrink: 0
             }}>
-              PENGATURAN LANJUTAN
-            </span>
-            <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 800, color: 'var(--text-primary)' }}>
-              Penutupan Akun &amp; Katalog
-            </h3>
+              <FolderMinus size={20} />
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                <span style={{
+                  padding: '0.18rem 0.55rem',
+                  borderRadius: '6px',
+                  backgroundColor: 'var(--btn-secondary-bg, rgba(255,255,255,0.06))',
+                  color: 'var(--text-secondary)',
+                  fontWeight: 700,
+                  fontSize: '0.68rem',
+                  letterSpacing: '0.04em',
+                  border: '1px solid var(--border-light)'
+                }}>
+                  PENGATURAN LANJUTAN
+                </span>
+                <h3 style={{ fontSize: '1.05rem', margin: 0, fontWeight: 800, color: 'var(--text-primary)' }}>
+                  Penutupan Akun &amp; Katalog
+                </h3>
+              </div>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.81rem', margin: '0.45rem 0 0 0', lineHeight: 1.55 }}>
+                Bagian ini memungkinkan Anda menghapus profil katalog yang sudah tidak digunakan atau mengajukan penutupan akun pengguna secara permanen. Seluruh tindakan memerlukan verifikasi kata sandi demi keamanan kepemilikan akun Anda.
+              </p>
+            </div>
           </div>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', margin: '0.45rem 0 0 0', lineHeight: 1.55 }}>
-            Bagian ini memungkinkan Anda menghapus profil katalog yang sudah tidak digunakan atau mengajukan penutupan akun pengguna secara permanen. Seluruh tindakan memerlukan verifikasi kata sandi demi keamanan kepemilikan akun Anda.
-          </p>
-        </div>
-      </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        
-        {/* PANEL 0: CADANGKAN DATA KATALOG SEBELUM PENUTUPAN */}
-        <div style={{
-          borderRadius: '1rem',
-          border: '1px solid var(--border-light)',
-          background: 'var(--card-bg-gradient, var(--bg-card))',
-          padding: '1.5rem 1.75rem',
-          boxShadow: 'var(--shadow-sm)'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.25rem', flexWrap: 'wrap' }}>
-            <div style={{ flex: 1, minWidth: '300px' }}>
+          {/* PANEL 0: CADANGKAN DATA KATALOG SEBELUM PENUTUPAN */}
+          <div style={{
+            borderRadius: '1rem',
+            border: '1px solid var(--border-light)',
+            background: 'var(--card-bg-gradient, var(--bg-card))',
+            padding: '1.35rem 1.5rem',
+            boxShadow: 'var(--shadow-sm)'
+          }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
                 <div style={{
                   width: '32px',
@@ -435,17 +435,20 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
             </div>
           </div>
         </div>
+        </div>
 
+        {/* Right Column: Destructive Actions (Delete Store & Close Account) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', minWidth: 0 }}>
         {/* PANEL 1: HAPUS PROFIL KATALOG AKTIF */}
         <div style={{
           borderRadius: '1rem',
           border: '1px solid var(--border-light)',
           background: 'var(--card-bg-gradient, var(--bg-card))',
-          padding: '1.5rem 1.75rem',
+          padding: '1.35rem 1.5rem',
           boxShadow: 'var(--shadow-sm)'
         }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1.25rem', flexWrap: 'wrap' }}>
-            <div style={{ flex: 1, minWidth: '280px' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+            <div style={{ flex: 1, minWidth: '220px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
                 <div style={{
                   width: '32px',
@@ -529,12 +532,12 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
           borderRadius: '1rem',
           border: '1px solid var(--border-light)',
           background: 'var(--card-bg-gradient, var(--bg-card))',
-          padding: '1.5rem 1.75rem',
+          padding: '1.35rem 1.5rem',
           boxShadow: 'var(--shadow-sm)'
         }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1.25rem', flexWrap: 'wrap' }}>
-            <div style={{ flex: 1, minWidth: '280px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+            <div style={{ flex: 1, minWidth: '220px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
                 <div style={{
                   width: '32px',
                   height: '32px',
@@ -543,11 +546,12 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: 'var(--text-secondary)'
+                  color: 'var(--text-secondary)',
+                  flexShrink: 0
                 }}>
                   <UserX size={17} />
                 </div>
-                <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                <h4 style={{ fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                   Penutupan Akun Pengguna
                 </h4>
                 <span style={{
@@ -558,7 +562,8 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
                   backgroundColor: 'var(--btn-secondary-bg, rgba(255,255,255,0.06))',
                   color: 'var(--text-secondary)',
                   border: '1px solid var(--border-light)',
-                  letterSpacing: '0.03em'
+                  letterSpacing: '0.03em',
+                  whiteSpace: 'nowrap'
                 }}>
                   Privasi &amp; UU PDP
                 </span>
@@ -622,7 +627,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
             </button>
           </div>
         </div>
-
+        </div>
       </div>
 
       {/* ============================================================== */}

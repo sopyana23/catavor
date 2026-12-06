@@ -2246,8 +2246,8 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                 />
               )}
 
-              {/* Onboarding Banner: Lengkapi Pengaturan Halaman Tentang Kami */}
-              {showAboutOnboarding && (
+              {/* Onboarding Banner: Lengkapi Pengaturan Halaman Tentang Kami (Hanya tampil pada tab utama agar tidak memotong ruang Split-Pane) */}
+              {showAboutOnboarding && (adminTab === 'items' || adminTab === 'settings') && (
                 <div className="glass-panel" style={{
                   padding: '1.15rem 1.4rem',
                   borderRadius: '1rem',
@@ -3118,29 +3118,9 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                 </React.Suspense>
               )}
 
-              {/* Dedicated Standalone Categories Tab */}
+              {/* Dedicated Standalone Categories Tab (Single Clean Header Owned by Manager) */}
               {adminTab === "categories" && (
-                <div style={{ marginTop: "0.5rem" }} className="animate-fade-in">
-                  <div style={{
-                    padding: "1.25rem 1.5rem",
-                    borderRadius: "0.85rem",
-                    background: "linear-gradient(135deg, rgba(16, 185, 129, 0.06) 0%, rgba(59, 130, 246, 0.04) 100%)",
-                    border: "1px solid var(--border-light)",
-                    marginBottom: "1.25rem"
-                  }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                      <span style={{ padding: "0.3rem 0.6rem", borderRadius: "0.45rem", backgroundColor: "var(--primary-glow)", color: "var(--primary)", fontWeight: 800, fontSize: "0.72rem" }}>
-                        SISTEM TAKSONOMI KATALOG
-                      </span>
-                      <h3 style={{ fontSize: "1.15rem", margin: 0, fontWeight: 800, color: "var(--text-primary)" }}>
-                        Kelola Master Kategori Etalase
-                      </h3>
-                    </div>
-                    <p style={{ color: "var(--text-secondary)", fontSize: "0.82rem", margin: "0.35rem 0 0 0" }}>
-                      Kelola taksonomi kategori etalase katalog per model bisnis. Kategori standar sistem terkunci permanen untuk konsistensi platform, sedangkan kategori kustom dapat Anda tambah, ubah nama, atau hapus secara mandiri.
-                    </p>
-                  </div>
-
+                <div style={{ marginTop: "0.25rem" }} className="animate-fade-in">
                   {<React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat kategori...</div>}>
   <DesktopCategoryTaxonomyManager
     catalogMetrics={catalogMetrics}
