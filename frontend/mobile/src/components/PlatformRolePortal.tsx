@@ -2051,7 +2051,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
       }
       // Daftar siaran TIDAK diambil di sini. Sebelumnya blok ini memanggil
       // /api/admin/notifications tanpa parameter (server memberi default 15
-      // baris) lalu menimpanya ke `broadcasts` â€” state yang juga diisi halaman
+      // baris) lalu menimpanya ke `broadcasts` — state yang juga diisi halaman
       // siaran dengan parameter page/limit/status/q. Dua penulis pada satu
       // state membuat siaran yang sedang difilter bisa tertimpa daftar tanpa
       // filter, dan server menerima dua request ke endpoint yang sama.
@@ -2654,7 +2654,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
           if (parsed.id || parsed.reference_id) parts.push(`ID: ${parsed.id || parsed.reference_id}`);
           if (parsed.status) parts.push(`Status: ${String(parsed.status).toUpperCase()}`);
           if (parsed.payment_method || parsed.channel) parts.push(`Kanal: ${String(parsed.payment_method || parsed.channel).toUpperCase()}`);
-          gatewayRawSummary = parts.join(' â€¢ ');
+          gatewayRawSummary = parts.join(' • ');
         }
       } catch {
         gatewayRawSummary = '';
@@ -3438,7 +3438,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         return {
           showMenu: true,
           title: `Tiket #${selectedTicket.ticket_number || ('TCK-' + selectedTicket.id)}`,
-          subtitle: `${getStoreDisplayName(selectedTicket)} â€¢ Status: ${String(selectedTicket.status || 'open').toUpperCase()}`,
+          subtitle: `${getStoreDisplayName(selectedTicket)} • Status: ${String(selectedTicket.status || 'open').toUpperCase()}`,
           items: [
             ...(selectedTicket.status !== 'resolved' && selectedTicket.status !== 'closed' && canReplySupport ? [{
               id: 'resolve_ticket',
@@ -3549,7 +3549,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         return {
           showMenu: true,
           title: `Pesanan #${selectedProofOrder.order_number || selectedProofOrder.id}`,
-          subtitle: `${storeTitle} â€¢ Rp ${finalAmt.toLocaleString('id-ID')}`,
+          subtitle: `${storeTitle} • Rp ${finalAmt.toLocaleString('id-ID')}`,
           items: [
             ...(isPending && canManageFinance ? [
               {
@@ -3711,7 +3711,7 @@ export const PlatformRolePortal: React.FC<MobilePlatformRolePortalProps> = ({
         return {
           showMenu: true,
           title: `Laporan #${moderationModalReport.report_number || moderationModalReport.id}`,
-          subtitle: `${moderationModalReport.target_type === 'catalog' ? 'Katalog Merchant' : 'Item Produk'} â€¢ ${moderationModalReport.store_title || moderationModalReport.store_slug || 'Katalog'}`,
+          subtitle: `${moderationModalReport.target_type === 'catalog' ? 'Katalog Merchant' : 'Item Produk'} • ${moderationModalReport.store_title || moderationModalReport.store_slug || 'Katalog'}`,
           items: [
             {
               id: 'copy_report_num',

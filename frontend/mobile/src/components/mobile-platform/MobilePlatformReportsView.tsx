@@ -348,7 +348,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ fontWeight: 700, color: theme.textPrimary }}>
-                            {ph.report_number || `#RPT-${ph.id}`} â€¢ Status: <strong style={{ color: ph.status === 'dismissed' ? '#94a3b8' : (ph.status === 'action_taken' ? '#f43f5e' : '#10b981') }}>{formatReportStatusLabel(ph.status)}</strong>
+                            {ph.report_number || `#RPT-${ph.id}`} • Status: <strong style={{ color: ph.status === 'dismissed' ? '#94a3b8' : (ph.status === 'action_taken' ? '#f43f5e' : '#10b981') }}>{formatReportStatusLabel(ph.status)}</strong>
                           </span>
                           <span style={{ fontSize: '0.65rem', color: theme.textMuted }}>
                             {ph.reviewed_at ? new Date(ph.reviewed_at).toLocaleDateString('id-ID') : '-'}
@@ -1147,7 +1147,7 @@ export const MobilePlatformReportsView: React.FC<MobilePlatformReportsViewProps>
                           )}
 
                           <span style={{ fontSize: '0.66rem', color: theme.textMuted }}>
-                            â€¢ {r.created_at ? new Date(r.created_at).toLocaleDateString('id-ID') : 'Baru'}
+                            • {r.created_at ? new Date(r.created_at).toLocaleDateString('id-ID') : 'Baru'}
                           </span>
                         </div>
 

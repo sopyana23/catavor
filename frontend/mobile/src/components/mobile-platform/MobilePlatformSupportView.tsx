@@ -359,8 +359,8 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                     <Clock size={12} /> Target Respon Pertama:
                   </span>
-                  <span>
-                    {selectedTicket.sla_breached ? 'Melewati SLA' : (selectedTicket.first_response_at ? 'âœ“ Terpenuhi Tepat Waktu' : 'Sedang Berjalan')}
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                    {selectedTicket.sla_breached ? 'Melewati SLA' : (selectedTicket.first_response_at ? <><CheckCircle2 size={12} /> Terpenuhi Tepat Waktu</> : 'Sedang Berjalan')}
                   </span>
                 </div>
               )}
@@ -793,7 +793,7 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                                                 overflow: 'hidden',
                                                 textOverflow: 'ellipsis'
                                               }}>
-                                                {isPDF ? 'Dokumen PDF' : isImage ? 'Lampiran Gambar' : 'Berkas Lampiran'} {att.file_size ? `â€¢ ${(att.file_size / 1024).toFixed(0)} KB` : ''}
+                                                {isPDF ? 'Dokumen PDF' : isImage ? 'Lampiran Gambar' : 'Berkas Lampiran'} {att.file_size ? `• ${(att.file_size / 1024).toFixed(0)} KB` : ''}
                                               </div>
                                             </div>
                                           </div>
@@ -1056,8 +1056,9 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                                 cursor: 'pointer',
                                 padding: 0
                               }}
+                              aria-label="Hapus lampiran"
                             >
-                              âœ•
+                              <X size={10} strokeWidth={2.5} />
                             </button>
                           </div>
                         ))}
@@ -1303,10 +1304,14 @@ export const MobilePlatformSupportView: React.FC<MobilePlatformSupportViewProps>
                     color: isDark ? '#94a3b8' : '#64748b',
                     cursor: 'pointer',
                     fontSize: '0.8rem',
-                    padding: '0.2rem'
+                    padding: '0.2rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
                   }}
+                  aria-label="Hapus pencarian"
                 >
-                  âœ•
+                  <X size={14} strokeWidth={2.2} />
                 </button>
               )}
             </div>

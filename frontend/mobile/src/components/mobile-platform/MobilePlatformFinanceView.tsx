@@ -354,7 +354,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
 
                         {d.isFreeCoupon && (
                           <div style={{ color: theme.textSecondary, fontSize: '0.69rem' }}>
-                            Kode Promo: <strong style={{ color: theme.textPrimary }}>{d.couponCode || 'FREE'}</strong> â€¢ Diskon: <strong style={{ color: '#10b981' }}>-Rp {d.discountAmount.toLocaleString('id-ID')}</strong>
+                            Kode Promo: <strong style={{ color: theme.textPrimary }}>{d.couponCode || 'FREE'}</strong> • Diskon: <strong style={{ color: '#10b981' }}>-Rp {d.discountAmount.toLocaleString('id-ID')}</strong>
                           </div>
                         )}
 
@@ -1231,7 +1231,7 @@ export const MobilePlatformFinanceView: React.FC<MobilePlatformFinanceViewProps>
               <div className="finance-save-bar">
                 <button type="button" className="finance-action" onClick={handleSavePaymentSettings} disabled={savingSettings}>
                   {savingSettings ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
-                  {savingSettings ? 'Menyimpanâ€¦' : 'Simpan pengaturan'}
+                  {savingSettings ? 'Menyimpan...' : 'Simpan pengaturan'}
                 </button>
               </div>
             </div>
