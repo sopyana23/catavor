@@ -55,6 +55,7 @@ type NotificationHub struct {
 	mu                sync.RWMutex
 	nodeID            string
 	bridgeOnce        sync.Once
+	bridgeDone        chan struct{}
 	maxGlobalClients  int
 	maxClientsPerUser int
 	nextSeq           uint64
@@ -413,7 +414,12 @@ func (h *NotificationHub) StartRedisPubSubBridge(ctx context.Context) {
 		return
 	}
 	h.bridgeOnce.Do(func() {
+		done := make(chan struct{})
+		h.mu.Lock()
+		h.bridgeDone = done
+		h.mu.Unlock()
 		SafeGo("redis_sse_pubsub_bridge", func() {
+			defer close(done)
 			const (
 				initialBackoff = 1 * time.Second
 				maxBackoff     = 5 * time.Second

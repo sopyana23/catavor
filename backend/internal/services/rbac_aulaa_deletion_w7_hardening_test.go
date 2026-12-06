@@ -272,6 +272,9 @@ func TestW7_RBAC_NilGuardsLifecycleAndRedisSubscriber(t *testing.T) {
 
 	subCtx, subCancel := context.WithCancel(context.Background())
 	StartRBACCacheSubscriber(subCtx)
+	rbacSubStartedMu.Lock()
+	subDone := rbacSubDone
+	rbacSubStartedMu.Unlock()
 	// Calling twice hits the already-started guard
 	StartRBACCacheSubscriber(subCtx)
 	time.Sleep(60 * time.Millisecond)
@@ -279,7 +282,13 @@ func TestW7_RBAC_NilGuardsLifecycleAndRedisSubscriber(t *testing.T) {
 	time.Sleep(40 * time.Millisecond)
 
 	subCancel()
-	time.Sleep(80 * time.Millisecond)
+	if subDone != nil {
+		select {
+		case <-subDone:
+		case <-time.After(3 * time.Second):
+			t.Fatal("rbac cache subscriber did not stop after context cancel")
+		}
+	}
 
 	rbacSubStartedMu.Lock()
 	rbacSubStarted = prevStarted

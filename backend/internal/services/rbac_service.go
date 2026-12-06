@@ -62,6 +62,7 @@ var (
 	rbacOnce            sync.Once
 	rbacSubStartedMu    sync.Mutex
 	rbacSubStarted      bool
+	rbacSubDone         chan struct{}
 )
 
 func init() {
@@ -252,9 +253,17 @@ func StartRBACCacheSubscriber(ctx context.Context) {
 		return
 	}
 	rbacSubStarted = true
+	done := make(chan struct{})
+	rbacSubDone = done
 	rbacSubStartedMu.Unlock()
 
 	SafeGo("rbac_cache_subscriber", func() {
+		defer func() {
+			rbacSubStartedMu.Lock()
+			rbacSubStarted = false
+			rbacSubStartedMu.Unlock()
+			close(done)
+		}()
 		backoff := 1 * time.Second
 		const maxBackoff = 30 * time.Second
 		firstAttempt := true

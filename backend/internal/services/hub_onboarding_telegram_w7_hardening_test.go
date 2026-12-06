@@ -177,7 +177,16 @@ func TestW7_NotificationHub_LimitsBuffersTargetsAndRedisBridge(t *testing.T) {
 
 	t.Cleanup(func() {
 		cancel()
-		time.Sleep(80 * time.Millisecond)
+		hubSub.mu.RLock()
+		done := hubSub.bridgeDone
+		hubSub.mu.RUnlock()
+		if done != nil {
+			select {
+			case <-done:
+			case <-time.After(3 * time.Second):
+				t.Errorf("redis SSE pubsub bridge did not stop after cancel")
+			}
+		}
 		cleanupRedis()
 	})
 
