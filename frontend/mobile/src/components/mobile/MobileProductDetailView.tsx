@@ -1,6 +1,7 @@
 import { smartBack } from '../../utils/navigation';
 import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
+import { SharedProductSpecPanel } from '../../../../shared/catalog/SharedProductSpecPanel';
 import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, Image, ZoomIn, Tag, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft } from 'lucide-react';
 import { getItemModerationMeta } from '../../../../shared/moderation/itemModerationBadge';
 import { DEFAULT_PRODUCT_PLACEHOLDER, getCatalogItemUnit, isNonEmptyValue, resolveProductWAContact, buildWALink, getItemActionConfig } from '../../utils/mobileAppConstants';
@@ -600,175 +601,14 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
               </div>
             </div>
 
-            {/* Product Specifications */}
-            <div style={{ padding: '1rem', borderBottom: '1px solid var(--border-light)' }}>
-              <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.75rem' }}>
-                {selectedFauna.product_type === 'plant' ? 'Spesifikasi Tanaman' : (selectedFauna.product_type === 'property' ? 'Spesifikasi Properti' : (selectedFauna.product_type === 'food' ? 'Spesifikasi Kuliner' : (selectedFauna.product_type === 'service' ? 'Spesifikasi Layanan' : (selectedFauna.product_type === 'digital' ? 'Spesifikasi Berkas Digital' : (selectedFauna.product_type === 'physical' ? 'Spesifikasi Produk Fisik' : 'Spesifikasi Satwa')))))}
-              </h3>
-              
-              <div style={{
-                display: 'flex',
-                flexDirection: 'column',
-                backgroundColor: 'var(--card-bg-gradient)',
-                border: '1px solid var(--border-light)',
-                borderRadius: '0.75rem',
-                padding: '0.4rem 0.9rem'
-              }}>
-                {(() => {
-                  const renderRow = (label: string, value: React.ReactNode, isLast = false, isHighlight = false) => {
-                    if (!isNonEmptyValue(value)) return null;
-                    return (
-                      <div 
-                        key={label}
-                        style={{ 
-                          display: 'grid', 
-                          gridTemplateColumns: 'minmax(110px, 140px) 1fr', 
-                          gap: '0.85rem',
-                          alignItems: 'baseline', 
-                          padding: '0.55rem 0', 
-                          borderBottom: isLast ? 'none' : '1px solid var(--border-light)', 
-                          fontSize: '0.83rem', 
-                          lineHeight: 1.45 
-                        }}
-                      >
-                        <span style={{ color: 'var(--text-secondary)', fontWeight: 600, flexShrink: 0 }}>
-                          {label}
-                        </span>
-                        <span style={{ 
-                          fontWeight: 700, 
-                          color: isHighlight ? 'var(--primary)' : 'var(--text-primary)', 
-                          textAlign: 'right', 
-                          wordBreak: 'break-word',
-                          letterSpacing: '0.01em'
-                        }}>
-                          {value}
-                        </span>
-                      </div>
-                    );
-                  };
-
-                  const unit = getCatalogItemUnit(selectedFauna);
-
-                  if (selectedFauna.product_type === 'plant') {
-                    const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                    const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                    return (
-                      <>
-                        {renderRow('Kategori Tanaman', selectedFauna.class)}
-                        {renderRow('Nama Ilmiah / Botani', selectedFauna.scientific_name)}
-                        {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                        {renderRow('Kebutuhan Cahaya', selectedFauna.attributes?.sunlight || selectedFauna.attributes?.light_requirement, false, true)}
-                        {renderRow('Penyiraman', selectedFauna.attributes?.watering || selectedFauna.attributes?.watering_frequency)}
-                        {renderRow('Media Tanam', selectedFauna.attributes?.planting_medium || selectedFauna.attributes?.growing_media)}
-                        {renderRow('Ukuran / Tinggi', selectedFauna.attributes?.plant_size)}
-                        {renderRow('Status Legalitas', selectedFauna.attributes?.protection_status || selectedFauna.attributes?.plant_legality)}
-                        {renderRow('Kondisi Pengiriman', selectedFauna.attributes?.delivery_condition || selectedFauna.attributes?.ship_condition)}
-                        {renderRow('Minimal Pemesanan', `${minOrderVal} ${unit}`)}
-                        {renderRow('Maksimal Pemesanan', (maxOrderVal && Number(maxOrderVal) > 0) ? `${maxOrderVal} ${unit}` : null, true)}
-                      </>
-                    );
-                  } else if (selectedFauna.product_type === 'property') {
-                    const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                    const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                    return (
-                      <>
-                        {renderRow('Tipe Transaksi', selectedFauna.attributes?.transaction_type || 'Dijual', false, true)}
-                        {renderRow('Tipe / Jenis Properti', selectedFauna.class || selectedFauna.attributes?.property_type)}
-                        {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                        {renderRow('Legalitas / Sertifikat', selectedFauna.attributes?.certificate)}
-                        {renderRow('Luas Tanah (LT)', isNonEmptyValue(selectedFauna.attributes?.land_area) ? `${selectedFauna.attributes?.land_area} m²` : null)}
-                        {renderRow('Luas Bangunan (LB)', isNonEmptyValue(selectedFauna.attributes?.building_area) ? `${selectedFauna.attributes?.building_area} m²` : null)}
-                        {renderRow('Kamar Tidur (KT)', isNonEmptyValue(selectedFauna.attributes?.bedrooms) ? `${selectedFauna.attributes?.bedrooms}` : null)}
-                        {renderRow('Kamar Mandi (KM)', isNonEmptyValue(selectedFauna.attributes?.bathrooms) ? `${selectedFauna.attributes?.bathrooms}` : null)}
-                        {renderRow('Jumlah Lantai', selectedFauna.attributes?.floors)}
-                        {renderRow('Kapasitas Carport', selectedFauna.attributes?.carport)}
-                        {renderRow('Daya Listrik', selectedFauna.attributes?.electricity)}
-                        {renderRow('Sumber Air', selectedFauna.attributes?.water_source)}
-                        {renderRow('Kondisi Perabotan', selectedFauna.attributes?.furnishing)}
-                        {renderRow('Arah Hadap', selectedFauna.attributes?.facing)}
-                        {renderRow('Lokasi / Wilayah Properti', selectedFauna.attributes?.property_location || selectedFauna.habitat, true)}
-                      </>
-                    );
-                  } else if (selectedFauna.product_type === 'physical') {
-                    const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                    const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                    return (
-                      <>
-                        {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                        {renderRow('Kondisi', selectedFauna.attributes?.condition)}
-                        {renderRow('Berat Produk', isNonEmptyValue(selectedFauna.attributes?.weight) ? `${selectedFauna.attributes?.weight} Gram` : null)}
-                        {renderRow('Merek / Brand', selectedFauna.attributes?.brand)}
-                        {renderRow('Varian / Pilihan', selectedFauna.attributes?.variant)}
-                        {renderRow('Minimal Beli', `${minOrderVal} ${unit}`)}
-                        {renderRow('Maksimal Beli', (maxOrderVal && Number(maxOrderVal) > 0) ? `${maxOrderVal} ${unit}` : null, true)}
-                      </>
-                    );
-                  } else if (selectedFauna.product_type === 'food') {
-                    const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                    const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                    return (
-                      <>
-                        {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                        {renderRow('Status / Sertifikasi Halal', selectedFauna.attributes?.halal_status, true)}
-                        {renderRow('Kategori Menu', selectedFauna.class)}
-                        {renderRow('Pilihan Varian / Rasa', selectedFauna.attributes?.variant)}
-                        {renderRow('Minimal Pesanan', `${minOrderVal} Porsi / Pack`)}
-                        {renderRow('Maksimal Pesanan', (maxOrderVal && Number(maxOrderVal) > 0) ? `${maxOrderVal} Porsi / Pack` : null, true)}
-                      </>
-                    );
-                  } else if (selectedFauna.product_type === 'fauna') {
-                    const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                    const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                    return (
-                      <>
-                        {renderRow('Kelas / Kategori', selectedFauna.class)}
-                        {renderRow('Nama Ilmiah / Taksonomi', selectedFauna.scientific_name)}
-                        {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                        {renderRow('Habitat Asli', selectedFauna.habitat || selectedFauna.detailed_info?.habitat)}
-                        {renderRow('Makanan / Diet', selectedFauna.diet || selectedFauna.detailed_info?.diet)}
-                        {renderRow('Asal Wilayah', selectedFauna.detailed_info?.native_region)}
-                        {renderRow('Masa Hidup', selectedFauna.detailed_info?.lifespan)}
-                        {renderRow('Bobot', selectedFauna.detailed_info?.weight)}
-                        {renderRow('Minimal Beli', `${minOrderVal} ${unit}`)}
-                        {renderRow('Maksimal per Kiriman', (maxOrderVal && Number(maxOrderVal) > 0) ? `${maxOrderVal} ${unit}` : null, true)}
-                      </>
-                    );
-                  } else if (selectedFauna.product_type === 'service') {
-                    const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                    return (
-                      <>
-                        {renderRow('Kategori Bidang Jasa', selectedFauna.class)}
-                        {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                        {renderRow('Durasi Layanan', selectedFauna.attributes?.duration)}
-                        {renderRow('Metode Layanan', selectedFauna.attributes?.service_location)}
-                        {renderRow('Area Jangkauan', selectedFauna.attributes?.service_area)}
-                        {renderRow('Maksimal Pemesanan', (maxOrderVal && Number(maxOrderVal) > 0) ? `${maxOrderVal} Sesi` : null, true)}
-                      </>
-                    );
-                  } else {
-                    const minOrderVal = selectedFauna.min_order || selectedFauna.attributes?.min_order || 1;
-                    const maxOrderVal = selectedFauna.max_order || selectedFauna.attributes?.max_order;
-                    return (
-                      <>
-                        {renderRow('Kategori Item', selectedFauna.class)}
-                        {renderRow('Status Ketersediaan', selectedFauna.conservation_status || 'Tersedia')}
-                        {renderRow('Format File', selectedFauna.attributes?.file_format)}
-                        {renderRow('Ukuran File', selectedFauna.attributes?.file_size)}
-                        {renderRow('Tipe Lisensi', selectedFauna.attributes?.license_type)}
-                        {renderRow('Minimal Beli', `${minOrderVal} Lisensi / Seat`)}
-                        {renderRow('Maksimal Beli', (maxOrderVal && Number(maxOrderVal) > 0) ? `${maxOrderVal} Lisensi / Seat` : null, true)}
-                      </>
-                    );
-                  }
-                })()}
-              </div>
-            </div>
+            {/* Unified Product Specifications (Highlight Strip + Structured Rows) */}
+            <SharedProductSpecPanel item={selectedFauna} variant="mobile" />
 
             {/* Description with Expand/Collapse */}
             <ProductDescriptionView 
               description={selectedFauna.description} 
               isMobile={true} 
-              title={selectedFauna.product_type === 'plant' ? 'Deskripsi & Karakteristik Tanaman' : (selectedFauna.product_type === 'property' ? 'Deskripsi & Keunggulan Properti' : (selectedFauna.product_type === 'fauna' ? 'Deskripsi & Kondisi Satwa' : (selectedFauna.product_type === 'service' ? 'Deskripsi Cakupan Layanan' : (selectedFauna.product_type === 'digital' ? 'Deskripsi & Isi Materi Digital' : (selectedFauna.product_type === 'food' ? 'Deskripsi Menu & Komposisi' : 'Deskripsi Produk & Spesifikasi')))))}
+              title={selectedFauna.product_type === 'plant' ? 'Deskripsi & Karakteristik Tanaman' : (selectedFauna.product_type === 'property' ? 'Deskripsi & Keunggulan Properti' : (selectedFauna.product_type === 'fauna' ? 'Deskripsi & Kondisi Hewan' : (selectedFauna.product_type === 'service' ? 'Deskripsi Cakupan Layanan' : (selectedFauna.product_type === 'digital' ? 'Deskripsi & Isi Materi Digital' : (selectedFauna.product_type === 'food' ? 'Deskripsi Menu & Komposisi' : 'Deskripsi Produk & Spesifikasi')))))}
             />
 
             {/* Important Information with Dynamic Contextual Action Buttons */}
@@ -795,7 +635,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
               <div style={{ padding: '0.85rem 1rem', borderBottom: '1px solid var(--border-light)' }}>
                 <VideoPlayerEmbed 
                   url={selectedFauna.video_url} 
-                  title={selectedFauna.product_type === 'plant' ? 'Video Kondisi & Review Tanaman' : (selectedFauna.product_type === 'property' ? 'Video Virtual Tour Properti' : (selectedFauna.product_type === 'fauna' ? 'Video Satwa / Feeding Video' : (selectedFauna.product_type === 'digital' ? 'Video Preview & Demo' : (selectedFauna.product_type === 'service' ? 'Video Dokumentasi / Hasil Kerja' : (selectedFauna.product_type === 'food' ? 'Video Review & Penyajian' : 'Video Review & Unboxing')))))} 
+                  title={selectedFauna.product_type === 'plant' ? 'Video Kondisi & Review Tanaman' : (selectedFauna.product_type === 'property' ? 'Video Virtual Tour Properti' : (selectedFauna.product_type === 'fauna' ? 'Video Hewan / Feeding Video' : (selectedFauna.product_type === 'digital' ? 'Video Preview & Demo' : (selectedFauna.product_type === 'service' ? 'Video Dokumentasi / Hasil Kerja' : (selectedFauna.product_type === 'food' ? 'Video Review & Penyajian' : 'Video Review & Unboxing')))))} 
                   onVideoInteract={() => trackAnalytics('video_view', selectedFauna.id, selectedFauna.product_type, { product_name: selectedFauna.name })}
                 />
               </div>
@@ -1388,7 +1228,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                                               : selectedFauna.product_type === 'digital'
                                                 ? `Halo *${settings.store_title || 'Catavor'}*, saya ingin membeli produk digital berlisensi resmi berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon instruksi pembayaran dan link pengiriman file digital resminya. Terima kasih.`
                                                 : selectedFauna.product_type === 'fauna'
-                                                  ? `Halo *${settings.store_title || 'Catavor'}*, saya tertarik membeli / mengadopsi satwa atau tanaman hias berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon info ketersediaan, kondisi kesehatan, dan opsi pengiriman bergaransi hidup. Terima kasih.`
+                                                  ? `Halo *${settings.store_title || 'Catavor'}*, saya tertarik membeli / mengadopsi hewan berikut:\n*${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)})\n\nMohon info ketersediaan, kondisi kesehatan, dan opsi pengiriman bergaransi hidup. Terima kasih.`
                                                   : `Halo ${settings.store_title || 'Catavor'}, saya tertarik untuk membeli *${selectedFauna.name}* (Harga: ${formatRupiah(selectedFauna.price)}) secara langsung.`
                                       )}
                                       target="_blank"

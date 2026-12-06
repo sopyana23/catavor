@@ -265,7 +265,7 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
           content = 'Jadwal kunjungan dan survey unit dapat dikoordinasikan langsung bersama agen/pemilik melalui kontak WhatsApp yang tersedia.';
         }
       } else if (pType === 'fauna') {
-        label = 'Pengiriman Satwa';
+        label = 'Pengiriman Hewan';
         fullTitle = 'Pengiriman & Garansi Live Arrival';
         icon = Truck;
       } else if (pType === 'plant') {

@@ -6,14 +6,23 @@ import {
 } from './catalogCardHelpers.ts';
 
 describe('catalogCardHelpers', () => {
-  it('formats 1-line specification summaries across all 7 catalog types', () => {
+  it('formats 1-line specification summaries across all 7 catalog types cleanly', () => {
     assert.equal(
       formatCatalogCardSpecLine({
         id: 1,
         product_type: 'physical',
         attributes: { brand: 'Sony', weight: 250 },
       }),
-      'Sony \u2022 250g'
+      'Sony \u2022 250 gr'
+    );
+
+    assert.equal(
+      formatCatalogCardSpecLine({
+        id: 10,
+        product_type: 'physical',
+        attributes: { brand: 'IKEA', weight: 1500 },
+      }),
+      'IKEA \u2022 1,5 kg'
     );
 
     assert.equal(
@@ -38,18 +47,28 @@ describe('catalogCardHelpers', () => {
       formatCatalogCardSpecLine({
         id: 4,
         product_type: 'food',
-        attributes: { expired_info: '3 Hari', storage_temp: 'Chiller' },
+        attributes: { expired_info: '3 Hari', storage_temp: 'Chiller (2Â°C - 8Â°C)' },
       }),
-      'Exp: 3 Hari \u2022 Chiller'
+      'Simpan: 3 Hari \u2022 Dingin'
+    );
+
+    // Must NOT fabricate a fake "Exp: 7 Hari" when expired_info is omitted!
+    assert.equal(
+      formatCatalogCardSpecLine({
+        id: 41,
+        product_type: 'food',
+        attributes: { portion_size: '1 Porsi', storage_temp: 'Hangat' },
+      }),
+      '1 Porsi \u2022 Hangat'
     );
 
     assert.equal(
       formatCatalogCardSpecLine({
         id: 5,
         product_type: 'property',
-        attributes: { transaction_type: 'Disewakan', certificate: 'HGB', land_area: 120, building_area: 90 },
+        attributes: { transaction_type: 'Disewakan', certificate: 'HGB (Hak Guna Bangunan)', land_area: '120 m2', building_area: '90' },
       }),
-      'Disewakan \u2022 HGB \u2022 LT 120m\u00B2 \u2022 LB 90m\u00B2'
+      'Disewakan \u2022 HGB \u2022 LT 120 m\u00B2 \u2022 LB 90 m\u00B2'
     );
 
     assert.equal(
@@ -58,9 +77,9 @@ describe('catalogCardHelpers', () => {
         product_type: 'plant',
         class: 'Monstera',
         scientific_name: 'Monstera deliciosa',
-        attributes: { sunlight: 'Teduh', watering: '2x Seminggu' },
+        attributes: { sunlight: 'Partial Sun (Teduh Terang)', plant_height: '30-40 cm' },
       }),
-      'Teduh \u2022 2x Seminggu \u2022 Monstera deliciosa'
+      'Partial Sun \u2022 30-40 cm \u2022 Monstera deliciosa'
     );
 
     assert.equal(
@@ -70,9 +89,10 @@ describe('catalogCardHelpers', () => {
         class: 'Ikan Hias',
         habitat: 'Air Tawar',
         scientific_name: 'Betta splendens',
+        attributes: { length: '15 cm', weight: '250 gram' },
         detailed_info: { native_region: 'Asia Tenggara' },
       }),
-      'Air Tawar \u2022 Asia Tenggara \u2022 Betta splendens'
+      '15 cm \u2022 250 gram \u2022 Air Tawar'
     );
   });
 

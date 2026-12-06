@@ -19,6 +19,7 @@ import {
   Wrench
 } from 'lucide-react';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
+import { formatCatalogCardSpecLine } from '../../../shared/catalog/catalogCardHelpers';
 import {
   type UserStoreSummary,
   type ItemCategoryType,
@@ -184,8 +185,8 @@ export function getItemTypeFormConfig(type: ItemCategoryType = 'physical'): Item
         color: '#e11d48',
         gradientBg: 'radial-gradient(circle at top left, rgba(225, 29, 72, 0.15) 0%, transparent 70%)',
         modalTitle: (mode) => mode === 'create' ? 'Tambah Data Hewan' : 'Edit Data Hewan',
-        modalSubtitle: 'Lengkapi taksonomi, kondisi fisik hewan, masa hidup, dan garansi pengiriman aman.',
-        nameLabel: 'Nama Hewan Peliharaan *',
+        modalSubtitle: 'Lengkapi taksonomi, ukuran, berat, usia, dan garansi pengiriman aman.',
+        nameLabel: 'Nama Hewan *',
         namePlaceholder: 'Contoh: Kucing British Shorthair / Arwana Super Red / Gecko Sunglow...',
         categoryLabel: 'Kategori / Jenis Hewan *',
         defaultCategory: 'Ikan Hias',
@@ -264,7 +265,7 @@ export function getItemTypeFormConfig(type: ItemCategoryType = 'physical'): Item
         defaultCategory: 'Perawatan & Grooming',
         categoryOptions: ['Perawatan & Grooming', 'Servis & Reparasi', 'Desain Grafis & Kreatif', 'Fotografi & Videografi', 'Kursus & Pelatihan', 'Konsultasi & Jasa Ahli', 'Kebersihan & Maintenance'],
         priceLabel: 'Tarif Layanan (IDR) *',
-        pricePlaceholder: 'Contoh: 120.000 / Mulai dari Rp 100.000',
+        pricePlaceholder: 'Contoh: 150.000',
         photoLabel: 'Foto Portofolio / Dokumentasi Layanan (1-10 Foto) *',
         photoHelper: 'Unggah hingga 10 foto dokumentasi hasil kerja, portofolio tim, atau fasilitas peralatan.',
         videoLabel: 'Video Dokumentasi / Hasil Kerja (Opsional)',
@@ -348,7 +349,7 @@ export function getItemTypeFormConfig(type: ItemCategoryType = 'physical'): Item
           'Lainnya'
         ],
         priceLabel: 'Harga Properti (IDR) *',
-        pricePlaceholder: 'Contoh: 850.000.000 (Jual) / 35.000.000 (Sewa/Tahun)',
+        pricePlaceholder: 'Contoh: 850.000.000',
         photoLabel: 'Foto Properti & Interior (1-10 Foto) *',
         photoHelper: 'Unggah 1 hingga 10 foto fasad depan, ruang keluarga, kamar tidur, dapur, dan lingkungan.',
         videoLabel: 'Video Virtual Tour / Showcase Properti (Opsional)',
@@ -492,10 +493,10 @@ export function getAvailabilityStatusOptions(productType: ItemCategoryType = 'ph
       ];
     case 'fauna':
       return [
-        { value: 'Tersedia', label: 'Tersedia (Ready Stock)', desc: 'Satwa sehat siap dikirim / diadopsi' },
+        { value: 'Tersedia', label: 'Tersedia (Ready Stock)', desc: 'Hewan sehat siap dikirim / diadopsi' },
         { value: 'Pre-Order', label: 'Pre-Order (PO)', desc: 'Pemesanan indukan / inden varian khusus' },
         { value: 'Koleksi / Display', label: 'Koleksi / Display Only', desc: 'Maskot pameran / koleksi showcase' },
-        { value: 'Habis Terjual', label: 'Habis Terjual (Telah Diadopsi)', desc: 'Satwa telah diadopsi / terjual' }
+        { value: 'Habis Terjual', label: 'Habis Terjual (Telah Diadopsi)', desc: 'Hewan telah diadopsi / terjual' }
       ];
     case 'plant':
       return [
@@ -519,28 +520,7 @@ export const formatDisplayPrice = (val: number | string): string => {
 };
 
 export const renderLandingItemSubtitle = (item: any): string => {
-  if (!item) return '';
-  const pType = item.product_type;
-  if (pType === 'digital') {
-    return `${item.attributes?.file_format ? item.attributes.file_format + ' • ' : ''}${item.attributes?.file_size || 'Digital File'}${item.attributes?.license_type ? ' • ' + item.attributes.license_type : ''}`;
-  }
-  if (pType === 'physical') {
-    return `${item.attributes?.brand ? item.attributes.brand + ' • ' : ''}${item.attributes?.weight ? item.attributes.weight + 'g' : (item.attributes?.material || 'Produk Fisik')}`;
-  }
-  if (pType === 'service') {
-    return `Durasi: ${item.attributes?.duration || '1 Sesi'}${item.attributes?.service_location ? ' • ' + item.attributes.service_location : ''}`;
-  }
-  if (pType === 'food') {
-    return `Exp: ${item.attributes?.expired_info || '7 Hari'}${item.attributes?.storage_temp ? ' • ' + item.attributes.storage_temp : ''}`;
-  }
-  if (pType === 'property') {
-    return `${item.attributes?.transaction_type || 'Dijual'} • ${item.attributes?.certificate || 'SHM'}${item.attributes?.land_area ? ' • LT ' + item.attributes.land_area + 'm²' : ''}${item.attributes?.building_area ? ' • LB ' + item.attributes.building_area + 'm²' : ''}`;
-  }
-  if (pType === 'plant') {
-    return `${item.attributes?.sunlight ? item.attributes.sunlight + ' • ' : ''}${item.attributes?.watering ? item.attributes.watering + ' • ' : ''}${item.scientific_name && item.scientific_name !== 'N/A' ? item.scientific_name : item.class}`;
-  }
-  // fauna
-  return `${item.habitat ? item.habitat + ' • ' : ''}${item.detailed_info?.native_region ? item.detailed_info.native_region + ' • ' : ''}${item.scientific_name && item.scientific_name !== 'N/A' ? item.scientific_name : (item.class || 'Satwa')}`;
+  return formatCatalogCardSpecLine(item);
 };
 
 export const generateLandingWAMessage = (item: any): string => {
@@ -564,7 +544,7 @@ export const generateLandingWAMessage = (item: any): string => {
     return `Halo *${merchant}*, saya ingin membeli produk digital berlisensi resmi berikut:\n*${name}* (Harga: ${price})\n\nMohon instruksi pembayaran dan link pengiriman file digital resminya. Terima kasih.`;
   }
   if (pType === 'fauna') {
-    return `Halo *${merchant}*, saya tertarik membeli / mengadopsi satwa berikut:\n*${name}* (Harga: ${price})\n\nMohon info ketersediaan, kondisi kesehatan, dan opsi pengiriman bergaransi hidup. Terima kasih.`;
+    return `Halo *${merchant}*, saya tertarik membeli / mengadopsi hewan berikut:\n*${name}* (Harga: ${price})\n\nMohon info ketersediaan, kondisi kesehatan, dan opsi pengiriman bergaransi hidup. Terima kasih.`;
   }
   if (pType === 'plant') {
     return `Halo *${merchant}*, saya tertarik membeli tanaman hias berikut:\n*${name}* (Harga: ${price})\n\nMohon info ketersediaan stok, kondisi tanaman, dan panduan pengiriman amannya. Terima kasih.`;

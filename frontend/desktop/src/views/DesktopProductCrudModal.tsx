@@ -1,5 +1,19 @@
 import React from 'react';
 import { CatalogFieldError, CatalogFreePriceSwitch, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { DimensionToggleSection, MeasuredValueInput, SuffixNumberInput } from '../../../shared/catalog/CatalogMeasurementInputs';
+import {
+  AGE_UNITS,
+  FILE_SIZE_UNITS,
+  LENGTH_UNITS,
+  PLANT_HEIGHT_UNITS,
+  WEIGHT_UNITS,
+  formatMeasuredValue,
+  formatPhysicalDimensionsDisplay,
+  getPhysicalWeightInputParts,
+  normalizePhysicalWeightToGrams,
+  normalizeStorageTempValue,
+  parseMeasuredValue,
+} from '../../../shared/catalog/measurementHelpers';
 import { formatCatalogPriceInput } from '../../../shared/catalog/itemFormValidation';
 import { getActiveWAChannelLabels, normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
@@ -242,12 +256,26 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                             const targetType = cat.id as ItemCategoryType;
                             
                             // 1. Snapshot current type-specific inputs into buffer
+                            const currentAttrsSnapshot = crudForm.product_type === 'fauna'
+                              ? {
+                                  ...crudForm.attributes,
+                                  habitat: crudForm.habitat || '',
+                                  diet: crudForm.diet || '',
+                                  native_region: crudForm.native_region || '',
+                                  age: crudForm.age || '',
+                                  lifespan: crudForm.lifespan || '',
+                                  length: crudForm.length || '',
+                                  weight: crudForm.weight || '',
+                                  width: crudForm.width || '',
+                                  height: crudForm.height || '',
+                                }
+                              : crudForm.attributes;
                             typeDraftsRef.current = snapshotTypeDraft(
                               crudForm.product_type,
                               showCustomClassInput ? customClass.trim() : crudForm.class,
                               showCustomShippingCoverageInput ? customShippingCoverage.trim() : crudForm.shipping_coverage,
                               showCustomConservationStatusInput ? customConservationStatus.trim() : crudForm.conservation_status,
-                              crudForm.attributes,
+                              currentAttrsSnapshot,
                               showCustomClassInput ? customClass.trim() : '',
                               typeDraftsRef.current
                             );
@@ -263,6 +291,17 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                               class: targetDraft.class || targetConfig.defaultCategory,
                               shipping_coverage: targetDraft.shipping_coverage || targetConfig.deliveryOptions[0] || 'Bisa Kirim se-Indonesia',
                               conservation_status: targetDraft.conservation_status || getAvailabilityStatusOptions(targetType)[0].value,
+                              ...(targetType === 'fauna' ? {
+                                habitat: targetDraft.attributes?.habitat ?? prev.habitat ?? '',
+                                diet: targetDraft.attributes?.diet ?? prev.diet ?? '',
+                                native_region: targetDraft.attributes?.native_region ?? prev.native_region ?? '',
+                                age: targetDraft.attributes?.age ?? prev.age ?? '',
+                                lifespan: targetDraft.attributes?.lifespan ?? prev.lifespan ?? '',
+                                length: targetDraft.attributes?.length ?? prev.length ?? '',
+                                weight: targetDraft.attributes?.weight ?? prev.weight ?? '',
+                                width: targetDraft.attributes?.width ?? prev.width ?? '',
+                                height: targetDraft.attributes?.height ?? prev.height ?? '',
+                              } : {}),
                               attributes: {
                                 ...prev.attributes,
                                 ...targetDraft.attributes
@@ -736,73 +775,149 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                     ============================================================ */}
 
                 {/* 1. BARANG FISIK */}
-                {crudForm.product_type === 'physical' && (
-                  <div style={{ background: 'rgba(37, 99, 235, 0.05)', border: '1px solid rgba(37, 99, 235, 0.2)', padding: '1.25rem', borderRadius: '0.85rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#60a5fa', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.85rem' }}>
-                      Spesifikasi Barang Fisik
-                    </span>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '0.85rem' }}>
-                      <div className="form-group" data-field-key="attr_condition" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Kondisi Barang *</label>
-                        <DesktopCustomSelect
-                          value={crudForm.attributes.condition || 'Baru'}
-                          onChange={(val) => {
-                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, condition: val as any } });
-                            clearCrudFieldError('attr_condition');
-                          }}
-                          options={[
-                            { value: 'Baru', label: 'Baru (Brand New)' },
-                            { value: 'Bekas', label: 'Bekas (Second Mulus)' },
-                            { value: 'Refurbished', label: 'Refurbished / Rekondisi' }
-                          ]}
-                          style={{ height: '42px' }}
-                          triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_condition)}
-                        />
-                        <CatalogFieldError message={crudFieldErrors.attr_condition} />
+                {crudForm.product_type === 'physical' && (() => {
+                  const weightParts = getPhysicalWeightInputParts(crudForm.attributes.weight, crudForm.attributes.weight_unit);
+                  const weightInputValue = crudForm.attributes.weight_input !== undefined
+                    ? crudForm.attributes.weight_input
+                    : formatMeasuredValue(weightParts.amount, weightParts.unit);
+                  const physDimSummary = formatPhysicalDimensionsDisplay(
+                    crudForm.attributes.length_cm,
+                    crudForm.attributes.width_cm,
+                    crudForm.attributes.height_cm
+                  );
+                  return (
+                    <div style={{ background: 'rgba(37, 99, 235, 0.05)', border: '1px solid rgba(37, 99, 235, 0.2)', padding: '1.25rem', borderRadius: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#60a5fa', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block' }}>
+                        Spesifikasi Barang Fisik
+                      </span>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                        <div className="form-group" data-field-key="attr_condition" style={{ marginBottom: 0 }}>
+                          <label className="form-label">Kondisi Barang *</label>
+                          <DesktopCustomSelect
+                            value={crudForm.attributes.condition || 'Baru'}
+                            onChange={(val) => {
+                              setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, condition: val as any } });
+                              clearCrudFieldError('attr_condition');
+                            }}
+                            options={[
+                              { value: 'Baru', label: 'Baru (Brand New)' },
+                              { value: 'Bekas', label: 'Bekas (Second Mulus)' },
+                              { value: 'Refurbished', label: 'Refurbished / Rekondisi' }
+                            ]}
+                            style={{ height: '42px' }}
+                            triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_condition)}
+                          />
+                          <CatalogFieldError message={crudFieldErrors.attr_condition} />
+                        </div>
+                        <div className="form-group" data-field-key="attr_weight" style={{ marginBottom: 0 }}>
+                          <label className="form-label">Berat Barang *</label>
+                          <MeasuredValueInput
+                            value={weightInputValue}
+                            units={WEIGHT_UNITS}
+                            defaultUnit={weightParts.unit}
+                            allowRange={false}
+                            allowDecimal={true}
+                            placeholder="Contoh: 500 atau 1.5"
+                            ariaLabel="Berat Barang"
+                            invalidStyle={catalogInvalidInputStyle(crudFieldErrors.attr_weight)}
+                            onChange={(nextVal) => {
+                              const parsed = parseMeasuredValue(nextVal, WEIGHT_UNITS, weightParts.unit);
+                              const grams = normalizePhysicalWeightToGrams(parsed.amount, parsed.unit);
+                              setCrudForm({
+                                ...crudForm,
+                                attributes: {
+                                  ...crudForm.attributes,
+                                  weight_input: nextVal,
+                                  weight: grams,
+                                  weight_unit: parsed.unit,
+                                },
+                              });
+                              if (grams > 0) clearCrudFieldError('attr_weight');
+                            }}
+                          />
+                          <CatalogFieldError message={crudFieldErrors.attr_weight} />
+                        </div>
                       </div>
-                      <div className="form-group" data-field-key="attr_weight" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Berat Barang (Gram) *</label>
-                        <input 
-                          type="number" 
-                          className="form-input" 
-                          placeholder="Contoh: 500"
-                          value={crudForm.attributes.weight === 0 ? '' : (crudForm.attributes.weight ?? '')}
-                          onChange={(e) => {
-                            const parsed = e.target.value === '' ? 0 : (parseInt(e.target.value, 10) || 0);
-                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, weight: parsed } });
-                            if (parsed > 0) clearCrudFieldError('attr_weight');
-                          }}
-                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.attr_weight) }}
-                        />
-                        <CatalogFieldError message={crudFieldErrors.attr_weight} />
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                          <label className="form-label">Merek / Brand (Opsional)</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Contoh: Nike / Asus / Custom Handmade"
+                            value={crudForm.attributes.brand || ''}
+                            onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, brand: e.target.value } })}
+                            style={{ height: '42px' }}
+                          />
+                        </div>
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                          <label className="form-label">Bahan / Material (Opsional)</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Contoh: Katun Combed 24s / Kayu Jati / Kulit Sapi"
+                            value={crudForm.attributes.material || ''}
+                            onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, material: e.target.value } })}
+                            style={{ height: '42px' }}
+                          />
+                        </div>
                       </div>
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                       <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Merek / Brand (Opsional)</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: Nike / Asus / Zara / Custom Handmade"
-                          value={crudForm.attributes.brand || ''}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, brand: e.target.value } })}
-                          style={{ height: '42px' }}
-                        />
-                      </div>
-                      <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Varian / Ukuran / Warna (Opsional)</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: S, M, L, XL / Hitam, Putih / 128GB"
+                        <label className="form-label">Pilihan Varian (Warna / Ukuran / Tipe) (Opsional)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Contoh: Hitam, Putih / Ukuran S, M, L, XL / 128GB"
                           value={crudForm.attributes.variant || ''}
                           onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, variant: e.target.value } })}
                           style={{ height: '42px' }}
                         />
                       </div>
+                      <DimensionToggleSection
+                        hasValue={Boolean(physDimSummary)}
+                        summaryText={physDimSummary || undefined}
+                        label="Tambah Dimensi (Opsional)"
+                        helperText="Isi panjang, lebar, atau tinggi fisik barang (dalam cm) agar pembeli mengetahui ukuran aslinya."
+                      >
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.85rem' }}>
+                          <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label">Panjang</label>
+                            <SuffixNumberInput
+                              value={crudForm.attributes.length_cm || ''}
+                              onChange={(v) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, length_cm: v } })}
+                              suffix="cm"
+                              allowDecimal={true}
+                              placeholder="Contoh: 40"
+                              ariaLabel="Panjang Barang"
+                            />
+                          </div>
+                          <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label">Lebar</label>
+                            <SuffixNumberInput
+                              value={crudForm.attributes.width_cm || ''}
+                              onChange={(v) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, width_cm: v } })}
+                              suffix="cm"
+                              allowDecimal={true}
+                              placeholder="Contoh: 25"
+                              ariaLabel="Lebar Barang"
+                            />
+                          </div>
+                          <div className="form-group" style={{ marginBottom: 0 }}>
+                            <label className="form-label">Tinggi</label>
+                            <SuffixNumberInput
+                              value={crudForm.attributes.height_cm || ''}
+                              onChange={(v) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, height_cm: v } })}
+                              suffix="cm"
+                              allowDecimal={true}
+                              placeholder="Contoh: 15"
+                              ariaLabel="Tinggi Barang"
+                            />
+                          </div>
+                        </div>
+                      </DimensionToggleSection>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {/* 2. ITEM DIGITAL */}
                 {crudForm.product_type === 'digital' && (
@@ -810,13 +925,13 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                     <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#c084fc', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.85rem' }}>
                       Atribut Spesifik Item Digital
                     </span>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem' }}>
                       <div className="form-group" data-field-key="attr_file_format" style={{ marginBottom: 0 }}>
                         <label className="form-label">Format File *</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: PDF / EPUB / ZIP / MP4"
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Contoh: PDF, EPUB, ZIP, Figma"
                           value={crudForm.attributes.file_format || ''}
                           onChange={(e) => {
                             setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, file_format: e.target.value } });
@@ -828,22 +943,25 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       </div>
                       <div className="form-group" data-field-key="attr_file_size" style={{ marginBottom: 0 }}>
                         <label className="form-label">Ukuran File *</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: 15 MB / 1.2 GB"
-                          value={crudForm.attributes.file_size}
-                          onChange={(e) => {
-                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, file_size: e.target.value } });
-                            if (e.target.value.trim()) clearCrudFieldError('attr_file_size');
+                        <MeasuredValueInput
+                          value={crudForm.attributes.file_size || ''}
+                          units={FILE_SIZE_UNITS}
+                          defaultUnit="MB"
+                          allowRange={false}
+                          allowDecimal={true}
+                          placeholder="Contoh: 15 atau 1.2"
+                          ariaLabel="Ukuran File"
+                          invalidStyle={catalogInvalidInputStyle(crudFieldErrors.attr_file_size)}
+                          onChange={(nextVal) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, file_size: nextVal } });
+                            if (nextVal.trim()) clearCrudFieldError('attr_file_size');
                           }}
-                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.attr_file_size) }}
                         />
                         <CatalogFieldError message={crudFieldErrors.attr_file_size} />
                       </div>
                       <div className="form-group" data-field-key="attr_license_type" style={{ marginBottom: 0 }}>
                         <label className="form-label">Tipe Lisensi *</label>
-                        <DesktopCustomSelect 
+                        <DesktopCustomSelect
                           value={crudForm.attributes.license_type || 'Lisensi Personal'}
                           onChange={(val) => {
                             setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, license_type: val } });
@@ -864,117 +982,185 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                   </div>
                 )}
 
-                {/* 3. HEWAN & SATWA PELIHARAAN */}
-                {crudForm.product_type === 'fauna' && (
-                  <div style={{ background: 'rgba(225, 29, 72, 0.05)', border: '1px solid rgba(225, 29, 72, 0.2)', padding: '1.25rem', borderRadius: '0.85rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#fb7185', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.85rem' }}>
-                      Atribut Spesifik Hewan Peliharaan
-                    </span>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem', marginBottom: '0.85rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
-                        <label className="form-label">Nama Ilmiah / Taksonomi (Latin)</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: Scleropages formosus..."
-                          value={crudForm.scientific_name}
-                          onChange={(e) => setCrudForm({ ...crudForm, scientific_name: e.target.value })}
-                          style={{ height: '42px' }}
-                        />
+                {/* 3. HEWAN */}
+                {crudForm.product_type === 'fauna' && (() => {
+                  const faunaExtraSummary = [
+                    crudForm.width ? `L ${crudForm.width}` : '',
+                    crudForm.height ? `T ${crudForm.height}` : '',
+                  ].filter(Boolean).join(' \u00D7 ');
+                  return (
+                    <div style={{ background: 'rgba(225, 29, 72, 0.05)', border: '1px solid rgba(225, 29, 72, 0.2)', padding: '1.25rem', borderRadius: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#fb7185', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block' }}>
+                        Atribut Spesifik Hewan
+                      </span>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
+                        <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                          <label className="form-label">Nama Ilmiah / Taksonomi (Latin)</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Contoh: Scleropages formosus"
+                            value={crudForm.scientific_name}
+                            onChange={(e) => setCrudForm({ ...crudForm, scientific_name: e.target.value })}
+                            style={{ height: '42px', fontStyle: 'italic' }}
+                          />
+                        </div>
+                        <div className="form-group" data-field-key="habitat" style={{ marginBottom: 0, minWidth: 0 }}>
+                          <label className="form-label">Habitat Asli *</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Contoh: Air Tawar / Air Laut / Darat"
+                            value={crudForm.habitat}
+                            onChange={(e) => {
+                              setCrudForm({ ...crudForm, habitat: e.target.value });
+                              if (e.target.value.trim()) clearCrudFieldError('habitat');
+                            }}
+                            style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.habitat) }}
+                          />
+                          <CatalogFieldError message={crudFieldErrors.habitat} />
+                        </div>
                       </div>
-                      <div className="form-group" data-field-key="habitat" style={{ marginBottom: 0, minWidth: 0 }}>
-                        <label className="form-label">Habitat Asli *</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: Air Tawar / Air Laut / Darat"
-                          value={crudForm.habitat}
-                          onChange={(e) => {
-                            setCrudForm({ ...crudForm, habitat: e.target.value });
-                            if (e.target.value.trim()) clearCrudFieldError('habitat');
-                          }}
-                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.habitat) }}
-                        />
-                        <CatalogFieldError message={crudFieldErrors.habitat} />
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
+                        <div className="form-group" data-field-key="diet" style={{ marginBottom: 0, minWidth: 0 }}>
+                          <label className="form-label">Makanan / Diet *</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Contoh: Pelet / Jangkrik / Udang / Karnivora"
+                            value={crudForm.diet}
+                            onChange={(e) => {
+                              setCrudForm({ ...crudForm, diet: e.target.value });
+                              if (e.target.value.trim()) clearCrudFieldError('diet');
+                            }}
+                            style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.diet) }}
+                          />
+                          <CatalogFieldError message={crudFieldErrors.diet} />
+                        </div>
+                        <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                          <label className="form-label">Asal Wilayah (Opsional)</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Contoh: Kalimantan Barat / Lokal Farm"
+                            value={crudForm.native_region}
+                            onChange={(e) => setCrudForm({ ...crudForm, native_region: e.target.value })}
+                            style={{ height: '42px' }}
+                          />
+                        </div>
                       </div>
+                      {/* Panjang/Ukuran & Berat terpisah dengan satuan jelas */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
+                        <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                          <label className="form-label">Panjang / Ukuran Hewan (Opsional)</label>
+                          <MeasuredValueInput
+                            value={crudForm.length || ''}
+                            units={LENGTH_UNITS}
+                            defaultUnit="cm"
+                            allowRange={true}
+                            placeholder="Contoh: 15 atau 15-20"
+                            ariaLabel="Panjang atau Ukuran Hewan"
+                            onChange={(nextVal) => setCrudForm({ ...crudForm, length: nextVal })}
+                          />
+                        </div>
+                        <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                          <label className="form-label">Berat Hewan (Opsional)</label>
+                          <MeasuredValueInput
+                            value={crudForm.weight || ''}
+                            units={WEIGHT_UNITS}
+                            defaultUnit="gram"
+                            allowRange={true}
+                            placeholder="Contoh: 500 atau 1.5"
+                            ariaLabel="Berat Hewan"
+                            onChange={(nextVal) => setCrudForm({ ...crudForm, weight: nextVal })}
+                          />
+                        </div>
+                      </div>
+                      {/* Usia Saat Ini vs Estimasi Masa Hidup terpisah tegas */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
+                        <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                          <label className="form-label">Usia Hewan Saat Ini (Opsional)</label>
+                          <MeasuredValueInput
+                            value={crudForm.age || ''}
+                            units={AGE_UNITS}
+                            defaultUnit="Bulan"
+                            allowRange={true}
+                            placeholder="Contoh: 3 atau 4-6"
+                            ariaLabel="Usia Hewan Saat Ini"
+                            onChange={(nextVal) => setCrudForm({ ...crudForm, age: nextVal })}
+                          />
+                        </div>
+                        <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                          <label className="form-label">Estimasi Masa Hidup Spesies (Opsional)</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Contoh: 10-15 Tahun"
+                            value={crudForm.lifespan}
+                            onChange={(e) => setCrudForm({ ...crudForm, lifespan: e.target.value })}
+                            style={{ height: '42px' }}
+                          />
+                        </div>
+                      </div>
+                      {/* Toggle Dimensi Tambahan (Lebar & Tinggi) */}
+                      <DimensionToggleSection
+                        hasValue={Boolean(faunaExtraSummary)}
+                        summaryText={faunaExtraSummary || undefined}
+                        label="Tambah Dimensi (Opsional)"
+                        helperText="Tambahkan ukuran lebar atau tinggi hewan jika diperlukan (misal untuk kura-kura, reptil, atau mamalia)."
+                      >
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
+                          <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                            <label className="form-label">Lebar Hewan</label>
+                            <MeasuredValueInput
+                              value={crudForm.width || ''}
+                              units={LENGTH_UNITS}
+                              defaultUnit="cm"
+                              allowRange={true}
+                              placeholder="Contoh: 8 atau 8-10"
+                              ariaLabel="Lebar Hewan"
+                              onChange={(nextVal) => setCrudForm({ ...crudForm, width: nextVal })}
+                            />
+                          </div>
+                          <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                            <label className="form-label">Tinggi Hewan</label>
+                            <MeasuredValueInput
+                              value={crudForm.height || ''}
+                              units={LENGTH_UNITS}
+                              defaultUnit="cm"
+                              allowRange={true}
+                              placeholder="Contoh: 12 atau 12-15"
+                              ariaLabel="Tinggi Hewan"
+                              onChange={(nextVal) => setCrudForm({ ...crudForm, height: nextVal })}
+                            />
+                          </div>
+                        </div>
+                      </DimensionToggleSection>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem', marginBottom: '0.85rem' }}>
-                      <div className="form-group" data-field-key="diet" style={{ marginBottom: 0, minWidth: 0 }}>
-                        <label className="form-label">Makanan / Diet *</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: Pelet / Jangkrik / Karnivora"
-                          value={crudForm.diet}
-                          onChange={(e) => {
-                            setCrudForm({ ...crudForm, diet: e.target.value });
-                            if (e.target.value.trim()) clearCrudFieldError('diet');
-                          }}
-                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.diet) }}
-                        />
-                        <CatalogFieldError message={crudFieldErrors.diet} />
-                      </div>
-                      <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
-                        <label className="form-label">Asal Wilayah</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: Kalimantan Barat..."
-                          value={crudForm.native_region}
-                          onChange={(e) => setCrudForm({ ...crudForm, native_region: e.target.value })}
-                          style={{ height: '42px' }}
-                        />
-                      </div>
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
-                      <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
-                        <label className="form-label">Estimasi Usia / Masa Hidup</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: 2 Bulan / 10-15 tahun..."
-                          value={crudForm.lifespan}
-                          onChange={(e) => setCrudForm({ ...crudForm, lifespan: e.target.value })}
-                          style={{ height: '42px' }}
-                        />
-                      </div>
-                      <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
-                        <label className="form-label">Ukuran / Berat Hewan</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: Size 15 cm / 500 gram..."
-                          value={crudForm.weight}
-                          onChange={(e) => setCrudForm({ ...crudForm, weight: e.target.value })}
-                          style={{ height: '42px' }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {/* TANAMAN */}
                 {crudForm.product_type === 'plant' && (
-                  <div style={{ background: 'rgba(5, 150, 105, 0.05)', border: '1px solid rgba(5, 150, 105, 0.2)', padding: '1.25rem', borderRadius: '0.85rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.85rem' }}>
+                  <div style={{ background: 'rgba(5, 150, 105, 0.05)', border: '1px solid rgba(5, 150, 105, 0.2)', padding: '1.25rem', borderRadius: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block' }}>
                       Atribut Spesifik Tanaman
                     </span>
-                    
-                    {/* Row 1: Identifikasi & Legalitas */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem', marginBottom: '0.85rem' }}>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
                       <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
                         <label className="form-label">Nama Ilmiah / Botani (Latin)</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: Monstera deliciosa / Ficus microcarpa..."
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Contoh: Monstera deliciosa / Ficus microcarpa"
                           value={crudForm.scientific_name}
                           onChange={(e) => setCrudForm({ ...crudForm, scientific_name: e.target.value })}
-                          style={{ height: '42px' }}
+                          style={{ height: '42px', fontStyle: 'italic' }}
                         />
                       </div>
                       <div className="form-group" data-field-key="attr_protection_status" style={{ marginBottom: 0, minWidth: 0 }}>
-                        <label className="form-label">Status Perlindungan &amp; Legalitas *</label>
+                        <label className="form-label">Status Legalitas Tanaman *</label>
                         <DesktopCustomSelect
                           value={crudForm.attributes?.protection_status || 'Non-Dilindungi (Aman Diperjualbelikan)'}
                           onChange={(val) => {
@@ -993,8 +1179,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       </div>
                     </div>
 
-                    {/* Row 2: Perawatan & Kebutuhan Tumbuh */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem', marginBottom: '0.85rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
                       <div className="form-group" data-field-key="attr_sunlight" style={{ marginBottom: 0, minWidth: 0 }}>
                         <label className="form-label">Kebutuhan Sinar Matahari *</label>
                         <DesktopCustomSelect
@@ -1035,34 +1220,12 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       </div>
                     </div>
 
-                    {/* Row 3: Kondisi Pengiriman */}
-                    <div className="form-group" data-field-key="attr_delivery_condition" style={{ marginBottom: '0.85rem' }}>
-                      <label className="form-label">Kondisi Pengiriman Tanaman *</label>
-                      <DesktopCustomSelect
-                        value={crudForm.attributes?.delivery_condition || 'Kirim Bersama Pot & Media Tanam'}
-                        onChange={(val) => {
-                          setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, delivery_condition: val } });
-                          clearCrudFieldError('attr_delivery_condition');
-                        }}
-                        options={[
-                          { value: 'Kirim Bersama Pot & Media Tanam', label: 'Kirim Bersama Pot & Media Tanam' },
-                          { value: 'Kirim Bare Root (Tanpa Pot/Media Dikurangi)', label: 'Kirim Bare Root (Kurangi Media - Hemat Ongkir)' },
-                          { value: 'Kirim Polybag', label: 'Kirim Polybag (Bibit Tanaman)' },
-                          { value: 'Khusus Kurir Instan / Sameday', label: 'Khusus Kurir Instan / Sameday (Siap Pajang)' }
-                        ]}
-                        style={{ height: '42px' }}
-                        triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_delivery_condition)}
-                      />
-                      <CatalogFieldError message={crudFieldErrors.attr_delivery_condition} />
-                    </div>
-
-                    {/* Row 4: Fisik & Spesifikasi Tanaman */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
                       <div className="form-group" data-field-key="attr_planting_medium" style={{ marginBottom: 0, minWidth: 0 }}>
-                        <label className="form-label">Rekomendasi Media Tanam *</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
+                        <label className="form-label">Media Tanam *</label>
+                        <input
+                          type="text"
+                          className="form-input"
                           placeholder="Contoh: Sekam Bakar, Pasir Malang, Humus"
                           value={crudForm.attributes?.planting_medium || ''}
                           onChange={(e) => {
@@ -1073,14 +1236,48 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                         />
                         <CatalogFieldError message={crudFieldErrors.attr_planting_medium} />
                       </div>
+                      <div className="form-group" data-field-key="attr_delivery_condition" style={{ marginBottom: 0, minWidth: 0 }}>
+                        <label className="form-label">Kondisi Pengiriman Tanaman *</label>
+                        <DesktopCustomSelect
+                          value={crudForm.attributes?.delivery_condition || 'Kirim Bersama Pot & Media Tanam'}
+                          onChange={(val) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, delivery_condition: val } });
+                            clearCrudFieldError('attr_delivery_condition');
+                          }}
+                          options={[
+                            { value: 'Kirim Bersama Pot & Media Tanam', label: 'Kirim Bersama Pot & Media Tanam' },
+                            { value: 'Kirim Bare Root (Tanpa Pot/Media Dikurangi)', label: 'Kirim Bare Root (Kurangi Media - Hemat Ongkir)' },
+                            { value: 'Kirim Polybag', label: 'Kirim Polybag (Bibit Tanaman)' },
+                            { value: 'Khusus Kurir Instan / Sameday', label: 'Khusus Kurir Instan / Sameday (Siap Pajang)' }
+                          ]}
+                          style={{ height: '42px' }}
+                          triggerStyle={catalogInvalidInputStyle(crudFieldErrors.attr_delivery_condition)}
+                        />
+                        <CatalogFieldError message={crudFieldErrors.attr_delivery_condition} />
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
                       <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
-                        <label className="form-label">Ukuran / Estimasi Tinggi</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: Tinggi 25-35 cm / Pot D17..."
-                          value={crudForm.attributes?.plant_size || ''}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, plant_size: e.target.value } })}
+                        <label className="form-label">Tinggi Tanaman (Opsional)</label>
+                        <MeasuredValueInput
+                          value={crudForm.attributes?.plant_height || ''}
+                          units={PLANT_HEIGHT_UNITS}
+                          defaultUnit="cm"
+                          allowRange={true}
+                          placeholder="Contoh: 25-35 atau 1.2"
+                          ariaLabel="Tinggi Tanaman"
+                          onChange={(nextVal) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, plant_height: nextVal } })}
+                        />
+                      </div>
+                      <div className="form-group" style={{ marginBottom: 0, minWidth: 0 }}>
+                        <label className="form-label">Ukuran Pot / Polybag (Opsional)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Contoh: Pot D17 / Polybag 20 cm"
+                          value={crudForm.attributes?.pot_size || ''}
+                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, pot_size: e.target.value } })}
                           style={{ height: '42px' }}
                         />
                       </div>
@@ -1096,12 +1293,12 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                     </span>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '0.85rem' }}>
                       <div className="form-group" data-field-key="attr_duration" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Durasi / Estimasi Pengerjaan *</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
+                        <label className="form-label">Durasi Pengerjaan *</label>
+                        <input
+                          type="text"
+                          className="form-input"
                           placeholder="Contoh: 1-2 Jam / 3 Hari Kerja / 1 Sesi"
-                          value={crudForm.attributes.duration}
+                          value={crudForm.attributes.duration || ''}
                           onChange={(e) => {
                             setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, duration: e.target.value } });
                             if (e.target.value.trim()) clearCrudFieldError('attr_duration');
@@ -1111,12 +1308,16 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                         <CatalogFieldError message={crudFieldErrors.attr_duration} />
                       </div>
                       <div className="form-group" data-field-key="attr_service_location" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Metode &amp; Lokasi Layanan *</label>
+                        <label className="form-label">Metode Layanan *</label>
                         <DesktopCustomSelect
                           value={crudForm.attributes.service_location || 'Datang ke Toko'}
                           onChange={(val) => {
-                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, service_location: val } });
+                            const nextArea = val === 'Online' && !(crudForm.attributes.service_area || '').trim()
+                              ? 'Seluruh Indonesia (Online)'
+                              : crudForm.attributes.service_area;
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, service_location: val, service_area: nextArea } });
                             clearCrudFieldError('attr_service_location');
+                            if (nextArea && nextArea.trim()) clearCrudFieldError('attr_service_area');
                           }}
                           options={[
                             { value: 'Datang ke Toko', label: 'Datang ke Lokasi Toko / Studio' },
@@ -1130,11 +1331,11 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       </div>
                     </div>
                     <div className="form-group" data-field-key="attr_service_area" style={{ marginBottom: 0 }}>
-                      <label className="form-label">Area Jangkauan Layanan *</label>
-                      <input 
-                        type="text" 
-                        className="form-input" 
-                        placeholder="Contoh: Jabodetabek / Bandung Kota / Seluruh Indonesia"
+                      <label className="form-label">Area Jangkauan *</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder={crudForm.attributes.service_location === 'Online' ? 'Contoh: Seluruh Indonesia (Online)' : 'Contoh: Jabodetabek / Bandung Kota / Surabaya'}
                         value={crudForm.attributes.service_area || ''}
                         onChange={(e) => {
                           setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, service_area: e.target.value } });
@@ -1195,97 +1396,93 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', marginBottom: '0.85rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '1rem', marginBottom: '0.85rem' }}>
                       <div className="form-group" data-field-key="attr_land_area" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Luas Tanah (m²) *</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: 120"
+                        <label className="form-label">Luas Tanah *</label>
+                        <SuffixNumberInput
                           value={crudForm.attributes.land_area || ''}
-                          onChange={(e) => {
-                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, land_area: e.target.value } });
-                            if (e.target.value.trim()) clearCrudFieldError('attr_land_area');
+                          onChange={(val) => {
+                            setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, land_area: val } });
+                            if (val.trim()) clearCrudFieldError('attr_land_area');
                           }}
-                          style={{ height: '42px', ...catalogInvalidInputStyle(crudFieldErrors.attr_land_area) }}
+                          suffix="m²"
+                          allowDecimal={true}
+                          placeholder="Contoh: 120"
+                          ariaLabel="Luas Tanah"
+                          invalidStyle={catalogInvalidInputStyle(crudFieldErrors.attr_land_area)}
                         />
                         <CatalogFieldError message={crudFieldErrors.attr_land_area} />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Luas Bangunan (m²)</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: 90 (0 jika tanah)"
+                        <label className="form-label">Luas Bangunan</label>
+                        <SuffixNumberInput
                           value={crudForm.attributes.building_area || ''}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, building_area: e.target.value } })}
-                          style={{ height: '42px' }}
+                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, building_area: val } })}
+                          suffix="m²"
+                          allowDecimal={true}
+                          placeholder="Kosong jika tanah"
+                          ariaLabel="Luas Bangunan"
                         />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label">Kamar Tidur (KT)</label>
-                        <input 
-                          type="number" 
-                          className="form-input" 
+                        <SuffixNumberInput
+                          value={crudForm.attributes.bedrooms === '' || crudForm.attributes.bedrooms === 0 ? '' : String(crudForm.attributes.bedrooms ?? '')}
+                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, bedrooms: val } })}
+                          suffix="Kamar"
                           placeholder="Contoh: 3"
-                          value={crudForm.attributes.bedrooms ?? ''}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, bedrooms: parseInt(e.target.value) || 0 } })}
-                          style={{ height: '42px' }}
+                          ariaLabel="Jumlah Kamar Tidur"
                         />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label">Kamar Mandi (KM)</label>
-                        <input 
-                          type="number" 
-                          className="form-input" 
+                        <SuffixNumberInput
+                          value={crudForm.attributes.bathrooms === '' || crudForm.attributes.bathrooms === 0 ? '' : String(crudForm.attributes.bathrooms ?? '')}
+                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, bathrooms: val } })}
+                          suffix="Kamar"
                           placeholder="Contoh: 2"
-                          value={crudForm.attributes.bathrooms ?? ''}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, bathrooms: parseInt(e.target.value) || 0 } })}
-                          style={{ height: '42px' }}
+                          ariaLabel="Jumlah Kamar Mandi"
                         />
                       </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1rem', marginBottom: '0.85rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '1rem', marginBottom: '0.85rem' }}>
                       <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label">Jumlah Lantai</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: 2 Lantai"
+                        <SuffixNumberInput
                           value={crudForm.attributes.floors || ''}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, floors: e.target.value } })}
-                          style={{ height: '42px' }}
+                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, floors: val } })}
+                          suffix="Lantai"
+                          placeholder="Contoh: 2"
+                          ariaLabel="Jumlah Lantai"
                         />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label">Kapasitas Carport</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: 2 Mobil"
+                        <SuffixNumberInput
                           value={crudForm.attributes.carport || ''}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, carport: e.target.value } })}
-                          style={{ height: '42px' }}
+                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, carport: val } })}
+                          suffix="Mobil"
+                          placeholder="Contoh: 2"
+                          ariaLabel="Kapasitas Carport"
                         />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label">Daya Listrik</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: 2200 VA"
+                        <SuffixNumberInput
                           value={crudForm.attributes.electricity || ''}
-                          onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, electricity: e.target.value } })}
-                          style={{ height: '42px' }}
+                          onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, electricity: val } })}
+                          suffix="VA"
+                          placeholder="Contoh: 2200"
+                          ariaLabel="Daya Listrik"
                         />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label">Sumber Air</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: PDAM / Sumur"
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Contoh: PDAM / Sumur Bor"
                           value={crudForm.attributes.water_source || ''}
                           onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, water_source: e.target.value } })}
                           style={{ height: '42px' }}
@@ -1293,13 +1490,14 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem' }}>
                       <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label">Kondisi Perabotan</label>
                         <DesktopCustomSelect
-                          value={crudForm.attributes.furnishing || 'Unfurnished (Kosong)'}
+                          value={crudForm.attributes.furnishing || 'Tidak Disebutkan'}
                           onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, furnishing: val } })}
                           options={[
+                            { value: 'Tidak Disebutkan', label: 'Tidak Disebutkan / Tidak Berlaku' },
                             { value: 'Unfurnished (Kosong)', label: 'Unfurnished (Kosong)' },
                             { value: 'Semi-Furnished', label: 'Semi-Furnished' },
                             { value: 'Fully Furnished (Lengkap)', label: 'Fully Furnished (Lengkap)' }
@@ -1310,9 +1508,10 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label">Arah Hadap</label>
                         <DesktopCustomSelect
-                          value={crudForm.attributes.facing || 'Timur'}
+                          value={crudForm.attributes.facing || 'Tidak Disebutkan'}
                           onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, facing: val } })}
                           options={[
+                            { value: 'Tidak Disebutkan', label: 'Tidak Disebutkan' },
                             { value: 'Utara', label: 'Utara' },
                             { value: 'Selatan', label: 'Selatan' },
                             { value: 'Timur', label: 'Timur (Matahari Pagi)' },
@@ -1328,9 +1527,9 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       </div>
                       <div className="form-group" data-field-key="attr_property_location" style={{ marginBottom: 0 }}>
                         <label className="form-label">Lokasi / Wilayah Properti *</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
+                        <input
+                          type="text"
+                          className="form-input"
                           placeholder="Contoh: BSD City, Serpong, Tangerang Selatan"
                           value={crudForm.attributes.property_location || ''}
                           onChange={(e) => {
@@ -1373,10 +1572,10 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                       </div>
                       <div className="form-group" style={{ marginBottom: 0 }}>
                         <label className="form-label">Pilihan Varian / Level Rasa (Opsional)</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: Pedas Sedang, Ekstra Pedas / 500gr"
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Contoh: Original, Pedas Sedang, Ekstra Pedas"
                           value={crudForm.attributes.variant || ''}
                           onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, variant: e.target.value } })}
                           style={{ height: '42px' }}
@@ -1386,22 +1585,22 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
                       <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Porsi / Takaran Saji</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: 1 Porsi (1-2 Orang) / 500 Gram"
+                        <label className="form-label">Porsi / Isi Kemasan (Opsional)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Contoh: 1 Porsi / 500 gram / Box isi 10 pcs"
                           value={crudForm.attributes.portion_size || ''}
                           onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, portion_size: e.target.value } })}
                           style={{ height: '42px' }}
                         />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Estimasi Waktu Penyajian</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: 10-15 Menit (Siap Saji)"
+                        <label className="form-label">Estimasi Penyajian / Pre-Order (Opsional)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Contoh: 15 Menit (Siap Saji) / PO 1 Hari"
                           value={crudForm.attributes.prep_time || ''}
                           onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, prep_time: e.target.value } })}
                           style={{ height: '42px' }}
@@ -1411,9 +1610,9 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                       <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Suhu / Metode Penyimpanan</label>
+                        <label className="form-label">Suhu Penyimpanan</label>
                         <DesktopCustomSelect
-                          value={crudForm.attributes.storage_temp === 'Suhu Ruang (Kering & Sejuk)' ? 'Suhu Ruang' : (crudForm.attributes.storage_temp || 'Suhu Ruang')}
+                          value={normalizeStorageTempValue(crudForm.attributes.storage_temp) || 'Suhu Ruang'}
                           onChange={(val) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, storage_temp: val } })}
                           options={[
                             { value: 'Suhu Ruang', label: 'Suhu Ruang (Kering & Sejuk)' },
@@ -1425,11 +1624,11 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                         />
                       </div>
                       <div className="form-group" style={{ marginBottom: 0 }}>
-                        <label className="form-label">Masa Simpan / Kadaluwarsa</label>
-                        <input 
-                          type="text" 
-                          className="form-input" 
-                          placeholder="Contoh: 24 Jam di Suhu Ruang / 1 Bulan di Freezer"
+                        <label className="form-label">Masa Simpan / Kadaluwarsa (Opsional)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Contoh: 24 Jam Suhu Ruang / 1 Bulan Freezer"
                           value={crudForm.attributes.expired_info || ''}
                           onChange={(e) => setCrudForm({ ...crudForm, attributes: { ...crudForm.attributes, expired_info: e.target.value } })}
                           style={{ height: '42px' }}
@@ -1846,7 +2045,7 @@ export const DesktopProductCrudModal: React.FC<DesktopProductCrudModalProps> = (
                                         : (crudForm.product_type === 'plant'
                                             ? 'Rekber Syariah (Tanaman & Bibit)'
                                             : (crudForm.product_type === 'fauna'
-                                                ? 'Rekber Syariah (Satwa & Garansi Hidup)'
+                                                ? 'Rekber Syariah (Hewan & Garansi Hidup)'
                                                 : 'Chat WA & Rekber Syariah (Barang Fisik)'))))}
                             </span>
                             <button

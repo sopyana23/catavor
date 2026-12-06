@@ -152,7 +152,8 @@ func sanitizeDetailedInfoMap(raw map[string]interface{}) map[string]interface{} 
 		"enable_wa_rekber": true, "enable_wa_direct": true,
 	}
 	plainTextKeys := map[string]bool{
-		"native_region": true, "lifespan": true, "weight": true,
+		"native_region": true, "age": true, "lifespan": true, "weight": true,
+		"length": true, "width": true, "height": true,
 		"shipping_terms": true, "warranty_info": true, "shipping_coverage": true,
 		"conservation_status": true, "whatsapp_contact_id": true, "custom_shop_name": true,
 	}

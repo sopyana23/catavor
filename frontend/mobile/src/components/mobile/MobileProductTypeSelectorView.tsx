@@ -373,7 +373,7 @@ export const MobileProductTypeSelectorView: React.FC<MobileProductTypeSelectorVi
                 </div>
               </div>
 
-              {/* 6. Satwa */}
+              {/* 6. Hewan */}
               <div
                 onClick={() => handleSelectProductType('fauna')}
                 style={{
@@ -394,13 +394,13 @@ export const MobileProductTypeSelectorView: React.FC<MobileProductTypeSelectorVi
                   width: '48px',
                   height: '48px',
                   borderRadius: '0.85rem',
-                  backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                  boxShadow: '0 4px 15px rgba(16, 185, 129, 0.2)',
+                  backgroundColor: 'rgba(225, 29, 72, 0.15)',
+                  border: '1px solid rgba(225, 29, 72, 0.3)',
+                  boxShadow: '0 4px 15px rgba(225, 29, 72, 0.2)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#10b981',
+                  color: '#e11d48',
                   flexShrink: 0
                 }}>
                   <PawPrint size={24} />
@@ -408,21 +408,21 @@ export const MobileProductTypeSelectorView: React.FC<MobileProductTypeSelectorVi
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.2rem' }}>
                     <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                      Satwa
+                      Hewan
                     </h4>
-                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
-                      Satwa Peliharaan
+                    <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '0.35rem', backgroundColor: 'rgba(225, 29, 72, 0.15)', color: '#fb7185', border: '1px solid rgba(225, 29, 72, 0.3)' }}>
+                      Hewan
                     </span>
                   </div>
                   <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0 0 0.45rem 0', lineHeight: 1.35, fontWeight: 500 }}>
                     Pet Shop, Reptil, Burung, Ikan Hias, Mamalia, &amp; Hewan Peliharaan.
                   </p>
                   <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 600 }}>
-                    <Layers size={12} style={{ flexShrink: 0, opacity: 0.85 }} /> Form: Nama Latin, Asal, Bobot, Masa Hidup
+                    <Layers size={12} style={{ flexShrink: 0, opacity: 0.85 }} /> Form: Habitat, Pakan, Ukuran, Berat, Usia
                   </div>
                 </div>
-                <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'rgba(16, 185, 129, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <ChevronRight size={18} style={{ color: '#10b981' }} />
+                <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: 'rgba(225, 29, 72, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <ChevronRight size={18} style={{ color: '#e11d48' }} />
                 </div>
               </div>
 

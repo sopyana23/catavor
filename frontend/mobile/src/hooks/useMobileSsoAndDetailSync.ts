@@ -997,6 +997,17 @@ useEffect(() => {
           class: targetDraft.class || typeConfig.defaultCategory,
           shipping_coverage: targetDraft.shipping_coverage || typeConfig.deliveryOptions[0] || 'Bisa Kirim se-Indonesia',
           conservation_status: targetDraft.conservation_status || getAvailabilityStatusOptions(type)[0].value,
+          ...(type === 'fauna' ? {
+            habitat: targetDraft.attributes?.habitat ?? prev.habitat ?? '',
+            diet: targetDraft.attributes?.diet ?? prev.diet ?? '',
+            native_region: targetDraft.attributes?.native_region ?? prev.native_region ?? '',
+            age: targetDraft.attributes?.age ?? prev.age ?? '',
+            lifespan: targetDraft.attributes?.lifespan ?? prev.lifespan ?? '',
+            length: targetDraft.attributes?.length ?? prev.length ?? '',
+            weight: targetDraft.attributes?.weight ?? prev.weight ?? '',
+            width: targetDraft.attributes?.width ?? prev.width ?? '',
+            height: targetDraft.attributes?.height ?? prev.height ?? '',
+          } : {}),
           attributes: {
             ...prev.attributes,
             ...targetDraft.attributes

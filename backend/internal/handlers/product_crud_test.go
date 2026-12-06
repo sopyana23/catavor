@@ -706,3 +706,152 @@ func TestProductHandler_ResubmitMediaRefAndDetailedInfoSanitization(t *testing.T
 }
 
 // PART4
+
+func TestProductStore_StructuredAttributeSchemaRetention(t *testing.T) {
+	db := newTestDB(t)
+	u, st := merchantFixtures(t, db)
+	app := merchantApp(db, st, u)
+
+	t.Run("property_retains_water_source", func(t *testing.T) {
+		r := call(t, app, "POST", "/products", map[string]any{
+			"name":         "Rumah Cluster BSD",
+			"class":        "Rumah Tinggal (Landed House)",
+			"price":        850000000,
+			"product_type": "property",
+			"description":  "Rumah siap huni",
+			"attributes": map[string]any{
+				"transaction_type":  "Dijual",
+				"certificate":       "SHM (Sertifikat Hak Milik)",
+				"land_area":         "120",
+				"building_area":     "90",
+				"water_source":      "PDAM & Sumur Bor",
+				"electricity":       "2200",
+				"property_location": "Serpong, Tangerang Selatan",
+			},
+		})
+		if r.Status != 201 {
+			t.Fatalf("status = %d, want 201; body=%s", r.Status, r.Raw)
+		}
+		var p models.Product
+		if err := db.Where("store_id = ? AND product_type = ?", st.ID, "property").Order("id DESC").First(&p).Error; err != nil {
+			t.Fatalf("reload property: %v", err)
+		}
+		var attrs map[string]any
+		if err := json.Unmarshal(p.Attributes, &attrs); err != nil {
+			t.Fatalf("unmarshal attrs: %v", err)
+		}
+		if attrs["water_source"] != "PDAM & Sumur Bor" {
+			t.Fatalf("water_source hilang/berubah = %#v", attrs["water_source"])
+		}
+	})
+
+	t.Run("fauna_retains_structured_measurements_and_age", func(t *testing.T) {
+		r := call(t, app, "POST", "/products", map[string]any{
+			"name":         "Arwana Super Red",
+			"class":        "Ikan Hias",
+			"price":        3500000,
+			"product_type": "fauna",
+			"habitat":      "Air Tawar",
+			"diet":         "Udang & Jangkrik",
+			"description":  "Sehat lincah",
+			"attributes": map[string]any{
+				"habitat":       "Air Tawar",
+				"diet":          "Udang & Jangkrik",
+				"native_region": "Kalimantan Barat",
+				"age":           "8 Bulan",
+				"lifespan":      "15-20 Tahun",
+				"length":        "18-20 cm",
+				"weight":        "350 gram",
+				"width":         "4 cm",
+				"height":        "7 cm",
+			},
+			"detailed_info": map[string]any{
+				"native_region": "Kalimantan Barat",
+				"age":           "8 Bulan",
+				"lifespan":      "15-20 Tahun",
+				"length":        "18-20 cm",
+				"weight":        "350 gram",
+				"width":         "4 cm",
+				"height":        "7 cm",
+			},
+		})
+		if r.Status != 201 {
+			t.Fatalf("status = %d, want 201; body=%s", r.Status, r.Raw)
+		}
+		var p models.Product
+		if err := db.Where("store_id = ? AND product_type = ?", st.ID, "fauna").Order("id DESC").First(&p).Error; err != nil {
+			t.Fatalf("reload fauna: %v", err)
+		}
+		var attrs, dInfo map[string]any
+		_ = json.Unmarshal(p.Attributes, &attrs)
+		_ = json.Unmarshal(p.DetailedInfo, &dInfo)
+		for k, want := range map[string]string{
+			"age": "8 Bulan", "lifespan": "15-20 Tahun",
+			"length": "18-20 cm", "weight": "350 gram", "width": "4 cm", "height": "7 cm",
+		} {
+			if attrs[k] != want {
+				t.Errorf("attributes[%s] = %#v, want %q", k, attrs[k], want)
+			}
+			if dInfo[k] != want {
+				t.Errorf("detailed_info[%s] = %#v, want %q", k, dInfo[k], want)
+			}
+		}
+	})
+
+	t.Run("physical_and_plant_retain_dimensions_and_material", func(t *testing.T) {
+		rPhys := call(t, app, "POST", "/products", map[string]any{
+			"name":         "Meja Kayu Jati",
+			"class":        "Perlengkapan Rumah",
+			"price":        1200000,
+			"product_type": "physical",
+			"description":  "Kokoh",
+			"attributes": map[string]any{
+				"condition":   "Baru",
+				"weight":      15000,
+				"weight_unit": "kg",
+				"material":    "Kayu Jati Solid",
+				"length_cm":   "120",
+				"width_cm":    "60",
+				"height_cm":   "75",
+			},
+		})
+		if rPhys.Status != 201 {
+			t.Fatalf("physical status = %d; body=%s", rPhys.Status, rPhys.Raw)
+		}
+		var phys models.Product
+		db.Where("store_id = ? AND product_type = ?", st.ID, "physical").Order("id DESC").First(&phys)
+		var pAttrs map[string]any
+		_ = json.Unmarshal(phys.Attributes, &pAttrs)
+		if pAttrs["material"] != "Kayu Jati Solid" || pAttrs["weight_unit"] != "kg" || pAttrs["length_cm"] != "120" {
+			t.Errorf("physical attrs lost: %#v", pAttrs)
+		}
+
+		rPlant := call(t, app, "POST", "/products", map[string]any{
+			"name":         "Monstera King",
+			"class":        "Tanaman Hias Daun",
+			"price":        175000,
+			"product_type": "plant",
+			"description":  "Daun rimbun",
+			"attributes": map[string]any{
+				"sunlight":           "Partial Sun (Teduh Terang)",
+				"watering":           "Sedang (2-3 Hari Sekali)",
+				"planting_medium":    "Sekam Bakar, Humus",
+				"plant_height":       "30-40 cm",
+				"pot_size":           "Pot D17",
+				"plant_size":         "30-40 cm • Pot D17",
+				"protection_status":  "Non-Dilindungi (Aman Diperjualbelikan)",
+				"delivery_condition": "Kirim Bersama Pot & Media Tanam",
+			},
+		})
+		if rPlant.Status != 201 {
+			t.Fatalf("plant status = %d; body=%s", rPlant.Status, rPlant.Raw)
+		}
+		var plant models.Product
+		db.Where("store_id = ? AND product_type = ?", st.ID, "plant").Order("id DESC").First(&plant)
+		var plAttrs map[string]any
+		_ = json.Unmarshal(plant.Attributes, &plAttrs)
+		if plAttrs["plant_height"] != "30-40 cm" || plAttrs["pot_size"] != "Pot D17" {
+			t.Errorf("plant attrs lost: %#v", plAttrs)
+		}
+	})
+}

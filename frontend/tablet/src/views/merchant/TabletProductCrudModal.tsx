@@ -2,6 +2,20 @@ import React from 'react';
 import { CATALOG_TYPE_OPTIONS, DEFAULT_MASTER_CATEGORIES, tabletInputStyle } from '../../utils/tabletMerchantAdminHelpers';
 import type { ItemCategoryType } from '../../utils/tabletMerchantAdminHelpers';
 import { CatalogFieldError, CatalogFreePriceSwitch, catalogInvalidInputStyle } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { DimensionToggleSection, MeasuredValueInput, SuffixNumberInput } from '../../../../shared/catalog/CatalogMeasurementInputs';
+import {
+  AGE_UNITS,
+  FILE_SIZE_UNITS,
+  LENGTH_UNITS,
+  PLANT_HEIGHT_UNITS,
+  WEIGHT_UNITS,
+  formatMeasuredValue,
+  formatPhysicalDimensionsDisplay,
+  getPhysicalWeightInputParts,
+  normalizePhysicalWeightToGrams,
+  normalizeStorageTempValue,
+  parseMeasuredValue,
+} from '../../../../shared/catalog/measurementHelpers';
 import { formatCatalogPriceInput } from '../../../../shared/catalog/itemFormValidation';
 import { isPendingBlobUrl, visibleImageUrlValue } from '../../../../shared/upload/deferredImageUpload';
 import { getActiveWAChannelLabels, normalizeQuickWANumber } from '../../../../shared/whatsapp/quickStoreWhatsApp';
@@ -949,58 +963,6 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           />
                         </div>
                       )}
-
-                      {/* Stok & Satuan (Physical, Food, Digital, Plant, Fauna) */}
-                      {productForm.product_type !== 'service' && productForm.product_type !== 'property' && (
-                        <>
-                          <div>
-                            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-                              Jumlah Stok Tersedia
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={productForm.stock}
-                              onChange={(e) => setProductForm({ ...productForm, stock: Math.max(0, parseInt(e.target.value) || 0) })}
-                              placeholder="Contoh: 10"
-                              style={{
-                                width: '100%',
-                                minHeight: '42px',
-                                padding: '0.55rem 0.85rem',
-                                borderRadius: '0.5rem',
-                                backgroundColor: 'var(--bg-deep)',
-                                border: '1px solid var(--border-light)',
-                                color: 'var(--text-primary)',
-                                fontSize: '0.88rem',
-                                outline: 'none'
-                              }}
-                            />
-                          </div>
-
-                          <div>
-                            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.4rem' }}>
-                              Satuan Penjualan
-                            </label>
-                            <input
-                              type="text"
-                              value={productForm.unit}
-                              onChange={(e) => setProductForm({ ...productForm, unit: e.target.value })}
-                              placeholder="Contoh: Pcs / Ekor / Porsi / Pot"
-                              style={{
-                                width: '100%',
-                                minHeight: '42px',
-                                padding: '0.55rem 0.85rem',
-                                borderRadius: '0.5rem',
-                                backgroundColor: 'var(--bg-deep)',
-                                border: '1px solid var(--border-light)',
-                                color: 'var(--text-primary)',
-                                fontSize: '0.88rem',
-                                outline: 'none'
-                              }}
-                            />
-                          </div>
-                        </>
-                      )}
                     </div>
 
                     {/* Status Ketersediaan Kontekstual (Universal untuk Seluruh 7 Tipe Katalog) */}
@@ -1040,74 +1002,155 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                     }}>
 
                       {/* 1. BARANG FISIK */}
-                      {productForm.product_type === 'physical' && (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
-                          <div data-field-key="attr_condition">
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Kondisi Barang *
-                            </label>
-                            <TabletCustomSelect
-                              value={productForm.attributes.condition || 'Baru'}
-                              onChange={(val) => {
-                                updateProductAttribute('condition', val);
-                                clearProductFieldError('attr_condition');
-                              }}
-                              options={[
-                                { value: 'Baru', label: 'Baru', description: 'Produk dalam kondisi gres 100% baru & tersegel' },
-                                { value: 'Bekas', label: 'Bekas / Second', description: 'Produk pernah digunakan / pre-owned' },
-                                { value: 'Refurbished', label: 'Refurbished', description: 'Produk rekondisi resmi & siap pakai' }
-                              ]}
-                              triggerStyle={catalogInvalidInputStyle(productFieldErrors.attr_condition)}
-                            />
-                            <CatalogFieldError message={productFieldErrors.attr_condition} />
-                          </div>
+                      {productForm.product_type === 'physical' && (() => {
+                        const weightParts = getPhysicalWeightInputParts(productForm.attributes.weight, productForm.attributes.weight_unit);
+                        const weightInputValue = productForm.attributes.weight_input !== undefined
+                          ? productForm.attributes.weight_input
+                          : formatMeasuredValue(weightParts.amount, weightParts.unit);
+                        const physDimSummary = formatPhysicalDimensionsDisplay(
+                          productForm.attributes.length_cm,
+                          productForm.attributes.width_cm,
+                          productForm.attributes.height_cm
+                        );
+                        return (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
+                              <div data-field-key="attr_condition">
+                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                                  Kondisi Barang *
+                                </label>
+                                <TabletCustomSelect
+                                  value={productForm.attributes.condition || 'Baru'}
+                                  onChange={(val) => {
+                                    updateProductAttribute('condition', val);
+                                    clearProductFieldError('attr_condition');
+                                  }}
+                                  options={[
+                                    { value: 'Baru', label: 'Baru', description: 'Produk dalam kondisi gres 100% baru & tersegel' },
+                                    { value: 'Bekas', label: 'Bekas / Second', description: 'Produk pernah digunakan / pre-owned' },
+                                    { value: 'Refurbished', label: 'Refurbished', description: 'Produk rekondisi resmi & siap pakai' }
+                                  ]}
+                                  triggerStyle={catalogInvalidInputStyle(productFieldErrors.attr_condition)}
+                                />
+                                <CatalogFieldError message={productFieldErrors.attr_condition} />
+                              </div>
 
-                          <div data-field-key="attr_weight">
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Berat (Gram) *
-                            </label>
-                            <input
-                              type="number"
-                              min="1"
-                              value={productForm.attributes.weight === 0 ? '' : (productForm.attributes.weight ?? '')}
-                              onChange={(e) => {
-                                const parsed = e.target.value === '' ? 0 : (parseInt(e.target.value, 10) || 0);
-                                updateProductAttribute('weight', parsed);
-                                if (parsed > 0) clearProductFieldError('attr_weight');
-                              }}
-                              placeholder="Contoh: 500"
-                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_weight) }}
-                            />
-                            <CatalogFieldError message={productFieldErrors.attr_weight} />
-                          </div>
+                              <div data-field-key="attr_weight">
+                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                                  Berat Barang *
+                                </label>
+                                <MeasuredValueInput
+                                  value={weightInputValue}
+                                  units={WEIGHT_UNITS}
+                                  defaultUnit={weightParts.unit}
+                                  allowRange={false}
+                                  allowDecimal={true}
+                                  placeholder="Contoh: 500 atau 1.5"
+                                  ariaLabel="Berat Barang"
+                                  invalidStyle={catalogInvalidInputStyle(productFieldErrors.attr_weight)}
+                                  onChange={(nextVal) => {
+                                    const parsed = parseMeasuredValue(nextVal, WEIGHT_UNITS, weightParts.unit);
+                                    const grams = normalizePhysicalWeightToGrams(parsed.amount, parsed.unit);
+                                    setProductForm((p: any) => ({
+                                      ...p,
+                                      attributes: {
+                                        ...(p.attributes || {}),
+                                        weight_input: nextVal,
+                                        weight: grams,
+                                        weight_unit: parsed.unit,
+                                      },
+                                    }));
+                                    if (grams > 0) clearProductFieldError('attr_weight');
+                                  }}
+                                />
+                                <CatalogFieldError message={productFieldErrors.attr_weight} />
+                              </div>
 
-                          <div>
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Merek / Brand (Opsional)
-                            </label>
-                            <input
-                              type="text"
-                              value={productForm.attributes.brand || ''}
-                              onChange={(e) => updateProductAttribute('brand', e.target.value)}
-                              placeholder="Contoh: Nike / Asus / Custom"
-                              style={tabletInputStyle}
-                            />
-                          </div>
+                              <div>
+                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                                  Merek / Brand (Opsional)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={productForm.attributes.brand || ''}
+                                  onChange={(e) => updateProductAttribute('brand', e.target.value)}
+                                  placeholder="Contoh: Nike / Asus / Custom"
+                                  style={tabletInputStyle}
+                                />
+                              </div>
 
-                          <div>
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Varian / Ukuran (Opsional)
-                            </label>
-                            <input
-                              type="text"
-                              value={productForm.attributes.variant || ''}
-                              onChange={(e) => updateProductAttribute('variant', e.target.value)}
-                              placeholder="Contoh: Hitam, Putih / S, M, L"
-                              style={tabletInputStyle}
-                            />
+                              <div>
+                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                                  Bahan / Material (Opsional)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={productForm.attributes.material || ''}
+                                  onChange={(e) => updateProductAttribute('material', e.target.value)}
+                                  placeholder="Contoh: Katun Combed / Kayu Jati / Kulit"
+                                  style={tabletInputStyle}
+                                />
+                              </div>
+
+                              <div style={{ gridColumn: '1 / -1' }}>
+                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                                  Pilihan Varian (Warna / Ukuran / Tipe) (Opsional)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={productForm.attributes.variant || ''}
+                                  onChange={(e) => updateProductAttribute('variant', e.target.value)}
+                                  placeholder="Contoh: Hitam, Putih / Ukuran S, M, L / 128GB"
+                                  style={tabletInputStyle}
+                                />
+                              </div>
+                            </div>
+
+                            <DimensionToggleSection
+                              hasValue={Boolean(physDimSummary)}
+                              summaryText={physDimSummary || undefined}
+                              label="Tambah Dimensi (Opsional)"
+                              helperText="Isi panjang, lebar, atau tinggi fisik barang (dalam cm) bila diperlukan."
+                            >
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.75rem' }}>
+                                <div>
+                                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.3rem' }}>Panjang</label>
+                                  <SuffixNumberInput
+                                    value={productForm.attributes.length_cm || ''}
+                                    onChange={(v) => updateProductAttribute('length_cm', v)}
+                                    suffix="cm"
+                                    allowDecimal={true}
+                                    placeholder="40"
+                                    ariaLabel="Panjang Barang"
+                                  />
+                                </div>
+                                <div>
+                                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.3rem' }}>Lebar</label>
+                                  <SuffixNumberInput
+                                    value={productForm.attributes.width_cm || ''}
+                                    onChange={(v) => updateProductAttribute('width_cm', v)}
+                                    suffix="cm"
+                                    allowDecimal={true}
+                                    placeholder="25"
+                                    ariaLabel="Lebar Barang"
+                                  />
+                                </div>
+                                <div>
+                                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.3rem' }}>Tinggi</label>
+                                  <SuffixNumberInput
+                                    value={productForm.attributes.height_cm || ''}
+                                    onChange={(v) => updateProductAttribute('height_cm', v)}
+                                    suffix="cm"
+                                    allowDecimal={true}
+                                    placeholder="15"
+                                    ariaLabel="Tinggi Barang"
+                                  />
+                                </div>
+                              </div>
+                            </DimensionToggleSection>
                           </div>
-                        </div>
-                      )}
+                        );
+                      })()}
 
                       {/* 2. KULINER & F&B */}
                       {productForm.product_type === 'food' && (
@@ -1141,48 +1184,48 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                               type="text"
                               value={productForm.attributes.variant || ''}
                               onChange={(e) => updateProductAttribute('variant', e.target.value)}
-                              placeholder="Contoh: Pedas Sedang, Ekstra Pedas / 500gr"
+                              placeholder="Contoh: Original, Pedas Sedang, Ekstra Pedas"
                               style={tabletInputStyle}
                             />
                           </div>
 
                           <div>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Porsi / Takaran Saji
+                              Porsi / Isi Kemasan (Opsional)
                             </label>
                             <input
                               type="text"
                               value={productForm.attributes.portion_size || ''}
                               onChange={(e) => updateProductAttribute('portion_size', e.target.value)}
-                              placeholder="Contoh: 1 Porsi / 2-3 Orang / 500ml"
+                              placeholder="Contoh: 1 Porsi / 500 gram / Box isi 10 pcs"
                               style={tabletInputStyle}
                             />
                           </div>
 
                           <div>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Waktu Penyajian / Pre-Order
+                              Estimasi Penyajian / Pre-Order (Opsional)
                             </label>
                             <input
                               type="text"
                               value={productForm.attributes.prep_time || ''}
                               onChange={(e) => updateProductAttribute('prep_time', e.target.value)}
-                              placeholder="Contoh: 15-20 Menit / PO 1 Hari"
+                              placeholder="Contoh: 15 Menit (Siap Saji) / PO 1 Hari"
                               style={tabletInputStyle}
                             />
                           </div>
 
                           <div>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Suhu / Cara Penyimpanan
+                              Suhu Penyimpanan
                             </label>
                             <TabletCustomSelect
-                              value={productForm.attributes.storage_temp === 'Suhu Ruang (Kering & Sejuk)' ? 'Suhu Ruang' : (productForm.attributes.storage_temp === 'Hangat / Siap Santap' ? 'Hangat' : (productForm.attributes.storage_temp || 'Suhu Ruang'))}
+                              value={normalizeStorageTempValue(productForm.attributes.storage_temp) || 'Suhu Ruang'}
                               onChange={(val) => updateProductAttribute('storage_temp', val)}
                               options={[
                                 { value: 'Suhu Ruang', label: 'Suhu Ruang (Kering & Sejuk)' },
-                                { value: 'Chiller (2Â°C - 8Â°C)', label: 'Dingin (Kulkas / Chiller 2-8Â°C)' },
-                                { value: 'Freezer (-18Â°C)', label: 'Beku (Freezer -18Â°C)' },
+                                { value: 'Chiller (2°C - 8°C)', label: 'Dingin (Kulkas / Chiller 2-8°C)' },
+                                { value: 'Freezer (-18°C)', label: 'Beku (Freezer -18°C)' },
                                 { value: 'Hangat', label: 'Hangat (Warmer / Siap Santap)' }
                               ]}
                             />
@@ -1190,13 +1233,13 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
 
                           <div>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Masa Simpan / Daya Tahan
+                              Masa Simpan / Kadaluwarsa (Opsional)
                             </label>
                             <input
                               type="text"
                               value={productForm.attributes.expired_info || ''}
                               onChange={(e) => updateProductAttribute('expired_info', e.target.value)}
-                              placeholder="Contoh: 3 Hari Suhu Ruang / 1 Bulan Freezer"
+                              placeholder="Contoh: 24 Jam Suhu Ruang / 1 Bulan Freezer"
                               style={tabletInputStyle}
                             />
                           </div>
@@ -1217,7 +1260,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                 updateProductAttribute('file_format', e.target.value);
                                 if (e.target.value.trim()) clearProductFieldError('attr_file_format');
                               }}
-                              placeholder="Contoh: PDF / EPUB / ZIP"
+                              placeholder="Contoh: PDF, EPUB, ZIP, Figma"
                               style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_file_format) }}
                             />
                             <CatalogFieldError message={productFieldErrors.attr_file_format} />
@@ -1227,15 +1270,19 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Ukuran File *
                             </label>
-                            <input
-                              type="text"
+                            <MeasuredValueInput
                               value={productForm.attributes.file_size || ''}
-                              onChange={(e) => {
-                                updateProductAttribute('file_size', e.target.value);
-                                if (e.target.value.trim()) clearProductFieldError('attr_file_size');
+                              units={FILE_SIZE_UNITS}
+                              defaultUnit="MB"
+                              allowRange={false}
+                              allowDecimal={true}
+                              placeholder="Contoh: 15 atau 1.2"
+                              ariaLabel="Ukuran File"
+                              invalidStyle={catalogInvalidInputStyle(productFieldErrors.attr_file_size)}
+                              onChange={(nextVal) => {
+                                updateProductAttribute('file_size', nextVal);
+                                if (nextVal.trim()) clearProductFieldError('attr_file_size');
                               }}
-                              placeholder="Contoh: 15 MB"
-                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_file_size) }}
                             />
                             <CatalogFieldError message={productFieldErrors.attr_file_size} />
                           </div>
@@ -1268,7 +1315,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
                           <div data-field-key="attr_duration">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Durasi Layanan *
+                              Durasi Pengerjaan *
                             </label>
                             <input
                               type="text"
@@ -1277,7 +1324,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                 updateProductAttribute('duration', e.target.value);
                                 if (e.target.value.trim()) clearProductFieldError('attr_duration');
                               }}
-                              placeholder="Contoh: 1 Sesi / 1 Jam / 1 Hari"
+                              placeholder="Contoh: 1-2 Jam / 3 Hari Kerja / 1 Sesi"
                               style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_duration) }}
                             />
                             <CatalogFieldError message={productFieldErrors.attr_duration} />
@@ -1292,6 +1339,10 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                               onChange={(val) => {
                                 updateProductAttribute('service_location', val);
                                 clearProductFieldError('attr_service_location');
+                                if (val === 'Online' && !(productForm.attributes.service_area || '').trim()) {
+                                  updateProductAttribute('service_area', 'Seluruh Indonesia (Online)');
+                                  clearProductFieldError('attr_service_area');
+                                }
                               }}
                               options={[
                                 { value: 'Datang ke Toko', label: 'Datang ke Toko', description: 'Klien datang langsung ke outlet / workshop' },
@@ -1314,7 +1365,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                 updateProductAttribute('service_area', e.target.value);
                                 if (e.target.value.trim()) clearProductFieldError('attr_service_area');
                               }}
-                              placeholder="Contoh: Jabodetabek / Bandung Kota / Seluruh Indonesia"
+                              placeholder={productForm.attributes.service_location === 'Online' ? 'Contoh: Seluruh Indonesia (Online)' : 'Contoh: Jabodetabek / Bandung Kota / Surabaya'}
                               style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_service_area) }}
                             />
                             <CatalogFieldError message={productFieldErrors.attr_service_area} />
@@ -1336,7 +1387,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                 const v = e.target.value;
                                 setProductForm((p: any) => ({ ...p, scientific_name: v, attributes: { ...(p.attributes || {}), scientific_name: v } }));
                               }}
-                              placeholder="Contoh: Monstera deliciosa, Sansevieria..."
+                              placeholder="Contoh: Monstera deliciosa / Ficus microcarpa"
                               style={{ ...tabletInputStyle, fontStyle: 'italic' }}
                             />
                           </div>
@@ -1344,7 +1395,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           <div data-field-key="attr_sunlight">
                             <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               <Sun size={14} style={{ color: '#f59e0b' }} />
-                              <span>Cahaya *</span>
+                              <span>Kebutuhan Sinar Matahari *</span>
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.sunlight || 'Partial Sun (Teduh Terang)'}
@@ -1366,7 +1417,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           <div data-field-key="attr_watering">
                             <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               <Droplets size={14} style={{ color: '#0ea5e9' }} />
-                              <span>Penyiraman *</span>
+                              <span>Kebutuhan Penyiraman *</span>
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.watering || 'Sedang (2-3 Hari Sekali)'}
@@ -1385,7 +1436,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             <CatalogFieldError message={productFieldErrors.attr_watering} />
                           </div>
 
-                          <div data-field-key="attr_planting_medium">
+                          <div data-field-key="attr_planting_medium" style={{ gridColumn: '1 / -1' }}>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Media Tanam *
                             </label>
@@ -1396,7 +1447,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                 updateProductAttribute('planting_medium', e.target.value);
                                 if (e.target.value.trim()) clearProductFieldError('attr_planting_medium');
                               }}
-                              placeholder="Contoh: Sekam Bakar, Humus"
+                              placeholder="Contoh: Sekam Bakar, Pasir Malang, Humus"
                               style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_planting_medium) }}
                             />
                             <CatalogFieldError message={productFieldErrors.attr_planting_medium} />
@@ -1404,13 +1455,28 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
 
                           <div>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Ukuran / Tinggi
+                              Tinggi Tanaman (Opsional)
+                            </label>
+                            <MeasuredValueInput
+                              value={productForm.attributes.plant_height || ''}
+                              units={PLANT_HEIGHT_UNITS}
+                              defaultUnit="cm"
+                              allowRange={true}
+                              placeholder="Contoh: 25-35 atau 1.2"
+                              ariaLabel="Tinggi Tanaman"
+                              onChange={(nextVal) => updateProductAttribute('plant_height', nextVal)}
+                            />
+                          </div>
+
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                              Ukuran Pot / Polybag (Opsional)
                             </label>
                             <input
                               type="text"
-                              value={productForm.attributes.plant_size || ''}
-                              onChange={(e) => updateProductAttribute('plant_size', e.target.value)}
-                              placeholder="Contoh: 25-35 cm, Pot D15"
+                              value={productForm.attributes.pot_size || ''}
+                              onChange={(e) => updateProductAttribute('pot_size', e.target.value)}
+                              placeholder="Contoh: Pot D17 / Polybag 20 cm"
                               style={tabletInputStyle}
                             />
                           </div>
@@ -1418,7 +1484,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           <div data-field-key="attr_protection_status">
                             <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               <ShieldCheck size={14} style={{ color: '#10b981' }} />
-                              <span>Legalitas Bibit *</span>
+                              <span>Status Legalitas Tanaman *</span>
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.protection_status || 'Non-Dilindungi (Aman Diperjualbelikan)'}
@@ -1439,7 +1505,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                           <div data-field-key="attr_delivery_condition">
                             <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               <Package size={14} style={{ color: '#8b5cf6' }} />
-                              <span>Kondisi Kirim *</span>
+                              <span>Kondisi Pengiriman Tanaman *</span>
                             </label>
                             <TabletCustomSelect
                               value={productForm.attributes.delivery_condition || 'Kirim Bersama Pot & Media Tanam'}
@@ -1460,99 +1526,174 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                         </div>
                       )}
 
-                      {/* 6. SATWA PELIHARAAN */}
-                      {productForm.product_type === 'fauna' && (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
-                          <div style={{ gridColumn: '1 / -1' }}>
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Nama Ilmiah / Taksonomi (Latin)
-                            </label>
-                            <input
-                              type="text"
-                              value={productForm.scientific_name || productForm.attributes.scientific_name || ''}
-                              onChange={(e) => {
-                                const v = e.target.value;
-                                setProductForm((p: any) => ({ ...p, scientific_name: v, attributes: { ...(p.attributes || {}), scientific_name: v } }));
-                              }}
-                              placeholder="Contoh: Scleropages formosus..."
-                              style={{ ...tabletInputStyle, fontStyle: 'italic' }}
-                            />
-                          </div>
+                      {/* 6. HEWAN */}
+                      {productForm.product_type === 'fauna' && (() => {
+                        const faunaExtraSummary = [
+                          productForm.attributes.width ? `L ${productForm.attributes.width}` : '',
+                          productForm.attributes.height ? `T ${productForm.attributes.height}` : '',
+                        ].filter(Boolean).join(' \u00D7 ');
+                        return (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
+                              <div style={{ gridColumn: '1 / -1' }}>
+                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                                  Nama Ilmiah / Taksonomi (Latin)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={productForm.scientific_name || productForm.attributes.scientific_name || ''}
+                                  onChange={(e) => {
+                                    const v = e.target.value;
+                                    setProductForm((p: any) => ({ ...p, scientific_name: v, attributes: { ...(p.attributes || {}), scientific_name: v } }));
+                                  }}
+                                  placeholder="Contoh: Scleropages formosus"
+                                  style={{ ...tabletInputStyle, fontStyle: 'italic' }}
+                                />
+                              </div>
 
-                          <div data-field-key="habitat">
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Habitat Asli *
-                            </label>
-                            <input
-                              type="text"
-                              value={productForm.attributes.habitat || ''}
-                              onChange={(e) => {
-                                updateProductAttribute('habitat', e.target.value);
-                                if (e.target.value.trim()) clearProductFieldError('habitat');
-                              }}
-                              placeholder="Contoh: Air Tawar / Darat"
-                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.habitat) }}
-                            />
-                            <CatalogFieldError message={productFieldErrors.habitat} />
-                          </div>
+                              <div data-field-key="habitat">
+                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                                  Habitat Asli *
+                                </label>
+                                <input
+                                  type="text"
+                                  value={productForm.attributes.habitat || ''}
+                                  onChange={(e) => {
+                                    updateProductAttribute('habitat', e.target.value);
+                                    if (e.target.value.trim()) clearProductFieldError('habitat');
+                                  }}
+                                  placeholder="Contoh: Air Tawar / Air Laut / Darat"
+                                  style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.habitat) }}
+                                />
+                                <CatalogFieldError message={productFieldErrors.habitat} />
+                              </div>
 
-                          <div data-field-key="diet">
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Makanan / Diet *
-                            </label>
-                            <input
-                              type="text"
-                              value={productForm.attributes.diet || ''}
-                              onChange={(e) => {
-                                updateProductAttribute('diet', e.target.value);
-                                if (e.target.value.trim()) clearProductFieldError('diet');
-                              }}
-                              placeholder="Contoh: Pelet / Karnivora"
-                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.diet) }}
-                            />
-                            <CatalogFieldError message={productFieldErrors.diet} />
-                          </div>
+                              <div data-field-key="diet">
+                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                                  Makanan / Diet *
+                                </label>
+                                <input
+                                  type="text"
+                                  value={productForm.attributes.diet || ''}
+                                  onChange={(e) => {
+                                    updateProductAttribute('diet', e.target.value);
+                                    if (e.target.value.trim()) clearProductFieldError('diet');
+                                  }}
+                                  placeholder="Contoh: Pelet / Jangkrik / Udang"
+                                  style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.diet) }}
+                                />
+                                <CatalogFieldError message={productFieldErrors.diet} />
+                              </div>
 
-                          <div>
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Asal Wilayah
-                            </label>
-                            <input
-                              type="text"
-                              value={productForm.attributes.native_region || ''}
-                              onChange={(e) => updateProductAttribute('native_region', e.target.value)}
-                              placeholder="Kalimantan..."
-                              style={tabletInputStyle}
-                            />
-                          </div>
+                              <div>
+                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                                  Panjang / Ukuran Hewan (Opsional)
+                                </label>
+                                <MeasuredValueInput
+                                  value={productForm.attributes.length || ''}
+                                  units={LENGTH_UNITS}
+                                  defaultUnit="cm"
+                                  allowRange={true}
+                                  placeholder="Contoh: 15 atau 15-20"
+                                  ariaLabel="Panjang atau Ukuran Hewan"
+                                  onChange={(nextVal) => updateProductAttribute('length', nextVal)}
+                                />
+                              </div>
 
-                          <div>
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Masa Hidup
-                            </label>
-                            <input
-                              type="text"
-                              value={productForm.attributes.lifespan || ''}
-                              onChange={(e) => updateProductAttribute('lifespan', e.target.value)}
-                              placeholder="10 tahun..."
-                              style={tabletInputStyle}
-                            />
-                          </div>
+                              <div>
+                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                                  Berat Hewan (Opsional)
+                                </label>
+                                <MeasuredValueInput
+                                  value={productForm.attributes.weight || ''}
+                                  units={WEIGHT_UNITS}
+                                  defaultUnit="gram"
+                                  allowRange={true}
+                                  placeholder="Contoh: 500 atau 1.5"
+                                  ariaLabel="Berat Hewan"
+                                  onChange={(nextVal) => updateProductAttribute('weight', nextVal)}
+                                />
+                              </div>
 
-                          <div>
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Bobot
-                            </label>
-                            <input
-                              type="text"
-                              value={productForm.attributes.weight || ''}
-                              onChange={(e) => updateProductAttribute('weight', e.target.value)}
-                              placeholder="1 kg..."
-                              style={tabletInputStyle}
-                            />
+                              <div>
+                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                                  Usia Hewan Saat Ini (Opsional)
+                                </label>
+                                <MeasuredValueInput
+                                  value={productForm.attributes.age || ''}
+                                  units={AGE_UNITS}
+                                  defaultUnit="Bulan"
+                                  allowRange={true}
+                                  compact={true}
+                                  placeholder="Contoh: 3 atau 4-6"
+                                  ariaLabel="Usia Hewan Saat Ini"
+                                  onChange={(nextVal) => updateProductAttribute('age', nextVal)}
+                                />
+                              </div>
+
+                              <div>
+                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                                  Estimasi Masa Hidup Spesies (Opsional)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={productForm.attributes.lifespan || ''}
+                                  onChange={(e) => updateProductAttribute('lifespan', e.target.value)}
+                                  placeholder="Contoh: 10-15 Tahun"
+                                  style={tabletInputStyle}
+                                />
+                              </div>
+
+                              <div style={{ gridColumn: '1 / -1' }}>
+                                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                                  Asal Wilayah (Opsional)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={productForm.attributes.native_region || ''}
+                                  onChange={(e) => updateProductAttribute('native_region', e.target.value)}
+                                  placeholder="Contoh: Kalimantan Barat / Lokal Farm"
+                                  style={tabletInputStyle}
+                                />
+                              </div>
+                            </div>
+
+                            <DimensionToggleSection
+                              hasValue={Boolean(faunaExtraSummary)}
+                              summaryText={faunaExtraSummary || undefined}
+                              label="Tambah Dimensi (Opsional)"
+                              helperText="Tambahkan ukuran lebar atau tinggi hewan jika diperlukan (misal untuk kura-kura, reptil, atau mamalia)."
+                            >
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
+                                <div>
+                                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.3rem' }}>Lebar Hewan</label>
+                                  <MeasuredValueInput
+                                    value={productForm.attributes.width || ''}
+                                    units={LENGTH_UNITS}
+                                    defaultUnit="cm"
+                                    allowRange={true}
+                                    placeholder="Contoh: 8 atau 8-10"
+                                    ariaLabel="Lebar Hewan"
+                                    onChange={(nextVal) => updateProductAttribute('width', nextVal)}
+                                  />
+                                </div>
+                                <div>
+                                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.3rem' }}>Tinggi Hewan</label>
+                                  <MeasuredValueInput
+                                    value={productForm.attributes.height || ''}
+                                    units={LENGTH_UNITS}
+                                    defaultUnit="cm"
+                                    allowRange={true}
+                                    placeholder="Contoh: 12 atau 12-15"
+                                    ariaLabel="Tinggi Hewan"
+                                    onChange={(nextVal) => updateProductAttribute('height', nextVal)}
+                                  />
+                                </div>
+                              </div>
+                            </DimensionToggleSection>
                           </div>
-                        </div>
-                      )}
+                        );
+                      })()}
 
                       {/* 7. PROPERTI & REAL ESTATE */}
                       {productForm.product_type === 'property' && (
@@ -1602,31 +1743,34 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
 
                           <div data-field-key="attr_land_area">
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Luas Tanah (mÂ²) *
+                              Luas Tanah *
                             </label>
-                            <input
-                              type="text"
+                            <SuffixNumberInput
                               value={productForm.attributes.land_area || ''}
-                              onChange={(e) => {
-                                updateProductAttribute('land_area', e.target.value);
-                                if (e.target.value.trim()) clearProductFieldError('attr_land_area');
+                              onChange={(val) => {
+                                updateProductAttribute('land_area', val);
+                                if (val.trim()) clearProductFieldError('attr_land_area');
                               }}
+                              suffix="m²"
+                              allowDecimal={true}
                               placeholder="Contoh: 120"
-                              style={{ ...tabletInputStyle, ...catalogInvalidInputStyle(productFieldErrors.attr_land_area) }}
+                              ariaLabel="Luas Tanah"
+                              invalidStyle={catalogInvalidInputStyle(productFieldErrors.attr_land_area)}
                             />
                             <CatalogFieldError message={productFieldErrors.attr_land_area} />
                           </div>
 
                           <div>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                              Luas Bangunan (mÂ²)
+                              Luas Bangunan
                             </label>
-                            <input
-                              type="text"
+                            <SuffixNumberInput
                               value={productForm.attributes.building_area || ''}
-                              onChange={(e) => updateProductAttribute('building_area', e.target.value)}
-                              placeholder="Contoh: 90 (0 jika tanah)"
-                              style={tabletInputStyle}
+                              onChange={(val) => updateProductAttribute('building_area', val)}
+                              suffix="m²"
+                              allowDecimal={true}
+                              placeholder="Kosong jika tanah"
+                              ariaLabel="Luas Bangunan"
                             />
                           </div>
 
@@ -1634,13 +1778,12 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Kamar Tidur (KT)
                             </label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={productForm.attributes.bedrooms ?? ''}
-                              onChange={(e) => updateProductAttribute('bedrooms', parseInt(e.target.value) || 0)}
+                            <SuffixNumberInput
+                              value={productForm.attributes.bedrooms === '' || productForm.attributes.bedrooms === 0 ? '' : String(productForm.attributes.bedrooms ?? '')}
+                              onChange={(val) => updateProductAttribute('bedrooms', val)}
+                              suffix="Kamar"
                               placeholder="Contoh: 3"
-                              style={tabletInputStyle}
+                              ariaLabel="Jumlah Kamar Tidur"
                             />
                           </div>
 
@@ -1648,13 +1791,12 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Kamar Mandi (KM)
                             </label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={productForm.attributes.bathrooms ?? ''}
-                              onChange={(e) => updateProductAttribute('bathrooms', parseInt(e.target.value) || 0)}
+                            <SuffixNumberInput
+                              value={productForm.attributes.bathrooms === '' || productForm.attributes.bathrooms === 0 ? '' : String(productForm.attributes.bathrooms ?? '')}
+                              onChange={(val) => updateProductAttribute('bathrooms', val)}
+                              suffix="Kamar"
                               placeholder="Contoh: 2"
-                              style={tabletInputStyle}
+                              ariaLabel="Jumlah Kamar Mandi"
                             />
                           </div>
 
@@ -1662,12 +1804,12 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Jumlah Lantai
                             </label>
-                            <input
-                              type="text"
+                            <SuffixNumberInput
                               value={productForm.attributes.floors || ''}
-                              onChange={(e) => updateProductAttribute('floors', e.target.value)}
-                              placeholder="Contoh: 2 Lantai"
-                              style={tabletInputStyle}
+                              onChange={(val) => updateProductAttribute('floors', val)}
+                              suffix="Lantai"
+                              placeholder="Contoh: 2"
+                              ariaLabel="Jumlah Lantai"
                             />
                           </div>
 
@@ -1675,12 +1817,12 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Kapasitas Carport
                             </label>
-                            <input
-                              type="text"
+                            <SuffixNumberInput
                               value={productForm.attributes.carport || ''}
-                              onChange={(e) => updateProductAttribute('carport', e.target.value)}
-                              placeholder="Contoh: 2 Mobil"
-                              style={tabletInputStyle}
+                              onChange={(val) => updateProductAttribute('carport', val)}
+                              suffix="Mobil"
+                              placeholder="Contoh: 2"
+                              ariaLabel="Kapasitas Carport"
                             />
                           </div>
 
@@ -1688,12 +1830,12 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.35rem' }}>
                               Daya Listrik
                             </label>
-                            <input
-                              type="text"
+                            <SuffixNumberInput
                               value={productForm.attributes.electricity || ''}
-                              onChange={(e) => updateProductAttribute('electricity', e.target.value)}
-                              placeholder="Contoh: 2200 VA"
-                              style={tabletInputStyle}
+                              onChange={(val) => updateProductAttribute('electricity', val)}
+                              suffix="VA"
+                              placeholder="Contoh: 2200"
+                              ariaLabel="Daya Listrik"
                             />
                           </div>
 
@@ -1715,9 +1857,10 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                               Kondisi Perabotan
                             </label>
                             <TabletCustomSelect
-                              value={productForm.attributes.furnishing || 'Semi-Furnished'}
+                              value={productForm.attributes.furnishing || 'Tidak Disebutkan'}
                               onChange={(val) => updateProductAttribute('furnishing', val)}
                               options={[
+                                { value: 'Tidak Disebutkan', label: 'Tidak Disebutkan / Tidak Berlaku', description: 'Cocok untuk tanah kavling atau tidak mencantumkan perabot' },
                                 { value: 'Unfurnished (Kosong)', label: 'Unfurnished (Kosong)', description: 'Unit kosong siap diisi perabot sendiri' },
                                 { value: 'Semi-Furnished', label: 'Semi-Furnished', description: 'Sudah ada beberapa perabot utama (AC, Kitchen Set)' },
                                 { value: 'Fully Furnished (Lengkap)', label: 'Fully Furnished (Lengkap)', description: 'Unit lengkap siap huni / tinggal bawa koper' }
@@ -1730,9 +1873,10 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                               Arah Hadap
                             </label>
                             <TabletCustomSelect
-                              value={productForm.attributes.facing || 'Timur'}
+                              value={productForm.attributes.facing || 'Tidak Disebutkan'}
                               onChange={(val) => updateProductAttribute('facing', val)}
                               options={[
+                                { value: 'Tidak Disebutkan', label: 'Tidak Disebutkan' },
                                 { value: 'Utara', label: 'Utara' },
                                 { value: 'Selatan', label: 'Selatan' },
                                 { value: 'Timur', label: 'Timur (Matahari Pagi)' },
@@ -2237,7 +2381,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                         : (productForm.product_type === 'plant'
                                             ? 'Rekber Syariah (Tanaman & Bibit)'
                                             : (productForm.product_type === 'fauna'
-                                                ? 'Rekber Syariah (Satwa & Garansi Hidup)'
+                                                ? 'Rekber Syariah (Hewan & Garansi Hidup)'
                                                 : 'Chat WA & Rekber Syariah (Barang Fisik)'))))}
                             </span>
                             <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '0.15rem', lineHeight: 1.35 }}>
@@ -2250,7 +2394,7 @@ export const TabletProductCrudModal: React.FC<TabletProductCrudModalProps> = ({
                                     : productForm.product_type === 'plant'
                                       ? 'Proteksi dana pembeli hingga tanaman hias / bibit tiba dalam kondisi segar & sehat (konfirmasi via WA toko).'
                                       : productForm.product_type === 'fauna'
-                                        ? 'Proteksi dana pembeli dengan jaminan garansi hidup & kesehatan saat satwa tiba (konfirmasi via WA toko).'
+                                        ? 'Proteksi dana pembeli dengan jaminan garansi hidup & kesehatan saat hewan tiba (konfirmasi via WA toko).'
                                         : 'Dana ditahan aman di rekening bersama hingga barang diterima & dicek pembeli (konfirmasi via WA toko).'}
                             </span>
                           </div>

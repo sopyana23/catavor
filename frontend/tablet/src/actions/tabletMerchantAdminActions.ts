@@ -7,6 +7,17 @@ import type { ItemCategoryType } from '../utils/tabletMerchantAdminHelpers';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { hasFullProductDetail } from '../../../shared/catalog/catalogMetricsFacets';
 import { focusCatalogFieldError, validateCatalogItemForm } from '../../../shared/catalog/itemFormValidation';
+import {
+  buildFaunaLegacyWeightSummary,
+  composePlantSizeSummary,
+  finalizeMeasuredValue,
+  hydrateLegacyFaunaMeasurements,
+  hydrateLegacyPlantSize,
+  normalizeElectricityInput,
+  normalizeOptionalCountInput,
+  normalizePropertyAreaInput,
+  normalizeStorageTempValue,
+} from '../../../shared/catalog/measurementHelpers';
 import { getItemModerationMeta } from '../../../shared/moderation/itemModerationBadge';
 import { isPendingBlobUrl, rollbackUploadedStorageObject, uploadDeferredImageFile } from '../../../shared/upload/deferredImageUpload';
 import { focusFieldByKey, validateCreateStoreFields } from '../../../shared/validation/commonFormValidation';
@@ -187,6 +198,22 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
         }
       }
 
+      const isProperty = productForm.product_type === 'property';
+      const isFood = productForm.product_type === 'food';
+      const isDigital = productForm.product_type === 'digital';
+      const faunaLength = finalizeMeasuredValue(productForm.attributes?.length || '');
+      const faunaWeight = finalizeMeasuredValue(productForm.attributes?.weight || '');
+      const faunaWidth = finalizeMeasuredValue(productForm.attributes?.width || '');
+      const faunaHeight = finalizeMeasuredValue(productForm.attributes?.height || '');
+      const faunaAge = finalizeMeasuredValue(productForm.attributes?.age || '');
+      const faunaLifespan = (productForm.attributes?.lifespan || '').trim();
+      const faunaNativeRegion = (productForm.attributes?.native_region || '').trim();
+      const cleanPlantHeight = finalizeMeasuredValue(productForm.attributes?.plant_height || '');
+      const cleanPotSize = (productForm.attributes?.pot_size || '').trim();
+      const composedPlantSize = isPlant
+        ? (composePlantSizeSummary(cleanPlantHeight, cleanPotSize) || productForm.attributes?.plant_size || '')
+        : '';
+
       const payload = {
         name: productForm.name.trim(),
         price: isFreePrice ? 0 : Number(productForm.price),
@@ -198,7 +225,6 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
         habitat: isFauna ? (productForm.attributes?.habitat || undefined) : undefined,
         diet: isFauna ? (productForm.attributes?.diet || undefined) : undefined,
         conservation_status: effectiveAvailabilityStatus,
-        unit: productForm.unit || 'Pcs',
         description: productForm.description,
         image_url: resolvedPhotos[0] || '',
         video_url: productForm.video_url || null,
@@ -211,9 +237,33 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
           ...(productForm.attributes || {}),
           stock: normalizedStock,
           conservation_status: effectiveAvailabilityStatus,
-          ...(productForm.product_type === 'fauna' ? {
-            habitat: productForm.attributes?.habitat || 'General',
-            diet: productForm.attributes?.diet || ''
+          ...(isFauna ? {
+            habitat: productForm.attributes?.habitat || '',
+            diet: productForm.attributes?.diet || '',
+            native_region: faunaNativeRegion,
+            age: faunaAge,
+            lifespan: faunaLifespan,
+            length: faunaLength,
+            weight: faunaWeight,
+            width: faunaWidth,
+            height: faunaHeight,
+          } : {}),
+          ...(isPlant ? {
+            plant_height: cleanPlantHeight,
+            pot_size: cleanPotSize,
+            plant_size: composedPlantSize,
+          } : {}),
+          ...(isProperty ? {
+            furnishing: productForm.attributes?.furnishing === 'Tidak Disebutkan' ? '' : (productForm.attributes?.furnishing || ''),
+            facing: productForm.attributes?.facing === 'Tidak Disebutkan' ? '' : (productForm.attributes?.facing || ''),
+            bedrooms: productForm.attributes?.bedrooms === '' || Number(productForm.attributes?.bedrooms) <= 0 ? '' : Number(productForm.attributes?.bedrooms),
+            bathrooms: productForm.attributes?.bathrooms === '' || Number(productForm.attributes?.bathrooms) <= 0 ? '' : Number(productForm.attributes?.bathrooms),
+          } : {}),
+          ...(isFood ? {
+            storage_temp: normalizeStorageTempValue(productForm.attributes?.storage_temp) || 'Suhu Ruang',
+          } : {}),
+          ...(isDigital ? {
+            file_size: finalizeMeasuredValue(productForm.attributes?.file_size || ''),
           } : {}),
           min_order: minOrderNum,
           max_order: maxOrderNum,
@@ -223,9 +273,13 @@ export async function runHandleSaveProduct(e: React.FormEvent, ctx: any) {
         },
         detailed_info: {
           conservation_status: effectiveAvailabilityStatus,
-          native_region: productForm.attributes?.native_region || '',
-          lifespan: productForm.attributes?.lifespan || '',
-          weight: productForm.attributes?.weight || '',
+          native_region: isFauna ? faunaNativeRegion : '',
+          age: isFauna ? faunaAge : '',
+          lifespan: isFauna ? faunaLifespan : '',
+          length: isFauna ? faunaLength : '',
+          width: isFauna ? faunaWidth : '',
+          height: isFauna ? faunaHeight : '',
+          weight: isFauna ? (faunaWeight || buildFaunaLegacyWeightSummary(faunaLength, faunaWeight)) : '',
           shipping_terms: productForm.shipping_terms || '',
           warranty_info: productForm.product_type === 'service' ? '' : (productForm.warranty_info || ''),
           shipping_coverage: productForm.shipping_coverage || productForm.shipping_terms || 'Bisa Kirim se-Indonesia',
@@ -374,6 +428,16 @@ export async function runHandleSelectProduct(prod: any, ctx: any) {
     lastPaidPriceRef.current = prodPrice > 0 ? prodPrice : 0;
     setProductFieldErrors({});
 
+    const faunaM = hydrateLegacyFaunaMeasurements({ ...prod, attributes: rawAttrs });
+    const plantM = hydrateLegacyPlantSize(rawAttrs);
+    const rawHabitat = String(prod.habitat || prod.attributes?.habitat || rawAttrs.habitat || '').trim();
+    const cleanHabitat = rawHabitat.toLowerCase() === 'general' ? '' : rawHabitat;
+    const rawPhysWeight = Number(rawAttrs.weight ?? prod.attributes?.weight ?? 0);
+    const resolvedPhysWeightUnit: 'gram' | 'kg' =
+      rawAttrs.weight_unit === 'kg' || rawAttrs.weight_unit === 'gram'
+        ? rawAttrs.weight_unit
+        : (rawPhysWeight >= 1000 && rawPhysWeight % 100 === 0 ? 'kg' : 'gram');
+
     setProductForm({
       id: prod.id,
       name: prod.name || '',
@@ -401,14 +465,35 @@ export async function runHandleSelectProduct(prod: any, ctx: any) {
       gallery_images: loadedPhotos.slice(1),
       conservation_status: prod.conservation_status || prod.attributes?.conservation_status || rawAttrs.conservation_status || getAvailabilityStatusOptions(editProdType as ItemCategoryType)[0].value,
       attributes: {
-        habitat: prod.habitat || prod.attributes?.habitat || rawAttrs.habitat || 'General',
+        ...rawAttrs,
+        habitat: cleanHabitat,
         diet: prod.diet || prod.attributes?.diet || rawAttrs.diet || '',
         conservation_status: prod.conservation_status || prod.attributes?.conservation_status || rawAttrs.conservation_status || getAvailabilityStatusOptions(editProdType as ItemCategoryType)[0].value,
-        lifespan: prod.detailed_info?.lifespan || prod.lifespan || prod.attributes?.lifespan || rawAttrs.lifespan || '',
-        native_region: prod.detailed_info?.native_region || prod.native_region || prod.attributes?.native_region || rawAttrs.native_region || '',
-        weight: prod.detailed_info?.weight || prod.weight || prod.attributes?.weight || rawAttrs.weight || (editProdType === 'physical' ? 100 : ''),
-        ...rawAttrs,
-        storage_temp: rawAttrs.storage_temp === 'Suhu Ruang (Kering & Sejuk)' ? 'Suhu Ruang' : (rawAttrs.storage_temp === 'Hangat / Siap Santap' ? 'Hangat' : (rawAttrs.storage_temp || 'Suhu Ruang'))
+        native_region: faunaM.native_region,
+        age: faunaM.age,
+        lifespan: faunaM.lifespan,
+        length: faunaM.length,
+        width: faunaM.width,
+        height: faunaM.height,
+        weight: editProdType === 'fauna' ? (faunaM.weight || faunaM.legacyCombinedNote) : (editProdType === 'physical' ? rawPhysWeight : ''),
+        weight_unit: resolvedPhysWeightUnit,
+        material: rawAttrs.material ?? '',
+        length_cm: rawAttrs.length_cm ? String(rawAttrs.length_cm) : '',
+        width_cm: rawAttrs.width_cm ? String(rawAttrs.width_cm) : '',
+        height_cm: rawAttrs.height_cm ? String(rawAttrs.height_cm) : '',
+        plant_height: plantM.plant_height,
+        pot_size: plantM.pot_size,
+        land_area: normalizePropertyAreaInput(rawAttrs.land_area),
+        building_area: normalizePropertyAreaInput(rawAttrs.building_area),
+        bedrooms: normalizeOptionalCountInput(rawAttrs.bedrooms),
+        bathrooms: normalizeOptionalCountInput(rawAttrs.bathrooms),
+        floors: normalizeOptionalCountInput(rawAttrs.floors),
+        carport: normalizeOptionalCountInput(rawAttrs.carport),
+        electricity: normalizeElectricityInput(rawAttrs.electricity),
+        water_source: rawAttrs.water_source ?? '',
+        furnishing: rawAttrs.furnishing || 'Tidak Disebutkan',
+        facing: rawAttrs.facing || 'Tidak Disebutkan',
+        storage_temp: normalizeStorageTempValue(rawAttrs.storage_temp) || 'Suhu Ruang'
       }
     });
 
@@ -1178,57 +1263,72 @@ export async function runHandleStartNewProduct(presetType: string | undefined, c
     const defaultAttrs: Record<string, any> = {};
     if (chosenType === 'physical') {
       defaultAttrs.condition = 'Baru';
-      defaultAttrs.weight = 100;
+      defaultAttrs.weight = 0;
+      defaultAttrs.weight_unit = 'gram';
+      defaultAttrs.material = '';
+      defaultAttrs.length_cm = '';
+      defaultAttrs.width_cm = '';
+      defaultAttrs.height_cm = '';
       defaultAttrs.brand = '';
       defaultAttrs.variant = '';
     }
     if (chosenType === 'food') {
       defaultAttrs.halal_status = 'Bersertifikat Halal Resmi (BPJPH / MUI)';
       defaultAttrs.variant = '';
+      defaultAttrs.portion_size = '';
+      defaultAttrs.prep_time = '';
+      defaultAttrs.storage_temp = 'Suhu Ruang';
+      defaultAttrs.expired_info = '';
     }
     if (chosenType === 'digital') {
-      defaultAttrs.file_format = 'PDF';
-      defaultAttrs.file_size = '10 MB';
+      defaultAttrs.file_format = '';
+      defaultAttrs.file_size = '';
       defaultAttrs.license_type = 'Lisensi Personal';
     }
     if (chosenType === 'service') {
-      defaultAttrs.duration = '1 Sesi / 1 Jam';
+      defaultAttrs.duration = '';
       defaultAttrs.service_location = 'Datang ke Toko';
-      defaultAttrs.service_area = 'Jabodetabek';
+      defaultAttrs.service_area = '';
     }
     if (chosenType === 'plant') {
       defaultAttrs.scientific_name = '';
       defaultAttrs.sunlight = 'Partial Sun (Teduh Terang)';
       defaultAttrs.watering = 'Sedang (2-3 Hari Sekali)';
-      defaultAttrs.planting_medium = 'Tanah Subur & Kompos';
-      defaultAttrs.plant_size = 'Tinggi 25-35 cm';
+      defaultAttrs.planting_medium = '';
+      defaultAttrs.plant_size = '';
+      defaultAttrs.plant_height = '';
+      defaultAttrs.pot_size = '';
       defaultAttrs.protection_status = 'Non-Dilindungi (Aman Diperjualbelikan)';
       defaultAttrs.delivery_condition = 'Kirim Bersama Pot & Media Tanam';
       defaultAttrs.conservation_status = 'Ready Stock';
     }
     if (chosenType === 'fauna') {
       defaultAttrs.scientific_name = '';
-      defaultAttrs.habitat = 'General';
+      defaultAttrs.habitat = '';
       defaultAttrs.diet = '';
       defaultAttrs.native_region = '';
+      defaultAttrs.age = '';
       defaultAttrs.lifespan = '';
+      defaultAttrs.length = '';
       defaultAttrs.weight = '';
+      defaultAttrs.width = '';
+      defaultAttrs.height = '';
       defaultAttrs.conservation_status = 'Tersedia';
     }
     if (chosenType === 'property') {
       defaultAttrs.transaction_type = 'Dijual';
       defaultAttrs.certificate = 'SHM (Sertifikat Hak Milik)';
-      defaultAttrs.land_area = '120';
-      defaultAttrs.building_area = '90';
-      defaultAttrs.bedrooms = 3;
-      defaultAttrs.bathrooms = 2;
-      defaultAttrs.floors = '2 Lantai';
-      defaultAttrs.carport = '1 Mobil';
-      defaultAttrs.electricity = '2200 VA';
-      defaultAttrs.water_source = 'PDAM & Sumur Bor';
-      defaultAttrs.furnishing = 'Semi-Furnished';
-      defaultAttrs.facing = 'Timur';
-      defaultAttrs.property_location = 'BSD City, Tangerang Selatan';
+      defaultAttrs.land_area = '';
+      defaultAttrs.building_area = '';
+      defaultAttrs.bedrooms = '';
+      defaultAttrs.bathrooms = '';
+      defaultAttrs.floors = '';
+      defaultAttrs.carport = '';
+      defaultAttrs.electricity = '';
+      defaultAttrs.water_source = '';
+      defaultAttrs.furnishing = 'Tidak Disebutkan';
+      defaultAttrs.facing = 'Tidak Disebutkan';
+      defaultAttrs.property_location = '';
     }
 
     defaultAttrs.conservation_status = getAvailabilityStatusOptions((chosenType || 'physical') as ItemCategoryType)[0].value;

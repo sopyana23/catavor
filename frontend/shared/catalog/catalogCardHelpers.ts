@@ -1,3 +1,12 @@
+import {
+  formatFileSizeDisplay,
+  formatPhysicalWeightDisplay,
+  formatPropertyAreaDisplay,
+  formatStorageTempDisplay,
+  hydrateLegacyFaunaMeasurements,
+  hydrateLegacyPlantSize,
+} from './measurementHelpers.ts';
+
 export interface CatalogCardItemLike {
   id: number;
   name?: string;
@@ -22,58 +31,88 @@ export interface CatalogCardItemLike {
 export function formatCatalogCardSpecLine(item: CatalogCardItemLike | null | undefined): string {
   if (!item) return '';
   const attrs = item.attributes || {};
-  const detailed = item.detailed_info || {};
   const type = (item.product_type || '').toLowerCase();
 
   if (type === 'digital') {
-    const format = attrs.file_format ? `${attrs.file_format} \u2022 ` : '';
-    const size = attrs.file_size || 'Digital File';
-    const license = attrs.license_type ? ` \u2022 ${attrs.license_type}` : '';
-    return `${format}${size}${license}`.trim();
+    const parts: string[] = [];
+    if (attrs.file_format) parts.push(String(attrs.file_format).trim());
+    const size = formatFileSizeDisplay(attrs.file_size);
+    if (size) parts.push(size);
+    if (attrs.license_type) parts.push(String(attrs.license_type).trim());
+    return parts.length > 0 ? parts.join(' \u2022 ') : 'Produk Digital';
   }
 
   if (type === 'physical') {
-    const brand = attrs.brand ? `${attrs.brand} \u2022 ` : '';
-    const weightOrMat = attrs.weight ? `${attrs.weight}g` : (attrs.material || 'Produk Fisik');
-    return `${brand}${weightOrMat}`.trim();
+    const parts: string[] = [];
+    if (attrs.brand) parts.push(String(attrs.brand).trim());
+    const weight = formatPhysicalWeightDisplay(attrs.weight, true);
+    if (weight) parts.push(weight);
+    else if (attrs.material) parts.push(String(attrs.material).trim());
+    if (parts.length === 0 && attrs.condition) parts.push(String(attrs.condition).trim());
+    return parts.length > 0 ? parts.join(' \u2022 ') : 'Produk Fisik';
   }
 
   if (type === 'service') {
-    const duration = attrs.duration || '1 Sesi';
-    const location = attrs.service_location ? ` \u2022 ${attrs.service_location}` : '';
-    return `Durasi: ${duration}${location}`.trim();
+    const parts: string[] = [];
+    if (attrs.duration) parts.push(`Durasi: ${String(attrs.duration).trim()}`);
+    if (attrs.service_location) parts.push(String(attrs.service_location).trim());
+    if (parts.length === 0 && attrs.service_area) parts.push(String(attrs.service_area).trim());
+    return parts.join(' \u2022 ');
   }
 
   if (type === 'food') {
-    const exp = attrs.expired_info || '7 Hari';
-    const temp = attrs.storage_temp ? ` \u2022 ${attrs.storage_temp}` : '';
-    return `Exp: ${exp}${temp}`.trim();
+    const parts: string[] = [];
+    if (attrs.portion_size) parts.push(String(attrs.portion_size).trim());
+    const expired = String(attrs.expired_info || '').trim();
+    if (expired) parts.push(`Simpan: ${expired}`);
+    const temp = formatStorageTempDisplay(attrs.storage_temp);
+    if (temp) parts.push(temp.split(' (')[0]);
+    if (parts.length === 0 && attrs.halal_status) {
+      parts.push(String(attrs.halal_status).split(' (')[0]);
+    }
+    return parts.join(' \u2022 ');
   }
 
   if (type === 'property') {
-    const tx = attrs.transaction_type || 'Dijual';
-    const cert = attrs.certificate || 'SHM';
-    const lt = attrs.land_area ? ` \u2022 LT ${attrs.land_area}m\u00B2` : '';
-    const lb = attrs.building_area ? ` \u2022 LB ${attrs.building_area}m\u00B2` : '';
-    return `${tx} \u2022 ${cert}${lt}${lb}`.trim();
+    const parts: string[] = [];
+    parts.push(String(attrs.transaction_type || 'Dijual').trim());
+    if (attrs.certificate) parts.push(String(attrs.certificate).split(' (')[0].trim());
+    const lt = formatPropertyAreaDisplay(attrs.land_area, true);
+    const lb = formatPropertyAreaDisplay(attrs.building_area, true);
+    if (lt) parts.push(`LT ${lt}`);
+    if (lb) parts.push(`LB ${lb}`);
+    return parts.filter(Boolean).join(' \u2022 ');
   }
 
   if (type === 'plant') {
-    const sun = attrs.sunlight ? `${attrs.sunlight} \u2022 ` : '';
-    const water = attrs.watering ? `${attrs.watering} \u2022 ` : '';
-    const tail = item.scientific_name && item.scientific_name !== 'N/A' ? item.scientific_name : (item.class || '');
-    return `${sun}${water}${tail}`.replace(/\s*\u2022\s*$/, '').trim();
+    const pm = hydrateLegacyPlantSize(attrs);
+    const parts: string[] = [];
+    if (attrs.sunlight) parts.push(String(attrs.sunlight).split(' (')[0].trim());
+    if (pm.plant_height) parts.push(pm.plant_height);
+    else if (attrs.watering) parts.push(String(attrs.watering).split(' (')[0].trim());
+    if (item.scientific_name && item.scientific_name !== 'N/A') {
+      parts.push(item.scientific_name.trim());
+    } else if (item.class) {
+      parts.push(item.class.trim());
+    }
+    return parts.filter(Boolean).join(' \u2022 ');
   }
 
-  // Fauna / legacy fallback
+  // Fauna / Hewan
+  const fm = hydrateLegacyFaunaMeasurements(item);
   const parts: string[] = [];
-  if (item.habitat) parts.push(item.habitat);
-  else if (item.diet || attrs.diet) parts.push(String(item.diet || attrs.diet));
-  if (detailed.native_region) parts.push(String(detailed.native_region));
-  if (item.scientific_name && item.scientific_name !== 'N/A') {
-    parts.push(item.scientific_name);
-  } else if (item.class) {
-    parts.push(item.class);
+  if (fm.length) parts.push(fm.length);
+  if (fm.weight) parts.push(fm.weight);
+  const habitat = String(attrs.habitat || item.habitat || '').trim();
+  if (habitat && habitat.toLowerCase() !== 'general') parts.push(habitat);
+  else if (item.diet || attrs.diet) parts.push(String(item.diet || attrs.diet).trim());
+  if (fm.native_region && parts.length < 3) parts.push(fm.native_region);
+  if (parts.length < 3) {
+    if (item.scientific_name && item.scientific_name !== 'N/A') {
+      parts.push(item.scientific_name.trim());
+    } else if (item.class) {
+      parts.push(item.class.trim());
+    }
   }
   return parts.filter(Boolean).join(' \u2022 ');
 }

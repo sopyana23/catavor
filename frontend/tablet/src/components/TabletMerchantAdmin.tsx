@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Store as StoreIcon, Package, FolderTree, BarChart3, SlidersHorizontal, Bell, HelpCircle, Share2, LogOut, ExternalLink, Plus, Search, RefreshCw, Tag, Clock, ChevronLeft, ChevronRight, ShieldCheck, Lock, Layers, ShieldAlert, Check, Archive, Eye, Receipt, Crown, RotateCcw, Edit3, X, Scale, CheckCircle2, HardDriveDownload, Loader, Megaphone } from 'lucide-react';
 import { setupModalBackInterceptor } from '../utils/navigation';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
+import { formatCatalogCardSpecLine } from '../../../shared/catalog/catalogCardHelpers';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
 import { fetchStoreProfileDeduped, invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
@@ -4752,27 +4753,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                               {item.name}
                             </div>
                             <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
-                              {itemType === 'food' && (
-                                <span>{rawAttrs.portion_size ? `Porsi: ${rawAttrs.portion_size}` : 'Fresh Daily'}{rawAttrs.prep_time ? ` â€¢ PO: ${rawAttrs.prep_time}` : ''}</span>
-                              )}
-                              {itemType === 'physical' && (
-                                <span>{rawAttrs.condition || 'Baru'}{rawAttrs.weight ? ` â€¢ ${rawAttrs.weight}g` : ''}{rawAttrs.brand ? ` â€¢ ${rawAttrs.brand}` : ''}</span>
-                              )}
-                              {itemType === 'service' && (
-                                <span>{rawAttrs.duration || '1 Sesi'}{rawAttrs.service_location ? ` â€¢ ${rawAttrs.service_location}` : ''}{rawAttrs.service_area ? ` â€¢ Area: ${rawAttrs.service_area}` : ''}</span>
-                              )}
-                              {itemType === 'digital' && (
-                                <span>{rawAttrs.file_format || 'File'}{rawAttrs.file_size ? ` â€¢ ${rawAttrs.file_size}` : ''}</span>
-                              )}
-                              {itemType === 'property' && (
-                                <span>{rawAttrs.transaction_type || 'Properti'}{rawAttrs.building_area ? ` â€¢ LB: ${rawAttrs.building_area}mÂ²` : ''}{rawAttrs.land_area ? ` â€¢ LT: ${rawAttrs.land_area}mÂ²` : ''}</span>
-                              )}
-                              {itemType === 'fauna' && (
-                                <span>{item.scientific_name ? <i>{item.scientific_name}</i> : (item.habitat || 'General')}</span>
-                              )}
-                              {itemType === 'plant' && (
-                                <span>{item.scientific_name ? <i>{item.scientific_name}</i> : (rawAttrs.sunlight || 'Tanaman Segar')}{rawAttrs.plant_size ? ` â€¢ ${rawAttrs.plant_size}` : ''}</span>
-                              )}
+                              <span>{formatCatalogCardSpecLine({ ...item, attributes: rawAttrs }) || item.class || '-'}</span>
                             </div>
                           </td>
 

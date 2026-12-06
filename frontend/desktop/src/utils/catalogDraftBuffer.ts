@@ -55,13 +55,19 @@ export function getDefaultAttributesForType(type: ItemCategoryType): Record<stri
     case 'physical':
       return {
         condition: 'Baru',
-        weight: 100,
+        weight: 0,
+        weight_unit: 'gram',
+        material: '',
+        length_cm: '',
+        width_cm: '',
+        height_cm: '',
         brand: '',
         variant: ''
       };
     case 'food':
       return {
         halal_status: 'Bersertifikat Halal Resmi (BPJPH / MUI)',
+        variant: '',
         portion_size: '',
         prep_time: '',
         storage_temp: 'Suhu Ruang',
@@ -69,13 +75,13 @@ export function getDefaultAttributesForType(type: ItemCategoryType): Record<stri
       };
     case 'digital':
       return {
-        file_format: 'PDF',
-        file_size: '10 MB',
+        file_format: '',
+        file_size: '',
         license_type: 'Lisensi Personal'
       };
     case 'service':
       return {
-        duration: '1 Sesi / 1 Jam',
+        duration: '',
         service_location: 'Datang ke Toko',
         service_area: ''
       };
@@ -83,35 +89,41 @@ export function getDefaultAttributesForType(type: ItemCategoryType): Record<stri
       return {
         sunlight: 'Partial Sun (Teduh Terang)',
         watering: 'Sedang (2-3 Hari Sekali)',
-        planting_medium: 'Tanah Subur & Kompos',
-        plant_size: 'Tinggi 25-35 cm',
+        planting_medium: '',
+        plant_size: '',
+        plant_height: '',
+        pot_size: '',
         protection_status: 'Non-Dilindungi (Aman Diperjualbelikan)',
         delivery_condition: 'Kirim Bersama Pot & Media Tanam'
       };
     case 'fauna':
       return {
-        habitat: 'General',
+        habitat: '',
         diet: '',
         native_region: '',
+        age: '',
         lifespan: '',
-        weight: ''
+        length: '',
+        weight: '',
+        width: '',
+        height: ''
       };
     case 'property':
       return {
         transaction_type: 'Dijual',
         certificate: 'SHM (Sertifikat Hak Milik)',
-        land_area: '120',
-        building_area: '90',
-        bedrooms: 3,
-        bathrooms: 2,
-        floors: '2 Lantai',
-        electricity: '2200 VA',
-        water_source: 'PDAM & Sumur Bor',
-        furnishing: 'Semi-Furnished',
-        carport: '1 Mobil',
-        facing: 'Timur',
-        property_location: 'BSD City, Tangerang Selatan',
-        facilities: 'One Gate System, Keamanan 24 Jam, Taman Bermain, Akses Jalan 2 Mobil'
+        land_area: '',
+        building_area: '',
+        bedrooms: '',
+        bathrooms: '',
+        floors: '',
+        electricity: '',
+        water_source: '',
+        furnishing: 'Tidak Disebutkan',
+        carport: '',
+        facing: 'Tidak Disebutkan',
+        property_location: '',
+        facilities: ''
       };
     default:
       return {};

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
+import { SharedProductSpecPanel } from '../../../shared/catalog/SharedProductSpecPanel';
 import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
 import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
@@ -293,7 +294,7 @@ export function generateRekberMessage(
     digital: 'Item Digital',
     service: 'Layanan Jasa',
     plant: 'Tanaman',
-    fauna: 'Satwa / Hewan',
+    fauna: 'Hewan',
     property: 'Properti'
   };
   const itemTypeLabel = typeLabels[pType] || 'Item';
@@ -361,7 +362,7 @@ Terima kasih.`;
     } else if (pType === 'fauna') {
       template = `Halo *{store_title}*, saya berminat membeli / mengadopsi hewan berikut:
 
-*Satwa/Hewan:* {item_name}
+*Hewan:* {item_name}
 *Harga:* {item_price}
 
 Saya ingin bertransaksi menggunakan layanan *Rekening Bersama Syariah ({rekber_website_domain})* dengan proteksi garansi hidup & kesehatan saat tiba.
@@ -1353,7 +1354,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       return `Halo *${storeTitle}*, saya ingin membeli produk digital berlisensi resmi berikut:\n*${item.name}* (Harga Satuan: ${formatRupiah(item.price)})\n\nJumlah: ${qty} ${unit}\nTotal Estimasi: ${formatRupiah(totalPrice)}\nTautan: ${itemUrl}\n\nMohon instruksi pembayaran dan tautan pengiriman file digital resminya. Terima kasih.`;
     }
     if (pType === 'fauna' || pType === 'plant') {
-      const label = pType === 'plant' ? 'tanaman' : 'satwa';
+      const label = pType === 'plant' ? 'tanaman' : 'hewan';
       const conditionNote = pType === 'plant' ? 'kesegaran tanaman' : 'kondisi kesehatan';
       const shippingNote = pType === 'plant' ? 'opsi packing aman' : 'opsi pengiriman bergaransi hidup';
       return `Halo *${storeTitle}*, saya tertarik membeli ${label} berikut:\n*${item.name}* (Harga Satuan: ${formatRupiah(item.price)})\n\nJumlah: ${qty} ${unit}\nTotal Estimasi: ${formatRupiah(totalPrice)}\nTautan: ${itemUrl}\n\nMohon info ketersediaan, ${conditionNote}, dan ${shippingNote}. Terima kasih.`;
@@ -2480,87 +2481,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 </div>
               </div>
 
-              {/* Structured Specifications Section */}
-              <div style={{
-                backgroundColor: 'var(--bg-deep)',
-                borderRadius: '0.85rem',
-                border: '1px solid var(--border-light)',
-                padding: '1rem 1.25rem'
-              }}>
-                <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.65rem 0' }}>
-                  Spesifikasi Item
-                </h3>
-
-                <div>
-                  {selectedFauna.product_type === 'property' && (
-                    <>
-                      {renderSpecRow('Tipe Transaksi', selectedFauna.attributes?.transaction_type || 'Dijual', true)}
-                      {renderSpecRow('Tipe Properti', selectedFauna.class || selectedFauna.attributes?.property_type)}
-                      {renderSpecRow('Sertifikat / Legalitas', selectedFauna.attributes?.certificate)}
-                      {renderSpecRow('Luas Tanah (LT)', isNonEmptyValue(selectedFauna.attributes?.land_area) ? `${selectedFauna.attributes.land_area} m²` : null)}
-                      {renderSpecRow('Luas Bangunan (LB)', isNonEmptyValue(selectedFauna.attributes?.building_area) ? `${selectedFauna.attributes.building_area} m²` : null)}
-                      {renderSpecRow('Kamar Tidur (KT)', selectedFauna.attributes?.bedrooms)}
-                      {renderSpecRow('Kamar Mandi (KM)', selectedFauna.attributes?.bathrooms)}
-                      {renderSpecRow('Lokasi Wilayah', selectedFauna.attributes?.property_location || selectedFauna.habitat)}
-                    </>
-                  )}
-
-                  {selectedFauna.product_type === 'food' && (
-                    <>
-                      {renderSpecRow('Status Halal', selectedFauna.attributes?.halal_status, true)}
-                      {renderSpecRow('Kategori Menu', selectedFauna.class)}
-                      {renderSpecRow('Pilihan Varian', selectedFauna.attributes?.variant)}
-                      {renderSpecRow('Daya Simpan', selectedFauna.attributes?.shelf_life)}
-                    </>
-                  )}
-
-                  {selectedFauna.product_type === 'service' && (
-                    <>
-                      {renderSpecRow('Jenis Layanan', selectedFauna.class, true)}
-                      {renderSpecRow('Estimasi Durasi', selectedFauna.attributes?.duration)}
-                      {renderSpecRow('Cakupan Wilayah', selectedFauna.attributes?.service_area || selectedFauna.habitat)}
-                    </>
-                  )}
-
-                  {selectedFauna.product_type === 'digital' && (
-                    <>
-                      {renderSpecRow('Format Berkas', selectedFauna.attributes?.file_format, true)}
-                      {renderSpecRow('Ukuran File', selectedFauna.attributes?.file_size)}
-                      {renderSpecRow('Tipe Lisensi', selectedFauna.attributes?.license_type)}
-                    </>
-                  )}
-
-                  {selectedFauna.product_type === 'plant' && (
-                    <>
-                      {renderSpecRow('Kebutuhan Cahaya', selectedFauna.attributes?.sunlight, true)}
-                      {renderSpecRow('Penyiraman', selectedFauna.attributes?.watering)}
-                      {renderSpecRow('Media Tanam', selectedFauna.attributes?.planting_medium)}
-                      {renderSpecRow('Ukuran / Tinggi', selectedFauna.attributes?.plant_size)}
-                    </>
-                  )}
-
-                  {selectedFauna.product_type === 'fauna' && (
-                    <>
-                      {renderSpecRow('Status Karakter', selectedFauna.attributes?.temperament, true)}
-                      {renderSpecRow('Kebutuhan Pakan', selectedFauna.attributes?.diet)}
-                      {renderSpecRow('Daerah Asal', selectedFauna.habitat)}
-                      {renderSpecRow('Garansi Hidup', selectedFauna.attributes?.live_guarantee)}
-                    </>
-                  )}
-
-                  {(!selectedFauna.product_type || selectedFauna.product_type === 'physical') && (
-                    <>
-                      {renderSpecRow('Kondisi Barang', selectedFauna.attributes?.condition || 'Baru', true)}
-                      {renderSpecRow('Berat Pengiriman', selectedFauna.attributes?.weight ? `${selectedFauna.attributes.weight} gram` : null)}
-                      {renderSpecRow('Bahan / Material', selectedFauna.attributes?.material)}
-                      {renderSpecRow('Garansi', selectedFauna.attributes?.warranty)}
-                    </>
-                  )}
-
-                  {renderSpecRow('Minimal Pemesanan', `${minOrderVal} ${itemUnit}`)}
-                  {maxOrderVal && renderSpecRow('Maksimal Pemesanan', `${maxOrderVal} ${itemUnit}`)}
-                </div>
-              </div>
+              {/* Unified Product Specifications (Highlight Strip + Structured Rows) */}
+              <SharedProductSpecPanel item={selectedFauna} variant="tablet-full" />
 
               {/* Product Description */}
               <div>

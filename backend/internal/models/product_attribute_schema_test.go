@@ -8,17 +8,17 @@ import "testing"
 func TestProductAttributeSchemaCoverage(t *testing.T) {
 	// Key yang benar-benar dipakai frontend mobile (acuan) per tipe.
 	frontend := map[string][]string{
-		"physical": {"brand", "material", "condition", "weight", "min_order", "max_order", "variant", "stock", "stock_qty"},
+		"physical": {"brand", "material", "condition", "weight", "weight_unit", "length_cm", "width_cm", "height_cm", "min_order", "max_order", "variant", "stock", "stock_qty"},
 		"food":     {"halal_status", "expired_info", "storage_temp", "variant", "min_order", "max_order", "portion_size", "prep_time", "delivery_condition", "stock", "stock_qty"},
 		"service":  {"duration", "service_area", "service_location", "min_order", "max_order", "stock", "stock_qty"},
 		"digital":  {"file_format", "file_size", "license_type", "min_order", "max_order", "delivery_condition", "stock", "stock_qty"},
-		"fauna":    {"habitat", "diet", "min_order", "max_order", "lifespan", "native_region", "delivery_condition", "stock", "stock_qty"},
+		"fauna":    {"habitat", "diet", "min_order", "max_order", "age", "lifespan", "native_region", "weight", "length", "width", "height", "delivery_condition", "stock", "stock_qty"},
 		"plant": {"habitat", "diet", "sunlight", "watering", "light_requirement", "growing_media",
-			"watering_frequency", "plant_legality", "plant_size", "planting_medium", "water_source",
+			"watering_frequency", "plant_legality", "plant_size", "plant_height", "pot_size", "planting_medium", "water_source",
 			"protection_status", "delivery_condition", "min_order", "max_order", "stock", "stock_qty"},
 		"property": {"property_type", "transaction_type", "land_area", "building_area", "bedrooms",
 			"bathrooms", "carport", "floors", "facing", "certificate", "furnishing", "electricity",
-			"facilities", "property_location", "min_order", "max_order", "stock", "stock_qty"},
+			"water_source", "facilities", "property_location", "min_order", "max_order", "stock", "stock_qty"},
 	}
 
 	for pType, keys := range frontend {

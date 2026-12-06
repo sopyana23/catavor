@@ -1117,6 +1117,14 @@ export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
 
     const itemType = (item.product_type || 'physical') as ItemCategoryType;
     const { getItemTypeFormConfig, getAvailabilityStatusOptions } = await import('../constants/catalogDomainConstants');
+    const {
+      hydrateLegacyFaunaMeasurements,
+      hydrateLegacyPlantSize,
+      normalizeElectricityInput,
+      normalizeOptionalCountInput,
+      normalizePropertyAreaInput,
+      normalizeStorageTempValue,
+    } = await import('../../../shared/catalog/measurementHelpers');
     const typeConfig = getItemTypeFormConfig(itemType);
     const minOrderVal = item.min_order ?? item.attributes?.min_order ?? 1;
     const maxOrderVal = (item.max_order !== null && item.max_order !== undefined) ? item.max_order : (item.attributes?.max_order ?? '');
@@ -1127,13 +1135,23 @@ export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
       ? Boolean(item.detailed_info.enable_wa_direct)
       : (item.attributes?.enable_wa_direct !== undefined ? Boolean(item.attributes.enable_wa_direct) : true);
 
+    const faunaM = hydrateLegacyFaunaMeasurements(item);
+    const plantM = hydrateLegacyPlantSize(item.attributes);
+    const rawHabitat = String(item.attributes?.habitat || item.habitat || '').trim();
+    const cleanHabitat = rawHabitat.toLowerCase() === 'general' ? '' : rawHabitat;
+    const rawPhysWeight = Number(item.attributes?.weight ?? 0);
+    const resolvedPhysWeightUnit: 'gram' | 'kg' =
+      item.attributes?.weight_unit === 'kg' || item.attributes?.weight_unit === 'gram'
+        ? item.attributes.weight_unit
+        : (rawPhysWeight >= 1000 && rawPhysWeight % 100 === 0 ? 'kg' : 'gram');
+
     setCrudMode('edit')
     setEditId(item.id)
     setCrudForm({
       name: item.name,
       scientific_name: item.scientific_name || '',
       class: item.class || typeConfig.defaultCategory,
-      habitat: item.attributes?.habitat || item.habitat || 'General',
+      habitat: cleanHabitat,
       diet: item.attributes?.diet || item.diet || '',
       conservation_status: item.conservation_status || getAvailabilityStatusOptions(itemType)[0].value,
       price: item.price,
@@ -1143,9 +1161,13 @@ export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
       is_shipping_available: item.is_shipping_available,
       description: item.description,
       image_url: item.image_url,
-      native_region: item.detailed_info?.native_region || '',
-      lifespan: item.detailed_info?.lifespan || '',
-      weight: item.detailed_info?.weight || '',
+      native_region: faunaM.native_region,
+      age: faunaM.age,
+      lifespan: faunaM.lifespan,
+      weight: faunaM.weight || faunaM.legacyCombinedNote,
+      length: faunaM.length,
+      width: faunaM.width,
+      height: faunaM.height,
       shipping_terms: item.detailed_info?.shipping_terms || '',
       warranty_info: item.detailed_info?.warranty_info || '',
       shipping_coverage: item.detailed_info?.shipping_coverage || (item.is_shipping_available ? 'Bisa Kirim se-Indonesia' : 'Ambil Sendiri di Toko (No Shipping)'),
@@ -1162,41 +1184,48 @@ export async function runOpenEditModal(rawItem: Fauna, ctx: any) {
       product_type: itemType,
       is_active: (item as any).is_active !== false,
       attributes: {
-        condition: (item.attributes?.condition as any) ?? 'Baru',
-        weight: item.attributes?.weight ?? 100,
+        condition: (item.attributes?.condition as any) || 'Baru',
+        weight: itemType === 'physical' ? rawPhysWeight : 0,
+        weight_unit: resolvedPhysWeightUnit,
+        material: item.attributes?.material ?? '',
+        length_cm: item.attributes?.length_cm ? String(item.attributes.length_cm) : '',
+        width_cm: item.attributes?.width_cm ? String(item.attributes.width_cm) : '',
+        height_cm: item.attributes?.height_cm ? String(item.attributes.height_cm) : '',
         brand: item.attributes?.brand ?? '',
         variant: item.attributes?.variant ?? '',
-        file_format: item.attributes?.file_format ?? 'PDF',
-        file_size: item.attributes?.file_size ?? '10 MB',
-        license_type: item.attributes?.license_type ?? 'Lisensi Personal',
-        duration: item.attributes?.duration ?? '1 Sesi / 1 Jam',
-        service_location: item.attributes?.service_location ?? 'Datang ke Toko',
+        file_format: item.attributes?.file_format ?? '',
+        file_size: item.attributes?.file_size ?? '',
+        license_type: item.attributes?.license_type || 'Lisensi Personal',
+        duration: item.attributes?.duration ?? '',
+        service_location: item.attributes?.service_location || 'Datang ke Toko',
         service_area: item.attributes?.service_area ?? '',
-        transaction_type: (item.attributes?.transaction_type as any) ?? 'Dijual',
-        certificate: item.attributes?.certificate ?? 'SHM (Sertifikat Hak Milik)',
-        land_area: String(item.attributes?.land_area ?? '120'),
-        building_area: String(item.attributes?.building_area ?? '90'),
-        bedrooms: item.attributes?.bedrooms ?? 3,
-        bathrooms: item.attributes?.bathrooms ?? 2,
-        floors: String(item.attributes?.floors ?? '2 Lantai'),
-        electricity: item.attributes?.electricity ?? '2200 VA',
-        water_source: item.attributes?.water_source ?? 'PDAM & Sumur Bor',
-        furnishing: item.attributes?.furnishing ?? 'Semi-Furnished',
-        carport: item.attributes?.carport ?? '1 Mobil',
-        facing: item.attributes?.facing ?? 'Timur',
-        property_location: item.attributes?.property_location ?? 'BSD City, Tangerang Selatan',
-        facilities: item.attributes?.facilities ?? 'One Gate System, Keamanan 24 Jam, Taman Bermain, Akses Jalan 2 Mobil',
-        halal_status: item.attributes?.halal_status ?? 'Bersertifikat Halal Resmi (BPJPH / MUI)',
+        transaction_type: (item.attributes?.transaction_type as any) || 'Dijual',
+        certificate: item.attributes?.certificate || 'SHM (Sertifikat Hak Milik)',
+        land_area: normalizePropertyAreaInput(item.attributes?.land_area),
+        building_area: normalizePropertyAreaInput(item.attributes?.building_area),
+        bedrooms: normalizeOptionalCountInput(item.attributes?.bedrooms),
+        bathrooms: normalizeOptionalCountInput(item.attributes?.bathrooms),
+        floors: normalizeOptionalCountInput(item.attributes?.floors),
+        electricity: normalizeElectricityInput(item.attributes?.electricity),
+        water_source: item.attributes?.water_source ?? '',
+        furnishing: item.attributes?.furnishing || 'Tidak Disebutkan',
+        carport: normalizeOptionalCountInput(item.attributes?.carport),
+        facing: item.attributes?.facing || 'Tidak Disebutkan',
+        property_location: item.attributes?.property_location ?? '',
+        facilities: item.attributes?.facilities ?? '',
+        halal_status: item.attributes?.halal_status || 'Bersertifikat Halal Resmi (BPJPH / MUI)',
         portion_size: item.attributes?.portion_size ?? '',
         prep_time: item.attributes?.prep_time ?? '',
-        storage_temp: item.attributes?.storage_temp === 'Suhu Ruang (Kering & Sejuk)' ? 'Suhu Ruang' : (item.attributes?.storage_temp || 'Suhu Ruang'),
+        storage_temp: normalizeStorageTempValue(item.attributes?.storage_temp) || 'Suhu Ruang',
         expired_info: item.attributes?.expired_info ?? '',
-        sunlight: item.attributes?.sunlight ?? 'Partial Sun (Teduh Terang)',
-        watering: item.attributes?.watering ?? 'Sedang (2-3 Hari Sekali)',
-        planting_medium: item.attributes?.planting_medium ?? 'Campuran Tanah, Sekam & Kompos',
-        plant_size: item.attributes?.plant_size ?? 'Sedang (30 - 60 cm)',
-        protection_status: item.attributes?.protection_status ?? 'Non-Dilindungi (Aman Diperjualbelikan)',
-        delivery_condition: item.attributes?.delivery_condition ?? 'Tanaman + Pot Asli & Media'
+        sunlight: item.attributes?.sunlight || 'Partial Sun (Teduh Terang)',
+        watering: item.attributes?.watering || 'Sedang (2-3 Hari Sekali)',
+        planting_medium: item.attributes?.planting_medium ?? '',
+        plant_size: item.attributes?.plant_size ?? '',
+        plant_height: plantM.plant_height,
+        pot_size: plantM.pot_size,
+        protection_status: item.attributes?.protection_status || 'Non-Dilindungi (Aman Diperjualbelikan)',
+        delivery_condition: item.attributes?.delivery_condition || 'Kirim Bersama Pot & Media Tanam'
       }
     })
     typeDraftsRef.current = createInitialTypeDrafts(
@@ -1378,9 +1407,71 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
 
       setUploadProgressText('Menyimpan data item...');
 
+      const {
+        buildFaunaLegacyWeightSummary,
+        composePlantSizeSummary,
+        finalizeMeasuredValue,
+        normalizeStorageTempValue,
+      } = await import('../../../shared/catalog/measurementHelpers');
+
       const isFauna = crudForm.product_type === 'fauna';
       const isPlant = crudForm.product_type === 'plant';
+      const isProperty = crudForm.product_type === 'property';
+      const isFood = crudForm.product_type === 'food';
+      const isDigital = crudForm.product_type === 'digital';
       const effectiveAvailabilityStatus = selectedConservationStatus || crudForm.conservation_status || getAvailabilityStatusOptions(crudForm.product_type)[0].value;
+
+      const faunaLength = finalizeMeasuredValue(crudForm.length || '');
+      const faunaWeight = finalizeMeasuredValue(crudForm.weight || '');
+      const faunaWidth = finalizeMeasuredValue(crudForm.width || '');
+      const faunaHeight = finalizeMeasuredValue(crudForm.height || '');
+      const faunaAge = finalizeMeasuredValue(crudForm.age || '');
+      const faunaLifespan = (crudForm.lifespan || '').trim();
+      const faunaNativeRegion = (crudForm.native_region || '').trim();
+
+      const cleanPlantHeight = finalizeMeasuredValue(crudForm.attributes.plant_height || '');
+      const cleanPotSize = (crudForm.attributes.pot_size || '').trim();
+      const composedPlantSize = isPlant
+        ? (composePlantSizeSummary(cleanPlantHeight, cleanPotSize) || crudForm.attributes.plant_size || '')
+        : '';
+
+      const cleanedAttributes: Record<string, any> = {
+        ...crudForm.attributes,
+        conservation_status: effectiveAvailabilityStatus,
+        min_order: minOrderNum,
+        max_order: maxOrderNum,
+        ...(isFauna ? {
+          habitat: selectedHabitat || '',
+          diet: crudForm.diet || '',
+          native_region: faunaNativeRegion,
+          age: faunaAge,
+          lifespan: faunaLifespan,
+          length: faunaLength,
+          weight: faunaWeight,
+          width: faunaWidth,
+          height: faunaHeight,
+        } : {}),
+        ...(isPlant ? {
+          plant_height: cleanPlantHeight,
+          pot_size: cleanPotSize,
+          plant_size: composedPlantSize,
+        } : {}),
+        ...(isProperty ? {
+          furnishing: crudForm.attributes.furnishing === 'Tidak Disebutkan' ? '' : (crudForm.attributes.furnishing || ''),
+          facing: crudForm.attributes.facing === 'Tidak Disebutkan' ? '' : (crudForm.attributes.facing || ''),
+          bedrooms: crudForm.attributes.bedrooms === '' || Number(crudForm.attributes.bedrooms) <= 0 ? '' : Number(crudForm.attributes.bedrooms),
+          bathrooms: crudForm.attributes.bathrooms === '' || Number(crudForm.attributes.bathrooms) <= 0 ? '' : Number(crudForm.attributes.bathrooms),
+        } : {}),
+        ...(isFood ? {
+          storage_temp: normalizeStorageTempValue(crudForm.attributes.storage_temp) || 'Suhu Ruang',
+        } : {}),
+        ...(isDigital ? {
+          file_size: finalizeMeasuredValue(crudForm.attributes.file_size || ''),
+        } : {}),
+        enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
+        enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
+        whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
+      };
 
       const payload = {
         name: crudForm.name,
@@ -1399,22 +1490,16 @@ export async function runHandleFaunaSubmit(e: React.FormEvent, ctx: any) {
         gallery_images: uploadedImages,
         product_type: crudForm.product_type,
         is_active: crudForm.is_active !== false,
-        attributes: {
-          ...crudForm.attributes,
-          conservation_status: effectiveAvailabilityStatus,
-          ...(isFauna ? { habitat: selectedHabitat || '', diet: crudForm.diet || '' } : {}),
-          min_order: minOrderNum,
-          max_order: maxOrderNum,
-          file_format: crudForm.attributes.file_format || 'PDF',
-          enable_wa_rekber: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_rekber !== false && platformSettings.rekber_enabled !== '0' && settings.enable_wa_rekber !== false) : false,
-          enable_wa_direct: (hasConfiguredStoreWA || itemNeedsWA) ? (crudForm.enable_wa_direct !== false && settings.enable_wa_direct !== false) : false,
-          whatsapp_contact_id: crudForm.whatsapp_contact_id || 'default'
-        },
+        attributes: cleanedAttributes,
         detailed_info: {
           conservation_status: effectiveAvailabilityStatus,
-          native_region: crudForm.native_region,
-          lifespan: crudForm.lifespan,
-          weight: crudForm.weight,
+          native_region: isFauna ? faunaNativeRegion : '',
+          age: isFauna ? faunaAge : '',
+          lifespan: isFauna ? faunaLifespan : '',
+          length: isFauna ? faunaLength : '',
+          width: isFauna ? faunaWidth : '',
+          height: isFauna ? faunaHeight : '',
+          weight: isFauna ? (faunaWeight || buildFaunaLegacyWeightSummary(faunaLength, faunaWeight)) : '',
           shipping_terms: termsVal,
           warranty_info: crudForm.product_type === 'service' ? '' : crudForm.warranty_info,
           shipping_coverage: termsVal || 'Bisa Kirim se-Indonesia',

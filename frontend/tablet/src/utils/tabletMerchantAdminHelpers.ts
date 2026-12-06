@@ -32,7 +32,7 @@ export const MASTER_CATEGORY_DEFINITIONS: Array<{ id: ItemCategoryType; label: s
   { id: 'digital', label: 'Item Digital', desc: 'E-book, template dokumen, source code, video materi, dan lisensi software', icon: FileCode, color: '#7c3aed' },
   { id: 'service', label: 'Jasa & Layanan', desc: 'Jasa konsultasi, perbaikan/servis, desain kreatif, kursus, dan pengerjaan ahli', icon: Wrench, color: '#d97706' },
   { id: 'plant', label: 'Tanaman & Bibit', desc: 'Tanaman hias, bunga anggrek, bibit buah, kaktus, sukulen, bonsai, dan media tanam', icon: Sprout, color: '#059669' },
-  { id: 'fauna', label: 'Satwa Peliharaan', desc: 'Satwa peliharaan, ikan hias, reptil, amfibi, burung, mamalia, dan serangga hidup', icon: PawPrint, color: '#e11d48' },
+  { id: 'fauna', label: 'Hewan', desc: 'Hewan peliharaan, ikan hias, reptil, amfibi, burung, mamalia, dan serangga hidup', icon: PawPrint, color: '#e11d48' },
   { id: 'property', label: 'Properti & Aset', desc: 'Rumah tinggal, apartemen, tanah kavling, ruko, ruang usaha, dan villa', icon: Building2, color: '#0891b2' }
 ];
 
@@ -53,9 +53,9 @@ export const CATALOG_TYPE_OPTIONS: CatalogTypeOption[] = [
   {
     id: 'physical',
     name: 'Barang Fisik',
-    categoryBadge: 'Fisik & Stok',
+    categoryBadge: 'Produk Fisik',
     tagline: 'Pakaian, Aksesoris, Gadget, Kerajinan, & Produk Fisik.',
-    formHighlights: 'Stok, Kondisi, Berat, Merek, Varian',
+    formHighlights: 'Kondisi, Berat, Bahan, Dimensi, Merek, Varian',
     icon: Package,
     color: '#2563eb',
     bgColor: 'rgba(37, 99, 235, 0.12)',
@@ -112,10 +112,10 @@ export const CATALOG_TYPE_OPTIONS: CatalogTypeOption[] = [
   },
   {
     id: 'fauna',
-    name: 'Satwa Peliharaan',
-    categoryBadge: 'Satwa & Hewan',
+    name: 'Hewan',
+    categoryBadge: 'Hewan',
     tagline: 'Pet Shop, Reptil, Burung, Ikan Hias, Aquascape, & Mamalia.',
-    formHighlights: 'Nama Latin, Habitat, Makanan/Diet, Masa Hidup, Bobot',
+    formHighlights: 'Nama Latin, Habitat, Pakan, Ukuran, Berat, Usia',
     icon: PawPrint,
     color: '#e11d48',
     bgColor: 'rgba(225, 29, 72, 0.12)',

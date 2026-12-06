@@ -1,5 +1,6 @@
 import React from 'react';
 import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { formatCatalogCardSpecLine } from '../../../shared/catalog/catalogCardHelpers';
 import { resolveEnabledPaymentFamilies } from '../../../shared/finance/checkoutPaymentUtils';
 import { PendingPaymentBanner } from '../../../shared/finance/PendingPaymentBanner';
 import { getItemModerationMeta } from '../../../shared/moderation/itemModerationBadge';
@@ -2707,27 +2708,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                       <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.88rem' }}>{item.name}</span>
                                     </div>
                                     <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
-                                      {itemType === 'food' && (
-                                        <span>{item.attributes?.portion_size ? `Porsi: ${item.attributes.portion_size}` : 'Fresh Daily'}{item.attributes?.prep_time ? ` • PO: ${item.attributes.prep_time}` : ''}</span>
-                                      )}
-                                      {itemType === 'physical' && (
-                                        <span>{item.attributes?.condition || 'Baru'}{item.attributes?.weight ? ` • ${item.attributes.weight}g` : ''}{item.attributes?.brand ? ` • ${item.attributes.brand}` : ''}</span>
-                                      )}
-                                      {itemType === 'service' && (
-                                        <span>{item.attributes?.duration || '1 Sesi'}{item.attributes?.service_location ? ` • ${item.attributes.service_location}` : ''}{item.attributes?.service_area ? ` • Area: ${item.attributes.service_area}` : ''}</span>
-                                      )}
-                                      {itemType === 'digital' && (
-                                        <span>{item.attributes?.file_format || 'File'}{item.attributes?.file_size ? ` • ${item.attributes.file_size}` : ''}</span>
-                                      )}
-                                      {itemType === 'property' && (
-                                        <span>{item.attributes?.transaction_type || 'Properti'}{item.attributes?.building_area ? ` • LB: ${item.attributes.building_area}m²` : ''}{item.attributes?.land_area ? ` • LT: ${item.attributes.land_area}m²` : ''}</span>
-                                      )}
-                                      {itemType === 'fauna' && (
-                                        <span>{item.scientific_name ? <i>{item.scientific_name}</i> : (item.habitat || 'General')}</span>
-                                      )}
-                                      {itemType === 'plant' && (
-                                        <span>{item.scientific_name ? <i>{item.scientific_name}</i> : (item.attributes?.sunlight || 'Tanaman Segar')}{item.attributes?.plant_size ? ` • ${item.attributes.plant_size}` : ''}</span>
-                                      )}
+                                      <span>{formatCatalogCardSpecLine(item) || item.class || '-'}</span>
                                     </div>
                                   </td>
                                   <td>

@@ -2,6 +2,7 @@ import React from 'react';
 import { CATALOG_TYPE_OPTIONS } from '../../utils/tabletMerchantAdminHelpers';
 import type { ItemCategoryType } from '../../utils/tabletMerchantAdminHelpers';
 import { formatCatalogPrice } from '../../../../shared/catalog/itemFormValidation';
+import { SharedProductSpecPanel } from '../../../../shared/catalog/SharedProductSpecPanel';
 import { FormattedText } from '../../components/FormattedText';
 import { TabletImageLightbox } from '../../components/TabletImageLightbox';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../../constants';
@@ -99,147 +100,6 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
 
         // WhatsApp Channel resolution
         const targetWAContact = storeWAContacts.find((c: any) => c.id === prod.whatsapp_contact_id) || storefrontWA;
-
-        // Specifications row helper
-        const renderSpecRow = (label: string, value: any, isHighlight: boolean = false) => {
-          if (value === null || value === undefined) return null;
-          if (typeof value === 'string') {
-            const trimmed = value.trim();
-            if (!trimmed || trimmed === '-' || trimmed.toLowerCase() === 'null' || trimmed.toLowerCase() === 'none') return null;
-          }
-          return (
-            <div
-              key={label}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '140px 1fr',
-                gap: '0.75rem',
-                alignItems: 'baseline',
-                padding: '0.55rem 0',
-                borderBottom: '1px solid var(--border-light)',
-                fontSize: '0.82rem',
-                lineHeight: 1.4
-              }}
-            >
-              <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{label}</span>
-              <span style={{
-                fontWeight: 700,
-                color: isHighlight ? 'var(--primary)' : 'var(--text-primary)',
-                textAlign: 'right',
-                wordBreak: 'break-word'
-              }}>
-                {value}
-              </span>
-            </div>
-          );
-        };
-
-        const renderSpecsContent = () => {
-          const attrs = prod.attributes || {};
-          const minOrder = prod.min_order || attrs.min_order || 1;
-          const maxOrder = prod.max_order || attrs.max_order;
-
-          switch (pType) {
-            case 'plant':
-              return (
-                <>
-                  {renderSpecRow('Kategori Tanaman', prod.class)}
-                  {renderSpecRow('Nama Botani', prod.scientific_name)}
-                  {renderSpecRow('Kebutuhan Cahaya', attrs.sunlight || attrs.light_requirement, true)}
-                  {renderSpecRow('Penyiraman', attrs.watering || attrs.watering_frequency)}
-                  {renderSpecRow('Media Tanam', attrs.planting_medium || attrs.growing_media)}
-                  {renderSpecRow('Ukuran / Tinggi', attrs.plant_size)}
-                  {renderSpecRow('Legalitas', attrs.protection_status || attrs.plant_legality)}
-                  {renderSpecRow('Kondisi Pengiriman', attrs.delivery_condition || attrs.ship_condition)}
-                  {renderSpecRow('Minimal Pemesanan', `${minOrder} ${unit}`)}
-                  {maxOrder && renderSpecRow('Maksimal Pemesanan', `${maxOrder} ${unit}`)}
-                </>
-              );
-            case 'property':
-              return (
-                <>
-                  {renderSpecRow('Tipe Transaksi', attrs.transaction_type || 'Dijual', true)}
-                  {renderSpecRow('Tipe Properti', prod.class || attrs.property_type)}
-                  {renderSpecRow('Sertifikat / Legalitas', attrs.certificate)}
-                  {attrs.land_area && renderSpecRow('Luas Tanah (LT)', `${attrs.land_area} mÂ²`)}
-                  {attrs.building_area && renderSpecRow('Luas Bangunan (LB)', `${attrs.building_area} mÂ²`)}
-                  {attrs.bedrooms && renderSpecRow('Kamar Tidur (KT)', `${attrs.bedrooms}`)}
-                  {attrs.bathrooms && renderSpecRow('Kamar Mandi (KM)', `${attrs.bathrooms}`)}
-                  {attrs.floors && renderSpecRow('Jumlah Lantai', attrs.floors)}
-                  {attrs.electricity && renderSpecRow('Daya Listrik', attrs.electricity)}
-                  {attrs.water_source && renderSpecRow('Sumber Air', attrs.water_source)}
-                  {attrs.furnishing && renderSpecRow('Kondisi Furnitur', attrs.furnishing)}
-                  {attrs.facing && renderSpecRow('Arah Hadap', attrs.facing)}
-                  {renderSpecRow('Lokasi / Wilayah', attrs.property_location || prod.habitat)}
-                  {minOrder > 1 && renderSpecRow('Minimal Unit', `${minOrder} Unit`)}
-                  {maxOrder && renderSpecRow('Maksimal Unit', `${maxOrder} Unit`)}
-                </>
-              );
-            case 'food':
-              return (
-                <>
-                  {renderSpecRow('Kategori Menu', prod.class)}
-                  {renderSpecRow('Status Halal', attrs.halal_status, true)}
-                  {renderSpecRow('Pilihan Varian / Rasa', attrs.variant)}
-                  {renderSpecRow('Tingkat Kepedasan', attrs.spiciness_level)}
-                  {renderSpecRow('Suhu Penyajian', attrs.serving_temperature)}
-                  {renderSpecRow('Ketahanan Simpan', attrs.shelf_life)}
-                  {renderSpecRow('Minimal Pesanan', `${minOrder} ${unit}`)}
-                  {maxOrder && renderSpecRow('Maksimal Pesanan', `${maxOrder} ${unit}`)}
-                </>
-              );
-            case 'service':
-              return (
-                <>
-                  {renderSpecRow('Kategori Layanan', prod.class)}
-                  {renderSpecRow('Durasi Layanan', attrs.duration, true)}
-                  {renderSpecRow('Lokasi Pelaksanaan', attrs.service_location)}
-                  {renderSpecRow('Cakupan Wilayah', attrs.service_coverage)}
-                  {renderSpecRow('Minimal Order', `${minOrder} ${unit}`)}
-                  {maxOrder && renderSpecRow('Maksimal Order', `${maxOrder} ${unit}`)}
-                </>
-              );
-            case 'digital':
-              return (
-                <>
-                  {renderSpecRow('Kategori Berkas', prod.class)}
-                  {renderSpecRow('Format Berkas', attrs.file_format, true)}
-                  {renderSpecRow('Ukuran Berkas', attrs.file_size)}
-                  {renderSpecRow('Tipe Lisensi', attrs.license_type)}
-                  {renderSpecRow('Masa Berlaku', attrs.validity_period)}
-                  {renderSpecRow('Versi / Rilis', attrs.version)}
-                  {minOrder > 1 && renderSpecRow('Minimal Pembelian', `${minOrder} ${unit}`)}
-                  {maxOrder && renderSpecRow('Maksimal Pembelian', `${maxOrder} ${unit}`)}
-                </>
-              );
-            case 'fauna':
-              return (
-                <>
-                  {renderSpecRow('Kategori Satwa', prod.class)}
-                  {renderSpecRow('Nama Ilmiah', prod.scientific_name)}
-                  {renderSpecRow('Habitat Asal', attrs.habitat || prod.habitat, true)}
-                  {renderSpecRow('Pola Pakan', attrs.diet || prod.diet)}
-                  {renderSpecRow('Masa Hidup', prod.detailed_info?.lifespan || attrs.lifespan)}
-                  {renderSpecRow('Bobot Rata-rata', prod.detailed_info?.weight || attrs.weight)}
-                  {renderSpecRow('Minimal Pemesanan', `${minOrder} ${unit}`)}
-                  {maxOrder && renderSpecRow('Maksimal Pemesanan', `${maxOrder} ${unit}`)}
-                </>
-              );
-            case 'physical':
-            default:
-              return (
-                <>
-                  {renderSpecRow('Kategori Item', prod.class)}
-                  {renderSpecRow('Kondisi Barang', attrs.condition || 'Baru')}
-                  {attrs.weight && renderSpecRow('Berat Item', `${attrs.weight} Gram`)}
-                  {renderSpecRow('Merek / Brand', attrs.brand)}
-                  {renderSpecRow('Varian / Opsi', attrs.variant)}
-                  {renderSpecRow('Minimal Beli', `${minOrder} ${unit}`)}
-                  {maxOrder && renderSpecRow('Maksimal Beli', `${maxOrder} ${unit}`)}
-                </>
-              );
-          }
-        };
 
         const shippingCoverage = prod.detailed_info?.shipping_coverage || prod.shipping_coverage;
         const shippingTerms = prod.detailed_info?.shipping_terms || prod.shipping_terms;
@@ -757,20 +617,8 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
                   </div>
                 </div>
 
-                {/* Specifications Box */}
-                <div>
-                  <h4 style={{ fontSize: '0.92rem', fontWeight: 700, margin: '0 0 0.5rem 0', color: 'var(--text-primary)' }}>
-                    Spesifikasi Detail Item
-                  </h4>
-                  <div style={{
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                    borderRadius: '0.75rem',
-                    padding: '0.2rem 1rem'
-                  }}>
-                    {renderSpecsContent()}
-                  </div>
-                </div>
+                {/* Unified Specifications Box (Highlight Strip + Structured Rows) */}
+                <SharedProductSpecPanel item={prod} variant="tablet-sheet" />
 
                 {/* Description */}
                 <div>
