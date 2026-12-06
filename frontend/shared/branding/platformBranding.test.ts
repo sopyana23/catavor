@@ -5,7 +5,7 @@ import {
   resolvePlatformBranding,
   sanitizeClientBrandUrl,
   syncDocumentBranding,
-} from './platformBranding.ts';
+} from './platformBrandingCore.ts';
 
 function setupMockDocument() {
   const appended: any[] = [];
