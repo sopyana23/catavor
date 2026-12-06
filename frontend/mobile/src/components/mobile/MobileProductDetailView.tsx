@@ -2,7 +2,7 @@ import { smartBack } from '../../utils/navigation';
 import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../../shared/catalog/SharedProductSpecPanel';
-import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, Image, ZoomIn, Tag, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft } from 'lucide-react';
+import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, Image, ZoomIn, Tag, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, LayoutDashboard } from 'lucide-react';
 import { getItemModerationMeta } from '../../../../shared/moderation/itemModerationBadge';
 import { DEFAULT_PRODUCT_PLACEHOLDER, getCatalogItemUnit, isNonEmptyValue, resolveProductWAContact, buildWALink, getItemActionConfig } from '../../utils/mobileAppConstants';
 import React from 'react';
@@ -71,19 +71,35 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
     storeWAContacts,
     trackAnalytics,
   } = ctx;
+  const isAdminDetail = activeTab === 'admin';
+  const activeDetailSlug = storeSlug || getStoreSlug() || '';
+  const publicItemUrl =
+    selectedFauna && activeDetailSlug
+      ? `${window.location.origin}${buildPublicStorePath(activeDetailSlug)}?item=${selectedFauna.id}`
+      : '';
+
   return (
     (
         selectedFauna ? (
           /* ==========================================================
-             FULL-PAGE MOBILE DETAIL VIEW (CUSTOM ONLINE SHOP AESTHETICS)
+             FULL-PAGE MOBILE DETAIL VIEW (ADMIN VS PUBLIC SEPARATED)
              ========================================================== */
-          <div className="animate-fade-in" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-card)' }}>
-          {/* Persistent Mode Pratinjau Banner for Mobile Detail View */}
-          {renderMobilePreviewBar({ isDetail: true })}
+          <div
+            className="animate-fade-in"
+            data-detail-context={isAdminDetail ? 'admin' : 'public'}
+            style={{
+              minHeight: '100vh',
+              display: 'flex',
+              flexDirection: 'column',
+              backgroundColor: isAdminDetail ? 'var(--bg-deep)' : 'var(--bg-card)',
+            }}
+          >
+          {/* Persistent Mode Pratinjau Banner ONLY for Public Detail View */}
+          {!isAdminDetail && renderMobilePreviewBar({ isDetail: true })}
           {/* Auto-Hide Header on Scroll Down & Reveal on Scroll Up */}
           <header
             ref={detailHeaderRef}
-            className={`mobile-sticky-top-stack ${(isStoreOwner && activeTab !== 'admin' && !window.location.pathname.toLowerCase().includes('/admin')) ? 'has-preview-bar' : ''} ${isDetailHeaderHidden ? 'scroll-hidden' : 'scroll-visible'}`}
+            className={`mobile-sticky-top-stack ${(isStoreOwner && !isAdminDetail && !window.location.pathname.toLowerCase().includes('/admin')) ? 'has-preview-bar' : ''} ${isDetailHeaderHidden ? 'scroll-hidden' : 'scroll-visible'}`}
             style={{
               backgroundColor: 'var(--header-bg)',
               backdropFilter: 'blur(16px)',
@@ -94,33 +110,86 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: '0.75rem',
-              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)',
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.14)',
               boxSizing: 'border-box'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: 1 }}>
               <button
                 type="button"
                 onClick={() => smartBack(() => {
                   handleCloseDetailSheet();
                   const slug = storeSlug || getStoreSlug() || '';
                   if (slug) {
-                    window.history.replaceState({}, '', buildPublicStorePath(slug));
+                    window.history.replaceState(
+                      {},
+                      '',
+                      isAdminDetail ? `/${slug}/admin/items` : buildPublicStorePath(slug)
+                    );
                   }
                 })}
                 className="btn-back-circle"
                 aria-label="Kembali"
-                title="Kembali"
+                title={isAdminDetail ? 'Kembali ke Daftar Item Admin' : 'Kembali ke Katalog'}
                 style={{ minWidth: '44px', minHeight: '44px', flexShrink: 0 }}
               >
                 <ChevronLeft size={20} />
               </button>
-              <span style={{ fontWeight: 800, fontSize: '0.98rem', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                Detail Item
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0, flex: 1 }}>
+                <span style={{ fontWeight: 800, fontSize: '0.96rem', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  Detail Item
+                </span>
+                {isAdminDetail && (
+                  <span
+                    data-testid="mobile-detail-admin-badge"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.25rem',
+                      padding: '0.16rem 0.5rem',
+                      borderRadius: '999px',
+                      backgroundColor: 'var(--primary-soft)',
+                      border: '1px solid var(--border-light)',
+                      color: 'var(--primary)',
+                      fontSize: '0.66rem',
+                      fontWeight: 800,
+                      letterSpacing: '0.02em',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <LayoutDashboard size={11} />
+                    <span>Panel Admin</span>
+                  </span>
+                )}
+              </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', flexShrink: 0 }}>
+              {isAdminDetail && publicItemUrl && (
+                <a
+                  href={publicItemUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="mobile-detail-open-public-link"
+                  aria-label="Lihat Versi Publik"
+                  title="Buka halaman detail versi publik (tema etalase toko)"
+                  style={{
+                    color: 'var(--primary)',
+                    backgroundColor: 'var(--primary-soft)',
+                    border: '1px solid var(--border-light)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minWidth: '44px',
+                    minHeight: '44px',
+                    borderRadius: '9999px',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <ExternalLink size={17} />
+                </a>
+              )}
               <button
                 type="button"
                 onClick={() => setActionMenuData({ type: 'item', item: selectedFauna })}
@@ -550,7 +619,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
 
             {/* Text Info (Price, Title, Category) */}
             <div style={{ padding: '1rem', borderBottom: '1px solid var(--border-light)' }}>
-              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#ef4444', marginBottom: '0.35rem' }}>
+              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--primary)', marginBottom: '0.35rem' }}>
                 {formatRupiah(selectedFauna.price)}
               </div>
               {((((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) || ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0))) || (selectedFauna.product_type === 'food' && selectedFauna.attributes?.halal_status) || (selectedFauna.product_type === 'property' && selectedFauna.attributes?.transaction_type)) && (
@@ -582,7 +651,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                     </span>
                   )}
                   {selectedFauna.product_type !== 'property' && ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0)) && (
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '6px', background: 'var(--primary-glow)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
                       {selectedFauna.product_type === 'food' ? 'Maks. Pesanan' : (selectedFauna.product_type === 'service' ? 'Maks. Pemesanan' : 'Maks. Beli')}: {selectedFauna.max_order || selectedFauna.attributes?.max_order} {getCatalogItemUnit(selectedFauna)}
                     </span>
                   )}
@@ -699,7 +768,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                       handleCloseDetailSheet();
                       const slug = storeSlug || getStoreSlug() || '';
                       if (slug) {
-                        window.history.replaceState({}, '', buildPublicStorePath(slug));
+                        window.history.replaceState({}, '', `/${slug}/admin/items`);
                       }
                     })}
                     style={{ flex: 1, height: '44px', fontSize: '0.85rem', borderRadius: '0.35rem' }}
@@ -851,7 +920,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                         justifyContent: 'center',
                         backgroundColor: 'var(--primary)',
                         borderColor: 'var(--primary)',
-                        color: '#ffffff',
+                        color: 'var(--on-primary, #ffffff)',
                         fontSize: isStoreOwner ? '0.84rem' : '0.88rem',
                         fontWeight: 700,
                         borderRadius: '0.6rem',

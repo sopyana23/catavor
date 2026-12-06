@@ -1860,7 +1860,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               padding: '0 1.4rem',
               borderRadius: '0.55rem',
               backgroundColor: 'var(--primary)',
-              color: '#ffffff',
+              color: 'var(--on-primary, #ffffff)',
               border: 'none',
               fontSize: '0.84rem',
               fontWeight: 700,
@@ -1974,7 +1974,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     };
 
     return (
-      <div className="animate-fade-in" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-card)' }}>
+      <div
+        className="animate-fade-in"
+        data-detail-context="public"
+        style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-card)' }}
+      >
         {/* Sticky Detail Top Bar */}
         <div style={{
           position: 'sticky',
@@ -2635,7 +2639,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 padding: '0 1.65rem',
                 borderRadius: '0.55rem',
                 backgroundColor: 'var(--primary)',
-                color: '#ffffff',
+                color: 'var(--on-primary, #ffffff)',
                 border: 'none',
                 fontWeight: 700,
                 fontSize: '0.9rem',
@@ -3531,7 +3535,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     padding: '0 5px',
                     borderRadius: '999px',
                     backgroundColor: 'var(--primary)',
-                    color: '#ffffff',
+                    color: 'var(--on-primary, #ffffff)',
                     fontSize: '0.7rem',
                     fontWeight: 800,
                     display: 'inline-flex',
@@ -3687,7 +3691,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     padding: '0.65rem 1.25rem',
                     borderRadius: '0.65rem',
                     backgroundColor: 'var(--primary)',
-                    color: '#ffffff',
+                    color: 'var(--on-primary, #ffffff)',
                     textDecoration: 'none',
                     fontWeight: 700,
                     fontSize: '0.86rem',
@@ -3926,7 +3930,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       gap: '0.45rem',
                       backgroundColor: 'var(--primary)',
                       borderColor: 'var(--primary)',
-                      color: '#ffffff',
+                      color: 'var(--on-primary, #ffffff)',
                       boxShadow: '0 2px 8px var(--primary-glow)',
                       transition: 'all 0.15s ease'
                     }}
@@ -4306,7 +4310,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                             padding: '0 5px',
                             borderRadius: '999px',
                             backgroundColor: 'var(--primary)',
-                            color: '#ffffff',
+                            color: 'var(--on-primary, #ffffff)',
                             fontSize: '0.7rem',
                             fontWeight: 800,
                             display: 'inline-flex',

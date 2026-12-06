@@ -9,7 +9,7 @@ import { VideoPlayerEmbed } from '../components/VideoEmbed';
 import { buildWALink, isNonEmptyValue, type ItemCategoryType, resolveProductWAContact } from '../constants/catalogDomainConstants';
 import { smartBack } from '../utils/navigation';
 import { getItemActionConfig } from '../utils/storefrontOrderHelpers';
-import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Edit3, ExternalLink, Eye, Flag, FolderTree, Image, MoreVertical, Share2, Sparkles, Tag, Trash2, ZoomIn } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Edit3, ExternalLink, Eye, Flag, FolderTree, Image, LayoutDashboard, Moon, MoreVertical, Share2, Sparkles, Sun, Tag, Trash2, ZoomIn } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -18,6 +18,7 @@ interface FlexibleSetter {
 
 export interface DesktopProductDetailViewProps {
   activeImageIndex: any;
+  adminThemeMode?: 'light' | 'dark';
   detailActionDropdownRef: any;
   fetchDetails: any;
   formatRupiah: any;
@@ -29,6 +30,7 @@ export interface DesktopProductDetailViewProps {
   isPublicPreviewMode: any;
   isStoreOwner: any;
   isStoreSuspended: any;
+  onToggleAdminTheme?: () => void;
   openArchiveConfirmModal: any;
   openEditModal: (item: any) => any;
   platformSettings: any;
@@ -60,6 +62,7 @@ export interface DesktopProductDetailViewProps {
 
 export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> = ({
   activeImageIndex,
+  adminThemeMode = 'light',
   detailActionDropdownRef,
   fetchDetails,
   formatRupiah,
@@ -71,6 +74,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
   isPublicPreviewMode,
   isStoreOwner,
   isStoreSuspended,
+  onToggleAdminTheme,
   openArchiveConfirmModal,
   openEditModal,
   platformSettings,
@@ -99,24 +103,38 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
   trackAnalytics,
   view
 }) => {
+  const isAdminDetail = view === 'admin';
+  const isDarkAdmin = adminThemeMode === 'dark';
+  const publicItemUrl = `${window.location.origin}${buildPublicStorePath(storeSlug || getStoreSlug() || '')}?item=${selectedFauna.id}`;
+
   return (
     (
           /* ==========================================================
-             FULL-PAGE DESKTOP DETAIL VIEW (CUSTOM ONLINE SHOP AESTHETICS)
+             FULL-PAGE DESKTOP DETAIL VIEW (DISTINCT ADMIN VS PUBLIC THEME)
              ========================================================== */
-          <div className="animate-fade-in" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-card)' }}>
-            {/* Persistent Preview Banner for Public Storefront Detail View */}
-            {renderStoreOwnerPreviewBar({ isDetail: true })}
+          <div
+            className="animate-fade-in"
+            data-detail-context={isAdminDetail ? 'admin' : 'public'}
+            style={{
+              minHeight: '100vh',
+              display: 'flex',
+              flexDirection: 'column',
+              backgroundColor: isAdminDetail ? 'var(--bg-deep)' : 'var(--bg-card)'
+            }}
+          >
+            {/* Persistent Preview Banner ONLY for Public Storefront Detail View */}
+            {!isAdminDetail && renderStoreOwnerPreviewBar({ isDetail: true })}
             {/* Header */}
             <div style={{
               position: 'sticky',
-              top: isPublicPreviewMode ? '41px' : 0,
+              top: (!isAdminDetail && isPublicPreviewMode) ? '41px' : 0,
               backgroundColor: 'var(--bg-card)',
               borderBottom: '1px solid var(--border-light)',
               padding: '1rem 2rem',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: '1rem',
               zIndex: 100
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
@@ -150,11 +168,11 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--primary)'; e.currentTarget.style.borderColor = 'var(--border-focus)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-secondary)'; e.currentTarget.style.borderColor = 'var(--border-light)'; }}
-                  title="Kembali ke Katalog"
+                  title={isAdminDetail ? 'Kembali ke Daftar Item Admin' : 'Kembali ke Katalog'}
                 >
                   <ArrowLeft size={18} />
                 </button>
-                <nav style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem' }}>
+                <nav style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem', flexWrap: 'wrap' }}>
                   <span 
                     onClick={() => {
                       const slug = storeSlug || getStoreSlug() || '';
@@ -170,23 +188,105 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       });
                     }}
                     style={{ color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600 }}
-                    title="Ke Katalog Utama"
+                    title={isAdminDetail ? 'Ke Daftar Item Panel Admin' : 'Ke Katalog Utama'}
                   >
-                  Katalog
+                  {isAdminDetail ? 'Panel Admin' : 'Katalog'}
                 </span>
                 <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} />
                 <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                  {selectedFauna.class ? selectedFauna.class.toUpperCase() : 'PRODUK'}
+                  {isAdminDetail ? 'Daftar Item' : (selectedFauna.class ? selectedFauna.class.toUpperCase() : 'PRODUK')}
                 </span>
                 <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} />
                 <span style={{ color: 'var(--primary)', fontWeight: 800, maxWidth: '340px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {selectedFauna.name}
                 </span>
+                {isAdminDetail && (
+                  <span
+                    data-testid="desktop-detail-admin-badge"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem',
+                      padding: '0.18rem 0.58rem',
+                      borderRadius: '999px',
+                      backgroundColor: 'var(--primary-soft)',
+                      border: '1px solid var(--border-light)',
+                      color: 'var(--primary)',
+                      fontSize: '0.7rem',
+                      fontWeight: 800,
+                      letterSpacing: '0.02em',
+                      marginLeft: '0.2rem'
+                    }}
+                  >
+                    <LayoutDashboard size={12} />
+                    <span>Mode Admin</span>
+                  </span>
+                )}
               </nav>
             </div>
 
-            {/* Desktop Action Popover Menu */}
-            <div style={{ position: 'relative' }} ref={detailActionDropdownRef}>
+            {/* Desktop Header Right Utility Actions + Popover Menu */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexShrink: 0 }}>
+              {isAdminDetail && (
+                <a
+                  href={publicItemUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="desktop-detail-open-public-link"
+                  style={{
+                    height: '36px',
+                    padding: '0 0.85rem',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border-light)',
+                    backgroundColor: 'var(--bg-card-hover)',
+                    color: 'var(--text-primary)',
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    transition: 'all 0.15s ease'
+                  }}
+                  title="Buka halaman detail item versi publik (menggunakan tema warna etalase toko)"
+                >
+                  <ExternalLink size={14} style={{ color: 'var(--primary)' }} />
+                  <span>Lihat Publik</span>
+                </a>
+              )}
+              {isAdminDetail && onToggleAdminTheme && (
+                <button
+                  type="button"
+                  data-testid="merchant-admin-theme-toggle"
+                  onClick={onToggleAdminTheme}
+                  aria-pressed={isDarkAdmin}
+                  aria-label={isDarkAdmin ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'}
+                  title={isDarkAdmin ? 'Beralih ke Mode Terang (Biru Putih)' : 'Beralih ke Mode Gelap'}
+                  style={{
+                    height: '36px',
+                    padding: '0 0.78rem',
+                    borderRadius: '10px',
+                    backgroundColor: 'var(--bg-card-hover)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  {isDarkAdmin ? (
+                    <Sun size={15} style={{ color: '#fbbf24' }} />
+                  ) : (
+                    <Moon size={15} style={{ color: 'var(--primary)' }} />
+                  )}
+                  <span>{isDarkAdmin ? 'Terang' : 'Gelap'}</span>
+                </button>
+              )}
+              <div style={{ position: 'relative' }} ref={detailActionDropdownRef}>
                 <button
                   type="button"
                   onClick={() => setShowDetailActionDropdown(prev => !prev)}
@@ -306,8 +406,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                         type="button"
                         onClick={() => {
                           setShowDetailActionDropdown(false);
-                          const targetUrl = `${window.location.origin}/${storeSlug || ''}?item=${selectedFauna.id}`;
-                          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                          window.open(publicItemUrl, '_blank', 'noopener,noreferrer');
                         }}
                         style={{
                           display: 'flex',
@@ -448,6 +547,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                   </div>
                 );
               })()}
+              </div>
             </div>
           </div>
 
@@ -921,7 +1021,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                   }}>
                     {selectedFauna.class ? selectedFauna.class.toUpperCase() : "UMUM"}
                   </span>
-                  {(view === "admin" || isStoreOwner) && (
+                  {isAdminDetail && (
                     <button
                       type="button"
                       onClick={() => {
@@ -941,17 +1041,17 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                         fontWeight: 700,
                         borderRadius: "6px",
                         cursor: "pointer",
-                        backgroundColor: "rgba(16, 185, 129, 0.08)",
-                        border: "1px solid rgba(16, 185, 129, 0.3)",
+                        backgroundColor: "var(--primary-soft)",
+                        border: "1px solid var(--border-light)",
                         color: "var(--primary)",
                         transition: "all 0.15s ease"
                       }}
                       onMouseEnter={(e) => {
                         e.currentTarget.style.backgroundColor = "var(--primary)";
-                        e.currentTarget.style.color = "#ffffff";
+                        e.currentTarget.style.color = "var(--on-primary, #ffffff)";
                       }}
                       onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = "rgba(16, 185, 129, 0.08)";
+                        e.currentTarget.style.backgroundColor = "var(--primary-soft)";
                         e.currentTarget.style.color = "var(--primary)";
                       }}
                       title="Kelola & Atur Kategori Etalase untuk tipe produk ini"
@@ -1140,7 +1240,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       fontWeight: 700,
                       borderRadius: '0.5rem',
                       backgroundColor: 'var(--primary)',
-                      color: '#ffffff',
+                      color: 'var(--on-primary, #ffffff)',
                       border: 'none',
                       boxShadow: '0 2px 10px var(--primary-glow)',
                       cursor: (settings.dormancy_status === 'suspended' || settings.is_suspended) ? 'not-allowed' : 'pointer',
@@ -1294,7 +1394,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       justifyContent: 'center',
                       backgroundColor: 'var(--primary)',
                       borderColor: 'var(--primary)',
-                      color: '#ffffff',
+                      color: 'var(--on-primary, #ffffff)',
                       fontSize: '0.9rem',
                       fontWeight: 700,
                       borderRadius: '0.5rem',

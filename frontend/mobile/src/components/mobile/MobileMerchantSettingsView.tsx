@@ -953,7 +953,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               <div style={{ paddingBottom: '0.5rem', borderBottom: '1px solid var(--border-light)' }}>
                                                 <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.25rem 0' }}>Tema Warna Etalase Publik Katalog</h3>
                                                 <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
-                                                  Palet warna ini khusus untuk halaman publik katalog &amp; detail item Anda, dan tidak mengubah tema panel admin (gunakan tombol Mode Terang/Gelap di bagian atas panel admin).
+                                                  Palet warna ini khusus untuk halaman publik katalog &amp; detail item Anda, dan tidak mengubah tema panel admin (gunakan switch Mode Tampilan pada menu opsi kanan atas).
                                                 </p>
                                               </div>
 

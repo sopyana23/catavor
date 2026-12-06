@@ -7,7 +7,7 @@ import { FormattedText } from '../../components/FormattedText';
 import { TabletImageLightbox } from '../../components/TabletImageLightbox';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../../constants';
 import { formatPhoneNumber } from '../../utils/catalogConfig';
-import { AlertTriangle, Archive, CheckCircle2, ChevronLeft, ChevronRight, Edit3, Eye, MessageCircle, Package, Sparkles, Trash2, X, ZoomIn } from 'lucide-react';
+import { AlertTriangle, Archive, CheckCircle2, ChevronLeft, ChevronRight, Edit3, ExternalLink, Eye, LayoutDashboard, MessageCircle, Package, Sparkles, Trash2, X, ZoomIn } from 'lucide-react';
 
 export interface TabletProductPreviewModalProps {
   adminDetailDragOffset: any;
@@ -32,6 +32,7 @@ export interface TabletProductPreviewModalProps {
   setShowPreviewLightbox: any;
   showPreviewLightbox: any;
   storeSettings: any;
+  storeSlug?: string;
   storeWAContacts: any;
   storefrontWA: any;
 }
@@ -59,6 +60,7 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
   setShowPreviewLightbox,
   showPreviewLightbox,
   storeSettings,
+  storeSlug,
   storeWAContacts,
   storefrontWA,
 }) => {
@@ -122,6 +124,7 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
             }}
           >
             <div
+              data-detail-context="admin"
               onClick={(e) => e.stopPropagation()}
               style={{
                 maxWidth: '780px',
@@ -145,7 +148,25 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
                 borderBottom: '1px solid var(--border-light)',
                 backgroundColor: 'var(--bg-deep)'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                  <span
+                    data-testid="tablet-detail-admin-badge"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.32rem',
+                      padding: '0.25rem 0.65rem',
+                      borderRadius: '999px',
+                      fontSize: '0.72rem',
+                      fontWeight: 800,
+                      backgroundColor: 'var(--primary-soft)',
+                      border: '1px solid var(--border-light)',
+                      color: 'var(--primary)'
+                    }}
+                  >
+                    <LayoutDashboard size={12} />
+                    <span>Panel Admin</span>
+                  </span>
                   <span style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -197,29 +218,58 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
                   )}
                 </div>
 
-                {/* Close Button */}
-                <button
-                  type="button"
-                  id="btn-close-detail-preview"
-                  data-testid="btn-close-detail-preview"
-                  onClick={handleCloseProductDetail}
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '0.5rem',
-                    border: '1px solid var(--border-light)',
-                    backgroundColor: 'var(--bg-card)',
-                    color: 'var(--text-secondary)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                  title="Tutup Pratinjau Detail"
-                >
-                  <X size={18} />
-                </button>
+                {/* Right Actions: Lihat Publik + Close Button */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+                  {storeSlug && (
+                    <a
+                      href={`/${storeSlug}?item=${prod.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="tablet-detail-open-public-link"
+                      style={{
+                        height: '38px',
+                        padding: '0 0.78rem',
+                        borderRadius: '0.5rem',
+                        border: '1px solid var(--border-light)',
+                        backgroundColor: 'var(--bg-card)',
+                        color: 'var(--text-primary)',
+                        textDecoration: 'none',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.38rem',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Buka detail item versi publik (tema warna etalase toko)"
+                    >
+                      <ExternalLink size={14} style={{ color: 'var(--primary)' }} />
+                      <span>Lihat Publik</span>
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    id="btn-close-detail-preview"
+                    data-testid="btn-close-detail-preview"
+                    onClick={handleCloseProductDetail}
+                    style={{
+                      width: '38px',
+                      height: '38px',
+                      borderRadius: '0.5rem',
+                      border: '1px solid var(--border-light)',
+                      backgroundColor: 'var(--bg-card)',
+                      color: 'var(--text-secondary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease'
+                    }}
+                    title="Tutup Pratinjau Detail"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
               </div>
 
               {/* Scrollable Body */}
@@ -789,7 +839,7 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
                       padding: '0.55rem 1.5rem',
                       borderRadius: '0.65rem',
                       backgroundColor: 'var(--primary)',
-                      color: '#ffffff',
+                      color: 'var(--on-primary, #ffffff)',
                       border: 'none',
                       fontWeight: 700,
                       fontSize: '0.88rem',
@@ -858,6 +908,7 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
             }}
           >
             <div
+              data-detail-context="admin"
               onClick={(e) => e.stopPropagation()}
               style={{
                 maxWidth: '460px',
@@ -980,7 +1031,7 @@ export const TabletProductPreviewModal: React.FC<TabletProductPreviewModalProps>
                       borderRadius: '0.55rem',
                       border: 'none',
                       backgroundColor: 'var(--primary)',
-                      color: '#ffffff',
+                      color: 'var(--on-primary, #ffffff)',
                       fontWeight: 700,
                       fontSize: '0.82rem',
                       cursor: 'pointer',

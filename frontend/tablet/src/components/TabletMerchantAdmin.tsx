@@ -3968,7 +3968,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     padding: '0.5rem 1.15rem',
                     borderRadius: '0.6rem',
                     backgroundColor: 'var(--primary)',
-                    color: '#ffffff',
+                    color: 'var(--on-primary, #ffffff)',
                     border: 'none',
                     fontWeight: 700,
                     fontSize: '0.82rem',
@@ -5207,7 +5207,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           ========================================================================= */}
       {(Boolean(previewProduct) || Boolean(archiveConfirmModal)) && (
         <React.Suspense fallback={null}>
-          <TabletProductPreviewModal adminDetailDragOffset={adminDetailDragOffset} adminDetailSwipedRef={adminDetailSwipedRef} adminDetailTouchStartRef={adminDetailTouchStartRef} archiveConfirmModal={archiveConfirmModal} handleCloseProductDetail={handleCloseProductDetail} handleConfirmArchiveToggle={handleConfirmArchiveToggle} handleDeleteProduct={handleDeleteProduct} handleSelectProduct={handleSelectProduct} isAdminDetailDragging={isAdminDetailDragging} openArchiveConfirmModal={openArchiveConfirmModal} previewImageIndex={previewImageIndex} previewProduct={previewProduct} products={products} quota={quota} setAdminDetailDragOffset={setAdminDetailDragOffset} setArchiveConfirmModal={setArchiveConfirmModal} setIsAdminDetailDragging={setIsAdminDetailDragging} setIsSubModalOpen={setIsSubModalOpen} setPreviewImageIndex={setPreviewImageIndex} setShowPreviewLightbox={setShowPreviewLightbox} showPreviewLightbox={showPreviewLightbox} storeSettings={storeSettings} storeWAContacts={storeWAContacts} storefrontWA={storefrontWA} />
+          <TabletProductPreviewModal adminDetailDragOffset={adminDetailDragOffset} adminDetailSwipedRef={adminDetailSwipedRef} adminDetailTouchStartRef={adminDetailTouchStartRef} archiveConfirmModal={archiveConfirmModal} handleCloseProductDetail={handleCloseProductDetail} handleConfirmArchiveToggle={handleConfirmArchiveToggle} handleDeleteProduct={handleDeleteProduct} handleSelectProduct={handleSelectProduct} isAdminDetailDragging={isAdminDetailDragging} openArchiveConfirmModal={openArchiveConfirmModal} previewImageIndex={previewImageIndex} previewProduct={previewProduct} products={products} quota={quota} setAdminDetailDragOffset={setAdminDetailDragOffset} setArchiveConfirmModal={setArchiveConfirmModal} setIsAdminDetailDragging={setIsAdminDetailDragging} setIsSubModalOpen={setIsSubModalOpen} setPreviewImageIndex={setPreviewImageIndex} setShowPreviewLightbox={setShowPreviewLightbox} showPreviewLightbox={showPreviewLightbox} storeSettings={storeSettings} storeSlug={storeSlug} storeWAContacts={storeWAContacts} storefrontWA={storefrontWA} />
         </React.Suspense>
       )}
 

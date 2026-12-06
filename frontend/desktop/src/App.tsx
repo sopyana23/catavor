@@ -2414,8 +2414,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   }
 
   const isPublicPreviewMode = Boolean(
-    isStoreOwner &&
-    (view === 'catalog' || !window.location.pathname.toLowerCase().includes('/admin'))
+    isStoreOwner && view === 'catalog'
   );
 
   const renderStoreOwnerPreviewBar = (_options?: { isDetail?: boolean }) => (
@@ -2437,6 +2436,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-card)', color: 'var(--text-secondary)' }}>Memuat detail produk...</div>}>
             <DesktopProductDetailView
               activeImageIndex={activeImageIndex}
+              adminThemeMode={themeMode}
               detailActionDropdownRef={detailActionDropdownRef}
               fetchDetails={fetchDetails}
               formatRupiah={formatRupiah}
@@ -2448,6 +2448,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               isPublicPreviewMode={isPublicPreviewMode}
               isStoreOwner={isStoreOwner}
               isStoreSuspended={isStoreSuspended}
+              onToggleAdminTheme={toggleTheme}
               openArchiveConfirmModal={openArchiveConfirmModal}
               openEditModal={openEditModal}
               platformSettings={platformSettings}

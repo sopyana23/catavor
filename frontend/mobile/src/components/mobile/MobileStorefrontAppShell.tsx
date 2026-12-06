@@ -1,4 +1,4 @@
-import { Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, ExternalLink, BookOpen, Info, Sun, Moon } from 'lucide-react';
+import { Globe, ChevronLeft, Layers, Settings, Plus, ChevronDown, Store, Bell, MoreVertical, Compass, LayoutDashboard, ExternalLink, BookOpen, Info } from 'lucide-react';
 import { smartBack } from '../../utils/navigation';
 import { resolveActiveStoreSlug, getMobileHeaderScale } from '../../utils/mobileAppConstants';
 import { ErrorBoundary } from '../ErrorBoundary';
@@ -31,7 +31,6 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     goToCatalog,
     isBottomNavVisible,
     isCreatingTicket,
-    isDarkAdmin,
     isFilterHidden,
     isPublicPreviewMode,
     isStoreOwner,
@@ -62,7 +61,6 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     storeQuota,
     storeSlug,
     tickets,
-    toggleTheme,
     token,
     totalCatalogItemsCount,
     unreadCount,
@@ -532,24 +530,6 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
                               {isSuspendedAccountState ? (
                                 <>
-                                  {toggleTheme && (
-                                    <button
-                                      type="button"
-                                      data-testid="merchant-admin-theme-toggle"
-                                      className="header-more-btn"
-                                      onClick={toggleTheme}
-                                      aria-pressed={Boolean(isDarkAdmin)}
-                                      aria-label={isDarkAdmin ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'}
-                                      title={isDarkAdmin ? 'Beralih ke Mode Terang (Biru Putih)' : 'Beralih ke Mode Gelap'}
-                                      style={{ minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                                    >
-                                      {isDarkAdmin ? (
-                                        <Sun size={17} style={{ color: '#fbbf24' }} />
-                                      ) : (
-                                        <Moon size={17} style={{ color: 'var(--primary)' }} />
-                                      )}
-                                    </button>
-                                  )}
                                   <button
                                     type="button"
                                     onClick={openStoreChooserModal}
@@ -577,24 +557,6 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                                 </>
                               ) : (
                                 <>
-                                  {toggleTheme && (
-                                    <button
-                                      type="button"
-                                      data-testid="merchant-admin-theme-toggle"
-                                      className="header-more-btn"
-                                      onClick={toggleTheme}
-                                      aria-pressed={Boolean(isDarkAdmin)}
-                                      aria-label={isDarkAdmin ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'}
-                                      title={isDarkAdmin ? 'Beralih ke Mode Terang (Biru Putih)' : 'Beralih ke Mode Gelap'}
-                                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                                    >
-                                      {isDarkAdmin ? (
-                                        <Sun size={17} style={{ color: '#fbbf24' }} />
-                                      ) : (
-                                        <Moon size={17} style={{ color: 'var(--primary)' }} />
-                                      )}
-                                    </button>
-                                  )}
                                   <button
                                     type="button"
                                     className="header-more-btn"

@@ -1,5 +1,6 @@
 import { AlertTriangle, Download, ExternalLink, ShieldCheck, Edit3, Info, Sparkles, CheckCircle2, SlidersHorizontal, Check, Search, X, Store, Package, Share2, ChevronRight, LogOut, Archive, ShieldAlert, Layers, ArrowUpDown, Shield, Scale, MessageCircle, Plus, Save, Trash2, HardDriveDownload, FileSpreadsheet, FileCode, Loader2, Sun, Moon } from 'lucide-react';
 import { isDarkThemeName } from '../../../../shared/theme/merchantAdminTheme';
+import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
 import { MobileSheetStack, MobileCustomSelect } from '../MobileCustomSelect';
 import apiClient, { API_BASE } from '../../utils/apiClient';
 import { DEFAULT_PRODUCT_PLACEHOLDER, resolveActiveStoreSlug } from '../../utils/mobileAppConstants';
@@ -1396,45 +1397,58 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             {/* Menu List */}
             {actionMenuData.type === 'admin_menu' ? (
               <div style={{ padding: '0.85rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-                {/* Option 0: Mode Tampilan Panel Admin (Terang / Gelap) */}
+                {/* Option 0: Mode Tampilan Panel Admin (Tactile Light / Dark Switch) */}
                 {toggleTheme && (
                   <button
                     type="button"
+                    role="switch"
                     data-testid="merchant-admin-sheet-theme-toggle"
-                    className="action-menu-btn"
+                    className="action-menu-btn admin-theme-switch-card"
                     onClick={() => {
                       toggleTheme();
                     }}
-                    aria-pressed={Boolean(isDarkAdmin)}
+                    aria-checked={Boolean(isDarkAdmin)}
+                    aria-label={isDarkAdmin ? 'Mode Tampilan Panel Admin: Gelap. Ketuk untuk beralih ke Terang' : 'Mode Tampilan Panel Admin: Terang. Ketuk untuk beralih ke Gelap'}
                   >
                     <div
-                      className="action-menu-icon-box"
+                      className="action-menu-icon-box admin-theme-switch-icon"
                       style={{
-                        backgroundColor: isDarkAdmin ? 'rgba(251, 191, 36, 0.14)' : 'var(--primary-soft)',
-                        color: isDarkAdmin ? '#fbbf24' : 'var(--primary)'
+                        backgroundColor: isDarkAdmin ? 'rgba(96, 165, 250, 0.14)' : 'rgba(37, 99, 235, 0.10)',
+                        border: isDarkAdmin ? '1px solid rgba(96, 165, 250, 0.30)' : '1px solid rgba(37, 99, 235, 0.22)',
+                        color: isDarkAdmin ? '#93c5fd' : '#2563eb'
                       }}
                     >
-                      {isDarkAdmin ? <Sun size={18} /> : <Moon size={18} />}
+                      {isDarkAdmin ? <Moon size={18} strokeWidth={1.85} /> : <Sun size={18} strokeWidth={1.85} />}
                     </div>
                     <div className="action-menu-text-box">
                       <span className="action-menu-title">Mode Tampilan Panel Admin</span>
                       <span className="action-menu-desc">
-                        {isDarkAdmin ? 'Aktif: Mode Gelap — ketuk untuk ke Mode Terang' : 'Aktif: Mode Terang (Biru Putih) — ketuk untuk ke Mode Gelap'}
+                        {isDarkAdmin ? 'Mode Gelap · Enterprise Slate' : 'Mode Terang · Biru Putih'}
                       </span>
                     </div>
                     <span
-                      style={{
-                        fontSize: '0.68rem',
-                        fontWeight: 800,
-                        padding: '0.2rem 0.55rem',
-                        borderRadius: '999px',
-                        backgroundColor: 'var(--primary-soft)',
-                        color: 'var(--primary)',
-                        border: '1px solid var(--border-light)',
-                        flexShrink: 0
-                      }}
+                      className={`admin-theme-switch-track ${isDarkAdmin ? 'is-dark' : 'is-light'}`}
+                      aria-hidden="true"
                     >
-                      {isDarkAdmin ? 'Gelap' : 'Terang'}
+                      <span className="admin-theme-switch-thumb" />
+                      <span
+                        className="admin-theme-switch-slot"
+                        style={{
+                          color: isDarkAdmin ? '#64748b' : '#2563eb',
+                          opacity: isDarkAdmin ? 0.55 : 1
+                        }}
+                      >
+                        <Sun size={14} strokeWidth={2.1} />
+                      </span>
+                      <span
+                        className="admin-theme-switch-slot"
+                        style={{
+                          color: isDarkAdmin ? '#fbbf24' : '#64748b',
+                          opacity: isDarkAdmin ? 1 : 0.6
+                        }}
+                      >
+                        <Moon size={13} strokeWidth={2.1} />
+                      </span>
                     </span>
                   </button>
                 )}
@@ -1507,6 +1521,31 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   </div>
                   <ChevronRight size={16} style={{ color: 'var(--text-muted)' }} />
                 </button>
+
+                {/* Option 1b: Buka Tampilan Publik when viewing an item from Admin Detail */}
+                {activeTab === 'admin' && actionMenuData.type === 'item' && actionMenuData.item?.id && (
+                  <button
+                    type="button"
+                    className="action-menu-btn"
+                    onClick={() => {
+                      const slug = storeSlug || getStoreSlug() || '';
+                      const itemId = actionMenuData.item?.id;
+                      setActionMenuData(null);
+                      if (slug && itemId) {
+                        window.open(`${window.location.origin}${buildPublicStorePath(slug)}?item=${itemId}`, '_blank', 'noopener,noreferrer');
+                      }
+                    }}
+                  >
+                    <div className="action-menu-icon-box" style={{ backgroundColor: 'var(--primary-soft)', color: 'var(--primary)' }}>
+                      <ExternalLink size={18} />
+                    </div>
+                    <div className="action-menu-text-box">
+                      <span className="action-menu-title" style={{ color: 'var(--primary)' }}>Buka Tampilan Publik</span>
+                      <span className="action-menu-desc">Lihat halaman detail item ini dengan tema etalase publik</span>
+                    </div>
+                    <ChevronRight size={16} style={{ color: 'var(--primary)' }} />
+                  </button>
+                )}
 
                 {/* Option 2: Kelola Inventaris for Store (Owner), or Archive / Unarchive for Item (Owner), or Laporkan for Public */}
                 {isStoreOwner ? (

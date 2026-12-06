@@ -2544,7 +2544,6 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                       if (slug) window.history.pushState({}, '', `/${slug}/admin`);
                                     }}
                                     onViewProduct={(pId) => {
-                                      setActiveTab('catalog');
                                       openDetailsSheet(pId);
                                     }}
                                   /></React.Suspense>

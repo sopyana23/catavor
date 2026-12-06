@@ -2849,8 +2849,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   }, [adminUser?.id, settings?.store_title, userStores]);
 
   // Authoritative Mobile Theme Sync:
-  // - Merchant Admin (activeTab === 'admin' && storeSlug && !isDetailActive) -> strictly Light ('admin-light') or Dark ('admin-dark')
-  // - Public Storefront (/:slug & item detail) -> merchant's store_theme (default 'navy' = Platform Blue-White)
+  // - Merchant Admin (activeTab === 'admin' && storeSlug, termasuk Detail Item Admin) -> strictly Light ('admin-light') or Dark ('admin-dark')
+  // - Public Storefront (/:slug & public item detail) -> merchant's store_theme (default 'navy' = Platform Blue-White)
   // - Platform Portal / Landing / Catalog Chooser -> Platform Blue-White ('navy')
   // - Platform Staff Console (/admin, /platform, /ops) -> self-managed independently
   useEffect(() => {
@@ -2866,7 +2866,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     if (isPlatformStaffConsole) return;
 
     const currentActiveSlug = storeSlug || getStoreSlug();
-    if (activeTab === 'admin' && currentActiveSlug && !isDetailActive) {
+    if (activeTab === 'admin' && currentActiveSlug) {
       applyMerchantAdminTheme(themeMode);
       return;
     }
@@ -2876,7 +2876,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     } else {
       applyPublicStoreTheme('navy', { isAdminActive: false, forcePublic: true });
     }
-  }, [activeTab, storeSlug, isDetailActive, themeMode, (settings as any)?.store_theme, (adminUser as any)?.store_theme]);
+  }, [activeTab, storeSlug, themeMode, (settings as any)?.store_theme, (adminUser as any)?.store_theme]);
 
   const earlyAppViewCtx: Record<string, any> = {
     BROKEN_IMG_FALLBACK, MAX_PRODUCT_PHOTOS, POLICY_TAB_LABELS, TICKET_CATEGORIES, TICKET_PRIORITIES, aboutSubView,
