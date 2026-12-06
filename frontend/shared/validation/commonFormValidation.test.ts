@@ -9,6 +9,8 @@ import {
   validateFirstPasswordFields,
   validateProfileNameField,
   validateCreateStoreFields,
+  isReservedCatalogSlug,
+  deriveAutoStoreSlug,
   validateSupportTicketFields,
   validateStoreSettingsFields,
   safeParseArrayJson,
@@ -90,6 +92,36 @@ test('validateCreateStoreFields & validateSupportTicketFields check required fie
   assert.equal(storeFail.valid, false);
   assert.equal(storeFail.firstErrorKey, 'store_name');
   assert.ok(storeFail.errors.store_slug);
+
+  const shortBoth = validateCreateStoreFields({ storeName: 'AB', storeSlug: 'ab' });
+  assert.equal(shortBoth.valid, false);
+  assert.equal(shortBoth.firstErrorKey, 'store_name');
+  assert.match(shortBoth.errors.store_name || '', /minimal 3 karakter/i);
+  assert.match(shortBoth.errors.store_slug || '', /minimal 3 karakter/i);
+
+  const shortNameValidSlug = validateCreateStoreFields({ storeName: 'XY', storeSlug: 'toko-xyz' });
+  assert.equal(shortNameValidSlug.valid, false);
+  assert.equal(shortNameValidSlug.firstErrorKey, 'store_name');
+  assert.equal(shortNameValidSlug.errors.store_slug, undefined);
+
+  const invalidSlugFormat = validateCreateStoreFields({ storeName: 'Studio Foto', storeSlug: '-studio-' });
+  assert.equal(invalidSlugFormat.valid, false);
+  assert.equal(invalidSlugFormat.firstErrorKey, 'store_slug');
+
+  const reservedSlug = validateCreateStoreFields({ storeName: 'Toko Admin', storeSlug: 'admin' });
+  assert.equal(reservedSlug.valid, false);
+  assert.equal(reservedSlug.firstErrorKey, 'store_slug');
+  assert.match(reservedSlug.errors.store_slug || '', /dicadangkan/i);
+  assert.equal(isReservedCatalogSlug('catavor'), true);
+  assert.equal(isReservedCatalogSlug('catalogs'), true);
+  assert.equal(isReservedCatalogSlug('studio-foto'), false);
+
+  assert.equal(deriveAutoStoreSlug('  Studio Foto & Kopi!  '), 'studio-foto-kopi');
+  assert.equal(deriveAutoStoreSlug('AB'), 'ab');
+
+  const validStore = validateCreateStoreFields({ storeName: 'Studio Foto', storeSlug: 'studio-foto' });
+  assert.equal(validStore.valid, true);
+  assert.equal(validStore.firstErrorKey, null);
 
   const slugTaken = validateCreateStoreFields({
     storeName: 'Kopi Jaya',

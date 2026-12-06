@@ -1,5 +1,6 @@
 import React from 'react';
 import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/catalog/CatalogFieldValidationUI';
+import { deriveAutoStoreSlug } from '../../../shared/validation/commonFormValidation';
 import { AlertCircle, Store, X } from 'lucide-react';
 
 interface FlexibleSetter {
@@ -36,40 +37,48 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
 }) => {
   return (
     (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.75)',
-          backdropFilter: 'blur(8px)',
-          zIndex: 100005,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1.5rem',
-          animation: 'fadeIn 0.2s ease-out'
-        }}>
-          <div style={{
-            width: '100%',
-            maxWidth: '560px',
-            maxHeight: '90vh',
-            overflowY: 'auto',
-            borderRadius: '1.25rem',
-            border: '1px solid var(--border-light)',
-            backgroundColor: 'var(--bg-card)',
-            color: 'var(--text-primary)',
-            padding: '2rem',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.4)'
-          }}>
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.75)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 100005,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.5rem',
+            animation: 'fadeIn 0.2s ease-out'
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="desktop-create-store-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '560px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              borderRadius: '1.25rem',
+              border: '1px solid var(--border-light)',
+              backgroundColor: 'var(--bg-card)',
+              color: 'var(--text-primary)',
+              padding: '2rem',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.4)'
+            }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff' }}>
                   <Store size={20} />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                  <h3 id="desktop-create-store-title" style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                     Buat Profil Katalog Baru
                   </h3>
                   <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
@@ -79,15 +88,17 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
               </div>
               <button
                 type="button"
-                onClick={() => setShowCreateStoreModal(false)}
-                style={{ background: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-secondary)', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                aria-label="Tutup modal"
+                disabled={createStoreLoading}
+                onClick={() => { if (!createStoreLoading) setShowCreateStoreModal(false); }}
+                style={{ background: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-secondary)', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: createStoreLoading ? 'not-allowed' : 'pointer', opacity: createStoreLoading ? 0.5 : 1 }}
               >
                 <X size={18} />
               </button>
             </div>
 
             {createStoreError && (
-              <div style={{ padding: '0.75rem 1rem', borderRadius: '0.6rem', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171', fontSize: '0.82rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div role="alert" aria-live="assertive" style={{ padding: '0.75rem 1rem', borderRadius: '0.6rem', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171', fontSize: '0.82rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <AlertCircle size={16} style={{ flexShrink: 0 }} />
                 <span>{createStoreError}</span>
               </div>
@@ -100,18 +111,28 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
                 </label>
                 <input
                   type="text"
+                  aria-invalid={Boolean(createStoreFieldErrors.store_name)}
                   placeholder="Contoh: Studio Foto Kreatif, Toko Roti Enak"
                   value={createStoreForm.store_name}
+                  disabled={createStoreLoading}
                   onChange={(e) => {
                     const name = e.target.value;
-                    const autoSlug = name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').slice(0, 30);
+                    const prevAuto = deriveAutoStoreSlug(createStoreForm.store_name || '');
+                    const autoSlug = deriveAutoStoreSlug(name);
+                    const shouldSyncSlug = !createStoreForm.store_slug || createStoreForm.store_slug === prevAuto;
                     setCreateStoreForm(prev => ({
                       ...prev,
                       store_name: name,
-                      store_slug: prev.store_slug === '' || prev.store_slug === autoSlug.slice(0, -1) ? autoSlug : prev.store_slug
+                      store_slug: shouldSyncSlug ? autoSlug : prev.store_slug
                     }));
-                    if (createStoreFieldErrors.store_name) setCreateStoreFieldErrors(prev => ({ ...prev, store_name: undefined }));
-                    if (!createStoreForm.store_slug || createStoreForm.store_slug === autoSlug.slice(0, -1)) {
+                    if (createStoreFieldErrors.store_name || (shouldSyncSlug && createStoreFieldErrors.store_slug)) {
+                      setCreateStoreFieldErrors(prev => ({
+                        ...prev,
+                        store_name: undefined,
+                        ...(shouldSyncSlug ? { store_slug: undefined } : {}),
+                      }));
+                    }
+                    if (shouldSyncSlug) {
                       checkCreateStoreSlug(autoSlug);
                     }
                   }}
@@ -130,8 +151,10 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
                   </span>
                   <input
                     type="text"
+                    aria-invalid={Boolean(createStoreFieldErrors.store_slug)}
                     placeholder="nama-katalog"
                     value={createStoreForm.store_slug}
+                    disabled={createStoreLoading}
                     onChange={(e) => {
                       checkCreateStoreSlug(e.target.value);
                       if (createStoreFieldErrors.store_slug) setCreateStoreFieldErrors(prev => ({ ...prev, store_slug: undefined }));
@@ -223,8 +246,9 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem' }}>
                 <button
                   type="button"
-                  onClick={() => setShowCreateStoreModal(false)}
-                  style={{ flex: 1, padding: '0.75rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}
+                  disabled={createStoreLoading}
+                  onClick={() => { if (!createStoreLoading) setShowCreateStoreModal(false); }}
+                  style={{ flex: 1, padding: '0.75rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)', color: 'var(--text-primary)', fontWeight: 700, fontSize: '0.85rem', cursor: createStoreLoading ? 'not-allowed' : 'pointer', opacity: createStoreLoading ? 0.6 : 1 }}
                 >
                   Batal
                 </button>

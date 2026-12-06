@@ -1,5 +1,6 @@
 import React from 'react';
 import { CatalogFieldError, catalogInvalidInputStyle } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { deriveAutoStoreSlug } from '../../../../shared/validation/commonFormValidation';
 import { TabletCustomSelect } from '../../components/TabletCustomSelect';
 import { AlertCircle, Edit3, FileCode, FileSpreadsheet, HardDriveDownload, Info, Plus, Save, Store as StoreIcon, Trash2, X } from 'lucide-react';
 
@@ -24,14 +25,17 @@ export interface TabletMerchantOverlayModalsProps {
   fetchSubscriptionOrders: any;
   gatewayActivationSuccess: any;
   gatewayOrderTerminal: any;
+  handleCloseCreateStoreModal: () => void;
   handleCloseStoreChooserModal: any;
   handleConfirmDeleteMasterOption: any;
   handleCreateStoreSubmit: any;
   handleExportCatalog: any;
+  handleOpenCreateStoreFromChooser: () => void;
   handleRenameMasterOption: any;
   handleSwitchStore: any;
   isDeletingProduct: any;
   isExportingCatalog: any;
+  isFirstTimeLogin?: boolean;
   isSubModalOpen: any;
   mfaStepUpAction: any;
   onLogout: any;
@@ -57,6 +61,7 @@ export interface TabletMerchantOverlayModalsProps {
   showExportModal: any;
   showStoreChooserModal: any;
   showToast: any;
+  storeChooserComplianceAlert?: any;
   storeSettings: any;
   storeSlug: any;
   switchingSlug: any;
@@ -79,14 +84,17 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
   fetchSubscriptionOrders,
   gatewayActivationSuccess,
   gatewayOrderTerminal,
+  handleCloseCreateStoreModal,
   handleCloseStoreChooserModal,
   handleConfirmDeleteMasterOption,
   handleCreateStoreSubmit,
   handleExportCatalog,
+  handleOpenCreateStoreFromChooser,
   handleRenameMasterOption,
   handleSwitchStore,
   isDeletingProduct,
   isExportingCatalog,
+  isFirstTimeLogin,
   isSubModalOpen,
   mfaStepUpAction,
   onLogout,
@@ -112,6 +120,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
   showExportModal,
   showStoreChooserModal,
   showToast,
+  storeChooserComplianceAlert,
   storeSettings,
   storeSlug,
   switchingSlug,
@@ -538,28 +547,29 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
       />
 </React.Suspense>
 )}
-      {Boolean(showStoreChooserModal) && (
+      {Boolean(showStoreChooserModal) && !showCreateStoreModal && (
 <React.Suspense fallback={null}>
 <StoreChooserModal
-        isOpen={showStoreChooserModal}
+        isOpen={Boolean(showStoreChooserModal) && !showCreateStoreModal}
         onClose={handleCloseStoreChooserModal}
         user={currentUser}
         stores={userStores}
-        activeSlug={storeSlug}
+        activeSlug={storeChooserComplianceAlert ? null : (storeSlug || null)}
+        complianceAlert={storeChooserComplianceAlert}
+        isFirstTimeLogin={Boolean(isFirstTimeLogin)}
         onSelectStore={handleSwitchStore}
-        onCreateNewStore={() => {
-          setShowStoreChooserModal(false);
-          setCreateStoreError(null);
-          setShowCreateStoreModal(true);
-        }}
+        onCreateNewStore={handleOpenCreateStoreFromChooser}
         onLogout={onLogout}
         switchingSlug={switchingSlug}
-        activeTheme={storeSettings.store_theme || 'navy'}
+        activeTheme={storeChooserComplianceAlert ? 'navy' : (storeSettings.store_theme || 'navy')}
       />
 </React.Suspense>
 )}
       {showCreateStoreModal && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tablet-create-store-title"
           style={{
             position: 'fixed',
             inset: 0,
@@ -571,16 +581,19 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
             justifyContent: 'center',
             padding: '1.5rem'
           }}
-          onClick={() => { if (!createStoreLoading) setShowCreateStoreModal(false); }}
+          onClick={() => handleCloseCreateStoreModal()}
         >
           <div
             style={{
               width: '100%',
               maxWidth: '520px',
+              maxHeight: '90vh',
               backgroundColor: 'var(--bg-card)',
               border: '1px solid var(--border-light)',
               borderRadius: '1.15rem',
               overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
             }}
             onClick={(e) => e.stopPropagation()}
@@ -590,44 +603,78 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
               borderBottom: '1px solid var(--border-light)',
               display: 'flex',
               alignItems: 'center',
+              justifyContent: 'space-between',
               gap: '0.75rem',
-              backgroundColor: 'var(--bg-deep)'
+              backgroundColor: 'var(--bg-deep)',
+              flexShrink: 0
             }}>
-              <div style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '10px',
-                backgroundColor: 'rgba(14, 165, 233, 0.12)',
-                color: 'var(--primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0
-              }}>
-                <StoreIcon size={20} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '10px',
+                  backgroundColor: 'rgba(14, 165, 233, 0.12)',
+                  color: 'var(--primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <StoreIcon size={20} />
+                </div>
+                <div>
+                  <h3 id="tablet-create-store-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Buat Profil Katalog Baru
+                  </h3>
+                  <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                    Tambahkan etalase bisnis baru di bawah akun Anda
+                  </span>
+                </div>
               </div>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  Buat Profil Katalog Baru
-                </h3>
-                <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
-                  Tambahkan etalase bisnis baru di bawah akun Anda
-                </span>
-              </div>
+              <button
+                type="button"
+                aria-label="Tutup dialog buat profil katalog"
+                disabled={createStoreLoading}
+                onClick={() => handleCloseCreateStoreModal()}
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-light)',
+                  backgroundColor: 'var(--bg-card)',
+                  color: 'var(--text-secondary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: createStoreLoading ? 'not-allowed' : 'pointer',
+                  opacity: createStoreLoading ? 0.5 : 1,
+                  flexShrink: 0
+                }}
+              >
+                <X size={18} />
+              </button>
             </div>
 
-            <form noValidate onSubmit={handleCreateStoreSubmit} style={{ padding: '1.35rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <form noValidate onSubmit={handleCreateStoreSubmit} style={{ padding: '1.35rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', overflowY: 'auto' }}>
               {createStoreError && (
-                <div style={{
-                  padding: '0.75rem 0.9rem',
-                  borderRadius: '0.6rem',
-                  backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                  border: '1px solid rgba(239, 68, 68, 0.35)',
-                  color: '#ef4444',
-                  fontSize: '0.82rem',
-                  fontWeight: 600
-                }}>
-                  {createStoreError}
+                <div
+                  role="alert"
+                  aria-live="assertive"
+                  style={{
+                    padding: '0.75rem 0.9rem',
+                    borderRadius: '0.6rem',
+                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                    border: '1px solid rgba(239, 68, 68, 0.35)',
+                    color: '#ef4444',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem'
+                  }}
+                >
+                  <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                  <span>{createStoreError}</span>
                 </div>
               )}
 
@@ -637,10 +684,19 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                 </label>
                 <input
                   type="text"
+                  aria-invalid={Boolean(createStoreFieldErrors.store_name)}
                   value={createStoreForm.store_name}
                   onChange={(e) => {
-                    setCreateStoreForm((prev: any) => ({ ...prev, store_name: e.target.value }));
-                    if (createStoreFieldErrors.store_name) setCreateStoreFieldErrors((prev: any) => ({ ...prev, store_name: undefined }));
+                    const nextName = e.target.value;
+                    setCreateStoreForm((prev: any) => {
+                      const prevAuto = deriveAutoStoreSlug(prev.store_name || '');
+                      const shouldAutoUpdateSlug = !prev.store_slug || prev.store_slug === prevAuto;
+                      const nextSlug = shouldAutoUpdateSlug ? deriveAutoStoreSlug(nextName) : prev.store_slug;
+                      return { ...prev, store_name: nextName, store_slug: nextSlug };
+                    });
+                    if (createStoreFieldErrors.store_name || createStoreFieldErrors.store_slug) {
+                      setCreateStoreFieldErrors((prev: any) => ({ ...prev, store_name: undefined, store_slug: undefined }));
+                    }
                   }}
                   placeholder="Contoh: Catavor Heritage Nursery"
                   disabled={createStoreLoading}
@@ -666,6 +722,7 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                 </label>
                 <input
                   type="text"
+                  aria-invalid={Boolean(createStoreFieldErrors.store_slug)}
                   value={createStoreForm.store_slug}
                   onChange={(e) => {
                     setCreateStoreForm((prev: any) => ({ ...prev, store_slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') }));
@@ -707,6 +764,30 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
+                  Slogan Katalog (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={createStoreForm.store_slogan || ''}
+                  onChange={(e: any) => setCreateStoreForm((prev: any) => ({ ...prev, store_slogan: e.target.value }))}
+                  placeholder="Contoh: Koleksi produk pilihan dan layanan terpercaya"
+                  disabled={createStoreLoading}
+                  style={{
+                    width: '100%',
+                    minHeight: '44px',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.6rem',
+                    backgroundColor: 'var(--bg-deep)',
+                    border: '1px solid var(--border-light)',
+                    color: 'var(--text-primary)',
+                    fontSize: '0.88rem',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-primary)' }}>
                   Nomor WhatsApp Bisnis (Opsional)
                 </label>
                 <input
@@ -729,10 +810,55 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                 />
               </div>
 
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.45rem', color: 'var(--text-primary)' }}>
+                  Tema Visual Etalase
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.45rem' }}>
+                  {[
+                    { id: 'navy', label: 'Navy', color: '#1e3a8a' },
+                    { id: 'emerald', label: 'Emerald', color: '#059669' },
+                    { id: 'sage', label: 'Sage', color: '#527863' },
+                    { id: 'cream', label: 'Cream', color: '#b45309' },
+                    { id: 'nordic', label: 'Nordic', color: '#475569' },
+                    { id: 'ocean', label: 'Ocean', color: '#2563eb' },
+                    { id: 'pastel', label: 'Pastel', color: '#e11d48' },
+                  ].map((th) => {
+                    const active = (createStoreForm.store_theme || 'navy') === th.id;
+                    return (
+                      <button
+                        key={th.id}
+                        type="button"
+                        disabled={createStoreLoading}
+                        onClick={() => setCreateStoreForm((prev: any) => ({ ...prev, store_theme: th.id }))}
+                        style={{
+                          minHeight: '38px',
+                          padding: '0.4rem 0.5rem',
+                          borderRadius: '0.55rem',
+                          border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                          backgroundColor: active ? 'rgba(59, 130, 246, 0.1)' : 'var(--bg-deep)',
+                          color: 'var(--text-primary)',
+                          fontSize: '0.75rem',
+                          fontWeight: active ? 700 : 600,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.35rem',
+                          cursor: createStoreLoading ? 'not-allowed' : 'pointer'
+                        }}
+                      >
+                        <span style={{ width: '10px', height: '10px', borderRadius: '9999px', backgroundColor: th.color, flexShrink: 0 }} />
+                        <span>{th.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.4rem' }}>
                 <button
                   type="button"
-                  onClick={() => setShowCreateStoreModal(false)}
+                  onClick={() => handleCloseCreateStoreModal()}
                   disabled={createStoreLoading}
                   style={{
                     minHeight: '44px',

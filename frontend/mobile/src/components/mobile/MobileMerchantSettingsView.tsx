@@ -50,6 +50,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
     getCategoryOptionsForType,
     getStoreSlug,
     handleAddMasterOption,
+    handleCatalogDeleted,
     handleDeleteMasterOption,
     handleExportCatalog,
     handleLogoUpload,
@@ -2083,44 +2084,17 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                         <div className="animate-fade-in">
                                           <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><DangerZoneSettingsView
                                             currentStore={
-                                              (userStores && userStores.find((s: any) => s.slug?.toLowerCase() === (storeSlug || '').toLowerCase())) ||
-                                              (userStores && userStores[0]) ||
-                                              (settings ? { id: (settings as any).id || (settings as any).store_id || 0, slug: storeSlug || '', store_title: (settings as any).store_title } : null)
+                                              storeSlug
+                                                ? (userStores && userStores.find((s: any) => s.slug?.toLowerCase() === storeSlug.toLowerCase())) ||
+                                                  (settings ? { id: (settings as any).id || (settings as any).store_id || 0, slug: storeSlug, store_title: (settings as any).store_title } : null)
+                                                : (userStores && userStores[0]) || null
                                             }
                                             currentUser={adminUser ? { id: adminUser.id, email: adminUser.email, name: adminUser.name, has_custom_password: Boolean((adminUser as any).has_custom_password !== false) } : null}
                                             userStores={userStores || []}
                                             token={token || ''}
                                             apiBase={API_BASE}
-                                            onStoreDeleted={(_deletedSlug, remainingStores, sessionRotated) => {
-                                              if (sessionRotated) {
-                                                try {
-                                                  markClientSessionActive();
-                                                } catch { }
-                                                setToken(COOKIE_SESSION_MARKER);
-                                              }
-                                              setUserStores(remainingStores);
-                                              try {
-                                                localStorage.setItem('catavor_stores', JSON.stringify(remainingStores));
-                                              } catch { }
-                                              if (remainingStores && remainingStores.length > 0) {
-                                                const nextSlug = remainingStores[0].slug;
-                                                const currentUserId = (adminUser as any)?.id;
-                                                if (currentUserId) {
-                                                  saveUserActiveSlug(currentUserId, nextSlug);
-                                                  broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: nextSlug });
-                                                } else {
-                                                  try {
-                                                    localStorage.setItem('catavor_active_slug', nextSlug);
-                                                    sessionStorage.setItem('catavor_active_slug_selected', nextSlug);
-                                                  } catch { }
-                                                }
-                                                setStoreSlug(nextSlug);
-                                                if (typeof window !== 'undefined') {
-                                                  window.location.replace(`/${nextSlug}/admin`);
-                                                }
-                                              } else {
-                                                handleLogout();
-                                              }
+                                            onStoreDeleted={(deletedSlug, remainingStores, sessionRotated) => {
+                                              handleCatalogDeleted(deletedSlug, remainingStores, sessionRotated);
                                             }}
                                             onAccountDeleted={() => {
                                               handleLogout();
@@ -2353,44 +2327,17 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                 <div className="animate-fade-in">
                                                   <React.Suspense fallback={<div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>Memuat...</div>}><DangerZoneSettingsView
                                                     currentStore={
-                                                      (userStores && userStores.find((s: any) => s.slug?.toLowerCase() === (storeSlug || '').toLowerCase())) ||
-                                                      (userStores && userStores[0]) ||
-                                                      (settings ? { id: (settings as any).id || (settings as any).store_id || 0, slug: storeSlug || '', store_title: (settings as any).store_title } : null)
+                                                      storeSlug
+                                                        ? (userStores && userStores.find((s: any) => s.slug?.toLowerCase() === storeSlug.toLowerCase())) ||
+                                                          (settings ? { id: (settings as any).id || (settings as any).store_id || 0, slug: storeSlug, store_title: (settings as any).store_title } : null)
+                                                        : (userStores && userStores[0]) || null
                                                     }
                                                     currentUser={adminUser ? { id: adminUser.id, email: adminUser.email, name: adminUser.name, has_custom_password: Boolean((adminUser as any).has_custom_password !== false) } : null}
                                                     userStores={userStores || []}
                                                     token={token || ''}
                                                     apiBase={API_BASE}
-                                                    onStoreDeleted={(_deletedSlug, remainingStores, sessionRotated) => {
-                                                      if (sessionRotated) {
-                                                        try {
-                                                          markClientSessionActive();
-                                                        } catch { }
-                                                        setToken(COOKIE_SESSION_MARKER);
-                                                      }
-                                                      setUserStores(remainingStores);
-                                                      try {
-                                                        localStorage.setItem('catavor_stores', JSON.stringify(remainingStores));
-                                                      } catch { }
-                                                      if (remainingStores && remainingStores.length > 0) {
-                                                        const nextSlug = remainingStores[0].slug;
-                                                        const currentUserId = (adminUser as any)?.id;
-                                                        if (currentUserId) {
-                                                          saveUserActiveSlug(currentUserId, nextSlug);
-                                                          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUserId, slug: nextSlug });
-                                                        } else {
-                                                          try {
-                                                            localStorage.setItem('catavor_active_slug', nextSlug);
-                                                            sessionStorage.setItem('catavor_active_slug_selected', nextSlug);
-                                                          } catch { }
-                                                        }
-                                                        setStoreSlug(nextSlug);
-                                                        if (typeof window !== 'undefined') {
-                                                          window.location.replace(`/${nextSlug}/admin`);
-                                                        }
-                                                      } else {
-                                                        handleLogout();
-                                                      }
+                                                    onStoreDeleted={(deletedSlug, remainingStores, sessionRotated) => {
+                                                      handleCatalogDeleted(deletedSlug, remainingStores, sessionRotated);
                                                     }}
                                                     onAccountDeleted={() => {
                                                       handleLogout();

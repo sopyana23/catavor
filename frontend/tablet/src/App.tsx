@@ -2,6 +2,7 @@ import { COOKIE_SESSION_MARKER, getClientSessionMarker, markClientSessionActive 
 import { readSafeRegistrationDraft } from '../../shared/auth/ephemeralRegistrationCredentials';
 import { buildPublicStorePath } from '../../shared/custom-domain/hostContext';
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../shared/navigation/portalTabRoute';
+import { hasPendingCatalogChooserNotice } from '../../shared/store/catalogLifecycleSync';
 const CookieConsentBanner = React.lazy(() => import('../../shared/monetization/CookieConsentBanner').then(m => ({ default: m.CookieConsentBanner })));
 const SharedCheckoutOnboardingGate = React.lazy(() => import('../../shared/subscription/SharedCheckoutOnboardingGate').then(m => ({ default: m.SharedCheckoutOnboardingGate })));
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -243,7 +244,7 @@ export const App: React.FC = () => {
         storesList = (currentUser as any).stores;
       }
       storesList = storesList.filter((s: any) => s && s.slug && !RESERVED_SLUGS.includes(s.slug.toLowerCase()) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-      if (storesList.length === 1) {
+      if (!hasPendingCatalogChooserNotice() && storesList.length === 1) {
         const singleSlug = storesList[0].slug;
         try {
           sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
@@ -259,7 +260,7 @@ export const App: React.FC = () => {
         <TabletMerchantAdmin
           token={token}
           currentUser={currentUser}
-          storeSlug={activeSlug || merchantSlug || 'my-store'}
+          storeSlug={isCatalogChooser ? '' : (activeSlug || merchantSlug || '')}
           initialOpenStoreChooser={isCatalogChooser}
           onLogout={() => handleLogout('/login')}
           onUnauthorized={(msg) => handleUnauthorized(msg, '/login')}

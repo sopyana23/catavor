@@ -4,7 +4,14 @@ import { setupModalBackInterceptor } from '../utils/navigation';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
 import { COOKIE_SESSION_MARKER, hasClientSessionMarker, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import { subscribeSharedNotificationStream } from '../../../shared/realtime/sharedNotificationStream';
-import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
+import { fetchStoreProfileDeduped, invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
+import {
+  hasPendingCatalogChooserNotice,
+  purgeDeletedCatalogClientState,
+  readCatalogChooserNotice,
+  type CatalogChooserNotice,
+} from '../../../shared/store/catalogLifecycleSync';
+import { isCatalogChooserRoute, RESERVED_SLUGS } from '../utils/tabletRouteHelpers';
 import { DEFAULT_PRODUCT_PLACEHOLDER } from '../constants';
 const TabletAnalyticsView = React.lazy(() => import('./TabletAnalyticsView').then(m => ({ default: m.TabletAnalyticsView })));
 import type { StoreQuotaData } from './TabletSubscriptionModal';
@@ -109,6 +116,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   // Resolve actual store slug defensively to avoid sending invalid fallback 'my-store' to backend
   const storeSlug = useMemo(() => {
     if (initialStoreSlug && initialStoreSlug !== 'my-store') return initialStoreSlug;
+    if (
+      initialOpenStoreChooser ||
+      hasPendingCatalogChooserNotice() ||
+      (typeof window !== 'undefined' && isCatalogChooserRoute(window.location.pathname))
+    ) {
+      return '';
+    }
     return (
       (currentUser as any)?.store_slug ||
       (currentUser as any)?.active_store?.slug ||
@@ -117,7 +131,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       initialStoreSlug ||
       ''
     );
-  }, [initialStoreSlug, currentUser]);
+  }, [initialStoreSlug, initialOpenStoreChooser, currentUser]);
 
   // Centralized authenticated fetch with automatic 401 session eviction (matching admin pengelola standard)
   const fetch = useMemo(() => {
@@ -306,7 +320,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           }
         }
       }
-      if (Array.isArray(parsed) && parsed.length === 1 && parsed[0]?.slug) return false;
+      if (!hasPendingCatalogChooserNotice() && Array.isArray(parsed) && parsed.length === 1 && parsed[0]?.slug) return false;
     } catch {}
     if (initialOpenStoreChooser) {
       try {
@@ -317,7 +331,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             parsed = (currentUser as any).stores;
           }
         }
-        if (Array.isArray(parsed) && parsed.length === 1) return false;
+        if (!hasPendingCatalogChooserNotice() && Array.isArray(parsed) && parsed.length === 1) return false;
       } catch {}
       return true;
     }
@@ -332,13 +346,22 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               parsed = (currentUser as any).stores;
             }
           }
-          if (Array.isArray(parsed) && parsed.length === 1) return false;
+          if (!hasPendingCatalogChooserNotice() && Array.isArray(parsed) && parsed.length === 1) return false;
         } catch {}
         return true;
       }
     }
     return false;
   });
+  const [storeChooserComplianceAlert, setStoreChooserComplianceAlert] = useState<CatalogChooserNotice | null>(() => readCatalogChooserNotice());
+  const [isFirstTimeLogin, setIsFirstTimeLogin] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const hasNotice = hasPendingCatalogChooserNotice();
+    const hasActiveSlug = Boolean(localStorage.getItem('catavor_active_slug') || sessionStorage.getItem('catavor_active_slug_selected'));
+    return hasNotice || !hasActiveSlug;
+  });
+  const returnToChooserAfterCreateRef = useRef<boolean>(false);
+  const missingStoreRecoveringRef = useRef<boolean>(false);
   const [switchingSlug, setSwitchingSlug] = useState<string | null>(null);
   const [showCreateStoreModal, setShowCreateStoreModal] = useState<boolean>(false);
   const [createStoreForm, setCreateStoreForm] = useState({
@@ -354,11 +377,33 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   const [createStoreError, setCreateStoreError] = useState<string | null>(null);
   const [createStoreFieldErrors, setCreateStoreFieldErrors] = useState<FieldErrors<'store_name' | 'store_slug'>>({});
 
+  useEffect(() => {
+    if (showCreateStoreModal) {
+      setCreateStoreError(null);
+      setCreateStoreFieldErrors({});
+    }
+  }, [showCreateStoreModal]);
+
+  const handleOpenCreateStoreFromChooser = useCallback(() => {
+    returnToChooserAfterCreateRef.current = true;
+    setCreateStoreError(null);
+    setCreateStoreFieldErrors({});
+    setShowCreateStoreModal(true);
+  }, []);
+
+  const handleCloseCreateStoreModal = useCallback(() => {
+    if (createStoreLoading) return;
+    setShowCreateStoreModal(false);
+    const onChooserPath = typeof window !== 'undefined' && isCatalogChooserRoute(window.location.pathname);
+    if (returnToChooserAfterCreateRef.current || (onChooserPath && !storeSlug)) {
+      returnToChooserAfterCreateRef.current = false;
+      setShowStoreChooserModal(true);
+    }
+  }, [createStoreLoading, storeSlug]);
+
   useModalBackHandler({
     isOpen: showCreateStoreModal,
-    onClose: () => {
-      if (!createStoreLoading) setShowCreateStoreModal(false);
-    },
+    onClose: handleCloseCreateStoreModal,
     modalId: 'tablet-create-store-modal'
   });
 
@@ -394,6 +439,40 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     const { runHandleCreateStoreSubmit } = await import('../actions/tabletMerchantAdminActions');
     return runHandleCreateStoreSubmit(e, { createStoreForm, createStoreSlugStatus, currentUser, fetch, onTokenUpdate, setCreateStoreError, setCreateStoreFieldErrors, setCreateStoreLoading, setShowCreateStoreModal, setShowStoreChooserModal, setUserStores, showToast, token });
   };
+
+  const recoverMissingTabletAdminStore = useCallback(async (missingSlug: string) => {
+    const cleanMissing = (missingSlug || '').trim();
+    if (!cleanMissing || RESERVED_SLUGS.includes(cleanMissing.toLowerCase())) return;
+    if (missingStoreRecoveringRef.current) return;
+    if (typeof window !== 'undefined' && isCatalogChooserRoute(window.location.pathname)) return;
+    missingStoreRecoveringRef.current = true;
+    try {
+      const verifyRes = await window.fetch('/api/auth/verify', {
+        credentials: 'include',
+        headers: { 'Accept': 'application/json' },
+      });
+      if (verifyRes.status === 401) {
+        onUnauthorized?.('Sesi Anda telah berakhir. Silakan login kembali.');
+        return;
+      }
+      if (verifyRes.ok) {
+        const vData = await verifyRes.json().catch(() => ({}));
+        if (vData?.success && !isPlatformAdmin(vData?.user)) {
+          const remaining = Array.isArray(vData.stores) ? vData.stores : [];
+          purgeDeletedCatalogClientState({
+            deletedSlug: cleanMissing,
+            remainingStores: remaining,
+            userId: vData?.user?.id || currentUser?.id,
+            reason: 'not_found',
+          });
+          invalidateStoreProfileCache(cleanMissing);
+          window.location.replace(appendViewParam('/catalogs'));
+          return;
+        }
+      }
+    } catch {}
+    missingStoreRecoveringRef.current = false;
+  }, [currentUser?.id, onUnauthorized]);
 
   const tabletUserStoresInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
   const tabletUserStoresLastFetchRef = useRef<{ key: string; ts: number } | null>(null);
@@ -458,6 +537,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               suspension_reason: currentStore.suspension_reason || prev.suspension_reason || '',
               is_paused: Boolean(currentStore.is_suspended || currentStore.dormancy_status === 'suspended' || prev.is_paused)
             }));
+          } else if (storeSlug && !RESERVED_SLUGS.includes(storeSlug.toLowerCase()) && !isPlatformAdmin(currentUser)) {
+            void recoverMissingTabletAdminStore(storeSlug);
           }
         }
         tabletUserStoresLastFetchRef.current = { key: reqKey, ts: Date.now() };
@@ -472,7 +553,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     })();
     tabletUserStoresInFlightRef.current = { key: reqKey, promise: runStoresFetch };
     return runStoresFetch;
-  }, [token, storeSlug]);
+  }, [token, storeSlug, currentUser, recoverMissingTabletAdminStore]);
 
   useEffect(() => {
     fetchUserStores();
@@ -495,8 +576,12 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   }, [fetchUserStores, userStores]);
 
   const handleCloseStoreChooserModal = useCallback(() => {
+    const onChooserPath = typeof window !== 'undefined' && isCatalogChooserRoute(window.location.pathname);
+    if ((storeChooserComplianceAlert || hasPendingCatalogChooserNotice()) && (!storeSlug || onChooserPath)) {
+      return;
+    }
     setShowStoreChooserModal(false);
-  }, []);
+  }, [storeChooserComplianceAlert, storeSlug]);
 
   useModalBackHandler({
     isOpen: showStoreChooserModal,
@@ -506,8 +591,8 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
   const handleSwitchStore = useCallback(async (targetStore: CatalogStoreItem) => {
     const { runHandleSwitchStore } = await import('../actions/tabletMerchantAdminActions');
-    return runHandleSwitchStore(targetStore, { currentUser, handleCloseStoreChooserModal, onThemeChange, onTokenUpdate, onUnauthorized, setShowStoreChooserModal, setSwitchingSlug, setUserStores, showToast, storeSlug, token });
-  }, [storeSlug, token, currentUser, onThemeChange, onTokenUpdate, onUnauthorized, handleCloseStoreChooserModal]);
+    return runHandleSwitchStore(targetStore, { currentUser, handleCloseStoreChooserModal, onThemeChange, onTokenUpdate, onUnauthorized, setShowStoreChooserModal, setSwitchingSlug, setUserStores, showToast, storeChooserComplianceAlert, storeSlug, token });
+  }, [storeSlug, token, currentUser, onThemeChange, onTokenUpdate, onUnauthorized, handleCloseStoreChooserModal, storeChooserComplianceAlert]);
 
   const showToast = useCallback((msg: string, type: string = 'success') => {
     const normalizedType: ToastItem['type'] =
@@ -839,11 +924,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             onThemeChangeRef.current(newTheme);
           }
         }
+      } else if (storeSlug && !RESERVED_SLUGS.includes(storeSlug.toLowerCase()) && !isPlatformAdmin(currentUser)) {
+        void recoverMissingTabletAdminStore(storeSlug);
       }
     } catch {
       // safe fallback
     }
-  }, [storeSlug, token]);
+  }, [storeSlug, token, currentUser, recoverMissingTabletAdminStore]);
 
   const handleExtendStoreActivity = useCallback(async () => {
     const { runHandleExtendStoreActivity } = await import('../actions/tabletMerchantAdminActions');
@@ -1707,6 +1794,11 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
       if (typeof window === 'undefined' || window.__catavor_is_modal_popping) return;
       const path = window.location.pathname.toLowerCase().replace(/\/$/, '');
       if (path === '/catalogs' || path === '/select-catalog' || path === '/stores') {
+        const pendingNotice = readCatalogChooserNotice();
+        if (pendingNotice) {
+          setStoreChooserComplianceAlert(pendingNotice);
+          setIsFirstTimeLogin(true);
+        }
         let storesList: CatalogStoreItem[] = userStores;
         if (!storesList || storesList.length === 0) {
           try {
@@ -1714,7 +1806,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             if (raw) storesList = JSON.parse(raw);
           } catch {}
         }
-        if (Array.isArray(storesList) && storesList.length === 1 && storesList[0]?.slug) {
+        if (!pendingNotice && !hasPendingCatalogChooserNotice() && Array.isArray(storesList) && storesList.length === 1 && storesList[0]?.slug) {
           const singleSlug = storesList[0].slug;
           try {
             localStorage.setItem('catavor_active_slug', singleSlug);
@@ -3056,28 +3148,30 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
   };
 
   // User stores list for Danger Zone multi-store coordination (uses state declared at top)
-  const handleStoreDeleted = (_deletedSlug: string, remainingStores: any[], sessionRotated?: boolean) => {
+  const handleStoreDeleted = (deletedSlug: string, remainingStores: any[], sessionRotated?: boolean) => {
+    const safeRemaining = Array.isArray(remainingStores) ? remainingStores : [];
+    const deletedMeta = userStores.find(s => s.slug?.toLowerCase() === deletedSlug.toLowerCase());
+    const notice = purgeDeletedCatalogClientState({
+      deletedSlug,
+      deletedTitle: deletedMeta?.store_title || storeSettings?.name,
+      remainingStores: safeRemaining,
+      userId: currentUser?.id,
+      reason: 'deleted',
+    });
+    invalidateStoreProfileCache(deletedSlug);
     if (sessionRotated) {
       try {
         markClientSessionActive();
       } catch {}
       onTokenUpdate?.(COOKIE_SESSION_MARKER);
     }
-    setUserStores(remainingStores);
-    try {
-      localStorage.setItem('catavor_stores', JSON.stringify(remainingStores));
-    } catch {}
-    if (remainingStores && remainingStores.length > 0) {
-      const nextSlug = remainingStores[0].slug;
-      try {
-        localStorage.setItem('catavor_active_slug', nextSlug);
-        sessionStorage.setItem('catavor_active_slug_selected', nextSlug);
-      } catch {}
-      broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUser?.id || '0', slug: nextSlug });
-      window.location.href = `/${nextSlug}/admin`;
-    } else {
-      handleAccountDeleted();
+    setUserStores(safeRemaining);
+    setStoreChooserComplianceAlert(notice);
+    setIsFirstTimeLogin(true);
+    if (onThemeChange) {
+      onThemeChange('navy');
     }
+    window.location.replace(appendViewParam('/catalogs'));
   };
 
   const handleAccountDeleted = () => {
@@ -5296,7 +5390,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
           =================================================================== */}
       {(Boolean(renameMasterModalData) || Boolean(deleteMasterModalData) || Boolean(isSubModalOpen) || Boolean(showStoreChooserModal) || showCreateStoreModal || showExportModal || Boolean(mfaStepUpAction) || Boolean(confirmDeleteProduct) || Boolean(gatewayActivationSuccess) || Boolean(gatewayOrderTerminal)) && (
         <React.Suspense fallback={null}>
-          <TabletMerchantOverlayModals confirmDeleteProduct={confirmDeleteProduct} createStoreError={createStoreError} createStoreFieldErrors={createStoreFieldErrors} createStoreForm={createStoreForm} createStoreLoading={createStoreLoading} createStoreSlugChecking={createStoreSlugChecking} createStoreSlugStatus={createStoreSlugStatus} currentUser={currentUser} deleteMasterModalData={deleteMasterModalData} executeDeleteProduct={executeDeleteProduct} fetchQuota={fetchQuota} fetchSubscriptionOrders={fetchSubscriptionOrders} gatewayActivationSuccess={gatewayActivationSuccess} gatewayOrderTerminal={gatewayOrderTerminal} handleCloseStoreChooserModal={handleCloseStoreChooserModal} handleConfirmDeleteMasterOption={handleConfirmDeleteMasterOption} handleCreateStoreSubmit={handleCreateStoreSubmit} handleExportCatalog={handleExportCatalog} handleRenameMasterOption={handleRenameMasterOption} handleSwitchStore={handleSwitchStore} isDeletingProduct={isDeletingProduct} isExportingCatalog={isExportingCatalog} isSubModalOpen={isSubModalOpen} mfaStepUpAction={mfaStepUpAction} onLogout={onLogout} onUnauthorized={onUnauthorized} quota={quota} renameMasterModalData={renameMasterModalData} saving={saving} setActiveTab={setActiveTab} setConfirmDeleteProduct={setConfirmDeleteProduct} setCreateStoreError={setCreateStoreError} setCreateStoreFieldErrors={setCreateStoreFieldErrors} setCreateStoreForm={setCreateStoreForm} setDeleteMasterModalData={setDeleteMasterModalData} setGatewayActivationSuccess={setGatewayActivationSuccess} setGatewayOrderTerminal={setGatewayOrderTerminal} setIsSubModalOpen={setIsSubModalOpen} setMfaStepUpAction={setMfaStepUpAction} setRenameMasterModalData={setRenameMasterModalData} setShowCreateStoreModal={setShowCreateStoreModal} setShowExportModal={setShowExportModal} setShowStoreChooserModal={setShowStoreChooserModal} showCreateStoreModal={showCreateStoreModal} showExportModal={showExportModal} showStoreChooserModal={showStoreChooserModal} showToast={showToast} storeSettings={storeSettings} storeSlug={storeSlug} switchingSlug={switchingSlug} token={token} userStores={userStores} />
+          <TabletMerchantOverlayModals confirmDeleteProduct={confirmDeleteProduct} createStoreError={createStoreError} createStoreFieldErrors={createStoreFieldErrors} createStoreForm={createStoreForm} createStoreLoading={createStoreLoading} createStoreSlugChecking={createStoreSlugChecking} createStoreSlugStatus={createStoreSlugStatus} currentUser={currentUser} deleteMasterModalData={deleteMasterModalData} executeDeleteProduct={executeDeleteProduct} fetchQuota={fetchQuota} fetchSubscriptionOrders={fetchSubscriptionOrders} gatewayActivationSuccess={gatewayActivationSuccess} gatewayOrderTerminal={gatewayOrderTerminal} handleCloseCreateStoreModal={handleCloseCreateStoreModal} handleCloseStoreChooserModal={handleCloseStoreChooserModal} handleConfirmDeleteMasterOption={handleConfirmDeleteMasterOption} handleCreateStoreSubmit={handleCreateStoreSubmit} handleExportCatalog={handleExportCatalog} handleOpenCreateStoreFromChooser={handleOpenCreateStoreFromChooser} handleRenameMasterOption={handleRenameMasterOption} handleSwitchStore={handleSwitchStore} isDeletingProduct={isDeletingProduct} isExportingCatalog={isExportingCatalog} isFirstTimeLogin={isFirstTimeLogin} isSubModalOpen={isSubModalOpen} mfaStepUpAction={mfaStepUpAction} onLogout={onLogout} onUnauthorized={onUnauthorized} quota={quota} renameMasterModalData={renameMasterModalData} saving={saving} setActiveTab={setActiveTab} setConfirmDeleteProduct={setConfirmDeleteProduct} setCreateStoreError={setCreateStoreError} setCreateStoreFieldErrors={setCreateStoreFieldErrors} setCreateStoreForm={setCreateStoreForm} setDeleteMasterModalData={setDeleteMasterModalData} setGatewayActivationSuccess={setGatewayActivationSuccess} setGatewayOrderTerminal={setGatewayOrderTerminal} setIsSubModalOpen={setIsSubModalOpen} setMfaStepUpAction={setMfaStepUpAction} setRenameMasterModalData={setRenameMasterModalData} setShowCreateStoreModal={setShowCreateStoreModal} setShowExportModal={setShowExportModal} setShowStoreChooserModal={setShowStoreChooserModal} showCreateStoreModal={showCreateStoreModal} showExportModal={showExportModal} showStoreChooserModal={showStoreChooserModal} showToast={showToast} storeChooserComplianceAlert={storeChooserComplianceAlert} storeSettings={storeSettings} storeSlug={storeSlug} switchingSlug={switchingSlug} token={token} userStores={userStores} />
         </React.Suspense>
       )}
 

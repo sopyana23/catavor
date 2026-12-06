@@ -32,6 +32,12 @@ import {
 } from '../../../shared/validation/commonFormValidation';
 import { detectBrowserTimezone } from '../../../shared/timezone/timezoneHelpers';
 import {
+  buildFreshStoreSettingsSeed,
+  clearCatalogChooserNotice,
+  hasPendingCatalogChooserNotice,
+} from '../../../shared/store/catalogLifecycleSync';
+import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
+import {
   resolveOrUploadDeferredImage,
   rollbackUploadedStorageObject,
 } from '../../../shared/upload/deferredImageUpload';
@@ -70,8 +76,12 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
         timezone: detectBrowserTimezone(),
       }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (res.ok && data.success) {
+      clearCatalogChooserNotice();
+      apiClient.invalidate();
+      invalidateStoreProfileCache();
+
       if (!data.mfa_required && !data.mfa_setup_required) {
         markClientSessionActive();
         ctx.setToken(COOKIE_SESSION_MARKER);
@@ -88,7 +98,25 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
       const newTheme = data.store?.store_theme || ctx.createStoreForm.store_theme || 'navy';
       document.documentElement.setAttribute('data-theme', newTheme);
       document.body.setAttribute('data-theme', newTheme);
-      ctx.setSettingsForm((prev: any) => ({ ...prev, store_theme: newTheme }));
+      const freshSeed = buildFreshStoreSettingsSeed(data.store, newSlug, newTheme);
+      ctx.setSettings?.((prev: any) => ({ ...(prev || {}), ...freshSeed }));
+      ctx.setSettingsForm((prev: any) => ({ ...(prev || {}), ...freshSeed }));
+      try {
+        localStorage.setItem(`catavor_store_${newSlug.toLowerCase()}`, JSON.stringify(freshSeed));
+        localStorage.setItem('catavor_settings', JSON.stringify(freshSeed));
+      } catch {}
+
+      ctx.setFaunas?.([]);
+      ctx.setServerAdminItems?.([]);
+      ctx.setServerCatalogItems?.([]);
+      ctx.setSelectedFauna?.(null);
+      ctx.setIsDetailActive?.(false);
+      ctx.setError?.(null);
+      ctx.setStoreChooserComplianceAlert?.(null);
+      ctx.setIsFirstTimeLogin?.(false);
+      if (ctx.desktopLastLoadedSlugRef) {
+        ctx.desktopLastLoadedSlugRef.current = '';
+      }
 
       const currentUserId = data.user?.id || ctx.adminUser?.id;
       if (currentUserId && newSlug) {
@@ -112,9 +140,17 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
       ctx.setAdminTab('items');
       window.history.pushState({}, '', appendViewParam(`/${newSlug}/admin/items`));
       await ctx.loadData(newSlug);
+      ctx.desktopFetchMyQuotaRef?.current?.(true);
       ctx.showToast(`Profil katalog baru "${data.store?.store_title || newSlug}" berhasil dibuat!`, 'success');
     } else {
-      ctx.setCreateStoreError(data.message || 'Gagal membuat profil katalog baru');
+      if (data?.field_errors && typeof data.field_errors === 'object') {
+        ctx.setCreateStoreFieldErrors(data.field_errors);
+        const firstServerKey = Object.keys(data.field_errors)[0];
+        if (firstServerKey) {
+          focusFieldByKey(`create_store_${firstServerKey}`, document);
+        }
+      }
+      ctx.setCreateStoreError(data?.message || 'Gagal membuat profil katalog baru');
     }
   } catch {
     ctx.setCreateStoreError('Koneksi terputus. Gagal membuat profil katalog.');
@@ -2051,7 +2087,37 @@ export async function runHandleLoginSubmit(e: React.FormEvent, ctx: any) {
 }
 
 export async function runHandleSwitchStore(targetSlug: string, ctx: any) {
-  const { adminUser, handleUnauthorized, isFirstTimeLogin, loadData, setAdminTab, setAdminUser, setIsFirstTimeLogin, setPortalTab, setSettingsForm, setShowStoreDropdown, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setSwitchingStoreSlug, setToken, setUserStores, setView, showToast, storeSlug, token } = ctx;
+  const {
+    adminUser,
+    desktopFetchMyQuotaRef,
+    desktopLastLoadedSlugRef,
+    handleUnauthorized,
+    isFirstTimeLogin,
+    loadData,
+    setAdminTab,
+    setAdminUser,
+    setError,
+    setFaunas,
+    setIsDetailActive,
+    setIsFirstTimeLogin,
+    setPortalTab,
+    setSelectedFauna,
+    setServerAdminItems,
+    setServerCatalogItems,
+    setSettings,
+    setSettingsForm,
+    setShowStoreDropdown,
+    setShowStoreSwitcherModal,
+    setStoreChooserComplianceAlert,
+    setStoreSlug,
+    setSwitchingStoreSlug,
+    setToken,
+    setUserStores,
+    setView,
+    showToast,
+    storeSlug,
+    token,
+  } = ctx;
 
     if (!targetSlug) return;
     let activeAuthToken = (() => {
@@ -2119,6 +2185,10 @@ export async function runHandleSwitchStore(targetSlug: string, ctx: any) {
 
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
+        clearCatalogChooserNotice();
+        apiClient.invalidate();
+        invalidateStoreProfileCache();
+
         const nextToken = COOKIE_SESSION_MARKER;
         if (!data.mfa_required && !data.mfa_setup_required) {
           markClientSessionActive();
@@ -2147,7 +2217,18 @@ export async function runHandleSwitchStore(targetSlug: string, ctx: any) {
         const newTheme = data.active_store?.store_theme || data.user?.store_theme || 'navy';
         document.documentElement.setAttribute('data-theme', newTheme);
         document.body.setAttribute('data-theme', newTheme);
-        setSettingsForm((prev: any) => ({ ...prev, store_theme: newTheme }));
+        const switchedSeed = buildFreshStoreSettingsSeed(data.active_store, targetSlug, newTheme);
+        setSettings?.((prev: any) => ({ ...(prev || {}), ...switchedSeed }));
+        setSettingsForm((prev: any) => ({ ...(prev || {}), ...switchedSeed }));
+        setFaunas?.([]);
+        setServerAdminItems?.([]);
+        setServerCatalogItems?.([]);
+        setSelectedFauna?.(null);
+        setIsDetailActive?.(false);
+        setError?.(null);
+        if (desktopLastLoadedSlugRef) {
+          desktopLastLoadedSlugRef.current = '';
+        }
 
         const currentUserId = data.user?.id || adminUser?.id;
         if (currentUserId) {
@@ -2168,6 +2249,7 @@ export async function runHandleSwitchStore(targetSlug: string, ctx: any) {
         setPortalTab('home');
         window.history.pushState({}, '', appendViewParam(`/${targetSlug}/admin/items`));
         await loadData(targetSlug);
+        desktopFetchMyQuotaRef?.current?.(true);
         showToast(`Beralih ke profil katalog "${data.active_store?.store_title || targetSlug}"`, 'success');
       } else if (res.status === 401) {
         handleUnauthorized(data?.message || 'Sesi Anda telah berakhir demi keamanan. Silakan login kembali.');
@@ -3338,7 +3420,7 @@ export async function runFetchMyStores(ctx: any) {
   
           const activeStores = normalizedStores.filter(s => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
           const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
-          if (isCatalogChooserRoute(curPath) && activeStores.length === 1 && activeStores[0]?.slug) {
+          if (isCatalogChooserRoute(curPath) && !hasPendingCatalogChooserNotice() && activeStores.length === 1 && activeStores[0]?.slug) {
             const singleSlug = activeStores[0].slug;
             try {
               sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
@@ -3349,7 +3431,7 @@ export async function runFetchMyStores(ctx: any) {
             setStoreSlug(singleSlug);
             setView('admin');
             setAdminTab('items');
-            window.history.replaceState({}, '', `/${singleSlug}/admin`);
+            window.history.replaceState({}, '', appendViewParam(`/${singleSlug}/admin`));
             loadData(singleSlug);
             return;
           }
@@ -3373,7 +3455,11 @@ export async function runFetchMyStores(ctx: any) {
 }
 
 export async function runHandleCloseStoreChooserModal(ctx: any) {
-  const { adminUser, loadData, setIsFirstTimeLogin, setPortalTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setView, storeSlug, userStores } = ctx;
+  const { adminUser, loadData, setIsFirstTimeLogin, setPortalTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setView, storeChooserComplianceAlert, storeSlug, userStores } = ctx;
+
+      if ((storeChooserComplianceAlert || hasPendingCatalogChooserNotice()) && !storeSlug) {
+        return;
+      }
 
       setShowStoreSwitcherModal(false);
       setStoreChooserComplianceAlert(null);

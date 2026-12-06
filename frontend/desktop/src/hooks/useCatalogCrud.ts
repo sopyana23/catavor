@@ -23,6 +23,7 @@ export function useCatalogCrudState(ctx: {
   adminUser: any;
   attachmentLightbox: any;
   closeAttachmentLightbox: (...args: any[]) => any;
+  createStoreLoading?: boolean;
   docPreview: any;
   externalUrlWarning: any;
   fetchActivityLogs: (...args: any[]) => any;
@@ -54,7 +55,7 @@ export function useCatalogCrudState(ctx: {
   token: any;
   view: any;
 }, fwdRef: React.MutableRefObject<any>) {
-  const { activityCategory, activityLimit, activitySearch, adminTab, adminUser, attachmentLightbox, closeAttachmentLightbox, docPreview, externalUrlWarning, fetchActivityLogs, getStoreSlug, isDetailActive, isSuspendedAccount, selectedFauna, setDocPreview, setExternalUrlWarning, setShowCreateStoreModal, setShowCreateTicketModal, setShowCrudModal, setShowMarketplacesSubMenu, setShowOfficialContactModal, setShowPurchaseOptions, setShowQRModal, setShowRekberExplainerModal, settings, showCreateStoreModal, showCreateTicketModal, showCrudModal, showOfficialContactModal, showPurchaseOptions, showQRModal, showRekberExplainerModal, showToast, storeQuota, storeSlug, token, view } = ctx;
+  const { activityCategory, activityLimit, activitySearch, adminTab, adminUser, attachmentLightbox, closeAttachmentLightbox, createStoreLoading, docPreview, externalUrlWarning, fetchActivityLogs, getStoreSlug, isDetailActive, isSuspendedAccount, selectedFauna, setDocPreview, setExternalUrlWarning, setShowCreateStoreModal, setShowCreateTicketModal, setShowCrudModal, setShowMarketplacesSubMenu, setShowOfficialContactModal, setShowPurchaseOptions, setShowQRModal, setShowRekberExplainerModal, settings, showCreateStoreModal, showCreateTicketModal, showCrudModal, showOfficialContactModal, showPurchaseOptions, showQRModal, showRekberExplainerModal, showToast, storeQuota, storeSlug, token, view } = ctx;
   const authFetch = (...args: any[]) => fwdRef.current.authFetch(...args);
   const fetchMyQuota = (...args: any[]) => fwdRef.current.fetchMyQuota(...args);
   const handleFaunaSubmit = (...args: any[]) => fwdRef.current.handleFaunaSubmit(...args);
@@ -244,7 +245,9 @@ export function useCatalogCrudState(ctx: {
     });
   useModalBackHandler({
       isOpen: showCreateStoreModal,
-      onClose: () => setShowCreateStoreModal(false),
+      onClose: () => {
+        if (!createStoreLoading) setShowCreateStoreModal(false);
+      },
       modalId: 'desktop-create-store-modal'
     });
   useModalBackHandler({

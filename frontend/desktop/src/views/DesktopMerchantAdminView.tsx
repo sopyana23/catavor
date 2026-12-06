@@ -99,6 +99,7 @@ export interface DesktopMerchantAdminViewProps {
   getStoreSlug: () => string | null;
   goToCatalog: any;
   handleAddMasterOption: (field: any, val: string, setter?: any) => any;
+  handleCatalogDeleted: (deletedSlug: string, remainingStores: any[], sessionRotated?: boolean) => void;
   handleClearSelectedNotification: any;
   handleDeleteMasterOption: (field: any, val: string) => any;
   handleDownloadDocument: any;
@@ -386,6 +387,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
   getStoreSlug,
   goToCatalog,
   handleAddMasterOption,
+  handleCatalogDeleted,
   handleClearSelectedNotification,
   handleDeleteMasterOption,
   handleDownloadDocument,
@@ -3190,6 +3192,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                     copiedActivityDiff={copiedActivityDiff}
                     fetchActivityLogs={fetchActivityLogs}
                     getStoreSlug={getStoreSlug}
+                    handleCatalogDeleted={handleCatalogDeleted}
                     handleExportCatalog={handleExportCatalog}
                     handleLogout={handleLogout}
                     handleProfileUpdate={handleProfileUpdate}

@@ -10,7 +10,8 @@ import {
   Store,
   RefreshCw,
   Search,
-  CheckCircle2
+  CheckCircle2,
+  Info
 } from 'lucide-react';
 
 export interface CatalogStoreItem {
@@ -43,9 +44,11 @@ interface StoreChooserSheetProps {
   stores: CatalogStoreItem[];
   activeSlug?: string | null;
   complianceAlert?: {
-    type: 'banned' | 'suspended' | 'info';
+    type: 'banned' | 'suspended' | 'info' | 'deleted' | 'not_found';
     message: string;
     bannedSlug?: string;
+    deletedSlug?: string;
+    title?: string;
   } | null;
   onSelectStore: (store: CatalogStoreItem) => void;
   onCreateNewStore: () => void;
@@ -371,10 +374,10 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
           WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 12px, black calc(100% - 16px), transparent 100%)'
         }}
       >
-        {/* Compliance Alert - ONLY display when relevant to a REAL banned store */}
+        {/* Contextual Notice Banner (Compliance / Deleted Catalog / Not Found Recovery) */}
         {(() => {
           if (!complianceAlert) return null;
-          const bSlug = complianceAlert.bannedSlug;
+          const bSlug = complianceAlert.deletedSlug || complianceAlert.bannedSlug;
           const RESERVED = [
             'api', 'sanctum', 'desktop', 'mobile', 'tablet', 'assets', 'login', 'forgot-password', 'reset-password', 'register', 'checkout', 'admin',
             'catavor', 'catafor', 'katavor', 'katafor', 'platform', 'system', 'ops', 'dashboard',
@@ -391,18 +394,32 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
           const alertMessage = complianceAlert.message.includes("'catalogs'") 
             ? complianceAlert.message.replace("'catalogs'", displayTitle)
             : complianceAlert.message;
+          const isInformational = complianceAlert.type === 'deleted' || complianceAlert.type === 'not_found' || complianceAlert.type === 'info';
+          const headingText = complianceAlert.type === 'deleted'
+            ? 'Profil Katalog Telah Dihapus'
+            : complianceAlert.type === 'not_found'
+              ? 'Pilih Profil Katalog Aktif'
+              : complianceAlert.type === 'info'
+                ? 'Informasi Profil Katalog'
+                : 'Pemberitahuan Kepatuhan';
 
           return (
             <div 
+              role="status"
+              aria-live="polite"
               style={{
                 padding: '0.95rem 1rem',
                 borderRadius: '0.85rem',
-                background: complianceAlert.type === 'banned' 
-                  ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.14) 0%, rgba(185, 28, 28, 0.08) 100%)' 
-                  : 'linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(180, 83, 9, 0.08) 100%)',
-                border: complianceAlert.type === 'banned' 
-                  ? '1px solid rgba(239, 68, 68, 0.4)' 
-                  : '1px solid rgba(245, 158, 11, 0.4)',
+                background: isInformational
+                  ? (theme.isLight ? 'rgba(37, 99, 235, 0.08)' : 'rgba(59, 130, 246, 0.14)')
+                  : complianceAlert.type === 'banned' 
+                    ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.14) 0%, rgba(185, 28, 28, 0.08) 100%)' 
+                    : 'linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(180, 83, 9, 0.08) 100%)',
+                border: isInformational
+                  ? '1px solid rgba(59, 130, 246, 0.35)'
+                  : complianceAlert.type === 'banned' 
+                    ? '1px solid rgba(239, 68, 68, 0.4)' 
+                    : '1px solid rgba(245, 158, 11, 0.4)',
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: '0.75rem',
@@ -414,16 +431,18 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                   width: '32px',
                   height: '32px',
                   borderRadius: '50%',
-                  backgroundColor: complianceAlert.type === 'banned' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(245, 158, 11, 0.2)',
+                  backgroundColor: isInformational
+                    ? 'rgba(59, 130, 246, 0.18)'
+                    : complianceAlert.type === 'banned' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(245, 158, 11, 0.2)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: complianceAlert.type === 'banned' ? '#ef4444' : '#f59e0b',
+                  color: isInformational ? '#2563eb' : complianceAlert.type === 'banned' ? '#ef4444' : '#f59e0b',
                   flexShrink: 0,
                   marginTop: '2px'
                 }}
               >
-                <ShieldAlert size={18} />
+                {isInformational ? <Info size={17} strokeWidth={1.75} /> : <ShieldAlert size={18} />}
               </div>
               <div style={{ flex: 1 }}>
                 <span 
@@ -431,12 +450,12 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
                     fontSize: '0.72rem',
                     fontWeight: 800,
                     textTransform: 'uppercase',
-                    color: complianceAlert.type === 'banned' ? '#ef4444' : '#d97706',
+                    color: isInformational ? (theme.isLight ? '#1d4ed8' : '#60a5fa') : complianceAlert.type === 'banned' ? '#ef4444' : '#d97706',
                     display: 'block',
                     marginBottom: '0.2rem'
                   }}
                 >
-                  Pemberitahuan Kepatuhan
+                  {headingText}
                 </span>
                 <p style={{ margin: 0, fontSize: '0.78rem', color: theme.textSecondary, lineHeight: 1.45 }}>
                   {alertMessage}
@@ -716,10 +735,10 @@ export const StoreChooserSheet: React.FC<StoreChooserSheetProps> = ({
           >
             <Store size={32} style={{ color: theme.textMuted, margin: '0 auto 0.5rem' }} />
             <div style={{ color: theme.textPrimary, fontSize: '0.85rem', fontWeight: 700 }}>
-              {searchQuery ? 'Profil Katalog Tidak Ditemukan' : 'Belum Ada Profil Katalog'}
+              {searchQuery ? 'Profil Katalog Tidak Ditemukan' : 'Belum Ada Profil Katalog Aktif'}
             </div>
             <div style={{ color: theme.textMuted, fontSize: '0.75rem', marginTop: '0.2rem' }}>
-              {searchQuery ? `Tidak ada katalog yang cocok dengan "${searchQuery}"` : 'Daftarkan profil katalog pertama Anda untuk memulai.'}
+              {searchQuery ? `Tidak ada katalog yang cocok dengan "${searchQuery}"` : 'Akun Anda tetap aktif dan aman. Daftarkan profil katalog baru di bawah untuk memulai.'}
             </div>
           </div>
         )}

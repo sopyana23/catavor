@@ -22,6 +22,7 @@ import {
   observeServerBuildHeader,
 } from '../../../shared/auth/buildVersionSync';
 import { clearEphemeralRegistrationCredentials } from '../../../shared/auth/ephemeralRegistrationCredentials';
+import { hasPendingCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
 
 if (typeof window !== 'undefined') {
   installPreloadErrorGuard();
@@ -316,26 +317,37 @@ export function resolveAuthenticatedRedirect(user?: any, preferredSlug?: string 
   let dest = '/catalogs';
   if (isPlatformAdmin(resolvedUser)) {
     dest = '/admin';
-  } else if (preferredSlug && !isReservedStoreSlug(preferredSlug)) {
-    dest = `/${preferredSlug.toLowerCase()}/admin`;
+  } else if (hasPendingCatalogChooserNotice()) {
+    dest = '/catalogs';
   } else {
     // Collect available stores
     let availableStores: any[] = [];
-    if (Array.isArray(resolvedUser?.stores) && resolvedUser.stores.length > 0) {
+    let storesKnown = false;
+    if (Array.isArray(resolvedUser?.stores)) {
       availableStores = resolvedUser.stores;
+      storesKnown = true;
     } else if (typeof localStorage !== 'undefined') {
       try {
         const rawStores = localStorage.getItem('catavor_stores');
-        if (rawStores) {
+        if (rawStores !== null) {
           const parsed = JSON.parse(rawStores);
-          if (Array.isArray(parsed)) availableStores = parsed;
+          if (Array.isArray(parsed)) {
+            availableStores = parsed;
+            storesKnown = true;
+          }
         }
       } catch {}
     }
 
     availableStores = availableStores.filter(s => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
 
-    if (availableStores.length === 1) {
+    if (
+      preferredSlug &&
+      !isReservedStoreSlug(preferredSlug) &&
+      (!storesKnown || availableStores.some(s => s.slug?.toLowerCase() === preferredSlug.toLowerCase()))
+    ) {
+      dest = `/${preferredSlug.toLowerCase()}/admin`;
+    } else if (availableStores.length === 1) {
       // Rule: Account with EXACTLY 1 catalog profile automatically enters that single store dashboard
       const singleSlug = availableStores[0].slug;
       if (resolvedUser?.id && singleSlug) {
@@ -359,8 +371,11 @@ export function resolveAuthenticatedRedirect(user?: any, preferredSlug?: string 
       } else {
         dest = '/catalogs';
       }
+    } else if (storesKnown) {
+      // Known 0 active stores -> send authenticated merchant to /catalogs hub so they can create one
+      dest = '/catalogs';
     } else {
-      // 0 stores
+      // Unknown store list fallback
       let fallbackActiveSlug: string | null = null;
       try {
         fallbackActiveSlug = sessionStorage.getItem('catavor_active_slug_selected') || localStorage.getItem('catavor_active_slug');
@@ -372,7 +387,7 @@ export function resolveAuthenticatedRedirect(user?: any, preferredSlug?: string 
       } else if (resolvedUser?.active_store?.slug && !isReservedStoreSlug(resolvedUser.active_store.slug)) {
         dest = `/${resolvedUser.active_store.slug.toLowerCase()}/admin`;
       } else {
-        dest = '/';
+        dest = '/catalogs';
       }
     }
   }

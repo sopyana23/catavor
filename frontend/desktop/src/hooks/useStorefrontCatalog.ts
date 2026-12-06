@@ -4,6 +4,11 @@ import { deriveCatalogFacets } from '../../../shared/catalog/catalogMetricsFacet
 import type { GatewayActivationSuccessData, GatewayOrderTerminalData } from '../../../shared/finance/GatewayCheckoutExperience';
 import { INITIAL_SMART_SCROLL_REVEAL_STATE, stepSmartScrollReveal } from '../../../shared/navigation/smartScrollReveal';
 import { type PlatformFaqItem, resolvePlatformIdentity } from '../../../shared/platform/companyProfile';
+import {
+  hasPendingCatalogChooserNotice,
+  readCatalogChooserNotice,
+  type CatalogChooserNotice,
+} from '../../../shared/store/catalogLifecycleSync';
 import type { DetailedAnalyticsData } from '../components/AnalyticsPage';
 import type { StoreQuotaData, SubscriptionPlanData } from '../components/SubscriptionModal';
 import { getStorefrontDefaultWA, parseWAContacts } from '../constants/catalogCoreDefaults';
@@ -630,17 +635,13 @@ export function useStorefrontCatalog(ctx: {
             if (Array.isArray(u?.stores)) parsed = u.stores;
           }
         }
-        if (Array.isArray(parsed) && parsed.length === 1 && parsed[0]?.slug) {
+        if (!hasPendingCatalogChooserNotice() && Array.isArray(parsed) && parsed.length === 1 && parsed[0]?.slug) {
           return false;
         }
       } catch {}
       return true;
     });
-  const [storeChooserComplianceAlert, setStoreChooserComplianceAlert] = useState<{
-      type: 'banned' | 'suspended' | 'info';
-      message: string;
-      bannedSlug?: string;
-    } | null>(null);
+  const [storeChooserComplianceAlert, setStoreChooserComplianceAlert] = useState<CatalogChooserNotice | null>(() => readCatalogChooserNotice());
   const [switchingStoreSlug, setSwitchingStoreSlug] = useState<string | null>(null);
   const [showCreateStoreModal, setShowCreateStoreModal] = useState<boolean>(false);
   const [createStoreForm, setCreateStoreForm] = useState({
@@ -654,6 +655,22 @@ export function useStorefrontCatalog(ctx: {
   const [createStoreError, setCreateStoreError] = useState<string | null>(null);
   const [createStoreSlugChecking, setCreateStoreSlugChecking] = useState<boolean>(false);
   const [createStoreSlugStatus, setCreateStoreSlugStatus] = useState<{ available: boolean; message: string } | null>(null);
+  const createStoreSlugTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const createStoreSlugReqIdRef = useRef<number>(0);
+  useEffect(() => {
+    return () => {
+      if (createStoreSlugTimerRef.current) {
+        clearTimeout(createStoreSlugTimerRef.current);
+        createStoreSlugTimerRef.current = null;
+      }
+    };
+  }, []);
+  useEffect(() => {
+    if (showCreateStoreModal) {
+      setCreateStoreError(null);
+      fwdRef.current?.setCreateStoreFieldErrors?.({});
+    }
+  }, [showCreateStoreModal]);
   const isStoreOwner = Boolean(
       token &&
       adminUser &&
@@ -697,7 +714,11 @@ export function useStorefrontCatalog(ctx: {
             parsedStores = (adminUser as any).stores;
           }
           parsedStores = parsedStores.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-          if (parsedStores.length === 1 && parsedStores[0]?.slug) {
+          const pendingNotice = readCatalogChooserNotice();
+          if (pendingNotice) {
+            setStoreChooserComplianceAlert(pendingNotice);
+          }
+          if (!pendingNotice && !hasPendingCatalogChooserNotice() && parsedStores.length === 1 && parsedStores[0]?.slug) {
             const singleSlug = parsedStores[0].slug;
             try {
               sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
@@ -715,7 +736,7 @@ export function useStorefrontCatalog(ctx: {
   
           setShowStoreSwitcherModal(true);
           const hasActiveSlug = Boolean(localStorage.getItem('catavor_active_slug') || sessionStorage.getItem('catavor_active_slug_selected'));
-          setIsFirstTimeLogin(!hasActiveSlug);
+          setIsFirstTimeLogin(!hasActiveSlug || Boolean(pendingNotice));
           fetchMyStores();
         } else {
           setShowStoreSwitcherModal(false);
@@ -774,7 +795,7 @@ export function useStorefrontCatalog(ctx: {
     };
   const handleCloseStoreChooserModal = async () => {
       const { runHandleCloseStoreChooserModal } = await import('../actions/desktopDeferredActions');
-      return runHandleCloseStoreChooserModal({ adminUser, loadData, setIsFirstTimeLogin, setPortalTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setView, storeSlug, userStores });
+      return runHandleCloseStoreChooserModal({ adminUser, loadData, setIsFirstTimeLogin, setPortalTab, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setView, storeChooserComplianceAlert, storeSlug, userStores });
     };
   useModalBackHandler({
       isOpen: showStoreSwitcherModal,
@@ -918,32 +939,70 @@ export function useStorefrontCatalog(ctx: {
     }, [selectedFauna?.id, isStoreOwner]);
   const handleSwitchStore = async (targetSlug: string) => {
       const { runHandleSwitchStore } = await import('../actions/desktopDeferredActions');
-      return runHandleSwitchStore(targetSlug, { adminUser, handleUnauthorized, isFirstTimeLogin, loadData, setAdminTab, setAdminUser, setIsFirstTimeLogin, setPortalTab, setSettingsForm, setShowStoreDropdown, setShowStoreSwitcherModal, setStoreChooserComplianceAlert, setStoreSlug, setSwitchingStoreSlug, setToken, setUserStores, setView, showToast, storeSlug, token });
+      return runHandleSwitchStore(targetSlug, {
+        adminUser,
+        desktopFetchMyQuotaRef: fwdRef.current.desktopFetchMyQuotaRef,
+        desktopLastLoadedSlugRef: fwdRef.current.desktopLastLoadedSlugRef,
+        handleUnauthorized,
+        isFirstTimeLogin,
+        loadData,
+        setAdminTab,
+        setAdminUser,
+        setError: fwdRef.current.setError,
+        setFaunas: fwdRef.current.setFaunas,
+        setIsDetailActive: fwdRef.current.setIsDetailActive,
+        setIsFirstTimeLogin,
+        setPortalTab,
+        setSelectedFauna,
+        setServerAdminItems: fwdRef.current.setServerAdminItems,
+        setServerCatalogItems: fwdRef.current.setServerCatalogItems,
+        setSettings,
+        setSettingsForm,
+        setShowStoreDropdown,
+        setShowStoreSwitcherModal,
+        setStoreChooserComplianceAlert,
+        setStoreSlug,
+        setSwitchingStoreSlug,
+        setToken,
+        setUserStores,
+        setView,
+        showToast,
+        storeSlug,
+        token,
+      });
     };
   const checkCreateStoreSlug = (slug: string) => {
       const clean = slug.toLowerCase().replace(/[^a-z0-9-]/g, '');
       setCreateStoreForm(prev => ({ ...prev, store_slug: clean }));
+      if (createStoreSlugTimerRef.current) {
+        clearTimeout(createStoreSlugTimerRef.current);
+        createStoreSlugTimerRef.current = null;
+      }
+      const reqId = ++createStoreSlugReqIdRef.current;
       if (clean.length < 3) {
         setCreateStoreSlugStatus(null);
         setCreateStoreSlugChecking(false);
         return;
       }
       setCreateStoreSlugChecking(true);
-      const timer = setTimeout(async () => {
+      createStoreSlugTimerRef.current = setTimeout(async () => {
         try {
-          const res = await fetch(`${API_BASE}/check-slug/${clean}`);
+          const res = await fetch(`${API_BASE}/check-slug/${encodeURIComponent(clean)}`);
           const data = await res.json();
+          if (reqId !== createStoreSlugReqIdRef.current) return;
           setCreateStoreSlugStatus({
-            available: data.available,
+            available: Boolean(data.available),
             message: data.message || (data.available ? 'Username tersedia' : 'Username sudah digunakan')
           });
         } catch {
+          if (reqId !== createStoreSlugReqIdRef.current) return;
           setCreateStoreSlugStatus(null);
         } finally {
-          setCreateStoreSlugChecking(false);
+          if (reqId === createStoreSlugReqIdRef.current) {
+            setCreateStoreSlugChecking(false);
+          }
         }
-      }, 400);
-      return () => clearTimeout(timer);
+      }, 350);
     };
   const handleCreateStoreSubmit = async (e: React.FormEvent) => {
       e.preventDefault();
@@ -952,13 +1011,24 @@ export function useStorefrontCatalog(ctx: {
         createStoreForm,
         createStoreSlugStatus,
         adminUser,
+        desktopFetchMyQuotaRef: fwdRef.current.desktopFetchMyQuotaRef,
+        desktopLastLoadedSlugRef: fwdRef.current.desktopLastLoadedSlugRef,
         setCreateStoreFieldErrors,
         setCreateStoreError,
         setCreateStoreLoading,
         setToken,
         setAdminUser,
         setUserStores,
+        setSettings,
         setSettingsForm,
+        setFaunas: fwdRef.current.setFaunas,
+        setServerAdminItems: fwdRef.current.setServerAdminItems,
+        setServerCatalogItems: fwdRef.current.setServerCatalogItems,
+        setSelectedFauna,
+        setIsDetailActive: fwdRef.current.setIsDetailActive,
+        setError: fwdRef.current.setError,
+        setStoreChooserComplianceAlert,
+        setIsFirstTimeLogin,
         setStoreSlug,
         setShowCreateStoreModal,
         setShowStoreDropdown,
@@ -1094,6 +1164,7 @@ export function useStorefrontCatalog(ctx: {
     setReportReason,
     setSearch,
     setServerAdminItems,
+    setServerCatalogItems,
     setShowCreateStoreModal,
     setShowCrudModal,
     setShowDetailActionDropdown,

@@ -9,6 +9,7 @@ import apiClient from '../utils/apiClient';
 import { shouldDeferCatalogPopstateToModal } from '../../../shared/navigation/itemDetailHistory';
 import { hasActiveModalOverlay } from '../utils/navigation';
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword';
+import { hasPendingCatalogChooserNotice, readCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
 
 export function useMobileRouteAndPopstateSync(ctx: Record<string, any>, fwdRef: React.MutableRefObject<Record<string, any>>) {
   const {
@@ -133,7 +134,7 @@ useEffect(() => {
       }
       parsedStores = parsedStores.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
 
-      if (parsedStores.length === 1 && parsedStores[0]?.slug) {
+      if (!hasPendingCatalogChooserNotice() && parsedStores.length === 1 && parsedStores[0]?.slug) {
         const singleSlug = parsedStores[0].slug;
         try {
           sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
@@ -150,9 +151,13 @@ useEffect(() => {
         return;
       }
 
+      const pendingNotice = readCatalogChooserNotice();
+      if (pendingNotice) {
+        setStoreChooserComplianceAlert(pendingNotice);
+      }
       const hasSavedActive = Boolean(localStorage.getItem('catavor_active_slug') || sessionStorage.getItem('catavor_active_slug_selected'));
       setStoreSlug(null);
-      setIsFirstTimeLogin(!hasSavedActive);
+      setIsFirstTimeLogin(!hasSavedActive || Boolean(pendingNotice));
       setShowStoreSwitcherModal(true);
       fetchMyStores();
       const resolvedTheme = (() => {
@@ -325,7 +330,7 @@ useEffect(() => {
                 userStoresList = (adminUser as any).stores;
               }
               userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-              if (userStoresList.length === 1 && userStoresList[0]?.slug) {
+              if (!hasPendingCatalogChooserNotice() && userStoresList.length === 1 && userStoresList[0]?.slug) {
                 const targetSlug = userStoresList[0].slug;
                 setStoreSlug(targetSlug);
                 setView('tabs');
@@ -335,6 +340,8 @@ useEffect(() => {
                 loadData(targetSlug);
                 return;
               }
+              const pendingNotice = readCatalogChooserNotice();
+              if (pendingNotice) setStoreChooserComplianceAlert(pendingNotice);
               setStoreSlug(null);
               setShowStoreSwitcherModal(true);
               window.history.replaceState({}, '', dest);
@@ -420,7 +427,7 @@ useEffect(() => {
             userStoresList = u.stores;
           }
           userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-          if (userStoresList.length === 1 && userStoresList[0]?.slug) {
+          if (!hasPendingCatalogChooserNotice() && userStoresList.length === 1 && userStoresList[0]?.slug) {
             const targetSlug = userStoresList[0].slug;
             const targetUrl = appendViewParam(`/${targetSlug}/admin`);
             setStoreSlug(targetSlug);
@@ -432,6 +439,8 @@ useEffect(() => {
             loadData(targetSlug);
             return;
           }
+          const pendingNotice = readCatalogChooserNotice();
+          if (pendingNotice) setStoreChooserComplianceAlert(pendingNotice);
           setStoreSlug(null);
           setShowStoreSwitcherModal(true);
           setPortalTab('home');
@@ -513,14 +522,18 @@ useEffect(() => {
       if (!isSuper) {
         if (parsedStores.length === 1 && parsedStores[0]?.slug) {
           const singleSlug = parsedStores[0].slug;
-          try {
-            sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
-            localStorage.setItem('catavor_active_slug', singleSlug);
-          } catch { }
-          if (slug && slug.toLowerCase() !== singleSlug.toLowerCase()) {
-            window.history.replaceState({}, '', `/${singleSlug}/admin`);
-            slug = singleSlug;
+          if (!slug || slug.toLowerCase() === singleSlug.toLowerCase()) {
+            try {
+              sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
+              localStorage.setItem('catavor_active_slug', singleSlug);
+            } catch { }
+            if (!slug) {
+              window.history.replaceState({}, '', `/${singleSlug}/admin`);
+              slug = singleSlug;
+            }
           }
+          // When URL explicitly names another slug (e.g. deleted catalog), let loadData(slug)
+          // verify server truth (404 -> recoverMissingAdminStore -> /catalogs notice).
         } else if (parsedStores.length > 1) {
           const selectedSlug = sessionStorage.getItem('catavor_active_slug_selected');
           const activeSlug = localStorage.getItem('catavor_active_slug');
@@ -530,7 +543,7 @@ useEffect(() => {
           // memaksa redirect (fix: refresh multi-store).
           const activeIsMatch = Boolean(activeSlug && parsedStores.some(s => s.slug.toLowerCase() === activeSlug!.toLowerCase()));
 
-          if (!isMatch && !activeIsMatch) {
+          if (!slug && !activeIsMatch) {
             // Benar-benar tidak ada slug valid -> block & arahkan ke chooser.
             setStoreSlug(null);
             setIsFirstTimeLogin(true);
@@ -543,18 +556,24 @@ useEffect(() => {
             return;
           }
 
-          // Slug valid: selaraskan penanda sesi agar konsisten (tanpa redirect).
-          const resolvedSlug = isMatch ? slug! : activeSlug!;
-          try {
-            sessionStorage.setItem('catavor_active_slug_selected', resolvedSlug);
-            localStorage.setItem('catavor_active_slug', resolvedSlug);
-          } catch { }
-          if (!isMatch) {
-            window.history.replaceState({}, '', `/${resolvedSlug}/admin`);
-            slug = resolvedSlug;
-          } else if (selectedSlug && selectedSlug.toLowerCase() !== slug!.toLowerCase()) {
-            window.history.replaceState({}, '', `/${slug}/admin`);
+          if (isMatch) {
+            try {
+              sessionStorage.setItem('catavor_active_slug_selected', slug!);
+              localStorage.setItem('catavor_active_slug', slug!);
+            } catch { }
+            if (selectedSlug && selectedSlug.toLowerCase() !== slug!.toLowerCase()) {
+              window.history.replaceState({}, '', `/${slug}/admin`);
+            }
+          } else if (!slug && activeIsMatch) {
+            try {
+              sessionStorage.setItem('catavor_active_slug_selected', activeSlug!);
+              localStorage.setItem('catavor_active_slug', activeSlug!);
+            } catch { }
+            window.history.replaceState({}, '', `/${activeSlug}/admin`);
+            slug = activeSlug!;
           }
+          // When URL explicitly names an unknown/deleted slug, pass through to loadData(slug)
+          // so 404 server recovery routes cleanly to /catalogs with contextual guidance.
         }
       }
     }
@@ -1195,7 +1214,11 @@ useEffect(() => {
           parsedStores = (adminUser as any).stores;
         }
         parsedStores = parsedStores.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-        if (parsedStores.length === 1 && parsedStores[0]?.slug) {
+        const pendingNotice = readCatalogChooserNotice();
+        if (pendingNotice) {
+          setStoreChooserComplianceAlert(pendingNotice);
+        }
+        if (!pendingNotice && !hasPendingCatalogChooserNotice() && parsedStores.length === 1 && parsedStores[0]?.slug) {
           const singleSlug = parsedStores[0].slug;
           try {
             sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
@@ -1207,7 +1230,7 @@ useEffect(() => {
           setView('tabs');
           setActiveTab('admin');
           setAdminSubTab('menu');
-          window.history.replaceState({}, '', `/${singleSlug}/admin`);
+          window.history.replaceState({}, '', appendViewParam(`/${singleSlug}/admin`));
           loadData(singleSlug);
           return;
         }
@@ -1260,7 +1283,7 @@ useEffect(() => {
               userStoresList = u.stores;
             }
             userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-            if (userStoresList.length === 1 && userStoresList[0]?.slug) {
+            if (!hasPendingCatalogChooserNotice() && userStoresList.length === 1 && userStoresList[0]?.slug) {
               const singleSlug = userStoresList[0].slug;
               const targetUrl = appendViewParam(`/${singleSlug}/admin`);
               setStoreSlug(singleSlug);
@@ -1271,6 +1294,8 @@ useEffect(() => {
               window.history.replaceState({}, '', targetUrl);
               loadData(singleSlug);
             } else {
+              const pendingNotice = readCatalogChooserNotice();
+              if (pendingNotice) setStoreChooserComplianceAlert(pendingNotice);
               setStoreSlug(null);
               setShowStoreSwitcherModal(true);
               setPortalTab('home');
@@ -1350,7 +1375,7 @@ useEffect(() => {
               userStoresList = u.stores;
             }
             userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-            if (userStoresList.length === 1 && userStoresList[0]?.slug) {
+            if (!hasPendingCatalogChooserNotice() && userStoresList.length === 1 && userStoresList[0]?.slug) {
               const singleSlug = userStoresList[0].slug;
               const targetUrl = appendViewParam(`/${singleSlug}/admin`);
               setStoreSlug(singleSlug);
@@ -1361,6 +1386,8 @@ useEffect(() => {
               window.history.replaceState({}, '', targetUrl);
               loadData(singleSlug);
             } else {
+              const pendingNotice = readCatalogChooserNotice();
+              if (pendingNotice) setStoreChooserComplianceAlert(pendingNotice);
               setStoreSlug(null);
               setShowStoreSwitcherModal(true);
               setPortalTab('home');

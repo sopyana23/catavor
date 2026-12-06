@@ -14,7 +14,10 @@ import type { FieldErrors } from '../../../shared/validation/commonFormValidatio
 import { isAnyWAChannelActive, saveQuickStoreWhatsApp, validateQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import type { CatalogStoreItem } from '../components/StoreChooserModal';
 import { isTokenExpired } from '../utils/auth';
-import { appendViewParam, broadcastAuthEvent, trySilentCookieRefresh } from '../utils/authSync';
+import { appendViewParam, broadcastAuthEvent, saveUserActiveSlug, trySilentCookieRefresh } from '../utils/authSync';
+import { clearCatalogChooserNotice, hasPendingCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
+import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
+import { isCatalogChooserRoute } from '../utils/tabletRouteHelpers';
 import { getAvailabilityStatusOptions, getItemTypeFormConfig } from '../utils/catalogConfig';
 import { createInitialTypeDrafts } from '../utils/catalogDraftBuffer';
 import { parseModerationCase } from '../utils/notificationHelpers';
@@ -564,9 +567,17 @@ export async function runHandleChangePassword(e: React.FormEvent | undefined, ct
 }
 
 export async function runHandleSwitchStore(targetStore: CatalogStoreItem, ctx: any) {
-  const { currentUser, handleCloseStoreChooserModal, onThemeChange, onTokenUpdate, onUnauthorized, setShowStoreChooserModal, setSwitchingSlug, setUserStores, showToast, storeSlug, token } = ctx;
+  const { currentUser, handleCloseStoreChooserModal, onThemeChange, onTokenUpdate, onUnauthorized, setShowStoreChooserModal, setSwitchingSlug, setUserStores, showToast, storeChooserComplianceAlert, storeSlug, token } = ctx;
 
-    if (!targetStore.slug || targetStore.slug.toLowerCase() === storeSlug.toLowerCase()) {
+    const onChooserPath = typeof window !== 'undefined' && isCatalogChooserRoute(window.location.pathname);
+    if (
+      !targetStore.slug ||
+      (storeSlug &&
+        targetStore.slug.toLowerCase() === storeSlug.toLowerCase() &&
+        !onChooserPath &&
+        !hasPendingCatalogChooserNotice() &&
+        !storeChooserComplianceAlert)
+    ) {
       handleCloseStoreChooserModal();
       return;
     }
@@ -607,6 +618,8 @@ export async function runHandleSwitchStore(targetStore: CatalogStoreItem, ctx: a
 
       const swData = await res.json().catch(() => ({}));
       if (res.ok && swData?.success) {
+        clearCatalogChooserNotice();
+        invalidateStoreProfileCache();
         if (swData?.token) {
           markClientSessionActive();
           onTokenUpdate?.(COOKIE_SESSION_MARKER);
@@ -629,14 +642,19 @@ export async function runHandleSwitchStore(targetStore: CatalogStoreItem, ctx: a
           try { localStorage.setItem('catavor_stores', JSON.stringify(swData.stores)); } catch {}
           setUserStores(swData.stores);
         }
-        try { sessionStorage.setItem('catavor_active_slug_selected', targetStore.slug); } catch {}
-        localStorage.setItem('catavor_active_slug', targetStore.slug);
+        const resolvedUserId = swData?.user?.id || currentUser?.id;
+        if (resolvedUserId) {
+          saveUserActiveSlug(resolvedUserId, targetStore.slug);
+        } else {
+          try { sessionStorage.setItem('catavor_active_slug_selected', targetStore.slug); } catch {}
+          try { localStorage.setItem('catavor_active_slug', targetStore.slug); } catch {}
+        }
         if (targetStore.store_theme && onThemeChange) {
           onThemeChange(targetStore.store_theme);
         }
         broadcastAuthEvent({
           type: 'STORE_CHANGED',
-          userId: swData?.user?.id || currentUser?.id || '0',
+          userId: resolvedUserId || '0',
           slug: targetStore.slug,
           token: COOKIE_SESSION_MARKER
         });
@@ -839,6 +857,8 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
+        clearCatalogChooserNotice();
+        invalidateStoreProfileCache();
         if (!data.mfa_required && !data.mfa_setup_required) {
           markClientSessionActive();
           onTokenUpdate?.(COOKIE_SESSION_MARKER);
@@ -847,21 +867,33 @@ export async function runHandleCreateStoreSubmit(e: React.FormEvent, ctx: any) {
           try { localStorage.setItem('catavor_user', JSON.stringify(data.user)); } catch {}
         }
         if (data.stores) {
-          localStorage.setItem('catavor_stores', JSON.stringify(data.stores));
+          try { localStorage.setItem('catavor_stores', JSON.stringify(data.stores)); } catch {}
           setUserStores(data.stores);
         }
         const newSlug = data.store?.slug || createStoreForm.store_slug;
+        const resolvedUserId = data.user?.id || currentUser?.id;
         if (newSlug) {
-          try { sessionStorage.setItem('catavor_active_slug_selected', newSlug); } catch {}
-          localStorage.setItem('catavor_active_slug', newSlug);
-          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: currentUser?.id || '0', slug: newSlug, token: COOKIE_SESSION_MARKER });
+          if (resolvedUserId) {
+            saveUserActiveSlug(resolvedUserId, newSlug);
+          } else {
+            try { sessionStorage.setItem('catavor_active_slug_selected', newSlug); } catch {}
+            try { localStorage.setItem('catavor_active_slug', newSlug); } catch {}
+          }
+          broadcastAuthEvent({ type: 'STORE_CHANGED', userId: resolvedUserId || '0', slug: newSlug, token: COOKIE_SESSION_MARKER });
         }
         setShowCreateStoreModal(false);
         setShowStoreChooserModal(false);
         showToast('Profil katalog baru berhasil dibuat!', 'success');
         window.location.href = appendViewParam(`/${newSlug}/admin`);
       } else {
-        setCreateStoreError(data.message || 'Gagal membuat profil katalog baru.');
+        if (data?.field_errors && typeof data.field_errors === 'object') {
+          setCreateStoreFieldErrors(data.field_errors);
+          const firstServerKey = Object.keys(data.field_errors)[0];
+          if (firstServerKey) {
+            focusFieldByKey(`create_store_${firstServerKey}`, document);
+          }
+        }
+        setCreateStoreError(data?.message || 'Gagal membuat profil katalog baru.');
       }
     } catch {
       setCreateStoreError('Koneksi terputus saat membuat katalog baru.');

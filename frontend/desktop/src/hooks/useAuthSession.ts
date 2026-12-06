@@ -5,6 +5,11 @@ import { persistSafeRegistrationDraft, purgeOAuthBroadcastStorage, validateStric
 import { buildPublicStorePath, getCustomDomainMeta, getPublicStorePathPrefix } from '../../../shared/custom-domain/hostContext';
 import { hasRegistrationCheckoutDraft, resolvePortalTabPath } from '../../../shared/navigation/portalTabRoute';
 import { doesQuotaEventMatchActiveSlug, FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS, FOCUS_QUOTA_SYNC_COOLDOWN_MS, mergeQuotaIntoStoreList, shouldTriggerQuotaRefreshOnFocus, syncQuotaToLocalStorageCaches } from '../../../shared/subscription/quotaSync';
+import {
+  hasPendingCatalogChooserNotice,
+  purgeDeletedCatalogClientState,
+} from '../../../shared/store/catalogLifecycleSync';
+import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { DEFAULT_MASTER_CATEGORIES, type ItemCategoryType, type ShopSettings } from '../constants/catalogCoreDefaults';
 import apiClient, { API_BASE, onApiStoreBanned, onApiUnauthorized } from '../utils/apiClient';
 import { cacheLogoAsBase64, getFastStoreLogo, isCatalogChooserRoute, isReservedStoreSlug, isTokenExpired } from '../utils/appRouteHelpers';
@@ -711,7 +716,7 @@ export function useAuthSession(ctx: {
                   userStoresList = parsedUser.stores;
                 }
                 userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-                if (userStoresList.length === 1 && userStoresList[0]?.slug) {
+                if (!hasPendingCatalogChooserNotice() && userStoresList.length === 1 && userStoresList[0]?.slug) {
                   const targetSlug = userStoresList[0].slug;
                   const targetUrl = appendViewParam(`/${targetSlug}/admin`);
                   setStoreSlug(targetSlug);
@@ -830,7 +835,7 @@ export function useAuthSession(ctx: {
                   userStoresList = parsedUser.stores;
                 }
                 userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-                if (userStoresList.length === 1 && userStoresList[0]?.slug) {
+                if (!hasPendingCatalogChooserNotice() && userStoresList.length === 1 && userStoresList[0]?.slug) {
                   const targetSlug = userStoresList[0].slug;
                   const targetUrl = appendViewParam(`/${targetSlug}/admin`);
                   setStoreSlug(targetSlug);
@@ -954,6 +959,75 @@ export function useAuthSession(ctx: {
       setError(null);
   
       const slug = overrideSlug || getStoreSlug() || storeSlug || adminUser?.store_slug;
+
+      const recoverMissingAdminStore = async (missingSlug?: string | null, errCode?: string): Promise<boolean> => {
+        if (!missingSlug || isReservedStoreSlug(missingSlug)) return false;
+        const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+        const isOnAdminRoute = curPath.includes('/admin') || view === 'admin';
+        const hasAuthSession = Boolean(token || getClientSessionMarker() || hasClientSessionMarker());
+        if (!hasAuthSession || !isOnAdminRoute) return false;
+        try {
+          const verifyRes = await fetch(`${API_BASE}/auth/verify`, {
+            credentials: 'include',
+            headers: { 'Accept': 'application/json' },
+          });
+          if (verifyRes.status === 403) {
+            const vData = await verifyRes.json().catch(() => ({}));
+            if (vData?.code === 'ACCOUNT_BANNED' || vData?.code === 'USER_BLACKLISTED' || vData?.code === 'ALL_STORES_BANNED') {
+              handleAccountBanned(vData?.message);
+              return true;
+            }
+            return false;
+          }
+          if (verifyRes.status === 401) {
+            handleUnauthorized('Sesi Anda telah berakhir. Silakan login kembali.');
+            return true;
+          }
+          if (verifyRes.ok) {
+            const vData = await verifyRes.json().catch(() => ({}));
+            if (vData?.success && !isPlatformAdmin(vData?.user)) {
+              const remaining = Array.isArray(vData.stores) ? vData.stores : [];
+              const reason: 'not_found' | 'deleted' = errCode === 'STORE_BANNED' ? 'not_found' : 'not_found';
+              const notice = purgeDeletedCatalogClientState({
+                deletedSlug: missingSlug,
+                remainingStores: remaining,
+                userId: vData?.user?.id || adminUser?.id,
+                reason,
+              });
+              apiClient.invalidate();
+              invalidateStoreProfileCache(missingSlug);
+              setUserStores(remaining);
+              if (vData.user) {
+                setAdminUser({ ...vData.user, store_slug: '', stores: remaining });
+              }
+              setError(null);
+              setFaunas([]);
+              fwdRef.current?.setServerAdminItems?.([]);
+              fwdRef.current?.setServerCatalogItems?.([]);
+              setSelectedFauna(null);
+              setIsDetailActive(false);
+              desktopLastLoadedSlugRef.current = '';
+              document.documentElement.setAttribute('data-theme', 'navy');
+              document.body.setAttribute('data-theme', 'navy');
+              setStoreSlug(null);
+              setIsFirstTimeLogin(true);
+              setStoreChooserComplianceAlert(
+                errCode === 'STORE_BANNED'
+                  ? {
+                      type: 'banned',
+                      message: `Profil katalog '${missingSlug}' tidak dapat diakses atau telah dinonaktifkan oleh Tim Kepatuhan. Rincian telah dikirimkan ke email akun Anda. Anda dapat melanjutkan pengelolaan profil katalog Anda yang lain di bawah ini.`,
+                      bannedSlug: missingSlug,
+                    }
+                  : notice
+              );
+              window.history.replaceState({}, '', appendViewParam('/catalogs'));
+              setShowStoreSwitcherModal(true);
+              return true;
+            }
+          }
+        } catch {}
+        return false;
+      };
       
       // Deduplication guard: Hindari pemanggilan loadData berulang untuk slug yang sama dalam waktu singkat (< 1200ms)
       const now = Date.now();
@@ -979,6 +1053,7 @@ export function useAuthSession(ctx: {
                 const store = freshSettings.data;
                 const isSuspended = Boolean(store.is_suspended || freshSettings.is_suspended || store.dormancy_status === 'suspended');
                 const fetched = {
+                  id: store.id,
                   plan: store.plan || 'free',
                   enable_wa_direct: store.enable_wa_direct !== undefined ? store.enable_wa_direct : true,
                   enable_wa_rekber: store.enable_wa_rekber !== undefined ? store.enable_wa_rekber : true,
@@ -1029,6 +1104,7 @@ export function useAuthSession(ctx: {
             const store = settingsData.data;
             const isSuspended = Boolean(store.is_suspended || settingsData.is_suspended || store.dormancy_status === 'suspended');
             const fetchedSettings = {
+              id: store.id,
               plan: store.plan || 'free',
               enable_wa_direct: store.enable_wa_direct !== undefined ? store.enable_wa_direct : true,
               enable_wa_rekber: store.enable_wa_rekber !== undefined ? store.enable_wa_rekber : true,
@@ -1102,43 +1178,8 @@ export function useAuthSession(ctx: {
               setAdminItemsRefreshKey((prev) => prev + 1);
             }
           } else {
-            // If store is 404/not found, and currently logged in as this store owner, verify if account was banned
-            const isStoreOwner = Boolean(token && adminUser && slug && !isReservedStoreSlug(slug) && (
-              adminUser.store_slug?.toLowerCase() === slug.toLowerCase() ||
-              (adminUser as any).username?.toLowerCase() === slug.toLowerCase() ||
-              (userStores && userStores.some(s => s.slug?.toLowerCase() === slug.toLowerCase()))
-            ));
-            if (isStoreOwner) {
-              try {
-                const verifyRes = await fetch(`${API_BASE}/auth/verify`, {
-                  credentials: 'include', headers: { 'Accept': 'application/json' }
-                });
-                if (verifyRes.status === 403) {
-                  const vData = await verifyRes.json().catch(() => ({}));
-                  if (vData?.code === 'ACCOUNT_BANNED' || vData?.code === 'USER_BLACKLISTED' || vData?.code === 'ALL_STORES_BANNED') {
-                    handleAccountBanned(vData?.message);
-                    return;
-                  }
-                } else if (verifyRes.ok) {
-                  const vData = await verifyRes.json().catch(() => ({}));
-                  if (vData?.success && Array.isArray(vData?.stores) && vData.stores.length > 0) {
-                    setUserStores(vData.stores);
-                    setStoreChooserComplianceAlert({
-                      type: 'banned',
-                      message: `Profil katalog '${slug}' tidak dapat diakses atau telah dinonaktifkan oleh Tim Kepatuhan. Rincian telah dikirimkan ke email akun Anda. Anda dapat melanjutkan pengelolaan profil katalog Anda yang lain di bawah ini.`,
-                      bannedSlug: slug
-                    });
-                    // RULE: Toko sebelumnya dibanned -> reset tema ke default landing page navy & reset active slug
-                    document.documentElement.setAttribute('data-theme', 'navy');
-                    document.body.setAttribute('data-theme', 'navy');
-                    setStoreSlug(null);
-                    window.history.pushState({}, '', '/catalogs');
-                    setShowStoreSwitcherModal(true);
-                    return;
-                  }
-                }
-              } catch {}
-            }
+            const recovered = await recoverMissingAdminStore(slug, settingsData?.code);
+            if (recovered) return;
             const emptySettings: ShopSettings = {
               whatsapp_number: '',
               store_slogan: '',
@@ -1168,6 +1209,8 @@ export function useAuthSession(ctx: {
       } catch (err: any) {
         console.error(err);
         if (err?.status === 404 || err?.statusCode === 404 || err?.code === 'STORE_BANNED' || err?.message?.toLowerCase().includes('tidak ditemukan') || err?.message?.toLowerCase().includes('dinonaktifkan') || err?.message?.includes('404')) {
+          const recovered = await recoverMissingAdminStore(slug, err?.code);
+          if (recovered) return;
           const emptySettings: ShopSettings = {
             whatsapp_number: '',
             store_slogan: '',

@@ -253,6 +253,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       }
       const res = await fetch(`${apiBase}/stores/${currentStore.id}`, {
         method: 'DELETE',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -320,6 +321,7 @@ export const DangerZoneSettingsView: React.FC<DangerZoneSettingsViewProps> = ({
       }
       const res = await fetch(`${apiBase}/user/account`, {
         method: 'DELETE',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },

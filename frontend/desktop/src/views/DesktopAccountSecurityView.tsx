@@ -36,6 +36,7 @@ export interface DesktopAccountSecurityViewProps {
   copiedActivityDiff: any;
   fetchActivityLogs: (...args: any[]) => any;
   getStoreSlug: () => string | null;
+  handleCatalogDeleted: (deletedSlug: string, remainingStores: any[], sessionRotated?: boolean) => void;
   handleExportCatalog: any;
   handleLogout: any;
   handleProfileUpdate: any;
@@ -114,6 +115,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
   copiedActivityDiff,
   fetchActivityLogs,
   getStoreSlug,
+  handleCatalogDeleted,
   handleExportCatalog,
   handleLogout,
   handleProfileUpdate,
@@ -1707,30 +1709,17 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                     <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Memuat zona berbahaya...</div>}>
                       <DangerZoneSettingsView
                         currentStore={
-                          (userStores && userStores.find(s => s.slug?.toLowerCase() === (storeSlug || '').toLowerCase())) ||
-                          (userStores && userStores[0]) ||
-                          (settings ? { id: (settings as any).id || (settings as any).store_id || 0, slug: storeSlug || '', store_title: (settings as any).store_title } : null)
+                          (storeSlug
+                            ? (userStores && userStores.find(s => s.slug?.toLowerCase() === storeSlug.toLowerCase())) ||
+                              (settings ? { id: (settings as any).id || (settings as any).store_id || 0, slug: storeSlug, store_title: (settings as any).store_title } : null)
+                            : (userStores && userStores[0]) || null)
                         }
                         currentUser={adminUser ? { id: adminUser.id, email: adminUser.email, name: adminUser.name, has_custom_password: Boolean((adminUser as any).has_custom_password !== false) } : null}
                         userStores={userStores || []}
                         token={token || ''}
                         apiBase={API_BASE}
-                        onStoreDeleted={(_deletedSlug, remainingStores, sessionRotated) => {
-                          if (sessionRotated) {
-                            try {
-                              markClientSessionActive();
-                            } catch {}
-                            setToken(COOKIE_SESSION_MARKER);
-                          }
-                          setUserStores(remainingStores);
-                          try {
-                            localStorage.setItem('catavor_stores', JSON.stringify(remainingStores));
-                          } catch {}
-                          if (remainingStores && remainingStores.length > 0) {
-                            handleSwitchStore(remainingStores[0].slug);
-                          } else {
-                            handleLogout();
-                          }
+                        onStoreDeleted={(deletedSlug, remainingStores, sessionRotated) => {
+                          handleCatalogDeleted(deletedSlug, remainingStores, sessionRotated);
                         }}
                         onAccountDeleted={() => {
                           handleLogout();

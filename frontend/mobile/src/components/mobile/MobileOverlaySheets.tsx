@@ -7,6 +7,7 @@ import { FormattedText, ExternalLinkWarningModal } from '../FormattedText';
 import { getCatalogReportReasons } from '../../../../shared/reporting/reportReasons';
 import { MAX_REPORT_NOTES_LENGTH, MAX_REPORT_EMAIL_LENGTH, submitPublicReport } from '../../../../shared/reporting/submitReport';
 import { catalogInvalidInputStyle, CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
+import { deriveAutoStoreSlug } from '../../../../shared/validation/commonFormValidation';
 import { GatewayActivationSuccessModal, GatewayOrderTerminalModal } from '../../../../shared/finance/GatewayCheckoutExperience';
 import React from 'react';
 
@@ -2303,9 +2304,9 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
         </div>
       )}
 
-{Boolean(token) && showStoreSwitcherModal && (
+{Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal && (
 <React.Suspense fallback={null}><StoreChooserSheet
-        isOpen={Boolean(token) && showStoreSwitcherModal}
+        isOpen={Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal}
         user={adminUser}
         stores={userStores}
         activeSlug={(() => {
@@ -2339,6 +2340,9 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
 {showCreateStoreModal && (
         <div
           className="bottom-sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mobile-create-store-title"
           style={{ zIndex: 100005 }}
           onClick={() => {
             if (!createStoreLoading) setShowCreateStoreModal(false);
@@ -2351,48 +2355,54 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               transform: `translateY(${Math.max(0, sheetDragY)}px)`,
               transition: isSheetDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
               maxHeight: '88vh',
-              padding: '0.65rem 1.15rem 1rem'
+              padding: '0.65rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px))'
             }}
           >
             {/* Smooth Drag Handle Area */}
             <div
               className="bottom-sheet-handle-bar"
-              onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
-              onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
+              style={{ touchAction: 'none' }}
+              onTouchStart={(e) => { if (!createStoreLoading) handleSheetDragStart(e.touches[0].clientY); }}
+              onTouchMove={(e) => { if (!createStoreLoading) handleSheetDragMove(e.touches[0].clientY); }}
               onTouchEnd={() => handleSheetDragEnd('create_store')}
-              onMouseDown={(e) => handleSheetDragStart(e.clientY)}
-              onMouseMove={(e) => handleSheetDragMove(e.clientY)}
+              onMouseDown={(e) => { if (!createStoreLoading) handleSheetDragStart(e.clientY); }}
+              onMouseMove={(e) => { if (!createStoreLoading) handleSheetDragMove(e.clientY); }}
               onMouseUp={() => handleSheetDragEnd('create_store')}
             >
               <div className="bottom-sheet-handle" />
             </div>
 
-            {/* Header */}
+            {/* Header (Clean — zero X close button per mobile bottom-sheet standard) */}
             <div
               className="bottom-sheet-header"
-              onTouchStart={(e) => handleSheetDragStart(e.touches[0].clientY)}
-              onTouchMove={(e) => handleSheetDragMove(e.touches[0].clientY)}
+              style={{ touchAction: 'none' }}
+              onTouchStart={(e) => { if (!createStoreLoading) handleSheetDragStart(e.touches[0].clientY); }}
+              onTouchMove={(e) => { if (!createStoreLoading) handleSheetDragMove(e.touches[0].clientY); }}
               onTouchEnd={() => handleSheetDragEnd('create_store')}
-              onMouseDown={(e) => handleSheetDragStart(e.clientY)}
-              onMouseMove={(e) => handleSheetDragMove(e.clientY)}
+              onMouseDown={(e) => { if (!createStoreLoading) handleSheetDragStart(e.clientY); }}
+              onMouseMove={(e) => { if (!createStoreLoading) handleSheetDragMove(e.clientY); }}
               onMouseUp={() => handleSheetDragEnd('create_store')}
             >
               <div className="bottom-sheet-title-box">
                 <Plus size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
                 <div>
-                  <h3 className="bottom-sheet-title">Buat Profil Katalog Baru</h3>
+                  <h3 id="mobile-create-store-title" className="bottom-sheet-title">Buat Profil Katalog Baru</h3>
                 </div>
               </div>
             </div>
 
             {createStoreError && (
-              <div style={{ margin: '0.5rem 0.15rem 0', padding: '0.65rem 0.85rem', borderRadius: '0.6rem', backgroundColor: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171', fontSize: '0.75rem', fontWeight: 600 }}>
+              <div
+                role="alert"
+                aria-live="assertive"
+                style={{ margin: '0.5rem 0.15rem 0', padding: '0.65rem 0.85rem', borderRadius: '0.6rem', backgroundColor: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171', fontSize: '0.75rem', fontWeight: 600 }}
+              >
                 {createStoreError}
               </div>
             )}
 
             {/* Scrollable Form Body */}
-            <div className="bottom-sheet-scrollable-body" style={{ maxHeight: '58vh', padding: '0.65rem 0.15rem' }}>
+            <div className="bottom-sheet-scrollable-body" style={{ maxHeight: '58vh', padding: '0.65rem 0.15rem', overscrollBehavior: 'contain' }}>
               <form id="create-store-mobile-form" noValidate onSubmit={handleCreateStoreSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 {/* Nama Usaha */}
                 <div className="form-group" style={{ marginBottom: 0 }} data-field-key="create_store_store_name">
@@ -2402,18 +2412,24 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   <input
                     type="text"
                     className="form-input"
+                    aria-invalid={Boolean(createStoreFieldErrors.store_name)}
+                    disabled={createStoreLoading}
                     placeholder="Contoh: Studio Foto Kayu, Kedai Kopi Dua"
                     value={createStoreForm.store_name}
                     onChange={(e) => {
                       const name = e.target.value;
-                      const autoSlug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                      const prevAuto = deriveAutoStoreSlug(createStoreForm.store_name || '');
+                      const shouldAutoUpdateSlug = !createStoreForm.store_slug || createStoreForm.store_slug === prevAuto;
+                      const nextSlug = shouldAutoUpdateSlug ? deriveAutoStoreSlug(name) : createStoreForm.store_slug;
                       setCreateStoreForm((prev: any) => ({
                         ...prev,
                         store_name: name,
-                        store_slug: autoSlug
+                        store_slug: nextSlug
                       }));
-                      if (createStoreFieldErrors.store_name) setCreateStoreFieldErrors((prev: any) => ({ ...prev, store_name: undefined }));
-                      if (autoSlug) checkCreateStoreSlug(autoSlug);
+                      if (createStoreFieldErrors.store_name || createStoreFieldErrors.store_slug) {
+                        setCreateStoreFieldErrors((prev: any) => ({ ...prev, store_name: undefined, store_slug: undefined }));
+                      }
+                      if (shouldAutoUpdateSlug) checkCreateStoreSlug(nextSlug);
                     }}
                     style={{ fontSize: '0.85rem', padding: '0.65rem 0.85rem', borderRadius: '0.6rem', ...catalogInvalidInputStyle(createStoreFieldErrors.store_name) }}
                   />
@@ -2429,13 +2445,15 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                     <input
                       type="text"
                       className="form-input"
+                      aria-invalid={Boolean(createStoreFieldErrors.store_slug)}
+                      disabled={createStoreLoading}
                       placeholder="nama-katalog"
                       value={createStoreForm.store_slug}
                       onChange={(e) => {
                         const slugVal = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
                         setCreateStoreForm((prev: any) => ({ ...prev, store_slug: slugVal }));
                         if (createStoreFieldErrors.store_slug) setCreateStoreFieldErrors((prev: any) => ({ ...prev, store_slug: undefined }));
-                        if (slugVal) checkCreateStoreSlug(slugVal);
+                        checkCreateStoreSlug(slugVal);
                       }}
                       style={{
                         fontSize: '0.85rem',
@@ -2552,7 +2570,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 className="btn-secondary"
                 onClick={() => setShowCreateStoreModal(false)}
                 disabled={createStoreLoading}
-                style={{ flex: 1, padding: '0.75rem', borderRadius: '0.75rem', fontSize: '0.84rem', fontWeight: 700, cursor: 'pointer' }}
+                style={{ flex: 1, minHeight: '44px', padding: '0.75rem', borderRadius: '0.75rem', fontSize: '0.84rem', fontWeight: 700, cursor: createStoreLoading ? 'not-allowed' : 'pointer' }}
               >
                 Batal
               </button>
@@ -2560,8 +2578,8 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 type="submit"
                 form="create-store-mobile-form"
                 className="btn-primary"
-                disabled={createStoreLoading || (createStoreSlugStatus !== null && !createStoreSlugStatus.available)}
-                style={{ flex: 2, padding: '0.75rem', borderRadius: '0.75rem', fontSize: '0.84rem', fontWeight: 800, cursor: 'pointer', boxShadow: '0 4px 14px var(--primary-glow)' }}
+                disabled={createStoreLoading || createStoreSlugChecking}
+                style={{ flex: 2, minHeight: '44px', padding: '0.75rem', borderRadius: '0.75rem', fontSize: '0.84rem', fontWeight: 800, cursor: createStoreLoading ? 'not-allowed' : 'pointer', boxShadow: '0 4px 14px var(--primary-glow)' }}
               >
                 {createStoreLoading ? 'Membuat Profil...' : 'Buat Katalog & Buka'}
               </button>

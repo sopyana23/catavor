@@ -13,6 +13,13 @@ import { isPlatformAdmin } from '../utils/rbac';
 import type { DetailedAnalyticsData } from '../components/AnalyticsPage';
 import { getMobileTrafficAttribution } from '../utils/mobileAppHelpers';
 import { appendViewParam } from '../utils/authSync';
+import {
+  hasPendingCatalogChooserNotice,
+  purgeDeletedCatalogClientState,
+  readCatalogChooserNotice,
+  type CatalogChooserNotice,
+} from '../../../shared/store/catalogLifecycleSync';
+import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { revokeRemovedAttachmentBlobUrls, revokeAttachmentBlobUrls } from '../../../shared/upload/deferredImageUpload';
 import type { DocumentPreviewData } from '../components/DocumentPreviewModal';
 
@@ -446,9 +453,15 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     }, 240);
   };
 
+  const [createStoreLoading, setCreateStoreLoading] = useState<boolean>(false);
+
   const handleSheetDragEnd = (type: BottomSheetType) => {
     if (!isSheetDragging) return;
     setIsSheetDragging(false);
+    if (type === 'create_store' && createStoreLoading) {
+      setSheetDragY(0);
+      return;
+    }
     if (sheetDragY > 70) {
       closeSheetWithAnimation(type);
       return;
@@ -868,13 +881,24 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     if (typeof window === 'undefined') return false;
     const curToken = getClientSessionMarker();
     if (!curToken || isTokenExpired(curToken)) return false;
-    return isCatalogChooserRoute(window.location.pathname);
+    if (!isCatalogChooserRoute(window.location.pathname)) return false;
+    try {
+      const rawStores = localStorage.getItem('catavor_stores');
+      let parsed = rawStores ? JSON.parse(rawStores) : [];
+      if (!Array.isArray(parsed) || parsed.length === 0) {
+        const rawUser = localStorage.getItem('catavor_user');
+        if (rawUser) {
+          const u = JSON.parse(rawUser);
+          if (Array.isArray(u?.stores)) parsed = u.stores;
+        }
+      }
+      if (!hasPendingCatalogChooserNotice() && Array.isArray(parsed) && parsed.length === 1 && parsed[0]?.slug) {
+        return false;
+      }
+    } catch { }
+    return true;
   });
-  const [storeChooserComplianceAlert, setStoreChooserComplianceAlert] = useState<{
-    type: 'banned' | 'suspended' | 'info';
-    message: string;
-    bannedSlug?: string;
-  } | null>(null);
+  const [storeChooserComplianceAlert, setStoreChooserComplianceAlert] = useState<CatalogChooserNotice | null>(() => readCatalogChooserNotice());
   const [switchingStoreSlug, setSwitchingStoreSlug] = useState<string | null>(null);
   const [showCreateStoreModal, setShowCreateStoreModal] = useState<boolean>(false);
   const [createStoreForm, setCreateStoreForm] = useState({
@@ -884,10 +908,25 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
     whatsapp_number: '',
     store_theme: 'navy'
   });
-  const [createStoreLoading, setCreateStoreLoading] = useState<boolean>(false);
   const [createStoreError, setCreateStoreError] = useState<string | null>(null);
   const [createStoreSlugChecking, setCreateStoreSlugChecking] = useState<boolean>(false);
   const [createStoreSlugStatus, setCreateStoreSlugStatus] = useState<{ available: boolean; message: string } | null>(null);
+  const createStoreSlugTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const createStoreSlugReqIdRef = useRef<number>(0);
+  useEffect(() => {
+    return () => {
+      if (createStoreSlugTimerRef.current) {
+        clearTimeout(createStoreSlugTimerRef.current);
+        createStoreSlugTimerRef.current = null;
+      }
+    };
+  }, []);
+  useEffect(() => {
+    if (showCreateStoreModal) {
+      setCreateStoreError(null);
+      actionCtxRef.current?.setCreateStoreFieldErrors?.({});
+    }
+  }, [showCreateStoreModal]);
 
   const isStoreOwner = Boolean(
     token &&
@@ -1021,7 +1060,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
 
         const activeStores = normalizedStores.filter(s => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
         const curPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
-        if (isCatalogChooserRoute(curPath) && activeStores.length === 1 && activeStores[0]?.slug) {
+        if (isCatalogChooserRoute(curPath) && !hasPendingCatalogChooserNotice() && activeStores.length === 1 && activeStores[0]?.slug) {
           const singleSlug = activeStores[0].slug;
           try {
             sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
@@ -1039,6 +1078,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
         }
         const currentSlug = (storeSlug || getStoreSlug() || '').toLowerCase();
         const activeMatch = normalizedStores.find(st => st.slug.toLowerCase() === currentSlug);
+        const isOnAdminRoute = curPath.includes('/admin') || (view === 'tabs' && activeTab === 'admin');
         if (activeMatch) {
           const isSusp = Boolean(activeMatch.is_suspended || activeMatch.dormancy_status === 'suspended');
           setSettings((prev: any) => ({
@@ -1047,23 +1087,26 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
             is_suspended: isSusp,
             suspension_reason: activeMatch.suspension_reason || prev.suspension_reason
           }));
-        } else if (currentSlug && !isReservedStoreSlug(currentSlug) && token && normalizedStores.length > 0) {
-          // If the currently viewed catalog is no longer in active stores, it was permanently banned
-          setStoreChooserComplianceAlert({
-            type: 'banned',
-            message: `Profil katalog '${currentSlug}' telah dinonaktifkan secara permanen karena pelanggaran pedoman platform. Anda dapat melanjutkan pengelolaan profil katalog Anda yang lain di bawah ini.`,
-            bannedSlug: currentSlug
+        } else if (currentSlug && !isReservedStoreSlug(currentSlug) && token && isOnAdminRoute && !isPlatformAdmin(adminUser)) {
+          const notice = purgeDeletedCatalogClientState({
+            deletedSlug: currentSlug,
+            remainingStores: normalizedStores,
+            userId: adminUser?.id,
+            reason: 'not_found',
           });
+          invalidateStoreProfileCache(currentSlug);
+          setStoreChooserComplianceAlert(notice);
+          setIsFirstTimeLogin(true);
           document.documentElement.setAttribute('data-theme', 'navy');
           document.body.setAttribute('data-theme', 'navy');
           setStoreSlug(null);
+          setView('tabs');
+          setActiveTab('catalog');
+          setPortalTab('home');
           try {
             sessionStorage.removeItem(`catavor_store_suspended_${currentSlug}`);
-            localStorage.removeItem(`catavor_store_${currentSlug}`);
-            sessionStorage.removeItem('catavor_active_slug_selected');
-            localStorage.removeItem('catavor_active_slug');
           } catch { }
-          window.history.pushState({ chooser: true }, '', '/catalogs');
+          window.history.replaceState({ chooser: true }, '', appendViewParam('/catalogs'));
           setShowStoreSwitcherModal(true);
         }
       }
@@ -1092,7 +1135,11 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
           userStoresList = (adminUser as any).stores;
         }
         userStoresList = userStoresList.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-        if (userStoresList.length === 1 && userStoresList[0]?.slug) {
+        const pendingNotice = readCatalogChooserNotice();
+        if (pendingNotice) {
+          setStoreChooserComplianceAlert(pendingNotice);
+        }
+        if (!pendingNotice && !hasPendingCatalogChooserNotice() && userStoresList.length === 1 && userStoresList[0]?.slug) {
           const targetSlug = userStoresList[0].slug;
           setShowStoreSwitcherModal(false);
           setStoreSlug(targetSlug);
@@ -1105,7 +1152,7 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
         }
         setShowStoreSwitcherModal(true);
         const hasActiveSlug = Boolean(localStorage.getItem('catavor_active_slug') || sessionStorage.getItem('catavor_active_slug_selected'));
-        setIsFirstTimeLogin(!hasActiveSlug);
+        setIsFirstTimeLogin(!hasActiveSlug || Boolean(pendingNotice));
         fetchMyStores();
       } else {
         setShowStoreSwitcherModal(false);
@@ -1135,6 +1182,9 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   };
 
   const handleCloseStoreChooserModal = () => {
+    if ((storeChooserComplianceAlert || hasPendingCatalogChooserNotice()) && !storeSlug) {
+      return;
+    }
     setShowStoreSwitcherModal(false);
     setStoreChooserComplianceAlert(null);
     setIsFirstTimeLogin(false);
@@ -1209,27 +1259,35 @@ const [extendingActivity, setExtendingActivity] = useState<boolean>(false)
   const checkCreateStoreSlug = (slug: string) => {
     const clean = slug.toLowerCase().replace(/[^a-z0-9-]/g, '');
     setCreateStoreForm(prev => ({ ...prev, store_slug: clean }));
+    if (createStoreSlugTimerRef.current) {
+      clearTimeout(createStoreSlugTimerRef.current);
+      createStoreSlugTimerRef.current = null;
+    }
+    const reqId = ++createStoreSlugReqIdRef.current;
     if (clean.length < 3) {
       setCreateStoreSlugStatus(null);
       setCreateStoreSlugChecking(false);
       return;
     }
     setCreateStoreSlugChecking(true);
-    const timer = setTimeout(async () => {
+    createStoreSlugTimerRef.current = setTimeout(async () => {
       try {
-        const res = await fetch(`${API_BASE}/check-slug/${clean}`);
+        const res = await fetch(`${API_BASE}/check-slug/${encodeURIComponent(clean)}`);
         const data = await res.json();
+        if (reqId !== createStoreSlugReqIdRef.current) return;
         setCreateStoreSlugStatus({
-          available: data.available,
+          available: Boolean(data.available),
           message: data.message || (data.available ? 'Username tersedia' : 'Username sudah digunakan')
         });
       } catch {
+        if (reqId !== createStoreSlugReqIdRef.current) return;
         setCreateStoreSlugStatus(null);
       } finally {
-        setCreateStoreSlugChecking(false);
+        if (reqId === createStoreSlugReqIdRef.current) {
+          setCreateStoreSlugChecking(false);
+        }
       }
-    }, 400);
-    return () => clearTimeout(timer);
+    }, 350);
   };
 
   const handleCreateStoreSubmit = async (e: React.FormEvent) => {

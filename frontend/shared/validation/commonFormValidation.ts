@@ -145,6 +145,34 @@ export function validateProfileNameField(name: string): ValidationOutcome<'name'
   return finalizeOutcome(errors, ['name']);
 }
 
+const RESERVED_CATALOG_SLUGS = new Set([
+  'api', 'sanctum', 'desktop', 'mobile', 'tablet', 'assets', 'login',
+  'forgot-password', 'reset-password', 'register', 'checkout', 'admin',
+  'catavor', 'catafor', 'katavor', 'katafor', 'platform', 'system', 'ops',
+  'dashboard', 'terms', 'privacy', 'acceptable-use', 'acceptable_use',
+  'syarat-ketentuan', 'kebijakan-privasi', 'ketentuan-penggunaan', 'policies',
+  'kebijakan', 'legal', 'prohibited', 'barang-terlarang', 'ketentuan-langganan',
+  'transactions', 'pedoman-transaksi', 'moderation', 'standar-moderasi',
+  'explore', 'directory', 'internal', 'staff', 'settings', 'pengaturan',
+  'notifications', 'notifikasi', 'articles', 'artikel', 'subscription',
+  'langganan', 'help', 'bantuan', 'support', 'catalogs', 'select-catalog',
+  'stores', 'tentang', 'tentang-kami', 'about', 'kontak', 'contact',
+]);
+
+export function isReservedCatalogSlug(slug?: string | null): boolean {
+  const clean = (slug || '').trim().toLowerCase();
+  if (!clean) return false;
+  return RESERVED_CATALOG_SLUGS.has(clean);
+}
+
+export function deriveAutoStoreSlug(storeName: string): string {
+  return (storeName || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 30);
+}
+
 export function validateCreateStoreFields(input: {
   storeName: string;
   storeSlug: string;
@@ -152,12 +180,28 @@ export function validateCreateStoreFields(input: {
   slugMessage?: string;
 }): ValidationOutcome<'store_name' | 'store_slug'> {
   const errors: FieldErrors<'store_name' | 'store_slug'> = {};
-  if (!(input.storeName || '').trim()) {
+  const trimmedName = (input.storeName || '').trim();
+  const nameCharCount = Array.from(trimmedName).length;
+  if (!trimmedName) {
     errors.store_name = 'Nama katalog / usaha wajib diisi.';
+  } else if (nameCharCount < 3) {
+    errors.store_name = 'Nama katalog / usaha minimal 3 karakter.';
+  } else if (nameCharCount > 100) {
+    errors.store_name = 'Nama katalog / usaha maksimal 100 karakter.';
   }
-  const cleanSlug = (input.storeSlug || '').trim();
+
+  const cleanSlug = (input.storeSlug || '').trim().toLowerCase();
+  const alnumCount = cleanSlug.replace(/[^a-z0-9]/g, '').length;
   if (!cleanSlug) {
     errors.store_slug = 'Link username katalog wajib diisi.';
+  } else if (cleanSlug.length < 3 || alnumCount < 3) {
+    errors.store_slug = 'Link username minimal 3 karakter huruf atau angka.';
+  } else if (cleanSlug.length > 50) {
+    errors.store_slug = 'Link username maksimal 50 karakter.';
+  } else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleanSlug)) {
+    errors.store_slug = 'Link username hanya boleh berisi huruf kecil, angka, dan tanda hubung (tanpa diawali atau diakhiri tanda hubung).';
+  } else if (isReservedCatalogSlug(cleanSlug)) {
+    errors.store_slug = `Username link '${cleanSlug}' dicadangkan oleh sistem Catavor. Silakan pilih nama lain.`;
   } else if (input.slugUnavailable) {
     errors.store_slug = input.slugMessage || 'Username link katalog sudah digunakan. Silakan pilih username lain.';
   }

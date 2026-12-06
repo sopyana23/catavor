@@ -42,8 +42,10 @@ import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../shared/monetizatio
 
 import type { MFAChallengeFactor } from './components/MFAChallengeView'
 
-import { API_BASE } from './utils/apiClient'
+import apiClient, { API_BASE } from './utils/apiClient'
 import { smartBack, useModalBackHandler } from './utils/navigation'
+import { purgeDeletedCatalogClientState } from '../../shared/store/catalogLifecycleSync'
+import { invalidateStoreProfileCache } from '../../shared/store/storeProfileFetcher'
 
 import { ErrorBoundary } from './components/ErrorBoundary'
 
@@ -53,7 +55,7 @@ import { getStoredRegistrationToken, setStoredRegistrationToken } from '../../sh
 
 import { MobilePoliciesView, type PolicyKey } from './components/MobilePoliciesView'
 
-import { resolveAuthenticatedRedirect } from './utils/authSync'
+import { appendViewParam, resolveAuthenticatedRedirect } from './utils/authSync'
 
 import { COOKIE_SESSION_MARKER, getClientSessionMarker, markClientSessionActive } from '../../shared/auth/cookieSession'
 
@@ -2265,7 +2267,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   useModalBackHandler({ isOpen: showPurchaseOptions, onClose: () => setShowPurchaseOptions(false), modalId: 'purchase-options' });
   useModalBackHandler({ isOpen: Boolean(actionMenuData), onClose: () => setActionMenuData(null), modalId: 'action-menu' });
   useModalBackHandler({ isOpen: showStoreSwitcherModal, onClose: handleCloseStoreChooserModal, modalId: 'store-switcher' });
-  useModalBackHandler({ isOpen: showCreateStoreModal, onClose: () => setShowCreateStoreModal(false), modalId: 'create-store' });
+  useModalBackHandler({ isOpen: showCreateStoreModal, onClose: () => { if (!createStoreLoading) setShowCreateStoreModal(false); }, modalId: 'create-store' });
   useModalBackHandler({ isOpen: showCategorySheet, onClose: () => setShowCategorySheet(false), modalId: 'category-sheet' });
   useModalBackHandler({ isOpen: showSortSheet, onClose: () => setShowSortSheet(false), modalId: 'sort-sheet' });
   useModalBackHandler({ isOpen: showFilterSheet, onClose: () => setShowFilterSheet(false), modalId: 'filter-sheet' });
@@ -2694,9 +2696,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     selectedTicket, serverAdminItems, serverCatalogItems, serverPagination, setAboutSubView, setActionMenuData,
     setActiveTab, setAdminItemsRefreshKey, setAdminSubTab, setAdminUser, setArchiveConfirmModal, setCatalogMetrics,
     setDisplayLimit, setDynamicFaqs, setError, setFaunas, setInitialProofOrder, setInitialProofUrl,
-    setInitialSubscriptionOrders, setIsAppInitializing, setIsDetailActive, setIsPasswordChanged, setLoading, setLoadingMore,
+    setInitialSubscriptionOrders, setIsAppInitializing, setIsDetailActive, setIsFirstTimeLogin, setIsPasswordChanged, setLoading, setLoadingMore,
     setLoginError, setLoginForm, setMasterCategories, setMasterClasses, setMasterHabitats, setMasterShippingCoverages,
-    setMasterStatuses, setMobileAulaaChannel, setPaymentMethod, setPortalTab, setSelectedFauna, setSettings,
+    setMasterStatuses, setMobileAulaaChannel, setPaymentMethod, setPortalTab, setSelectedFauna, setServerAdminItems, setServerCatalogItems, setSettings,
     setSettingsForm, setShowDiscardConfirmSheet, setShowLightbox, setShowPurchaseOptions, setShowStoreSwitcherModal, setStoreChooserComplianceAlert,
     setStoreQuota, setStoreSlug, setSubscriptionPlans, setToken, setUserStores, setView,
     settings, showStoreSwitcherModal, showToast, sortBy, storeSlug, storeSlugRef,
@@ -2755,7 +2757,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     handleStartOrOpenAppeal, handleUnauthorized, inlineStoreWaInputRef, inlineStoreWaNumber, isFirstTicketLoadRef, isFirstTimeLogin,
     isFreePrice, isReservedStoreSlug, isSuspendedAccountState, lastPaidPriceRef, loadData, loginForm,
     masterCategoryContextTab, mobileAnalyticsCacheRef, mobileAulaaChannel, mobileCatalogMetricsLastFetchRef, mobileFetchTicketsPingRef, mobileIsFetchingTicketDetailsRef,
-    mobileIsFetchingTicketsRef, mobileLastTicketsFetchTimeRef, mobileLastTokenCheckTimeRef, mobileSettingsTab, mobileVerifiedTokenRef, normalizeUploadedUrl,
+    mobileIsFetchingTicketsRef, mobileLastLoadedSlugRef, mobileLastTicketsFetchTimeRef, mobileLastTokenCheckTimeRef, mobileSettingsTab, mobileVerifiedTokenRef, normalizeUploadedUrl,
     openEditSheet, paymentMethod, paymentProofNote, paymentProofPreview, pendingStoreLogo, pendingStoreLogoRef,
     platformSettings, playSupportChime, prevTicketMessagesRef, profileForm, profileOtpCode, profilePasswordMode,
     readTicketIdsRef, registerBillingCycle, registerForm, registerPlan, resetCrudState, selectedPaymentFamily,
@@ -2764,7 +2766,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setBackupPasswordSuccess, setCreateStoreError, setCreateStoreFieldErrors, setCreateStoreForm, setCreateStoreLoading, setCreateStoreSlugStatus,
     setCrudError, setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCrudLoading,
     setCrudMode, setCustomClass, setCustomConservationStatus, setCustomDomainLoading, setCustomHabitat, setCustomShippingCoverage,
-    setEditId, setEditingModerationMeta, setFaunas, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordLoading,
+    setEditId, setEditingModerationMeta, setError, setFaunas, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordLoading,
     setInlineStoreWaError, setInlineStoreWaNumber, setIsCreatingTicket, setIsDetailActive, setIsFirstTimeLogin, setIsFreePrice,
     setIsPasswordChanged, setIsStartingAppeal, setIsSubmittingCSAT, setIsUploadingAttachment, setLoadingTickets, setLoginError,
     setLoginFieldErrors, setLoginLoading, setLoginRedirectPortal, setLogoUploading, setMfaChallenge, setMfaSetupPending,
@@ -2785,6 +2787,45 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     ticketLimit, ticketNewAttachments, ticketPage, ticketReplyAttachments, tickets, token,
     typeDraftsRef, userStores, verificationToken,
   };
+
+  const handleCatalogDeleted = useCallback((deletedSlug: string, remainingStores: any[], sessionRotated?: boolean) => {
+    const safeRemaining = Array.isArray(remainingStores) ? remainingStores : [];
+    const deletedMeta = userStores.find((s: any) => s.slug?.toLowerCase() === deletedSlug.toLowerCase());
+    const notice = purgeDeletedCatalogClientState({
+      deletedSlug,
+      deletedTitle: deletedMeta?.store_title || settings?.store_title,
+      remainingStores: safeRemaining,
+      userId: adminUser?.id,
+      reason: 'deleted',
+    });
+    apiClient.invalidate();
+    invalidateStoreProfileCache(deletedSlug);
+    if (sessionRotated) {
+      try {
+        markClientSessionActive();
+      } catch { }
+      setToken(COOKIE_SESSION_MARKER);
+    }
+    setUserStores(safeRemaining);
+    setAdminUser((prev: any) => (prev ? { ...prev, store_slug: '', stores: safeRemaining } : prev));
+    setFaunas([]);
+    setServerAdminItems(null);
+    setServerCatalogItems([]);
+    setSelectedFauna(null);
+    setIsDetailActive(false);
+    setError(null);
+    mobileLastLoadedSlugRef.current = '';
+    document.documentElement.setAttribute('data-theme', 'navy');
+    document.body.setAttribute('data-theme', 'navy');
+    setStoreSlug(null);
+    setPortalTab('home');
+    setView('tabs');
+    setActiveTab('catalog');
+    setIsFirstTimeLogin(true);
+    setStoreChooserComplianceAlert(notice);
+    window.history.replaceState({ chooser: true }, '', appendViewParam('/catalogs'));
+    setShowStoreSwitcherModal(true);
+  }, [adminUser?.id, settings?.store_title, userStores]);
 
   const earlyAppViewCtx: Record<string, any> = {
     BROKEN_IMG_FALLBACK, MAX_PRODUCT_PHOTOS, POLICY_TAB_LABELS, TICKET_CATEGORIES, TICKET_PRIORITIES, aboutSubView,
@@ -2810,7 +2851,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     getAuthHeaders, getCategoryOptionsForType, getCleanDomain, getRecommendations, getStoreSlug, getThemeGateStyles,
     getTicketCategoryLabel, getTicketCategoryMeta, getTicketPriorityLabel, getTicketPriorityMeta, getTicketStatusBadge, goToRegisterStep,
     habitatFilter, handleAddMasterOption, handleApplyPreset, handleBackToPlanSelect, handleBatchImageUpload, handleCancelDragStart,
-    handleCancelRegistration, handleClearReadNotifications, handleCloseDetailSheet, handleCloseStoreChooserModal, handleConfirmMobileCancel, handleCreateStoreSubmit,
+    handleCancelRegistration, handleCatalogDeleted, handleClearReadNotifications, handleCloseDetailSheet, handleCloseStoreChooserModal, handleConfirmMobileCancel, handleCreateStoreSubmit,
     handleDeleteMasterOption, handleDismissNotification, handleDownloadAttachmentImage, handleDownloadDocument, handleExitProductTypeSelector, handleExportCatalog,
     handleExtendStoreActivity, handleFaunaDelete, handleFaunaSubmit, handleFirstPasswordSubmit, handleGoogleSSO, handleImageUpload,
     handleLandingPlanSelect, handleLoginSubmit, handleLogoUpload, handleLogout, handleMFAVerified, handleMarkAllAsRead,

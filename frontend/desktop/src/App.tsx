@@ -67,7 +67,9 @@ const ExternalLinkWarningModal = React.lazy(() => import('./components/Formatted
 import { LazyRichTextarea as RichTextarea, type RichTextareaProps } from './components/LazyRichTextarea';
 export { RichTextarea, type RichTextareaProps };
 
-import { API_BASE } from './utils/apiClient';
+import apiClient, { API_BASE } from './utils/apiClient';
+import { purgeDeletedCatalogClientState } from '../../shared/store/catalogLifecycleSync';
+import { invalidateStoreProfileCache } from '../../shared/store/storeProfileFetcher';
 import { smartBack, useModalBackHandler } from './utils/navigation'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import type { PolicyKey } from './components/PlatformPoliciesView'
@@ -1280,6 +1282,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setReportReason,
     setSearch,
     setServerAdminItems,
+    setServerCatalogItems,
     setShowCreateStoreModal,
     setShowCrudModal,
     setShowDetailActionDropdown,
@@ -1598,6 +1601,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     adminUser,
     attachmentLightbox,
     closeAttachmentLightbox,
+    createStoreLoading,
     docPreview,
     externalUrlWarning,
     fetchActivityLogs,
@@ -2027,6 +2031,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   }, fwdRef);
   fwdRef.current = {
     authFetch,
+    desktopFetchMyQuotaRef,
+    desktopLastLoadedSlugRef,
     fetchDetails,
     fetchMyQuota,
     fetchMyStores,
@@ -2044,11 +2050,16 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setCreateStoreFieldErrors,
     setDesktopSuspendedView,
     setEditId,
+    setError,
+    setFaunas,
     setGatewayActivationSuccess,
     setGatewayOrderTerminal,
+    setIsDetailActive,
     setRenameMasterModalData,
     setReportModalData,
     setSelectedFauna,
+    setServerAdminItems,
+    setServerCatalogItems,
     setSettingsForm,
     setShowCreateStoreModal,
     setShowCrudModal,
@@ -2063,6 +2074,44 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setUserStores,
     showToast,
   };
+
+  const handleCatalogDeleted = useCallback((deletedSlug: string, remainingStores: any[], sessionRotated?: boolean) => {
+    const safeRemaining = Array.isArray(remainingStores) ? remainingStores : [];
+    const deletedStoreMeta = userStores.find(s => s.slug?.toLowerCase() === deletedSlug.toLowerCase());
+    const notice = purgeDeletedCatalogClientState({
+      deletedSlug,
+      deletedTitle: deletedStoreMeta?.store_title || settings?.store_title,
+      remainingStores: safeRemaining,
+      userId: adminUser?.id,
+      reason: 'deleted',
+    });
+    apiClient.invalidate();
+    invalidateStoreProfileCache(deletedSlug);
+    if (sessionRotated) {
+      try {
+        markClientSessionActive();
+      } catch {}
+      setToken(COOKIE_SESSION_MARKER);
+    }
+    setUserStores(safeRemaining);
+    setAdminUser((prev: any) => (prev ? { ...prev, store_slug: '', stores: safeRemaining } : prev));
+    setFaunas([]);
+    setServerAdminItems([]);
+    setServerCatalogItems([]);
+    setSelectedFauna(null);
+    setIsDetailActive(false);
+    setError(null);
+    desktopLastLoadedSlugRef.current = '';
+    document.documentElement.setAttribute('data-theme', 'navy');
+    document.body.setAttribute('data-theme', 'navy');
+    setStoreSlug(null);
+    setPortalTab('home');
+    setIsFirstTimeLogin(true);
+    setStoreChooserComplianceAlert(notice);
+    setShowStoreDropdown(false);
+    window.history.replaceState({}, '', appendViewParam('/catalogs'));
+    setShowStoreSwitcherModal(true);
+  }, [adminUser?.id, settings?.store_title, userStores]);
 
   // Dynamic Theme Style Resolver for Multi-Tenant Loading Gate Screen
   
@@ -2602,6 +2651,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               getStoreSlug={getStoreSlug}
               goToCatalog={goToCatalog}
               handleAddMasterOption={handleAddMasterOption}
+              handleCatalogDeleted={handleCatalogDeleted}
               handleClearSelectedNotification={handleClearSelectedNotification}
               handleDeleteMasterOption={handleDeleteMasterOption}
               handleDownloadDocument={handleDownloadDocument}
@@ -3130,10 +3180,10 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       
 
       {/* Multi-Catalog Store Chooser Hub Modal */}
-      {Boolean(token) && showStoreSwitcherModal && (
+      {Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal && (
       <React.Suspense fallback={null}>
       <StoreChooserModal
-        isOpen={Boolean(token) && showStoreSwitcherModal}
+        isOpen={Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal}
         onClose={handleCloseStoreChooserModal}
         user={adminUser}
         stores={userStores}

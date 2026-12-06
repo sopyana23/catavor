@@ -905,10 +905,10 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
         </div>
 
         {/* Multi-Catalog Store Chooser Hub Modal (Desktop Portal) */}
-        {Boolean(token) && showStoreSwitcherModal && (
+        {Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal && (
         <React.Suspense fallback={null}>
         <StoreChooserModal
-          isOpen={Boolean(token) && showStoreSwitcherModal}
+          isOpen={Boolean(token) && showStoreSwitcherModal && !showCreateStoreModal}
           onClose={handleCloseStoreChooserModal}
           user={adminUser}
           stores={userStores}

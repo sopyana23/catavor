@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CATALOG_CHOOSER_NOTICE_KEY,
+  buildCatalogDeletedNotice,
+  buildCatalogNotFoundNotice,
+  buildFreshStoreSettingsSeed,
+  clearCatalogChooserNotice,
+  hasPendingCatalogChooserNotice,
+  purgeDeletedCatalogClientState,
+  readCatalogChooserNotice,
+  saveCatalogChooserNotice,
+} from './catalogLifecycleSync.ts';
+
+class MemoryStorage implements Storage {
+  private map = new Map<string, string>();
+  get length(): number {
+    return this.map.size;
+  }
+  clear(): void {
+    this.map.clear();
+  }
+  getItem(key: string): string | null {
+    return this.map.has(key) ? this.map.get(key)! : null;
+  }
+  key(index: number): string | null {
+    return Array.from(this.map.keys())[index] ?? null;
+  }
+  removeItem(key: string): void {
+    this.map.delete(key);
+  }
+  setItem(key: string, value: string): void {
+    this.map.set(key, String(value));
+  }
+}
+
+test('catalog chooser notice save, read, pending check, and clear lifecycle', () => {
+  const session = new MemoryStorage();
+  assert.equal(hasPendingCatalogChooserNotice(session), false);
+  assert.equal(readCatalogChooserNotice(session), null);
+
+  const notice = buildCatalogDeletedNotice('toko-alpha', 'Toko Alpha', 1);
+  assert.equal(notice.type, 'deleted');
+  assert.equal(notice.deletedSlug, 'toko-alpha');
+  assert.match(notice.message, /Toko Alpha/);
+  assert.match(notice.message, /pilih profil katalog lain/i);
+
+  saveCatalogChooserNotice(notice, session);
+  assert.equal(hasPendingCatalogChooserNotice(session), true);
+  assert.deepEqual(readCatalogChooserNotice(session), notice);
+
+  clearCatalogChooserNotice(session);
+  assert.equal(hasPendingCatalogChooserNotice(session), false);
+  assert.equal(session.getItem(CATALOG_CHOOSER_NOTICE_KEY), null);
+});
+
+test('purgeDeletedCatalogClientState cleans stale slug keys, updates user/stores, and stores chooser notice', () => {
+  const local = new MemoryStorage();
+  const session = new MemoryStorage();
+
+  local.setItem('catavor_active_slug', 'toko-a');
+  local.setItem('catavor_active_slug_42', 'toko-a');
+  local.setItem('catavor_store_toko-a', JSON.stringify({ store_title: 'Toko A' }));
+  local.setItem('catavor_settings', JSON.stringify({ store_title: 'Toko A' }));
+  local.setItem('catavor_swr_SWR:/u/toko-a:toko-a', JSON.stringify({ data: {}, timestamp: 1 }));
+  local.setItem('catavor_swr_SWR:/u/toko-b:toko-b', JSON.stringify({ data: {}, timestamp: 1 }));
+  local.setItem('catavor_user', JSON.stringify({ id: 42, name: 'Dzik', store_slug: 'toko-a', stores: [{ slug: 'toko-a' }, { slug: 'toko-b' }] }));
+  session.setItem('catavor_active_slug_selected', 'toko-a');
+  session.setItem('catavor_store_suspended_toko-a', '1');
+
+  const remaining = [{ id: 2, slug: 'toko-b', store_title: 'Toko B' }];
+  const notice = purgeDeletedCatalogClientState({
+    deletedSlug: 'toko-a',
+    deletedTitle: 'Toko A',
+    remainingStores: remaining,
+    userId: 42,
+    reason: 'deleted',
+    localStore: local,
+    sessionStore: session,
+  });
+
+  assert.equal(notice.type, 'deleted');
+  assert.equal(local.getItem('catavor_active_slug'), null);
+  assert.equal(local.getItem('catavor_active_slug_42'), null);
+  assert.equal(local.getItem('catavor_store_toko-a'), null);
+  assert.equal(local.getItem('catavor_settings'), null);
+  assert.equal(local.getItem('catavor_swr_SWR:/u/toko-a:toko-a'), null);
+  assert.notEqual(local.getItem('catavor_swr_SWR:/u/toko-b:toko-b'), null);
+  assert.equal(session.getItem('catavor_active_slug_selected'), null);
+  assert.equal(session.getItem('catavor_store_suspended_toko-a'), null);
+
+  const updatedStores = JSON.parse(local.getItem('catavor_stores') || '[]');
+  assert.deepEqual(updatedStores, remaining);
+  const updatedUser = JSON.parse(local.getItem('catavor_user') || '{}');
+  assert.equal(updatedUser.store_slug, '');
+  assert.deepEqual(updatedUser.stores, remaining);
+  assert.equal(hasPendingCatalogChooserNotice(session), true);
+});
+
+test('buildCatalogNotFoundNotice handles 0 remaining stores cleanly and buildFreshStoreSettingsSeed populates id & theme', () => {
+  const nf = buildCatalogNotFoundNotice('gone-store', 0);
+  assert.equal(nf.type, 'not_found');
+  assert.match(nf.message, /@gone-store/);
+  assert.match(nf.message, /daftarkan profil katalog baru/i);
+
+  const seed = buildFreshStoreSettingsSeed({ id: 99, slug: 'toko-baru', store_title: 'Toko Baru', store_theme: 'emerald' }, 'toko-baru', 'navy');
+  assert.equal(seed.id, 99);
+  assert.equal(seed.slug, 'toko-baru');
+  assert.equal(seed.store_title, 'Toko Baru');
+  assert.equal(seed.store_theme, 'emerald');
+  assert.equal(seed.is_suspended, false);
+});

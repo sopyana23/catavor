@@ -3,6 +3,7 @@ import { clearClientSessionMarker, getClientSessionMarker } from '../../../share
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword';
 import { getCustomDomainMeta, parsePublicStoreSubroute } from '../../../shared/custom-domain/hostContext';
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../../shared/monetization/featureFlags';
+import { hasPendingCatalogChooserNotice, readCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
 import apiClient from '../utils/apiClient';
 import { INITIAL_TICKETS, isCatalogChooserRoute, isReservedStoreSlug, isTokenExpired, resolveActiveStoreSlug } from '../utils/appRouteHelpers';
 import { appendViewParam, clearRegistrationDrafts, resolveAuthenticatedRedirect } from '../utils/authSync';
@@ -223,8 +224,12 @@ export function useDesktopRouteSync(ctx: {
           parsedStores = (adminUser as any).stores;
         }
         parsedStores = parsedStores.filter((s: any) => s && s.slug && !isReservedStoreSlug(s.slug) && s.dormancy_status !== 'banned' && !s.is_blacklisted);
-  
-        if (parsedStores.length === 1 && parsedStores[0]?.slug) {
+        const pendingNotice = readCatalogChooserNotice();
+        if (pendingNotice) {
+          setStoreChooserComplianceAlert(pendingNotice);
+        }
+
+        if (!pendingNotice && !hasPendingCatalogChooserNotice() && parsedStores.length === 1 && parsedStores[0]?.slug) {
           const singleSlug = parsedStores[0].slug;
           try {
             sessionStorage.setItem('catavor_active_slug_selected', singleSlug);
@@ -235,18 +240,18 @@ export function useDesktopRouteSync(ctx: {
           setStoreSlug(singleSlug);
           setView('admin');
           setAdminTab('items');
-          window.history.replaceState({}, '', `/${singleSlug}/admin`);
+          window.history.replaceState({}, '', appendViewParam(`/${singleSlug}/admin`));
           loadData(singleSlug);
           return;
         }
   
         const hasSavedActive = Boolean(localStorage.getItem('catavor_active_slug') || sessionStorage.getItem('catavor_active_slug_selected'));
         setStoreSlug(null);
-        setIsFirstTimeLogin(!hasSavedActive);
+        setIsFirstTimeLogin(!hasSavedActive || Boolean(pendingNotice));
         setShowStoreSwitcherModal(true);
         fetchMyStores();
         const resolvedTheme = (() => {
-          if (!hasSavedActive) return 'navy';
+          if (!hasSavedActive || pendingNotice) return 'navy';
           const activeSlug = resolveActiveStoreSlug();
           return userStores.find(s => s.slug?.toLowerCase() === activeSlug?.toLowerCase())?.store_theme || 'navy';
         })();
@@ -277,7 +282,7 @@ export function useDesktopRouteSync(ctx: {
                 if (!userStoresList.length && Array.isArray((adminUser as any)?.stores)) {
                   userStoresList = (adminUser as any).stores;
                 }
-                if (userStoresList.length === 1 && userStoresList[0]?.slug) {
+                if (!hasPendingCatalogChooserNotice() && userStoresList.length === 1 && userStoresList[0]?.slug) {
                   const targetSlug = userStoresList[0].slug;
                   setStoreSlug(targetSlug);
                   setView('admin');
@@ -286,6 +291,8 @@ export function useDesktopRouteSync(ctx: {
                   loadData(targetSlug);
                   return;
                 }
+                const pendingNotice = readCatalogChooserNotice();
+                if (pendingNotice) setStoreChooserComplianceAlert(pendingNotice);
                 setStoreSlug(null);
                 setShowStoreSwitcherModal(true);
                 window.history.replaceState({}, '', dest);
@@ -366,7 +373,7 @@ export function useDesktopRouteSync(ctx: {
             if (!userStoresList.length && Array.isArray(u?.stores)) {
               userStoresList = u.stores;
             }
-            if (userStoresList.length === 1 && userStoresList[0]?.slug) {
+            if (!hasPendingCatalogChooserNotice() && userStoresList.length === 1 && userStoresList[0]?.slug) {
               const targetSlug = userStoresList[0].slug;
               const targetUrl = appendViewParam(`/${targetSlug}/admin`);
               setStoreSlug(targetSlug);
@@ -377,6 +384,8 @@ export function useDesktopRouteSync(ctx: {
               loadData(targetSlug);
               return;
             }
+            const pendingNotice = readCatalogChooserNotice();
+            if (pendingNotice) setStoreChooserComplianceAlert(pendingNotice);
             setStoreSlug(null);
             setShowStoreSwitcherModal(true);
             setPortalTab('home');
