@@ -294,7 +294,7 @@ export const DesktopMerchantNotificationsView: React.FC<DesktopMerchantNotificat
             <p style={{ fontSize: '0.77rem', color: 'var(--text-muted)', margin: '0.14rem 0 0 0' }}>
               {unreadCount > 0 ? (
                 <>
-                  <strong style={{ color: '#ef4444' }}>{unreadCount} belum dibaca</strong>
+                  <strong style={{ color: 'var(--status-danger-text, #b91c1c)' }}>{unreadCount} belum dibaca</strong>
                   {' • '}
                   {totalNotificationsCount} total aktivitas
                 </>
@@ -344,7 +344,7 @@ export const DesktopMerchantNotificationsView: React.FC<DesktopMerchantNotificat
                 fontSize: '0.76rem',
                 fontWeight: 700,
                 backgroundColor: 'var(--primary)',
-                color: '#ffffff',
+                color: 'var(--on-primary, #ffffff)',
                 border: 'none',
                 cursor: 'pointer'
               }}
@@ -511,7 +511,7 @@ export const DesktopMerchantNotificationsView: React.FC<DesktopMerchantNotificat
                       fontWeight: 700,
                       border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                       backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-deep)',
-                      color: isActive ? '#ffffff' : 'var(--text-secondary)',
+                      color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',

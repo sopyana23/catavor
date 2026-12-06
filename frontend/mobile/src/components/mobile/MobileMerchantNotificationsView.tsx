@@ -627,7 +627,7 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                           cursor: 'pointer',
                                                           border: 'none',
                                                           backgroundColor: 'var(--primary)',
-                                                          color: '#ffffff',
+                                                          color: 'var(--on-primary, #ffffff)',
                                                           boxShadow: '0 4px 16px var(--primary-glow)',
                                                           display: 'flex',
                                                           alignItems: 'center',
@@ -691,7 +691,7 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                           cursor: 'pointer',
                                                           border: 'none',
                                                           backgroundColor: 'var(--primary)',
-                                                          color: '#ffffff',
+                                                          color: 'var(--on-primary, #ffffff)',
                                                           boxShadow: '0 4px 16px var(--primary-glow)',
                                                           display: 'flex',
                                                           alignItems: 'center',
@@ -720,7 +720,7 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                         cursor: 'pointer',
                                                         border: 'none',
                                                         backgroundColor: 'var(--primary)',
-                                                        color: '#ffffff',
+                                                        color: 'var(--on-primary, #ffffff)',
                                                         boxShadow: '0 4px 16px var(--primary-glow)',
                                                         display: 'flex',
                                                         alignItems: 'center',
@@ -1212,10 +1212,10 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                               textAlign: 'center'
                                             }}
                                           >
-                                            <span style={{ fontSize: '0.64rem', color: unreadCount > 0 ? '#ef4444' : 'var(--text-secondary)', display: 'block', fontWeight: 700 }}>
+                                            <span style={{ fontSize: '0.64rem', color: unreadCount > 0 ? 'var(--status-danger-text, #b91c1c)' : 'var(--text-secondary)', display: 'block', fontWeight: 700 }}>
                                               Belum Dibaca
                                             </span>
-                                            <strong style={{ fontSize: '1.05rem', color: unreadCount > 0 ? '#ef4444' : 'var(--text-primary)', fontWeight: 800 }}>
+                                            <strong style={{ fontSize: '1.05rem', color: unreadCount > 0 ? 'var(--status-danger-text, #b91c1c)' : 'var(--text-primary)', fontWeight: 800 }}>
                                               {unreadCount}
                                             </strong>
                                           </div>
@@ -1227,10 +1227,10 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                             border: '1px solid var(--border-light)',
                                             textAlign: 'center'
                                           }}>
-                                            <span style={{ fontSize: '0.64rem', color: '#10b981', display: 'block', fontWeight: 700 }}>
+                                            <span style={{ fontSize: '0.64rem', color: 'var(--status-success-text, #047857)', display: 'block', fontWeight: 700 }}>
                                               Terbaca
                                             </span>
-                                            <strong style={{ fontSize: '1.05rem', color: '#10b981', fontWeight: 800 }}>
+                                            <strong style={{ fontSize: '1.05rem', color: 'var(--status-success-text, #047857)', fontWeight: 800 }}>
                                               {readCount}
                                             </strong>
                                           </div>
@@ -1331,7 +1331,7 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                     fontWeight: 800,
                                                     border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                                                     backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-deep)',
-                                                    color: isActive ? '#ffffff' : 'var(--text-primary)',
+                                                    color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--text-primary)',
                                                     boxShadow: isActive ? '0 2px 8px var(--primary-glow)' : 'none',
                                                     cursor: 'pointer',
                                                     whiteSpace: 'nowrap',
@@ -1417,7 +1417,7 @@ export const MobileMerchantNotificationsView: React.FC<MobileMerchantNotificatio
                                                 padding: '0.4rem 0.95rem',
                                                 borderRadius: '0.6rem',
                                                 backgroundColor: 'var(--primary)',
-                                                color: '#ffffff',
+                                                color: 'var(--on-primary, #ffffff)',
                                                 border: 'none',
                                                 fontSize: '0.75rem',
                                                 fontWeight: 700,

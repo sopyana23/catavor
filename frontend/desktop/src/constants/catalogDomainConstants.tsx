@@ -436,7 +436,7 @@ export const PRODUCT_TYPE_META: Record<ItemCategoryType, {
     label: 'Tanaman',
     icon: Sprout,
     color: '#059669',
-    textColor: '#059669',
+    textColor: 'var(--status-success-text, #047857)',
     bgAlpha: 'rgba(5, 150, 105, 0.10)',
     borderAlpha: 'rgba(5, 150, 105, 0.30)',
     badgeBg: 'rgba(5, 150, 105, 0.14)',

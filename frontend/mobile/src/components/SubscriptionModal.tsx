@@ -1250,21 +1250,21 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
         position: 'fixed',
         inset: 0,
         zIndex: 99999,
-        backgroundColor: '#0f172a',
+        backgroundColor: 'var(--bg-deep)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
         gap: '1rem',
-        color: '#f8fafc',
+        color: 'var(--text-primary)',
         fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif"
       }}>
         <div style={{
           width: '54px',
           height: '54px',
           borderRadius: '1rem',
-          background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(56, 189, 248, 0.16) 100%)',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
+          background: 'var(--primary-soft)',
+          border: '1px solid var(--border-light)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -2192,7 +2192,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#ffffff',
+                  color: selectedTargetPlan.code === 'pro_business' ? '#ffffff' : 'var(--on-primary, #ffffff)',
                   boxShadow: selectedTargetPlan.code === 'pro_business' ? '0 4px 12px rgba(245, 158, 11, 0.35)' : '0 4px 12px var(--primary-glow)',
                   flexShrink: 0
                 }}>
@@ -3271,7 +3271,7 @@ export const SubscriptionPage: React.FC<SubscriptionPageProps> = ({
                                 padding: '0.35rem 0.85rem',
                                 borderRadius: '0.5rem',
                                 background: 'var(--primary)',
-                                color: '#ffffff',
+                                color: 'var(--on-primary, #ffffff)',
                                 fontSize: '0.74rem',
                                 fontWeight: 800,
                                 textDecoration: 'none',

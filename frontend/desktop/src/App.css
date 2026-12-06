@@ -112,7 +112,7 @@
 
 .btn-primary {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-primary, #ffffff);
   padding: 0.65rem 1.25rem;
   border-radius: 0.75rem;
   font-weight: 700;
@@ -2304,7 +2304,7 @@
 .desktop-pagination-btn.active {
   background: var(--primary);
   border-color: var(--primary);
-  color: #ffffff;
+  color: var(--on-primary, #ffffff);
 }
 
 /* Catavor Sleek Store Switcher & Custom Scrollbar */

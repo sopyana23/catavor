@@ -1049,7 +1049,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                   borderRadius: '0.45rem',
                   border: 'none',
                   backgroundColor: period === p ? 'var(--primary)' : 'transparent',
-                  color: period === p ? '#ffffff' : 'var(--text-secondary)',
+                  color: period === p ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease'
                 }}
@@ -1412,7 +1412,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
           {/* Direct WA */}
           <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#10b981', marginBottom: '0.35rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--status-success-text, #047857)', marginBottom: '0.35rem' }}>
               <MessageCircle size={16} />
               <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>WhatsApp Langsung</span>
             </div>
@@ -1424,7 +1424,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
 
           {/* Marketplace */}
           <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#f97316', marginBottom: '0.35rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--status-orange-text, #c2410c)', marginBottom: '0.35rem' }}>
               <ShoppingBag size={16} />
               <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>Marketplace Pihak ke-3</span>
             </div>
@@ -1436,7 +1436,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
 
           {/* Rekber Syariah */}
           <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#3b82f6', marginBottom: '0.35rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--primary)', marginBottom: '0.35rem' }}>
               <ShieldCheck size={16} />
               <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>Rekber Syariah</span>
             </div>
@@ -1448,7 +1448,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
 
           {/* Video Engagement */}
           <div style={{ padding: '1rem', borderRadius: '0.75rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#a855f7', marginBottom: '0.35rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--status-accent-text, #6d28d9)', marginBottom: '0.35rem' }}>
               <Video size={16} />
               <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>Video / Tour Clicks</span>
             </div>
@@ -2882,7 +2882,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                       borderRadius: '20px',
                       border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                       backgroundColor: isSelected ? 'var(--primary)' : 'var(--bg-deep)',
-                      color: isSelected ? '#ffffff' : count > 0 ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      color: isSelected ? 'var(--on-primary, #ffffff)' : count > 0 ? 'var(--text-primary)' : 'var(--text-secondary)',
                       cursor: 'pointer',
                       whiteSpace: 'nowrap'
                     }}
@@ -3359,7 +3359,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                         borderRadius: '8px',
                         border: isCurrent ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                         backgroundColor: isCurrent ? 'var(--primary)' : 'var(--bg-deep)',
-                        color: isCurrent ? '#ffffff' : 'var(--text-primary)',
+                        color: isCurrent ? 'var(--on-primary, #ffffff)' : 'var(--text-primary)',
                         fontWeight: isCurrent ? 700 : 500,
                         fontSize: '0.82rem',
                         cursor: 'pointer',
@@ -3681,7 +3681,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                                 padding: '0.1rem 0.4rem',
                                 borderRadius: '10px',
                                 backgroundColor: isSelected ? 'var(--primary)' : 'var(--bg-card)',
-                                color: isSelected ? '#ffffff' : 'var(--text-secondary)'
+                                color: isSelected ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
                               }}
                             >
                               {tOpt.badge}
@@ -3836,7 +3836,7 @@ export const TabletAnalyticsView: React.FC<TabletAnalyticsViewProps> = ({
                   borderRadius: '0.5rem',
                   border: 'none',
                   backgroundColor: 'var(--primary)',
-                  color: '#ffffff',
+                  color: 'var(--on-primary, #ffffff)',
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',

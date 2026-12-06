@@ -279,7 +279,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                             padding: '0.65rem 1.35rem',
                             borderRadius: '0.65rem',
                             backgroundColor: 'var(--primary)',
-                            color: '#ffffff',
+                            color: 'var(--on-primary, #ffffff)',
                             border: 'none',
                             fontWeight: 700,
                             fontSize: '0.88rem',
@@ -439,7 +439,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                           padding: '0.65rem 1.35rem',
                           borderRadius: '0.65rem',
                           backgroundColor: 'var(--primary)',
-                          color: '#ffffff',
+                          color: 'var(--on-primary, #ffffff)',
                           border: 'none',
                           fontWeight: 700,
                           fontSize: '0.88rem',
@@ -468,7 +468,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                           padding: '0.65rem 1.35rem',
                           borderRadius: '0.65rem',
                           backgroundColor: 'var(--primary)',
-                          color: '#ffffff',
+                          color: 'var(--on-primary, #ffffff)',
                           border: 'none',
                           fontWeight: 700,
                           fontSize: '0.88rem',
@@ -631,10 +631,10 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                       border: '1px solid var(--border-light)'
                     }}
                   >
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: notifUnreadCount > 0 ? '#ef4444' : 'var(--text-muted)', display: 'block' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: notifUnreadCount > 0 ? 'var(--status-danger-text, #b91c1c)' : 'var(--text-muted)', display: 'block' }}>
                       Belum Dibaca
                     </span>
-                    <strong style={{ fontSize: '1.25rem', fontWeight: 800, color: notifUnreadCount > 0 ? '#ef4444' : 'var(--text-primary)' }}>
+                    <strong style={{ fontSize: '1.25rem', fontWeight: 800, color: notifUnreadCount > 0 ? 'var(--status-danger-text, #b91c1c)' : 'var(--text-primary)' }}>
                       {notifUnreadCount}
                     </strong>
                   </div>
@@ -647,10 +647,10 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                       border: '1px solid var(--border-light)'
                     }}
                   >
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#10b981', display: 'block' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--status-success-text, #047857)', display: 'block' }}>
                       Terbaca
                     </span>
-                    <strong style={{ fontSize: '1.25rem', fontWeight: 800, color: '#10b981' }}>
+                    <strong style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--status-success-text, #047857)' }}>
                       {notifReadCount}
                     </strong>
                   </div>
@@ -723,7 +723,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                             border: '1px solid',
                             borderColor: isActive ? 'var(--primary)' : 'var(--border-light)',
                             backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-deep)',
-                            color: isActive ? '#ffffff' : 'var(--text-secondary)',
+                            color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                             fontWeight: 700,
                             fontSize: '0.78rem',
                             cursor: 'pointer',
@@ -773,7 +773,7 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                             padding: '0.45rem 1rem',
                             borderRadius: '0.5rem',
                             backgroundColor: 'var(--primary)',
-                            color: '#ffffff',
+                            color: 'var(--on-primary, #ffffff)',
                             border: 'none',
                             fontSize: '0.78rem',
                             fontWeight: 700,
@@ -882,11 +882,11 @@ export const TabletMerchantNotificationsView: React.FC<TabletMerchantNotificatio
                                 {norm.time}
                               </span>
                               {norm.read ? (
-                                <span style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700, backgroundColor: 'rgba(16, 185, 129, 0.1)', padding: '0.1rem 0.45rem', borderRadius: '0.3rem' }}>
+                                <span style={{ fontSize: '0.68rem', color: 'var(--status-success-text, #047857)', fontWeight: 700, backgroundColor: 'rgba(16, 185, 129, 0.1)', padding: '0.1rem 0.45rem', borderRadius: '0.3rem' }}>
                                   Terbaca
                                 </span>
                               ) : (
-                                <span style={{ fontSize: '0.68rem', color: isBannedNotif ? '#ef4444' : 'var(--primary)', fontWeight: 800, backgroundColor: isBannedNotif ? 'rgba(239, 68, 68, 0.1)' : 'var(--primary-glow)', padding: '0.1rem 0.45rem', borderRadius: '0.3rem' }}>
+                                <span style={{ fontSize: '0.68rem', color: isBannedNotif ? 'var(--status-danger-text, #b91c1c)' : 'var(--primary)', fontWeight: 800, backgroundColor: isBannedNotif ? 'rgba(239, 68, 68, 0.1)' : 'var(--primary-soft)', padding: '0.1rem 0.45rem', borderRadius: '0.3rem' }}>
                                   Baru
                                 </span>
                               )}

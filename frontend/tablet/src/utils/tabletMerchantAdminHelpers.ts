@@ -105,7 +105,7 @@ export const CATALOG_TYPE_OPTIONS: CatalogTypeOption[] = [
     tagline: 'Tanaman Hias, Bibit Buah, Aroid, Sukulen, Florist & Nursery.',
     formHighlights: 'Kebutuhan Cahaya, Frekuensi Siram, Media Tanam, Ukuran',
     icon: Sprout,
-    color: '#059669',
+    color: 'var(--status-success-text, #047857)',
     bgColor: 'rgba(5, 150, 105, 0.12)',
     borderColor: 'rgba(5, 150, 105, 0.28)',
     defaultUnit: 'Pot / Bibit'

@@ -976,7 +976,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   borderRadius: '0.4rem',
                   border: 'none',
                   backgroundColor: period === p ? 'var(--primary)' : 'transparent',
-                  color: period === p ? '#ffffff' : 'var(--text-secondary)',
+                  color: period === p ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                   cursor: 'pointer',
                   transition: 'var(--transition-fast)'
                 }}
@@ -2896,7 +2896,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                       borderRadius: '20px',
                       border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                       backgroundColor: isSelected ? 'var(--primary)' : 'var(--bg-deep)',
-                      color: isSelected ? '#ffffff' : count > 0 ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      color: isSelected ? 'var(--on-primary, #ffffff)' : count > 0 ? 'var(--text-primary)' : 'var(--text-secondary)',
                       cursor: 'pointer',
                       whiteSpace: 'nowrap',
                       transition: 'var(--transition-fast)'
@@ -3345,7 +3345,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         borderRadius: '6px',
                         border: isCurrent ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                         backgroundColor: isCurrent ? 'var(--primary)' : 'var(--bg-deep)',
-                        color: isCurrent ? '#ffffff' : 'var(--text-primary)',
+                        color: isCurrent ? 'var(--on-primary, #ffffff)' : 'var(--text-primary)',
                         fontWeight: isCurrent ? 700 : 500,
                         fontSize: '0.78rem',
                         cursor: 'pointer',
@@ -3695,7 +3695,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                                 padding: '0.1rem 0.4rem',
                                 borderRadius: '10px',
                                 backgroundColor: isSelected ? 'var(--primary)' : 'var(--bg-card)',
-                                color: isSelected ? '#ffffff' : 'var(--text-secondary)'
+                                color: isSelected ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)'
                               }}
                             >
                               {tOpt.badge}
@@ -3847,7 +3847,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   borderRadius: '0.5rem',
                   border: 'none',
                   backgroundColor: 'var(--primary)',
-                  color: '#ffffff',
+                  color: 'var(--on-primary, #ffffff)',
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',

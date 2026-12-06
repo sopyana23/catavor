@@ -1174,7 +1174,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                           borderRadius: '0.6rem',
                           border: active ? '1px solid var(--primary)' : '1px solid transparent',
                           backgroundColor: active ? 'var(--primary)' : 'transparent',
-                          color: active ? '#ffffff' : 'var(--text-secondary)',
+                          color: active ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                           fontWeight: active ? 800 : 600,
                           fontSize: '0.82rem',
                           cursor: 'pointer',
@@ -1417,7 +1417,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                                     fontWeight: 800,
                                     fontSize: '0.82rem',
                                     backgroundColor: 'var(--primary)',
-                                    color: '#ffffff',
+                                    color: 'var(--on-primary, #ffffff)',
                                     border: 'none',
                                     cursor: 'pointer',
                                     display: 'flex',
@@ -1521,7 +1521,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                                       fontWeight: 800,
                                       borderRadius: '0.5rem',
                                       backgroundColor: 'var(--primary)',
-                                      color: '#ffffff',
+                                      color: 'var(--on-primary, #ffffff)',
                                       border: 'none',
                                       cursor: 'pointer'
                                     }}
@@ -1641,7 +1641,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                                 fontWeight: 800,
                                 borderRadius: '0.5rem',
                                 backgroundColor: 'var(--primary)',
-                                color: '#ffffff',
+                                color: 'var(--on-primary, #ffffff)',
                                 border: 'none',
                                 cursor: 'pointer'
                               }}
@@ -1816,7 +1816,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                             fontWeight: 800,
                             fontSize: '0.84rem',
                             backgroundColor: 'var(--primary)',
-                            color: '#ffffff',
+                            color: 'var(--on-primary, #ffffff)',
                             border: 'none',
                             cursor: internalLoading ? 'not-allowed' : 'pointer'
                           }}
@@ -1896,7 +1896,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                           fontWeight: 800,
                           fontSize: '0.84rem',
                           backgroundColor: 'var(--primary)',
-                          color: '#ffffff',
+                          color: 'var(--on-primary, #ffffff)',
                           border: 'none',
                           cursor: internalLoading ? 'not-allowed' : 'pointer'
                         }}
@@ -2061,7 +2061,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                           padding: '0.65rem 1.75rem',
                           borderRadius: '0.65rem',
                           backgroundColor: 'var(--primary)',
-                          color: '#ffffff',
+                          color: 'var(--on-primary, #ffffff)',
                           fontWeight: 700,
                           fontSize: '0.9rem',
                           textDecoration: 'none',
@@ -2082,7 +2082,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                         padding: '0.65rem 2rem',
                         borderRadius: '0.65rem',
                         backgroundColor: orderInvoice.gateway_payment_link ? 'var(--bg-card)' : 'var(--primary)',
-                        color: orderInvoice.gateway_payment_link ? 'var(--text-primary)' : '#ffffff',
+                        color: orderInvoice.gateway_payment_link ? 'var(--text-primary)' : 'var(--on-primary, #ffffff)',
                         border: orderInvoice.gateway_payment_link ? '1px solid var(--border-light)' : 'none',
                         fontWeight: 700,
                         fontSize: '0.9rem',
@@ -2188,7 +2188,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                               padding: '0 0.85rem',
                               borderRadius: '0.5rem',
                               backgroundColor: 'var(--primary)',
-                              color: '#ffffff',
+                              color: 'var(--on-primary, #ffffff)',
                               border: 'none',
                               fontSize: '0.8rem',
                               fontWeight: 700,
@@ -2464,7 +2464,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                             padding: '0.75rem',
                             borderRadius: '0.65rem',
                             backgroundColor: isSubmitDisabled ? '#94a3b8' : 'var(--primary)',
-                            color: '#ffffff',
+                            color: isSubmitDisabled ? '#ffffff' : 'var(--on-primary, #ffffff)',
                             border: 'none',
                             fontWeight: 700,
                             fontSize: '0.92rem',
@@ -2596,7 +2596,7 @@ export const TabletSubscriptionModal: React.FC<TabletSubscriptionModalProps> = (
                       borderRadius: '0.5rem',
                       border: 'none',
                       backgroundColor: isRenewalDisabled ? 'rgba(255, 255, 255, 0.05)' : 'var(--primary)',
-                      color: isRenewalDisabled ? 'var(--text-muted)' : '#ffffff',
+                      color: isRenewalDisabled ? 'var(--text-muted)' : 'var(--on-primary, #ffffff)',
                       fontSize: '0.88rem',
                       fontWeight: 700,
                       display: 'flex',

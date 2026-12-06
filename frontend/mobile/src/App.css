@@ -727,7 +727,7 @@
 .bottom-sheet-radio.selected {
   border-color: var(--primary);
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-primary, #ffffff);
   box-shadow: 0 0 10px var(--primary-glow);
 }
 
@@ -735,7 +735,7 @@
   display: block;
   margin: 0 auto;
   flex-shrink: 0;
-  stroke: #ffffff;
+  stroke: var(--on-primary, #ffffff);
 }
 
 /* Bottom Sheet Sticky Footer - Pinned Flush to Screen Bottom */
@@ -848,7 +848,7 @@
 
 .unified-category-item.active .unified-category-badge {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-primary, #ffffff);
 }
 
 .unified-category-radio {
@@ -867,7 +867,7 @@
 .unified-category-radio.selected {
   border-color: var(--primary);
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-primary, #ffffff);
   box-shadow: 0 0 8px var(--primary-glow);
 }
 

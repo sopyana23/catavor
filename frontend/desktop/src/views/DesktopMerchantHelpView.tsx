@@ -25,7 +25,7 @@ const getTicketCategoryMeta = (val?: string) => {
             label: 'Pembayaran & Paket Pro',
             shortLabel: 'Pembayaran',
             bg: 'rgba(16, 185, 129, 0.12)',
-            color: '#059669',
+            color: 'var(--status-success-text, #047857)',
             border: '1px solid rgba(16, 185, 129, 0.3)'
           };
         case 'technical':
@@ -33,7 +33,7 @@ const getTicketCategoryMeta = (val?: string) => {
             label: 'Kendala Teknis & Fitur',
             shortLabel: 'Teknis & Fitur',
             bg: 'rgba(99, 102, 241, 0.12)',
-            color: '#4f46e5',
+            color: 'var(--status-accent-text, #6d28d9)',
             border: '1px solid rgba(99, 102, 241, 0.3)'
           };
         case 'catalog_help':
@@ -42,7 +42,7 @@ const getTicketCategoryMeta = (val?: string) => {
             label: 'Bantuan Pengelolaan Katalog',
             shortLabel: 'Bantuan Katalog',
             bg: 'rgba(245, 158, 11, 0.12)',
-            color: '#d97706',
+            color: 'var(--status-warning-text, #b45309)',
             border: '1px solid rgba(245, 158, 11, 0.3)'
           };
         case 'compliance':
@@ -52,7 +52,7 @@ const getTicketCategoryMeta = (val?: string) => {
             label: 'Banding Kepatuhan & Akun',
             shortLabel: 'Kepatuhan & Banding',
             bg: 'rgba(239, 68, 68, 0.12)',
-            color: '#dc2626',
+            color: 'var(--status-danger-text, #b91c1c)',
             border: '1px solid rgba(239, 68, 68, 0.3)'
           };
         case 'account':
@@ -60,7 +60,7 @@ const getTicketCategoryMeta = (val?: string) => {
             label: 'Kendala Akun & Profil',
             shortLabel: 'Akun & Profil',
             bg: 'rgba(236, 72, 153, 0.12)',
-            color: '#db2777',
+            color: 'var(--status-danger-text, #b91c1c)',
             border: '1px solid rgba(236, 72, 153, 0.3)'
           };
         case 'general':
@@ -69,7 +69,7 @@ const getTicketCategoryMeta = (val?: string) => {
             label: 'Pertanyaan Umum',
             shortLabel: 'Umum',
             bg: 'rgba(14, 165, 233, 0.12)',
-            color: '#0284c7',
+            color: 'var(--status-info-text, #0369a1)',
             border: '1px solid rgba(14, 165, 233, 0.3)'
           };
       }
@@ -576,7 +576,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                     fontSize: '0.74rem',
                                     fontWeight: 700,
                                     backgroundColor: ticketFilter === 'all' ? 'var(--primary)' : 'transparent',
-                                    color: ticketFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
+                                    color: ticketFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                     cursor: 'pointer',
                                     transition: 'all 0.15s ease'
                                   }}
@@ -594,7 +594,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                     fontSize: '0.74rem',
                                     fontWeight: 700,
                                     backgroundColor: ticketFilter === 'active' ? 'var(--primary)' : 'transparent',
-                                    color: ticketFilter === 'active' ? '#ffffff' : 'var(--text-secondary)',
+                                    color: ticketFilter === 'active' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                     cursor: 'pointer',
                                     transition: 'all 0.15s ease'
                                   }}
@@ -612,7 +612,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                     fontSize: '0.74rem',
                                     fontWeight: 700,
                                     backgroundColor: ticketFilter === 'resolved' ? 'var(--primary)' : 'transparent',
-                                    color: ticketFilter === 'resolved' ? '#ffffff' : 'var(--text-secondary)',
+                                    color: ticketFilter === 'resolved' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                     cursor: 'pointer',
                                     transition: 'all 0.15s ease'
                                   }}
@@ -744,8 +744,8 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                     borderRadius: '999px',
                                     whiteSpace: 'nowrap',
                                     flexShrink: 0,
-                                    backgroundColor: isResolved ? 'rgba(16, 185, 129, 0.12)' : (isUnread ? 'rgba(2, 132, 199, 0.18)' : isInProgress ? 'rgba(245, 158, 11, 0.12)' : 'rgba(59, 130, 246, 0.12)'),
-                                    color: isResolved ? '#10b981' : (isUnread ? '#0284c7' : isInProgress ? '#f59e0b' : '#3b82f6'),
+                                    backgroundColor: isResolved ? 'rgba(16, 185, 129, 0.12)' : (isUnread ? 'rgba(2, 132, 199, 0.14)' : isInProgress ? 'rgba(245, 158, 11, 0.12)' : 'var(--primary-soft)'),
+                                    color: isResolved ? 'var(--status-success-text, #047857)' : (isUnread ? 'var(--status-info-text, #0369a1)' : isInProgress ? 'var(--status-warning-text, #b45309)' : 'var(--primary)'),
                                     border: `1px solid ${isResolved ? 'rgba(16, 185, 129, 0.28)' : (isUnread ? 'rgba(2, 132, 199, 0.35)' : isInProgress ? 'rgba(245, 158, 11, 0.28)' : 'rgba(59, 130, 246, 0.28)')}`
                                   }}>
                                     {isResolved ? '✓ Selesai' : (isUnread ? '● Balasan CS' : isInProgress ? '● Proses' : '● Open')}
@@ -1391,7 +1391,7 @@ export const DesktopMerchantHelpView: React.FC<DesktopMerchantHelpViewProps> = (
                                                       padding: '0.42rem 0.65rem',
                                                       borderRadius: '0.5rem',
                                                       backgroundColor: 'var(--primary)',
-                                                      color: '#ffffff',
+                                                      color: 'var(--on-primary, #ffffff)',
                                                       border: 'none',
                                                       fontSize: '0.74rem',
                                                       fontWeight: 700,

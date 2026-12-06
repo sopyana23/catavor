@@ -1576,7 +1576,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                       fontSize: '0.74rem',
                                                       fontWeight: 700,
                                                       backgroundColor: ticketFilter === 'all' ? 'var(--primary)' : 'transparent',
-                                                      color: ticketFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
+                                                      color: ticketFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                                       cursor: 'pointer',
                                                       transition: 'all 0.2s ease',
                                                       textAlign: 'center'
@@ -1596,7 +1596,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                       fontSize: '0.74rem',
                                                       fontWeight: 700,
                                                       backgroundColor: ticketFilter === 'active' ? 'var(--primary)' : 'transparent',
-                                                      color: ticketFilter === 'active' ? '#ffffff' : 'var(--text-secondary)',
+                                                      color: ticketFilter === 'active' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                                       cursor: 'pointer',
                                                       transition: 'all 0.2s ease',
                                                       textAlign: 'center'
@@ -1616,7 +1616,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                       fontSize: '0.74rem',
                                                       fontWeight: 700,
                                                       backgroundColor: ticketFilter === 'resolved' ? 'var(--primary)' : 'transparent',
-                                                      color: ticketFilter === 'resolved' ? '#ffffff' : 'var(--text-secondary)',
+                                                      color: ticketFilter === 'resolved' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                                       cursor: 'pointer',
                                                       transition: 'all 0.2s ease',
                                                       textAlign: 'center'
@@ -1770,8 +1770,8 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
 
                                                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
                                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                                                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', backgroundColor: isUnread ? 'rgba(2, 132, 199, 0.22)' : 'var(--primary-glow)', padding: '0.15rem 0.5rem', borderRadius: '0.4rem', border: `1px solid ${isUnread ? 'rgba(2, 132, 199, 0.45)' : 'var(--border-light)'}`, maxWidth: '100%' }}>
-                                                        <span style={{ fontSize: '0.72rem', fontWeight: 800, color: isUnread ? '#38bdf8' : 'var(--primary)', fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                                                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', backgroundColor: isUnread ? 'rgba(2, 132, 199, 0.14)' : 'var(--primary-soft)', padding: '0.15rem 0.5rem', borderRadius: '0.4rem', border: `1px solid ${isUnread ? 'rgba(2, 132, 199, 0.35)' : 'var(--border-light)'}`, maxWidth: '100%' }}>
+                                                        <span style={{ fontSize: '0.72rem', fontWeight: 800, color: isUnread ? 'var(--status-info-text, #0369a1)' : 'var(--primary)', fontFamily: 'monospace', wordBreak: 'break-all' }}>
                                                           {ticket.ticket_number || `TCK-#${ticket.id}`}
                                                         </span>
                                                       </div>
@@ -1784,12 +1784,12 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                           gap: '0.3rem',
                                                           padding: '0.15rem 0.55rem',
                                                           borderRadius: '999px',
-                                                          backgroundColor: '#0284c7',
+                                                          backgroundColor: '#0369a1',
                                                           color: '#ffffff',
                                                           fontSize: '0.64rem',
                                                           fontWeight: 800,
                                                           letterSpacing: '0.02em',
-                                                          boxShadow: '0 0 10px rgba(2, 132, 199, 0.6)',
+                                                          boxShadow: '0 0 10px rgba(3, 105, 161, 0.45)',
                                                           animation: 'pulse 1.8s infinite'
                                                         }}>
                                                           <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#ffffff' }} />
@@ -1806,8 +1806,8 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                       borderRadius: '999px',
                                                       whiteSpace: 'nowrap',
                                                       flexShrink: 0,
-                                                      backgroundColor: isResolved ? 'rgba(16, 185, 129, 0.15)' : (isUnread ? 'rgba(2, 132, 199, 0.2)' : isInProgress ? 'rgba(245, 158, 11, 0.15)' : 'rgba(59, 130, 246, 0.15)'),
-                                                      color: isResolved ? '#10b981' : (isUnread ? '#38bdf8' : isInProgress ? '#f59e0b' : '#3b82f6'),
+                                                      backgroundColor: isResolved ? 'rgba(16, 185, 129, 0.14)' : (isUnread ? 'rgba(2, 132, 199, 0.14)' : isInProgress ? 'rgba(245, 158, 11, 0.14)' : 'var(--primary-soft)'),
+                                                      color: isResolved ? 'var(--status-success-text, #047857)' : (isUnread ? 'var(--status-info-text, #0369a1)' : isInProgress ? 'var(--status-warning-text, #b45309)' : 'var(--primary)'),
                                                       border: `1px solid ${isResolved ? 'rgba(16, 185, 129, 0.3)' : (isUnread ? 'rgba(2, 132, 199, 0.4)' : isInProgress ? 'rgba(245, 158, 11, 0.3)' : 'rgba(59, 130, 246, 0.3)')}`,
                                                       display: 'inline-flex',
                                                       alignItems: 'center',
@@ -1824,7 +1824,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
 
                                                   {lastMsg && (
                                                     <p style={{ fontSize: '0.76rem', color: isUnread ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: isUnread ? 700 : 400, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                                      <strong style={{ color: lastMsg.sender === 'user' ? 'var(--primary)' : '#38bdf8' }}>
+                                                      <strong style={{ color: lastMsg.sender === 'user' ? 'var(--primary)' : 'var(--status-info-text, #0369a1)' }}>
                                                         {lastMsg.sender === 'user'
                                                           ? getChatFirstName(lastMsg.sender_name || adminUser?.name || 'Pengelola')
                                                           : (lastMsg.sender_name || (lastMsg.sender === 'agent' ? 'CS Support' : 'User'))}:
@@ -1864,11 +1864,11 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                           fontWeight: 700,
                                                           padding: '0.12rem 0.4rem',
                                                           borderRadius: '4px',
-                                                          backgroundColor: 'rgba(14, 165, 233, 0.08)',
-                                                          color: '#0284c7',
-                                                          border: '1px solid rgba(14, 165, 233, 0.2)'
+                                                          backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                                                          color: 'var(--status-info-text, #0369a1)',
+                                                          border: '1px solid rgba(14, 165, 233, 0.25)'
                                                         }}>
-                                                          <Store size={10} color="#0284c7" />
+                                                          <Store size={10} color="var(--status-info-text, #0369a1)" />
                                                           <span>{resolveTicketStoreTitle(ticket)}</span>
                                                           <span style={{
                                                             fontSize: '0.52rem',
@@ -1888,7 +1888,7 @@ export const MobileMerchantHelpView: React.FC<MobileMerchantHelpViewProps> = ({ 
                                                         </span>
                                                       )}
                                                     </div>
-                                                    <span style={{ fontWeight: isUnread ? 700 : 400, color: isUnread ? '#38bdf8' : 'var(--text-muted)' }}>
+                                                    <span style={{ fontWeight: isUnread ? 700 : 400, color: isUnread ? 'var(--status-info-text, #0369a1)' : 'var(--text-muted)' }}>
                                                       {resolveTicketMessageCount(ticket)} Pesan &bull; {ticket.updated_at}
                                                     </span>
                                                   </div>

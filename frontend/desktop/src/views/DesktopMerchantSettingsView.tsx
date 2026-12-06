@@ -156,8 +156,8 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                                   fontWeight: 900,
                                   padding: '1px 5px',
                                   borderRadius: '4px',
-                                  backgroundColor: isActive ? 'rgba(255,255,255,0.28)' : 'rgba(245, 158, 11, 0.16)',
-                                  color: isActive ? '#ffffff' : '#d97706',
+                                  backgroundColor: isActive ? 'rgba(255,255,255,0.22)' : 'rgba(245, 158, 11, 0.14)',
+                                  color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--status-warning-text, #b45309)',
                                   border: isActive ? 'none' : '1px solid rgba(245, 158, 11, 0.35)',
                                   display: 'inline-flex',
                                   alignItems: 'center',
@@ -191,7 +191,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                           { id: 'navy', name: 'Biru Putih (Default)', desc: 'Tema standar platform biru-putih yang bersih, modern, dan selaras dengan tampilan utama Catavor.', bg: '#f8fafc', primary: '#2563eb', accent: '#93c5fd', cardBg: '#ffffff', light: true, IconComponent: Compass },
                           { id: 'emerald', name: 'Midnight Emerald', desc: 'Nuansa gelap modern dengan kaca transparan & aksen hijau emerald.', bg: '#080c14', primary: '#10b981', accent: '#f59e0b', cardBg: '#0f172a', IconComponent: Trees },
                           { id: 'nordic', name: 'Midnight Slate', desc: 'Nuansa gelap slate yang elegan & tenang dengan aksen dusty blue & pendar malam modern.', bg: '#0f141a', primary: '#5b7c99', accent: '#8eb0cc', cardBg: '#17202a', IconComponent: Moon },
-                          { id: 'cyberpunk', name: 'Cyberpunk Neon', desc: 'Gaya futuristik dengan warna ungu royal & efek neon cyan.', bg: '#0b0716', primary: '#a855f7', accent: '#06b6d4', cardBg: '#150d2a', IconComponent: Zap },
+                          { id: 'cyberpunk', name: 'Cyberpunk Neon', desc: 'Gaya futuristik dengan warna ungu royal & efek neon cyan.', bg: '#0b0716', primary: '#c084fc', accent: '#06b6d4', cardBg: '#150d2a', IconComponent: Zap },
                           { id: 'ocean', name: 'Oceanic Azure', desc: 'Desain profesional biru gelap korporat & cyan segar.', bg: '#081021', primary: '#3b82f6', accent: '#38bdf8', cardBg: '#0f1c38', IconComponent: Waves },
                           { id: 'pastel', name: 'Pastel Bloom', desc: 'Tema terang estetik yang lembut dengan sentuhan pink rose & putih.', bg: '#f8fafc', primary: '#e11d48', accent: '#fda4af', cardBg: '#ffffff', light: true, IconComponent: Flower2 },
                           { id: 'sage', name: 'Sage & Limestone', desc: 'Nuansa organik mewah perpaduan hijau sage menyejukkan dengan kehangatan batu kapur cream.', bg: '#f4f0e8', primary: '#527863', accent: '#d1c2ab', cardBg: '#ffffff', light: true, IconComponent: Leaf }
@@ -334,7 +334,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                                   </span>
                                 )}
                                 {slugCheckStatus === 'current' && (
-                                  <span style={{ color: '#94a3b8', fontWeight: 600 }}>Tautan Saat Ini</span>
+                                  <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Tautan Saat Ini</span>
                                 )}
                                 {(slugCheckStatus === 'taken' || slugCheckStatus === 'invalid') && (
                                   <span style={{ color: '#f87171', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
@@ -381,7 +381,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                               />
                             </div>
                             <CatalogFieldError message={settingsFieldErrors.settings_store_slug} />
-                            <p style={{ fontSize: '0.74rem', color: '#94a3b8', margin: '0.35rem 0 0 0', lineHeight: 1.4 }}>
+                            <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', margin: '0.35rem 0 0 0', lineHeight: 1.4 }}>
                               Alamat unik katalog Anda untuk dibagikan ke calon pembeli. Hanya boleh huruf kecil, angka, dan tanda hubung (-).
                             </p>
                           </div>
@@ -591,7 +591,7 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                                       boxShadow: '0 4px 16px rgba(16, 185, 129, 0.08)'
                                     }}>
                                       <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                                        <div style={{ width: '44px', height: '44px', borderRadius: '50%', backgroundColor: 'var(--primary)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)' }}>
+                                        <div style={{ width: '44px', height: '44px', borderRadius: '50%', backgroundColor: 'var(--primary)', color: 'var(--on-primary, #ffffff)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px var(--primary-glow)' }}>
                                           <Share2 size={22} />
                                         </div>
                                         <div>

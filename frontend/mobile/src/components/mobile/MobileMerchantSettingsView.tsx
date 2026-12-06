@@ -589,7 +589,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                 cursor: 'pointer',
                 border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                 backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-deep)',
-                color: isActive ? '#ffffff' : 'var(--text-secondary)',
+                color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                 boxShadow: isActive ? '0 2px 8px var(--primary-glow)' : 'none',
                 transition: 'all 0.2s ease',
                 flexShrink: 0
@@ -1375,7 +1375,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                           marginBottom: '1rem',
                                                           boxShadow: '0 4px 14px rgba(16, 185, 129, 0.1)'
                                                         }}>
-                                                          <div style={{ width: '42px', height: '42px', borderRadius: '50%', backgroundColor: 'var(--primary)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)' }}>
+                                                          <div style={{ width: '42px', height: '42px', borderRadius: '50%', backgroundColor: 'var(--primary)', color: 'var(--on-primary, #ffffff)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px var(--primary-glow)' }}>
                                                             <Share2 size={20} />
                                                           </div>
                                                           <div>
@@ -1905,7 +1905,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                           whiteSpace: 'nowrap',
                                                           border: masterCategoryContextTab === tab.id ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                                                           backgroundColor: masterCategoryContextTab === tab.id ? 'var(--primary)' : 'rgba(255,255,255,0.04)',
-                                                          color: masterCategoryContextTab === tab.id ? '#ffffff' : 'var(--text-secondary)',
+                                                          color: masterCategoryContextTab === tab.id ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                                           cursor: 'pointer'
                                                         }}
                                                       >

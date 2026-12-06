@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Store as StoreIcon, Package, FolderTree, BarChart3, SlidersHorizontal, Bell, HelpCircle, Share2, LogOut, ExternalLink, Plus, Search, RefreshCw, Tag, Clock, ChevronLeft, ChevronRight, ShieldCheck, Lock, Layers, ShieldAlert, Check, Archive, Eye, Receipt, Crown, RotateCcw, Edit3, X, Scale, CheckCircle2, HardDriveDownload, Loader, Megaphone, Sun, Moon } from 'lucide-react';
 import { useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
+import { MerchantSidebarUtilityDock } from '../../../shared/theme/MerchantSidebarUtilityDock';
 import { setupModalBackInterceptor } from '../utils/navigation';
 import { clearClientAuthStorage } from '../../../shared/auth/authSessionCleanup';
 import { formatCatalogCardSpecLine } from '../../../shared/catalog/catalogCardHelpers';
@@ -3772,86 +3773,15 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
               {isNavExpanded && <span>Pusat Katalog</span>}
             </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('share')}
-              title="Bagikan Tautan & QR Code Katalog"
-              style={{
-                width: '100%',
-                minHeight: '44px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.75rem',
-                padding: isNavExpanded ? '0 0.75rem' : 0,
-                justifyContent: isNavExpanded ? 'flex-start' : 'center',
-                borderRadius: '0.6rem',
-                border: activeTab === 'share' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                backgroundColor: activeTab === 'share' ? 'var(--primary-glow, rgba(30, 58, 138, 0.12))' : 'transparent',
-                color: activeTab === 'share' ? 'var(--primary)' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                fontWeight: activeTab === 'share' ? 700 : 600,
-                fontSize: '0.85rem'
-              }}
-            >
-              <Share2 size={18} style={{ flexShrink: 0 }} />
-              {isNavExpanded && <span>Bagikan Katalog</span>}
-            </button>
-
-            <button
-              type="button"
-              onClick={onViewPublicCatalog}
-              title="Lihat Katalog Publik Toko"
-              style={{
-                width: '100%',
-                height: '42px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.75rem',
-                padding: isNavExpanded ? '0 0.75rem' : 0,
-                justifyContent: isNavExpanded ? 'flex-start' : 'center',
-                borderRadius: '0.6rem',
-                border: '1px solid var(--border-light)',
-                backgroundColor: 'transparent',
-                color: 'var(--text-secondary)',
-                cursor: 'pointer'
-              }}
-            >
-              <ExternalLink size={18} style={{ flexShrink: 0 }} />
-              {isNavExpanded && <span>Katalog Publik</span>}
-            </button>
-
-            <button
-              type="button"
-              data-testid="merchant-admin-theme-toggle"
-              onClick={toggleAdminTheme}
-              aria-pressed={isDarkAdmin}
-              aria-label={isDarkAdmin ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'}
-              title={isDarkAdmin ? 'Beralih ke Mode Terang (Biru Putih)' : 'Beralih ke Mode Gelap'}
-              style={{
-                width: '100%',
-                minHeight: '44px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.75rem',
-                padding: isNavExpanded ? '0 0.75rem' : 0,
-                justifyContent: isNavExpanded ? 'flex-start' : 'center',
-                borderRadius: '0.6rem',
-                border: '1px solid var(--border-light)',
-                backgroundColor: 'var(--bg-deep)',
-                color: 'var(--text-primary)',
-                cursor: 'pointer',
-                fontWeight: 700,
-                fontSize: '0.84rem',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              {isDarkAdmin ? (
-                <Sun size={18} style={{ color: '#fbbf24', flexShrink: 0 }} />
-              ) : (
-                <Moon size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-              )}
-              {isNavExpanded && <span>{isDarkAdmin ? 'Mode Terang' : 'Mode Gelap'}</span>}
-            </button>
+            <MerchantSidebarUtilityDock
+              compact={!isNavExpanded}
+              density="tablet"
+              isShareActive={activeTab === 'share'}
+              isDarkAdmin={isDarkAdmin}
+              onOpenShare={() => setActiveTab('share')}
+              onOpenPublicCatalog={onViewPublicCatalog}
+              onToggleAdminTheme={toggleAdminTheme}
+            />
 
             <button
               type="button"
@@ -4051,7 +3981,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                     borderRadius: '0.7rem',
                     border: 'none',
                     backgroundColor: storeSettings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)',
-                    color: '#ffffff',
+                    color: storeSettings.dormancy_status === 'warning_2' ? '#ffffff' : 'var(--on-primary, #ffffff)',
                     fontSize: '0.84rem',
                     fontWeight: 800,
                     display: 'inline-flex',
@@ -4293,7 +4223,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           fontWeight: 700,
                           border: 'none',
                           backgroundColor: productStatusFilter === 'all' ? 'var(--primary)' : 'transparent',
-                          color: productStatusFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
+                          color: productStatusFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                           cursor: 'pointer',
                           transition: 'all 0.15s ease'
                         }}
@@ -4454,7 +4384,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                         fontSize: '0.68rem',
                         fontWeight: 800,
                         backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'rgba(148, 163, 184, 0.15)',
-                        color: productTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
+                        color: productTypeFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                         flexShrink: 0
                       }}>
                         {catalogMetrics?.total_items ?? productTotalRecords}
@@ -4700,7 +4630,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                 padding: '0.55rem 1.35rem',
                                 borderRadius: '0.55rem',
                                 backgroundColor: 'var(--primary)',
-                                color: '#ffffff',
+                                color: 'var(--on-primary, #ffffff)',
                                 border: 'none',
                                 fontWeight: 700,
                                 fontSize: '0.82rem',
@@ -4876,7 +4806,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   fontSize: '0.72rem',
                                   fontWeight: 700,
                                   backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                                  color: '#10b981',
+                                  color: 'var(--status-success-text, #047857)',
                                   border: '1px solid rgba(16, 185, 129, 0.3)',
                                   whiteSpace: 'nowrap'
                                 }}
@@ -4896,7 +4826,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                   fontSize: '0.72rem',
                                   fontWeight: 700,
                                   backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                                  color: '#f59e0b',
+                                  color: 'var(--status-warning-text, #b45309)',
                                   border: '1px solid rgba(245, 158, 11, 0.3)',
                                   whiteSpace: 'nowrap'
                                 }}
@@ -4947,7 +4877,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                                     borderRadius: '0.5rem',
                                     border: '1px solid rgba(245, 158, 11, 0.3)',
                                     backgroundColor: 'rgba(245, 158, 11, 0.08)',
-                                    color: '#f59e0b',
+                                    color: 'var(--status-warning-text, #b45309)',
                                     fontSize: '0.75rem',
                                     fontWeight: 700,
                                     display: 'inline-flex',
@@ -5157,7 +5087,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
                           borderRadius: '0.5rem',
                           border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                           backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-card)',
-                          color: isActive ? '#ffffff' : 'var(--text-primary)',
+                          color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--text-primary)',
                           cursor: loading ? 'not-allowed' : 'pointer',
                           fontWeight: isActive ? 800 : 600,
                           fontSize: '0.78rem'

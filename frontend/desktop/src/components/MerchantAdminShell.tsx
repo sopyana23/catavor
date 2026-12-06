@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { NotificationHeaderPopover } from './NotificationHeaderPopover';
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../../shared/monetization/featureFlags';
+import { MerchantSidebarUtilityDock } from '../../../shared/theme/MerchantSidebarUtilityDock';
 import { useModalBackHandler } from '../utils/navigation';
 import {
   PackageCheck,
@@ -192,8 +193,8 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
           label: 'Pusat Banding & Klarifikasi',
           icon: <Scale size={18} />,
           badge: 'Ditangguhkan',
-          badgeColor: 'rgba(239, 68, 68, 0.2)',
-          badgeTextColor: '#ef4444'
+          badgeColor: 'rgba(239, 68, 68, 0.14)',
+          badgeTextColor: 'var(--status-danger-text, #b91c1c)'
         }
       ]
     },
@@ -254,8 +255,8 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
           label: 'Paket & Kuota',
           icon: <Crown size={18} />,
           badge: settings?.plan === 'pro_business' ? 'PRO BISNIS' : settings?.plan === 'pro_starter' ? 'STARTER' : 'GRATIS',
-          badgeColor: settings?.plan === 'free' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)',
-          badgeTextColor: settings?.plan === 'free' ? '#f59e0b' : 'var(--primary)'
+          badgeColor: settings?.plan === 'free' ? 'rgba(245, 158, 11, 0.14)' : 'var(--primary-soft)',
+          badgeTextColor: settings?.plan === 'free' ? 'var(--status-warning-text, #b45309)' : 'var(--primary)'
         },
         {
           id: 'profile',
@@ -272,8 +273,8 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
           label: 'Pusat Bantuan & Tiket',
           icon: <LifeBuoy size={18} />,
           badge: unreadTicketsCount > 0 ? `${unreadTicketsCount} Baru` : null,
-          badgeColor: 'rgba(239, 68, 68, 0.2)',
-          badgeTextColor: '#ef4444'
+          badgeColor: 'rgba(239, 68, 68, 0.14)',
+          badgeTextColor: 'var(--status-danger-text, #b91c1c)'
         },
         {
           id: 'policies',
@@ -432,8 +433,8 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                       fontWeight: 800,
                       padding: '0.05rem 0.35rem',
                       borderRadius: '4px',
-                      backgroundColor: settings?.plan === 'pro_business' ? 'rgba(245, 158, 11, 0.2)' : settings?.plan === 'pro_starter' ? 'rgba(56, 189, 248, 0.2)' : 'rgba(16, 185, 129, 0.2)',
-                      color: settings?.plan === 'pro_business' ? '#f59e0b' : settings?.plan === 'pro_starter' ? '#38bdf8' : '#34d399',
+                      backgroundColor: settings?.plan === 'pro_business' ? 'rgba(245, 158, 11, 0.14)' : settings?.plan === 'pro_starter' ? 'rgba(14, 165, 233, 0.14)' : 'rgba(16, 185, 129, 0.14)',
+                      color: settings?.plan === 'pro_business' ? 'var(--status-warning-text, #b45309)' : settings?.plan === 'pro_starter' ? 'var(--status-info-text, #0369a1)' : 'var(--status-success-text, #047857)',
                       textTransform: 'uppercase',
                       flexShrink: 0
                     }}>
@@ -888,7 +889,7 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                           fontWeight: 800,
                           padding: '0.12rem 0.45rem',
                           borderRadius: '999px',
-                          backgroundColor: item.badgeColor || 'var(--primary-glow)',
+                          backgroundColor: isActive ? 'var(--bg-card)' : (item.badgeColor || 'var(--primary-soft)'),
                           color: item.badgeTextColor || 'var(--primary)',
                           border: '1px solid var(--border-light)',
                           whiteSpace: 'nowrap'
@@ -904,108 +905,30 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
           ))}
         </div>
 
-        {/* Sidebar Bottom Action: Bagikan Katalog & Public Storefront Link (Tablet Parity) */}
+        {/* Sidebar Bottom Utility Dock: Bagikan Katalog, Katalog Publik, & Tema Admin */}
         {!isSuspended && (
-          <div 
+          <div
             style={{
-              padding: isSidebarCollapsed ? '0.65rem 0.4rem' : '0.65rem 0.75rem',
+              padding: isSidebarCollapsed ? '0.6rem 0.45rem' : '0.6rem 0.75rem',
               borderTop: '1px solid var(--border-light)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.35rem',
               flexShrink: 0,
               backgroundColor: 'var(--bg-card)'
             }}
           >
-            <button
-              type="button"
-              onClick={() => {
+            <MerchantSidebarUtilityDock
+              compact={isSidebarCollapsed}
+              density="desktop"
+              isShareActive={adminTab === 'share'}
+              isDarkAdmin={isDarkAdmin}
+              onOpenShare={() => {
                 setAdminTab('share');
                 if (storeSlug) {
                   window.history.pushState({}, '', `/${storeSlug}/admin/share`);
                 }
               }}
-              title="Bagikan Tautan & QR Code Katalog Toko"
-              style={{
-                width: '100%',
-                height: '40px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.65rem',
-                padding: isSidebarCollapsed ? '0' : '0 0.75rem',
-                justifyContent: isSidebarCollapsed ? 'center' : 'flex-start',
-                borderRadius: '0.55rem',
-                border: adminTab === 'share' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
-                backgroundColor: adminTab === 'share' ? 'var(--primary-glow, rgba(16, 185, 129, 0.18))' : 'transparent',
-                color: adminTab === 'share' ? 'var(--primary)' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                fontWeight: adminTab === 'share' ? 800 : 600,
-                fontSize: '0.82rem',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={(e) => {
-                if (adminTab !== 'share') {
-                  e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
-                  e.currentTarget.style.color = 'var(--text-primary)';
-                  e.currentTarget.style.borderColor = 'var(--primary)';
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (adminTab !== 'share') {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                  e.currentTarget.style.color = 'var(--text-secondary)';
-                  e.currentTarget.style.borderColor = 'var(--border-light)';
-                }
-              }}
-            >
-              <Share2 size={16} style={{ flexShrink: 0, color: 'var(--primary)' }} />
-              {!isSidebarCollapsed && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                  <span>Bagikan Katalog</span>
-                </div>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={goToCatalog}
-              title="Buka tampilan katalog publik yang dilihat pengunjung"
-              style={{
-                width: '100%',
-                height: '40px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.65rem',
-                padding: isSidebarCollapsed ? '0' : '0 0.75rem',
-                justifyContent: isSidebarCollapsed ? 'center' : 'flex-start',
-                borderRadius: '0.55rem',
-                border: '1px solid var(--border-light)',
-                backgroundColor: 'transparent',
-                color: 'var(--text-secondary)',
-                cursor: 'pointer',
-                fontWeight: 600,
-                fontSize: '0.82rem',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
-                e.currentTarget.style.color = 'var(--text-primary)';
-                e.currentTarget.style.borderColor = 'var(--primary)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'transparent';
-                e.currentTarget.style.color = 'var(--text-secondary)';
-                e.currentTarget.style.borderColor = 'var(--border-light)';
-              }}
-            >
-              <ExternalLink size={16} style={{ flexShrink: 0, color: 'var(--primary)' }} />
-              {!isSidebarCollapsed && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                  <span>Katalog Publik</span>
-                  <Eye size={13} style={{ opacity: 0.55 }} />
-                </div>
-              )}
-            </button>
+              onOpenPublicCatalog={goToCatalog}
+              onToggleAdminTheme={onToggleAdminTheme}
+            />
           </div>
         )}
 
@@ -1269,47 +1192,6 @@ export const MerchantAdminShell: React.FC<MerchantAdminShellProps> = ({
                     <HardDrive size={13} />
                     <span>{Math.round(storeQuota.storage_usage_percent)}% Storage</span>
                   </div>
-                )}
-
-                {/* Merchant Admin Light/Dark Mode Toggle (Top Utility Zone) */}
-                {onToggleAdminTheme && (
-                  <button
-                    type="button"
-                    data-testid="merchant-admin-theme-toggle"
-                    onClick={onToggleAdminTheme}
-                    aria-pressed={isDarkAdmin}
-                    aria-label={isDarkAdmin ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'}
-                    title={isDarkAdmin ? 'Beralih ke Mode Terang (Biru Putih)' : 'Beralih ke Mode Gelap'}
-                    style={{
-                      padding: '0.45rem 0.78rem',
-                      borderRadius: '0.55rem',
-                      backgroundColor: 'var(--bg-card-hover)',
-                      border: '1px solid var(--border-light)',
-                      color: 'var(--text-primary)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.42rem',
-                      fontSize: '0.78rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = 'var(--primary)';
-                      e.currentTarget.style.backgroundColor = 'var(--primary-soft)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = 'var(--border-light)';
-                      e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
-                    }}
-                  >
-                    {isDarkAdmin ? (
-                      <Sun size={15} style={{ color: '#fbbf24', flexShrink: 0 }} />
-                    ) : (
-                      <Moon size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                    )}
-                    <span>{isDarkAdmin ? 'Terang' : 'Gelap'}</span>
-                  </button>
                 )}
 
                 {/* Notification Bell & Popover (Desktop - Single Primary Entry Point) */}

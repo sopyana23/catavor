@@ -975,7 +975,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   borderRadius: '0.4rem',
                   border: 'none',
                   backgroundColor: period === p ? 'var(--primary)' : 'transparent',
-                  color: period === p ? '#ffffff' : 'var(--text-secondary)',
+                  color: period === p ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
                   transition: 'var(--transition-fast)'
@@ -1304,7 +1304,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.65rem' }}>
           {/* Direct WA */}
           <div style={{ padding: '0.75rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#10b981', marginBottom: '0.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--status-success-text, #047857)', marginBottom: '0.25rem' }}>
               <MessageCircle size={14} />
               <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>WhatsApp Langsung</span>
             </div>
@@ -1316,7 +1316,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
           {/* Marketplace */}
           <div style={{ padding: '0.75rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#f97316', marginBottom: '0.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--status-orange-text, #c2410c)', marginBottom: '0.25rem' }}>
               <ShoppingBag size={14} />
               <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>Marketplace Pihak ke-3</span>
             </div>
@@ -1328,7 +1328,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
           {/* Rekber Syariah */}
           <div style={{ padding: '0.75rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#3b82f6', marginBottom: '0.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', marginBottom: '0.25rem' }}>
               <ShieldCheck size={14} />
               <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>Rekber Syariah</span>
             </div>
@@ -1340,7 +1340,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
           {/* Video Engagement */}
           <div style={{ padding: '0.75rem', borderRadius: '0.65rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#a855f7', marginBottom: '0.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--status-accent-text, #6d28d9)', marginBottom: '0.25rem' }}>
               <Video size={14} />
               <span style={{ fontSize: '0.72rem', fontWeight: 700 }}>Video / Tour Clicks</span>
             </div>
@@ -1414,7 +1414,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   borderRadius: '0.25rem',
                   border: 'none',
                   backgroundColor: chartType === 'area' ? 'var(--primary)' : 'transparent',
-                  color: chartType === 'area' ? '#ffffff' : 'var(--text-secondary)',
+                  color: chartType === 'area' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                   cursor: 'pointer',
                   transition: 'var(--transition-fast)'
                 }}
@@ -1435,7 +1435,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   borderRadius: '0.25rem',
                   border: 'none',
                   backgroundColor: chartType === 'bar' ? 'var(--primary)' : 'transparent',
-                  color: chartType === 'bar' ? '#ffffff' : 'var(--text-secondary)',
+                  color: chartType === 'bar' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                   cursor: 'pointer',
                   transition: 'var(--transition-fast)'
                 }}
@@ -2494,8 +2494,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         fontWeight: heatmapViewMode === '24h' ? 700 : 500,
                         border: 'none',
                         borderRadius: '3px',
-                        backgroundColor: heatmapViewMode === '24h' ? 'rgba(139, 92, 246, 0.2)' : 'transparent',
-                        color: heatmapViewMode === '24h' ? '#8b5cf6' : 'var(--text-secondary)',
+                        backgroundColor: heatmapViewMode === '24h' ? 'rgba(139, 92, 246, 0.14)' : 'transparent',
+                        color: heatmapViewMode === '24h' ? 'var(--status-accent-text, #6d28d9)' : 'var(--text-secondary)',
                         cursor: 'pointer',
                         whiteSpace: 'nowrap'
                       }}
@@ -2511,8 +2511,8 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                         fontWeight: heatmapViewMode === 'time_bands' ? 700 : 500,
                         border: 'none',
                         borderRadius: '3px',
-                        backgroundColor: heatmapViewMode === 'time_bands' ? 'rgba(139, 92, 246, 0.2)' : 'transparent',
-                        color: heatmapViewMode === 'time_bands' ? '#8b5cf6' : 'var(--text-secondary)',
+                        backgroundColor: heatmapViewMode === 'time_bands' ? 'rgba(139, 92, 246, 0.14)' : 'transparent',
+                        color: heatmapViewMode === 'time_bands' ? 'var(--status-accent-text, #6d28d9)' : 'var(--text-secondary)',
                         cursor: 'pointer',
                         whiteSpace: 'nowrap'
                       }}
@@ -2810,7 +2810,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                       borderRadius: '20px',
                       border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                       backgroundColor: isSelected ? 'var(--primary)' : 'var(--bg-deep)',
-                      color: isSelected ? '#ffffff' : 'var(--text-secondary)',
+                      color: isSelected ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                       cursor: 'pointer',
                       whiteSpace: 'nowrap',
                       transition: 'var(--transition-fast)'
@@ -3052,7 +3052,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                             borderRadius: '4px',
                             border: 'none',
                             backgroundColor: pageSize === sz ? 'var(--primary)' : 'transparent',
-                            color: pageSize === sz ? '#ffffff' : 'var(--text-secondary)',
+                            color: pageSize === sz ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                             cursor: 'pointer',
                             transition: 'all 0.15s ease'
                           }}
@@ -3673,7 +3673,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   borderRadius: '0.65rem',
                   border: 'none',
                   backgroundColor: 'var(--primary)',
-                  color: '#ffffff',
+                  color: 'var(--on-primary, #ffffff)',
                   cursor: isExportingCsv ? 'not-allowed' : 'pointer',
                   opacity: isExportingCsv ? 0.7 : 1,
                   display: 'flex',

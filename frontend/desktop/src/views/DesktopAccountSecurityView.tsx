@@ -213,7 +213,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                             flexShrink: 0,
                             border: profileSubTab === 'info' ? '1px solid var(--primary)' : '1px solid transparent',
                             backgroundColor: profileSubTab === 'info' ? 'var(--primary)' : 'transparent',
-                            color: profileSubTab === 'info' ? '#ffffff' : 'var(--text-secondary)',
+                            color: profileSubTab === 'info' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                             boxShadow: profileSubTab === 'info' ? '0 2px 8px var(--primary-glow)' : 'none',
                             transition: 'all 0.2s ease'
                           }}
@@ -244,7 +244,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                             flexShrink: 0,
                             border: profileSubTab === 'security' ? '1px solid var(--primary)' : '1px solid transparent',
                             backgroundColor: profileSubTab === 'security' ? 'var(--primary)' : 'transparent',
-                            color: profileSubTab === 'security' ? '#ffffff' : 'var(--text-secondary)',
+                            color: profileSubTab === 'security' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                             boxShadow: profileSubTab === 'security' ? '0 2px 8px var(--primary-glow)' : 'none',
                             transition: 'all 0.2s ease'
                           }}
@@ -276,7 +276,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                             flexShrink: 0,
                             border: profileSubTab === 'logs' ? '1px solid var(--primary)' : '1px solid transparent',
                             backgroundColor: profileSubTab === 'logs' ? 'var(--primary)' : 'transparent',
-                            color: profileSubTab === 'logs' ? '#ffffff' : 'var(--text-secondary)',
+                            color: profileSubTab === 'logs' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                             boxShadow: profileSubTab === 'logs' ? '0 2px 8px var(--primary-glow)' : 'none',
                             transition: 'all 0.2s ease'
                           }}
@@ -307,7 +307,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                             flexShrink: 0,
                             border: profileSubTab === 'danger' ? '1px solid var(--primary)' : '1px solid transparent',
                             backgroundColor: profileSubTab === 'danger' ? 'var(--primary)' : 'transparent',
-                            color: profileSubTab === 'danger' ? '#ffffff' : 'var(--text-secondary)',
+                            color: profileSubTab === 'danger' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                             boxShadow: profileSubTab === 'danger' ? '0 2px 8px var(--primary-glow)' : 'none',
                             transition: 'all 0.2s ease'
                           }}
@@ -480,7 +480,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                             </div>
                             <div style={{ padding: '0.8rem 0.9rem', borderRadius: '0.72rem', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
                               <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Otentikasi</span>
-                              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#10b981', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--status-success-text, #047857)', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                                 <Check size={13} />
                                 Terverifikasi
                               </div>
@@ -1212,7 +1212,7 @@ export const DesktopAccountSecurityView: React.FC<DesktopAccountSecurityViewProp
                                   cursor: 'pointer',
                                   border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                                   backgroundColor: isActive ? 'var(--primary)' : 'var(--bg-deep)',
-                                  color: isActive ? '#ffffff' : 'var(--text-secondary)',
+                                  color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                   boxShadow: isActive ? '0 2px 8px var(--primary-glow)' : 'none',
                                   transition: 'all 0.2s ease',
                                   whiteSpace: 'nowrap'

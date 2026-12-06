@@ -309,7 +309,7 @@ export const TabletShareCatalogView: React.FC<TabletShareCatalogViewProps> = ({
                 fontWeight: 800,
                 borderRadius: '0.6rem',
                 backgroundColor: 'var(--primary)',
-                color: '#ffffff',
+                color: 'var(--on-primary, #ffffff)',
                 border: 'none',
                 display: 'flex',
                 alignItems: 'center',

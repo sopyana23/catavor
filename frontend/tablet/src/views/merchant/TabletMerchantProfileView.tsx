@@ -207,7 +207,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                       gap: '0.45rem',
                       border: profileSubTab === 'info' ? '1px solid var(--primary)' : '1px solid transparent',
                       backgroundColor: profileSubTab === 'info' ? 'var(--primary)' : 'transparent',
-                      color: profileSubTab === 'info' ? '#ffffff' : 'var(--text-secondary)',
+                      color: profileSubTab === 'info' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                       boxShadow: profileSubTab === 'info' ? '0 2px 8px var(--primary-glow)' : 'none',
                       whiteSpace: 'nowrap',
                       flexShrink: 0,
@@ -233,7 +233,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                       gap: '0.45rem',
                       border: (profileSubTab === 'devices' || (profileSubTab as string) === 'security') ? '1px solid var(--primary)' : '1px solid transparent',
                       backgroundColor: (profileSubTab === 'devices' || (profileSubTab as string) === 'security') ? 'var(--primary)' : 'transparent',
-                      color: (profileSubTab === 'devices' || (profileSubTab as string) === 'security') ? '#ffffff' : 'var(--text-secondary)',
+                      color: (profileSubTab === 'devices' || (profileSubTab as string) === 'security') ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                       boxShadow: (profileSubTab === 'devices' || (profileSubTab as string) === 'security') ? '0 2px 8px var(--primary-glow)' : 'none',
                       whiteSpace: 'nowrap',
                       flexShrink: 0,
@@ -259,7 +259,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
                       gap: '0.45rem',
                       border: (profileSubTab === 'audit_logs' || (profileSubTab as string) === 'logs') ? '1px solid var(--primary)' : '1px solid transparent',
                       backgroundColor: (profileSubTab === 'audit_logs' || (profileSubTab as string) === 'logs') ? 'var(--primary)' : 'transparent',
-                      color: (profileSubTab === 'audit_logs' || (profileSubTab as string) === 'logs') ? '#ffffff' : 'var(--text-secondary)',
+                      color: (profileSubTab === 'audit_logs' || (profileSubTab as string) === 'logs') ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                       boxShadow: (profileSubTab === 'audit_logs' || (profileSubTab as string) === 'logs') ? '0 2px 8px var(--primary-glow)' : 'none',
                       whiteSpace: 'nowrap',
                       flexShrink: 0,
@@ -371,7 +371,7 @@ export const TabletMerchantProfileView: React.FC<TabletMerchantProfileViewProps>
 
                   <div>
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Status Otentikasi</span>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#10b981', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--status-success-text, #047857)', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                       <Check size={14} />
                       Aktif &amp; Terverifikasi
                     </div>

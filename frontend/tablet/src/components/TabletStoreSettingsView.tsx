@@ -380,7 +380,7 @@ export function TabletWhatsAppContactsManager({
                     padding: '0.15rem 0.55rem',
                     borderRadius: '4px',
                     backgroundColor: 'var(--primary)',
-                    color: '#ffffff'
+                    color: 'var(--on-primary, #ffffff)'
                   }}>
                     UTAMA ETALASE
                   </span>
@@ -490,7 +490,7 @@ export function TabletWhatsAppContactsManager({
                   fontWeight: 800,
                   cursor: 'pointer',
                   backgroundColor: c.use_for_storefront ? 'var(--primary)' : 'var(--bg-card)',
-                  color: c.use_for_storefront ? '#ffffff' : 'var(--text-secondary)',
+                  color: c.use_for_storefront ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                   border: c.use_for_storefront ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                   boxShadow: c.use_for_storefront ? '0 2px 8px var(--primary-glow)' : 'none',
                   transition: 'all 0.15s ease'
@@ -798,7 +798,7 @@ export function TabletOperationalHoursBuilder({
                       cursor: 'pointer',
                       border: 'none',
                       backgroundColor: isClosed ? 'var(--primary)' : 'rgba(239, 68, 68, 0.1)',
-                      color: isClosed ? '#ffffff' : '#ef4444',
+                      color: isClosed ? 'var(--on-primary, #ffffff)' : '#ef4444',
                       whiteSpace: 'nowrap'
                     }}
                   >
@@ -1674,7 +1674,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                   </label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.74rem' }}>
                     {slugCheckStatus === 'checking' && (
-                      <span style={{ color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <span style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                         <Loader size={12} className="animate-spin" /> Memeriksa...
                       </span>
                     )}
@@ -1684,7 +1684,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                       </span>
                     )}
                     {slugCheckStatus === 'current' && (
-                      <span style={{ color: '#94a3b8', fontWeight: 600 }}>Tautan Saat Ini</span>
+                      <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Tautan Saat Ini</span>
                     )}
                     {(slugCheckStatus === 'taken' || slugCheckStatus === 'invalid') && (
                       <span style={{ color: '#ef4444', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
@@ -2081,7 +2081,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                               fontWeight: 800,
                               borderRadius: '0.5rem',
                               backgroundColor: 'var(--primary)',
-                              color: '#ffffff',
+                              color: 'var(--on-primary, #ffffff)',
                               border: 'none',
                               cursor: 'pointer'
                             }}
@@ -2127,7 +2127,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                               fontWeight: 800,
                               borderRadius: '0.55rem',
                               backgroundColor: 'var(--primary)',
-                              color: '#ffffff',
+                              color: 'var(--on-primary, #ffffff)',
                               border: 'none',
                               cursor: 'pointer'
                             }}
@@ -2347,7 +2347,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                             fontWeight: 800,
                             borderRadius: '0.5rem',
                             backgroundColor: 'var(--primary)',
-                            color: '#ffffff',
+                            color: 'var(--on-primary, #ffffff)',
                             border: 'none',
                             cursor: 'pointer'
                           }}
@@ -2529,7 +2529,7 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                 fontWeight: 800,
                 borderRadius: '0.6rem',
                 backgroundColor: 'var(--primary)',
-                color: '#ffffff',
+                color: 'var(--on-primary, #ffffff)',
                 border: 'none',
                 display: 'inline-flex',
                 alignItems: 'center',

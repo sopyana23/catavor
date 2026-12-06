@@ -11,7 +11,7 @@ export interface DesktopSettingsLivePreviewProps {
 const THEME_SWATCHES: Record<string, { label: string; bg: string; primary: string; light?: boolean }> = {
   emerald: { label: 'Midnight Emerald', bg: '#080c14', primary: '#10b981' },
   nordic: { label: 'Midnight Slate', bg: '#0f141a', primary: '#5b7c99' },
-  cyberpunk: { label: 'Cyberpunk Neon', bg: '#0b0716', primary: '#a855f7' },
+  cyberpunk: { label: 'Cyberpunk Neon', bg: '#0b0716', primary: '#c084fc' },
   ocean: { label: 'Oceanic Azure', bg: '#081021', primary: '#3b82f6' },
   pastel: { label: 'Pastel Bloom', bg: '#f8fafc', primary: '#e11d48', light: true },
   sage: { label: 'Sage & Limestone', bg: '#f4f0e8', primary: '#527863', light: true },
@@ -102,7 +102,8 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
               fontWeight: 700,
               padding: '0.14rem 0.48rem',
               borderRadius: '999px',
-              backgroundColor: 'var(--primary-glow)',
+              backgroundColor: 'var(--bg-card)',
+              border: '1px solid var(--border-light)',
               color: 'var(--primary)'
             }}
           >

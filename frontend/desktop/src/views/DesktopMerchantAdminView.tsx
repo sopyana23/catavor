@@ -1239,7 +1239,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                       fontSize: '0.84rem',
                       fontWeight: 800,
                       backgroundColor: settings.dormancy_status === 'warning_2' ? '#ef4444' : 'var(--primary)',
-                      color: '#ffffff',
+                      color: settings.dormancy_status === 'warning_2' ? '#ffffff' : 'var(--on-primary, #ffffff)',
                       border: 'none',
                       flexShrink: 0,
                       display: 'flex',
@@ -2091,7 +2091,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                             fontSize: '0.92rem',
                             fontWeight: 800,
                             backgroundColor: settings.suspension_reason === 'dormancy' ? 'var(--bg-deep)' : 'var(--primary)',
-                            color: settings.suspension_reason === 'dormancy' ? 'var(--text-primary)' : '#ffffff',
+                            color: settings.suspension_reason === 'dormancy' ? 'var(--text-primary)' : 'var(--on-primary, #ffffff)',
                             border: settings.suspension_reason === 'dormancy' ? '1px solid var(--border-light)' : 'none',
                             cursor: isStartingAppeal ? 'not-allowed' : 'pointer',
                             display: 'flex',
@@ -2466,7 +2466,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                     fontWeight: 700,
                                     border: 'none',
                                     backgroundColor: adminActiveFilter === 'all' ? 'var(--primary)' : 'transparent',
-                                    color: adminActiveFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
+                                    color: adminActiveFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                     cursor: 'pointer',
                                     transition: 'all 0.15s ease'
                                   }}
@@ -2602,7 +2602,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                   fontSize: '0.68rem',
                                   fontWeight: 800,
                                   backgroundColor: adminProductTypeFilter === 'all' ? 'var(--primary)' : 'rgba(148, 163, 184, 0.15)',
-                                  color: adminProductTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
+                                  color: adminProductTypeFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                                   transition: 'all 0.15s ease'
                                 }}>
                                   {totalCatalogItemsCount}
@@ -2785,7 +2785,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                           fontSize: '0.74rem',
                                           fontWeight: 700,
                                           backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                                          color: '#10b981',
+                                          color: 'var(--status-success-text, #047857)',
                                           border: '1px solid rgba(16, 185, 129, 0.3)'
                                         }}
                                         title="Status: Aktif (Tayang di etalase publik)"
@@ -2804,7 +2804,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                           fontSize: '0.74rem',
                                           fontWeight: 700,
                                           backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                                          color: '#f59e0b',
+                                          color: 'var(--status-warning-text, #b45309)',
                                           border: '1px solid rgba(245, 158, 11, 0.3)'
                                         }}
                                         title="Status: Diarsipkan (Disembunyikan dari pembeli)"
@@ -2838,7 +2838,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                             gap: '0.25rem',
                                             padding: '0.3rem 0.6rem',
                                             fontSize: '0.74rem',
-                                            color: '#f59e0b',
+                                            color: 'var(--status-warning-text, #b45309)',
                                             borderColor: 'rgba(245, 158, 11, 0.3)'
                                           }}
                                           title="Arsipkan Item (Sembunyikan dari pembeli)"
@@ -2908,7 +2908,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                               gap: '0.25rem',
                                               padding: '0.3rem 0.6rem',
                                               fontSize: '0.74rem',
-                                              color: '#10b981',
+                                              color: 'var(--status-success-text, #047857)',
                                               borderColor: 'rgba(16, 185, 129, 0.3)'
                                             }}
                                             title="Aktifkan Kembali ke Katalog"

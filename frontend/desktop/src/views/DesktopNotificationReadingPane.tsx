@@ -212,7 +212,7 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
             borderRadius: '0.5rem',
             border: '1px solid rgba(239, 68, 68, 0.28)',
             backgroundColor: 'rgba(239, 68, 68, 0.08)',
-            color: '#ef4444',
+            color: 'var(--status-danger-text, #b91c1c)',
             fontSize: '0.74rem',
             fontWeight: 700,
             cursor: 'pointer',
@@ -1146,9 +1146,9 @@ export const DesktopNotificationReadingPane: React.FC<DesktopNotificationReading
                 fontWeight: 700,
                 padding: '0.18rem 0.52rem',
                 borderRadius: '999px',
-                backgroundColor: !norm.read ? 'var(--primary-glow)' : 'var(--bg-card)',
-                color: !norm.read ? 'var(--primary)' : 'var(--text-muted)',
-                border: '1px solid var(--border-light)'
+                backgroundColor: !norm.read ? 'var(--primary)' : 'var(--bg-card)',
+                color: !norm.read ? 'var(--on-primary, #ffffff)' : 'var(--text-muted)',
+                border: !norm.read ? '1px solid var(--primary)' : '1px solid var(--border-light)'
               }}
             >
               {!norm.read ? 'Belum Dibaca' : 'Terbaca'}

@@ -516,9 +516,9 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               flexDirection: 'column',
               borderTopLeftRadius: '1.25rem',
               borderTopRightRadius: '1.25rem',
-              borderTop: '1px solid rgba(255, 255, 255, 0.14)',
-              backgroundColor: '#0f172a',
-              boxShadow: '0 -18px 48px rgba(0, 0, 0, 0.7)',
+              borderTop: '1px solid var(--border-light)',
+              backgroundColor: 'var(--bg-card)',
+              boxShadow: '0 -18px 48px rgba(0, 0, 0, 0.28)',
               transform: isClosingQuickPolicy
                 ? 'translateY(100%)'
                 : `translateY(${Math.max(0, quickPolicyDragY)}px)`,
@@ -552,7 +552,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 userSelect: 'none',
                 cursor: 'grab',
                 padding: '0.65rem 1.25rem 0.85rem 1.25rem',
-                borderBottom: '1px solid rgba(255, 255, 255, 0.1)'
+                borderBottom: '1px solid var(--border-light)'
               }}
             >
               <div
@@ -566,7 +566,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               />
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <ShieldCheck size={18} strokeWidth={1.75} style={{ color: 'var(--primary)' }} />
-                <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#ffffff' }}>
+                <span style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   {showQuickPolicyModal === 'terms' ? 'Syarat & Ketentuan' : showQuickPolicyModal === 'privacy' ? 'Kebijakan Privasi' : 'Ketentuan Penggunaan'}
                 </span>
               </div>
@@ -580,14 +580,14 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 overscrollBehavior: 'contain',
                 padding: '1rem 1.25rem',
                 fontSize: '0.82rem',
-                color: '#cbd5e1',
+                color: 'var(--text-secondary)',
                 lineHeight: 1.65
               }}
             >
               <FormattedText text={policies[showQuickPolicyModal]?.content || ''} />
             </div>
 
-            <div style={{ padding: '0.85rem 1.25rem 1rem 1.25rem', borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
+            <div style={{ padding: '0.85rem 1.25rem 1rem 1.25rem', borderTop: '1px solid var(--border-light)' }}>
               <button
                 type="button"
                 className="btn-primary btn-full"
@@ -2963,7 +2963,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                     width: '100%',
                     borderRadius: '0.85rem',
                     backgroundColor: 'var(--primary)',
-                    color: '#ffffff',
+                    color: 'var(--on-primary, #ffffff)',
                     fontWeight: 700,
                     fontSize: '0.92rem',
                     border: 'none',

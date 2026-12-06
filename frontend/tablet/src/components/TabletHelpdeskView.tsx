@@ -882,7 +882,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
         return {
           label: 'Banding Kepatuhan & Akun',
           bg: 'rgba(239, 68, 68, 0.12)',
-          color: '#dc2626',
+          color: 'var(--status-danger-text, #b91c1c)',
           border: '1px solid rgba(239, 68, 68, 0.3)'
         };
       case 'billing':
@@ -890,14 +890,14 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
         return {
           label: 'Pembayaran & Paket Pro',
           bg: 'rgba(16, 185, 129, 0.12)',
-          color: '#059669',
+          color: 'var(--status-success-text, #047857)',
           border: '1px solid rgba(16, 185, 129, 0.3)'
         };
       case 'technical':
         return {
           label: 'Kendala Teknis & Fitur',
           bg: 'rgba(99, 102, 241, 0.12)',
-          color: '#4f46e5',
+          color: 'var(--status-accent-text, #6d28d9)',
           border: '1px solid rgba(99, 102, 241, 0.3)'
         };
       case 'catalog_help':
@@ -905,14 +905,14 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
         return {
           label: 'Bantuan Pengelolaan Katalog',
           bg: 'rgba(245, 158, 11, 0.12)',
-          color: '#d97706',
+          color: 'var(--status-warning-text, #b45309)',
           border: '1px solid rgba(245, 158, 11, 0.3)'
         };
       case 'account':
         return {
           label: 'Kendala Akun & Profil',
           bg: 'rgba(236, 72, 153, 0.12)',
-          color: '#db2777',
+          color: 'var(--status-danger-text, #b91c1c)',
           border: '1px solid rgba(236, 72, 153, 0.3)'
         };
       case 'general':
@@ -920,7 +920,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
         return {
           label: 'Pertanyaan Umum',
           bg: 'rgba(14, 165, 233, 0.12)',
-          color: '#0284c7',
+          color: 'var(--status-info-text, #0369a1)',
           border: '1px solid rgba(14, 165, 233, 0.3)'
         };
     }
@@ -1077,10 +1077,10 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                   backgroundColor: 'rgba(245, 158, 11, 0.12)',
                   border: '1px solid rgba(245, 158, 11, 0.35)',
                   fontSize: '0.72rem',
-                  color: '#f59e0b',
+                  color: 'var(--status-warning-text, #b45309)',
                   fontWeight: 600
                 }}>
-                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#f59e0b' }} />
+                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--status-warning-text, #b45309)' }} />
                   {ticketMetrics.active || tickets.filter(t => ['open', 'in_progress', 'waiting_agent', 'waiting_user'].includes(t.status)).length} Aktif
                 </span>
               </div>
@@ -1138,7 +1138,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                 padding: '0.45rem 1.15rem',
                 borderRadius: '0.65rem',
                 backgroundColor: 'var(--primary)',
-                color: '#ffffff',
+                color: 'var(--on-primary, #ffffff)',
                 border: 'none',
                 fontWeight: 700,
                 fontSize: '0.82rem',
@@ -1266,7 +1266,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                         fontSize: '0.73rem',
                         fontWeight: 700,
                         backgroundColor: isSelected ? 'var(--primary)' : 'transparent',
-                        color: isSelected ? '#ffffff' : 'var(--text-secondary)',
+                        color: isSelected ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                         cursor: 'pointer',
                         transition: 'all 0.15s ease'
                       }}
@@ -1332,7 +1332,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                                 fontWeight: 800,
                                 padding: '0.1rem 0.45rem',
                                 borderRadius: '999px',
-                                backgroundColor: '#ef4444',
+                                backgroundColor: '#dc2626',
                                 color: '#ffffff'
                               }}>
                                 Baru
@@ -1344,7 +1344,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                               padding: '0.12rem 0.5rem',
                               borderRadius: '999px',
                               backgroundColor: isResolved ? 'rgba(16, 185, 129, 0.12)' : isWaitingUser ? 'rgba(239, 68, 68, 0.12)' : 'rgba(245, 158, 11, 0.12)',
-                              color: isResolved ? '#10b981' : isWaitingUser ? '#ef4444' : '#f59e0b'
+                              color: isResolved ? 'var(--status-success-text, #047857)' : isWaitingUser ? 'var(--status-danger-text, #b91c1c)' : 'var(--status-warning-text, #b45309)'
                             }}>
                               {isResolved ? 'Selesai' : isWaitingUser ? 'Perlu Respon' : 'Dalam Proses'}
                             </span>
@@ -1637,7 +1637,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                         padding: '0.65rem 1.5rem',
                         borderRadius: '0.65rem',
                         backgroundColor: 'var(--primary)',
-                        color: '#ffffff',
+                        color: 'var(--on-primary, #ffffff)',
                         border: 'none',
                         fontWeight: 700,
                         fontSize: '0.85rem',
@@ -2293,7 +2293,7 @@ export const TabletHelpdeskView: React.FC<TabletHelpdeskViewProps> = ({
                             padding: '0 1.25rem',
                             borderRadius: '0.55rem',
                             backgroundColor: 'var(--primary)',
-                            color: '#ffffff',
+                            color: 'var(--on-primary, #ffffff)',
                             border: 'none',
                             fontWeight: 700,
                             fontSize: '0.84rem',

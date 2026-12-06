@@ -490,95 +490,95 @@ export function normalizeNotification(item: any): NormalizedNotification {
   const itemType = String(item.type || 'info').toLowerCase().trim();
 
   let category = rawCategory || 'PENGUMUMAN';
-  let categoryColor = '#0ea5e9';
+  let categoryColor = 'var(--status-info-text, #0369a1)';
   let categoryBg = 'rgba(14, 165, 233, 0.12)';
   let categoryBorder = 'rgba(14, 165, 233, 0.35)';
 
   if (modCase.actionTaken === 'item_banned' || modCase.actionTaken === 'account_banned' || modCase.actionTaken === 'catalog_banned' || itemType === 'danger' || rawCategory === 'BAHAYA' || rawCategory === 'DANGER') {
     category = rawCategory ? `${rawCategory} • SANKSI` : 'KEAMANAN • SANKSI FATAL';
-    categoryColor = '#ef4444';
+    categoryColor = 'var(--status-danger-text, #b91c1c)';
     categoryBg = 'rgba(239, 68, 68, 0.12)';
     categoryBorder = 'rgba(239, 68, 68, 0.35)';
   } else if (modCase.isRestored) {
     category = 'PEMULIHAN AKUN';
-    categoryColor = '#10b981';
+    categoryColor = 'var(--status-success-text, #047857)';
     categoryBg = 'rgba(16, 185, 129, 0.12)';
     categoryBorder = 'rgba(16, 185, 129, 0.35)';
   } else if (modCase.actionTaken === 'warning_issued') {
     category = 'PERINGATAN';
-    categoryColor = '#f59e0b';
+    categoryColor = 'var(--status-warning-text, #b45309)';
     categoryBg = 'rgba(245, 158, 11, 0.12)';
     categoryBorder = 'rgba(245, 158, 11, 0.35)';
   } else if (modCase.actionTaken === 'item_needs_fix') {
     category = 'PERBAIKAN';
-    categoryColor = '#f59e0b';
+    categoryColor = 'var(--status-warning-text, #b45309)';
     categoryBg = 'rgba(245, 158, 11, 0.12)';
     categoryBorder = 'rgba(245, 158, 11, 0.35)';
   } else if (isModerationNotif || rawCategory === 'KEAMANAN') {
     category = rawCategory || 'KEAMANAN';
-    categoryColor = '#f43f5e';
+    categoryColor = 'var(--status-danger-text, #b91c1c)';
     categoryBg = 'rgba(244, 63, 94, 0.12)';
     categoryBorder = 'rgba(244, 63, 94, 0.35)';
   } else if (isTicketNotif || rawCategory === 'BANTUAN CS') {
     category = 'BANTUAN CS';
-    categoryColor = '#0284c7';
+    categoryColor = 'var(--status-info-text, #0369a1)';
     categoryBg = 'rgba(2, 132, 199, 0.12)';
     categoryBorder = 'rgba(2, 132, 199, 0.35)';
   } else if (rawCategory === 'PEMELIHARAAN') {
     category = 'PEMELIHARAAN';
-    categoryColor = '#f97316';
+    categoryColor = 'var(--status-orange-text, #c2410c)';
     categoryBg = 'rgba(249, 115, 22, 0.12)';
     categoryBorder = 'rgba(249, 115, 22, 0.35)';
   } else if (rawCategory === 'PANDUAN') {
     category = 'PANDUAN';
-    categoryColor = '#f59e0b';
+    categoryColor = 'var(--status-warning-text, #b45309)';
     categoryBg = 'rgba(245, 158, 11, 0.12)';
     categoryBorder = 'rgba(245, 158, 11, 0.35)';
   } else if (rawCategory === 'PROMOSI') {
     category = 'PROMOSI';
-    categoryColor = '#a855f7';
+    categoryColor = 'var(--status-accent-text, #6d28d9)';
     categoryBg = 'rgba(168, 85, 247, 0.12)';
     categoryBorder = 'rgba(168, 85, 247, 0.35)';
   } else if (rawCategory === 'INVENTARIS' || itemType === 'order') {
     category = 'INVENTARIS';
-    categoryColor = '#10b981';
+    categoryColor = 'var(--status-success-text, #047857)';
     categoryBg = 'rgba(16, 185, 129, 0.12)';
     categoryBorder = 'rgba(16, 185, 129, 0.35)';
   } else if (rawCategory === 'SISTEM' || itemType === 'system') {
     category = 'SISTEM';
-    categoryColor = '#8b5cf6';
+    categoryColor = 'var(--status-accent-text, #6d28d9)';
     categoryBg = 'rgba(139, 92, 246, 0.12)';
     categoryBorder = 'rgba(139, 92, 246, 0.35)';
   } else if (rawCategory === 'PENGUMUMAN') {
     category = 'PENGUMUMAN';
     if (itemType === 'warning') {
-      categoryColor = '#f59e0b';
+      categoryColor = 'var(--status-warning-text, #b45309)';
       categoryBg = 'rgba(245, 158, 11, 0.12)';
       categoryBorder = 'rgba(245, 158, 11, 0.35)';
     } else if (itemType === 'success') {
-      categoryColor = '#10b981';
+      categoryColor = 'var(--status-success-text, #047857)';
       categoryBg = 'rgba(16, 185, 129, 0.12)';
       categoryBorder = 'rgba(16, 185, 129, 0.35)';
     } else if (itemType === 'system') {
-      categoryColor = '#8b5cf6';
+      categoryColor = 'var(--status-accent-text, #6d28d9)';
       categoryBg = 'rgba(139, 92, 246, 0.12)';
       categoryBorder = 'rgba(139, 92, 246, 0.35)';
     } else {
-      categoryColor = '#0ea5e9';
+      categoryColor = 'var(--status-info-text, #0369a1)';
       categoryBg = 'rgba(14, 165, 233, 0.12)';
       categoryBorder = 'rgba(14, 165, 233, 0.35)';
     }
   } else {
     if (itemType === 'warning') {
-      categoryColor = '#f59e0b';
+      categoryColor = 'var(--status-warning-text, #b45309)';
       categoryBg = 'rgba(245, 158, 11, 0.12)';
       categoryBorder = 'rgba(245, 158, 11, 0.35)';
     } else if (itemType === 'success') {
-      categoryColor = '#10b981';
+      categoryColor = 'var(--status-success-text, #047857)';
       categoryBg = 'rgba(16, 185, 129, 0.12)';
       categoryBorder = 'rgba(16, 185, 129, 0.35)';
     } else if (itemType === 'system') {
-      categoryColor = '#8b5cf6';
+      categoryColor = 'var(--status-accent-text, #6d28d9)';
       categoryBg = 'rgba(139, 92, 246, 0.12)';
       categoryBorder = 'rgba(139, 92, 246, 0.35)';
     }

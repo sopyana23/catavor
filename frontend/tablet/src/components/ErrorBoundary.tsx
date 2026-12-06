@@ -112,7 +112,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               padding: '0.65rem 1.25rem',
               borderRadius: '0.65rem',
               backgroundColor: 'var(--primary)',
-              color: '#ffffff',
+              color: 'var(--on-primary, #ffffff)',
               border: 'none',
               fontWeight: 600,
               fontSize: '0.9rem',

@@ -1736,7 +1736,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                             padding: '2px 8px',
                             borderRadius: '4px',
                             background: 'var(--primary)',
-                            color: 'var(--btn-primary-text, #ffffff)'
+                            color: 'var(--on-primary, #ffffff)'
                           }}>
                             {hasActivePendingOrder && plan.code === 'free' ? 'Aktif Sementara' : 'Paket Aktif'}
                           </span>
@@ -2128,7 +2128,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#fff',
+                    color: selectedTargetPlan.code === 'pro_business' ? '#ffffff' : 'var(--on-primary, #ffffff)',
                     flexShrink: 0
                   }}>
                     <Crown size={22} />
@@ -3078,7 +3078,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                                 padding: '0.35rem 0.75rem',
                                 borderRadius: '0.45rem',
                                 background: 'var(--primary)',
-                                color: '#ffffff',
+                                color: 'var(--on-primary, #ffffff)',
                                 fontSize: '0.74rem',
                                 fontWeight: 800,
                                 textDecoration: 'none',
@@ -3411,7 +3411,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                                       padding: '0.5rem 1rem',
                                       borderRadius: '0.5rem',
                                       background: 'var(--primary)',
-                                      color: '#ffffff',
+                                      color: 'var(--on-primary, #ffffff)',
                                       fontSize: '0.84rem',
                                       fontWeight: 800,
                                       textDecoration: 'none',

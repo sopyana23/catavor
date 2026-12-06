@@ -636,7 +636,7 @@ export const CustomDomainSettingsPanel: React.FC<CustomDomainSettingsPanelProps>
                       padding: '0.35rem 0.9rem',
                       borderRadius: '0.5rem',
                       backgroundColor: 'var(--primary)',
-                      color: '#ffffff',
+                      color: 'var(--on-primary, #ffffff)',
                       border: 'none',
                       fontSize: '0.76rem',
                       fontWeight: 800,
