@@ -5,6 +5,7 @@ import { SharedTimezonePicker } from '../../../shared/timezone/SharedTimezonePic
 import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../shared/upload/deferredImageUpload';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
+import { DesktopCustomDomainGuidePanel } from '../components/DesktopCustomDomainGuidePanel';
 import { DesktopSettingsLivePreview } from '../components/DesktopSettingsLivePreview';
 import { LazyRichTextarea as RichTextarea } from '../components/LazyRichTextarea';
 import { OperationalHoursBuilder, WhatsAppContactsManager } from '../components/StoreSettingsBuilders';
@@ -1029,18 +1030,37 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                     </div>
                   )}
 
-                  {/* Custom Domain Settings Section (Visible on all plans: interactive on Pro Bisnis, marketing preview on Free & Pro Starter) */}
+                  {/* Custom Domain Settings Section (2-Column Desktop Layout with Best-Practice Companion Panel) */}
                   {settingsSubTab === 'domain' && (
-                    <CustomDomainSettingsPanel
-                      variant="desktop"
-                      storeSlug={storeSlug || ''}
-                      quota={storeQuota}
-                      apiBase={API_BASE}
-                      authFetch={authFetch}
-                      showToast={showToast}
-                      onRefreshQuota={fetchMyQuota}
-                      onOpenUpgrade={() => setShowSubscriptionModal(true)}
-                    />
+                    <div className="desktop-settings-split animate-fade-in" style={{ marginTop: '1.15rem' }}>
+                      <div
+                        className="glass-panel"
+                        style={{
+                          width: '100%',
+                          padding: '1.5rem 1.75rem',
+                          borderRadius: '1rem',
+                          border: '1px solid var(--border-light)',
+                          backgroundColor: 'var(--bg-card)',
+                          boxSizing: 'border-box',
+                          minWidth: 0
+                        }}
+                      >
+                        <CustomDomainSettingsPanel
+                          variant="desktop"
+                          storeSlug={storeSlug || ''}
+                          quota={storeQuota}
+                          apiBase={API_BASE}
+                          authFetch={authFetch}
+                          showToast={showToast}
+                          onRefreshQuota={fetchMyQuota}
+                          onOpenUpgrade={() => setShowSubscriptionModal(true)}
+                        />
+                      </div>
+                      <DesktopCustomDomainGuidePanel
+                        storeSlug={storeSlug || ''}
+                        quota={storeQuota}
+                      />
+                    </div>
                   )}
 
                   {/* End of Settings Content */}
