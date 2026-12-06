@@ -510,12 +510,8 @@ export async function runProcessGoogleUserPayload(ctx: Record<string, any>, goog
           return;
         } else {
           // New User OR User without completed store_slug -> Redirect to Store Setup Screen (Step 2)
-          if (data.user) {
-            markClientSessionActive();
-            localStorage.setItem('catavor_user', JSON.stringify(data.user));
-            setToken(COOKIE_SESSION_MARKER);
-            setAdminUser(data.user);
-          }
+          // Do NOT mark client session active or persist catavor_user before store creation completes;
+          // google_registration_token + HttpOnly catavor_google_reg cookie carry Google verification safely.
           const userEmail = data.google_data?.email || data.user?.email || googleUser.email;
           const userName = data.google_data?.name || data.user?.name || googleUser.name;
           const userGoogleId = data.google_data?.google_id || data.user?.google_id || googleUser.google_id;

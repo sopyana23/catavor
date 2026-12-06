@@ -1,7 +1,13 @@
 import { Store, AlertTriangle, AlertCircle, ArrowRight, Loader2, ChevronRight, Home, ChevronLeft, Calendar, Star, Check, Zap, Crown, CheckCircle } from 'lucide-react';
 import { API_BASE } from '../../utils/apiClient';
-import { persistSafeRegistrationDraft } from '../../../../shared/auth/ephemeralRegistrationCredentials';
-import { getStoredRegistrationToken, sendRegistrationOtpApi, normalizeRegEmail } from '../../../../shared/auth/registrationOtp';
+import {
+  clearEphemeralRegistrationCredentials,
+  clearGoogleRegistrationOnServer,
+  clearStorelessGoogleLocalSession,
+  persistSafeRegistrationDraft,
+  stripGoogleRegistrationFields,
+} from '../../../../shared/auth/ephemeralRegistrationCredentials';
+import { clearStoredRegistrationToken, getStoredRegistrationToken, sendRegistrationOtpApi, normalizeRegEmail } from '../../../../shared/auth/registrationOtp';
 import { type DynamicSubscriptionPlan, resolvePlanPricing, resolvePlanHighlight, getPlanFeaturesList } from '../../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../../shared/subscription/PlanPricingBadge';
 import { StoreWhatsAppField } from '../../../../shared/whatsapp/StoreWhatsAppField';
@@ -255,7 +261,17 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                           value={registerForm.email}
                           onChange={(e) => {
                             const nextEmail = e.target.value;
-                            setRegisterForm({ ...registerForm, email: nextEmail });
+                            const hadGoogle = Boolean(registerForm.google_id || registerForm.google_registration_token);
+                            const nextForm = hadGoogle
+                              ? stripGoogleRegistrationFields({ ...registerForm, email: nextEmail })
+                              : { ...registerForm, email: nextEmail };
+                            setRegisterForm(nextForm);
+                            if (hadGoogle) {
+                              clearEphemeralRegistrationCredentials();
+                              clearStoredRegistrationToken();
+                              clearStorelessGoogleLocalSession();
+                              clearGoogleRegistrationOnServer(API_BASE);
+                            }
                             if (verificationToken && normalizeRegEmail(nextEmail) !== normalizeRegEmail(registerForm.email)) {
                               setVerificationToken(null);
                             }
@@ -299,7 +315,9 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      setLoginForm((prev: any) => ({ ...prev, email: registerForm.email.trim() }));
+                                      const prefillEmail = registerForm.email.trim();
+                                      resetRegisterFormState();
+                                      setLoginForm((prev: any) => ({ ...prev, email: prefillEmail }));
                                       setPortalTab('login');
                                       window.history.pushState({ tab: 'login' }, '', '/login');
                                       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -337,7 +355,18 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                           placeholder="Minimal 10 karakter..."
                           value={registerForm.password}
                           onChange={(e) => {
-                            setRegisterForm({ ...registerForm, password: e.target.value });
+                            const nextPassword = e.target.value;
+                            const hadGoogle = Boolean(registerForm.google_id || registerForm.google_registration_token);
+                            setRegisterForm(
+                              hadGoogle
+                                ? stripGoogleRegistrationFields({ ...registerForm, password: nextPassword })
+                                : { ...registerForm, password: nextPassword }
+                            );
+                            if (hadGoogle) {
+                              clearEphemeralRegistrationCredentials();
+                              clearStorelessGoogleLocalSession();
+                              clearGoogleRegistrationOnServer(API_BASE);
+                            }
                             if (fieldErrors.password) setFieldErrors((prev: any) => ({ ...prev, password: '' }));
                           }}
                           style={{
@@ -923,7 +952,16 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                 )}
 
                 <div style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.78rem', color: '#64748b' }}>
-                  Sudah punya akun? <span style={{ color: '#2563eb', cursor: 'pointer', fontWeight: 800 }} onClick={() => setPortalTab('login')}>Masuk Admin</span>
+                  Sudah punya akun?{' '}
+                  <span
+                    style={{ color: '#2563eb', cursor: 'pointer', fontWeight: 800 }}
+                    onClick={() => {
+                      resetRegisterFormState();
+                      setPortalTab('login');
+                    }}
+                  >
+                    Masuk Admin
+                  </span>
                 </div>
               </div>
             </div>

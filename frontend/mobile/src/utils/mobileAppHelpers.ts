@@ -1,7 +1,14 @@
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
 import { isTokenExpired } from './mobileAppConstants';
 import { clearRegistrationDrafts } from './authSync';
-import { readSafeRegistrationDraft } from '../../../shared/auth/ephemeralRegistrationCredentials';
+import { clearStoredRegistrationToken } from '../../../shared/auth/registrationOtp';
+import {
+  clearGoogleRegistrationOnServer,
+  clearStorelessGoogleLocalSession,
+  createEmptyRegistrationForm,
+  hasGoogleRegistrationState,
+  readSafeRegistrationDraft,
+} from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { hasRegistrationCheckoutDraft } from '../../../shared/navigation/portalTabRoute';
 import type { ManualMethodId } from '../../../shared/finance/checkoutPaymentUtils';
 
@@ -450,9 +457,21 @@ export const loadSavedRegistrationState = () => {
       const finalBilling: 'monthly' | 'annual' = (urlBilling === 'annual' || urlBilling === 'monthly')
         ? (urlBilling as 'monthly' | 'annual')
         : ((savedBilling === 'annual' || savedBilling === 'monthly' ? savedBilling : 'monthly') as 'monthly' | 'annual');
-      const finalForm: any = savedFormDraft
-        ? { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '', ...savedFormDraft }
-        : { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '' };
+      let finalForm: any = savedFormDraft
+        ? { ...createEmptyRegistrationForm(), ...savedFormDraft }
+        : createEmptyRegistrationForm();
+
+      const isPolicyReturningToRegister =
+        ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(pathTab) &&
+        sessionStorage.getItem('catavor_policy_return_tab') === 'register';
+      const isActiveRegisterFlow = pathTab === 'register' || pathTab === 'checkout' || isPolicyReturningToRegister;
+      if (hasGoogleRegistrationState(finalForm) && (!isActiveRegisterFlow || (pathTab === 'register' && pathStep === 1))) {
+        clearRegistrationDrafts();
+        clearStoredRegistrationToken();
+        clearStorelessGoogleLocalSession();
+        clearGoogleRegistrationOnServer('/api');
+        finalForm = createEmptyRegistrationForm();
+      }
       const finalCoupon = savedCoupon ? JSON.parse(savedCoupon) : null;
       const finalPaymentMethod: ManualMethodId = (savedPaymentMethod === 'qris' || savedPaymentMethod === 'ewallet' || savedPaymentMethod === 'bank')
         ? (savedPaymentMethod as ManualMethodId)

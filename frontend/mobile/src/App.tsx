@@ -51,11 +51,17 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 
 import { generateSupportIdempotencyKey } from '../../shared/support/SharedHelpKnowledgeBase'
 
-import { getStoredRegistrationToken, setStoredRegistrationToken } from '../../shared/auth/registrationOtp'
+import { clearStoredRegistrationToken, getStoredRegistrationToken, setStoredRegistrationToken } from '../../shared/auth/registrationOtp'
 
 import { MobilePoliciesView, type PolicyKey } from './components/MobilePoliciesView'
 
-import { appendViewParam, resolveAuthenticatedRedirect } from './utils/authSync'
+import { appendViewParam, clearRegistrationDrafts, resolveAuthenticatedRedirect } from './utils/authSync'
+import {
+  clearGoogleRegistrationOnServer,
+  clearStorelessGoogleLocalSession,
+  createEmptyRegistrationForm,
+  hasGoogleRegistrationState,
+} from '../../shared/auth/ephemeralRegistrationCredentials'
 
 import { COOKIE_SESSION_MARKER, getClientSessionMarker, markClientSessionActive } from '../../shared/auth/cookieSession'
 
@@ -904,14 +910,23 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   };
 
   const resetRegisterFormState = () => {
-    setRegisterForm({ name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '', google_id: '', avatar: '' });
+    const hadGoogle = hasGoogleRegistrationState(registerForm);
+    setRegisterForm(createEmptyRegistrationForm());
     setRegisterStep(1);
     setRegisterError(null);
     setFieldErrors({});
     setSlugStatus(null);
     setSlugChecking(false);
-    sessionStorage.removeItem('catavor_register_form');
-    sessionStorage.removeItem('catavor_register_plan');
+    setVerificationToken(null);
+    clearStoredRegistrationToken();
+    clearRegistrationDrafts();
+    if (clearStorelessGoogleLocalSession()) {
+      setToken('');
+      setAdminUser(null);
+    }
+    if (hadGoogle) {
+      clearGoogleRegistrationOnServer(API_BASE);
+    }
   };
 
   // Store username (slug) real-time availability check state (Mobile)
@@ -2695,7 +2710,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     mobileCheckAuthResponseRef, mobileCheckTokenValidityRef, mobileFetchMyQuotaRef, mobileFetchSupportTicketsRef, mobileHandleStoreBannedEvictionRef, mobileLastLoadedSlugRef,
     mobileLastLoadedTimeRef, mobileLastQuotaFetchTimeRef, mobileLastTokenCheckTimeRef, mobileSettingsTab, mobileSubPageView, mobileVerifiedTokenRef,
     paymentMethod, platformSettings, portalTab, portalTabRef, productTypeFilter, registerBillingCycle,
-    registerForm, registerPlan, registerStep, search, selectedFauna, selectedNotification,
+    registerForm, registerPlan, registerStep, resetRegisterFormState, search, selectedFauna, selectedNotification,
     selectedTicket, serverAdminItems, serverCatalogItems, serverPagination, setAboutSubView, setActionMenuData,
     setActiveTab, setAdminItemsRefreshKey, setAdminSubTab, setAdminUser, setArchiveConfirmModal, setCatalogMetrics,
     setDisplayLimit, setDynamicFaqs, setError, setFaunas, setInitialProofOrder, setInitialProofUrl,
@@ -2726,7 +2741,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     isChangingTypeInEditor, isDetailActive, isDetailActiveRef, isReservedStoreSlug, isStoreOwner, isUserNavRef,
     lastDetailScrollYRef, lastFilterScrollYRef, loadData, markUserNavigation, masterCategories, masterCategoryContextTab,
     masterHabitats, masterShippingCoverages, masterStatuses, mfaChallenge, mobileLastTokenCheckTimeRef, mobileTopStackRef,
-    mobileVerifiedTokenRef, platformSettings, registerBillingCycle, registerPlan, registerStep, resetCrudState,
+    mobileVerifiedTokenRef, platformSettings, registerBillingCycle, registerForm, registerPlan, registerStep, resetCrudState,
     resetRegisterFormState, selectedFauna, serverAdminItems, serverCatalogItems, setActionMenuData, setActiveImageIndex,
     setActiveTab, setAdminSubTab, setAdminUser, setAppliedCoupon, setArchiveConfirmModal, setCrudError,
     setCrudFieldErrors, setCrudForm, setCrudImageFiles, setCrudImages, setCustomClass, setDeleteMasterModalData,
@@ -2746,7 +2761,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   // Render App Readiness Loader Gate Screen
     hookFwdRef.current = {
     goToRegisterStep, handleCloseDetailSheet, handleStoreBannedEviction, loadData, openDetailsSheet, openEditSheet,
-    playSupportChime, setArchiveConfirmModal, setSettings, setShowDiscardConfirmSheet, setShowExportSheet, setShowMarketplacesSubMenu,
+    playSupportChime, registerForm, resetRegisterFormState, setArchiveConfirmModal, setSettings, setShowDiscardConfirmSheet, setShowExportSheet, setShowMarketplacesSubMenu,
     setShowPurchaseOptions, setShowRekberExplainerModal, setStoreQuota, setUserStores, settings, showToast,
   };
 

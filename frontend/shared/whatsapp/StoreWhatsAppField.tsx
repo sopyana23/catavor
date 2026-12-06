@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2, Copy, MessageCircle } from 'lucide-react';
+import { CheckCircle2, Copy, MessageCircle } from 'lucide-react';
 import {
   formatWhatsAppPreview,
   normalizeQuickWANumber,
@@ -216,17 +216,14 @@ export const StoreWhatsAppField: React.FC<StoreWhatsAppFieldProps> = ({
         <div
           id={errorId}
           style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: '0.38rem',
-            fontSize: compact ? '0.72rem' : '0.75rem',
+            fontSize: compact ? '0.72rem' : '0.74rem',
             color: isLight ? '#dc2626' : '#f87171',
             fontWeight: 600,
-            lineHeight: 1.4
+            lineHeight: 1.4,
+            marginTop: '0.1rem'
           }}
         >
-          <AlertTriangle size={14} aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
-          <span>{error}</span>
+          {error}
         </div>
       )}
 

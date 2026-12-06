@@ -13,7 +13,7 @@ import { isCatalogChooserRoute, isReservedStoreSlug, resolveActiveStoreSlug } fr
 import { MAX_PRODUCT_PHOTOS, getChatFirstName, type Fauna, type ItemCategoryType, type SupportTicket } from '../constants/catalogCoreDefaults';
 import { isPlatformAdmin } from '../utils/rbac';
 import { getSavedUserSlug } from '../utils/authSync';
-import { persistSafeRegistrationDraft } from '../../../shared/auth/ephemeralRegistrationCredentials';
+import { persistSafeRegistrationDraft, resolveMatchingLocalGoogleId } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { getItemModerationMeta } from '../../../shared/moderation/itemModerationBadge';
 import { hasFullProductDetail } from '../../../shared/catalog/catalogMetricsFacets';
 import apiClient from '../utils/apiClient';
@@ -1029,12 +1029,8 @@ export async function runProcessGoogleUserPayload(googleUser: { email?: string; 
           }
         } else {
           // New User OR User without completed store_slug -> Redirect to Store Setup Screen (Step 2)
-          if (data.user) {
-            markClientSessionActive();
-            localStorage.setItem('catavor_user', JSON.stringify(data.user));
-            setToken(COOKIE_SESSION_MARKER);
-            setAdminUser(data.user);
-          }
+          // Do NOT mark client session active or persist catavor_user before store creation completes;
+          // google_registration_token + HttpOnly catavor_google_reg cookie carry Google verification safely.
           const userEmail = data.google_data?.email || data.user?.email || googleUser.email;
           const userName = data.google_data?.name || data.user?.name || googleUser.name;
           const userGoogleId = data.google_data?.google_id || data.user?.google_id || googleUser.google_id;
@@ -1653,16 +1649,7 @@ export async function runHandleRegisterSubmit(e: React.FormEvent | undefined, vT
       setRegisterError(null);
 
       try {
-        let effectiveGoogleId = registerForm.google_id;
-        if (!effectiveGoogleId) {
-          try {
-            const u = localStorage.getItem('catavor_user');
-            if (u) {
-              const parsedU = JSON.parse(u);
-              if (parsedU.google_id) effectiveGoogleId = parsedU.google_id;
-            }
-          } catch {}
-        }
+        const effectiveGoogleId = resolveMatchingLocalGoogleId(registerForm);
 
         const candidateToken = !effectiveGoogleId
           ? (resolvedToken || getStoredRegistrationToken(registerForm.email) || (verificationToken && !getStoredRegistrationToken(registerForm.email) ? '' : verificationToken))
@@ -1771,16 +1758,7 @@ export async function runProcessCheckoutSubmission(isFreeCoupon: boolean, ctx: a
     setRegisterLoading(true);
     setRegisterError(null);
     try {
-      let effectiveGoogleId = registerForm.google_id;
-      if (!effectiveGoogleId) {
-        try {
-          const u = localStorage.getItem('catavor_user');
-          if (u) {
-            const parsedU = JSON.parse(u);
-            if (parsedU.google_id) effectiveGoogleId = parsedU.google_id;
-          }
-        } catch {}
-      }
+      const effectiveGoogleId = resolveMatchingLocalGoogleId(registerForm);
 
       const normalizedWA = normalizeQuickWANumber(registerForm.whatsapp_number || '');
       const payload = {

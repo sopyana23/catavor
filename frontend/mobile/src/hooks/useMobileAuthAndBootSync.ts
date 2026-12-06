@@ -5,11 +5,17 @@ import { isPlatformAdmin, isSuperAdmin } from '../utils/rbac';
 import { syncQuotaToLocalStorageCaches, mergeQuotaIntoStoreList, doesQuotaEventMatchActiveSlug, shouldTriggerQuotaRefreshOnFocus, FOCUS_QUOTA_SYNC_COOLDOWN_MS, FOCUS_DEEP_AUTH_SYNC_COOLDOWN_MS } from '../../../shared/subscription/quotaSync';
 import apiClient, { API_BASE, onApiUnauthorized, onApiStoreBanned } from '../utils/apiClient';
 import { isCatalogChooserRoute, resolveActiveStoreSlug, checkIsStoreSuspended, isTokenExpired, type ItemCategoryType, DEFAULT_MASTER_CATEGORIES, cacheLogoAsBase64, getFastStoreLogo, type ShopSettings } from '../utils/mobileAppConstants';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { getCustomDomainMeta, getPublicStorePathPrefix } from '../../../shared/custom-domain/hostContext';
 import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
 import { resolveProofImageUrl } from '../components/MobileQuotaWidget';
-import { persistSafeRegistrationDraft } from '../../../shared/auth/ephemeralRegistrationCredentials';
+import {
+  REGISTER_FORM_STORAGE_KEY,
+  clearEphemeralRegistrationCredentials,
+  hasGoogleRegistrationState,
+  hasNonEmptyRegistrationDraft,
+  persistSafeRegistrationDraft,
+} from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { resolvePortalTabPath, hasRegistrationCheckoutDraft } from '../../../shared/navigation/portalTabRoute';
 import { resolveAvailableManualMethods, resolveAvailableAulaaCategories, pickFallbackAulaaChannel } from '../../../shared/finance/checkoutPaymentUtils';
 import {
@@ -77,6 +83,7 @@ export function useMobileAuthAndBootSync(ctx: Record<string, any>, fwdRef: React
     registerForm,
     registerPlan,
     registerStep,
+    resetRegisterFormState,
     search,
     selectedFauna,
     selectedNotification,
@@ -1661,6 +1668,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
   }, [portalTab, token, adminUser]);
 
   // Sync Onboarding & Portal State to Industry Standard Clean URLs in Mobile (/ , /login , /register/step-X)
+  const prevPortalTabForRegResetRef = useRef(portalTab);
   useEffect(() => {
     const path = window.location.pathname.toLowerCase();
     if (storeSlug || error || isInvalidRoute() || isCatalogChooserRoute(path) || showStoreSwitcherModal) return;
@@ -1668,17 +1676,37 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     if (path === '/admin' || path.startsWith('/admin/') || path === '/platform' || path.startsWith('/platform/') || path === '/ops' || path.startsWith('/ops/')) return;
     if (token && isPlatformAdmin(adminUser) && (!storeSlug || path === '/admin' || path.startsWith('/admin/'))) return;
 
-    sessionStorage.setItem('catavor_portal_tab', portalTab);
-    sessionStorage.setItem('catavor_register_step', String(registerStep ?? 1));
-    sessionStorage.setItem('catavor_register_plan', registerPlan);
-    sessionStorage.setItem('catavor_register_billing', registerBillingCycle);
-    persistSafeRegistrationDraft(registerForm);
-    if (appliedCoupon) {
-      sessionStorage.setItem('catavor_applied_coupon', JSON.stringify(appliedCoupon));
+    const prevTab = prevPortalTabForRegResetRef.current;
+    prevPortalTabForRegResetRef.current = portalTab;
+    const isPolicyTab = ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(portalTab);
+    const isPolicyReturningToRegister = isPolicyTab && sessionStorage.getItem('catavor_policy_return_tab') === 'register';
+    const inRegisterFlow = portalTab === 'register' || portalTab === 'checkout' || isPolicyReturningToRegister;
+    const wasInRegisterFlow = prevTab === 'register' || prevTab === 'checkout';
+
+    if (wasInRegisterFlow && !inRegisterFlow && (hasNonEmptyRegistrationDraft(registerForm) || hasGoogleRegistrationState(registerForm))) {
+      resetRegisterFormState?.();
+    } else if (inRegisterFlow) {
+      sessionStorage.setItem('catavor_portal_tab', portalTab);
+      sessionStorage.setItem('catavor_register_step', String(registerStep ?? 1));
+      sessionStorage.setItem('catavor_register_plan', registerPlan);
+      sessionStorage.setItem('catavor_register_billing', registerBillingCycle);
+      if (hasNonEmptyRegistrationDraft(registerForm)) {
+        persistSafeRegistrationDraft(registerForm);
+      } else {
+        try {
+          sessionStorage.removeItem(REGISTER_FORM_STORAGE_KEY);
+        } catch {}
+        clearEphemeralRegistrationCredentials();
+      }
+      if (appliedCoupon) {
+        sessionStorage.setItem('catavor_applied_coupon', JSON.stringify(appliedCoupon));
+      } else {
+        sessionStorage.removeItem('catavor_applied_coupon');
+      }
+      sessionStorage.setItem('catavor_payment_method', paymentMethod);
     } else {
-      sessionStorage.removeItem('catavor_applied_coupon');
+      sessionStorage.setItem('catavor_portal_tab', portalTab);
     }
-    sessionStorage.setItem('catavor_payment_method', paymentMethod);
 
     const targetPath = resolvePortalTabPath({
       portalTab,

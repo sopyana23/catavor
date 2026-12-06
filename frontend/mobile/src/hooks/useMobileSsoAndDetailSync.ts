@@ -1,5 +1,5 @@
 import React, { useEffect, useCallback, useRef } from 'react';
-import { validateStrictOAuthState, purgeOAuthBroadcastStorage } from '../../../shared/auth/ephemeralRegistrationCredentials';
+import { hasGoogleRegistrationState, validateStrictOAuthState, purgeOAuthBroadcastStorage } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { smartBack } from '../utils/navigation';
 import { clearStoredRegistrationToken } from '../../../shared/auth/registrationOtp';
 import { clearRegistrationDrafts, hasValidSessionToken, resolveAuthenticatedRedirect, appendViewParam, broadcastAuthEvent, saveUserActiveSlug, getSavedUserSlug } from '../utils/authSync';
@@ -53,6 +53,7 @@ export function useMobileSsoAndDetailSync(ctx: Record<string, any>) {
     mobileVerifiedTokenRef,
     platformSettings,
     registerBillingCycle,
+    registerForm,
     registerPlan,
     registerStep,
     resetCrudState,
@@ -563,6 +564,9 @@ useEffect(() => {
   // Ensures deterministic step transitions (Checkout -> Step 3 -> Step 2 -> Step 1 -> Home)
   // without relying on unpredictable browser history stack traversal that could bounce back to Checkout.
   const goToRegisterStep = (targetStep: 1 | 2 | 3) => {
+    if (targetStep === 1 && hasGoogleRegistrationState(registerForm)) {
+      resetRegisterFormState();
+    }
     setRegisterStep(targetStep);
     setPortalTab('register');
     const targetUrl = targetStep === 1

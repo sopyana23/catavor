@@ -42,6 +42,7 @@ import { SharedRegistrationOtpModal } from '../../../shared/auth/SharedRegistrat
 import {
   persistSafeRegistrationDraft,
   readSafeRegistrationDraft,
+  resolveMatchingLocalGoogleId,
 } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import { formatWhatsAppPreview, validateStoreWhatsAppNumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
@@ -197,19 +198,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
     return { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '', google_id: '', google_registration_token: '', avatar: '' };
   });
 
-  const isGoogleAuth = Boolean(
-    registerForm.google_id ||
-    (() => {
-      try {
-        const u = localStorage.getItem('catavor_user');
-        if (u) {
-          const parsed = JSON.parse(u);
-          return Boolean(parsed.google_id);
-        }
-      } catch {}
-      return false;
-    })()
-  );
+  const isGoogleAuth = Boolean(resolveMatchingLocalGoogleId(registerForm));
 
   const [showAccountFormEdit, setShowAccountFormEdit] = useState<boolean>(() => {
     return !registerForm.name || !registerForm.email || !registerForm.store_name || !validateStoreWhatsAppNumber(registerForm.whatsapp_number).valid;
@@ -610,16 +599,7 @@ export const TabletCheckoutView: React.FC<TabletCheckoutViewProps> = ({
       setGatewayPhase('connecting');
     }
     try {
-      let effectiveGoogleId = registerForm.google_id;
-      if (!effectiveGoogleId) {
-        try {
-          const u = localStorage.getItem('catavor_user');
-          if (u) {
-            const parsed = JSON.parse(u);
-            if (parsed.google_id) effectiveGoogleId = parsed.google_id;
-          }
-        } catch {}
-      }
+      const effectiveGoogleId = resolveMatchingLocalGoogleId(registerForm);
 
       const isAulaa = isAulaaSelected;
       const effectivePaymentMethod = isFreeBypass

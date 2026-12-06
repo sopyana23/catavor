@@ -30,8 +30,16 @@ import {
 } from '../../../shared/auth/registrationOtp';
 import { SharedRegistrationOtpModal } from '../../../shared/auth/SharedRegistrationOtpModal';
 import {
+  REGISTER_FORM_STORAGE_KEY,
+  clearEphemeralRegistrationCredentials,
+  clearGoogleRegistrationOnServer,
+  clearStorelessGoogleLocalSession,
+  createEmptyRegistrationForm,
+  hasGoogleRegistrationState,
+  hasNonEmptyRegistrationDraft,
   persistSafeRegistrationDraft,
   readSafeRegistrationDraft,
+  stripGoogleRegistrationFields,
 } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { focusFieldByKey, isValidEmailAddress, validateRegistrationStep2Fields } from '../../../shared/validation/commonFormValidation';
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
@@ -88,11 +96,19 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
     whatsapp_number: string;
     google_id?: string;
     google_registration_token?: string;
+    avatar?: string;
   }>(() => {
     if (typeof window !== 'undefined') {
       try {
         const parsed: any = readSafeRegistrationDraft();
         if (parsed) {
+          if (initialStep === 1 && hasGoogleRegistrationState(parsed)) {
+            clearRegistrationDrafts();
+            clearStoredRegistrationToken();
+            clearStorelessGoogleLocalSession();
+            clearGoogleRegistrationOnServer('/api');
+            return createEmptyRegistrationForm();
+          }
           return {
             name: parsed.name || '',
             email: parsed.email || '',
@@ -101,12 +117,13 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             store_slug: parsed.store_slug || '',
             whatsapp_number: parsed.whatsapp_number || '',
             google_id: parsed.google_id || '',
-            google_registration_token: parsed.google_registration_token || ''
+            google_registration_token: parsed.google_registration_token || '',
+            avatar: parsed.avatar || ''
           };
         }
       } catch {}
     }
-    return { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '', google_id: '', google_registration_token: '' };
+    return createEmptyRegistrationForm();
   });
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -144,15 +161,37 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
     return setupModalBackInterceptor(() => setShowOtpModal(false));
   }, [showOtpModal]);
 
+  const resetRegistrationState = (forceServerClear = false) => {
+    const hadGoogle = forceServerClear || hasGoogleRegistrationState(registerForm);
+    setRegisterForm(createEmptyRegistrationForm());
+    setFieldErrors({});
+    setRegisterError(null);
+    setVerificationToken('');
+    clearStoredRegistrationToken();
+    clearRegistrationDrafts();
+    clearStorelessGoogleLocalSession();
+    if (hadGoogle) {
+      clearGoogleRegistrationOnServer('/api');
+    }
+  };
+
   // Sync step prop changes & re-sync draft when step changes
   useEffect(() => {
     if (initialStep !== registerStep) {
       setRegisterStep(initialStep);
     }
+    if (initialStep === 1 && hasGoogleRegistrationState(registerForm)) {
+      resetRegistrationState(true);
+      return;
+    }
     if (typeof window !== 'undefined') {
       try {
         const parsed: any = readSafeRegistrationDraft();
         if (parsed) {
+          if (initialStep === 1 && hasGoogleRegistrationState(parsed)) {
+            resetRegistrationState(true);
+            return;
+          }
           setRegisterForm(prev => ({
             ...prev,
             name: parsed.name !== undefined ? parsed.name : prev.name,
@@ -162,7 +201,8 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             store_slug: parsed.store_slug !== undefined ? parsed.store_slug : prev.store_slug,
             whatsapp_number: parsed.whatsapp_number !== undefined ? parsed.whatsapp_number : prev.whatsapp_number,
             google_id: parsed.google_id !== undefined ? parsed.google_id : prev.google_id,
-            google_registration_token: parsed.google_registration_token ? parsed.google_registration_token : prev.google_registration_token
+            google_registration_token: parsed.google_registration_token ? parsed.google_registration_token : prev.google_registration_token,
+            avatar: parsed.avatar !== undefined ? parsed.avatar : prev.avatar
           }));
         }
       } catch {}
@@ -208,7 +248,12 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
   useEffect(() => {
     if (typeof window !== 'undefined') {
       try {
-        persistSafeRegistrationDraft(registerForm);
+        if (hasNonEmptyRegistrationDraft(registerForm)) {
+          persistSafeRegistrationDraft(registerForm);
+        } else {
+          sessionStorage.removeItem(REGISTER_FORM_STORAGE_KEY);
+          clearEphemeralRegistrationCredentials();
+        }
         sessionStorage.setItem('catavor_register_plan', registerPlan);
         sessionStorage.setItem('catavor_register_billing', 'monthly');
         sessionStorage.setItem('catavor_register_step', String(registerStep));
@@ -697,7 +742,17 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                     value={registerForm.email}
                     onChange={(e) => {
                       const nextEmail = e.target.value;
-                      setRegisterForm({ ...registerForm, email: nextEmail });
+                      const hadGoogle = Boolean(registerForm.google_id || registerForm.google_registration_token);
+                      const nextForm = hadGoogle
+                        ? stripGoogleRegistrationFields({ ...registerForm, email: nextEmail })
+                        : { ...registerForm, email: nextEmail };
+                      setRegisterForm(nextForm);
+                      if (hadGoogle) {
+                        clearEphemeralRegistrationCredentials();
+                        clearStoredRegistrationToken();
+                        clearStorelessGoogleLocalSession();
+                        clearGoogleRegistrationOnServer('/api');
+                      }
                       if (verificationToken && normalizeRegEmail(nextEmail) !== normalizeRegEmail(registerForm.email)) {
                         setVerificationToken('');
                       }
@@ -729,7 +784,11 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                         <div style={{ marginTop: '0.45rem' }}>
                           <button
                             type="button"
-                            onClick={() => onLoginClick(registerForm.email.trim())}
+                            onClick={() => {
+                              const prefillEmail = registerForm.email.trim();
+                              resetRegistrationState();
+                              onLoginClick(prefillEmail);
+                            }}
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -783,7 +842,18 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
                     placeholder="Minimal 10 karakter"
                     value={registerForm.password}
                     onChange={(e) => {
-                      setRegisterForm({ ...registerForm, password: e.target.value });
+                      const nextPassword = e.target.value;
+                      const hadGoogle = Boolean(registerForm.google_id || registerForm.google_registration_token);
+                      setRegisterForm(
+                        hadGoogle
+                          ? stripGoogleRegistrationFields({ ...registerForm, password: nextPassword })
+                          : { ...registerForm, password: nextPassword }
+                      );
+                      if (hadGoogle) {
+                        clearEphemeralRegistrationCredentials();
+                        clearStorelessGoogleLocalSession();
+                        clearGoogleRegistrationOnServer('/api');
+                      }
                       if (fieldErrors.password) setFieldErrors(prev => ({ ...prev, password: '' }));
                     }}
                     style={{ flex: 1, background: 'transparent', border: 'none', color: '#0f172a', fontSize: '0.92rem', outline: 'none' }}
@@ -834,7 +904,10 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
 
               <button
                 type="button"
-                onClick={onCancel}
+                onClick={() => {
+                  resetRegistrationState();
+                  onCancel();
+                }}
                 style={{
                   width: '100%',
                   minHeight: '44px',
@@ -958,7 +1031,12 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
             <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
               <button
                 type="button"
-                onClick={() => onNavigateStep(1)}
+                onClick={() => {
+                  if (hasGoogleRegistrationState(registerForm)) {
+                    resetRegistrationState(true);
+                  }
+                  onNavigateStep(1);
+                }}
                 style={{
                   minHeight: '48px',
                   padding: '0.8rem 1.25rem',
@@ -1422,7 +1500,10 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
           Sudah punya akun?{' '}
           <span
             style={{ color: '#2563eb', cursor: 'pointer', fontWeight: 800 }}
-            onClick={() => onLoginClick()}
+            onClick={() => {
+              resetRegistrationState();
+              onLoginClick();
+            }}
           >
             Login Admin
           </span>

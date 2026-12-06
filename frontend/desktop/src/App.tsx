@@ -78,12 +78,19 @@ import type { PolicyKey } from './components/PlatformPoliciesView'
 const PlatformPoliciesView = React.lazy(() => import('./components/PlatformPoliciesView').then(m => ({ default: m.PlatformPoliciesView })))
 
 const DEFAULT_TIMEZONE = 'Asia/Jakarta';
-import { getStoredRegistrationToken, setStoredRegistrationToken } from '../../shared/auth/registrationOtp';
+import { clearStoredRegistrationToken, getStoredRegistrationToken, setStoredRegistrationToken } from '../../shared/auth/registrationOtp';
 const SharedRegistrationOtpModal = React.lazy(() => import('../../shared/auth/SharedRegistrationOtpModal').then(m => ({ default: m.SharedRegistrationOtpModal })))
 
 const SharedNotificationDeleteDialog = React.lazy(() => import('../../shared/broadcast/SharedNotificationDeleteDialog').then(m => ({ default: m.SharedNotificationDeleteDialog })))
 import { appendViewParam, resolveAuthenticatedRedirect, clearRegistrationDrafts } from './utils/authSync';
-import { readSafeRegistrationDraft } from '../../shared/auth/ephemeralRegistrationCredentials';
+import {
+  clearGoogleRegistrationOnServer,
+  clearStorelessGoogleLocalSession,
+  createEmptyRegistrationForm,
+  hasGoogleRegistrationState,
+  readSafeRegistrationDraft,
+  resolveMatchingLocalGoogleId,
+} from '../../shared/auth/ephemeralRegistrationCredentials';
 import { COOKIE_SESSION_MARKER, getClientSessionMarker, markClientSessionActive } from '../../shared/auth/cookieSession';
 
 import { isCatalogChooserRoute, isReservedStoreSlug, isPlatformAdminPathname, getStoreSlug, resolveActiveStoreSlug, getFastStoreLogo, checkIsStoreSuspended, getSuspensionCaseId, getCatalogItemUnit, isTokenExpired } from './utils/appRouteHelpers';
@@ -276,17 +283,29 @@ function App() {
         ? (urlBilling as 'monthly' | 'annual')
         : ((savedBilling === 'annual' || savedBilling === 'monthly' ? savedBilling : 'monthly') as 'monthly' | 'annual');
       let finalForm: any = savedFormDraft
-        ? { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '', ...savedFormDraft }
-        : { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '' };
-      try {
-        const u = localStorage.getItem('catavor_user');
-        if (u) {
-          const parsedU = JSON.parse(u);
-          if (parsedU.google_id && !finalForm.google_id) {
-            finalForm.google_id = parsedU.google_id;
-          }
+        ? { ...createEmptyRegistrationForm(), ...savedFormDraft }
+        : createEmptyRegistrationForm();
+
+      const isPolicyReturningToRegister =
+        ['terms', 'privacy', 'acceptable_use', 'prohibited', 'subscription', 'transactions', 'moderation'].includes(pathTab) &&
+        sessionStorage.getItem('catavor_policy_return_tab') === 'register';
+      const isActiveRegisterFlow = pathTab === 'register' || pathTab === 'checkout' || isPolicyReturningToRegister;
+      const shouldPurgeGoogleOnBoot =
+        hasGoogleRegistrationState(finalForm) &&
+        (!isActiveRegisterFlow || (pathTab === 'register' && pathStep === 1));
+
+      if (shouldPurgeGoogleOnBoot) {
+        clearRegistrationDrafts();
+        clearStoredRegistrationToken();
+        clearStorelessGoogleLocalSession();
+        clearGoogleRegistrationOnServer(API_BASE);
+        finalForm = createEmptyRegistrationForm();
+      } else if (isActiveRegisterFlow && !finalForm.google_id) {
+        const matchedGid = resolveMatchingLocalGoogleId(finalForm);
+        if (matchedGid) {
+          finalForm.google_id = matchedGid;
         }
-      } catch {}
+      }
 
       return {
         tab: pathTab,
@@ -749,14 +768,23 @@ const {
   };
 
   const resetRegisterFormState = () => {
-    setRegisterForm({ name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '', google_id: '', avatar: '' });
+    const hadGoogle = hasGoogleRegistrationState(registerForm);
+    setRegisterForm(createEmptyRegistrationForm());
     setRegisterStep(1);
     setRegisterError(null);
     setFieldErrors({});
     setSlugStatus(null);
     setSlugChecking(false);
-    sessionStorage.removeItem('catavor_register_form');
-    sessionStorage.removeItem('catavor_register_plan');
+    setVerificationToken('');
+    clearStoredRegistrationToken();
+    clearRegistrationDrafts();
+    if (clearStorelessGoogleLocalSession()) {
+      setToken('');
+      setAdminUser(null);
+    }
+    if (hadGoogle) {
+      clearGoogleRegistrationOnServer(API_BASE);
+    }
   };
 
   // Store username (slug) real-time availability check state
@@ -1793,6 +1821,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     registerForm,
     registerPlan,
     registerStep,
+    resetRegisterFormState,
     search,
     selectedFauna,
     selectedNotificationDetail,
@@ -2047,6 +2076,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     handleUnauthorized,
     loadData,
     openEditModal,
+    registerForm,
+    resetRegisterFormState,
     playSupportChime,
     setActiveImageIndex,
     setActivePolicyModal,

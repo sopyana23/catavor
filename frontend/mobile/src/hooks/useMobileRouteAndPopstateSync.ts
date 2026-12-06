@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { isCatalogChooserRoute, isTokenExpired, resolveActiveStoreSlug, INITIAL_TICKETS } from '../utils/mobileAppConstants';
 import { getClientSessionMarker } from '../../../shared/auth/cookieSession';
+import { hasGoogleRegistrationState } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { isPlatformAdmin } from '../utils/rbac';
 import { clearRegistrationDrafts, resolveAuthenticatedRedirect, appendViewParam } from '../utils/authSync';
 import { getCustomDomainMeta, parsePublicStoreSubroute } from '../../../shared/custom-domain/hostContext';
@@ -1427,6 +1428,9 @@ useEffect(() => {
           goToRegisterStep(3);
           return;
         }
+        if (hasGoogleRegistrationState(fwdRef.current?.registerForm)) {
+          fwdRef.current?.resetRegisterFormState?.();
+        }
         setPortalTab('register');
         setRegisterStep(1);
           if (['free', 'pro_starter', 'pro_business', 'pro'].includes(urlPlan || '')) {
@@ -1487,6 +1491,9 @@ useEffect(() => {
         setPortalTab('home');
         setShowStoreSwitcherModal(false);
       } else if (event.state?.tab) {
+        if (event.state.tab === 'register' && event.state.step === 1 && hasGoogleRegistrationState(fwdRef.current?.registerForm)) {
+          fwdRef.current?.resetRegisterFormState?.();
+        }
         setPortalTab(event.state.tab);
         if (event.state.step) setRegisterStep(event.state.step);
       }

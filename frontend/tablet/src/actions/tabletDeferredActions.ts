@@ -200,7 +200,8 @@ export async function runProcessGoogleUserPayload(
           google_registration_token: googleRegToken,
           avatar: userAvatar,
           store_name: '',
-          store_slug: ''
+          store_slug: '',
+          whatsapp_number: ''
         };
         persistSafeRegistrationDraft(updatedForm);
         window.dispatchEvent(new CustomEvent('catavor:register-form-updated', { detail: updatedForm }));

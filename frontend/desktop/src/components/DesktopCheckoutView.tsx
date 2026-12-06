@@ -17,6 +17,7 @@ import { SharedRegistrationOtpModal } from '../../../shared/auth/SharedRegistrat
 import {
   persistSafeRegistrationDraft,
   readSafeRegistrationDraft,
+  resolveMatchingLocalGoogleId,
 } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { resolvePlanPricing, type DynamicSubscriptionPlan } from '../../../shared/subscription/planHelpers';
 import {
@@ -172,35 +173,27 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
           if (u) localUser = JSON.parse(u);
         } catch {}
 
+        const draftEmail = (parsed.email || '').trim().toLowerCase();
+        const localEmail = (localUser?.email || '').trim().toLowerCase();
+        const localMatchesDraft = Boolean(localUser && !localUser.store_slug && (!draftEmail || draftEmail === localEmail));
+
         return {
-          name: parsed.name || localUser?.name || '',
-          email: parsed.email || localUser?.email || '',
+          name: parsed.name || (localMatchesDraft ? localUser?.name : '') || '',
+          email: parsed.email || (localMatchesDraft ? localUser?.email : '') || '',
           password: parsed.password || '',
-          store_name: parsed.store_name || localUser?.store_title || '',
-          store_slug: parsed.store_slug || localUser?.store_slug || '',
-          whatsapp_number: parsed.whatsapp_number || localUser?.whatsapp_number || '',
-          google_id: parsed.google_id || localUser?.google_id || '',
+          store_name: parsed.store_name || (localMatchesDraft ? localUser?.store_title : '') || '',
+          store_slug: parsed.store_slug || (localMatchesDraft ? localUser?.store_slug : '') || '',
+          whatsapp_number: parsed.whatsapp_number || (localMatchesDraft ? localUser?.whatsapp_number : '') || '',
+          google_id: parsed.google_id || (localMatchesDraft && !parsed.password ? localUser?.google_id : '') || '',
           google_registration_token: parsed.google_registration_token || '',
-          avatar: parsed.avatar || localUser?.avatar || ''
+          avatar: parsed.avatar || (localMatchesDraft ? localUser?.avatar : '') || ''
         };
       } catch {}
     }
     return { name: '', email: '', password: '', store_name: '', store_slug: '', whatsapp_number: '', google_id: '', google_registration_token: '', avatar: '' };
   });
 
-  const isGoogleAuth = Boolean(
-    registerForm.google_id ||
-    (() => {
-      try {
-        const u = localStorage.getItem('catavor_user');
-        if (u) {
-          const parsed = JSON.parse(u);
-          return Boolean(parsed.google_id);
-        }
-      } catch {}
-      return false;
-    })()
-  );
+  const isGoogleAuth = Boolean(resolveMatchingLocalGoogleId(registerForm));
 
   // Defensive Guard: Authenticated users must never access public registration checkout
   useEffect(() => {
@@ -623,16 +616,7 @@ export const DesktopCheckoutView: React.FC<DesktopCheckoutViewProps> = ({
       setGatewayPhase('connecting');
     }
     try {
-      let effectiveGoogleId = registerForm.google_id;
-      if (!effectiveGoogleId) {
-        try {
-          const u = localStorage.getItem('catavor_user');
-          if (u) {
-            const parsed = JSON.parse(u);
-            if (parsed.google_id) effectiveGoogleId = parsed.google_id;
-          }
-        } catch {}
-      }
+      const effectiveGoogleId = resolveMatchingLocalGoogleId(registerForm);
 
       const isAulaa = isAulaaSelected;
       const effectivePaymentMethod = isFreeBypass

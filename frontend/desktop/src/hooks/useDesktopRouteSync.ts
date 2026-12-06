@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { clearClientSessionMarker, getClientSessionMarker } from '../../../shared/auth/cookieSession';
+import { hasGoogleRegistrationState } from '../../../shared/auth/ephemeralRegistrationCredentials';
 import { resolveForgotPasswordEntryRoute } from '../../../shared/auth/forgotPassword';
 import { getCustomDomainMeta, parsePublicStoreSubroute } from '../../../shared/custom-domain/hostContext';
 import { FEATURE_MERCHANT_SPONSORED_ADS_ENABLED } from '../../../shared/monetization/featureFlags';
@@ -1284,7 +1285,10 @@ export function useDesktopRouteSync(ctx: {
               sessionStorage.removeItem('catavor_policy_return_tab');
               goToRegisterStep(3);
               return;
-          }
+            }
+            if (hasGoogleRegistrationState(fwdRef.current?.registerForm)) {
+              fwdRef.current?.resetRegisterFormState?.();
+            }
             setPortalTab('register');
             setRegisterStep(1);
           }
@@ -1309,6 +1313,9 @@ export function useDesktopRouteSync(ctx: {
           setPortalTab('home');
           setShowStoreSwitcherModal(false);
         } else if (event.state?.tab) {
+          if (event.state.tab === 'register' && event.state.step === 1 && hasGoogleRegistrationState(fwdRef.current?.registerForm)) {
+            fwdRef.current?.resetRegisterFormState?.();
+          }
           setPortalTab(event.state.tab);
           if (event.state.step) setRegisterStep(event.state.step);
         }

@@ -227,6 +227,190 @@ export function validateStrictOAuthState(
   return normalizedReturned === normalizedExpected;
 }
 
+export interface CleanRegistrationForm {
+  name: string;
+  email: string;
+  password: string;
+  store_name: string;
+  store_slug: string;
+  whatsapp_number: string;
+  google_id: string;
+  google_registration_token: string;
+  avatar: string;
+}
+
+export function createEmptyRegistrationForm(): CleanRegistrationForm {
+  return {
+    name: '',
+    email: '',
+    password: '',
+    store_name: '',
+    store_slug: '',
+    whatsapp_number: '',
+    google_id: '',
+    google_registration_token: '',
+    avatar: '',
+  };
+}
+
+export function hasNonEmptyRegistrationDraft(form?: RegistrationFormDraft | null): boolean {
+  if (!form || typeof form !== 'object') return false;
+  return Boolean(
+    String(form.name || '').trim() ||
+    String(form.email || '').trim() ||
+    String(form.password || '').trim() ||
+    String(form.store_name || '').trim() ||
+    String(form.store_slug || '').trim() ||
+    String(form.whatsapp_number || '').trim() ||
+    String(form.google_id || '').trim() ||
+    String(form.google_registration_token || '').trim()
+  );
+}
+
+export function hasGoogleRegistrationState(
+  form?: RegistrationFormDraft | null,
+  storage: Pick<Storage, 'getItem'> | null = defaultSessionStorage()
+): boolean {
+  if (
+    form &&
+    (Boolean(String(form.google_id || '').trim()) ||
+      Boolean(String(form.google_registration_token || '').trim()))
+  ) {
+    return true;
+  }
+  if (inMemorySecrets && Boolean(inMemorySecrets.googleRegistrationToken)) {
+    return true;
+  }
+  if (!storage) return false;
+  try {
+    const raw = storage.getItem(REGISTER_FORM_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as RegistrationFormDraft;
+    return Boolean(
+      parsed &&
+      typeof parsed === 'object' &&
+      (String(parsed.google_id || '').trim() || String(parsed.google_registration_token || '').trim())
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function stripGoogleRegistrationFields<T extends RegistrationFormDraft>(form: T): T {
+  return {
+    ...form,
+    google_id: '',
+    google_registration_token: '',
+    avatar: '',
+  };
+}
+
+/**
+ * Safely resolves fallback `google_id` from `localStorage['catavor_user']` ONLY when
+ * the registration form has no manual password, matches the stored user's email
+ * (case-insensitive), and that stored user owns no store.
+ */
+export function resolveMatchingLocalGoogleId(
+  form: RegistrationFormDraft | null | undefined,
+  storage: Pick<Storage, 'getItem'> | null = defaultLocalStorage()
+): string {
+  const direct = typeof form?.google_id === 'string' ? form.google_id.trim() : '';
+  if (direct) return direct;
+  if (!storage) return '';
+  if (typeof form?.password === 'string' && form.password.trim() !== '') return '';
+  const targetEmail = normalizeEmailKey(form?.email);
+  if (!targetEmail) return '';
+  try {
+    const raw = storage.getItem('catavor_user');
+    if (!raw) return '';
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object') return '';
+    const storedEmail = normalizeEmailKey(parsed.email);
+    const storedGid = typeof parsed.google_id === 'string' ? parsed.google_id.trim() : '';
+    const storedSlug = typeof parsed.store_slug === 'string' ? parsed.store_slug.trim() : '';
+    if (!storedGid || storedSlug || storedEmail !== targetEmail) return '';
+    return storedGid;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Clears an incomplete storeless Google onboarding user record from localStorage
+ * without ever touching an active merchant (with store) or platform staff session.
+ */
+export function clearStorelessGoogleLocalSession(
+  local: Pick<Storage, 'getItem' | 'removeItem'> | null = defaultLocalStorage(),
+  session: Pick<Storage, 'getItem' | 'removeItem'> | null = defaultSessionStorage()
+): boolean {
+  if (!local) return false;
+  try {
+    const rawUser = local.getItem('catavor_user');
+    if (!rawUser) return false;
+    const parsed = JSON.parse(rawUser) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object') return false;
+    const gid = typeof parsed.google_id === 'string' ? parsed.google_id.trim() : '';
+    if (!gid) return false;
+    const role = String(parsed.platform_role || parsed.role || '').trim().toLowerCase();
+    const isStaff =
+      role === 'super_admin' ||
+      role === 'admin' ||
+      role === 'platform_admin' ||
+      role === 'moderator' ||
+      role === 'support' ||
+      role === 'finance';
+    if (isStaff) return false;
+    const storeSlug = typeof parsed.store_slug === 'string' ? parsed.store_slug.trim() : '';
+    if (storeSlug) return false;
+    if (Array.isArray(parsed.stores) && parsed.stores.length > 0) return false;
+    const rawStores = local.getItem('catavor_stores');
+    if (rawStores) {
+      try {
+        const stores = JSON.parse(rawStores);
+        if (Array.isArray(stores) && stores.length > 0) return false;
+      } catch {
+        // Ignore invalid JSON
+      }
+    }
+
+    local.removeItem('catavor_user');
+    local.removeItem('catavor_session_active');
+    local.removeItem('catavor_session_epoch');
+    local.removeItem('catavor_token');
+    local.removeItem('token');
+    if (session) {
+      try {
+        session.removeItem('catavor_session_active');
+        session.removeItem('catavor_token');
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Fire-and-forget request to purge the HttpOnly `catavor_google_reg` cookie (and any
+ * incomplete storeless Google onboarding cookie) on the backend.
+ */
+export function clearGoogleRegistrationOnServer(apiBase: string = '/api'): void {
+  if (typeof fetch !== 'function') return;
+  try {
+    const base = apiBase.replace(/\/+$/, '');
+    void fetch(`${base}/auth/clear-google-registration`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Ignore network or sandbox errors
+  }
+}
+
 /**
  * Removes the transient cross-window OAuth broadcast payload from localStorage immediately.
  */

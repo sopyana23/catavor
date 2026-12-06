@@ -5,9 +5,15 @@ import {
   OAUTH_STATE_STORAGE_KEY,
   REGISTER_FORM_STORAGE_KEY,
   clearEphemeralRegistrationCredentials,
+  clearStorelessGoogleLocalSession,
+  createEmptyRegistrationForm,
+  hasGoogleRegistrationState,
+  hasNonEmptyRegistrationDraft,
   persistSafeRegistrationDraft,
   purgeOAuthBroadcastStorage,
   readSafeRegistrationDraft,
+  resolveMatchingLocalGoogleId,
+  stripGoogleRegistrationFields,
   validateStrictOAuthState,
 } from './ephemeralRegistrationCredentials.ts';
 import { clearClientAuthStorage } from './authSessionCleanup.ts';
@@ -160,4 +166,86 @@ test('purgeOAuthBroadcastStorage and clearClientAuthStorage purge OAuth, SWR cac
   ls.setItem(OAUTH_BROADCAST_STORAGE_KEY, 'temp');
   purgeOAuthBroadcastStorage(ls as unknown as Storage);
   assert.equal(ls.getItem(OAUTH_BROADCAST_STORAGE_KEY), null);
+});
+
+test('hasGoogleRegistrationState, stripGoogleRegistrationFields, and createEmptyRegistrationForm reset Google SSO cleanly', () => {
+  clearEphemeralRegistrationCredentials();
+  const ss = new MemoryStorage();
+
+  const empty = createEmptyRegistrationForm();
+  assert.equal(hasNonEmptyRegistrationDraft(empty), false);
+  assert.equal(hasGoogleRegistrationState(empty, ss), false);
+
+  const ssoForm = {
+    ...empty,
+    name: 'Google User',
+    email: 'sso.user@gmail.com',
+    google_id: 'gid-999',
+    google_registration_token: 'grt_secret_123',
+    avatar: 'https://lh3.googleusercontent.com/a/avatar',
+  };
+  persistSafeRegistrationDraft(ssoForm, ss);
+  assert.equal(hasNonEmptyRegistrationDraft(ssoForm), true);
+  assert.equal(hasGoogleRegistrationState(ssoForm, ss), true);
+  // Even if React state is empty, persisted draft or in-memory GRT is detected
+  assert.equal(hasGoogleRegistrationState(empty, ss), true);
+
+  const stripped = stripGoogleRegistrationFields({ ...ssoForm, email: 'manual.other@mail.com' });
+  assert.equal(stripped.google_id, '');
+  assert.equal(stripped.google_registration_token, '');
+  assert.equal(stripped.avatar, '');
+  assert.equal(stripped.email, 'manual.other@mail.com');
+
+  clearEphemeralRegistrationCredentials();
+  ss.removeItem(REGISTER_FORM_STORAGE_KEY);
+  assert.equal(hasGoogleRegistrationState(stripped, ss), false);
+});
+
+test('resolveMatchingLocalGoogleId never leaks previous Google SSO user into different manual email', () => {
+  const ls = new MemoryStorage();
+  ls.setItem(
+    'catavor_user',
+    JSON.stringify({ id: 9, email: 'sso.user@gmail.com', google_id: 'gid-sso-1', store_slug: '' })
+  );
+
+  // Different manual email -> MUST return empty string
+  assert.equal(
+    resolveMatchingLocalGoogleId({ email: 'other.manual@mail.com', password: '' }, ls),
+    ''
+  );
+  // Same email with manual password -> MUST return empty string
+  assert.equal(
+    resolveMatchingLocalGoogleId({ email: 'sso.user@gmail.com', password: 'ManualPassword!99' }, ls),
+    ''
+  );
+  // Same email, no password, storeless user -> allowed fallback
+  assert.equal(
+    resolveMatchingLocalGoogleId({ email: 'SSO.USER@gmail.com', password: '' }, ls),
+    'gid-sso-1'
+  );
+});
+
+test('clearStorelessGoogleLocalSession clears only incomplete storeless Google user and protects active merchants & staff', () => {
+  const ls = new MemoryStorage();
+  const ss = new MemoryStorage();
+
+  // Case 1: Storeless Google user -> cleared
+  ls.setItem('catavor_user', JSON.stringify({ id: 10, email: 'sso@gmail.com', google_id: 'gid-1', store_slug: '' }));
+  ls.setItem('catavor_session_active', '1');
+  assert.equal(clearStorelessGoogleLocalSession(ls, ss), true);
+  assert.equal(ls.getItem('catavor_user'), null);
+  assert.equal(ls.getItem('catavor_session_active'), null);
+
+  // Case 2: Merchant who already owns a store -> NEVER cleared
+  ls.setItem('catavor_user', JSON.stringify({ id: 11, email: 'owner@gmail.com', google_id: 'gid-2', store_slug: 'toko-jaya' }));
+  ls.setItem('catavor_session_active', '1');
+  assert.equal(clearStorelessGoogleLocalSession(ls, ss), false);
+  assert.notEqual(ls.getItem('catavor_user'), null);
+  assert.equal(ls.getItem('catavor_session_active'), '1');
+
+  // Case 3: Platform staff -> NEVER cleared
+  ls.setItem('catavor_user', JSON.stringify({ id: 12, email: 'admin@catavor.com', google_id: 'gid-3', platform_role: 'super_admin', store_slug: '' }));
+  ls.setItem('catavor_session_active', '1');
+  assert.equal(clearStorelessGoogleLocalSession(ls, ss), false);
+  assert.notEqual(ls.getItem('catavor_user'), null);
 });

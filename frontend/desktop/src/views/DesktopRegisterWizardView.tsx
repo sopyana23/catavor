@@ -1,6 +1,12 @@
 import React from 'react';
-import { persistSafeRegistrationDraft } from '../../../shared/auth/ephemeralRegistrationCredentials';
-import { getStoredRegistrationToken, normalizeRegEmail, sendRegistrationOtpApi } from '../../../shared/auth/registrationOtp';
+import {
+  clearEphemeralRegistrationCredentials,
+  clearGoogleRegistrationOnServer,
+  clearStorelessGoogleLocalSession,
+  persistSafeRegistrationDraft,
+  stripGoogleRegistrationFields,
+} from '../../../shared/auth/ephemeralRegistrationCredentials';
+import { clearStoredRegistrationToken, getStoredRegistrationToken, normalizeRegEmail, sendRegistrationOtpApi } from '../../../shared/auth/registrationOtp';
 import { type DynamicSubscriptionPlan, getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 import { StoreWhatsAppField } from '../../../shared/whatsapp/StoreWhatsAppField';
@@ -270,9 +276,8 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                         style={{ width: '100%', borderRadius: '0.75rem', padding: '0.75rem 0.9rem', fontSize: '0.88rem', backgroundColor: '#ffffff', border: fieldErrors.name ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1', color: '#0f172a', outline: 'none', boxSizing: 'border-box' }}
                       />
                       {fieldErrors.name && (
-                        <div style={{ fontSize: '0.74rem', color: '#dc2626', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
-                          <AlertTriangle size={13} style={{ color: '#dc2626', flexShrink: 0 }} />
-                          <span>{fieldErrors.name}</span>
+                        <div style={{ fontSize: '0.74rem', color: '#dc2626', marginTop: '0.35rem', fontWeight: 600 }}>
+                          {fieldErrors.name}
                         </div>
                       )}
                     </div>
@@ -286,7 +291,17 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                         value={registerForm.email} 
                         onChange={(e) => {
                           const nextEmail = e.target.value;
-                          setRegisterForm({ ...registerForm, email: nextEmail });
+                          const hadGoogle = Boolean(registerForm.google_id || registerForm.google_registration_token);
+                          const nextForm = hadGoogle
+                            ? stripGoogleRegistrationFields({ ...registerForm, email: nextEmail })
+                            : { ...registerForm, email: nextEmail };
+                          setRegisterForm(nextForm);
+                          if (hadGoogle) {
+                            clearEphemeralRegistrationCredentials();
+                            clearStoredRegistrationToken();
+                            clearStorelessGoogleLocalSession();
+                            clearGoogleRegistrationOnServer(API_BASE);
+                          }
                           if (verificationToken && normalizeRegEmail(nextEmail) !== normalizeRegEmail(registerForm.email)) {
                             setVerificationToken('');
                           }
@@ -330,7 +345,9 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    setLoginForm(prev => ({ ...prev, email: registerForm.email.trim() }));
+                                    const prefillEmail = registerForm.email.trim();
+                                    resetRegisterFormState();
+                                    setLoginForm(prev => ({ ...prev, email: prefillEmail }));
                                     setPortalTab('login');
                                     window.history.pushState({ tab: 'login' }, '', '/login');
                                     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -376,15 +393,25 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                         placeholder="Minimal 10 karakter" 
                         value={registerForm.password} 
                         onChange={(e) => {
-                          setRegisterForm({ ...registerForm, password: e.target.value });
+                          const nextPassword = e.target.value;
+                          const hadGoogle = Boolean(registerForm.google_id || registerForm.google_registration_token);
+                          setRegisterForm(
+                            hadGoogle
+                              ? stripGoogleRegistrationFields({ ...registerForm, password: nextPassword })
+                              : { ...registerForm, password: nextPassword }
+                          );
+                          if (hadGoogle) {
+                            clearEphemeralRegistrationCredentials();
+                            clearStorelessGoogleLocalSession();
+                            clearGoogleRegistrationOnServer(API_BASE);
+                          }
                           if (fieldErrors.password) setFieldErrors(prev => ({ ...prev, password: '' }));
                         }}
                         style={{ width: '100%', borderRadius: '0.75rem', padding: '0.75rem 0.9rem', fontSize: '0.88rem', backgroundColor: '#ffffff', border: fieldErrors.password ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1', color: '#0f172a', outline: 'none', boxSizing: 'border-box' }}
                       />
                       {fieldErrors.password && (
-                        <div style={{ fontSize: '0.74rem', color: '#dc2626', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
-                          <AlertTriangle size={13} style={{ color: '#dc2626', flexShrink: 0 }} />
-                          <span>{fieldErrors.password}</span>
+                        <div style={{ fontSize: '0.74rem', color: '#dc2626', marginTop: '0.35rem', fontWeight: 600 }}>
+                          {fieldErrors.password}
                         </div>
                       )}
                     </div>
@@ -524,9 +551,8 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                       style={{ width: '100%', borderRadius: '0.75rem', padding: '0.75rem 0.9rem', fontSize: '0.88rem', backgroundColor: '#ffffff', border: fieldErrors.store_name ? '1.5px solid #dc2626' : '1.5px solid #cbd5e1', color: '#0f172a', outline: 'none', boxSizing: 'border-box' }}
                     />
                     {fieldErrors.store_name && (
-                      <div style={{ fontSize: '0.74rem', color: '#dc2626', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
-                        <AlertTriangle size={13} style={{ color: '#dc2626', flexShrink: 0 }} />
-                        <span>{fieldErrors.store_name}</span>
+                      <div style={{ fontSize: '0.74rem', color: '#dc2626', marginTop: '0.35rem', fontWeight: 600 }}>
+                        {fieldErrors.store_name}
                       </div>
                     )}
                   </div>
@@ -579,14 +605,13 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                     )}
                     {!slugChecking && slugStatus && (
                       <div style={{ fontSize: '0.74rem', color: slugStatus.available ? '#16a34a' : '#dc2626', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
-                        {slugStatus.available ? <Check size={14} style={{ color: '#16a34a' }} /> : <AlertTriangle size={14} style={{ color: '#dc2626' }} />}
+                        {slugStatus.available && <Check size={14} style={{ color: '#16a34a' }} />}
                         <span>{slugStatus.message}</span>
                       </div>
                     )}
                     {!slugChecking && !slugStatus && fieldErrors.store_slug && (
-                      <div style={{ fontSize: '0.74rem', color: '#dc2626', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
-                        <AlertTriangle size={13} style={{ color: '#dc2626', flexShrink: 0 }} />
-                        <span>{fieldErrors.store_slug}</span>
+                      <div style={{ fontSize: '0.74rem', color: '#dc2626', marginTop: '0.35rem', fontWeight: 600 }}>
+                        {fieldErrors.store_slug}
                       </div>
                     )}
                   </div>
@@ -941,7 +966,13 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
 
               <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.82rem', color: '#64748b' }}>
                 Sudah punya akun?{' '}
-                <span style={{ color: '#2563eb', cursor: 'pointer', fontWeight: 800 }} onClick={() => setPortalTab('login')}>
+                <span
+                  style={{ color: '#2563eb', cursor: 'pointer', fontWeight: 800 }}
+                  onClick={() => {
+                    resetRegisterFormState();
+                    setPortalTab('login');
+                  }}
+                >
                   Login Admin
                 </span>
               </div>
