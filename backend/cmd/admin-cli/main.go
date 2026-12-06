@@ -46,27 +46,51 @@ type cliOptions struct {
 	MFAKeyMaterial               string
 	EmergencySingleAdminOverride bool
 	VerifySchemaFn               func(*gorm.DB) ([]string, error)
+	BootstrapSchemaFn            func(*gorm.DB) error
+	SeedPlansFn                  func(*gorm.DB) error
+	RunMigrationsFn              func(*gorm.DB) error
+	EnsureMFASchemaFn            func(*gorm.DB) error
+}
+
+func parseCLIFlags(args []string, getenv func(string) string, errOut io.Writer) (cliOptions, error) {
+	var opts cliOptions
+	fs := flag.NewFlagSet("catavor-admin-cli", flag.ContinueOnError)
+	if errOut != nil {
+		fs.SetOutput(errOut)
+	}
+	fs.BoolVar(&opts.List, "list", false, "Daftar semua pengguna, role, dan status MFA mereka")
+	fs.BoolVar(&opts.Migrate, "migrate", false, "Terapkan migrasi SQL tertanam dan pastikan skema fisik N-60 MFA")
+	fs.BoolVar(&opts.BootstrapSchema, "bootstrap-schema", false, "Inisialisasi penuh skema produksi pada DB kosong tanpa data demo")
+	fs.BoolVar(&opts.CheckGoLive, "check-go-live", false, "Audit kesiapan database produksi (skema, >=2 Superadmin, & penegakan MFA staf)")
+	fs.BoolVar(&opts.RequireMFAEnrolled, "require-mfa-enrolled", false, "Wajibkan >=2 Superadmin aktif sudah menuntaskan aktivasi MFA TOTP (gunakan bersama -check-go-live)")
+	fs.BoolVar(&opts.ResetMFA, "reset-mfa", false, "Mode pemulihan darurat Dual-Control Break-Glass MFA untuk staf terkunci")
+	fs.StringVar(&opts.Email, "email", "", "Email akun Superadmin atau target pemulihan MFA")
+	fs.StringVar(&opts.Name, "name", "Super Administrator", "Nama akun Superadmin")
+	fs.BoolVar(&opts.PasswordStdin, "password-stdin", false, "Baca kata sandi secara aman dari baris pertama STDIN (direkomendasikan)")
+	fs.StringVar(&opts.PasswordFlag, "password", "", "DEPRECATED (dilarang di production/staging): Kata sandi via argumen CLI; gunakan -password-stdin atau ADMIN_CLI_PASSWORD")
+	fs.StringVar(&opts.TicketID, "ticket", "", "Nomor tiket insiden keamanan untuk audit Break-Glass MFA (contoh: INC-2026-001)")
+	fs.StringVar(&opts.ApprovedBy, "approved-by", "", "Email Superadmin kedua penyetuju pemulihan Break-Glass MFA (Dual-Control)")
+	fs.StringVar(&opts.ApproverTOTP, "approver-totp", "", "Kode TOTP 6 digit aktif milik Superadmin kedua (-approved-by) untuk otorisasi Dual-Control")
+	fs.BoolVar(&opts.EmergencySingleAdminOverride, "emergency-single-admin-override", false, "Override darurat hanya bila jumlah Superadmin aktif ber-MFA di sistem < 2")
+
+	if err := fs.Parse(args); err != nil {
+		return opts, err
+	}
+	if getenv != nil {
+		opts.PasswordEnv = getenv("ADMIN_CLI_PASSWORD")
+	}
+	return opts, nil
+}
+
+func shouldInitRedisForCLI(opts cliOptions) bool {
+	return opts.ResetMFA || (strings.TrimSpace(opts.Email) != "" && !opts.List && !opts.CheckGoLive && !opts.Migrate && !opts.BootstrapSchema)
 }
 
 func main() {
-	var opts cliOptions
-	flag.BoolVar(&opts.List, "list", false, "Daftar semua pengguna, role, dan status MFA mereka")
-	flag.BoolVar(&opts.Migrate, "migrate", false, "Terapkan migrasi SQL tertanam dan pastikan skema fisik N-60 MFA")
-	flag.BoolVar(&opts.BootstrapSchema, "bootstrap-schema", false, "Inisialisasi penuh skema produksi pada DB kosong tanpa data demo")
-	flag.BoolVar(&opts.CheckGoLive, "check-go-live", false, "Audit kesiapan database produksi (skema, >=2 Superadmin, & penegakan MFA staf)")
-	flag.BoolVar(&opts.RequireMFAEnrolled, "require-mfa-enrolled", false, "Wajibkan >=2 Superadmin aktif sudah menuntaskan aktivasi MFA TOTP (gunakan bersama -check-go-live)")
-	flag.BoolVar(&opts.ResetMFA, "reset-mfa", false, "Mode pemulihan darurat Dual-Control Break-Glass MFA untuk staf terkunci")
-	flag.StringVar(&opts.Email, "email", "", "Email akun Superadmin atau target pemulihan MFA")
-	flag.StringVar(&opts.Name, "name", "Super Administrator", "Nama akun Superadmin")
-	flag.BoolVar(&opts.PasswordStdin, "password-stdin", false, "Baca kata sandi secara aman dari baris pertama STDIN (direkomendasikan)")
-	flag.StringVar(&opts.PasswordFlag, "password", "", "DEPRECATED (dilarang di production/staging): Kata sandi via argumen CLI; gunakan -password-stdin atau ADMIN_CLI_PASSWORD")
-	flag.StringVar(&opts.TicketID, "ticket", "", "Nomor tiket insiden keamanan untuk audit Break-Glass MFA (contoh: INC-2026-001)")
-	flag.StringVar(&opts.ApprovedBy, "approved-by", "", "Email Superadmin kedua penyetuju pemulihan Break-Glass MFA (Dual-Control)")
-	flag.StringVar(&opts.ApproverTOTP, "approver-totp", "", "Kode TOTP 6 digit aktif milik Superadmin kedua (-approved-by) untuk otorisasi Dual-Control")
-	flag.BoolVar(&opts.EmergencySingleAdminOverride, "emergency-single-admin-override", false, "Override darurat hanya bila jumlah Superadmin aktif ber-MFA di sistem < 2")
-	flag.Parse()
-
-	opts.PasswordEnv = os.Getenv("ADMIN_CLI_PASSWORD")
+	opts, err := parseCLIFlags(os.Args[1:], os.Getenv, os.Stderr)
+	if err != nil {
+		os.Exit(2)
+	}
 
 	cfg := config.LoadConfig()
 	opts.AppEnv = cfg.AppEnv
@@ -82,7 +106,7 @@ func main() {
 	}
 
 	// Hubungkan Redis untuk pencabutan sesi instan (JTI blacklist) pada operasi mutasi akun/MFA.
-	if opts.ResetMFA || (strings.TrimSpace(opts.Email) != "" && !opts.List && !opts.CheckGoLive && !opts.Migrate && !opts.BootstrapSchema) {
+	if shouldInitRedisForCLI(opts) {
 		database.InitRedis()
 	}
 
@@ -91,11 +115,15 @@ func main() {
 }
 
 func runAdminCLI(db *gorm.DB, opts cliOptions, stdin io.Reader, stdout, stderr io.Writer) int {
+	if db == nil {
+		fmt.Fprintln(stderr, "[GAGAL] Koneksi database tidak tersedia.")
+		return 1
+	}
 	if opts.BootstrapSchema {
-		return executeBootstrapSchema(db, stdout, stderr)
+		return executeBootstrapSchema(db, opts, stdout, stderr)
 	}
 	if opts.Migrate {
-		return executeMigrate(db, stdout, stderr)
+		return executeMigrate(db, opts, stdout, stderr)
 	}
 	if opts.CheckGoLive {
 		return executeCheckGoLive(db, opts, stdout, stderr)
@@ -121,12 +149,20 @@ func runAdminCLI(db *gorm.DB, opts cliOptions, stdin io.Reader, stdout, stderr i
 	return executeProvisionSuperadmin(db, opts, stdin, stdout, stderr)
 }
 
-func executeBootstrapSchema(db *gorm.DB, stdout, stderr io.Writer) int {
-	if err := database.BootstrapProductionSchema(db); err != nil {
+func executeBootstrapSchema(db *gorm.DB, opts cliOptions, stdout, stderr io.Writer) int {
+	bootstrapFn := opts.BootstrapSchemaFn
+	if bootstrapFn == nil {
+		bootstrapFn = database.BootstrapProductionSchema
+	}
+	seedPlansFn := opts.SeedPlansFn
+	if seedPlansFn == nil {
+		seedPlansFn = services.SeedSubscriptionPlans
+	}
+	if err := bootstrapFn(db); err != nil {
 		fmt.Fprintf(stderr, "[GAGAL] Bootstrap skema produksi gagal: %v\n", err)
 		return 1
 	}
-	if err := services.SeedSubscriptionPlans(db); err != nil {
+	if err := seedPlansFn(db); err != nil {
 		fmt.Fprintf(stderr, "[GAGAL] Seeding master paket langganan gagal: %v\n", err)
 		return 1
 	}
@@ -134,19 +170,31 @@ func executeBootstrapSchema(db *gorm.DB, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func executeMigrate(db *gorm.DB, stdout, stderr io.Writer) int {
-	if err := database.RunMigrations(db); err != nil {
+func executeMigrate(db *gorm.DB, opts cliOptions, stdout, stderr io.Writer) int {
+	runMigFn := opts.RunMigrationsFn
+	if runMigFn == nil {
+		runMigFn = database.RunMigrations
+	}
+	ensureMFAFn := opts.EnsureMFASchemaFn
+	if ensureMFAFn == nil {
+		ensureMFAFn = database.EnsureN60MFASchema
+	}
+	seedPlansFn := opts.SeedPlansFn
+	if seedPlansFn == nil {
+		seedPlansFn = services.SeedSubscriptionPlans
+	}
+	if err := runMigFn(db); err != nil {
 		fmt.Fprintf(stderr, "[GAGAL] Migrasi SQL gagal: %v\n", err)
 		return 1
 	}
-	if err := database.EnsureN60MFASchema(db); err != nil {
+	if err := ensureMFAFn(db); err != nil {
 		fmt.Fprintf(stderr, "[GAGAL] Penyelarasan skema N-60 MFA gagal: %v\n", err)
 		return 1
 	}
 	if db.Migrator().HasTable(&models.SubscriptionPlan{}) {
 		var planCount int64
 		if err := db.Model(&models.SubscriptionPlan{}).Count(&planCount).Error; err == nil && planCount == 0 {
-			_ = services.SeedSubscriptionPlans(db)
+			_ = seedPlansFn(db)
 		}
 	}
 	fmt.Fprintln(stdout, "[BERHASIL] Seluruh migrasi SQL tertanam dan skema fisik N-60 MFA berhasil diterapkan.")

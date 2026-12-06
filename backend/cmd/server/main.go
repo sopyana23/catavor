@@ -126,51 +126,22 @@ func main() {
 
 	// Start Background Subscription Lifecycle Worker (Runs on boot and every 1 hour)
 	services.SafeGo("subscription_lifecycle_worker", func() {
-		runSafeSubscriptionCycle := func(label string) {
-			_ = services.GuardCycle("subscription_lifecycle", func() error {
-				err := services.ProcessSubscriptionLifecycle(database.DB)
-				if err != nil {
-					log.Warn().Err(err).Str("stage", label).Msg("Subscription lifecycle check failed")
-				}
-				return err
-			})
-		}
-		runSafeSubscriptionCycle("boot")
+		_ = runSubscriptionLifecycleCycle(database.DB, "boot")
 		ticker := time.NewTicker(1 * time.Hour)
 		defer ticker.Stop()
 		for range ticker.C {
-			runSafeSubscriptionCycle("periodic")
+			_ = runSubscriptionLifecycleCycle(database.DB, "periodic")
 		}
 	})
 
 	// Start Background Item Moderation Retention Worker (Runs on boot and every 24 hours: H-7 reminder, H-30 soft delete, H-90 hard delete)
 	services.SafeGo("item_retention_worker", func() {
-		runItemRetention := func(stage string) {
-			_ = services.GuardCycle("item_retention_worker", func() error {
-				stats, err := services.ProcessItemRetentionCycle(database.DB, cfg)
-				if err != nil {
-					log.Warn().Err(err).Str("stage", stage).Msg("Item retention cycle check failed")
-					return err
-				}
-				if stats != nil && (stats.RemindersSent > 0 || stats.SoftDeleted > 0 || stats.HardDeleted > 0 || stats.RegularPurged > 0 || stats.BannedStoresPurged > 0) {
-					log.Info().
-						Str("stage", stage).
-						Int("reminders", stats.RemindersSent).
-						Int("soft_deleted", stats.SoftDeleted).
-						Int("hard_deleted", stats.HardDeleted).
-						Int("regular_purged", stats.RegularPurged).
-						Int("banned_stores_purged", stats.BannedStoresPurged).
-						Msg("Item retention cycle completed")
-				}
-				return nil
-			})
-		}
 		time.Sleep(30 * time.Second) // Stagger startup
-		runItemRetention("boot")
+		_ = runItemRetentionCycle(database.DB, cfg, "boot")
 		ticker := time.NewTicker(24 * time.Hour)
 		defer ticker.Stop()
 		for range ticker.C {
-			runItemRetention("periodic")
+			_ = runItemRetentionCycle(database.DB, cfg, "periodic")
 		}
 	})
 
@@ -203,53 +174,17 @@ func main() {
 
 	// Start Background Custom Domain Periodic DNS Re-Verification Worker (every 6h; rechecks domains > 12h old, revokes after 24h persistent failure)
 	services.SafeGo("custom_domain_reverify_worker", func() {
-		runReverify := func(stage string) {
-			_ = services.GuardCycle("custom_domain_reverify", func() error {
-				stats, err := services.ReverifyActiveCustomDomains(
-					context.Background(),
-					database.DB,
-					cfg,
-					services.DefaultDomainDNSResolver{},
-					12*time.Hour,
-					24*time.Hour,
-					25,
-				)
-				if err != nil {
-					log.Warn().Err(err).Str("stage", stage).Msg("Custom domain periodic re-verification failed")
-					return err
-				}
-				if stats.Checked > 0 || stats.Warned > 0 || stats.Revoked > 0 {
-					log.Info().
-						Str("stage", stage).
-						Int("checked", stats.Checked).
-						Int("healthy", stats.Healthy).
-						Int("warned", stats.Warned).
-						Int("revoked", stats.Revoked).
-						Msg("Custom domain periodic DNS re-verification cycle completed")
-				}
-				return nil
-			})
-		}
 		time.Sleep(5 * time.Minute)
-		runReverify("boot")
+		_ = runCustomDomainReverifyCycle(context.Background(), database.DB, cfg, services.DefaultDomainDNSResolver{}, "boot")
 		ticker := time.NewTicker(6 * time.Hour)
 		defer ticker.Stop()
 		for range ticker.C {
-			runReverify("periodic")
+			_ = runCustomDomainReverifyCycle(context.Background(), database.DB, cfg, services.DefaultDomainDNSResolver{}, "periodic")
 		}
 	})
 
 	// 10. Graceful Shutdown & Server Listen
-	bindHost := strings.TrimSpace(cfg.BindAddr)
-	if bindHost == "" {
-		bindHost = "0.0.0.0"
-	}
-	listenAddr := fmt.Sprintf("%s:%s", bindHost, cfg.Port)
-	useTLS := cfg.TLSCertFile != "" && cfg.TLSKeyFile != ""
-	scheme := "http"
-	if useTLS {
-		scheme = "https"
-	}
+	listenAddr, scheme, useTLS := resolveListenTarget(cfg)
 
 	go func() {
 		var err error
@@ -275,11 +210,103 @@ func main() {
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
 	<-quit
 
+	gracefulShutdownServer(app, workerCancel, database.DB)
+}
+
+func resolveListenTarget(cfg *config.Config) (listenAddr string, scheme string, useTLS bool) {
+	bindHost := "0.0.0.0"
+	port := "8000"
+	if cfg != nil {
+		if b := strings.TrimSpace(cfg.BindAddr); b != "" {
+			bindHost = b
+		}
+		if p := strings.TrimSpace(cfg.Port); p != "" {
+			port = p
+		}
+		useTLS = cfg.TLSCertFile != "" && cfg.TLSKeyFile != ""
+	}
+	scheme = "http"
+	if useTLS {
+		scheme = "https"
+	}
+	return fmt.Sprintf("%s:%s", bindHost, port), scheme, useTLS
+}
+
+func runSubscriptionLifecycleCycle(db *gorm.DB, stage string) error {
+	return services.GuardCycle("subscription_lifecycle", func() error {
+		err := services.ProcessSubscriptionLifecycle(db)
+		if err != nil {
+			log.Warn().Err(err).Str("stage", stage).Msg("Subscription lifecycle check failed")
+		}
+		return err
+	})
+}
+
+func runItemRetentionCycle(db *gorm.DB, cfg *config.Config, stage string) error {
+	return services.GuardCycle("item_retention_worker", func() error {
+		stats, err := services.ProcessItemRetentionCycle(db, cfg)
+		if err != nil {
+			log.Warn().Err(err).Str("stage", stage).Msg("Item retention cycle check failed")
+			return err
+		}
+		if stats != nil && (stats.RemindersSent > 0 || stats.SoftDeleted > 0 || stats.HardDeleted > 0 || stats.RegularPurged > 0 || stats.BannedStoresPurged > 0) {
+			log.Info().
+				Str("stage", stage).
+				Int("reminders", stats.RemindersSent).
+				Int("soft_deleted", stats.SoftDeleted).
+				Int("hard_deleted", stats.HardDeleted).
+				Int("regular_purged", stats.RegularPurged).
+				Int("banned_stores_purged", stats.BannedStoresPurged).
+				Msg("Item retention cycle completed")
+		}
+		return nil
+	})
+}
+
+func runCustomDomainReverifyCycle(ctx context.Context, db *gorm.DB, cfg *config.Config, resolver services.DomainDNSResolver, stage string) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if resolver == nil {
+		resolver = services.DefaultDomainDNSResolver{}
+	}
+	return services.GuardCycle("custom_domain_reverify", func() error {
+		stats, err := services.ReverifyActiveCustomDomains(
+			ctx,
+			db,
+			cfg,
+			resolver,
+			12*time.Hour,
+			24*time.Hour,
+			25,
+		)
+		if err != nil {
+			log.Warn().Err(err).Str("stage", stage).Msg("Custom domain periodic re-verification failed")
+			return err
+		}
+		if stats.Checked > 0 || stats.Warned > 0 || stats.Revoked > 0 {
+			log.Info().
+				Str("stage", stage).
+				Int("checked", stats.Checked).
+				Int("healthy", stats.Healthy).
+				Int("warned", stats.Warned).
+				Int("revoked", stats.Revoked).
+				Msg("Custom domain periodic DNS re-verification cycle completed")
+		}
+		return nil
+	})
+}
+
+func gracefulShutdownServer(app *fiber.App, workerCancel context.CancelFunc, db *gorm.DB) {
 	log.Info().Msg("Gracefully shutting down server...")
 	// 1. Drain in-flight HTTP requests first so handlers can still enqueue telemetry/emails/alerts
-	_ = app.ShutdownWithTimeout(5 * time.Second)
+	if app != nil {
+		_ = app.ShutdownWithTimeout(5 * time.Second)
+	}
 	// 2. Cancel context-aware background subscribers/workers (stops RBAC/SSE Redis loops before CloseRedis)
-	workerCancel()
+	if workerCancel != nil {
+		workerCancel()
+	}
 	// 3. Flush and stop telemetry, transactional email queue, view deltas, and Telegram notifier
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer shutdownCancel()
@@ -290,8 +317,8 @@ func main() {
 		searchSvc.Stop()
 	}
 	services.ShutdownEmailWorker(shutdownCtx)
-	_ = services.GetAdTelemetryService().FlushToDatabase(database.DB)
-	_, _ = services.FlushProductViewDeltas(shutdownCtx, database.DB)
+	_ = services.GetAdTelemetryService().FlushToDatabase(db)
+	_, _ = services.FlushProductViewDeltas(shutdownCtx, db)
 	services.ShutdownTelegramNotifier(shutdownCtx)
 	// 4. Close Redis last after all subscribers and flushers are stopped
 	database.CloseRedis()
@@ -301,6 +328,9 @@ func main() {
 // buildServerApp constructs the hardened Fiber instance, attaches security middlewares,
 // and registers static assets, API groups, RBAC routes, and SPA fallback without starting background workers.
 func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.StorageService) (*fiber.App, *handlers.SupportHandler) {
+	if cfg == nil {
+		cfg = &config.Config{AppEnv: "production", Port: "8000"}
+	}
 	// 4. Initialize Fiber App with Industrial SaaS timeouts (WriteTimeout 0 for SSE streaming)
 	app := fiber.New(fiber.Config{
 		AppName:                 "Catavor Multi-Channel Commerce Server",
@@ -403,19 +433,21 @@ func buildServerApp(cfg *config.Config, db *gorm.DB, storageService storage.Stor
 			}
 
 			// 1. Coba ambil dari Cloud Storage (R2 / S3)
-			rc, contentType, _, err := storageService.Get(c.Context(), cleanKey)
-			if err == nil {
-				data, readErr := io.ReadAll(io.LimitReader(rc, 25*1024*1024))
-				_ = rc.Close()
-				if readErr == nil {
-					if isActiveDoc, forcedCT := middleware.IsActiveStorageDocument(cleanKey, contentType); isActiveDoc {
-						middleware.ApplyActiveStorageHeaders(c, cleanKey, forcedCT)
-					} else {
-						c.Set("Content-Type", contentType)
-						c.Set("X-Content-Type-Options", "nosniff")
+			if storageService != nil {
+				rc, contentType, _, err := storageService.Get(c.Context(), cleanKey)
+				if err == nil {
+					data, readErr := io.ReadAll(io.LimitReader(rc, 25*1024*1024))
+					_ = rc.Close()
+					if readErr == nil {
+						if isActiveDoc, forcedCT := middleware.IsActiveStorageDocument(cleanKey, contentType); isActiveDoc {
+							middleware.ApplyActiveStorageHeaders(c, cleanKey, forcedCT)
+						} else {
+							c.Set("Content-Type", contentType)
+							c.Set("X-Content-Type-Options", "nosniff")
+						}
+						c.Set("Cache-Control", resolveStorageCacheControl(lowerKey, c.Query("v")))
+						return c.Send(data)
 					}
-					c.Set("Cache-Control", resolveStorageCacheControl(lowerKey, c.Query("v")))
-					return c.Send(data)
 				}
 			}
 
@@ -1009,9 +1041,13 @@ func servePlatformBrandAsset(c *fiber.Ctx, db *gorm.DB, cfg *config.Config, stor
 		}
 	}
 
+	desktopDist := ""
+	if cfg != nil {
+		desktopDist = cfg.DesktopDistDir
+	}
 	candidates := []string{
 		filepath.Join(publicRoot, "logo.png"),
-		filepath.Join(cfg.DesktopDistDir, "logo.png"),
+		filepath.Join(desktopDist, "logo.png"),
 		filepath.Join(publicRoot, "img", "logo.png"),
 		filepath.Join(".", "public", "desktop", "logo.png"),
 		filepath.Join(".", "public", "logo.png"),
