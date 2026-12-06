@@ -109,12 +109,12 @@ jobs:
               ("internal/config", 85.0),
               ("internal/mfa", 84.0),
               ("cmd/admin-cli", 77.0),
-              ("internal/middleware", 76.0),
-              ("internal/storage", 76.0),
-              ("internal/database", 73.0),
+              ("internal/middleware", 88.0),
+              ("internal/storage", 86.0),
+              ("internal/database", 82.0),
               ("internal/services", 81.0),
               ("internal/handlers", 86.5),
-              ("internal/models", 70.0),
+              ("internal/models", 95.0),
           ]
           failed = False
           for pkg, minimum in thresholds:
