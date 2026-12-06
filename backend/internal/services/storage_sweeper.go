@@ -16,15 +16,36 @@ import (
 
 // StartStorageSweeper runs a periodic background worker to audit storage and sweep abandoned orphaned uploads.
 func StartStorageSweeper(ctx context.Context, db *gorm.DB, interval time.Duration) {
+	startStorageSweeperWithDelay(ctx, db, 45*time.Second, interval, nil)
+}
+
+func startStorageSweeperWithDelay(ctx context.Context, db *gorm.DB, initialDelay, interval time.Duration, done chan<- struct{}) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	if interval <= 0 {
 		interval = 1 * time.Hour
 	}
+	if initialDelay < 0 {
+		initialDelay = 0
+	}
 
 	SafeGo("worker:storage_sweeper", func() {
-		// Stagger startup by 45 seconds to let server boot cleanly
-		select {
-		case <-time.After(45 * time.Second):
-		case <-ctx.Done():
+		if done != nil {
+			defer close(done)
+		}
+
+		// Stagger startup to let server boot cleanly
+		if initialDelay > 0 {
+			timer := time.NewTimer(initialDelay)
+			select {
+			case <-timer.C:
+			case <-ctx.Done():
+				timer.Stop()
+				return
+			}
+		}
+		if ctx.Err() != nil {
 			return
 		}
 

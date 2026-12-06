@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -107,24 +108,59 @@ func CalculateRolling7DayTrendingScores(db *gorm.DB) (cycleErr error) {
 // StartTrendingCalculatorWorker meluncurkan goroutine background yang secara periodik
 // (default setiap 2 jam) memperbarui skor tren mingguan. Dilengkapi proteksi panic-recovery.
 func StartTrendingCalculatorWorker(db *gorm.DB, interval time.Duration) {
+	StartTrendingCalculatorWorkerWithContext(context.Background(), db, 30*time.Second, interval, nil)
+}
+
+// StartTrendingCalculatorWorkerWithContext meluncurkan worker kalkulator tren yang dapat dibatalkan via ctx.
+// Jika done != nil, channel ditutup tepat saat goroutine berhenti.
+func StartTrendingCalculatorWorkerWithContext(ctx context.Context, db *gorm.DB, initialDelay, interval time.Duration, done chan<- struct{}) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	if interval <= 0 {
 		interval = 2 * time.Hour
 	}
+	if initialDelay < 0 {
+		initialDelay = 0
+	}
 
 	SafeGo("trending_calculator", func() {
-		// Tunggu 30 detik pada boot awal sebelum siklus pertama agar tidak memperlambat start server
-		time.Sleep(30 * time.Second)
-		_ = GuardCycle("trending_calculator", func() error {
-			return CalculateRolling7DayTrendingScores(db)
-		})
+		if done != nil {
+			defer close(done)
+		}
+
+		if initialDelay > 0 {
+			timer := time.NewTimer(initialDelay)
+			select {
+			case <-timer.C:
+			case <-ctx.Done():
+				timer.Stop()
+				return
+			}
+		}
+		if ctx.Err() != nil {
+			return
+		}
+
+		runCycle := func() {
+			_ = GuardCycle("trending_calculator", func() error {
+				return CalculateRolling7DayTrendingScores(db)
+			})
+		}
+
+		runCycle()
 
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 
-		for range ticker.C {
-			_ = GuardCycle("trending_calculator", func() error {
-				return CalculateRolling7DayTrendingScores(db)
-			})
+		for {
+			select {
+			case <-ticker.C:
+				runCycle()
+			case <-ctx.Done():
+				log.Info().Msg("Trending Calculator background worker stopped gracefully")
+				return
+			}
 		}
 	})
 }

@@ -957,7 +957,7 @@ func (s *StoreTelemetryService) FlushNow() {
 
 // flushBatch swaps the in-memory buffer (< 0.1ms) and writes to PostgreSQL in background.
 func (s *StoreTelemetryService) flushBatch() {
-	if s.db == nil {
+	if s == nil || s.db == nil {
 		return
 	}
 
@@ -1284,7 +1284,7 @@ func formatRelativeTime(now, past time.Time) string {
 
 // warmupRecentVisitors pre-populates in-memory ring buffers from database on boot.
 func (s *StoreTelemetryService) warmupRecentVisitors() {
-	if s.db == nil {
+	if s == nil || s.db == nil {
 		return
 	}
 	var recentDB []models.RecentVisitorEvent
@@ -1379,7 +1379,7 @@ func (s *StoreTelemetryService) startPeriodicCleaner() {
 // A failed aggregate rolls back the deletion in the same PostgreSQL statement.
 func (s *StoreTelemetryService) PruneRecentVisitors(now time.Time) (cycleErr error) {
 	defer func() { observeCycle("visitor_retention", time.Hour, 0, cycleErr) }()
-	if s.db == nil {
+	if s == nil || s.db == nil {
 		return nil
 	}
 	return s.db.Exec(`

@@ -609,8 +609,8 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 					safeRemoveDirIfNoSymlink(filepath.Join(cfg.StorageDir, "stores", idStr))
 				}
 			}
-			if database.IsRedisAvailable() && database.RedisClient != nil && s.Slug != "" {
-				_ = database.RedisClient.Del(ctx, fmt.Sprintf("catavor:store:%s:profile", strings.ToLower(s.Slug))).Err()
+			if s.Slug != "" {
+				database.InvalidateStoreProfileCache(ctx, s.Slug)
 			}
 			if s.CustomDomain != nil && strings.TrimSpace(*s.CustomDomain) != "" {
 				database.InvalidateCustomDomainCache(ctx, *s.CustomDomain)
