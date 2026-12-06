@@ -123,6 +123,12 @@ var RuntimeErrorNotifyHook func(source, detail string)
 
 // SetupSecurityMiddlewares configures enterprise-grade security headers, CORS, and request ID
 func SetupSecurityMiddlewares(app *fiber.App, cfg *config.Config) {
+	if app == nil {
+		return
+	}
+	if cfg == nil {
+		cfg = &config.Config{AppEnv: "production", Port: "8000"}
+	}
 	// 1. Recover from Panics
 	app.Use(fiberrecover.New(fiberrecover.Config{
 		EnableStackTrace: cfg.AppEnv == "local",

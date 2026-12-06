@@ -76,8 +76,8 @@ func InitRedis() {
 			return
 		}
 
-		RedisClient = client
 		redisMu.Lock()
+		RedisClient = client
 		isRedisUp = true
 		redisMu.Unlock()
 		log.Info().Str("addr", addr).Int("db", dbIndex).Msg("Redis client connected successfully")
@@ -86,9 +86,18 @@ func InitRedis() {
 
 // IsRedisAvailable reports whether Redis is connected and operational.
 func IsRedisAvailable() bool {
+	return activeRedisClient() != nil
+}
+
+// activeRedisClient returns the active Redis client snapshot under redisMu read lock,
+// preventing TOCTOU races between IsRedisAvailable() and RedisClient access or CloseRedis().
+func activeRedisClient() *redis.Client {
 	redisMu.RLock()
 	defer redisMu.RUnlock()
-	return isRedisUp && RedisClient != nil
+	if !isRedisUp {
+		return nil
+	}
+	return RedisClient
 }
 
 // SetRedisClientForTesting sets the redis client and availability for integration testing across packages.
@@ -108,11 +117,15 @@ func SetRedisClientForTesting(client *redis.Client, isUp bool) func() {
 
 // GetTicketCache fetches cached serialized ticket thread data.
 func GetTicketCache(ctx context.Context, ticketID uint) (string, bool) {
-	if !IsRedisAvailable() || ticketID == 0 {
+	client := activeRedisClient()
+	if client == nil || ticketID == 0 {
 		return "", false
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	key := fmt.Sprintf("support:ticket:%d", ticketID)
-	val, err := RedisClient.Get(ctx, key).Result()
+	val, err := client.Get(ctx, key).Result()
 	if err != nil {
 		return "", false
 	}
@@ -121,35 +134,47 @@ func GetTicketCache(ctx context.Context, ticketID uint) (string, bool) {
 
 // SetTicketCache caches serialized ticket thread data with a default 1-hour TTL.
 func SetTicketCache(ctx context.Context, ticketID uint, data string, ttl time.Duration) {
-	if !IsRedisAvailable() || ticketID == 0 {
+	client := activeRedisClient()
+	if client == nil || ticketID == 0 {
 		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
 	}
 	key := fmt.Sprintf("support:ticket:%d", ticketID)
 	if ttl <= 0 {
 		ttl = 1 * time.Hour
 	}
-	_ = RedisClient.Set(ctx, key, data, ttl).Err()
+	_ = client.Set(ctx, key, data, ttl).Err()
 }
 
 // InvalidateTicketCache immediately purges ticket thread cache on write events (Zero-Stale Architecture).
 func InvalidateTicketCache(ctx context.Context, ticketID uint) {
-	if !IsRedisAvailable() || ticketID == 0 {
+	client := activeRedisClient()
+	if client == nil || ticketID == 0 {
 		return
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	key := fmt.Sprintf("support:ticket:%d", ticketID)
-	_ = RedisClient.Del(ctx, key).Err()
+	_ = client.Del(ctx, key).Err()
 }
 
 // SetTicketPresence saves an admin's typing/presence state in Redis with an auto-expiring TTL.
 func SetTicketPresence(ctx context.Context, ticketID uint, adminID uint, payload string, ttl time.Duration) {
-	if !IsRedisAvailable() || ticketID == 0 || adminID == 0 {
+	client := activeRedisClient()
+	if client == nil || ticketID == 0 || adminID == 0 {
 		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
 	}
 	key := fmt.Sprintf("support:presence:%d:%d", ticketID, adminID)
 	if ttl <= 0 {
 		ttl = 10 * time.Second
 	}
-	_ = RedisClient.Set(ctx, key, payload, ttl).Err()
+	_ = client.Set(ctx, key, payload, ttl).Err()
 }
 
 // HashCachePart menghasilkan fragmen key Redis hex 24-karakter yang aman dan terukur panjangnya,
@@ -164,7 +189,8 @@ func HashCachePart(raw string) string {
 
 // ScanKeysByPattern mengumpulkan key Redis menggunakan SCAN non-blocking (COUNT 100), bukan KEYS O(N).
 func ScanKeysByPattern(ctx context.Context, pattern string) ([]string, error) {
-	if !IsRedisAvailable() || pattern == "" {
+	client := activeRedisClient()
+	if client == nil || pattern == "" {
 		return nil, nil
 	}
 	if ctx == nil {
@@ -173,7 +199,7 @@ func ScanKeysByPattern(ctx context.Context, pattern string) ([]string, error) {
 	var cursor uint64
 	var collected []string
 	for {
-		keys, nextCursor, err := RedisClient.Scan(ctx, cursor, pattern, 100).Result()
+		keys, nextCursor, err := client.Scan(ctx, cursor, pattern, 100).Result()
 		if err != nil {
 			return collected, err
 		}
@@ -190,7 +216,8 @@ func ScanKeysByPattern(ctx context.Context, pattern string) ([]string, error) {
 
 // DeleteKeysByPattern menghapus key Redis berdasar pola secara bertahap dengan SCAN non-blocking dan batch DEL.
 func DeleteKeysByPattern(ctx context.Context, pattern string) {
-	if !IsRedisAvailable() || pattern == "" {
+	client := activeRedisClient()
+	if client == nil || pattern == "" {
 		return
 	}
 	if ctx == nil {
@@ -198,12 +225,12 @@ func DeleteKeysByPattern(ctx context.Context, pattern string) {
 	}
 	var cursor uint64
 	for {
-		keys, nextCursor, err := RedisClient.Scan(ctx, cursor, pattern, 100).Result()
+		keys, nextCursor, err := client.Scan(ctx, cursor, pattern, 100).Result()
 		if err != nil {
 			break
 		}
 		if len(keys) > 0 {
-			_ = RedisClient.Del(ctx, keys...).Err()
+			_ = client.Del(ctx, keys...).Err()
 		}
 		cursor = nextCursor
 		if cursor == 0 {
@@ -214,8 +241,12 @@ func DeleteKeysByPattern(ctx context.Context, pattern string) {
 
 // GetTicketPresences retrieves all active presences for a ticket using non-blocking SCAN + MGET.
 func GetTicketPresences(ctx context.Context, ticketID uint) map[uint]string {
-	if !IsRedisAvailable() || ticketID == 0 {
+	client := activeRedisClient()
+	if client == nil || ticketID == 0 {
 		return nil
+	}
+	if ctx == nil {
+		ctx = context.Background()
 	}
 	pattern := fmt.Sprintf("support:presence:%d:*", ticketID)
 	keys, err := ScanKeysByPattern(ctx, pattern)
@@ -223,7 +254,7 @@ func GetTicketPresences(ctx context.Context, ticketID uint) map[uint]string {
 		return nil
 	}
 
-	vals, err := RedisClient.MGet(ctx, keys...).Result()
+	vals, err := client.MGet(ctx, keys...).Result()
 	if err != nil {
 		return nil
 	}
@@ -250,10 +281,14 @@ func GetTicketPresences(ctx context.Context, ticketID uint) map[uint]string {
 
 // GetBroadcastListCache fetches cached serialized broadcast list data.
 func GetBroadcastListCache(ctx context.Context, cacheKey string) (string, bool) {
-	if !IsRedisAvailable() || cacheKey == "" {
+	client := activeRedisClient()
+	if client == nil || cacheKey == "" {
 		return "", false
 	}
-	val, err := RedisClient.Get(ctx, "broadcast:list:"+cacheKey).Result()
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	val, err := client.Get(ctx, "broadcast:list:"+cacheKey).Result()
 	if err != nil {
 		return "", false
 	}
@@ -262,13 +297,17 @@ func GetBroadcastListCache(ctx context.Context, cacheKey string) (string, bool) 
 
 // SetBroadcastListCache caches serialized broadcast list data with a default TTL.
 func SetBroadcastListCache(ctx context.Context, cacheKey string, data string, ttl time.Duration) {
-	if !IsRedisAvailable() || cacheKey == "" {
+	client := activeRedisClient()
+	if client == nil || cacheKey == "" {
 		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
 	}
 	if ttl <= 0 {
 		ttl = 60 * time.Second
 	}
-	_ = RedisClient.Set(ctx, "broadcast:list:"+cacheKey, data, ttl).Err()
+	_ = client.Set(ctx, "broadcast:list:"+cacheKey, data, ttl).Err()
 }
 
 // InvalidateBroadcastCache immediately purges all cached broadcast lists on write events using non-blocking SCAN.
@@ -278,10 +317,14 @@ func InvalidateBroadcastCache(ctx context.Context) {
 
 // GetSafeDomainsCache fetches cached serialized safe domains data.
 func GetSafeDomainsCache(ctx context.Context, key string) (string, bool) {
-	if !IsRedisAvailable() || key == "" {
+	client := activeRedisClient()
+	if client == nil || key == "" {
 		return "", false
 	}
-	val, err := RedisClient.Get(ctx, "safe_domains:"+key).Result()
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	val, err := client.Get(ctx, "safe_domains:"+key).Result()
 	if err != nil {
 		return "", false
 	}
@@ -290,13 +333,17 @@ func GetSafeDomainsCache(ctx context.Context, key string) (string, bool) {
 
 // SetSafeDomainsCache caches serialized safe domains data with TTL.
 func SetSafeDomainsCache(ctx context.Context, key string, data string, ttl time.Duration) {
-	if !IsRedisAvailable() || key == "" {
+	client := activeRedisClient()
+	if client == nil || key == "" {
 		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
 	}
 	if ttl <= 0 {
 		ttl = 15 * time.Minute
 	}
-	_ = RedisClient.Set(ctx, "safe_domains:"+key, data, ttl).Err()
+	_ = client.Set(ctx, "safe_domains:"+key, data, ttl).Err()
 }
 
 // InvalidateSafeDomainsCache purges all cached safe domains entries using non-blocking SCAN.
@@ -306,10 +353,14 @@ func InvalidateSafeDomainsCache(ctx context.Context) {
 
 // GetSupportTemplatesCache fetches cached canned responses data.
 func GetSupportTemplatesCache(ctx context.Context, key string) (string, bool) {
-	if !IsRedisAvailable() || key == "" {
+	client := activeRedisClient()
+	if client == nil || key == "" {
 		return "", false
 	}
-	val, err := RedisClient.Get(ctx, "support_templates:"+key).Result()
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	val, err := client.Get(ctx, "support_templates:"+key).Result()
 	if err != nil {
 		return "", false
 	}
@@ -318,13 +369,17 @@ func GetSupportTemplatesCache(ctx context.Context, key string) (string, bool) {
 
 // SetSupportTemplatesCache caches canned responses data with TTL.
 func SetSupportTemplatesCache(ctx context.Context, key string, data string, ttl time.Duration) {
-	if !IsRedisAvailable() || key == "" {
+	client := activeRedisClient()
+	if client == nil || key == "" {
 		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
 	}
 	if ttl <= 0 {
 		ttl = 15 * time.Minute
 	}
-	_ = RedisClient.Set(ctx, "support_templates:"+key, data, ttl).Err()
+	_ = client.Set(ctx, "support_templates:"+key, data, ttl).Err()
 }
 
 // InvalidateSupportTemplatesCache purges all cached canned responses entries using non-blocking SCAN.
@@ -334,11 +389,15 @@ func InvalidateSupportTemplatesCache(ctx context.Context) {
 
 // GetStoreQuotaCache fetches cached serialized store quota info.
 func GetStoreQuotaCache(ctx context.Context, storeID uint) (string, bool) {
-	if !IsRedisAvailable() || storeID == 0 {
+	client := activeRedisClient()
+	if client == nil || storeID == 0 {
 		return "", false
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	key := fmt.Sprintf("store:quota:%d", storeID)
-	val, err := RedisClient.Get(ctx, key).Result()
+	val, err := client.Get(ctx, key).Result()
 	if err != nil {
 		return "", false
 	}
@@ -347,35 +406,44 @@ func GetStoreQuotaCache(ctx context.Context, storeID uint) (string, bool) {
 
 // SetStoreQuotaCache stores serialized store quota info with a safety TTL (default 10 minutes).
 func SetStoreQuotaCache(ctx context.Context, storeID uint, data string, ttl time.Duration) {
-	if !IsRedisAvailable() || storeID == 0 {
-		return
-	}
-	key := fmt.Sprintf("store:quota:%d", storeID)
-	if ttl <= 0 {
-		ttl = 10 * time.Minute
-	}
-	_ = RedisClient.Set(ctx, key, data, ttl).Err()
-}
-
-// InvalidateStoreQuotaCache purges store quota cache when items, media, or plan change (Zero-Stale Quota Architecture).
-func InvalidateStoreQuotaCache(ctx context.Context, storeID uint) {
-	if !IsRedisAvailable() || storeID == 0 {
-		return
-	}
-	key := fmt.Sprintf("store:quota:%d", storeID)
-	_ = RedisClient.Del(ctx, key).Err()
-}
-
-// InvalidateStoreProfileCache purges cached storefront profile metadata for a store slug.
-func InvalidateStoreProfileCache(ctx context.Context, slug string) {
-	clean := strings.ToLower(strings.TrimSpace(slug))
-	if !IsRedisAvailable() || clean == "" {
+	client := activeRedisClient()
+	if client == nil || storeID == 0 {
 		return
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	_ = RedisClient.Del(ctx, fmt.Sprintf("catavor:store:%s:profile", clean)).Err()
+	key := fmt.Sprintf("store:quota:%d", storeID)
+	if ttl <= 0 {
+		ttl = 10 * time.Minute
+	}
+	_ = client.Set(ctx, key, data, ttl).Err()
+}
+
+// InvalidateStoreQuotaCache purges store quota cache when items, media, or plan change (Zero-Stale Quota Architecture).
+func InvalidateStoreQuotaCache(ctx context.Context, storeID uint) {
+	client := activeRedisClient()
+	if client == nil || storeID == 0 {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	key := fmt.Sprintf("store:quota:%d", storeID)
+	_ = client.Del(ctx, key).Err()
+}
+
+// InvalidateStoreProfileCache purges cached storefront profile metadata for a store slug.
+func InvalidateStoreProfileCache(ctx context.Context, slug string) {
+	client := activeRedisClient()
+	clean := strings.ToLower(strings.TrimSpace(slug))
+	if client == nil || clean == "" {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	_ = client.Del(ctx, fmt.Sprintf("catavor:store:%s:profile", clean)).Err()
 }
 
 // InvalidateStoreProductsCache purges cached product lists, catalog metrics, and public directory lists.
@@ -397,23 +465,28 @@ func InvalidateStoreCategoriesCache(ctx context.Context, storeID uint) {
 
 // InvalidateReportMetricsCache purges cached moderation report summary counts.
 func InvalidateReportMetricsCache(ctx context.Context) {
-	if !IsRedisAvailable() || RedisClient == nil {
+	client := activeRedisClient()
+	if client == nil {
 		return
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	_ = RedisClient.Del(ctx, "catavor:reports:metrics").Err()
+	_ = client.Del(ctx, "catavor:reports:metrics").Err()
 }
 
 // GetCustomDomainCache fetches cached serialized store metadata for a resolved custom domain host.
 func GetCustomDomainCache(ctx context.Context, domain string) (string, bool) {
+	client := activeRedisClient()
 	normalized := strings.ToLower(strings.TrimSpace(domain))
-	if !IsRedisAvailable() || normalized == "" {
+	if client == nil || normalized == "" {
 		return "", false
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	key := "catavor:domain:" + normalized
-	val, err := RedisClient.Get(ctx, key).Result()
+	val, err := client.Get(ctx, key).Result()
 	if err != nil {
 		return "", false
 	}
@@ -422,25 +495,30 @@ func GetCustomDomainCache(ctx context.Context, domain string) (string, bool) {
 
 // SetCustomDomainCache stores resolved custom domain metadata with a short safety TTL.
 func SetCustomDomainCache(ctx context.Context, domain string, data string, ttl time.Duration) {
+	client := activeRedisClient()
 	normalized := strings.ToLower(strings.TrimSpace(domain))
-	if !IsRedisAvailable() || normalized == "" {
+	if client == nil || normalized == "" {
 		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
 	}
 	if ttl <= 0 {
 		ttl = 2 * time.Minute
 	}
 	key := "catavor:domain:" + normalized
-	_ = RedisClient.Set(ctx, key, data, ttl).Err()
+	_ = client.Set(ctx, key, data, ttl).Err()
 }
 
 func getStringKey(ctx context.Context, key string) (string, bool) {
-	if !IsRedisAvailable() || key == "" {
+	client := activeRedisClient()
+	if client == nil || key == "" {
 		return "", false
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	val, err := RedisClient.Get(ctx, key).Result()
+	val, err := client.Get(ctx, key).Result()
 	if err != nil {
 		return "", false
 	}
@@ -448,13 +526,14 @@ func getStringKey(ctx context.Context, key string) (string, bool) {
 }
 
 func setStringKey(ctx context.Context, key, data string, ttl time.Duration) {
-	if !IsRedisAvailable() || key == "" {
+	client := activeRedisClient()
+	if client == nil || key == "" {
 		return
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	_ = RedisClient.Set(ctx, key, data, ttl).Err()
+	_ = client.Set(ctx, key, data, ttl).Err()
 }
 
 // GetPublicFAQsCache fetches cached serialized active public FAQs.
@@ -472,13 +551,14 @@ func SetPublicFAQsCache(ctx context.Context, data string, ttl time.Duration) {
 
 // InvalidatePublicFAQsCache deletes cached public FAQs on admin CRUD/reorder/reset.
 func InvalidatePublicFAQsCache(ctx context.Context) {
-	if !IsRedisAvailable() || RedisClient == nil {
+	client := activeRedisClient()
+	if client == nil {
 		return
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	_ = RedisClient.Del(ctx, "catavor:public:faqs").Err()
+	_ = client.Del(ctx, "catavor:public:faqs").Err()
 }
 
 // GetPublicSettingsCache fetches cached allowlisted public platform settings JSON.
@@ -496,13 +576,14 @@ func SetPublicSettingsCache(ctx context.Context, data string, ttl time.Duration)
 
 // InvalidatePublicSettingsCache deletes cached public platform settings on admin updates/resets.
 func InvalidatePublicSettingsCache(ctx context.Context) {
-	if !IsRedisAvailable() || RedisClient == nil {
+	client := activeRedisClient()
+	if client == nil {
 		return
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	_ = RedisClient.Del(ctx, "catavor:public:settings").Err()
+	_ = client.Del(ctx, "catavor:public:settings").Err()
 }
 
 // GetFeaturedStoresCache fetches cached serialized featured store cards for a normalized query key.
@@ -568,14 +649,15 @@ func SetCustomDomainTLSAskCache(ctx context.Context, domain string, allowed bool
 
 // InvalidateCustomDomainCache deletes cached resolution metadata and TLS Ask decision for a custom domain host.
 func InvalidateCustomDomainCache(ctx context.Context, domain string) {
+	client := activeRedisClient()
 	normalized := strings.ToLower(strings.TrimSpace(domain))
-	if !IsRedisAvailable() || normalized == "" {
+	if client == nil || normalized == "" {
 		return
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	_ = RedisClient.Del(ctx, "catavor:domain:"+normalized, "catavor:tls_ask:"+normalized).Err()
+	_ = client.Del(ctx, "catavor:domain:"+normalized, "catavor:tls_ask:"+normalized).Err()
 }
 
 const maxMemoryLoginFailures = 10000
@@ -689,11 +771,7 @@ func BlacklistToken(jti string, ttl time.Duration) {
 	}
 	now := time.Now()
 
-	redisMu.RLock()
-	client := RedisClient
-	redisMu.RUnlock()
-
-	if IsRedisAvailable() && client != nil {
+	if client := activeRedisClient(); client != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
 		err := client.Set(ctx, "jwt:blacklist:"+jti, "1", ttl).Err()
 		cancel()
@@ -724,11 +802,7 @@ func BlacklistTokenWithGracePeriod(jti string, gracePeriod time.Duration, ttl ti
 	effectiveAt := now.Add(gracePeriod)
 	expiresAt := effectiveAt.Add(ttl)
 
-	redisMu.RLock()
-	client := RedisClient
-	redisMu.RUnlock()
-
-	if IsRedisAvailable() && client != nil {
+	if client := activeRedisClient(); client != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
 		val := fmt.Sprintf("after_ms:%d", effectiveAt.UnixMilli())
 		err := client.Set(ctx, "jwt:blacklist:"+jti, val, gracePeriod+ttl).Err()
@@ -771,11 +845,7 @@ func IsTokenBlacklisted(jti string) bool {
 	}
 
 	// 2. Check Redis if available
-	redisMu.RLock()
-	client := RedisClient
-	redisMu.RUnlock()
-
-	if IsRedisAvailable() && client != nil {
+	if client := activeRedisClient(); client != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
 		val, err := client.Get(ctx, "jwt:blacklist:"+jti).Result()
 		cancel()
@@ -828,14 +898,14 @@ func RecordLoginFailure(email string) (int, bool) {
 	lockWindow := 15 * time.Minute
 	maxAttempts := 5
 
-	if IsRedisAvailable() {
+	if client := activeRedisClient(); client != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
 		defer cancel()
 		key := "auth:fail:" + cleaned
-		count, err := RedisClient.Incr(ctx, key).Result()
+		count, err := client.Incr(ctx, key).Result()
 		if err == nil {
 			if count == 1 {
-				_ = RedisClient.Expire(ctx, key, lockWindow).Err()
+				_ = client.Expire(ctx, key, lockWindow).Err()
 			}
 			return int(count), count >= int64(maxAttempts)
 		}
@@ -862,11 +932,7 @@ func IsAccountLoginLocked(email string) (bool, time.Duration) {
 		return false, 0
 	}
 
-	redisMu.RLock()
-	client := RedisClient
-	redisMu.RUnlock()
-
-	if IsRedisAvailable() && client != nil {
+	if client := activeRedisClient(); client != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
 		defer cancel()
 		key := "auth:fail:" + cleaned
@@ -918,22 +984,26 @@ func ResetLoginFailures(email string) {
 		return
 	}
 	memoryLoginFailures.Delete(cleaned)
-	if IsRedisAvailable() {
+	if client := activeRedisClient(); client != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
 		defer cancel()
-		_ = RedisClient.Del(ctx, "auth:fail:"+cleaned).Err()
+		_ = client.Del(ctx, "auth:fail:"+cleaned).Err()
 	}
 }
 
 // SetExpiringKey menyimpan nilai string dengan TTL di Redis.
 func SetExpiringKey(ctx context.Context, key, val string, ttl time.Duration) error {
-	if !IsRedisAvailable() || key == "" {
+	client := activeRedisClient()
+	if client == nil || key == "" {
 		return fmt.Errorf("redis unavailable")
+	}
+	if ctx == nil {
+		ctx = context.Background()
 	}
 	if ttl <= 0 {
 		ttl = 30 * time.Second
 	}
-	return RedisClient.Set(ctx, key, val, ttl).Err()
+	return client.Set(ctx, key, val, ttl).Err()
 }
 
 var getAndDeleteLua = redis.NewScript(`
@@ -946,10 +1016,14 @@ return v
 
 // GetAndDeleteKey membaca sekaligus menghapus key secara atomik (kompatibel Redis 5.x/6.x/7.x) agar single-use lintas node.
 func GetAndDeleteKey(ctx context.Context, key string) (string, bool, error) {
-	if !IsRedisAvailable() || key == "" {
+	client := activeRedisClient()
+	if client == nil || key == "" {
 		return "", false, nil
 	}
-	res, err := getAndDeleteLua.Run(ctx, RedisClient, []string{key}).Result()
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	res, err := getAndDeleteLua.Run(ctx, client, []string{key}).Result()
 	if err != nil {
 		if err == redis.Nil {
 			return "", false, nil
@@ -965,18 +1039,26 @@ func GetAndDeleteKey(ctx context.Context, key string) (string, bool, error) {
 
 // PublishEvent mempublikasikan payload JSON ke channel Redis Pub/Sub untuk fan-out SSE multi-instance.
 func PublishEvent(ctx context.Context, channel, payload string) error {
-	if !IsRedisAvailable() || channel == "" || payload == "" {
+	client := activeRedisClient()
+	if client == nil || channel == "" || payload == "" {
 		return nil
 	}
-	return RedisClient.Publish(ctx, channel, payload).Err()
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return client.Publish(ctx, channel, payload).Err()
 }
 
 // SubscribeEvents membuka listener channel Redis Pub/Sub dan mengembalikan channel pesan + fungsi tutup.
 func SubscribeEvents(ctx context.Context, channel string) (<-chan string, func(), error) {
-	if !IsRedisAvailable() || channel == "" {
+	client := activeRedisClient()
+	if client == nil || channel == "" {
 		return nil, func() {}, fmt.Errorf("redis unavailable")
 	}
-	pubsub := RedisClient.Subscribe(ctx, channel)
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	pubsub := client.Subscribe(ctx, channel)
 	if _, err := pubsub.Receive(ctx); err != nil {
 		_ = pubsub.Close()
 		return nil, func() {}, err
@@ -1021,25 +1103,27 @@ return data
 // BufferProductViewIncrement buffers a +1 product view/popularity increment in Redis Hash.
 // Returns false when Redis is unavailable or returns an error so the caller can fall back to synchronous DB writes.
 func BufferProductViewIncrement(ctx context.Context, productID uint) bool {
-	if !IsRedisAvailable() || RedisClient == nil || productID == 0 {
+	client := activeRedisClient()
+	if client == nil || productID == 0 {
 		return false
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	err := RedisClient.HIncrBy(ctx, productViewDeltaHashKey, strconv.FormatUint(uint64(productID), 10), 1).Err()
+	err := client.HIncrBy(ctx, productViewDeltaHashKey, strconv.FormatUint(uint64(productID), 10), 1).Err()
 	return err == nil
 }
 
 // DrainProductViewDeltas atomically extracts and clears all pending buffered product view counts from Redis.
 func DrainProductViewDeltas(ctx context.Context) (map[uint]int64, error) {
-	if !IsRedisAvailable() || RedisClient == nil {
+	client := activeRedisClient()
+	if client == nil {
 		return nil, nil
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	raw, err := drainHashLua.Run(ctx, RedisClient, []string{productViewDeltaHashKey}).Result()
+	raw, err := drainHashLua.Run(ctx, client, []string{productViewDeltaHashKey}).Result()
 	if err != nil {
 		if err == redis.Nil {
 			return nil, nil
@@ -1065,13 +1149,14 @@ func DrainProductViewDeltas(ctx context.Context) (map[uint]int64, error) {
 
 // RestoreProductViewDeltas pushes unpersisted view deltas back into Redis Hash when a DB flush partially fails.
 func RestoreProductViewDeltas(ctx context.Context, deltas map[uint]int64) {
-	if !IsRedisAvailable() || RedisClient == nil || len(deltas) == 0 {
+	client := activeRedisClient()
+	if client == nil || len(deltas) == 0 {
 		return
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	pipe := RedisClient.Pipeline()
+	pipe := client.Pipeline()
 	for pid, cnt := range deltas {
 		if pid > 0 && cnt > 0 {
 			pipe.HIncrBy(ctx, productViewDeltaHashKey, strconv.FormatUint(uint64(pid), 10), cnt)
@@ -1102,7 +1187,8 @@ func SetPublicProductsListCache(ctx context.Context, keySuffix, data string, ttl
 // GetOrInitDailyTelemetrySalt resolves a shared 32-byte daily HMAC salt via Redis SETNX
 // so all backend instances and restarts on the same UTC date hash visitors consistently.
 func GetOrInitDailyTelemetrySalt(ctx context.Context, date string, ttl time.Duration) ([]byte, bool) {
-	if !IsRedisAvailable() || RedisClient == nil || date == "" {
+	client := activeRedisClient()
+	if client == nil || date == "" {
 		return nil, false
 	}
 	if ctx == nil {
@@ -1119,7 +1205,7 @@ func GetOrInitDailyTelemetrySalt(ctx context.Context, date string, ttl time.Dura
 	candidateHex := hex.EncodeToString(raw)
 	key := "catavor:telemetry:salt:" + date
 
-	acquired, err := RedisClient.SetNX(ctx, key, candidateHex, ttl).Result()
+	acquired, err := client.SetNX(ctx, key, candidateHex, ttl).Result()
 	if err != nil {
 		return nil, false
 	}
@@ -1127,7 +1213,7 @@ func GetOrInitDailyTelemetrySalt(ctx context.Context, date string, ttl time.Dura
 		return raw, true
 	}
 
-	existingHex, err := RedisClient.Get(ctx, key).Result()
+	existingHex, err := client.Get(ctx, key).Result()
 	if err != nil {
 		return nil, false
 	}
@@ -1140,7 +1226,8 @@ func GetOrInitDailyTelemetrySalt(ctx context.Context, date string, ttl time.Dura
 
 // TryAcquireDistributedLock acquires a named Redis mutex key with an ownership token and safety TTL.
 func TryAcquireDistributedLock(ctx context.Context, key, token string, ttl time.Duration) (bool, error) {
-	if !IsRedisAvailable() || RedisClient == nil || key == "" || token == "" {
+	client := activeRedisClient()
+	if client == nil || key == "" || token == "" {
 		return false, fmt.Errorf("redis unavailable")
 	}
 	if ctx == nil {
@@ -1149,7 +1236,7 @@ func TryAcquireDistributedLock(ctx context.Context, key, token string, ttl time.
 	if ttl <= 0 {
 		ttl = 15 * time.Minute
 	}
-	return RedisClient.SetNX(ctx, key, token, ttl).Result()
+	return client.SetNX(ctx, key, token, ttl).Result()
 }
 
 var releaseLockLua = redis.NewScript(`
@@ -1161,25 +1248,27 @@ return 0
 
 // ReleaseDistributedLock safely deletes a Redis lock only if the caller still owns the matching token.
 func ReleaseDistributedLock(ctx context.Context, key, token string) {
-	if !IsRedisAvailable() || RedisClient == nil || key == "" || token == "" {
+	client := activeRedisClient()
+	if client == nil || key == "" || token == "" {
 		return
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	_, _ = releaseLockLua.Run(ctx, RedisClient, []string{key}, token).Result()
+	_, _ = releaseLockLua.Run(ctx, client, []string{key}, token).Result()
 }
 
 // AcquireCooldownKey atomically claims a single-shot Redis deduplication window via SETNX + TTL.
 // Returns (acquired, usedRedis=true) when Redis handled the check, or (false, false) when Redis is unavailable.
 func AcquireCooldownKey(ctx context.Context, key string, ttl time.Duration) (acquired bool, usedRedis bool) {
-	if !IsRedisAvailable() || RedisClient == nil || key == "" || ttl <= 0 {
+	client := activeRedisClient()
+	if client == nil || key == "" || ttl <= 0 {
 		return false, false
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	ok, err := RedisClient.SetNX(ctx, key, "1", ttl).Result()
+	ok, err := client.SetNX(ctx, key, "1", ttl).Result()
 	if err != nil {
 		return false, false
 	}
@@ -1188,10 +1277,15 @@ func AcquireCooldownKey(ctx context.Context, key string, ttl time.Duration) (acq
 
 // CloseRedis menutup klien Redis dengan bersih saat server menerima sinyal berhenti.
 func CloseRedis() {
-	if RedisClient != nil {
-		if err := RedisClient.Close(); err != nil {
+	redisMu.Lock()
+	client := RedisClient
+	RedisClient = nil
+	isRedisUp = false
+	redisMu.Unlock()
+
+	if client != nil {
+		if err := client.Close(); err != nil {
 			log.Warn().Err(err).Msg("Failed to close Redis client cleanly")
 		}
-		isRedisUp = false
 	}
 }

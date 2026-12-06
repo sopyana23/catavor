@@ -75,9 +75,16 @@ type LocalStorageService struct {
 }
 
 func NewLocalStorageService(cfg *config.Config) *LocalStorageService {
-	_ = os.MkdirAll(cfg.StorageLocalRoot, 0755)
+	if cfg == nil {
+		return &LocalStorageService{}
+	}
+	if cfg.StorageLocalRoot != "" {
+		_ = os.MkdirAll(cfg.StorageLocalRoot, 0755)
+	}
 	// Root privat memakai 0700: hanya proses aplikasi yang boleh membacanya.
-	_ = os.MkdirAll(cfg.StoragePrivateRoot, 0700)
+	if cfg.StoragePrivateRoot != "" {
+		_ = os.MkdirAll(cfg.StoragePrivateRoot, 0700)
+	}
 	return &LocalStorageService{
 		localRoot:     cfg.StorageLocalRoot,
 		privateRoot:   cfg.StoragePrivateRoot,
@@ -360,6 +367,9 @@ type S3StorageService struct {
 }
 
 func NewS3StorageService(cfg *config.Config) (*S3StorageService, error) {
+	if cfg == nil {
+		return nil, errors.New("storage configuration unavailable")
+	}
 	endpoint := cfg.S3Endpoint
 	// Extract host:port from endpoint if full URL provided
 	if strings.HasPrefix(endpoint, "http://") || strings.HasPrefix(endpoint, "https://") {
@@ -434,7 +444,7 @@ func NewS3StorageService(cfg *config.Config) (*S3StorageService, error) {
 // key berawalan "private/" WAJIB diarahkan ke StoragePrivateRoot (0700) dan
 // TIDAK PERNAH bocor ke dalam StorageLocalRoot (public/storage) yang dilayani statis.
 func (s *S3StorageService) resolveMirrorPath(cleanKey string) (string, os.FileMode, bool) {
-	if cleanKey == "" || strings.Contains(cleanKey, "..") || filepath.IsAbs(cleanKey) || strings.Contains(cleanKey, ":") || strings.Contains(cleanKey, "\\") {
+	if s == nil || cleanKey == "" || strings.Contains(cleanKey, "..") || filepath.IsAbs(cleanKey) || strings.Contains(cleanKey, ":") || strings.Contains(cleanKey, "\\") {
 		return "", 0, false
 	}
 	root := s.localRoot
@@ -461,6 +471,12 @@ func (s *S3StorageService) resolveMirrorPath(cleanKey string) (string, os.FileMo
 }
 
 func (s *S3StorageService) Upload(ctx context.Context, key string, r io.Reader, size int64, contentType string) (string, error) {
+	if s == nil {
+		return "", errors.New("s3 storage service unavailable")
+	}
+	if r == nil {
+		return "", errors.New("empty upload stream")
+	}
 	cleanKey := strings.TrimLeft(filepath.ToSlash(key), "/")
 	if contentType == "" {
 		contentType = "application/octet-stream"
@@ -470,56 +486,60 @@ func (s *S3StorageService) Upload(ctx context.Context, key string, r io.Reader, 
 	const maxRetries = 3
 	var lastErr error
 
-	for attempt := 1; attempt <= maxRetries; attempt++ {
-		if isSeeker {
-			if _, seekErr := seeker.Seek(0, io.SeekStart); seekErr != nil {
-				return "", fmt.Errorf("failed to rewind upload stream before attempt %d: %w", attempt, seekErr)
-			}
-		}
-
-		_, err := s.client.PutObject(ctx, s.bucket, cleanKey, r, size, minio.PutObjectOptions{
-			ContentType: contentType,
-			UserMetadata: map[string]string{
-				"x-amz-meta-uploaded-by": "catavor-core",
-			},
-		})
-		if err == nil {
-			// Mirror copy ke disk lokal (publik ke localRoot, privat ke privateRoot 0700)
+	if s.client == nil {
+		lastErr = errors.New("s3 client unavailable")
+	} else {
+		for attempt := 1; attempt <= maxRetries; attempt++ {
 			if isSeeker {
-				if targetPath, dirPerm, ok := s.resolveMirrorPath(cleanKey); ok {
-					if mkErr := os.MkdirAll(filepath.Dir(targetPath), dirPerm); mkErr == nil {
-						filePerm := os.FileMode(0644)
-						if dirPerm == 0700 {
-							filePerm = 0600
-						}
-						if out, crErr := os.OpenFile(targetPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, filePerm); crErr == nil {
-							if _, skErr := seeker.Seek(0, io.SeekStart); skErr == nil {
-								_, _ = io.Copy(out, seeker)
+				if _, seekErr := seeker.Seek(0, io.SeekStart); seekErr != nil {
+					return "", fmt.Errorf("failed to rewind upload stream before attempt %d: %w", attempt, seekErr)
+				}
+			}
+
+			_, err := s.client.PutObject(ctx, s.bucket, cleanKey, r, size, minio.PutObjectOptions{
+				ContentType: contentType,
+				UserMetadata: map[string]string{
+					"x-amz-meta-uploaded-by": "catavor-core",
+				},
+			})
+			if err == nil {
+				// Mirror copy ke disk lokal (publik ke localRoot, privat ke privateRoot 0700)
+				if isSeeker {
+					if targetPath, dirPerm, ok := s.resolveMirrorPath(cleanKey); ok {
+						if mkErr := os.MkdirAll(filepath.Dir(targetPath), dirPerm); mkErr == nil {
+							filePerm := os.FileMode(0644)
+							if dirPerm == 0700 {
+								filePerm = 0600
 							}
-							_ = out.Close()
+							if out, crErr := os.OpenFile(targetPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, filePerm); crErr == nil {
+								if _, skErr := seeker.Seek(0, io.SeekStart); skErr == nil {
+									_, _ = io.Copy(out, seeker)
+								}
+								_ = out.Close()
+							}
 						}
 					}
 				}
+				return s.GetURL(cleanKey), nil
 			}
-			return s.GetURL(cleanKey), nil
-		}
 
-		lastErr = err
-		log.Warn().Err(err).Int("attempt", attempt).Int("max_attempts", maxRetries).Str("key", cleanKey).Msg("Transient error uploading object to Cloud Storage; retrying...")
+			lastErr = err
+			log.Warn().Err(err).Int("attempt", attempt).Int("max_attempts", maxRetries).Str("key", cleanKey).Msg("Transient error uploading object to Cloud Storage; retrying...")
 
-		if ctx.Err() != nil {
-			return "", ctx.Err()
-		}
-		if !isSeeker {
-			// Stream cannot be rewound; break immediately to prevent corrupt partial uploads
-			break
-		}
-
-		if attempt < maxRetries {
-			select {
-			case <-ctx.Done():
+			if ctx.Err() != nil {
 				return "", ctx.Err()
-			case <-time.After(time.Duration(attempt*200) * time.Millisecond):
+			}
+			if !isSeeker {
+				// Stream cannot be rewound; break immediately to prevent corrupt partial uploads
+				break
+			}
+
+			if attempt < maxRetries {
+				select {
+				case <-ctx.Done():
+					return "", ctx.Err()
+				case <-time.After(time.Duration(attempt*200) * time.Millisecond):
+				}
 			}
 		}
 	}
@@ -550,10 +570,16 @@ func (s *S3StorageService) Upload(ctx context.Context, key string, r io.Reader, 
 }
 
 func (s *S3StorageService) Delete(ctx context.Context, key string) error {
+	if s == nil {
+		return errors.New("s3 storage service unavailable")
+	}
 	cleanKey := strings.TrimLeft(filepath.ToSlash(key), "/")
 	if targetPath, _, ok := s.resolveMirrorPath(cleanKey); ok {
 		_ = os.Remove(targetPath)
 		_ = os.Remove(targetPath + ".fiber.gz")
+	}
+	if s.client == nil {
+		return errors.New("s3 client unavailable")
 	}
 	err := s.client.RemoveObject(ctx, s.bucket, cleanKey, minio.RemoveObjectOptions{})
 	if err != nil {
@@ -563,6 +589,9 @@ func (s *S3StorageService) Delete(ctx context.Context, key string) error {
 }
 
 func (s *S3StorageService) ListObjects(ctx context.Context, prefix string) ([]StoredObjectInfo, error) {
+	if s == nil || s.client == nil {
+		return nil, errors.New("s3 client unavailable")
+	}
 	cleanPrefix := strings.TrimLeft(filepath.ToSlash(strings.TrimSpace(prefix)), "/")
 	if cleanPrefix == "" {
 		return nil, fmt.Errorf("refusing to list empty prefix from S3 bucket")
@@ -624,6 +653,9 @@ func normalizeSafeS3DeletePrefix(prefix string) (string, error) {
 }
 
 func (s *S3StorageService) DeletePrefix(ctx context.Context, prefix string) error {
+	if s == nil {
+		return errors.New("s3 storage service unavailable")
+	}
 	cleanPrefix, err := normalizeSafeS3DeletePrefix(prefix)
 	if err != nil {
 		return err
@@ -684,6 +716,9 @@ func (s *S3StorageService) DeletePrefix(ctx context.Context, prefix string) erro
 }
 
 func (s *S3StorageService) GetURL(key string) string {
+	if s == nil {
+		return ""
+	}
 	cleanKey := strings.TrimLeft(filepath.ToSlash(key), "/")
 	// Object privat tidak punya URL publik (lihat PrivateKeyPrefix). Bucket
 	// policy S3 wajib menolak pembacaan anonim pada prefix "private/".
@@ -698,6 +733,9 @@ func (s *S3StorageService) GetDriverName() string {
 }
 
 func (s *S3StorageService) Get(ctx context.Context, key string) (io.ReadCloser, string, int64, error) {
+	if s == nil || s.client == nil {
+		return nil, "", 0, errors.New("s3 client unavailable")
+	}
 	cleanKey := strings.TrimLeft(filepath.ToSlash(key), "/")
 	if cleanKey == "" {
 		return nil, "", 0, fmt.Errorf("empty storage key")
@@ -724,6 +762,9 @@ func (s *S3StorageService) Get(ctx context.Context, key string) (io.ReadCloser, 
 }
 
 func (s *S3StorageService) GetPresignedURL(ctx context.Context, key string, expiry time.Duration) (string, error) {
+	if s == nil || s.client == nil {
+		return "", errors.New("s3 client unavailable")
+	}
 	cleanKey := strings.TrimLeft(filepath.ToSlash(key), "/")
 	if cleanKey == "" {
 		return "", fmt.Errorf("empty storage key")
@@ -766,6 +807,9 @@ func mimeByExtension(ext string) string {
 
 // NewStorageService is the factory function that creates the appropriate storage driver based on configuration.
 func NewStorageService(cfg *config.Config) (StorageService, error) {
+	if cfg == nil {
+		return nil, errors.New("storage configuration unavailable")
+	}
 	switch strings.ToLower(cfg.StorageDriver) {
 	case "s3", "minio", "r2":
 		log.Info().Str("driver", "s3").Str("bucket", cfg.S3Bucket).Str("endpoint", cfg.S3Endpoint).Msg("Initializing S3 / Cloud Object Storage driver")

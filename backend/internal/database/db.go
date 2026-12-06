@@ -62,6 +62,9 @@ func (gormZerologWriter) Printf(format string, args ...interface{}) {
 }
 
 func InitDB(cfg *config.Config) (*gorm.DB, error) {
+	if cfg == nil {
+		return nil, fmt.Errorf("database configuration unavailable")
+	}
 	dsn := cfg.GetPostgresDSN()
 
 	gormLogLevel := logger.Warn
@@ -147,6 +150,9 @@ func execSchemaDDL(db *gorm.DB, label, stmt string) {
 // tertanam dan skema N-60 MFA TANPA menyuntikkan akun/toko demo (seedDefaultData).
 // Ideal untuk inisialisasi awal database produksi kosong sebelum DB_AUTO_MIGRATE=false.
 func BootstrapProductionSchema(db *gorm.DB) error {
+	if db == nil {
+		return fmt.Errorf("database connection unavailable")
+	}
 	// Ensure critical security and verification tables exist idempotently
 	execSchemaDDL(db, "create_email_verification_otps", `CREATE TABLE IF NOT EXISTS email_verification_otps (
 		id BIGSERIAL PRIMARY KEY,
@@ -314,6 +320,9 @@ func importFromSQLite(pgDB *gorm.DB, sqlitePath string) error {
 	})
 	if err != nil {
 		return err
+	}
+	if sqlDB, dbErr := sqliteDB.DB(); dbErr == nil {
+		defer sqlDB.Close()
 	}
 
 	// 1. Import Users

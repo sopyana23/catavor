@@ -82,6 +82,9 @@ func loadMigrations() ([]migrationFile, error) {
 //     dibentuk AutoMigrate), seluruh migrasi yang ada dibaseline tanpa dijalankan,
 //     lalu dicatat sebagai sudah diterapkan.
 func RunMigrations(db *gorm.DB) error {
+	if db == nil {
+		return fmt.Errorf("database connection unavailable")
+	}
 	files, err := loadMigrations()
 	if err != nil {
 		return err
@@ -95,6 +98,9 @@ const pgMigrationAdvisoryLockKey int64 = 84192061
 // sehingga daftar migrasi bisa disuntikkan oleh uji (SQLite in-memory) dan
 // logika pencatatan version/checksum terbukti dijalankan, bukan hanya dibaca.
 func runMigrations(db *gorm.DB, files []migrationFile) error {
+	if db == nil {
+		return fmt.Errorf("database connection unavailable")
+	}
 	// SECURITY / RELIABILITY (AUDIT-HIGH-09): serialisasi migrasi lintas replika / proses
 	// pada PostgreSQL memakai session-level advisory lock pada koneksi tunggal yang sama
 	// agar CREATE TABLE schema_migrations & DDL tidak pernah bertabrakan, sekaligus aman
@@ -260,6 +266,9 @@ func isLocalDevMFAEnv() bool {
 // melalui jalur baselineMigrations, serta menyelaraskan two_factor_enforced untuk
 // seluruh akun staf platform aktif di lingkungan non-lokal (staging/production).
 func EnsureN60MFASchema(db *gorm.DB) error {
+	if db == nil {
+		return fmt.Errorf("database connection unavailable")
+	}
 	const n60Version = "20261116_n60_user_two_factor_auth.sql"
 
 	needApply := !db.Migrator().HasColumn(&models.User{}, "two_factor_enabled") ||
@@ -323,6 +332,9 @@ func EnsureN60MFASchema(db *gorm.DB) error {
 // tertanam sudah tercatat dengan checksum yang sah DAN tabel/kolom kritis MFA
 // serta sesi benar-benar ada di database.
 func VerifyProductionSchema(db *gorm.DB) ([]string, error) {
+	if db == nil {
+		return nil, fmt.Errorf("database connection unavailable")
+	}
 	files, err := loadMigrations()
 	if err != nil {
 		return nil, err

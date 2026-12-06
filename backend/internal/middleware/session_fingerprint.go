@@ -75,7 +75,7 @@ func RegisterSessionFingerprint(jti, ip, ua string) {
 // yang tercatat saat login. Mengembalikan true bila cocok atau belum tercatat.
 // Ketidakcocokan hanya dicatat (WARN) — tidak memblokir permintaan.
 func CheckSessionFingerprint(c *fiber.Ctx, jti string, userID uint) bool {
-	if jti == "" {
+	if c == nil || jti == "" {
 		return true
 	}
 	now := time.Now()
