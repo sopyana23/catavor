@@ -39,6 +39,20 @@
   }
 }
 
+.desktop-recs-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1120px) {
+  .desktop-recs-grid {
+    gap: 1rem;
+  }
+}
+
 .app-header {
   border-bottom: 1px solid var(--border-light);
   padding: 1rem 0;
@@ -277,7 +291,7 @@
 
 /* Fauna Cards */
 .fauna-card {
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   height: 100%;

@@ -1,5 +1,6 @@
 import { Sparkles, ArrowRight, Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, Compass, Archive, MoreVertical, Tag, Info, MapPin, Share2 } from 'lucide-react';
 import { SharedCatalogEmptyState } from '../../../../shared/catalog/SharedCatalogEmptyState';
+import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import React from 'react';
 import { AdSenseUnit } from '../AdSenseUnit';
 import { QRCodeMobileSubPage, renderAboutIcon, OperationalHoursCard, WhatsAppContactsCard, OfficialWebsiteCard, SocialMediaSection } from './MobileStoreSettingsBuilders';
@@ -580,9 +581,9 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                       <div
                                         key={i}
                                         className="glass-panel mobile-grid-card"
-                                        style={{ display: 'flex', flexDirection: 'column', height: '220px', opacity: 0.7 }}
+                                        style={{ display: 'flex', flexDirection: 'column', opacity: 0.7, overflow: 'hidden' }}
                                       >
-                                        <div style={{ height: '130px', backgroundColor: 'rgba(255,255,255,0.03)', position: 'relative', overflow: 'hidden' }}>
+                                        <div style={{ width: '100%', aspectRatio: '1 / 1', backgroundColor: 'rgba(255,255,255,0.03)', position: 'relative', overflow: 'hidden' }}>
                                           <div style={{ width: '100%', height: '100%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent)', animation: 'shimmer 1.5s infinite' }}></div>
                                         </div>
                                         <div style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1, justifyContent: 'space-between' }}>
@@ -615,103 +616,13 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                     <div className="mobile-list-grid">
                                       {filteredFaunas.map((item: any, itemIdx: any) => (
                                         <React.Fragment key={item.id}>
-                                          <div
-                                            className="glass-panel mobile-grid-card"
-                                            onClick={() => openDetailsSheet(item.id)}
-                                            style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: '0.85rem' }}
-                                          >
-                                            {/* Clean Product Photo without Emoji Stickers */}
-                                            <div style={{ width: '100%', height: '140px', position: 'relative', overflow: 'hidden', backgroundColor: '#131916' }}>
-                                              {/* Fallback displayed under the image */}
-                                              <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--card-bg-gradient)', color: 'var(--text-secondary)', zIndex: 1 }}>
-                                                <Compass size={24} style={{ opacity: 0.3 }} />
-                                                <span style={{ fontSize: '0.7rem', marginTop: '0.25rem', opacity: 0.3 }}>No Photo</span>
-                                              </div>
-
-                                              <img
-                                                src={item.image_url}
-                                                alt={item.name}
-                                                style={{ width: '100%', height: '100%', objectFit: 'cover', position: 'relative', zIndex: 2 }}
-                                                onError={(e) => {
-                                                  e.currentTarget.style.display = 'none';
-                                                }}
-                                              />
-
-                                              {/* Operational Status Badges Overlay on Mobile Photo */}
-                                              <div style={{
-                                                position: 'absolute',
-                                                top: '0.5rem',
-                                                left: '0.5rem',
-                                                display: 'flex',
-                                                flexDirection: 'column',
-                                                gap: '0.25rem',
-                                                alignItems: 'flex-start',
-                                                zIndex: 4,
-                                                maxWidth: 'calc(100% - 2.8rem)'
-                                              }}>
-                                                {item.conservation_status && item.conservation_status !== 'Tersedia' && (
-                                                  <div
-                                                    title={item.conservation_status}
-                                                    style={{
-                                                      padding: '0.14rem 0.45rem',
-                                                      borderRadius: '4px',
-                                                      backgroundColor: item.conservation_status === 'Habis Terjual'
-                                                        ? 'rgba(239, 68, 68, 0.92)'
-                                                        : item.conservation_status === 'Pre-Order'
-                                                          ? 'rgba(217, 119, 6, 0.92)'
-                                                          : item.conservation_status === 'Buka Jadwal'
-                                                            ? 'rgba(124, 58, 237, 0.92)'
-                                                            : 'rgba(59, 130, 246, 0.92)',
-                                                      backdropFilter: 'blur(8px)',
-                                                      color: '#ffffff',
-                                                      fontSize: '0.58rem',
-                                                      fontWeight: 700,
-                                                      letterSpacing: '0.02em',
-                                                      display: 'inline-flex',
-                                                      alignItems: 'center',
-                                                      gap: '0.25rem',
-                                                      boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
-                                                      maxWidth: '100%',
-                                                      whiteSpace: 'nowrap',
-                                                      overflow: 'hidden',
-                                                      textOverflow: 'ellipsis'
-                                                    }}
-                                                  >
-                                                    <span style={{
-                                                      width: '4px',
-                                                      height: '4px',
-                                                      borderRadius: '50%',
-                                                      backgroundColor: '#ffffff',
-                                                      flexShrink: 0
-                                                    }} />
-                                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.conservation_status}</span>
-                                                  </div>
-                                                )}
-
-                                                {(item as any).is_active === false && (
-                                                  <div style={{
-                                                    padding: '0.14rem 0.45rem',
-                                                    borderRadius: '4px',
-                                                    backgroundColor: 'rgba(217, 119, 6, 0.92)',
-                                                    backdropFilter: 'blur(8px)',
-                                                    color: '#ffffff',
-                                                    fontSize: '0.58rem',
-                                                    fontWeight: 800,
-                                                    display: 'inline-flex',
-                                                    alignItems: 'center',
-                                                    gap: '0.2rem',
-                                                    boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-                                                    maxWidth: '100%',
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis'
-                                                  }}>
-                                                    <Archive size={9} strokeWidth={2.5} style={{ flexShrink: 0 }} />
-                                                    <span>ARSIP</span>
-                                                  </div>
-                                                )}
-                                              </div>
-
+                                          <SharedPublicProductCard
+                                            item={item}
+                                            variant="catalog"
+                                            className="mobile-grid-card"
+                                            formatPrice={formatPrice}
+                                            onSelect={(it) => openDetailsSheet(it.id)}
+                                            actionSlot={
                                               <button
                                                 type="button"
                                                 onClick={(e) => {
@@ -723,97 +634,8 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                               >
                                                 <MoreVertical size={13} />
                                               </button>
-                                            </div>
-
-                                            {/* Card Body with Clean Typography and Prominent Price */}
-                                            <div style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
-                                              <div>
-                                                <div style={{ display: 'flex', alignItems: 'center', marginBottom: '0.25rem' }}>
-                                                  <span
-                                                    title={item.class || 'Umum'}
-                                                    style={{
-                                                      fontSize: '0.62rem',
-                                                      fontWeight: 600,
-                                                      padding: '0.14rem 0.55rem',
-                                                      borderRadius: '999px',
-                                                      backgroundColor: 'var(--primary-glow)',
-                                                      color: 'var(--primary)',
-                                                      border: '1px solid var(--border-light)',
-                                                      display: 'inline-flex',
-                                                      alignItems: 'center',
-                                                      gap: '0.3rem',
-                                                      whiteSpace: 'nowrap',
-                                                      overflow: 'hidden',
-                                                      textOverflow: 'ellipsis',
-                                                      maxWidth: '100%',
-                                                      lineHeight: '1.3'
-                                                    }}
-                                                  >
-                                                    <Tag size={9.5} strokeWidth={2.4} style={{ flexShrink: 0, opacity: 0.85 }} />
-                                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                                      {item.class || 'Umum'}
-                                                    </span>
-                                                  </span>
-                                                </div>
-                                                <h3 style={{
-                                                  fontSize: '0.82rem',
-                                                  fontWeight: 700,
-                                                  color: 'var(--text-primary)',
-                                                  display: '-webkit-box',
-                                                  WebkitLineClamp: 2,
-                                                  WebkitBoxOrient: 'vertical',
-                                                  overflow: 'hidden',
-                                                  lineHeight: 1.25,
-                                                  minHeight: '2.05rem',
-                                                  margin: '0.15rem 0 0.2rem'
-                                                }}>
-                                                  {item.name}
-                                                </h3>
-                                                <div style={{
-                                                  fontSize: '0.68rem',
-                                                  color: 'var(--text-secondary)',
-                                                  whiteSpace: 'nowrap',
-                                                  overflow: 'hidden',
-                                                  textOverflow: 'ellipsis',
-                                                  marginBottom: '0.45rem'
-                                                }}>
-                                                  {item.product_type === 'property'
-                                                    ? `${item.attributes?.transaction_type || 'Dijual'} • ${item.attributes?.certificate || 'SHM'}${item.attributes?.land_area ? ' • LT ' + item.attributes.land_area + 'm²' : ''}${item.attributes?.building_area ? ' • LB ' + item.attributes.building_area + 'm²' : ''}`
-                                                    : item.product_type === 'digital'
-                                                      ? `${item.attributes?.file_format ? item.attributes.file_format + ' • ' : ''}${item.attributes?.file_size || 'Digital File'}${item.attributes?.license_type ? ' • ' + item.attributes.license_type : ''}`
-                                                      : item.product_type === 'physical'
-                                                        ? `${item.attributes?.brand ? item.attributes.brand + ' • ' : ''}${item.attributes?.weight ? item.attributes.weight + 'g' : (item.attributes?.material || 'Produk Fisik')}`
-                                                        : item.product_type === 'service'
-                                                          ? `Durasi: ${item.attributes?.duration || '1 Sesi'}${item.attributes?.service_location ? ' • ' + item.attributes.service_location : ''}`
-                                                          : item.product_type === 'food'
-                                                            ? `Exp: ${item.attributes?.expired_info || '7 Hari'}${item.attributes?.storage_temp ? ' • ' + item.attributes.storage_temp : ''}`
-                                                            : item.product_type === 'plant'
-                                                              ? `${item.attributes?.sunlight ? item.attributes.sunlight + ' • ' : ''}${item.attributes?.watering ? item.attributes.watering + ' • ' : ''}${item.scientific_name && item.scientific_name !== 'N/A' ? item.scientific_name : item.class}`
-                                                              : `${item.diet || item.attributes?.diet ? (item.diet || item.attributes?.diet) + ' • ' : ''}${item.detailed_info?.native_region ? item.detailed_info.native_region + ' • ' : ''}${item.scientific_name && item.scientific_name !== 'N/A' ? item.scientific_name : item.class}`}
-                                                </div>
-                                              </div>
-
-                                              {/* Full-Width Dedicated Price Row (Standard Industrial E-Commerce Pattern) */}
-                                              <div style={{
-                                                borderTop: '1px solid var(--border-light)',
-                                                paddingTop: '0.45rem',
-                                                marginTop: 'auto',
-                                                display: 'flex',
-                                                alignItems: 'center'
-                                              }}>
-                                                <div style={{
-                                                  fontSize: '0.92rem',
-                                                  fontWeight: 800,
-                                                  color: 'var(--text-primary)',
-                                                  letterSpacing: '-0.01em',
-                                                  whiteSpace: 'nowrap',
-                                                  width: '100%'
-                                                }}>
-                                                  {formatPrice(item.price)}
-                                                </div>
-                                              </div>
-                                            </div>
-                                          </div>
+                                            }
+                                          />
 
                                           {((filteredFaunas.length === 1 && itemIdx === 0) || itemIdx === 1) && (
                                             <div style={{ gridColumn: '1 / -1' }}>

@@ -1,5 +1,6 @@
 import { smartBack } from '../../utils/navigation';
 import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
+import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, Image, ZoomIn, Tag, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft } from 'lucide-react';
 import { getItemModerationMeta } from '../../../../shared/moderation/itemModerationBadge';
 import { DEFAULT_PRODUCT_PLACEHOLDER, getCatalogItemUnit, isNonEmptyValue, resolveProductWAContact, buildWALink, getItemActionConfig } from '../../utils/mobileAppConstants';
@@ -811,66 +812,19 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                     Pilihan produk dan layanan lainnya dari toko ini
                   </p>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div className="mobile-recs-grid">
                   {getRecommendations(selectedFauna).map((rec: any) => (
-                    <div 
-                      key={rec.id} 
-                      className="glass-panel" 
-                      role="button"
-                      tabIndex={0}
-                      data-nav="true"
-                      onClick={() => openDetailsSheet(rec.id, { initialItem: rec })}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          openDetailsSheet(rec.id, { initialItem: rec });
-                        }
-                      }}
-                      style={{ cursor: 'pointer', overflow: 'hidden', display: 'flex', flexDirection: 'column', border: '1px solid var(--border-light)', borderRadius: '0.5rem' }}
-                    >
-                      <img 
-                        src={rec.image_url} 
-                        alt={rec.name} 
-                        style={{ width: '100%', height: '110px', objectFit: 'cover' }}
-                        onError={(e) => { e.currentTarget.src = DEFAULT_PRODUCT_PLACEHOLDER; }}
-                      />
-                      <div style={{ padding: '0.5rem', display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
-                        <div>
-                          <span 
-                            title={rec.class || 'Umum'}
-                            style={{ 
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.25rem',
-                              fontSize: '0.58rem', 
-                              color: 'var(--primary)', 
-                              backgroundColor: 'var(--primary-glow)',
-                              border: '1px solid var(--border-light)',
-                              padding: '0.1rem 0.45rem',
-                              borderRadius: '999px',
-                              fontWeight: 600, 
-                              marginBottom: '0.2rem',
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              maxWidth: '100%',
-                              lineHeight: '1.25'
-                            }}
-                          >
-                            <Tag size={9} strokeWidth={2.4} style={{ flexShrink: 0, opacity: 0.85 }} />
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {rec.class || 'Umum'}
-                            </span>
-                          </span>
-                          <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: '2.4em', lineHeight: 1.2, marginBottom: '0.25rem' }}>
-                            {rec.name}
-                          </div>
-                        </div>
-                        <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#ef4444' }}>
-                          {formatRupiah(rec.price)}
-                        </div>
-                      </div>
-                    </div>
+                    <SharedPublicProductCard
+                      key={rec.id}
+                      item={rec}
+                      variant="recommendation"
+                      className="mobile-grid-card"
+                      headingLevel="h4"
+                      dataNav={true}
+                      formatPrice={formatRupiah}
+                      fallbackImageUrl={DEFAULT_PRODUCT_PLACEHOLDER}
+                      onSelect={(it) => openDetailsSheet(it.id, { initialItem: it })}
+                    />
                   ))}
                 </div>
               </div>

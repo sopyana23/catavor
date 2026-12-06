@@ -1,5 +1,6 @@
 import React from 'react';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
+import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { getCatalogReportReasons } from '../../../shared/reporting/reportReasons';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { ProductDescriptionView, ProductImportantInfoSection } from '../components/ProductDetailSections';
@@ -1195,206 +1196,29 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                     </p>
                   </div>
 
-                  <div style={{ 
-                    display: 'grid', 
-                    gridTemplateColumns: recs.length >= 4 
-                      ? 'repeat(4, 1fr)' 
-                      : 'repeat(auto-fill, minmax(240px, 280px))', 
-                    gap: '1.25rem' 
-                  }}>
+                  <div className="desktop-recs-grid">
                     {recs.map((rec: any) => (
-                    <div 
-                      key={rec.id} 
-                      onClick={() => {
-                        fetchDetails(rec.id);
-                        try {
-                          const url = new URL(window.location.href);
-                          url.searchParams.set('item', String(rec.id));
-                          window.history.pushState({}, '', url.toString());
-                        } catch (e) {
-                          // ignore URL push errors in sandboxes
-                        }
-                      }}
-                      style={{
-                        cursor: 'pointer',
-                        overflow: 'hidden',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        backgroundColor: 'var(--bg-card)',
-                        border: '1px solid var(--border-light)',
-                        borderRadius: '0.85rem',
-                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
-                        transition: 'transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.25s ease, box-shadow 0.25s ease'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-3px)';
-                        e.currentTarget.style.borderColor = 'var(--primary)';
-                        e.currentTarget.style.boxShadow = '0 8px 24px rgba(0, 0, 0, 0.08)';
-                        const img = e.currentTarget.querySelector('img');
-                        if (img) img.style.transform = 'scale(1.04)';
-                        const cta = e.currentTarget.querySelector('.rec-card-cta') as HTMLElement;
-                        if (cta) {
-                          cta.style.backgroundColor = 'var(--primary)';
-                          cta.style.color = '#ffffff';
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'translateY(0)';
-                        e.currentTarget.style.borderColor = 'var(--border-light)';
-                        e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.04)';
-                        const img = e.currentTarget.querySelector('img');
-                        if (img) img.style.transform = 'scale(1)';
-                        const cta = e.currentTarget.querySelector('.rec-card-cta') as HTMLElement;
-                        if (cta) {
-                          cta.style.backgroundColor = 'var(--primary-glow)';
-                          cta.style.color = 'var(--primary)';
-                        }
-                      }}
-                    >
-                      {/* Image Thumbnail Container */}
-                      <div style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', overflow: 'hidden', backgroundColor: 'var(--bg-deep)' }}>
-                        <img 
-                          src={rec.image_url} 
-                          alt={rec.name} 
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'cover',
-                            display: 'block',
-                            transition: 'transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)'
-                          }}
-                          onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80'; }}
-                        />
-                        {/* Operational Status Pill if not Tersedia */}
-                        {rec.conservation_status && rec.conservation_status !== 'Tersedia' && (
-                          <div 
-                            title={rec.conservation_status}
-                            style={{
-                              position: 'absolute',
-                              top: '0.55rem',
-                              left: '0.55rem',
-                              padding: '0.18rem 0.5rem',
-                              borderRadius: '5px',
-                              backgroundColor: rec.conservation_status === 'Habis Terjual'
-                                ? 'rgba(239, 68, 68, 0.92)'
-                                : rec.conservation_status === 'Pre-Order'
-                                ? 'rgba(217, 119, 6, 0.92)'
-                                : rec.conservation_status === 'Buka Jadwal'
-                                ? 'rgba(124, 58, 237, 0.92)'
-                                : 'rgba(59, 130, 246, 0.92)',
-                              backdropFilter: 'blur(8px)',
-                              color: '#ffffff',
-                              fontSize: '0.62rem',
-                              fontWeight: 700,
-                              letterSpacing: '0.02em',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.25rem',
-                              boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
-                              maxWidth: 'calc(100% - 1.2rem)',
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis'
-                            }}
-                          >
-                            <span style={{ width: '4px', height: '4px', borderRadius: '50%', backgroundColor: '#ffffff', flexShrink: 0 }} />
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{rec.conservation_status}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Card Content Info */}
-                      <div style={{
-                        padding: '0.95rem 1rem 1rem',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        flex: 1,
-                        justifyContent: 'space-between'
-                      }}>
-                        <div>
-                          <div style={{ marginBottom: '0.35rem' }}>
-                            <span 
-                              title={rec.class || 'Umum'}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.3rem',
-                                fontSize: '0.66rem',
-                                fontWeight: 600,
-                                color: 'var(--primary)',
-                                backgroundColor: 'var(--primary-glow)',
-                                border: '1px solid var(--border-light)',
-                                padding: '0.14rem 0.55rem',
-                                borderRadius: '999px',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                maxWidth: '100%',
-                                lineHeight: '1.25'
-                              }}
-                            >
-                              <Tag size={10} strokeWidth={2.4} style={{ flexShrink: 0, opacity: 0.85 }} />
-                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {rec.class || 'Umum'}
-                              </span>
-                            </span>
-                          </div>
-                          <h4 style={{
-                            fontSize: '0.92rem',
-                            fontWeight: 700,
-                            color: 'var(--text-primary)',
-                            lineHeight: 1.38,
-                            margin: 0,
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                            minHeight: '2.55em'
-                          }}>
-                            {rec.name}
-                          </h4>
-                        </div>
-
-                        {/* Price & Action Row */}
-                        <div style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          borderTop: '1px solid var(--border-light)',
-                          paddingTop: '0.65rem',
-                          marginTop: '0.85rem'
-                        }}>
-                          <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <span style={{ fontSize: '0.65rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
-                              Harga
-                            </span>
-                            <span style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--primary)', letterSpacing: '-0.01em' }}>
-                              {formatRupiah(rec.price)}
-                            </span>
-                          </div>
-
-                          <div 
-                            className="rec-card-cta"
-                            style={{
-                              width: '28px',
-                              height: '28px',
-                              borderRadius: '50%',
-                              backgroundColor: 'var(--primary-glow)',
-                              color: 'var(--primary)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              transition: 'all 0.2s ease',
-                              flexShrink: 0
-                            }}
-                          >
-                            <ArrowRight size={13} />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                      <SharedPublicProductCard
+                        key={rec.id}
+                        item={rec}
+                        variant="recommendation"
+                        className="fauna-card"
+                        headingLevel="h4"
+                        formatPrice={formatRupiah}
+                        fallbackImageUrl="https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80"
+                        onSelect={(it) => {
+                          fetchDetails(it.id);
+                          try {
+                            const url = new URL(window.location.href);
+                            url.searchParams.set('item', String(it.id));
+                            window.history.pushState({}, '', url.toString());
+                          } catch {
+                            // ignore URL push errors in sandboxes
+                          }
+                        }}
+                      />
+                    ))}
+                  </div>
               </div>
             );
           })()}

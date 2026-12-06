@@ -1,0 +1,174 @@
+import React, { useEffect, useState } from 'react';
+import { Archive, ArrowRight, Compass, Tag } from 'lucide-react';
+import {
+  formatCatalogCardSpecLine,
+  getCatalogStatusBadgeBg,
+  type CatalogCardItemLike,
+} from './catalogCardHelpers';
+import './publicProductCard.css';
+
+export interface SharedPublicProductCardProps<T extends CatalogCardItemLike = CatalogCardItemLike> {
+  item: T;
+  variant: 'catalog' | 'recommendation';
+  formatPrice: (price: number) => string;
+  onSelect: (item: T) => void;
+  actionSlot?: React.ReactNode;
+  className?: string;
+  fallbackImageUrl?: string;
+  headingLevel?: 'h3' | 'h4';
+  dataNav?: boolean;
+}
+
+/**
+ * Single-source-of-truth public product card shared across Desktop, Tablet, and Mobile
+ * for both primary catalog listings (variant="catalog") and product detail
+ * recommendation strips (variant="recommendation").
+ */
+export function SharedPublicProductCard<T extends CatalogCardItemLike = CatalogCardItemLike>({
+  item,
+  variant,
+  formatPrice,
+  onSelect,
+  actionSlot,
+  className,
+  fallbackImageUrl,
+  headingLevel = 'h3',
+  dataNav = false,
+}: SharedPublicProductCardProps<T>) {
+  const [imgSrc, setImgSrc] = useState<string>(item.image_url || '');
+  const [usedFallbackUrl, setUsedFallbackUrl] = useState<boolean>(false);
+  const [imgHidden, setImgHidden] = useState<boolean>(!item.image_url);
+
+  useEffect(() => {
+    setImgSrc(item.image_url || '');
+    setUsedFallbackUrl(false);
+    setImgHidden(!item.image_url);
+  }, [item.image_url]);
+
+  const statusBg = getCatalogStatusBadgeBg(item.conservation_status);
+  const isArchived = item.is_active === false;
+  const hasAction = variant === 'catalog' && Boolean(actionSlot);
+  const specLine = variant === 'catalog' ? formatCatalogCardSpecLine(item) : '';
+  const HeadingTag = headingLevel;
+
+  const handleCardKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelect(item);
+    }
+  };
+
+  return (
+    <article
+      role="button"
+      tabIndex={0}
+      data-nav={dataNav ? 'true' : undefined}
+      data-card-variant={variant}
+      onClick={() => onSelect(item)}
+      onKeyDown={handleCardKeyDown}
+      className={['catavor-product-card', className].filter(Boolean).join(' ')}
+    >
+      {/* Media Region: Strict 1:1 Aspect Ratio Across All Form-Factors */}
+      <div className="catavor-product-card__media">
+        <div className="catavor-product-card__fallback" aria-hidden="true">
+          <Compass size={24} />
+          <span>Tanpa Foto</span>
+        </div>
+
+        {!imgHidden && imgSrc && (
+          <img
+            src={imgSrc}
+            alt={item.name || 'Item Katalog'}
+            loading="lazy"
+            className="catavor-product-card__img"
+            onError={() => {
+              if (fallbackImageUrl && !usedFallbackUrl && imgSrc !== fallbackImageUrl) {
+                setUsedFallbackUrl(true);
+                setImgSrc(fallbackImageUrl);
+              } else {
+                setImgHidden(true);
+              }
+            }}
+          />
+        )}
+
+        {(statusBg || isArchived) && (
+          <div
+            className={
+              hasAction
+                ? 'catavor-product-card__badges catavor-product-card__badges--with-action'
+                : 'catavor-product-card__badges'
+            }
+          >
+            {statusBg && item.conservation_status && (
+              <div
+                title={item.conservation_status}
+                className="catavor-product-card__status-pill"
+                style={{ backgroundColor: statusBg }}
+              >
+                <span className="catavor-product-card__status-dot" />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {item.conservation_status}
+                </span>
+              </div>
+            )}
+
+            {isArchived && (
+              <div className="catavor-product-card__archive-pill">
+                <Archive size={10} strokeWidth={2.5} style={{ flexShrink: 0 }} />
+                <span>ARSIP</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Independent Action Controls (Catalog Variant Only) */}
+      {hasAction && (
+        <div
+          className="catavor-product-card__actions"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {actionSlot}
+        </div>
+      )}
+
+      {/* Body & Equal-Height Footer */}
+      <div className="catavor-product-card__body">
+        <div className="catavor-product-card__cat-row">
+          <span title={item.class || 'Umum'} className="catavor-product-card__category">
+            <Tag size={10} strokeWidth={2.4} style={{ flexShrink: 0, opacity: 0.85 }} />
+            <span className="catavor-product-card__category-text">
+              {item.class || 'Umum'}
+            </span>
+          </span>
+        </div>
+
+        <HeadingTag className="catavor-product-card__title">
+          {item.name}
+        </HeadingTag>
+
+        {specLine && (
+          <div className="catavor-product-card__spec" title={specLine}>
+            {specLine}
+          </div>
+        )}
+
+        <footer className="catavor-product-card__footer">
+          <div className="catavor-product-card__price-wrap">
+            <span className="catavor-product-card__price-label">Harga</span>
+            <span className="catavor-product-card__price">
+              {formatPrice(Number(item.price || 0))}
+            </span>
+          </div>
+
+          <span className="catavor-product-card__cta" aria-hidden="true">
+            <span className="catavor-product-card__cta-text">Detail</span>
+            <ArrowRight size={13} />
+          </span>
+        </footer>
+      </div>
+    </article>
+  );
+}

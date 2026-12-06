@@ -1,0 +1,374 @@
+/* ==========================================================================
+   CATAVOR SHARED PUBLIC PRODUCT CARD (UNIFIED ACROSS DESKTOP, TABLET, MOBILE)
+   Container-query driven responsive scaling with 1:1 media aspect ratio and
+   equal-height baselines across catalog & recommendation grids.
+   ========================================================================== */
+
+.catavor-product-card {
+  container: product-card / inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-inline-size: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+  overflow: visible;
+  box-sizing: border-box;
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+@media (hover: hover) {
+  .catavor-product-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--primary);
+    box-shadow: 0 10px 26px -4px rgba(0, 0, 0, 0.1);
+  }
+
+  .catavor-product-card:hover .catavor-product-card__img {
+    transform: scale(1.06);
+  }
+
+  .catavor-product-card:hover .catavor-product-card__cta {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+}
+
+.catavor-product-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.catavor-product-card:active {
+  transform: scale(0.985);
+}
+
+/* Media Container (Strict 1:1 Aspect Ratio, Zero CLS) */
+.catavor-product-card__media {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 1 / 1;
+  background-color: var(--bg-deep);
+  overflow: clip;
+  border-start-start-radius: 13px;
+  border-start-end-radius: 13px;
+  flex-shrink: 0;
+}
+
+.catavor-product-card__fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  background: var(--card-bg-gradient, var(--bg-deep));
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.catavor-product-card__img {
+  display: block;
+  position: relative;
+  z-index: 2;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Top-Left Operational Status & Archive Badges */
+.catavor-product-card__badges {
+  position: absolute;
+  inset-block-start: 0.6rem;
+  inset-inline-start: 0.6rem;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  max-inline-size: calc(100% - 1.2rem);
+  pointer-events: none;
+}
+
+.catavor-product-card__badges--with-action {
+  max-inline-size: calc(100% - 3rem);
+}
+
+.catavor-product-card__status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.18rem 0.52rem;
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
+  max-inline-size: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.catavor-product-card__status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  flex-shrink: 0;
+}
+
+.catavor-product-card__archive-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: 6px;
+  background-color: rgba(217, 119, 6, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  white-space: nowrap;
+}
+
+/* Top-Right Action Slot (Elevated Outside Clipped Media so Popovers Never Clip) */
+.catavor-product-card__actions {
+  position: absolute;
+  inset-block-start: 0.6rem;
+  inset-inline-end: 0.6rem;
+  z-index: 15;
+}
+
+.catavor-product-card__actions .card-more-action-btn {
+  position: static;
+  top: auto;
+  right: auto;
+}
+
+/* Body Region */
+.catavor-product-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0.95rem 1rem 1rem;
+  gap: 0.35rem;
+  box-sizing: border-box;
+}
+
+.catavor-product-card__cat-row {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.catavor-product-card__category {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.67rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: var(--primary);
+  background-color: var(--primary-glow);
+  border: 1px solid var(--border-light);
+  padding: 0.15rem 0.58rem;
+  border-radius: 999px;
+  max-inline-size: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.28;
+}
+
+.catavor-product-card__category-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.catavor-product-card__title {
+  margin: 0.1rem 0 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: clip;
+  min-block-size: 2.7em;
+  word-break: break-word;
+}
+
+.catavor-product-card__spec {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-block-start: 0.08rem;
+  line-height: 1.35;
+}
+
+/* Equal-Height Footer */
+.catavor-product-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-start: auto;
+  padding-block-start: 0.65rem;
+  border-block-start: 1px solid var(--border-light);
+  min-inline-size: 0;
+}
+
+.catavor-product-card__price-wrap {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.catavor-product-card__price-label {
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  line-height: 1.2;
+}
+
+.catavor-product-card__price {
+  font-size: 1.04rem;
+  font-weight: 800;
+  color: var(--primary);
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.28;
+}
+
+.catavor-product-card__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--primary);
+  background-color: var(--primary-glow);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 0.32rem 0.68rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+/* ==========================================================================
+   CONTAINER-QUERY ADAPTATION (Sizes To Own Card Track, Not Viewport)
+   ========================================================================== */
+
+/* Medium Track (e.g. Desktop 1024px 4-col recs ~226px, Tablet 3-col ~230px) */
+@container product-card (inline-size < 245px) {
+  .catavor-product-card__body {
+    padding: 0.8rem 0.85rem 0.85rem;
+    gap: 0.3rem;
+  }
+
+  .catavor-product-card__title {
+    font-size: 0.88rem;
+  }
+
+  .catavor-product-card__price {
+    font-size: 0.98rem;
+  }
+
+  .catavor-product-card__cta {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 999px;
+  }
+
+  .catavor-product-card__cta-text {
+    display: none;
+  }
+}
+
+/* Compact Track (e.g. Mobile 2-col 155-185px, Tablet Wide 4-col ~195-204px) */
+@container product-card (inline-size < 208px) {
+  .catavor-product-card__badges {
+    inset-block-start: 0.45rem;
+    inset-inline-start: 0.45rem;
+    gap: 0.22rem;
+  }
+
+  .catavor-product-card__actions {
+    inset-block-start: 0.45rem;
+    inset-inline-end: 0.45rem;
+  }
+
+  .catavor-product-card__status-pill,
+  .catavor-product-card__archive-pill {
+    font-size: 0.58rem;
+    padding: 0.14rem 0.42rem;
+    border-radius: 5px;
+  }
+
+  .catavor-product-card__body {
+    padding: 0.68rem 0.72rem 0.75rem;
+    gap: 0.25rem;
+  }
+
+  .catavor-product-card__category {
+    font-size: 0.61rem;
+    padding: 0.12rem 0.48rem;
+  }
+
+  .catavor-product-card__title {
+    font-size: 0.82rem;
+    line-height: 1.28;
+    min-block-size: 2.56em;
+  }
+
+  .catavor-product-card__spec {
+    font-size: 0.68rem;
+  }
+
+  .catavor-product-card__footer {
+    padding-block-start: 0.48rem;
+  }
+
+  .catavor-product-card__price-label,
+  .catavor-product-card__cta {
+    display: none;
+  }
+
+  .catavor-product-card__price {
+    font-size: 0.92rem;
+  }
+}

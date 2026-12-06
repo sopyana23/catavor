@@ -2,6 +2,7 @@ import React from 'react';
 import { ActiveCatalogFilterChips } from '../../../shared/catalog/ActiveCatalogFilterChips';
 import { countActiveCatalogFilters } from '../../../shared/catalog/productTypePills';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
+import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { getCatalogReportReasons } from '../../../shared/reporting/reportReasons';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
@@ -797,106 +798,15 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                         <div className="fauna-grid">
                           {filteredFaunas.map((fauna, faunaIdx) => (
                             <React.Fragment key={fauna.id}>
-                              <div 
+                              <SharedPublicProductCard
+                                item={fauna}
+                                variant="catalog"
                                 className="fauna-card"
-                                onClick={() => fetchDetails(fauna.id)}
-                                style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column' }}
-                              >
-                                <div className="card-image-container" style={{ position: 'relative', overflow: 'hidden' }}>
-                                  <img 
-                                    src={fauna.image_url} 
-                                    alt={fauna.name} 
-                                    className="card-img" 
-                                    onError={(e) => {
-                                      e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80';
-                                    }}
-                                  />
-                                  <div style={{
-                                    position: 'absolute',
-                                    top: '0.65rem',
-                                    left: '0.65rem',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    gap: '0.35rem',
-                                    alignItems: 'flex-start',
-                                    zIndex: 2,
-                                    maxWidth: 'calc(100% - 3.2rem)'
-                                  }}>
-                                    {/* Availability Status Badge if not Tersedia */}
-                                    {fauna.conservation_status && fauna.conservation_status !== 'Tersedia' && (
-                                      <div 
-                                        title={fauna.conservation_status}
-                                        style={{
-                                          padding: '0.2rem 0.6rem',
-                                          borderRadius: '6px',
-                                          backgroundColor: fauna.conservation_status === 'Habis Terjual'
-                                            ? 'rgba(239, 68, 68, 0.92)'
-                                            : fauna.conservation_status === 'Pre-Order'
-                                            ? 'rgba(217, 119, 6, 0.92)'
-                                            : fauna.conservation_status === 'Buka Jadwal'
-                                            ? 'rgba(124, 58, 237, 0.92)'
-                                            : 'rgba(59, 130, 246, 0.92)',
-                                          backdropFilter: 'blur(8px)',
-                                          color: '#ffffff',
-                                          fontSize: '0.66rem',
-                                          fontWeight: 700,
-                                          letterSpacing: '0.02em',
-                                          display: 'inline-flex',
-                                          alignItems: 'center',
-                                          gap: '0.3rem',
-                                          boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
-                                          maxWidth: '100%',
-                                          whiteSpace: 'nowrap',
-                                          overflow: 'hidden',
-                                          textOverflow: 'ellipsis'
-                                        }}
-                                      >
-                                        <span style={{
-                                          width: '5px',
-                                          height: '5px',
-                                          borderRadius: '50%',
-                                          backgroundColor: '#ffffff',
-                                          flexShrink: 0
-                                        }} />
-                                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{fauna.conservation_status}</span>
-                                      </div>
-                                    )}
-
-                                    {/* Visual Archive Badge if archived */}
-                                    {(fauna as any).is_active === false && (
-                                      <div style={{
-                                        padding: '0.2rem 0.55rem',
-                                        borderRadius: '6px',
-                                        backgroundColor: 'rgba(217, 119, 6, 0.92)',
-                                        backdropFilter: 'blur(8px)',
-                                        color: '#ffffff',
-                                        fontSize: '0.65rem',
-                                        fontWeight: 800,
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '0.25rem',
-                                        boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-                                        maxWidth: '100%',
-                                        whiteSpace: 'nowrap',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis'
-                                      }}>
-                                        <Archive size={10} strokeWidth={2.5} style={{ flexShrink: 0 }} />
-                                        <span>ARSIP</span>
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  <div 
-                                    className="card-action-popover-container"
-                                    onClick={(e) => e.stopPropagation()}
-                                    style={{
-                                      position: 'absolute',
-                                      top: '0.65rem',
-                                      right: '0.65rem',
-                                      zIndex: 15
-                                    }}
-                                  >
+                                formatPrice={formatRupiah}
+                                fallbackImageUrl="https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80"
+                                onSelect={(it) => fetchDetails(it.id)}
+                                actionSlot={
+                                  <div className="card-action-popover-container" style={{ position: 'relative' }}>
                                     <button
                                       type="button"
                                       onClick={(e) => {
@@ -1020,111 +930,8 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                                       </div>
                                     )}
                                   </div>
-                                </div>
-
-                                <div className="card-body" style={{ padding: '1.1rem 1rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', flexGrow: 1 }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: '0.2rem' }}>
-                                    <span 
-                                      title={fauna.class || 'Umum'}
-                                      style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '0.35rem',
-                                        fontSize: '0.68rem',
-                                        fontWeight: 600,
-                                        letterSpacing: '0.015em',
-                                        color: 'var(--primary)',
-                                        backgroundColor: 'var(--primary-glow)',
-                                        border: '1px solid var(--border-light)',
-                                        padding: '0.16rem 0.65rem',
-                                        borderRadius: '999px',
-                                        whiteSpace: 'nowrap',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        maxWidth: '100%',
-                                        lineHeight: '1.3'
-                                      }}
-                                    >
-                                      <Tag size={11} strokeWidth={2.4} style={{ flexShrink: 0, opacity: 0.85 }} />
-                                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                        {fauna.class || 'Umum'}
-                                      </span>
-                                    </span>
-                                  </div>
-
-                                  <h3 style={{
-                                    fontSize: '0.98rem',
-                                    fontWeight: 700,
-                                    margin: '0.15rem 0 0.35rem 0',
-                                    color: 'var(--text-primary)',
-                                    lineHeight: 1.35,
-                                    display: '-webkit-box',
-                                    WebkitLineClamp: 2,
-                                    WebkitBoxOrient: 'vertical',
-                                    overflow: 'hidden',
-                                    minHeight: '2.7em'
-                                  }}>
-                                    {fauna.name}
-                                  </h3>
-
-                                  <div style={{
-                                    fontSize: '0.76rem',
-                                    color: 'var(--text-secondary)',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                    marginBottom: '0.5rem'
-                                  }}>
-                                    {fauna.product_type === 'digital'
-                                      ? `${fauna.attributes?.file_format ? fauna.attributes.file_format + ' • ' : ''}${fauna.attributes?.file_size || 'Digital File'}${fauna.attributes?.license_type ? ' • ' + fauna.attributes.license_type : ''}`
-                                      : fauna.product_type === 'physical'
-                                      ? `${fauna.attributes?.brand ? fauna.attributes.brand + ' • ' : ''}${fauna.attributes?.weight ? fauna.attributes.weight + 'g' : (fauna.attributes?.material || 'Produk Fisik')}`
-                                      : fauna.product_type === 'service'
-                                      ? `Durasi: ${fauna.attributes?.duration || '1 Sesi'}${fauna.attributes?.service_location ? ' • ' + fauna.attributes.service_location : ''}`
-                                      : fauna.product_type === 'food'
-                                      ? `Exp: ${fauna.attributes?.expired_info || '7 Hari'}${fauna.attributes?.storage_temp ? ' • ' + fauna.attributes.storage_temp : ''}`
-                                      : fauna.product_type === 'property'
-                                      ? `${fauna.attributes?.transaction_type || 'Dijual'} • ${fauna.attributes?.certificate || 'SHM'}${fauna.attributes?.land_area ? ' • LT ' + fauna.attributes.land_area + 'm²' : ''}${fauna.attributes?.building_area ? ' • LB ' + fauna.attributes.building_area + 'm²' : ''}`
-                                      : fauna.product_type === 'plant'
-                                      ? `${fauna.attributes?.sunlight ? fauna.attributes.sunlight + ' • ' : ''}${fauna.attributes?.watering ? fauna.attributes.watering + ' • ' : ''}${fauna.scientific_name && fauna.scientific_name !== 'N/A' ? fauna.scientific_name : fauna.class}`
-                                      : `${fauna.habitat ? fauna.habitat + ' • ' : ''}${fauna.detailed_info?.native_region ? fauna.detailed_info.native_region + ' • ' : ''}${fauna.scientific_name && fauna.scientific_name !== 'N/A' ? fauna.scientific_name : (fauna.diet || '')}`}
-                                  </div>
-
-                                  <div style={{
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    marginTop: 'auto',
-                                    borderTop: '1px solid var(--border-light)',
-                                    paddingTop: '0.75rem'
-                                  }}>
-                                    <div>
-                                      <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.02em', fontWeight: 600 }}>
-                                        Harga
-                                      </span>
-                                      <div style={{ fontSize: '1.08rem', fontWeight: 800, color: 'var(--primary)', letterSpacing: '-0.02em', margin: 0 }}>
-                                        {formatRupiah(fauna.price)}
-                                      </div>
-                                    </div>
-                                    <div style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '0.3rem',
-                                      fontSize: '0.78rem',
-                                      fontWeight: 700,
-                                      color: 'var(--primary)',
-                                      padding: '0.35rem 0.75rem',
-                                      borderRadius: '8px',
-                                      backgroundColor: 'var(--primary-glow)',
-                                      border: '1px solid var(--border-light)',
-                                      transition: 'all 0.15s ease'
-                                    }}>
-                                      <span>Detail</span>
-                                      <ArrowRight size={13} />
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
+                                }
+                              />
 
                         {faunaIdx === 3 && filteredFaunas.length >= 4 && (
                           <div style={{ gridColumn: '1 / -1' }}>

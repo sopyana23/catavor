@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
+import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
 import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
 import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
@@ -2626,152 +2627,25 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     <span>Koleksi Serupa &amp; Pilihan</span>
                   </div>
                   <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                    Rekomendasi Item Lainnya
+                    Rekomendasi Katalog Lainnya
                   </h3>
+                  <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.25rem', marginBottom: 0 }}>
+                    Eksplorasi pilihan produk dan layanan menarik lainnya dari toko ini
+                  </p>
                 </div>
 
                 <div className="tablet-recs-grid">
                   {recs.map(rec => (
-                    <div
+                    <SharedPublicProductCard
                       key={rec.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => fetchDetails(rec.id, { initialItem: rec })}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          fetchDetails(rec.id, { initialItem: rec });
-                        }
-                      }}
+                      item={rec}
+                      variant="recommendation"
                       className="tablet-catalog-card"
-                    >
-                      {/* Product Thumbnail with Badges */}
-                      <div style={{
-                        width: '100%',
-                        aspectRatio: '1 / 1',
-                        backgroundColor: 'rgba(0, 0, 0, 0.2)',
-                        overflow: 'hidden',
-                        position: 'relative'
-                      }}>
-                        <img
-                          src={rec.image_url}
-                          alt={rec.name}
-                          className="tablet-card-thumb-img"
-                          onError={(e) => {
-                            e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80';
-                          }}
-                        />
-
-                        {/* Top-Left Badges */}
-                        <div style={{
-                          position: 'absolute',
-                          top: '0.65rem',
-                          left: '0.65rem',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '0.35rem',
-                          alignItems: 'flex-start',
-                          zIndex: 2,
-                          maxWidth: 'calc(100% - 1.2rem)'
-                        }}>
-                          {rec.class && (
-                            <span style={{
-                              fontSize: '0.68rem',
-                              fontWeight: 700,
-                              padding: '0.2rem 0.55rem',
-                              borderRadius: '999px',
-                              backgroundColor: 'rgba(0, 0, 0, 0.72)',
-                              color: '#ffffff',
-                              backdropFilter: 'blur(8px)',
-                              boxShadow: '0 2px 6px rgba(0,0,0,0.2)'
-                            }}>
-                              {rec.class}
-                            </span>
-                          )}
-
-                          {rec.conservation_status && rec.conservation_status !== 'Tersedia' && (
-                            <div style={{
-                              padding: '0.18rem 0.55rem',
-                              borderRadius: '6px',
-                              backgroundColor: rec.conservation_status === 'Habis Terjual'
-                                ? 'rgba(239, 68, 68, 0.92)'
-                                : rec.conservation_status === 'Pre-Order'
-                                  ? 'rgba(217, 119, 6, 0.92)'
-                                  : rec.conservation_status === 'Buka Jadwal'
-                                    ? 'rgba(124, 58, 237, 0.92)'
-                                    : 'rgba(59, 130, 246, 0.92)',
-                              backdropFilter: 'blur(8px)',
-                              color: '#ffffff',
-                              fontSize: '0.64rem',
-                              fontWeight: 700,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.3rem',
-                              boxShadow: '0 2px 6px rgba(0,0,0,0.25)'
-                            }}>
-                              <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#ffffff' }} />
-                              <span>{rec.conservation_status}</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Info & Price (Equal-Height Baseline) */}
-                      <div style={{ padding: '1rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                        <div>
-                          <h4 style={{
-                            fontSize: '0.94rem',
-                            fontWeight: 700,
-                            color: 'var(--text-primary)',
-                            margin: '0 0 0.35rem 0',
-                            lineHeight: 1.35,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            minHeight: '2.7em'
-                          }}>
-                            {rec.name}
-                          </h4>
-
-                          <div style={{
-                            fontSize: '1.15rem',
-                            fontWeight: 800,
-                            color: 'var(--primary)',
-                            letterSpacing: '-0.01em',
-                            marginBottom: '0.5rem'
-                          }}>
-                            {formatRupiah(Number(rec.price || 0))}
-                          </div>
-                        </div>
-
-                        <div style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          paddingTop: '0.65rem',
-                          borderTop: '1px solid var(--border-light)',
-                          marginTop: 'auto',
-                          fontSize: '0.78rem',
-                          color: 'var(--text-muted)'
-                        }}>
-                          <span style={{
-                            fontWeight: 600,
-                            color: rec.conservation_status === 'Habis Terjual'
-                              ? '#ef4444'
-                              : rec.conservation_status === 'Pre-Order'
-                                ? '#f59e0b'
-                                : 'var(--text-secondary)'
-                          }}>
-                            {rec.conservation_status || (rec.stock > 0 ? `Stok: ${rec.stock}` : 'Tersedia')}
-                          </span>
-                          <span style={{ color: 'var(--primary)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                            Rincian &rarr;
-                          </span>
-                        </div>
-                      </div>
-                    </div>
+                      headingLevel="h4"
+                      formatPrice={(p) => formatRupiah(Number(p || 0))}
+                      fallbackImageUrl="https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80"
+                      onSelect={(it) => fetchDetails(it.id, { initialItem: it })}
+                    />
                   ))}
                 </div>
               </div>
@@ -4820,242 +4694,116 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 <div className="tablet-catalog-grid">
                   {filteredFaunas.map((fauna, faunaIdx) => (
                     <React.Fragment key={fauna.id}>
-                      <div
-                        onClick={() => fetchDetails(fauna.id)}
+                      <SharedPublicProductCard
+                        item={fauna}
+                        variant="catalog"
                         className="tablet-catalog-card"
-                      >
-                      {/* Product Thumbnail */}
-                      <div style={{
-                        width: '100%',
-                        aspectRatio: '1 / 1',
-                        backgroundColor: 'rgba(0, 0, 0, 0.2)',
-                        overflow: 'hidden',
-                        position: 'relative'
-                      }}>
-                        <img
-                          src={fauna.image_url}
-                          alt={fauna.name}
-                          className="tablet-card-thumb-img"
-                          onError={(e) => {
-                            e.currentTarget.src = 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80';
-                          }}
-                        />
-
-                        {/* Top-Left Badges */}
-                        <div style={{
-                          position: 'absolute',
-                          top: '0.65rem',
-                          left: '0.65rem',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '0.35rem',
-                          alignItems: 'flex-start',
-                          zIndex: 2,
-                          maxWidth: 'calc(100% - 3.2rem)'
-                        }}>
-                          {fauna.class && (
-                            <span style={{
-                              fontSize: '0.68rem',
-                              fontWeight: 700,
-                              padding: '0.2rem 0.55rem',
-                              borderRadius: '999px',
-                              backgroundColor: 'rgba(0, 0, 0, 0.72)',
-                              color: '#ffffff',
-                              backdropFilter: 'blur(8px)',
-                              boxShadow: '0 2px 6px rgba(0,0,0,0.2)'
-                            }}>
-                              {fauna.class}
-                            </span>
-                          )}
-
-                          {fauna.conservation_status && fauna.conservation_status !== 'Tersedia' && (
-                            <div style={{
-                              padding: '0.18rem 0.55rem',
-                              borderRadius: '6px',
-                              backgroundColor: fauna.conservation_status === 'Habis Terjual'
-                                ? 'rgba(239, 68, 68, 0.92)'
-                                : fauna.conservation_status === 'Pre-Order'
-                                  ? 'rgba(217, 119, 6, 0.92)'
-                                  : fauna.conservation_status === 'Buka Jadwal'
-                                    ? 'rgba(124, 58, 237, 0.92)'
-                                    : 'rgba(59, 130, 246, 0.92)',
-                              backdropFilter: 'blur(8px)',
-                              color: '#ffffff',
-                              fontSize: '0.64rem',
-                              fontWeight: 700,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.3rem',
-                              boxShadow: '0 2px 6px rgba(0,0,0,0.25)'
-                            }}>
-                              <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: '#ffffff' }} />
-                              <span>{fauna.conservation_status}</span>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Top-Right Quick Menu */}
-                        <div
-                          style={{ position: 'absolute', top: '0.65rem', right: '0.65rem', zIndex: 15 }}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenCardActionMenuId(prev => prev === fauna.id ? null : fauna.id);
-                            }}
-                            style={{
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '8px',
-                              backgroundColor: openCardActionMenuId === fauna.id ? 'var(--primary)' : 'rgba(0, 0, 0, 0.6)',
-                              border: '1px solid rgba(255, 255, 255, 0.2)',
-                              color: '#ffffff',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              cursor: 'pointer',
-                              backdropFilter: 'blur(8px)'
-                            }}
-                            title="Opsi Produk"
-                          >
-                            <MoreVertical size={15} />
-                          </button>
-
-                          {openCardActionMenuId === fauna.id && (
-                            <div
-                              style={{
-                                position: 'absolute',
-                                top: 'calc(100% + 4px)',
-                                right: 0,
-                                width: '180px',
-                                backgroundColor: 'var(--bg-card)',
-                                border: '1px solid var(--border-light)',
-                                borderRadius: '10px',
-                                boxShadow: '0 10px 25px rgba(0,0,0,0.3)',
-                                padding: '0.35rem',
-                                zIndex: 50,
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '2px'
+                        formatPrice={(p) => formatRupiah(Number(p || 0))}
+                        fallbackImageUrl="https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?auto=format&fit=crop&w=600&q=80"
+                        onSelect={(it) => fetchDetails(it.id)}
+                        actionSlot={
+                          <div style={{ position: 'relative' }}>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenCardActionMenuId(prev => prev === fauna.id ? null : fauna.id);
                               }}
-                              onClick={(e) => e.stopPropagation()}
+                              style={{
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '8px',
+                                backgroundColor: openCardActionMenuId === fauna.id ? 'var(--primary)' : 'rgba(0, 0, 0, 0.6)',
+                                border: '1px solid rgba(255, 255, 255, 0.2)',
+                                color: '#ffffff',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                backdropFilter: 'blur(8px)'
+                              }}
+                              title="Opsi Produk"
                             >
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setOpenCardActionMenuId(null);
-                                  handleShareItem(fauna);
-                                }}
+                              <MoreVertical size={15} />
+                            </button>
+
+                            {openCardActionMenuId === fauna.id && (
+                              <div
                                 style={{
+                                  position: 'absolute',
+                                  top: 'calc(100% + 4px)',
+                                  right: 0,
+                                  width: '180px',
+                                  backgroundColor: 'var(--bg-card)',
+                                  border: '1px solid var(--border-light)',
+                                  borderRadius: '10px',
+                                  boxShadow: '0 10px 25px rgba(0,0,0,0.3)',
+                                  padding: '0.35rem',
+                                  zIndex: 50,
                                   display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '0.55rem',
-                                  width: '100%',
-                                  padding: '0.5rem 0.65rem',
-                                  fontSize: '0.82rem',
-                                  fontWeight: 600,
-                                  color: 'var(--text-primary)',
-                                  background: 'none',
-                                  border: 'none',
-                                  borderRadius: '0.4rem',
-                                  cursor: 'pointer',
-                                  textAlign: 'left'
+                                  flexDirection: 'column',
+                                  gap: '2px'
                                 }}
+                                onClick={(e) => e.stopPropagation()}
                               >
-                                <Share2 size={14} color="var(--primary)" />
-                                <span>Bagikan Item</span>
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenCardActionMenuId(null);
+                                    handleShareItem(fauna);
+                                  }}
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '0.55rem',
+                                    width: '100%',
+                                    padding: '0.5rem 0.65rem',
+                                    fontSize: '0.82rem',
+                                    fontWeight: 600,
+                                    color: 'var(--text-primary)',
+                                    background: 'none',
+                                    border: 'none',
+                                    borderRadius: '0.4rem',
+                                    cursor: 'pointer',
+                                    textAlign: 'left'
+                                  }}
+                                >
+                                  <Share2 size={14} color="var(--primary)" />
+                                  <span>Bagikan Item</span>
+                                </button>
 
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setOpenCardActionMenuId(null);
-                                  handleReportItem(fauna);
-                                }}
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '0.55rem',
-                                  width: '100%',
-                                  padding: '0.5rem 0.65rem',
-                                  fontSize: '0.82rem',
-                                  fontWeight: 600,
-                                  color: '#ef4444',
-                                  background: 'none',
-                                  border: 'none',
-                                  borderRadius: '0.4rem',
-                                  cursor: 'pointer',
-                                  textAlign: 'left'
-                                }}
-                              >
-                                <Flag size={14} />
-                                <span>Laporkan Item</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Info & Price (Equal-Height Baseline) */}
-                      <div style={{ padding: '1rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                        <div>
-                          <h3 style={{
-                            fontSize: '0.94rem',
-                            fontWeight: 700,
-                            color: 'var(--text-primary)',
-                            margin: '0 0 0.35rem 0',
-                            lineHeight: 1.35,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            minHeight: '2.7em'
-                          }}>
-                            {fauna.name}
-                          </h3>
-
-                          <div style={{
-                            fontSize: '1.15rem',
-                            fontWeight: 800,
-                            color: 'var(--primary)',
-                            letterSpacing: '-0.01em',
-                            marginBottom: '0.5rem'
-                          }}>
-                            {formatRupiah(Number(fauna.price || 0))}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenCardActionMenuId(null);
+                                    handleReportItem(fauna);
+                                  }}
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '0.55rem',
+                                    width: '100%',
+                                    padding: '0.5rem 0.65rem',
+                                    fontSize: '0.82rem',
+                                    fontWeight: 600,
+                                    color: '#ef4444',
+                                    background: 'none',
+                                    border: 'none',
+                                    borderRadius: '0.4rem',
+                                    cursor: 'pointer',
+                                    textAlign: 'left'
+                                  }}
+                                >
+                                  <Flag size={14} />
+                                  <span>Laporkan Item</span>
+                                </button>
+                              </div>
+                            )}
                           </div>
-                        </div>
-
-                        <div style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          paddingTop: '0.65rem',
-                          borderTop: '1px solid var(--border-light)',
-                          marginTop: 'auto',
-                          fontSize: '0.78rem',
-                          color: 'var(--text-muted)'
-                        }}>
-                          <span style={{
-                            fontWeight: 600,
-                            color: fauna.conservation_status === 'Habis Terjual'
-                              ? '#ef4444'
-                              : fauna.conservation_status === 'Pre-Order'
-                                ? '#f59e0b'
-                                : 'var(--text-secondary)'
-                          }}>
-                            {fauna.conservation_status || (fauna.stock > 0 ? `Stok: ${fauna.stock}` : 'Tersedia')}
-                          </span>
-                          <span style={{ color: 'var(--primary)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                            Rincian &rarr;
-                          </span>
-                        </div>
-                      </div>
-                    </div>
+                        }
+                      />
 
                     {/* Google AdSense In-Feed Banner (Tablet Free Tier only) */}
                     {faunaIdx === 2 && filteredFaunas.length >= 3 && (
