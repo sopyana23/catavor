@@ -2238,7 +2238,7 @@ export const MobileMerchantAdminShell: React.FC<MobileMerchantAdminShellProps> =
                                                 <div style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
                                                   <span style={{
                                                     fontSize: '0.86rem',
-                                                    color: '#ef4444',
+                                                    color: 'var(--primary)',
                                                     fontWeight: 800,
                                                     letterSpacing: '-0.01em',
                                                     whiteSpace: 'nowrap',

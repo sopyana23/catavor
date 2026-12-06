@@ -4833,7 +4833,7 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
 
                           {/* Harga */}
                           <td style={{ padding: '0.75rem 0.75rem', verticalAlign: 'middle', borderBottom: '1px solid var(--border-light)' }}>
-                            <div style={{ fontWeight: 800, color: '#ef4444', fontSize: '0.88rem', whiteSpace: 'nowrap' }}>
+                            <div style={{ fontWeight: 800, color: 'var(--primary)', fontSize: '0.88rem', whiteSpace: 'nowrap' }}>
                               {formatCatalogPrice(item.price)}
                             </div>
                           </td>

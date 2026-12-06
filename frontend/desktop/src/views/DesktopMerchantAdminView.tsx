@@ -2745,7 +2745,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                                     </span>
                                   </td>
                                   <td>
-                                    <div style={{ fontWeight: 800, color: '#ef4444', fontSize: '0.88rem' }}>
+                                    <div style={{ fontWeight: 800, color: 'var(--primary)', fontSize: '0.88rem' }}>
                                       {formatRupiah(item.price)}
                                     </div>
                                   </td>
