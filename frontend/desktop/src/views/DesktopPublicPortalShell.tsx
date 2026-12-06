@@ -75,6 +75,9 @@ export interface DesktopPublicPortalShellProps {
   platformBranding: any;
   platformSettings: any;
   portalTab: any;
+  regOTPCooldown: number;
+  regOtpNextAction: 'step2' | 'free_submit';
+  regOtpNotice: string | null;
   registerBillingCycle: any;
   registerError: any;
   registerForm: any;
@@ -125,6 +128,7 @@ export interface DesktopPublicPortalShellProps {
   settings: any;
   settingsForm: any;
   showCreateStoreModal: any;
+  showRegOTPModal: boolean;
   showStoreSwitcherModal: any;
   showToast: (message: string, type?: 'success' | 'error' | 'info', actionLabel?: string, onAction?: () => void) => void;
   simulatedOrderToast: any;
@@ -189,6 +193,9 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
   platformBranding,
   platformSettings,
   portalTab,
+  regOTPCooldown,
+  regOtpNextAction,
+  regOtpNotice,
   registerBillingCycle,
   registerError,
   registerForm,
@@ -239,6 +246,7 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
   settings,
   settingsForm,
   showCreateStoreModal,
+  showRegOTPModal,
   showStoreSwitcherModal,
   showToast,
   simulatedOrderToast,
@@ -755,6 +763,9 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
               handleOpenPolicy={handleOpenPolicy}
               handleRegisterSubmit={handleRegisterSubmit}
               platformBranding={platformBranding}
+              regOTPCooldown={regOTPCooldown}
+              regOtpNextAction={regOtpNextAction}
+              regOtpNotice={regOtpNotice}
               registerError={registerError}
               registerForm={registerForm}
               registerLoading={registerLoading}
@@ -777,6 +788,8 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
               setShowRegOTPModal={setShowRegOTPModal}
               setSlugStatus={setSlugStatus}
               setVerificationToken={setVerificationToken}
+              showRegOTPModal={showRegOTPModal}
+              showToast={showToast}
               slugChecking={slugChecking}
               slugStatus={slugStatus}
               subscriptionPlans={subscriptionPlans}

@@ -917,6 +917,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setFieldErrors({});
     setSlugStatus(null);
     setSlugChecking(false);
+    setShowRegOTPModal(false);
+    setRegOtpNotice(null);
     setVerificationToken(null);
     clearStoredRegistrationToken();
     clearRegistrationDrafts();
@@ -2292,7 +2294,11 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   useModalBackHandler({ isOpen: showAdminFilterSheet, onClose: () => setShowAdminFilterSheet(false), modalId: 'admin-filter-sheet' });
   const exitProductTypeSelectorRef = useRef<() => void>(() => {});
   useModalBackHandler({ isOpen: showProductTypeSelector, onClose: () => exitProductTypeSelectorRef.current(), modalId: 'product-type-selector', disabled: view !== 'fauna-editor' });
-  useModalBackHandler({ isOpen: showRegOTPModal, onClose: () => setShowRegOTPModal(false), modalId: 'mobile-reg-otp-modal' });
+  useModalBackHandler({
+    isOpen: showRegOTPModal && !(portalTab === 'register' && registerStep === 1 && regOtpNextAction === 'step2'),
+    onClose: () => setShowRegOTPModal(false),
+    modalId: 'mobile-reg-otp-modal',
+  });
   useModalBackHandler({ isOpen: showForgotPasswordModal, onClose: () => setShowForgotPasswordModal(false), modalId: 'mobile-forgot-password-modal' });
   useModalBackHandler({ isOpen: Boolean(reportModalData), onClose: () => setReportModalData(null), modalId: 'report-modal' });
   useModalBackHandler({ isOpen: showRekberExplainerModal, onClose: () => setShowRekberExplainerModal(false), modalId: 'rekber-explainer' });
@@ -2898,7 +2904,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     pendingStoreLogo, platformBranding, platformSettings, policies, portalTab, presetModalData,
     processCheckoutSubmission, productTypeCounts, productTypeFilter, profileError, profileFieldErrors, profileForm,
     profileLoading, profileSuccess, publicCategoryCounts, quickPolicyDragY, quickPolicyDragYRef, quickPolicyTouchStartY,
-    readCount, readTicketIdsRef, registerError, registerForm, registerLoading, registerPlan,
+    readCount, readTicketIdsRef, regOTPCooldown, regOtpNextAction, regOtpNotice, registerError, registerForm, registerLoading, registerPlan,
     registerStep, renameMasterModalData, renderPolicyPage, reportEmail, reportFormError, reportModalData,
     reportNotes, reportReason, resetCrudState, resetRegisterFormState, resolveSafeRekberHref, search,
     selectedFauna, selectedNotification, selectedPaymentFamily, selectedTicket, serverAdminTotal, serverCatalogItems,
@@ -2933,7 +2939,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     showBackupConfirmPasswordText, showBackupCurrentPasswordText, showBackupPasswordSection, showBackupPasswordText, showCategorySheet, showCreateStoreModal,
     showCustomClassInput, showCustomConservationStatusInput, showCustomShippingCoverageInput, showDiscardConfirmSheet, showExportSheet, showFilterSheet,
     showLightbox, showMarketplacesSubMenu, showMobileCancelModal, showMobilePortalMenu, showOfficialContactSheet, showPaymentSuccessModal,
-    showPurchaseOptions, showQuickPolicyModal, showRekberExplainerModal, showSlugConfirmModal, showSortSheet, showStoreSwitcherModal,
+    showPurchaseOptions, showQuickPolicyModal, showRegOTPModal, showRekberExplainerModal, showSlugConfirmModal, showSortSheet, showStoreSwitcherModal,
     showToast, simulatedOrderToast, slugCheckMessage, slugCheckStatus, slugChecking, slugStatus,
     sortBy, storeChooserComplianceAlert, storeQuota, storeSlug, storeWAContacts, storefrontWA,
     subscriptionPlans, supportAttachmentSrc, supportCreateIdemRef, supportReplyIdemRef, suspendedAppealInfo, switchingStoreSlug,
@@ -2995,12 +3001,15 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     );
   }
 
+  const isMobileStep1InlineOtpActive =
+    portalTab === 'register' && registerStep === 1 && showRegOTPModal && regOtpNextAction === 'step2';
+
   const renderMobileRegOtpModal = () => (
-    showRegOTPModal ? (
+    showRegOTPModal && !isMobileStep1InlineOtpActive ? (
       <React.Suspense fallback={null}>
 
     <SharedRegistrationOtpModal
-      isOpen={showRegOTPModal}
+      isOpen={showRegOTPModal && !isMobileStep1InlineOtpActive}
       email={registerForm.email}
       recipientName={registerForm.name}
       apiBase={API_BASE}

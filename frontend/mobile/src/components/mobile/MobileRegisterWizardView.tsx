@@ -7,7 +7,15 @@ import {
   persistSafeRegistrationDraft,
   stripGoogleRegistrationFields,
 } from '../../../../shared/auth/ephemeralRegistrationCredentials';
-import { clearStoredRegistrationToken, getStoredRegistrationToken, sendRegistrationOtpApi, normalizeRegEmail } from '../../../../shared/auth/registrationOtp';
+import {
+  clearStoredRegistrationToken,
+  getOtpResendCooldownSeconds,
+  getStoredRegistrationToken,
+  sendRegistrationOtpApi,
+  setStoredRegistrationToken,
+  normalizeRegEmail,
+} from '../../../../shared/auth/registrationOtp';
+import { SharedRegistrationOtpPanel } from '../../../../shared/auth/SharedRegistrationOtpPanel';
 import { type DynamicSubscriptionPlan, resolvePlanPricing, resolvePlanHighlight, getPlanFeaturesList } from '../../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../../shared/subscription/PlanPricingBadge';
 import { StoreWhatsAppField } from '../../../../shared/whatsapp/StoreWhatsAppField';
@@ -29,6 +37,9 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
     handleRegisterSubmit,
     platformBranding,
     portalTab,
+    regOTPCooldown,
+    regOtpNextAction,
+    regOtpNotice,
     registerError,
     registerForm,
     registerLoading,
@@ -50,6 +61,8 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
     setShowRegOTPModal,
     setSlugStatus,
     setVerificationToken,
+    showRegOTPModal,
+    showToast,
     slugChecking,
     slugStatus,
     subscriptionPlans,
@@ -126,8 +139,36 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                   </div>
                 )}
 
-                {/* STEP 1: Account & Email / Google SSO Mobile */}
-                {registerStep === 1 && (
+                {/* STEP 1: Account & Email / Google SSO Mobile (berubah inline menjadi verifikasi OTP untuk email manual) */}
+                {registerStep === 1 && (showRegOTPModal && regOtpNextAction === 'step2' ? (
+                  <SharedRegistrationOtpPanel
+                    mode="inline"
+                    device="mobile"
+                    email={registerForm.email}
+                    recipientName={registerForm.name}
+                    apiBase={API_BASE}
+                    initialCooldown={regOTPCooldown}
+                    initialNotice={regOtpNotice}
+                    submitLabel="Verifikasi & Lanjutkan"
+                    cancelLabel="Ubah Email"
+                    onCancel={() => {
+                      setShowRegOTPModal(false);
+                      setRegOtpNotice(null);
+                      setTimeout(() => {
+                        const el = document.getElementById('mobile-register-email-input');
+                        if (el) el.focus();
+                      }, 50);
+                    }}
+                    onVerified={(verifiedToken) => {
+                      setStoredRegistrationToken(registerForm.email, verifiedToken);
+                      setVerificationToken(verifiedToken);
+                      setShowRegOTPModal(false);
+                      setRegOtpNotice(null);
+                      showToast?.('Email berhasil diverifikasi!');
+                      goToRegisterStep(2);
+                    }}
+                  />
+                ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     {/* Google SSO Register Button Mobile */}
                     <button
@@ -208,13 +249,21 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                             goToRegisterStep(2);
                             return;
                           }
+                          const remainingCooldown = getOtpResendCooldownSeconds(registerForm.email);
+                          if (remainingCooldown > 0) {
+                            setRegOtpNotice('Kode verifikasi sebelumnya masih aktif untuk alamat email ini. Masukkan kode 6 digit atau tunggu hitung mundur untuk mengirim ulang.');
+                            setRegOTPCooldown(remainingCooldown);
+                            setRegOtpNextAction('step2');
+                            setShowRegOTPModal(true);
+                            return;
+                          }
                           const otpRes = await sendRegistrationOtpApi(API_BASE, registerForm.email, registerForm.name);
                           if (!otpRes.ok && otpRes.status !== 429) {
                             setRegisterError(otpRes.message);
                             return;
                           }
                           setRegOtpNotice(otpRes.status === 429 ? otpRes.message : null);
-                          setRegOTPCooldown(otpRes.ok ? 60 : 30);
+                          setRegOTPCooldown(otpRes.ok ? (getOtpResendCooldownSeconds(registerForm.email) || 60) : (getOtpResendCooldownSeconds(registerForm.email) || 30));
                           setRegOtpNextAction('step2');
                           setShowRegOTPModal(true);
                         } catch {
@@ -452,7 +501,7 @@ export const MobileRegisterWizardView: React.FC<MobileRegisterWizardViewProps> =
                       </button>
                     </form>
                   </div>
-                )}
+                ))}
 
                 {/* STEP 2: Store Information Mobile */}
                 {registerStep === 2 && (

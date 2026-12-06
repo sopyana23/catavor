@@ -6,6 +6,50 @@ export const REG_VERIFIED_AT_STORAGE_KEY = 'catavor_reg_verified_at';
 // Keep client freshness slightly conservative (14 minutes) to catch expiry proactively.
 const TOKEN_CLIENT_MAX_AGE_MS = 14 * 60 * 1000;
 
+// In-memory per-email OTP resend cooldown map so returning via "Ubah Email" keeps accurate
+// remaining seconds for the same email while allowing immediate send for a new email.
+const otpCooldownUntilByEmail = new Map<string, number>();
+
+export function setOtpResendCooldown(
+  email?: string | null,
+  seconds: number = 60,
+  nowMs: number = Date.now()
+): void {
+  const cleanEmail = normalizeRegEmail(email);
+  if (!cleanEmail) return;
+  const safeSeconds = Math.max(0, Math.ceil(seconds));
+  if (safeSeconds <= 0) {
+    otpCooldownUntilByEmail.delete(cleanEmail);
+    return;
+  }
+  otpCooldownUntilByEmail.set(cleanEmail, nowMs + safeSeconds * 1000);
+}
+
+export function getOtpResendCooldownSeconds(
+  email?: string | null,
+  nowMs: number = Date.now()
+): number {
+  const cleanEmail = normalizeRegEmail(email);
+  if (!cleanEmail) return 0;
+  const until = otpCooldownUntilByEmail.get(cleanEmail) || 0;
+  if (until <= nowMs) {
+    if (until > 0) otpCooldownUntilByEmail.delete(cleanEmail);
+    return 0;
+  }
+  return Math.ceil((until - nowMs) / 1000);
+}
+
+export function clearOtpResendCooldown(email?: string | null): void {
+  if (!email) {
+    otpCooldownUntilByEmail.clear();
+    return;
+  }
+  const cleanEmail = normalizeRegEmail(email);
+  if (cleanEmail) {
+    otpCooldownUntilByEmail.delete(cleanEmail);
+  }
+}
+
 export function normalizeRegEmail(email?: string | null): string {
   return String(email || '').trim().toLowerCase();
 }
@@ -80,8 +124,15 @@ export async function sendRegistrationOtpApi(
       }),
     });
     const data = await res.json().catch(() => ({}));
+    const ok = Boolean(res.ok && data?.success);
+    if (ok) {
+      setOtpResendCooldown(email, 60);
+    } else if (res.status === 429) {
+      const existing = getOtpResendCooldownSeconds(email);
+      setOtpResendCooldown(email, Math.max(existing, 30));
+    }
     return {
-      ok: Boolean(res.ok && data?.success),
+      ok,
       status: res.status,
       message: data?.message || (res.ok ? 'Kode OTP telah dikirim ke email Anda.' : 'Gagal mengirim kode OTP.'),
     };
@@ -121,6 +172,7 @@ export async function verifyRegistrationOtpApi(
     const data = await res.json().catch(() => ({}));
     if (res.ok && data?.success && data?.verification_token) {
       setStoredRegistrationToken(email, data.verification_token);
+      clearOtpResendCooldown(email);
       return {
         ok: true,
         status: res.status,

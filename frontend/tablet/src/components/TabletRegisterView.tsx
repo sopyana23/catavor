@@ -23,12 +23,15 @@ import { usePlatformBranding, resolveBrandingAssetSrc } from '../../../shared/br
 import { clearRegistrationDrafts } from '../utils/authSync';
 import {
   clearStoredRegistrationToken,
+  getOtpResendCooldownSeconds,
   getStoredRegistrationToken,
   isVerificationTokenErrorResponse,
   normalizeRegEmail,
-  sendRegistrationOtpApi
+  sendRegistrationOtpApi,
+  setStoredRegistrationToken,
 } from '../../../shared/auth/registrationOtp';
 import { SharedRegistrationOtpModal } from '../../../shared/auth/SharedRegistrationOtpModal';
+import { SharedRegistrationOtpPanel } from '../../../shared/auth/SharedRegistrationOtpPanel';
 import {
   REGISTER_FORM_STORAGE_KEY,
   clearEphemeralRegistrationCredentials,
@@ -157,15 +160,18 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!showOtpModal) return;
+    const isFallbackModalOpen = showOtpModal && !(registerStep === 1 && otpNextAction === 'step2');
+    if (!isFallbackModalOpen) return;
     return setupModalBackInterceptor(() => setShowOtpModal(false));
-  }, [showOtpModal]);
+  }, [showOtpModal, registerStep, otpNextAction]);
 
   const resetRegistrationState = (forceServerClear = false) => {
     const hadGoogle = forceServerClear || hasGoogleRegistrationState(registerForm);
     setRegisterForm(createEmptyRegistrationForm());
     setFieldErrors({});
     setRegisterError(null);
+    setShowOtpModal(false);
+    setOtpNotice(null);
     setVerificationToken('');
     clearStoredRegistrationToken();
     clearRegistrationDrafts();
@@ -337,13 +343,21 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
         onNavigateStep(2);
         return;
       }
+      const remainingCooldown = getOtpResendCooldownSeconds(registerForm.email);
+      if (remainingCooldown > 0) {
+        setOtpNotice('Kode verifikasi sebelumnya masih aktif untuk alamat email ini. Masukkan kode 6 digit atau tunggu hitung mundur untuk mengirim ulang.');
+        setOtpCooldown(remainingCooldown);
+        setOtpNextAction('step2');
+        setShowOtpModal(true);
+        return;
+      }
       const otpRes = await sendRegistrationOtpApi('/api', registerForm.email, registerForm.name);
       if (!otpRes.ok && otpRes.status !== 429) {
         setRegisterError(otpRes.message);
         return;
       }
       setOtpNotice(otpRes.status === 429 ? otpRes.message : null);
-      setOtpCooldown(otpRes.ok ? 60 : 30);
+      setOtpCooldown(otpRes.ok ? (getOtpResendCooldownSeconds(registerForm.email) || 60) : (getOtpResendCooldownSeconds(registerForm.email) || 30));
       setOtpNextAction('step2');
       setShowOtpModal(true);
     } catch {
@@ -636,8 +650,35 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
           </div>
         )}
 
-        {/* STEP 1: Akun Pengelola */}
-        {registerStep === 1 && (
+        {/* STEP 1: Akun Pengelola (berubah inline menjadi verifikasi OTP untuk email manual) */}
+        {registerStep === 1 && (showOtpModal && otpNextAction === 'step2' ? (
+          <SharedRegistrationOtpPanel
+            mode="inline"
+            device="tablet"
+            email={registerForm.email}
+            recipientName={registerForm.name}
+            apiBase="/api"
+            initialCooldown={otpCooldown}
+            initialNotice={otpNotice}
+            submitLabel="Verifikasi & Lanjutkan"
+            cancelLabel="Ubah Email"
+            onCancel={() => {
+              setShowOtpModal(false);
+              setOtpNotice(null);
+              setTimeout(() => {
+                const el = document.getElementById('tablet-register-email-input');
+                if (el) el.focus();
+              }, 50);
+            }}
+            onVerified={(tok) => {
+              setStoredRegistrationToken(registerForm.email, tok);
+              setVerificationToken(tok);
+              setShowOtpModal(false);
+              setOtpNotice(null);
+              onNavigateStep(2);
+            }}
+          />
+        ) : (
           <div>
             {/* Google SSO Button */}
             {onGoogleSSO && (
@@ -930,7 +971,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
               </button>
             </form>
           </div>
-        )}
+        ))}
 
         {/* STEP 2: Informasi Toko & Slug */}
         {registerStep === 2 && (
@@ -1475,7 +1516,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
         )}
 
         <SharedRegistrationOtpModal
-          isOpen={showOtpModal}
+          isOpen={showOtpModal && !(registerStep === 1 && otpNextAction === 'step2')}
           email={registerForm.email}
           recipientName={registerForm.name}
           apiBase="/api"
@@ -1485,6 +1526,7 @@ export const TabletRegisterView: React.FC<TabletRegisterViewProps> = ({
           submitLabel={otpNextAction === 'free_submit' ? 'Verifikasi & Buka Toko' : 'Verifikasi & Lanjutkan'}
           onClose={() => setShowOtpModal(false)}
           onVerified={(tok) => {
+            setStoredRegistrationToken(registerForm.email, tok);
             setVerificationToken(tok);
             setShowOtpModal(false);
             if (otpNextAction === 'free_submit') {

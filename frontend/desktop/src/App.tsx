@@ -775,6 +775,8 @@ const {
     setFieldErrors({});
     setSlugStatus(null);
     setSlugChecking(false);
+    setShowRegOTPModal(false);
+    setRegOtpNotice(null);
     setVerificationToken('');
     clearStoredRegistrationToken();
     clearRegistrationDrafts();
@@ -882,7 +884,7 @@ const {
   }, [profileOtpCooldown]);
 
   useModalBackHandler({
-    isOpen: showRegOTPModal,
+    isOpen: showRegOTPModal && !(portalTab === 'register' && registerStep === 1 && regOtpNextAction === 'step2'),
     onClose: () => setShowRegOTPModal(false),
     modalId: 'desktop-reg-otp-modal'
   });
@@ -2236,10 +2238,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     );
   }
 
-  const renderRegOtpModal = () => (showRegOTPModal ? (
+  const isStep1InlineOtpActive =
+    portalTab === 'register' && registerStep === 1 && showRegOTPModal && regOtpNextAction === 'step2';
+
+  const renderRegOtpModal = () => (showRegOTPModal && !isStep1InlineOtpActive ? (
     <React.Suspense fallback={null}>
     <SharedRegistrationOtpModal
-      isOpen={showRegOTPModal}
+      isOpen={showRegOTPModal && !isStep1InlineOtpActive}
       email={registerForm.email}
       recipientName={registerForm.name}
       apiBase={API_BASE}
@@ -2337,6 +2342,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           platformBranding={platformBranding}
           platformSettings={platformSettings}
           portalTab={portalTab}
+          regOTPCooldown={regOTPCooldown}
+          regOtpNextAction={regOtpNextAction}
+          regOtpNotice={regOtpNotice}
           registerBillingCycle={registerBillingCycle}
           registerError={registerError}
           registerForm={registerForm}
@@ -2387,6 +2395,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           settings={settings}
           settingsForm={settingsForm}
           showCreateStoreModal={showCreateStoreModal}
+          showRegOTPModal={showRegOTPModal}
           showStoreSwitcherModal={showStoreSwitcherModal}
           showToast={showToast}
           simulatedOrderToast={simulatedOrderToast}

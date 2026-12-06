@@ -6,7 +6,15 @@ import {
   persistSafeRegistrationDraft,
   stripGoogleRegistrationFields,
 } from '../../../shared/auth/ephemeralRegistrationCredentials';
-import { clearStoredRegistrationToken, getStoredRegistrationToken, normalizeRegEmail, sendRegistrationOtpApi } from '../../../shared/auth/registrationOtp';
+import {
+  clearStoredRegistrationToken,
+  getOtpResendCooldownSeconds,
+  getStoredRegistrationToken,
+  normalizeRegEmail,
+  sendRegistrationOtpApi,
+  setStoredRegistrationToken,
+} from '../../../shared/auth/registrationOtp';
+import { SharedRegistrationOtpPanel } from '../../../shared/auth/SharedRegistrationOtpPanel';
 import { type DynamicSubscriptionPlan, getPlanFeaturesList, resolvePlanHighlight, resolvePlanPricing } from '../../../shared/subscription/planHelpers';
 import { PlanPriceDisplay } from '../../../shared/subscription/PlanPricingBadge';
 import { StoreWhatsAppField } from '../../../shared/whatsapp/StoreWhatsAppField';
@@ -28,6 +36,9 @@ export interface DesktopRegisterWizardViewProps {
   handleOpenPolicy: any;
   handleRegisterSubmit: any;
   platformBranding: any;
+  regOTPCooldown: number;
+  regOtpNextAction: 'step2' | 'free_submit';
+  regOtpNotice: string | null;
   registerError: any;
   registerForm: any;
   registerLoading: any;
@@ -50,6 +61,8 @@ export interface DesktopRegisterWizardViewProps {
   setShowRegOTPModal: FlexibleSetter;
   setSlugStatus: FlexibleSetter;
   setVerificationToken: FlexibleSetter;
+  showRegOTPModal: boolean;
+  showToast: (message: string, type?: 'success' | 'error' | 'info', actionLabel?: string, onAction?: () => void) => void;
   slugChecking: any;
   slugStatus: any;
   subscriptionPlans: any[];
@@ -68,6 +81,9 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
   handleOpenPolicy,
   handleRegisterSubmit,
   platformBranding,
+  regOTPCooldown,
+  regOtpNextAction,
+  regOtpNotice,
   registerError,
   registerForm,
   registerLoading,
@@ -90,6 +106,8 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
   setShowRegOTPModal,
   setSlugStatus,
   setVerificationToken,
+  showRegOTPModal,
+  showToast,
   slugChecking,
   slugStatus,
   subscriptionPlans,
@@ -166,8 +184,36 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                 </div>
               )}
 
-              {/* STEP 1: Identitas & Email / Google SSO */}
-              {registerStep === 1 && (
+              {/* STEP 1: Identitas & Email / Google SSO (berubah inline menjadi verifikasi OTP untuk email manual) */}
+              {registerStep === 1 && (showRegOTPModal && regOtpNextAction === 'step2' ? (
+                <SharedRegistrationOtpPanel
+                  mode="inline"
+                  device="desktop"
+                  email={registerForm.email}
+                  recipientName={registerForm.name}
+                  apiBase={API_BASE}
+                  initialCooldown={regOTPCooldown}
+                  initialNotice={regOtpNotice}
+                  submitLabel="Verifikasi & Lanjutkan"
+                  cancelLabel="Ubah Email"
+                  onCancel={() => {
+                    setShowRegOTPModal(false);
+                    setRegOtpNotice(null);
+                    setTimeout(() => {
+                      const el = document.getElementById('register-email-input');
+                      if (el) el.focus();
+                    }, 50);
+                  }}
+                  onVerified={(verifiedToken) => {
+                    setStoredRegistrationToken(registerForm.email, verifiedToken);
+                    setVerificationToken(verifiedToken);
+                    setShowRegOTPModal(false);
+                    setRegOtpNotice(null);
+                    showToast('Email berhasil diverifikasi!');
+                    goToRegisterStep(2);
+                  }}
+                />
+              ) : (
                 <div>
                   {/* Google SSO Register Button */}
                   <button 
@@ -246,13 +292,21 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                           goToRegisterStep(2);
                           return;
                         }
+                        const remainingCooldown = getOtpResendCooldownSeconds(registerForm.email);
+                        if (remainingCooldown > 0) {
+                          setRegOtpNotice('Kode verifikasi sebelumnya masih aktif untuk alamat email ini. Masukkan kode 6 digit atau tunggu hitung mundur untuk mengirim ulang.');
+                          setRegOTPCooldown(remainingCooldown);
+                          setRegOtpNextAction('step2');
+                          setShowRegOTPModal(true);
+                          return;
+                        }
                         const otpRes = await sendRegistrationOtpApi(API_BASE, registerForm.email, registerForm.name);
                         if (!otpRes.ok && otpRes.status !== 429) {
                           setRegisterError(otpRes.message);
                           return;
                         }
                         setRegOtpNotice(otpRes.status === 429 ? otpRes.message : null);
-                        setRegOTPCooldown(otpRes.ok ? 60 : 30);
+                        setRegOTPCooldown(otpRes.ok ? (getOtpResendCooldownSeconds(registerForm.email) || 60) : (getOtpResendCooldownSeconds(registerForm.email) || 30));
                         setRegOtpNextAction('step2');
                         setShowRegOTPModal(true);
                       } catch {
@@ -490,7 +544,7 @@ export const DesktopRegisterWizardView: React.FC<DesktopRegisterWizardViewProps>
                     </button>
                   </form>
                 </div>
-              )}
+              ))}
 
               {/* STEP 2: Store Information (Nama & Username Toko) */}
               {registerStep === 2 && (
