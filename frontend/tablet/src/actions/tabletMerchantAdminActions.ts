@@ -23,6 +23,7 @@ import { isPendingBlobUrl, rollbackUploadedStorageObject, uploadDeferredImageFil
 import { focusFieldByKey, validateCreateStoreFields } from '../../../shared/validation/commonFormValidation';
 import type { FieldErrors } from '../../../shared/validation/commonFormValidation';
 import { isAnyWAChannelActive, normalizeQuickWANumber, saveQuickStoreWhatsApp, validateQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
 import type { CatalogStoreItem } from '../components/StoreChooserModal';
 import { isTokenExpired } from '../utils/auth';
 import { appendViewParam, broadcastAuthEvent, saveUserActiveSlug, trySilentCookieRefresh } from '../utils/authSync';
@@ -1138,6 +1139,13 @@ export async function runHandleSaveSettings(e: React.FormEvent | undefined, ctx:
       });
       if (res.ok) {
         showToast('Profil dan pengaturan toko berhasil diperbarui!');
+        const targetSlug = ctx.storeSlug || storeSettings?.slug || '';
+        if (targetSlug && storeSettings.store_theme) {
+          writeCachedPublicStoreTheme(targetSlug, storeSettings.store_theme, {
+            store_title: storeSettings.name,
+            store_logo_url: storeSettings.logo_url,
+          });
+        }
         if (onThemeChange) {
           onThemeChange(storeSettings.store_theme);
         }

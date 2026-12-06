@@ -1,9 +1,17 @@
 package handlers
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"catavor-backend/internal/models"
+
+	"github.com/gofiber/fiber/v2"
 )
 
 func TestResolveIndexHTML_Isolation(t *testing.T) {
@@ -44,5 +52,87 @@ func TestResolveIndexHTML_Isolation(t *testing.T) {
 	emptyResolved := resolveIndexHTML("")
 	if emptyResolved != "" {
 		t.Errorf("Expected empty string for empty input, got: %s", emptyResolved)
+	}
+}
+
+func TestSPAHandler_StoreThemeMetaInjection_PublicVsAdminIsolation(t *testing.T) {
+	db := newTestDB(t)
+	cfg := testCfg()
+	tmpDir := t.TempDir()
+	desktopDir := filepath.Join(tmpDir, "desktop")
+	if err := os.MkdirAll(desktopDir, 0755); err != nil {
+		t.Fatalf("mkdir desktopDir: %v", err)
+	}
+	if err := os.WriteFile(
+		filepath.Join(desktopDir, "index.html"),
+		[]byte("<!doctype html><html><head><title>Catavor</title></head><body><div id=\"root\"></div></body></html>"),
+		0644,
+	); err != nil {
+		t.Fatalf("write index.html: %v", err)
+	}
+	cfg.AppURL = "https://catavor.com"
+	cfg.PlatformDomains = []string{"catavor.com"}
+	cfg.DesktopDistDir = desktopDir
+	cfg.TabletDistDir = desktopDir
+	cfg.MobileDistDir = desktopDir
+
+	mustCreate(t, db, &models.Store{
+		UserID:         101,
+		Slug:           "toko-cyber",
+		StoreTitle:     "Toko Cyber",
+		StoreTheme:     "cyberpunk",
+		DormancyStatus: "active",
+	})
+	mustCreate(t, db, &models.Store{
+		UserID:         102,
+		Slug:           "toko-invalid",
+		StoreTitle:     "Toko Invalid Theme",
+		StoreTheme:     "admin-dark",
+		DormancyStatus: "active",
+	})
+
+	spaHandler := NewSPAHandler(cfg, db)
+	app := fiber.New()
+	app.Get("/*", spaHandler.ServeSPA)
+
+	// 1. Public storefront route injects sanitized store theme meta tag
+	reqPub := httptest.NewRequest(http.MethodGet, "/toko-cyber", nil)
+	reqPub.Host = "catavor.com"
+	respPub, err := app.Test(reqPub)
+	if err != nil {
+		t.Fatalf("public request failed: %v", err)
+	}
+	bodyPubBytes, _ := io.ReadAll(respPub.Body)
+	bodyPub := string(bodyPubBytes)
+	expectedMeta := `<meta name="catavor-store-theme" content="cyberpunk" data-slug="toko-cyber" />`
+	if !strings.Contains(bodyPub, expectedMeta) {
+		t.Fatalf("expected public HTML to contain %s, got:\n%s", expectedMeta, bodyPub)
+	}
+
+	// 2. Merchant Admin route MUST NOT inject public store theme meta tag
+	reqAdmin := httptest.NewRequest(http.MethodGet, "/toko-cyber/admin/items", nil)
+	reqAdmin.Host = "catavor.com"
+	respAdmin, err := app.Test(reqAdmin)
+	if err != nil {
+		t.Fatalf("admin request failed: %v", err)
+	}
+	bodyAdminBytes, _ := io.ReadAll(respAdmin.Body)
+	bodyAdmin := string(bodyAdminBytes)
+	if strings.Contains(bodyAdmin, `catavor-store-theme`) {
+		t.Fatalf("merchant admin HTML MUST NOT contain catavor-store-theme meta, got:\n%s", bodyAdmin)
+	}
+
+	// 3. Invalid or admin-only theme value in DB falls back safely to 'navy'
+	reqFallback := httptest.NewRequest(http.MethodGet, "/toko-invalid", nil)
+	reqFallback.Host = "catavor.com"
+	respFallback, err := app.Test(reqFallback)
+	if err != nil {
+		t.Fatalf("fallback request failed: %v", err)
+	}
+	bodyFallbackBytes, _ := io.ReadAll(respFallback.Body)
+	bodyFallback := string(bodyFallbackBytes)
+	expectedFallbackMeta := `<meta name="catavor-store-theme" content="navy" data-slug="toko-invalid" />`
+	if !strings.Contains(bodyFallback, expectedFallbackMeta) {
+		t.Fatalf("expected fallback HTML to contain %s, got:\n%s", expectedFallbackMeta, bodyFallback)
 	}
 }

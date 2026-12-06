@@ -1,5 +1,6 @@
 import { Sparkles } from 'lucide-react';
 import React from 'react';
+import { resolveLoadingGateTheme } from '../../../../shared/theme/loadingGateTheme';
 
 export interface MobileSplashGateProps {
   ctx: Record<string, any>;
@@ -7,43 +8,52 @@ export interface MobileSplashGateProps {
 
 export const MobileSplashGate: React.FC<MobileSplashGateProps> = ({ ctx }) => {
   const {
+    activeTab,
     dynamicPlatformLightLogo,
     getStoreSlug,
-    getThemeGateStyles,
     initialGateLogoRef,
     platformBranding,
     settings,
     settingsForm,
+    storeSlug,
+    themeMode,
   } = ctx;
 
-    const currentSlug = getStoreSlug();
-    const isPortalLanding = !currentSlug;
-    let themeFromCache = 'navy';
-    if (currentSlug) {
-      try {
-        const storeCached = localStorage.getItem(`catavor_store_${currentSlug.toLowerCase()}`);
-        if (storeCached) {
-          const parsed = JSON.parse(storeCached);
-          if (parsed?.store_theme) {
-            themeFromCache = parsed.store_theme;
-          }
-        }
-      } catch { }
-    }
-    const activeTheme = isPortalLanding
-      ? 'portal'
-      : ((settings as any)?.store_theme || (settingsForm as any)?.store_theme || themeFromCache || 'navy');
-    const themeStyles = getThemeGateStyles(activeTheme, isPortalLanding);
-    const displayLogo = isPortalLanding ? dynamicPlatformLightLogo : (initialGateLogoRef.current || settings.store_logo_url || dynamicPlatformLightLogo || '');
-    const displayTitle = (currentSlug && settings.store_title && settings.store_title !== 'Catavor')
-      ? settings.store_title
-      : (currentSlug ? currentSlug.charAt(0).toUpperCase() + currentSlug.slice(1) : 'Catavor');
-    const displaySubtitle = isPortalLanding
-      ? 'Platform Katalog Digital & Biolink Usaha'
-      : 'Mempersiapkan Halaman...';
+    const currentSlug = storeSlug || getStoreSlug();
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const hasLoadedStoreTheme = Boolean(
+      currentSlug &&
+      (
+        (settings?.slug && String(settings.slug).toLowerCase() === currentSlug.toLowerCase()) ||
+        (settings?.store_title && settings.store_title !== 'Catavor')
+      )
+    );
+    const resolved = resolveLoadingGateTheme({
+      pathname,
+      storeSlug: currentSlug,
+      isMerchantAdmin: Boolean(activeTab === 'admin' && currentSlug),
+      merchantAdminMode: themeMode,
+      storeTheme: (settings as any)?.store_theme || (settingsForm as any)?.store_theme,
+      hasLoadedStoreTheme,
+    });
+    const isPortalLanding = resolved.kind === 'portal';
+    const isPlatformAdmin = resolved.kind === 'platform-admin';
+    const themeStyles = resolved.styles;
+    const displayLogo = (isPortalLanding || isPlatformAdmin)
+      ? dynamicPlatformLightLogo
+      : (initialGateLogoRef.current || settings.store_logo_url || dynamicPlatformLightLogo || '');
+    const displayTitle = isPlatformAdmin
+      ? (platformBranding.siteTitle || 'Catavor')
+      : (currentSlug && settings.store_title && settings.store_title !== 'Catavor')
+        ? settings.store_title
+        : (currentSlug ? currentSlug.charAt(0).toUpperCase() + currentSlug.slice(1) : (platformBranding.siteTitle || 'Catavor'));
+    const displaySubtitle = resolved.subtitle;
 
     return (
-      <div style={{
+      <div
+        data-loading-context={resolved.kind}
+        data-loading-theme={resolved.themeId}
+        style={{
         position: 'fixed',
         inset: 0,
         zIndex: 99999,

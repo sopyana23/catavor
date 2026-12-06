@@ -33,6 +33,7 @@ import {
 import { detectBrowserTimezone } from '../../../shared/timezone/timezoneHelpers';
 import { normalizeQuickWANumber } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { applyMerchantAdminTheme, applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
+import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
 import {
   buildFreshStoreSettingsSeed,
   clearCatalogChooserNotice,
@@ -2800,15 +2801,11 @@ export async function runHandleThemeSelect(themeId: string, themeName: string, c
   
       const slug = getStoreSlug();
   
-      // 1. Immediately persist to LocalStorage for instant F5 refresh persistence
+      // 1. Immediately persist to LocalStorage & SSR meta for instant F5 refresh persistence
       try {
         if (slug) {
-          const key = `catavor_store_${slug.toLowerCase()}`;
-          const existing = localStorage.getItem(key);
-          let parsed = existing ? JSON.parse(existing) : {};
-          parsed.store_theme = themeId;
-          localStorage.setItem(key, JSON.stringify(parsed));
-          localStorage.setItem('catavor_settings', JSON.stringify({ ...settings, store_theme: themeId }));
+          writeCachedPublicStoreTheme(slug, themeId);
+          localStorage.setItem('catavor_settings', JSON.stringify({ ...settings, slug: slug.toLowerCase(), store_theme: themeId }));
         }
       } catch (e) {}
   

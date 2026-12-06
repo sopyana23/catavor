@@ -6,22 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>Catavor Tablet - Platform Katalog Digital</title>
-    <!-- Zero-FOUC Merchant Admin & Platform Default Theme Bootstrap -->
-    <script>
-      (function() {
-        try {
-          var p = (window.location.pathname || '').replace(/\/+$/, '');
-          var isMerchantAdmin = /^\/(?!admin$|platform(?:\/|$)|ops(?:\/|$)|support(?:\/|$)|staff(?:\/|$)|login(?:\/|$)|register(?:\/|$)|auth(?:\/|$)|api(?:\/|$)|help(?:\/|$)|kebijakan(?:\/|$)|privacy(?:\/|$)|terms(?:\/|$)|docs(?:\/|$))[^/]+\/admin(?:\/|$)/i.test(p);
-          if (isMerchantAdmin) {
-            var mode = localStorage.getItem('catavor_merchant_admin_theme') === 'dark' ? 'admin-dark' : 'admin-light';
-            document.documentElement.setAttribute('data-theme', mode);
-            document.documentElement.style.colorScheme = mode === 'admin-dark' ? 'dark' : 'light';
-          } else {
-            document.documentElement.style.colorScheme = 'light';
-          }
-        } catch (e) {}
-      })();
-    </script>
     <!-- Tri-Frontend Universal Device & Form-Factor Classifier Engine -->
     <script>
       (function() {
@@ -206,6 +190,52 @@
     </script>
   </head>
   <body>
+    <!-- Zero-FOUC Theme Bootstrap (runs after SSR <meta> tags in <head>, before first paint of #root) -->
+    <script>
+      (function() {
+        try {
+          var p = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+          var lowP = p.toLowerCase();
+          var isPlatformAdmin = /^\/(admin|platform|ops)(?:\/|$)/i.test(lowP);
+          var isMerchantAdmin = /^\/(?!admin$|platform(?:\/|$)|ops(?:\/|$)|support(?:\/|$)|staff(?:\/|$)|login(?:\/|$)|register(?:\/|$)|auth(?:\/|$)|api(?:\/|$)|help(?:\/|$)|kebijakan(?:\/|$)|privacy(?:\/|$)|terms(?:\/|$)|docs(?:\/|$))[^/]+\/admin(?:\/|$)/i.test(lowP);
+          var theme = 'navy';
+          if (isPlatformAdmin) {
+            theme = localStorage.getItem('catavor_admin_theme_mode') === 'light' ? 'admin-light' : 'admin-dark';
+          } else if (isMerchantAdmin) {
+            theme = localStorage.getItem('catavor_merchant_admin_theme') === 'dark' ? 'admin-dark' : 'admin-light';
+          } else {
+            var reserved = /^(api|sanctum|desktop|tablet|mobile|assets|login|forgot-password|reset-password|register|checkout|admin|platform|ops|system|dashboard|settings|pengaturan|help|bantuan|support|staff|auth|docs|catalogs|select-catalog|stores|u|tentang-kami|tentang|about|kontak|contact|terms|privacy|syarat-ketentuan|kebijakan-privasi|acceptable-use|acceptable_use|ketentuan-penggunaan|policies|kebijakan|legal|prohibited|barang-terlarang|subscription|ketentuan-langganan|langganan|transactions|pedoman-transaksi|moderation|standar-moderasi)$/i;
+            var parts = lowP.split('/').filter(Boolean);
+            var cdMeta = document.querySelector('meta[name="catavor-custom-domain-slug"]');
+            var slug = cdMeta ? (cdMeta.getAttribute('content') || '').trim().toLowerCase() : '';
+            if (!slug && parts.length > 0) {
+              if (parts[0] === 'u' && parts.length > 1 && !reserved.test(parts[1])) slug = parts[1];
+              else if (!reserved.test(parts[0])) slug = parts[0];
+            }
+            var validPublic = /^(navy|dark|emerald|cyberpunk|ocean|nordic|pastel|cream|sage)$/;
+            if (slug) {
+              var ssrMeta = document.querySelector('meta[name="catavor-store-theme"]');
+              var ssrSlug = ssrMeta ? (ssrMeta.getAttribute('data-slug') || '').trim().toLowerCase() : '';
+              var ssrVal = ssrMeta ? (ssrMeta.getAttribute('content') || '').trim().toLowerCase() : '';
+              if (ssrVal && validPublic.test(ssrVal) && (!ssrSlug || ssrSlug === slug)) {
+                theme = ssrVal;
+              } else {
+                var raw = localStorage.getItem('catavor_store_' + slug);
+                if (raw) {
+                  var parsed = JSON.parse(raw);
+                  var cached = String((parsed && (parsed.store_theme || parsed.theme)) || '').trim().toLowerCase();
+                  if (cached && validPublic.test(cached)) theme = cached;
+                }
+              }
+            }
+          }
+          var isDark = /^(admin-dark|dark|emerald|cyberpunk|ocean|nordic)$/.test(theme);
+          document.documentElement.setAttribute('data-theme', theme);
+          document.body.setAttribute('data-theme', theme);
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

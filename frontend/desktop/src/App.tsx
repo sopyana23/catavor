@@ -19,6 +19,7 @@ import {
   syncDocumentBranding
 } from '../../shared/branding/platformBranding'
 import { useMerchantAdminTheme } from '../../shared/theme/merchantAdminTheme'
+import { readServerInjectedStoreTheme } from '../../shared/theme/loadingGateTheme'
 import type { StagedImageSelection } from '../../shared/upload/deferredImageUpload';
 const SubscriptionModal = React.lazy(() => import('./components/SubscriptionModal').then(m => ({ default: m.SubscriptionModal })))
 
@@ -405,14 +406,16 @@ function App() {
   });
 
   const [settings, setSettings] = useState<ShopSettings>(() => {
+    const slug = getStoreSlug();
+    const ssrTheme = readServerInjectedStoreTheme(slug);
     try {
-      const slug = getStoreSlug();
       if (slug) {
         const storeCached = localStorage.getItem(`catavor_store_${slug.toLowerCase()}`);
         if (storeCached) {
           const parsed = JSON.parse(storeCached);
           if (parsed && typeof parsed === 'object') {
             parsed.store_logo_url = getFastStoreLogo(slug, parsed.store_logo_url);
+            if (ssrTheme) parsed.store_theme = ssrTheme;
             return parsed;
           }
         }
@@ -420,8 +423,10 @@ function App() {
       const cached = localStorage.getItem('catavor_settings');
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (parsed && typeof parsed === 'object') {
+        const cachedSlug = typeof parsed?.slug === 'string' ? parsed.slug.toLowerCase() : '';
+        if (parsed && typeof parsed === 'object' && (!slug || (cachedSlug && cachedSlug === slug.toLowerCase()))) {
           parsed.store_logo_url = getFastStoreLogo(slug, parsed.store_logo_url);
+          if (ssrTheme) parsed.store_theme = ssrTheme;
           return parsed;
         }
       }
@@ -432,7 +437,7 @@ function App() {
       promo_banner: '',
       store_title: 'Catavor',
       store_logo_url: '',
-      store_theme: 'navy',
+      store_theme: ssrTheme || 'navy',
       default_is_comments_enabled: '1',
       default_require_comment_approval: '0',
       default_require_comment_email: '0',
@@ -2162,6 +2167,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
         dynamicPlatformLightLogo={dynamicPlatformLightLogo}
         initialGateLogoRef={initialGateLogoRef}
         getStoreSlug={getStoreSlug}
+        isMerchantAdmin={view === 'admin' && Boolean(storeSlug || getStoreSlug())}
+        merchantAdminThemeMode={themeMode}
       />
     );
   }
@@ -2628,7 +2635,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
             />
           </React.Suspense>
         ) : view === 'admin' ? (
-          <React.Suspense fallback={<div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat dashboard toko...</div>}>
+          <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat dashboard toko...</div>}>
             <DesktopMerchantAdminView
               activityCategory={activityCategory}
               activityHasMore={activityHasMore}

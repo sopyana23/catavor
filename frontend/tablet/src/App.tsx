@@ -151,7 +151,18 @@ export const App: React.FC = () => {
 
   if (activeSlug && !isStoreAdminRoute && !isLoginRoute && !isPlatformAdminPath) {
     return (
-      <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: getThemeGateStyles(storeTheme, !activeSlug).bg, color: getThemeGateStyles(storeTheme, !activeSlug).titleColor, fontSize: '0.92rem', fontWeight: 600 }}>Memuat tampilan...</div>}>
+      <React.Suspense fallback={
+        <TabletAppInitializingGate
+          activeSlug={activeSlug}
+          currentPath={currentPath}
+          isMerchantAdmin={false}
+          storeInfo={storeInfo}
+          storeTheme={storeTheme}
+          dynamicPlatformLightLogo={dynamicPlatformLightLogo}
+          dynamicPlatformDarkLogo={dynamicPlatformDarkLogo}
+          platformBranding={platformBranding}
+        />
+      }>
 <TabletStoreCatalog
         slug={activeSlug}
         onBackToExplore={() => smartBack('/')}
@@ -256,7 +267,18 @@ export const App: React.FC = () => {
     }
 
     return (
-      <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-deep)', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Memuat dashboard katalog...</div>}>
+      <React.Suspense fallback={
+        <TabletAppInitializingGate
+          activeSlug={activeSlug}
+          currentPath={currentPath}
+          isMerchantAdmin={Boolean(isStoreAdminRoute)}
+          storeInfo={storeInfo}
+          storeTheme={storeTheme}
+          dynamicPlatformLightLogo={dynamicPlatformLightLogo}
+          dynamicPlatformDarkLogo={dynamicPlatformDarkLogo}
+          platformBranding={platformBranding}
+        />
+      }>
         <TabletMerchantAdmin
           token={token}
           currentUser={currentUser}
@@ -677,7 +699,7 @@ export const App: React.FC = () => {
     : 'Dashboard Toko';
 
   return (
-    <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: getThemeGateStyles(storeTheme, !activeSlug).bg, color: getThemeGateStyles(storeTheme, !activeSlug).titleColor, fontSize: '0.92rem', fontWeight: 600 }}>Memuat tampilan...</div>}>
+    <React.Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: getThemeGateStyles('portal', true).bg, color: getThemeGateStyles('portal', true).titleColor, fontSize: '0.92rem', fontWeight: 600 }}>Memuat tampilan...</div>}>
 <TabletPublicLanding
       rekberEnabled={platformSettings.rekber_enabled !== '0' && platformSettings.rekber_enabled !== 'false'}
       rekberLogoUrl={rekberSettings.logoUrl}
@@ -741,6 +763,8 @@ export const App: React.FC = () => {
     return (
       <TabletAppInitializingGate
         activeSlug={activeSlug}
+        currentPath={currentPath}
+        isMerchantAdmin={Boolean(isStoreAdminRoute)}
         storeInfo={storeInfo}
         storeTheme={storeTheme}
         dynamicPlatformLightLogo={dynamicPlatformLightLogo}

@@ -499,117 +499,7 @@ export const loadSavedRegistrationState = () => {
     }
   };
 
-export const getThemeGateStyles = (themeName?: string, isPortalMode: boolean = false) => {
-    if (isPortalMode || themeName === 'portal') {
-      return {
-        bg: '#f8fafc',
-        bgGradient: 'radial-gradient(circle at 50% 35%, #eff6ff 0%, #f8fafc 70%)',
-        cardBg: '#ffffff',
-        logoBoxBg: '#ffffff',
-        logoBoxBorder: '1px solid #e2e8f0',
-        logoBoxShadow: '0 10px 30px rgba(37, 99, 235, 0.08)',
-        titleColor: '#0f172a',
-        subtitleColor: '#475569',
-        trackBg: 'rgba(37, 99, 235, 0.15)',
-        accent: '#2563eb'
-      };
-    }
-    const theme = (themeName || 'navy').toLowerCase();
-    switch (theme) {
-      case 'nordic':
-        return {
-          bg: '#0f141a',
-          bgGradient: 'radial-gradient(circle at 50% 35%, rgba(91, 124, 153, 0.22) 0%, rgba(15, 20, 26, 0.98) 70%)',
-          cardBg: '#17202a',
-          logoBoxBg: '#ffffff',
-          logoBoxBorder: '1px solid rgba(142, 176, 204, 0.35)',
-          logoBoxShadow: '0 10px 30px rgba(91, 124, 153, 0.25)',
-          titleColor: '#f8fafc',
-          subtitleColor: '#cbd5e1',
-          trackBg: 'rgba(91, 124, 153, 0.18)',
-          accent: '#5b7c99'
-        };
-      case 'cyberpunk':
-        return {
-          bg: '#0b0716',
-          bgGradient: 'radial-gradient(circle at 50% 35%, rgba(168, 85, 247, 0.22) 0%, rgba(11, 7, 22, 0.98) 70%)',
-          cardBg: '#150d2a',
-          logoBoxBg: '#ffffff',
-          logoBoxBorder: '1px solid rgba(168, 85, 247, 0.35)',
-          logoBoxShadow: '0 10px 30px rgba(168, 85, 247, 0.25)',
-          titleColor: '#ffffff',
-          subtitleColor: '#e9d5ff',
-          trackBg: 'rgba(168, 85, 247, 0.18)',
-          accent: '#a855f7'
-        };
-      case 'ocean':
-        return {
-          bg: '#081021',
-          bgGradient: 'radial-gradient(circle at 50% 35%, rgba(59, 130, 246, 0.22) 0%, rgba(8, 16, 33, 0.98) 70%)',
-          cardBg: '#0f1c38',
-          logoBoxBg: '#ffffff',
-          logoBoxBorder: '1px solid rgba(59, 130, 246, 0.35)',
-          logoBoxShadow: '0 10px 30px rgba(59, 130, 246, 0.25)',
-          titleColor: '#ffffff',
-          subtitleColor: '#bfdbfe',
-          trackBg: 'rgba(59, 130, 246, 0.18)',
-          accent: '#3b82f6'
-        };
-      case 'pastel':
-        return {
-          bg: '#f8fafc',
-          bgGradient: 'radial-gradient(circle at 50% 35%, rgba(225, 29, 72, 0.12) 0%, #f8fafc 70%)',
-          cardBg: '#ffffff',
-          logoBoxBg: '#ffffff',
-          logoBoxBorder: '1px solid rgba(225, 29, 72, 0.28)',
-          logoBoxShadow: '0 10px 30px rgba(225, 29, 72, 0.15)',
-          titleColor: '#0f172a',
-          subtitleColor: '#475569',
-          trackBg: 'rgba(225, 29, 72, 0.15)',
-          accent: '#e11d48'
-        };
-      case 'sage':
-        return {
-          bg: '#f4f0e8',
-          bgGradient: 'radial-gradient(circle at 50% 35%, rgba(82, 120, 99, 0.14) 0%, #f4f0e8 70%)',
-          cardBg: '#ffffff',
-          logoBoxBg: '#ffffff',
-          logoBoxBorder: '1px solid rgba(82, 120, 99, 0.28)',
-          logoBoxShadow: '0 10px 30px rgba(82, 120, 99, 0.15)',
-          titleColor: '#1e2922',
-          subtitleColor: '#4a5b50',
-          trackBg: 'rgba(82, 120, 99, 0.15)',
-          accent: '#527863'
-        };
-      case 'navy':
-      default:
-        return {
-          bg: '#f8fafc',
-          bgGradient: 'radial-gradient(circle at 50% 35%, rgba(30, 58, 138, 0.12) 0%, #f8fafc 70%)',
-          cardBg: '#ffffff',
-          logoBoxBg: '#ffffff',
-          logoBoxBorder: '1px solid rgba(30, 58, 138, 0.28)',
-          logoBoxShadow: '0 10px 30px rgba(30, 58, 138, 0.15)',
-          titleColor: '#0f172a',
-          subtitleColor: '#334155',
-          trackBg: 'rgba(30, 58, 138, 0.14)',
-          accent: '#1e3a8a'
-        };
-      case 'emerald':
-        return {
-          bg: '#080c14',
-          bgGradient: 'radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.22) 0%, rgba(8, 12, 20, 0.98) 70%)',
-          cardBg: '#0f172a',
-          logoBoxBg: '#ffffff',
-          logoBoxBorder: '1px solid rgba(16, 185, 129, 0.35)',
-          logoBoxShadow: '0 10px 30px rgba(16, 185, 129, 0.25)',
-          titleColor: '#ffffff',
-          subtitleColor: '#cbd5e1',
-          trackBg: 'rgba(16, 185, 129, 0.18)',
-          accent: '#10b981'
-        };
-    }
-  };
+export { getThemeGateStyles } from '../../../shared/theme/loadingGateTheme';
 
 export const getTicketCategoryMeta = (val?: string) => {
     const c = (val || 'general').toLowerCase();
@@ -621,7 +511,7 @@ export const getTicketCategoryMeta = (val?: string) => {
           label: 'Banding Kepatuhan & Akun',
           shortLabel: 'Kepatuhan & Banding',
           bg: 'rgba(239, 68, 68, 0.12)',
-          color: '#dc2626',
+          color: 'var(--status-danger-text, #b91c1c)',
           border: '1px solid rgba(239, 68, 68, 0.3)'
         };
       case 'billing':
@@ -630,7 +520,7 @@ export const getTicketCategoryMeta = (val?: string) => {
           label: 'Pembayaran & Paket Pro',
           shortLabel: 'Pembayaran',
           bg: 'rgba(16, 185, 129, 0.12)',
-          color: '#059669',
+          color: 'var(--status-success-text, #047857)',
           border: '1px solid rgba(16, 185, 129, 0.3)'
         };
       case 'technical':
@@ -638,7 +528,7 @@ export const getTicketCategoryMeta = (val?: string) => {
           label: 'Kendala Teknis & Fitur',
           shortLabel: 'Teknis & Fitur',
           bg: 'rgba(99, 102, 241, 0.12)',
-          color: '#4f46e5',
+          color: 'var(--status-accent-text, #6d28d9)',
           border: '1px solid rgba(99, 102, 241, 0.3)'
         };
       case 'catalog_help':
@@ -647,7 +537,7 @@ export const getTicketCategoryMeta = (val?: string) => {
           label: 'Bantuan Pengelolaan Katalog',
           shortLabel: 'Bantuan Katalog',
           bg: 'rgba(245, 158, 11, 0.12)',
-          color: '#d97706',
+          color: 'var(--status-warning-text, #b45309)',
           border: '1px solid rgba(245, 158, 11, 0.3)'
         };
       case 'account':
@@ -655,7 +545,7 @@ export const getTicketCategoryMeta = (val?: string) => {
           label: 'Kendala Akun & Profil',
           shortLabel: 'Akun & Profil',
           bg: 'rgba(236, 72, 153, 0.12)',
-          color: '#db2777',
+          color: 'var(--status-danger-text, #b91c1c)',
           border: '1px solid rgba(236, 72, 153, 0.3)'
         };
       case 'general':
@@ -664,7 +554,7 @@ export const getTicketCategoryMeta = (val?: string) => {
           label: 'Pertanyaan Umum',
           shortLabel: 'Umum',
           bg: 'rgba(14, 165, 233, 0.12)',
-          color: '#0284c7',
+          color: 'var(--status-info-text, #0369a1)',
           border: '1px solid rgba(14, 165, 233, 0.3)'
         };
     }

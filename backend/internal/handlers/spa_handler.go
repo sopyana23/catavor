@@ -644,9 +644,25 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 
 	ogDesc = truncateSEODescription(ogDesc, 160)
 
+	storeTheme := sanitizePublicStoreThemeToken(store.StoreTheme)
+
 	var b strings.Builder
+	b.WriteString(fmt.Sprintf(
+		"\n    <meta name=\"catavor-store-theme\" content=\"%s\" data-slug=\"%s\" />",
+		html.EscapeString(storeTheme),
+		html.EscapeString(strings.ToLower(strings.TrimSpace(store.Slug))),
+	))
 	appendSocialMeta(&b, "Catavor", ogType, ogTitle, ogDesc, canonicalURL, ogImage)
 	return b.String(), ogTitle, ogDesc
+}
+
+func sanitizePublicStoreThemeToken(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "navy", "dark", "emerald", "cyberpunk", "ocean", "nordic", "pastel", "cream", "sage":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return "navy"
+	}
 }
 
 func resolveSPAOrigin(c *fiber.Ctx, cfg *config.Config, customResolved *services.ResolvedCustomDomain) string {

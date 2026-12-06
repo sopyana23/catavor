@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLinkWarningModal } from './ExternalLinkWarningModal';
-import { getThemeGateStyles } from '../utils/tabletRouteHelpers';
+import { resolveLoadingGateTheme } from '../../../shared/theme/loadingGateTheme';
 
 export const TabletGlobalSecurityModal: React.FC = () => {
   const [url, setUrl] = useState<string | null>(null);
@@ -21,6 +21,8 @@ export const TabletGlobalSecurityModal: React.FC = () => {
 
 export interface TabletAppInitializingGateProps {
   activeSlug: string | null;
+  currentPath?: string;
+  isMerchantAdmin?: boolean;
   storeInfo: { title?: string; logo_url?: string; theme?: string } | null;
   storeTheme: string;
   dynamicPlatformLightLogo: string;
@@ -30,24 +32,42 @@ export interface TabletAppInitializingGateProps {
 
 export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps> = ({
   activeSlug,
+  currentPath,
+  isMerchantAdmin,
   storeInfo,
   storeTheme,
   dynamicPlatformLightLogo,
   dynamicPlatformDarkLogo,
   platformBranding,
 }) => {
-
-    const isPortalLanding = !activeSlug;
-    const themeStyles = getThemeGateStyles(storeTheme, isPortalLanding);
-    const displayTitle = (storeInfo?.title && storeInfo.title !== 'Catavor')
-      ? storeInfo.title
-      : (activeSlug ? activeSlug.charAt(0).toUpperCase() + activeSlug.slice(1) : 'Catavor');
-    const displaySubtitle = isPortalLanding
-      ? 'Platform Katalog Digital & Biolink Usaha'
-      : 'Mempersiapkan Halaman...';
+    const pathname = currentPath || (typeof window !== 'undefined' ? window.location.pathname : '/');
+    const resolved = resolveLoadingGateTheme({
+      pathname,
+      storeSlug: activeSlug,
+      isMerchantAdmin,
+      storeTheme: storeInfo?.theme || storeTheme,
+      hasLoadedStoreTheme: Boolean(storeInfo?.theme),
+    });
+    const isPortalLanding = resolved.kind === 'portal';
+    const isPlatformAdmin = resolved.kind === 'platform-admin';
+    const themeStyles = resolved.styles;
+    const displayTitle = isPlatformAdmin
+      ? (platformBranding.siteTitle || 'Catavor')
+      : (storeInfo?.title && storeInfo.title !== 'Catavor')
+        ? storeInfo.title
+        : (activeSlug ? activeSlug.charAt(0).toUpperCase() + activeSlug.slice(1) : (platformBranding.siteTitle || 'Catavor'));
+    const displaySubtitle = resolved.subtitle;
+    const platformGateLogo = themeStyles.isDark
+      ? (dynamicPlatformDarkLogo || dynamicPlatformLightLogo)
+      : (dynamicPlatformLightLogo || dynamicPlatformDarkLogo);
 
     return (
-      <div role="status" aria-live="polite" style={{
+      <div
+        role="status"
+        aria-live="polite"
+        data-loading-context={resolved.kind}
+        data-loading-theme={resolved.themeId}
+        style={{
         position: 'fixed',
         inset: 0,
         zIndex: 99999,
@@ -68,23 +88,23 @@ export const TabletAppInitializingGate: React.FC<TabletAppInitializingGateProps>
           }
         `}</style>
 
-        {isPortalLanding ? (
-          dynamicPlatformLightLogo ? (
+        {isPortalLanding || isPlatformAdmin ? (
+          platformGateLogo ? (
             <div style={{
               width: '84px',
               height: '84px',
               borderRadius: '1.25rem',
-              backgroundColor: '#ffffff',
-              border: '1px solid #e2e8f0',
+              backgroundColor: themeStyles.logoBoxBg,
+              border: themeStyles.logoBoxBorder,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               padding: '0.7rem',
-              boxShadow: '0 12px 30px rgba(15, 23, 42, 0.08)',
+              boxShadow: themeStyles.logoBoxShadow,
               marginBottom: '1.25rem'
             }}>
               <img
-                src={dynamicPlatformLightLogo}
+                src={platformGateLogo}
                 alt={platformBranding.siteTitle || 'Catavor'}
                 style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
               />

@@ -24,6 +24,7 @@ import { resolveForgotPasswordEntryRoute } from '../../shared/auth/forgotPasswor
 import { getCustomDomainMeta } from '../../shared/custom-domain/hostContext'
 import { usePlatformBranding, resolveBrandingAssetSrc, seedPlatformBrandingCache, syncDocumentBranding } from '../../shared/branding/platformBranding'
 import { applyMerchantAdminTheme, applyPublicStoreTheme, useMerchantAdminTheme } from '../../shared/theme/merchantAdminTheme'
+import { readServerInjectedStoreTheme } from '../../shared/theme/loadingGateTheme'
 import { revokePendingBlobUrl, type StagedImageSelection } from '../../shared/upload/deferredImageUpload'
 
 import { SwipeableToast } from './components/SwipeableToast'
@@ -987,14 +988,16 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   }
 
   const [settings, setSettings] = useState<ShopSettings>(() => {
+    const slug = getStoreSlug();
+    const ssrTheme = readServerInjectedStoreTheme(slug);
     try {
-      const slug = getStoreSlug();
       if (slug) {
         const storeCached = localStorage.getItem(`catavor_store_${slug.toLowerCase()}`);
         if (storeCached) {
           const parsed = JSON.parse(storeCached);
           if (parsed && typeof parsed === 'object') {
             parsed.store_logo_url = getFastStoreLogo(slug, parsed.store_logo_url);
+            if (ssrTheme) parsed.store_theme = ssrTheme;
             return parsed;
           }
         }
@@ -1002,8 +1005,10 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       const cached = localStorage.getItem('catavor_settings');
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (parsed && typeof parsed === 'object') {
+        const cachedSlug = typeof parsed?.slug === 'string' ? parsed.slug.toLowerCase() : '';
+        if (parsed && typeof parsed === 'object' && (!slug || (cachedSlug && cachedSlug === slug.toLowerCase()))) {
           parsed.store_logo_url = getFastStoreLogo(slug, parsed.store_logo_url);
+          if (ssrTheme) parsed.store_theme = ssrTheme;
           return parsed;
         }
       }
@@ -1014,7 +1019,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
       promo_banner: '',
       store_title: 'Catavor',
       store_logo_url: '',
-      store_theme: 'navy',
+      store_theme: ssrTheme || 'navy',
       default_is_comments_enabled: '0',
       default_require_comment_approval: '0',
       default_require_comment_email: '0',

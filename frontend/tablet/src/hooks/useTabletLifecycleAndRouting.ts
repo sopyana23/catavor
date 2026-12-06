@@ -24,6 +24,11 @@ import {
   applyPublicStoreTheme,
   isMerchantAdminPathname,
 } from '../../../shared/theme/merchantAdminTheme';
+import {
+  readCachedPublicStoreTheme,
+  readServerInjectedStoreTheme,
+  writeCachedPublicStoreTheme,
+} from '../../../shared/theme/loadingGateTheme';
 import { useCallback, useEffect, useState } from 'react';
 
 export interface UseTabletLifecycleAndRoutingCtx {
@@ -37,7 +42,17 @@ export interface UseTabletLifecycleAndRoutingCtx {
 export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCtx) {
   const { token, setToken, currentUser, setCurrentUser, handleUnauthorizedRef } = ctx;
 
-  const [storeTheme, setStoreTheme] = useState<string>('navy');
+  const [activeSlug, setActiveSlug] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return extractSlugFromPath(window.location.pathname);
+  });
+
+  const [storeTheme, setStoreTheme] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'navy';
+    const initialSlug = extractSlugFromPath(window.location.pathname);
+    if (!initialSlug) return 'navy';
+    return readServerInjectedStoreTheme(initialSlug) || readCachedPublicStoreTheme(initialSlug) || 'navy';
+  });
 
   const [isAppInitializing, setIsAppInitializing] = useState<boolean>(true);
 
@@ -47,11 +62,6 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
 
   const [currentPath, setCurrentPath] = useState<string>(() => {
     return typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '/';
-  });
-
-  const [activeSlug, setActiveSlug] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    return extractSlugFromPath(window.location.pathname);
   });
 
   const [platformSettings, setPlatformSettings] = useState<Record<string, any>>({});
@@ -75,12 +85,22 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
   });
 
   const [storeInfo, setStoreInfo] = useState<{ title?: string; logo_url?: string; theme?: string; plan?: string; is_suspended?: boolean; dormancy_status?: string; is_blacklisted?: boolean } | null>(() => {
-    if (typeof localStorage !== 'undefined') {
+    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       try {
-        const raw = localStorage.getItem('catavor_settings');
-        if (raw) {
-          const s = JSON.parse(raw);
-          return { title: s.store_title, logo_url: s.store_logo_url, theme: s.store_theme };
+        const initialSlug = extractSlugFromPath(window.location.pathname);
+        if (initialSlug) {
+          const perStoreRaw = localStorage.getItem(`catavor_store_${initialSlug.toLowerCase()}`);
+          if (perStoreRaw) {
+            const s = JSON.parse(perStoreRaw);
+            return { title: s.store_title || s.name, logo_url: s.store_logo_url || s.logo_url, theme: s.store_theme || s.theme };
+          }
+          const raw = localStorage.getItem('catavor_settings');
+          if (raw) {
+            const s = JSON.parse(raw);
+            if (typeof s?.slug === 'string' && s.slug.toLowerCase() === initialSlug.toLowerCase()) {
+              return { title: s.store_title, logo_url: s.store_logo_url, theme: s.store_theme };
+            }
+          }
         }
       } catch { }
     }
@@ -372,7 +392,21 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
       setStoreInfo(null);
       return;
     }
-    setStoreInfo(null);
+    let cachedStoreInfo: { title?: string; logo_url?: string; theme?: string } | null = null;
+    try {
+      const perStoreRaw = localStorage.getItem(`catavor_store_${activeSlug.toLowerCase()}`);
+      if (perStoreRaw) {
+        const parsed = JSON.parse(perStoreRaw);
+        cachedStoreInfo = {
+          title: parsed.store_title || parsed.name,
+          logo_url: parsed.store_logo_url || parsed.logo_url,
+          theme: parsed.store_theme || parsed.theme,
+        };
+      }
+    } catch { }
+    setStoreInfo(cachedStoreInfo);
+    const instantPublicTheme = readServerInjectedStoreTheme(activeSlug) || readCachedPublicStoreTheme(activeSlug) || 'navy';
+    setStoreTheme(instantPublicTheme);
     let isMounted = true;
     const fetchStoreProfile = async () => {
       try {
@@ -389,6 +423,10 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
           });
           if (st.store_theme) {
             setStoreTheme(st.store_theme);
+            writeCachedPublicStoreTheme(activeSlug, st.store_theme, {
+              store_title: st.store_title || st.name,
+              store_logo_url: st.store_logo_url,
+            });
           }
         }
       } catch (err) {
@@ -666,7 +704,10 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
 
   const handleThemeChange = useCallback((newTheme: string) => {
     setStoreTheme(prev => (prev === newTheme ? prev : newTheme));
-  }, []);
+    if (activeSlug) {
+      writeCachedPublicStoreTheme(activeSlug, newTheme);
+    }
+  }, [activeSlug]);
 
   return {
     activeSlug,

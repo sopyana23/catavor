@@ -1,11 +1,9 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
-import { getCustomDomainMeta } from '../../../shared/custom-domain/hostContext';
 import {
-  getFastStoreLogo,
-  getThemeGateStyles,
-  isCatalogChooserRoute,
-} from '../utils/appRouteHelpers';
+  resolveLoadingGateTheme,
+} from '../../../shared/theme/loadingGateTheme';
+import type { MerchantAdminThemeMode } from '../../../shared/theme/merchantAdminTheme';
 
 export interface DesktopLoadingGateProps {
   storeSlug: string | null;
@@ -15,6 +13,8 @@ export interface DesktopLoadingGateProps {
   dynamicPlatformLightLogo: string;
   initialGateLogoRef: React.MutableRefObject<string | null>;
   getStoreSlug: () => string | null;
+  isMerchantAdmin?: boolean;
+  merchantAdminThemeMode?: MerchantAdminThemeMode;
 }
 
 export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
@@ -25,36 +25,46 @@ export const DesktopLoadingGate: React.FC<DesktopLoadingGateProps> = ({
   dynamicPlatformLightLogo,
   initialGateLogoRef,
   getStoreSlug,
+  isMerchantAdmin,
+  merchantAdminThemeMode,
 }) => {
-
-    const currentSlug = getStoreSlug();
-    const isPortalLanding = !currentSlug;
-    let themeFromCache = 'navy';
-    if (currentSlug) {
-      try {
-        const storeCached = localStorage.getItem(`catavor_store_${currentSlug.toLowerCase()}`);
-        if (storeCached) {
-          const parsed = JSON.parse(storeCached);
-          if (parsed?.store_theme) {
-            themeFromCache = parsed.store_theme;
-          }
-        }
-      } catch {}
-    }
-    const activeTheme = isPortalLanding 
-      ? 'portal' 
-      : ((settings as any)?.store_theme || (settingsForm as any)?.store_theme || themeFromCache || 'navy');
-    const themeStyles = getThemeGateStyles(activeTheme, isPortalLanding);
-    const displayLogo = isPortalLanding ? dynamicPlatformLightLogo : (initialGateLogoRef.current || settings.store_logo_url || dynamicPlatformLightLogo || '');
-    const displayTitle = (currentSlug && settings.store_title && settings.store_title !== 'Catavor')
-      ? settings.store_title
-      : (currentSlug ? currentSlug.charAt(0).toUpperCase() + currentSlug.slice(1) : 'Catavor');
-    const displaySubtitle = isPortalLanding
-      ? 'Platform Katalog Digital & Biolink Usaha'
-      : 'Mempersiapkan Halaman...';
+    const currentSlug = storeSlug || getStoreSlug();
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const hasLoadedStoreTheme = Boolean(
+      currentSlug &&
+      (
+        (settings?.slug && String(settings.slug).toLowerCase() === currentSlug.toLowerCase()) ||
+        (settings?.store_title && settings.store_title !== 'Catavor')
+      )
+    );
+    const resolved = resolveLoadingGateTheme({
+      pathname,
+      storeSlug: currentSlug,
+      isMerchantAdmin,
+      merchantAdminMode: merchantAdminThemeMode,
+      storeTheme: (settings as any)?.store_theme || (settingsForm as any)?.store_theme,
+      hasLoadedStoreTheme,
+    });
+    const isPortalLanding = resolved.kind === 'portal';
+    const isPlatformAdmin = resolved.kind === 'platform-admin';
+    const themeStyles = resolved.styles;
+    const displayLogo = (isPortalLanding || isPlatformAdmin)
+      ? dynamicPlatformLightLogo
+      : (initialGateLogoRef.current || settings.store_logo_url || dynamicPlatformLightLogo || '');
+    const displayTitle = isPlatformAdmin
+      ? (platformBranding.siteTitle || 'Catavor')
+      : (currentSlug && settings.store_title && settings.store_title !== 'Catavor')
+        ? settings.store_title
+        : (currentSlug ? currentSlug.charAt(0).toUpperCase() + currentSlug.slice(1) : (platformBranding.siteTitle || 'Catavor'));
+    const displaySubtitle = resolved.subtitle;
 
     return (
-      <div role="status" aria-live="polite" style={{
+      <div
+        role="status"
+        aria-live="polite"
+        data-loading-context={resolved.kind}
+        data-loading-theme={resolved.themeId}
+        style={{
         position: 'fixed',
         inset: 0,
         zIndex: 99999,

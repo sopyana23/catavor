@@ -19,6 +19,7 @@ import { parseModerationCase } from '../utils/mobileAppHelpers';
 import { buildFreshStoreSettingsSeed, clearCatalogChooserNotice, hasPendingCatalogChooserNotice } from '../../../shared/store/catalogLifecycleSync';
 import { invalidateStoreProfileCache } from '../../../shared/store/storeProfileFetcher';
 import { applyMerchantAdminTheme, applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
+import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
 
 export async function runHandleFaunaSubmit(ctx: Record<string, any>, e: React.FormEvent) {
   const {
@@ -3025,15 +3026,11 @@ export async function runHandleThemeSelect(ctx: Record<string, any>, themeId: st
 
     const slug = getStoreSlug();
 
-    // 1. Immediately persist to LocalStorage for instant F5 refresh persistence
+    // 1. Immediately persist to LocalStorage & SSR meta for instant F5 refresh persistence
     try {
       if (slug) {
-        const key = `catavor_store_${slug.toLowerCase()}`;
-        const existing = localStorage.getItem(key);
-        let parsed = existing ? JSON.parse(existing) : {};
-        parsed.store_theme = themeId;
-        localStorage.setItem(key, JSON.stringify(parsed));
-        localStorage.setItem('catavor_settings', JSON.stringify({ ...settings, store_theme: themeId }));
+        writeCachedPublicStoreTheme(slug, themeId);
+        localStorage.setItem('catavor_settings', JSON.stringify({ ...settings, slug: slug.toLowerCase(), store_theme: themeId }));
       }
     } catch (e) { }
 
