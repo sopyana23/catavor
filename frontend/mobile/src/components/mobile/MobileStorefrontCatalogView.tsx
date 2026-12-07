@@ -2,11 +2,14 @@ import { Sparkles, ArrowRight, Loader, ShieldAlert, Clock, Globe, Search, Slider
 import { StorefrontAttributionFooter } from '../../../../shared/branding/StorefrontAttributionFooter';
 import { SharedCatalogEmptyState } from '../../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
+import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../../shared/media/brandMediaLightbox';
 import { resolveCoverObjectPosition } from '../../../../shared/theme/storefrontThemeStudio';
-import React from 'react';
+import React, { useState } from 'react';
 import { AdSenseUnit } from '../AdSenseUnit';
+import { MobileImmersiveLightbox } from '../MobileImmersiveLightbox';
 import { QRCodeMobileSubPage, renderAboutIcon, OperationalHoursCard, WhatsAppContactsCard, OfficialWebsiteCard, SocialMediaSection } from './MobileStoreSettingsBuilders';
 import { FormattedText } from '../FormattedText';
+import { useModalBackHandler } from '../../utils/navigation';
 
 export interface MobileStorefrontCatalogViewProps {
   ctx: Record<string, any>;
@@ -81,6 +84,17 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
   const centeredHeroRef = React.useRef<HTMLElement | null>(null);
   const aboutShowcaseHeroRef = React.useRef<HTMLDivElement | null>(null);
   const aboutProfileHeroRef = React.useRef<HTMLDivElement | null>(null);
+  const [brandMediaPreview, setBrandMediaPreview] = useState<BrandMediaLightboxItem | null>(null);
+  const openBrandMediaPreview = (kind: BrandMediaKind, rawUrl?: string | null) => {
+    const item = buildBrandMediaLightboxItem(kind, rawUrl, settings?.store_title);
+    if (item) setBrandMediaPreview(item);
+  };
+
+  useModalBackHandler({
+    isOpen: Boolean(brandMediaPreview),
+    onClose: () => setBrandMediaPreview(null),
+    modalId: 'mobile_brand_media_lightbox',
+  });
 
   React.useEffect(() => {
     if (typeof onDynamicHeroPassedChange !== 'function') return;
@@ -206,7 +220,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
             <button
               type="button"
               className={`header-more-btn mobile-hero-more-btn${hasMobileCatalogCover ? ' mobile-hero-more-btn--on-cover' : ''}`}
-              onClick={() => setActionMenuData({ type: 'store' })}
+              onClick={(e) => { e.stopPropagation(); setActionMenuData({ type: 'store' }); }}
               aria-label="Menu & Opsi Katalog"
               title="Menu & Opsi Katalog"
             >
@@ -215,7 +229,19 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
           )}
 
           {hasMobileCatalogCover && (
-            <div className="catavor-hero-cover-strip mobile-store-cover-strip">
+            <div
+              className="catavor-hero-cover-strip mobile-store-cover-strip catavor-brand-media-clickable"
+              role="button"
+              tabIndex={0}
+              aria-label={`Lihat sampul ${storeDisplayTitle} ukuran penuh`}
+              onClick={() => openBrandMediaPreview('cover', storeCoverUrl)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openBrandMediaPreview('cover', storeCoverUrl);
+                }
+              }}
+            >
               <img
                 src={storeCoverUrl}
                 alt={`Sampul ${storeDisplayTitle}`}
@@ -240,7 +266,17 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
             }
           >
             <div
-              className="catavor-about-logo mobile-storefront-hero-avatar"
+              className={`catavor-about-logo mobile-storefront-hero-avatar${settings.store_logo_url ? ' catavor-brand-media-clickable' : ''}`}
+              role={settings.store_logo_url ? 'button' : undefined}
+              tabIndex={settings.store_logo_url ? 0 : undefined}
+              aria-label={settings.store_logo_url ? `Lihat foto profil ${storeDisplayTitle} ukuran penuh` : undefined}
+              onClick={settings.store_logo_url ? (e) => { e.stopPropagation(); openBrandMediaPreview('logo', settings.store_logo_url); } : undefined}
+              onKeyDown={settings.store_logo_url ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openBrandMediaPreview('logo', settings.store_logo_url);
+                }
+              } : undefined}
               style={{
                 width: '54px',
                 height: '54px',
@@ -1089,7 +1125,20 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                         }
                                   }
                                 >
-                                  <div className="catavor-about-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden', fontWeight: 800, fontSize: '1.1rem', fontFamily: 'var(--font-heading)' }}>
+                                  <div
+                                    className={`catavor-about-logo${settings.store_logo_url ? ' catavor-brand-media-clickable' : ''}`}
+                                    role={settings.store_logo_url ? 'button' : undefined}
+                                    tabIndex={settings.store_logo_url ? 0 : undefined}
+                                    aria-label={settings.store_logo_url ? `Lihat foto profil ${storeDisplayTitle} ukuran penuh` : undefined}
+                                    onClick={settings.store_logo_url ? (e) => { e.stopPropagation(); openBrandMediaPreview('logo', settings.store_logo_url); } : undefined}
+                                    onKeyDown={settings.store_logo_url ? (e) => {
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        openBrandMediaPreview('logo', settings.store_logo_url);
+                                      }
+                                    } : undefined}
+                                    style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden', fontWeight: 800, fontSize: '1.1rem', fontFamily: 'var(--font-heading)' }}
+                                  >
                                     {settings.store_logo_url ? (
                                       <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                     ) : (
@@ -1161,7 +1210,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                   <button
                                     type="button"
                                     className={`header-more-btn mobile-hero-more-btn${hasAboutCover ? ' mobile-hero-more-btn--on-cover' : ''}`}
-                                    onClick={() => setActionMenuData({ type: 'store' })}
+                                    onClick={(e) => { e.stopPropagation(); setActionMenuData({ type: 'store' }); }}
                                     aria-label="Menu & Opsi Katalog"
                                     title="Menu & Opsi Katalog"
                                   >
@@ -1170,7 +1219,19 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                 )}
                                 {hasAboutCover ? (
                                   <>
-                                    <div className="catavor-hero-cover-strip catavor-about-cover-strip">
+                                    <div
+                                      className="catavor-hero-cover-strip catavor-about-cover-strip catavor-brand-media-clickable"
+                                      role="button"
+                                      tabIndex={0}
+                                      aria-label={`Lihat sampul ${aboutDisplayTitle} ukuran penuh`}
+                                      onClick={() => openBrandMediaPreview('cover', storeCoverUrl)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                          e.preventDefault();
+                                          openBrandMediaPreview('cover', storeCoverUrl);
+                                        }
+                                      }}
+                                    >
                                       <img
                                         src={storeCoverUrl}
                                         alt={`Sampul ${aboutDisplayTitle}`}
@@ -1215,7 +1276,20 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                 className={`catavor-about-profile-header catavor-about-profile-header--duplicate ${showAboutProfileMoreBtn && resolvedAboutLayout === 'bento' ? 'catavor-about-profile-header--has-more-btn' : ''}`}
                                 style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}
                               >
-                                <div className="catavor-about-logo" style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', borderRadius: '50%', width: '44px', height: '44px', display: 'flex', alignItems: 'center', flexShrink: 0, justifyContent: 'center', border: '1px solid var(--border-light)', overflow: 'hidden', fontWeight: 800, fontSize: '1.08rem', fontFamily: 'var(--font-heading)' }}>
+                                <div
+                                  className={`catavor-about-logo${settings.store_logo_url ? ' catavor-brand-media-clickable' : ''}`}
+                                  role={settings.store_logo_url ? 'button' : undefined}
+                                  tabIndex={settings.store_logo_url ? 0 : undefined}
+                                  aria-label={settings.store_logo_url ? `Lihat foto profil ${storeDisplayTitle} ukuran penuh` : undefined}
+                                  onClick={settings.store_logo_url ? () => openBrandMediaPreview('logo', settings.store_logo_url) : undefined}
+                                  onKeyDown={settings.store_logo_url ? (e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      openBrandMediaPreview('logo', settings.store_logo_url);
+                                    }
+                                  } : undefined}
+                                  style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', borderRadius: '50%', width: '44px', height: '44px', display: 'flex', alignItems: 'center', flexShrink: 0, justifyContent: 'center', border: '1px solid var(--border-light)', overflow: 'hidden', fontWeight: 800, fontSize: '1.08rem', fontFamily: 'var(--font-heading)' }}
+                                >
                                   {settings.store_logo_url ? (
                                     <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                   ) : (
@@ -1316,6 +1390,12 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
           compact
         />
       )}
+      <MobileImmersiveLightbox
+        isOpen={Boolean(brandMediaPreview)}
+        images={brandMediaPreview ? [{ src: brandMediaPreview.src, alt: brandMediaPreview.alt, title: brandMediaPreview.title }] : []}
+        currentIndex={0}
+        onClose={() => setBrandMediaPreview(null)}
+      />
     </>
   );
 };

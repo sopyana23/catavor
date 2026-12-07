@@ -10,6 +10,7 @@ import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
 import { buildPublicStorePath, isOnActiveCustomDomain } from '../../../shared/custom-domain/hostContext';
 import { resolveStorefrontBrandingPolicy } from '../../../shared/branding/storefrontBrandingTier';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
+import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
 import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
 import {
   Store as StoreIcon,
@@ -607,6 +608,11 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
   const [showLightbox, setShowLightbox] = useState<boolean>(false);
   const [lightboxIndex, setLightboxIndex] = useState<number>(0);
+  const [brandMediaPreview, setBrandMediaPreview] = useState<BrandMediaLightboxItem | null>(null);
+  const openBrandMediaPreview = useCallback((kind: BrandMediaKind, rawUrl?: string | null) => {
+    const item = buildBrandMediaLightboxItem(kind, rawUrl, settings?.store_title);
+    if (item) setBrandMediaPreview(item);
+  }, [settings?.store_title]);
   const [showPurchaseModal, setShowPurchaseModal] = useState<boolean>(false);
   const [showMarketplacesSubMenu, setShowMarketplacesSubMenu] = useState<boolean>(false);
   const [showRekberExplainerModal, setShowRekberExplainerModal] = useState<boolean>(false);
@@ -3669,28 +3675,43 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       {!isStoreSuspended && activePublicTab === 'catalog' && (() => {
         const tabletCoverUrl = (settings?.store_cover_url || '').trim();
         const hasTabletCover = Boolean(tabletCoverUrl);
+        const tabletLogoUrl = (settings?.store_logo_url || '').trim();
+        const hasTabletLogo = Boolean(tabletLogoUrl);
         const tabletCoverPos = resolveCoverObjectPosition(settings?.store_cover_position);
         const heroInner = (
           <>
             {/* Brand Left: Avatar + Title + Slogan + Badges */}
             <div className="tablet-storefront-hero-brand" style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', flex: 1, minWidth: isTabletMini ? '240px' : '280px' }}>
-              <div className="tablet-storefront-hero-avatar" style={{
-                width: isTabletMini ? '64px' : '76px',
-                height: isTabletMini ? '64px' : '76px',
-                borderRadius: '1.15rem',
-                backgroundColor: hasTabletCover ? 'var(--bg-card)' : 'var(--primary-glow)',
-                border: hasTabletCover ? '4px solid var(--bg-card)' : '2px solid var(--primary)',
-                overflow: 'hidden',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-                color: 'var(--primary)',
-                fontWeight: 900,
-                fontSize: isTabletMini ? '1.5rem' : '1.85rem'
-              }}>
-                {settings.store_logo_url ? (
-                  <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <div
+                className={`tablet-storefront-hero-avatar${hasTabletLogo ? ' catavor-brand-media-clickable' : ''}`}
+                role={hasTabletLogo ? 'button' : undefined}
+                tabIndex={hasTabletLogo ? 0 : undefined}
+                aria-label={hasTabletLogo ? `Lihat foto profil ${settings.store_title || 'Katalog Resmi'} ukuran penuh` : undefined}
+                onClick={hasTabletLogo ? (e) => { e.stopPropagation(); openBrandMediaPreview('logo', tabletLogoUrl); } : undefined}
+                onKeyDown={hasTabletLogo ? (e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openBrandMediaPreview('logo', tabletLogoUrl);
+                  }
+                } : undefined}
+                style={{
+                  width: isTabletMini ? '64px' : '76px',
+                  height: isTabletMini ? '64px' : '76px',
+                  borderRadius: '1.15rem',
+                  backgroundColor: hasTabletCover ? 'var(--bg-card)' : 'var(--primary-glow)',
+                  border: hasTabletCover ? '4px solid var(--bg-card)' : '2px solid var(--primary)',
+                  overflow: 'hidden',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  color: 'var(--primary)',
+                  fontWeight: 900,
+                  fontSize: isTabletMini ? '1.5rem' : '1.85rem'
+                }}
+              >
+                {hasTabletLogo ? (
+                  <img src={tabletLogoUrl} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
                   (settings.store_title || slug || 'C').charAt(0).toUpperCase()
                 )}
@@ -3845,7 +3866,19 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           >
             {hasTabletCover ? (
               <>
-                <div className="catavor-hero-cover-strip tablet-store-cover-strip">
+                <div
+                  className="catavor-hero-cover-strip tablet-store-cover-strip catavor-brand-media-clickable"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Lihat sampul ${settings.store_title || 'Katalog Resmi'} ukuran penuh`}
+                  onClick={() => openBrandMediaPreview('cover', tabletCoverUrl)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openBrandMediaPreview('cover', tabletCoverUrl);
+                    }
+                  }}
+                >
                   <img
                     src={tabletCoverUrl}
                     alt={`Sampul ${settings.store_title || 'Katalog Resmi'}`}
@@ -4022,13 +4055,28 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
             {(() => {
               const aboutCoverUrl = (settings?.store_cover_url || '').trim();
               const hasAboutCover = Boolean(aboutCoverUrl);
+              const aboutLogoUrl = (settings?.store_logo_url || '').trim();
+              const hasAboutLogo = Boolean(aboutLogoUrl);
               const aboutCoverPos = resolveCoverObjectPosition(settings?.store_cover_position);
               const tabletShowcaseContent = (
                 <>
                   <div className="catavor-about-showcase-brand" style={{ display: 'flex', alignItems: hasAboutCover ? 'flex-start' : 'center', gap: '1rem', flex: 1, minWidth: '220px' }}>
-                    <div className="catavor-about-logo" style={{ width: '58px', height: '58px', borderRadius: '14px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}>
-                      {settings.store_logo_url ? (
-                        <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <div
+                      className={`catavor-about-logo${hasAboutLogo ? ' catavor-brand-media-clickable' : ''}`}
+                      role={hasAboutLogo ? 'button' : undefined}
+                      tabIndex={hasAboutLogo ? 0 : undefined}
+                      aria-label={hasAboutLogo ? `Lihat foto profil ${settings.store_title || 'Katalog Resmi'} ukuran penuh` : undefined}
+                      onClick={hasAboutLogo ? (e) => { e.stopPropagation(); openBrandMediaPreview('logo', aboutLogoUrl); } : undefined}
+                      onKeyDown={hasAboutLogo ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openBrandMediaPreview('logo', aboutLogoUrl);
+                        }
+                      } : undefined}
+                      style={{ width: '58px', height: '58px', borderRadius: '14px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}
+                    >
+                      {hasAboutLogo ? (
+                        <img src={aboutLogoUrl} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       ) : (
                         <Info size={26} />
                       )}
@@ -4085,7 +4133,19 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 >
                   {hasAboutCover ? (
                     <>
-                      <div className="catavor-hero-cover-strip catavor-about-cover-strip">
+                      <div
+                        className="catavor-hero-cover-strip catavor-about-cover-strip catavor-brand-media-clickable"
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Lihat sampul ${settings.store_title || 'Tentang Kami'} ukuran penuh`}
+                        onClick={() => openBrandMediaPreview('cover', aboutCoverUrl)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openBrandMediaPreview('cover', aboutCoverUrl);
+                          }
+                        }}
+                      >
                         <img
                           src={aboutCoverUrl}
                           alt={`Sampul ${settings.store_title || 'Tentang Kami'}`}
@@ -4110,7 +4170,20 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 {/* Card 1: Profil & Cerita Toko */}
                 <div className="tablet-bento-card catavor-about-card">
                   <div className="catavor-about-profile-header catavor-about-profile-header--duplicate" style={{ display: 'flex', alignItems: 'center', gap: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1.25rem' }}>
-                    <div className="catavor-about-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}>
+                    <div
+                      className={`catavor-about-logo${settings.store_logo_url ? ' catavor-brand-media-clickable' : ''}`}
+                      role={settings.store_logo_url ? 'button' : undefined}
+                      tabIndex={settings.store_logo_url ? 0 : undefined}
+                      aria-label={settings.store_logo_url ? `Lihat foto profil ${settings.store_title || 'Katalog Resmi'} ukuran penuh` : undefined}
+                      onClick={settings.store_logo_url ? () => openBrandMediaPreview('logo', settings.store_logo_url) : undefined}
+                      onKeyDown={settings.store_logo_url ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openBrandMediaPreview('logo', settings.store_logo_url);
+                        }
+                      } : undefined}
+                      style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}
+                    >
                       {settings.store_logo_url ? (
                         <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       ) : (
@@ -5115,12 +5188,23 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         visibleWhen={Boolean(
           !isStoreSuspended &&
           !showLightbox &&
+          !brandMediaPreview &&
           !showTabletFilterSheet &&
           !showShareModal &&
           !showPurchaseModal &&
           !showRekberExplainerModal &&
           !reportModalData
         )}
+      />
+
+      {/* Brand Cover & Profile Logo Detail Lightbox */}
+      <TabletImageLightbox
+        isOpen={Boolean(brandMediaPreview)}
+        images={brandMediaPreview ? [brandMediaPreview.src] : []}
+        initialIndex={0}
+        productName={brandMediaPreview?.title}
+        showCounter={false}
+        onClose={() => setBrandMediaPreview(null)}
       />
 
       {/* 7. Report Modal (Desktop Parity with Tablet Ergonomics) */}

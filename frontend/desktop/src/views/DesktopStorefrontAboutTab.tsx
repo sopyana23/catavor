@@ -16,6 +16,7 @@ export interface DesktopStorefrontAboutTabProps {
   getStoreSlug: () => string | null;
   handleSafeExternalRedirect: any;
   handleShareStore: any;
+  onPreviewBrandMedia?: (kind: 'logo' | 'cover', url?: string | null) => void;
   setActivePublicTab: FlexibleSetter;
   settings: any;
   storeSlug: any;
@@ -26,7 +27,7 @@ export interface DesktopStorefrontAboutTabProps {
 export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps> = ({
   getStoreSlug,
   handleSafeExternalRedirect,
-  handleShareStore,
+  onPreviewBrandMedia,
   setActivePublicTab,
   settings,
   storeSlug,
@@ -126,13 +127,30 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                   {(() => {
                     const aboutCoverUrl = (settings?.store_cover_url || '').trim();
                     const hasAboutCover = Boolean(aboutCoverUrl);
+                    const aboutLogoUrl = (settings?.store_logo_url || '').trim();
+                    const hasAboutLogo = Boolean(aboutLogoUrl);
                     const aboutCoverPos = resolveCoverObjectPosition(settings?.store_cover_position);
+                    const canPreviewLogo = Boolean(hasAboutLogo && onPreviewBrandMedia);
+                    const canPreviewCover = Boolean(hasAboutCover && onPreviewBrandMedia);
                     const showcaseContent = (
                       <>
                         <div className="catavor-about-showcase-brand" style={{ display: 'flex', alignItems: hasAboutCover ? 'flex-start' : 'center', gap: '1.1rem', flex: 1, minWidth: '240px' }}>
-                          <div className="catavor-about-logo" style={{ width: '64px', height: '64px', borderRadius: '14px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}>
-                            {settings.store_logo_url ? (
-                              <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <div
+                            className={`catavor-about-logo${canPreviewLogo ? ' catavor-brand-media-clickable' : ''}`}
+                            role={canPreviewLogo ? 'button' : undefined}
+                            tabIndex={canPreviewLogo ? 0 : undefined}
+                            aria-label={canPreviewLogo ? `Lihat foto profil ${settings.store_title || 'Katalog Resmi'} ukuran penuh` : undefined}
+                            onClick={canPreviewLogo ? (e) => { e.stopPropagation(); onPreviewBrandMedia?.('logo', aboutLogoUrl); } : undefined}
+                            onKeyDown={canPreviewLogo ? (e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                onPreviewBrandMedia?.('logo', aboutLogoUrl);
+                              }
+                            } : undefined}
+                            style={{ width: '64px', height: '64px', borderRadius: '14px', backgroundColor: 'var(--bg-card)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}
+                          >
+                            {hasAboutLogo ? (
+                              <img src={aboutLogoUrl} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             ) : (
                               <Info size={28} />
                             )}
@@ -189,7 +207,19 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                       >
                         {hasAboutCover ? (
                           <>
-                            <div className="catavor-hero-cover-strip catavor-about-cover-strip">
+                            <div
+                              className={`catavor-hero-cover-strip catavor-about-cover-strip${canPreviewCover ? ' catavor-brand-media-clickable' : ''}`}
+                              role={canPreviewCover ? 'button' : undefined}
+                              tabIndex={canPreviewCover ? 0 : undefined}
+                              aria-label={canPreviewCover ? `Lihat sampul ${settings.store_title || 'Tentang Kami'} ukuran penuh` : undefined}
+                              onClick={canPreviewCover ? () => onPreviewBrandMedia?.('cover', aboutCoverUrl) : undefined}
+                              onKeyDown={canPreviewCover ? (e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  onPreviewBrandMedia?.('cover', aboutCoverUrl);
+                                }
+                              } : undefined}
+                            >
                               <img
                                 src={aboutCoverUrl}
                                 alt={`Sampul ${settings.store_title || 'Tentang Kami'}`}
@@ -214,7 +244,20 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                       {/* Card 1: Profil & Cerita Toko */}
                       <div className="desktop-bento-card catavor-about-card">
                         <div className="catavor-about-profile-header catavor-about-profile-header--duplicate" style={{ display: 'flex', alignItems: 'center', gap: '1rem', borderBottom: '1px solid var(--border-light)', paddingBottom: '1.25rem' }}>
-                          <div className="catavor-about-logo" style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}>
+                          <div
+                            className={`catavor-about-logo${(settings.store_logo_url && onPreviewBrandMedia) ? ' catavor-brand-media-clickable' : ''}`}
+                            role={(settings.store_logo_url && onPreviewBrandMedia) ? 'button' : undefined}
+                            tabIndex={(settings.store_logo_url && onPreviewBrandMedia) ? 0 : undefined}
+                            aria-label={(settings.store_logo_url && onPreviewBrandMedia) ? `Lihat foto profil ${settings.store_title || 'Katalog Resmi'} ukuran penuh` : undefined}
+                            onClick={(settings.store_logo_url && onPreviewBrandMedia) ? () => onPreviewBrandMedia('logo', settings.store_logo_url) : undefined}
+                            onKeyDown={(settings.store_logo_url && onPreviewBrandMedia) ? (e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                onPreviewBrandMedia('logo', settings.store_logo_url);
+                              }
+                            } : undefined}
+                            style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid var(--border-light)', overflow: 'hidden' }}
+                          >
                             {settings.store_logo_url ? (
                               <img src={settings.store_logo_url} alt={settings.store_title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             ) : (

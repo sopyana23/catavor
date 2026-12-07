@@ -1,17 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { ActiveCatalogFilterChips } from '../../../shared/catalog/ActiveCatalogFilterChips';
 import { countActiveCatalogFilters } from '../../../shared/catalog/productTypePills';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
+import { buildBrandMediaLightboxItem, type BrandMediaKind, type BrandMediaLightboxItem } from '../../../shared/media/brandMediaLightbox';
 import { getCatalogReportReasons } from '../../../shared/reporting/reportReasons';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { buildWALink } from '../constants/catalogDomainConstants';
+import { useModalBackHandler } from '../utils/navigation';
 import { Archive, ArrowRight, Building2, Clock, FileCode, Flag, Globe, Info, Layers, Loader, MapPin, MessageCircle, MoreVertical, Package, PawPrint, RotateCcw, Search, Share2, ShieldAlert, Sparkles, Sprout, Tag, Utensils, Wrench, X } from 'lucide-react';
 
 const DesktopStorefrontAboutTab = React.lazy(() => import('../views/DesktopStorefrontAboutTab').then(m => ({ default: m.DesktopStorefrontAboutTab })))
+const ResponsiveImageLightbox = React.lazy(() => import('../../../shared/media/ResponsiveImageLightbox').then(m => ({ default: m.ResponsiveImageLightbox })))
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -137,15 +140,41 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
 }) => {
   const storeCoverUrl = (settings?.store_cover_url || '').trim();
   const hasStoreCover = Boolean(storeCoverUrl);
+  const storeLogoUrl = (settings?.store_logo_url || '').trim();
+  const hasStoreLogo = Boolean(storeLogoUrl);
   const coverObjectPosition = resolveCoverObjectPosition(settings?.store_cover_position);
+  const [brandMediaPreview, setBrandMediaPreview] = useState<BrandMediaLightboxItem | null>(null);
+
+  const openBrandMediaPreview = (kind: BrandMediaKind, rawUrl?: string | null) => {
+    const item = buildBrandMediaLightboxItem(kind, rawUrl, settings?.store_title);
+    if (item) setBrandMediaPreview(item);
+  };
+
+  useModalBackHandler({
+    isOpen: Boolean(brandMediaPreview),
+    onClose: () => setBrandMediaPreview(null),
+    modalId: 'desktop_brand_media_lightbox',
+  });
 
   const renderDesktopShowcaseContent = () => (
     <>
       <div className="desktop-store-brand-left">
-        <div className="desktop-store-avatar">
-          {settings.store_logo_url ? (
+        <div
+          className={`desktop-store-avatar${hasStoreLogo ? ' catavor-brand-media-clickable' : ''}`}
+          role={hasStoreLogo ? 'button' : undefined}
+          tabIndex={hasStoreLogo ? 0 : undefined}
+          aria-label={hasStoreLogo ? `Lihat foto profil ${settings.store_title || 'Katalog Resmi'} ukuran penuh` : undefined}
+          onClick={hasStoreLogo ? (e) => { e.stopPropagation(); openBrandMediaPreview('logo', storeLogoUrl); } : undefined}
+          onKeyDown={hasStoreLogo ? (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openBrandMediaPreview('logo', storeLogoUrl);
+            }
+          } : undefined}
+        >
+          {hasStoreLogo ? (
             <img 
-              src={settings.store_logo_url} 
+              src={storeLogoUrl} 
               alt={settings.store_title} 
               style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
             />
@@ -251,7 +280,19 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                 >
                   {hasStoreCover ? (
                     <>
-                      <div className="catavor-hero-cover-strip desktop-store-cover-strip">
+                      <div
+                        className="catavor-hero-cover-strip desktop-store-cover-strip catavor-brand-media-clickable"
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Lihat sampul ${settings.store_title || 'Katalog Resmi'} ukuran penuh`}
+                        onClick={() => openBrandMediaPreview('cover', storeCoverUrl)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openBrandMediaPreview('cover', storeCoverUrl);
+                          }
+                        }}
+                      >
                         <img
                           src={storeCoverUrl}
                           alt={`Sampul ${settings.store_title || 'Katalog Resmi'}`}
@@ -275,6 +316,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
     getStoreSlug={getStoreSlug}
     handleSafeExternalRedirect={handleSafeExternalRedirect}
     handleShareStore={handleShareStore}
+    onPreviewBrandMedia={openBrandMediaPreview}
     setActivePublicTab={setActivePublicTab}
     settings={settings}
     storeSlug={storeSlug}
@@ -1065,6 +1107,18 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
             storeTitle={settings.store_title}
             storeSlug={storeSlug || settings.slug}
           />
+        )}
+        {brandMediaPreview && (
+          <React.Suspense fallback={null}>
+            <ResponsiveImageLightbox
+              isOpen={Boolean(brandMediaPreview)}
+              images={[{ src: brandMediaPreview.src, alt: brandMediaPreview.alt, title: brandMediaPreview.title }]}
+              currentIndex={0}
+              onClose={() => setBrandMediaPreview(null)}
+              formFactor="desktop"
+              showCounter={false}
+            />
+          </React.Suspense>
         )}
       </>
     )
