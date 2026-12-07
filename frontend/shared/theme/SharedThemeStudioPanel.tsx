@@ -23,6 +23,7 @@ import {
   PALETTE_MAP,
   PUBLIC_PALETTES,
   SURFACE_STYLES,
+  TEMPLATE_CATEGORIES,
   THEME_STUDIO_TEMPLATES,
   defaultStorefrontThemeConfig,
   ensureFontPairingLoaded,
@@ -35,6 +36,7 @@ import {
   type PublicPaletteId,
   type StorefrontThemeConfig,
   type SurfaceStyleId,
+  type TemplateCategoryId,
 } from './storefrontThemeStudio';
 
 export type ThemeStudioFormFactor = 'desktop' | 'tablet' | 'mobile';
@@ -86,7 +88,16 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
 
   const [draft, setDraft] = useState<StorefrontThemeConfig>(persistedConfig);
   const [activeTab, setActiveTab] = useState<StudioAxisTab>('templates');
+  const [templateCategory, setTemplateCategory] = useState<TemplateCategoryId>('all');
   const [localSaving, setLocalSaving] = useState(false);
+
+  const visibleTemplates = useMemo(
+    () =>
+      templateCategory === 'all'
+        ? THEME_STUDIO_TEMPLATES
+        : THEME_STUDIO_TEMPLATES.filter((t) => t.category === templateCategory),
+    [templateCategory],
+  );
 
   // Sync draft when persisted store settings change (e.g. switching store or initial hydration)
   const persistedKey = JSON.stringify(persistedConfig);
@@ -99,9 +110,9 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
     ensureFontPairingLoaded(draft.font_pairing);
   }, [draft.font_pairing]);
 
-  // Preload all pairings when merchant opens the Typography tab so specimens render genuinely
+  // Preload all pairings when merchant browses Templates or Typography so specimen headings render authentically
   useEffect(() => {
-    if (activeTab === 'typography') {
+    if (activeTab === 'templates' || activeTab === 'typography') {
       for (const fp of FONT_PAIRINGS) {
         ensureFontPairingLoaded(fp.id);
       }
@@ -777,122 +788,207 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
 
           {/* TAB 1: CANVA-STYLE STARTER TEMPLATES */}
           {activeTab === 'templates' && (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, minmax(0, 1fr))',
-                gap: '0.75rem',
-              }}
-            >
-              {THEME_STUDIO_TEMPLATES.map((tpl) => {
-                const tplPal = PALETTE_MAP[tpl.config.palette];
-                const tplFont = FONT_PAIRING_MAP[tpl.config.font_pairing];
-                const tplResolvedAccent = tpl.config.accent_color
-                  ? resolveAccessibleAccent(tpl.config.accent_color, tplPal.id)
-                  : null;
-                const tplAccent = tplResolvedAccent ? tplResolvedAccent.primary : tplPal.primary;
-                const isSelected = draft.template_id === tpl.id;
-                const isSerifTpl =
-                  tpl.config.font_pairing === 'editorial' ||
-                  tpl.config.font_pairing === 'artisanal' ||
-                  tpl.config.font_pairing === 'classic';
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+              {/* Niche Category Filter Pills */}
+              <div
+                role="group"
+                aria-label="Filter kategori template etalase"
+                style={{
+                  display: 'flex',
+                  flexWrap: isMobile ? 'nowrap' : 'wrap',
+                  overflowX: isMobile ? 'auto' : 'visible',
+                  gap: '0.4rem',
+                  paddingBottom: isMobile ? '0.15rem' : 0,
+                  WebkitOverflowScrolling: 'touch',
+                }}
+              >
+                {TEMPLATE_CATEGORIES.map((cat) => {
+                  const activeCat = templateCategory === cat.id;
+                  const count =
+                    cat.id === 'all'
+                      ? THEME_STUDIO_TEMPLATES.length
+                      : THEME_STUDIO_TEMPLATES.filter((t) => t.category === cat.id).length;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      aria-pressed={activeCat}
+                      onClick={() => setTemplateCategory(cat.id)}
+                      style={{
+                        minHeight: isDesktop ? '34px' : '44px',
+                        padding: isDesktop ? '0.32rem 0.72rem' : '0.45rem 0.85rem',
+                        borderRadius: '999px',
+                        border: activeCat ? '1px solid var(--primary)' : '1px solid var(--border-light)',
+                        backgroundColor: activeCat ? 'var(--primary)' : 'var(--bg-card)',
+                        color: activeCat ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
+                        fontSize: '0.73rem',
+                        fontWeight: activeCat ? 700 : 600,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                        transition: 'all 0.16s ease',
+                      }}
+                    >
+                      <span>{cat.label}</span>
+                      <span
+                        style={{
+                          fontSize: '0.66rem',
+                          fontWeight: 700,
+                          opacity: activeCat ? 0.92 : 0.78,
+                        }}
+                      >
+                        ({count})
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
-                return (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    onClick={() => handleApplyTemplate(tpl.id, tpl.config)}
-                    style={{
-                      textAlign: 'left',
-                      padding: '0.9rem 1rem',
-                      borderRadius: '12px',
-                      border: isSelected ? `2px solid ${tplAccent}` : '1px solid var(--border-light)',
-                      backgroundColor: tplPal.bgCard,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.55rem',
-                      boxShadow: isSelected ? `0 0 0 3px ${tplAccent}22` : '0 2px 10px rgba(0,0,0,0.06)',
-                      transition: 'all 0.18s ease',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem', width: '100%' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0, flex: 1 }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            gap: '3px',
-                            padding: '4px',
-                            borderRadius: '7px',
-                            backgroundColor: tplPal.bgDeep,
-                            border: `1px solid ${tplPal.borderLight}`,
-                            flexShrink: 0,
-                          }}
-                        >
-                          <span style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: tplAccent }} />
-                          <span style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: tplPal.accent }} />
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.12rem', minWidth: 0 }}>
-                          <span
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+                  gap: '0.75rem',
+                }}
+              >
+                {visibleTemplates.map((tpl) => {
+                  const tplPal = PALETTE_MAP[tpl.config.palette];
+                  const tplFont = FONT_PAIRING_MAP[tpl.config.font_pairing];
+                  const tplResolvedAccent = tpl.config.accent_color
+                    ? resolveAccessibleAccent(tpl.config.accent_color, tplPal.id)
+                    : null;
+                  const tplAccent = tplResolvedAccent ? tplResolvedAccent.primary : tplPal.primary;
+                  const isSelected = draft.template_id === tpl.id;
+                  const isSerifTpl =
+                    tpl.config.font_pairing === 'editorial' ||
+                    tpl.config.font_pairing === 'artisanal' ||
+                    tpl.config.font_pairing === 'classic';
+                  const ratioShort =
+                    CARD_RATIOS.find((r) => r.id === tpl.config.card_ratio)?.ratioLabel || '1 : 1';
+                  const surfaceShort =
+                    SURFACE_STYLES.find((s) => s.id === tpl.config.surface_style)?.name ||
+                    tpl.config.surface_style;
+
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      data-template-id={tpl.id}
+                      onClick={() => handleApplyTemplate(tpl.id, tpl.config)}
+                      style={{
+                        textAlign: 'left',
+                        padding: '0.9rem 1rem',
+                        borderRadius: '12px',
+                        border: isSelected ? `2px solid ${tplAccent}` : '1px solid var(--border-light)',
+                        backgroundColor: tplPal.bgCard,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.5rem',
+                        boxShadow: isSelected ? `0 0 0 3px ${tplAccent}22` : '0 2px 10px rgba(0,0,0,0.06)',
+                        transition: 'all 0.18s ease',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem', width: '100%' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0, flex: 1 }}>
+                          <div
                             style={{
-                              fontFamily: tplFont.headingFamily,
-                              fontSize: isSerifTpl ? '1.05rem' : '0.92rem',
-                              fontWeight: isSerifTpl ? 700 : 800,
-                              color: tplPal.textPrimary,
-                              lineHeight: 1.2,
+                              display: 'flex',
+                              gap: '3px',
+                              padding: '4px',
+                              borderRadius: '7px',
+                              backgroundColor: tplPal.bgDeep,
+                              border: `1px solid ${tplPal.borderLight}`,
+                              flexShrink: 0,
                             }}
                           >
-                            {tpl.name}
-                          </span>
+                            <span style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: tplAccent }} />
+                            <span style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: tplPal.accent }} />
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.12rem', minWidth: 0 }}>
+                            <span
+                              style={{
+                                fontFamily: tplFont.headingFamily,
+                                fontSize: isSerifTpl ? '1.05rem' : '0.92rem',
+                                fontWeight: isSerifTpl ? 700 : 800,
+                                color: tplPal.textPrimary,
+                                lineHeight: 1.2,
+                              }}
+                            >
+                              {tpl.name}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: '0.6rem',
+                                fontWeight: 700,
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.07em',
+                                color: tplPal.textSecondary,
+                              }}
+                            >
+                              {tpl.vibe}
+                            </span>
+                          </div>
+                        </div>
+                        {isSelected && (
                           <span
                             style={{
                               fontSize: '0.6rem',
                               fontWeight: 700,
                               textTransform: 'uppercase',
-                              letterSpacing: '0.07em',
-                              color: tplPal.textSecondary,
+                              letterSpacing: '0.06em',
+                              color: tplAccent,
+                              backgroundColor: `${tplAccent}18`,
+                              border: `1px solid ${tplAccent}`,
+                              padding: '0.16rem 0.48rem',
+                              borderRadius: '999px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.2rem',
+                              flexShrink: 0,
                             }}
                           >
-                            {tpl.vibe}
+                            <CheckCircle2 size={10} />
+                            Dipilih
                           </span>
-                        </div>
+                        )}
                       </div>
-                      {isSelected && (
-                        <span
-                          style={{
-                            fontSize: '0.6rem',
-                            fontWeight: 700,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.06em',
-                            color: tplAccent,
-                            backgroundColor: `${tplAccent}18`,
-                            border: `1px solid ${tplAccent}`,
-                            padding: '0.16rem 0.48rem',
-                            borderRadius: '999px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.2rem',
-                            flexShrink: 0,
-                          }}
-                        >
-                          <CheckCircle2 size={10} />
-                          Dipilih
-                        </span>
-                      )}
-                    </div>
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: '0.74rem',
-                        lineHeight: 1.45,
-                        color: tplPal.textSecondary,
-                      }}
-                    >
-                      {tpl.desc}
-                    </p>
-                  </button>
-                );
-              })}
+                      <p
+                        style={{
+                          margin: 0,
+                          fontSize: '0.74rem',
+                          lineHeight: 1.45,
+                          color: tplPal.textSecondary,
+                        }}
+                      >
+                        {tpl.desc}
+                      </p>
+                      <div
+                        style={{
+                          marginTop: 'auto',
+                          paddingTop: '0.35rem',
+                          borderTop: `1px solid ${tplPal.borderLight}`,
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: '0.3rem',
+                          fontSize: '0.62rem',
+                          fontWeight: 600,
+                          color: tplPal.textSecondary,
+                        }}
+                      >
+                        <span>{tplFont.headingLabel}</span>
+                        <span aria-hidden="true">/</span>
+                        <span>{ratioShort}</span>
+                        <span aria-hidden="true">/</span>
+                        <span>{surfaceShort}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 

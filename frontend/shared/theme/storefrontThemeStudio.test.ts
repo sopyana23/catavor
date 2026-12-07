@@ -4,6 +4,7 @@ import {
   CURATED_ACCENT_SWATCHES,
   PALETTE_MAP,
   PUBLIC_PALETTES,
+  TEMPLATE_CATEGORIES,
   THEME_STUDIO_TEMPLATES,
   defaultStorefrontThemeConfig,
   getContrastRatio,
@@ -11,10 +12,23 @@ import {
   resolveAccessibleAccent,
 } from './storefrontThemeStudio.ts';
 
-test('all 8 Canva-style starter templates normalize cleanly and meet WCAG AA contrast', () => {
-  assert.equal(THEME_STUDIO_TEMPLATES.length, 8);
+test('all 14 Canva-style starter templates normalize cleanly, cover all 4 niche categories, and meet WCAG AA contrast', () => {
+  assert.equal(THEME_STUDIO_TEMPLATES.length, 14);
+  const seenIds = new Set<string>();
+  const seenSignatures = new Set<string>();
+  const seenCategories = new Set<string>();
+
   for (const tpl of THEME_STUDIO_TEMPLATES) {
+    assert.ok(!seenIds.has(tpl.id), `duplicate template id: ${tpl.id}`);
+    seenIds.add(tpl.id);
+    seenCategories.add(tpl.category);
+
+    const sig = JSON.stringify({ ...tpl.config, template_id: '' });
+    assert.ok(!seenSignatures.has(sig), `duplicate visual config on ${tpl.id}`);
+    seenSignatures.add(sig);
+
     const normalized = normalizeStorefrontThemeConfig(tpl.config);
+    assert.equal(normalized.template_id, tpl.id, `template_id mismatch on ${tpl.id}`);
     assert.equal(normalized.palette, tpl.config.palette, `palette mismatch on ${tpl.id}`);
     assert.equal(normalized.font_pairing, tpl.config.font_pairing, `font mismatch on ${tpl.id}`);
     assert.equal(normalized.surface_style, tpl.config.surface_style, `surface mismatch on ${tpl.id}`);
@@ -33,6 +47,12 @@ test('all 8 Canva-style starter templates normalize cleanly and meet WCAG AA con
         resolved.contrastOnPrimary >= 4.5,
         `template ${tpl.id} onPrimary contrast < 4.5 (${resolved.contrastOnPrimary})`,
       );
+    }
+  }
+
+  for (const cat of TEMPLATE_CATEGORIES) {
+    if (cat.id !== 'all') {
+      assert.ok(seenCategories.has(cat.id), `missing templates for category ${cat.id}`);
     }
   }
 });

@@ -28,6 +28,7 @@ export type SurfaceStyleId =
 export type HeroLayoutId = 'split' | 'centered' | 'compact';
 export type CardRatioId = 'square' | 'portrait' | 'landscape';
 export type CardDensityId = 'clean' | 'standard' | 'detailed';
+export type TemplateCategoryId = 'all' | 'editorial' | 'culinary' | 'minimal' | 'dark';
 
 export interface StorefrontThemeConfig {
   template_id: string;
@@ -80,9 +81,18 @@ export interface ThemeTemplatePreset {
   id: string;
   name: string;
   vibe: string;
+  category: Exclude<TemplateCategoryId, 'all'>;
   desc: string;
   config: StorefrontThemeConfig;
 }
+
+export const TEMPLATE_CATEGORIES: ReadonlyArray<{ id: TemplateCategoryId; label: string }> = [
+  { id: 'all', label: 'Semua' },
+  { id: 'editorial', label: 'Editorial & Fesyen' },
+  { id: 'culinary', label: 'Kuliner & Kafe' },
+  { id: 'minimal', label: 'Minimalis & Studio' },
+  { id: 'dark', label: 'Kreatif & Gelap' },
+];
 
 export interface AccessibleAccentResolution {
   primary: string;
@@ -438,10 +448,14 @@ export const CARD_DENSITIES: ReadonlyArray<{ id: CardDensityId; name: string; de
 export const CURATED_ACCENT_SWATCHES: ReadonlyArray<{ name: string; hex: string }> = [
   { name: 'Espresso', hex: '#6b4226' },
   { name: 'Terracotta', hex: '#b4532a' },
+  { name: 'Coffee Forest', hex: '#006241' },
+  { name: 'Botanical Pine', hex: '#224228' },
+  { name: 'Coral Rausch', hex: '#c81040' },
   { name: 'Oxblood Rose', hex: '#e0869a' },
   { name: 'Obsidian Ink', hex: '#18181b' },
   { name: 'Matcha Pine', hex: '#3d634d' },
   { name: 'Royal Cobalt', hex: '#2563eb' },
+  { name: 'Linear Indigo', hex: '#818cf8' },
   { name: 'Plum Berry', hex: '#83254f' },
   { name: 'Champagne Gold', hex: '#c9a27e' },
 ];
@@ -451,6 +465,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
     id: 'atelier-ivory',
     name: 'Atelier Ivory',
     vibe: 'Editorial Light',
+    category: 'editorial',
     desc: 'Kertas gading hangat, serif majalah, foto lookbook 4:5, dan hero butik tengah.',
     config: {
       template_id: 'atelier-ivory',
@@ -464,47 +479,50 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
     },
   },
   {
-    id: 'oxblood-velvet',
-    name: 'Oxblood Velvet',
-    vibe: 'Dark Art-House',
-    desc: 'Beludru plum gelap, dusty rose kontras tinggi, galeri bersih 4:5.',
+    id: 'editorial-paper',
+    name: 'Editorial Paper',
+    vibe: 'Warm Terracotta',
+    category: 'editorial',
+    desc: 'Kanvas kertas hangat dengan aksen tanah liat terakota, serif Fraunces, dan bingkai tipis tenang.',
     config: {
-      template_id: 'oxblood-velvet',
-      palette: 'velvet',
-      accent_color: '',
-      font_pairing: 'editorial',
+      template_id: 'editorial-paper',
+      palette: 'atelier',
+      accent_color: '#a9583e',
+      font_pairing: 'artisanal',
       surface_style: 'hairline',
+      hero_layout: 'split',
+      card_ratio: 'portrait',
+      card_density: 'standard',
+    },
+  },
+  {
+    id: 'maison-monochrome',
+    name: 'Maison Monochrome',
+    vibe: 'High Fashion',
+    category: 'editorial',
+    desc: 'Hitam-putih tegas ala rumah mode dengan sudut arsitektural 4px dan galeri lookbook 4:5 bersih.',
+    config: {
+      template_id: 'maison-monochrome',
+      palette: 'navy',
+      accent_color: '#0f0f10',
+      font_pairing: 'swiss',
+      surface_style: 'sharp',
       hero_layout: 'centered',
       card_ratio: 'portrait',
       card_density: 'clean',
     },
   },
   {
-    id: 'swiss-minimal',
-    name: 'Swiss Gallery',
-    vibe: 'Monochrome Minimal',
-    desc: 'Putih-hitam presisi ala studio modern dengan sudut tegas 4px dan header ringkas.',
+    id: 'calm-wellness',
+    name: 'Calm Wellness',
+    vibe: 'Skincare & Spa',
+    category: 'editorial',
+    desc: 'Krem pasir lembut berpadu hijau hutan teduh, serif editorial tinggi, dan kartu membulat halus.',
     config: {
-      template_id: 'swiss-minimal',
-      palette: 'navy',
-      accent_color: '#18181b',
-      font_pairing: 'swiss',
-      surface_style: 'sharp',
-      hero_layout: 'compact',
-      card_ratio: 'square',
-      card_density: 'clean',
-    },
-  },
-  {
-    id: 'matcha-botanical',
-    name: 'Matcha Botanical',
-    vibe: 'Organic Gen Z',
-    desc: 'Hijau sage & batu kapur lembut dengan serif Fraunces hangat dan kartu membulat.',
-    config: {
-      template_id: 'matcha-botanical',
-      palette: 'sage',
-      accent_color: '',
-      font_pairing: 'artisanal',
+      template_id: 'calm-wellness',
+      palette: 'atelier',
+      accent_color: '#224228',
+      font_pairing: 'editorial',
       surface_style: 'elevated',
       hero_layout: 'centered',
       card_ratio: 'portrait',
@@ -512,25 +530,10 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
     },
   },
   {
-    id: 'studio-noir',
-    name: 'Studio Noir',
-    vibe: 'Creative Tech Dark',
-    desc: 'Gelap slate dengan Space Grotesk, permukaan kaca buram, dan kartu sinematik 4:3.',
-    config: {
-      template_id: 'studio-noir',
-      palette: 'nordic',
-      accent_color: '#93c5fd',
-      font_pairing: 'studio',
-      surface_style: 'glass',
-      hero_layout: 'split',
-      card_ratio: 'landscape',
-      card_density: 'standard',
-    },
-  },
-  {
     id: 'rose-boutique',
     name: 'Rose Boutique',
     vibe: 'Soft Fashion',
+    category: 'editorial',
     desc: 'Nuansa pastel mawar dengan Playfair Display elegan dan kartu galeri 4:5.',
     config: {
       template_id: 'rose-boutique',
@@ -544,9 +547,44 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
     },
   },
   {
+    id: 'roastery-reserve',
+    name: 'Roastery Reserve',
+    vibe: 'Kopi & Bakery',
+    category: 'culinary',
+    desc: 'Hijau kedai kopi khas di atas kanvas krem hangat, tombol kapsul, dan info produk lengkap.',
+    config: {
+      template_id: 'roastery-reserve',
+      palette: 'cream',
+      accent_color: '#006241',
+      font_pairing: 'classic',
+      surface_style: 'elevated',
+      hero_layout: 'split',
+      card_ratio: 'square',
+      card_density: 'detailed',
+    },
+  },
+  {
+    id: 'matcha-botanical',
+    name: 'Matcha Botanical',
+    vibe: 'Organic Gen Z',
+    category: 'culinary',
+    desc: 'Hijau sage & batu kapur lembut dengan serif Fraunces hangat dan kartu membulat.',
+    config: {
+      template_id: 'matcha-botanical',
+      palette: 'sage',
+      accent_color: '',
+      font_pairing: 'artisanal',
+      surface_style: 'elevated',
+      hero_layout: 'centered',
+      card_ratio: 'portrait',
+      card_density: 'standard',
+    },
+  },
+  {
     id: 'artisanal-cream',
     name: 'Warm Artisanal',
     vibe: 'Cafe & Craft',
+    category: 'culinary',
     desc: 'Krem hangat, aksen terakota, Fraunces lembut, dan detail lengkap untuk kuliner & kriya.',
     config: {
       template_id: 'artisanal-cream',
@@ -560,9 +598,44 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
     },
   },
   {
+    id: 'swiss-minimal',
+    name: 'Swiss Gallery',
+    vibe: 'Monochrome Minimal',
+    category: 'minimal',
+    desc: 'Putih-hitam presisi ala studio modern dengan sudut tegas 4px dan header ringkas.',
+    config: {
+      template_id: 'swiss-minimal',
+      palette: 'navy',
+      accent_color: '#18181b',
+      font_pairing: 'swiss',
+      surface_style: 'sharp',
+      hero_layout: 'compact',
+      card_ratio: 'square',
+      card_density: 'clean',
+    },
+  },
+  {
+    id: 'coral-showcase',
+    name: 'Coral Showcase',
+    vibe: 'Lifestyle & Travel',
+    category: 'minimal',
+    desc: 'Kanvas putih lapang dengan aksen koral cerah, kartu membulat lembut, dan fokus foto 4:5.',
+    config: {
+      template_id: 'coral-showcase',
+      palette: 'navy',
+      accent_color: '#c81040',
+      font_pairing: 'modern',
+      surface_style: 'elevated',
+      hero_layout: 'compact',
+      card_ratio: 'portrait',
+      card_density: 'clean',
+    },
+  },
+  {
     id: 'catavor-default',
     name: 'Catavor Classic',
     vibe: 'Clean Platform',
+    category: 'minimal',
     desc: 'Tampilan standar biru-putih Catavor yang familiar, cepat, dan informatif.',
     config: {
       template_id: 'catavor-default',
@@ -572,6 +645,57 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       surface_style: 'default',
       hero_layout: 'split',
       card_ratio: 'square',
+      card_density: 'standard',
+    },
+  },
+  {
+    id: 'linear-precision',
+    name: 'Linear Precision',
+    vibe: 'Dark Tech Studio',
+    category: 'dark',
+    desc: 'Kanvas gelap presisi dengan aksen indigo-lavender, garis tipis 1px, Inter bersih, dan kartu 4:3.',
+    config: {
+      template_id: 'linear-precision',
+      palette: 'nordic',
+      accent_color: '#818cf8',
+      font_pairing: 'swiss',
+      surface_style: 'hairline',
+      hero_layout: 'compact',
+      card_ratio: 'landscape',
+      card_density: 'standard',
+    },
+  },
+  {
+    id: 'oxblood-velvet',
+    name: 'Oxblood Velvet',
+    vibe: 'Dark Art-House',
+    category: 'dark',
+    desc: 'Beludru plum gelap, dusty rose kontras tinggi, galeri bersih 4:5.',
+    config: {
+      template_id: 'oxblood-velvet',
+      palette: 'velvet',
+      accent_color: '',
+      font_pairing: 'editorial',
+      surface_style: 'hairline',
+      hero_layout: 'centered',
+      card_ratio: 'portrait',
+      card_density: 'clean',
+    },
+  },
+  {
+    id: 'studio-noir',
+    name: 'Studio Noir',
+    vibe: 'Creative Tech Dark',
+    category: 'dark',
+    desc: 'Gelap slate dengan Space Grotesk, permukaan kaca buram, dan kartu sinematik 4:3.',
+    config: {
+      template_id: 'studio-noir',
+      palette: 'nordic',
+      accent_color: '#93c5fd',
+      font_pairing: 'studio',
+      surface_style: 'glass',
+      hero_layout: 'split',
+      card_ratio: 'landscape',
       card_density: 'standard',
     },
   },
