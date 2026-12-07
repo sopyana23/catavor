@@ -3297,11 +3297,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
         onLogout={handleLogout}
         switchingSlug={switchingStoreSlug}
         isFirstTimeLogin={isFirstTimeLogin}
-        activeTheme={(() => {
-          if (storeChooserComplianceAlert || isFirstTimeLogin) return 'navy';
-          if (view === 'admin') return merchantAdminDataTheme;
-          return 'navy';
-        })()}
+        activeTheme={merchantAdminDataTheme}
       />
       </React.Suspense>
       )}

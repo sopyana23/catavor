@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { smartBack } from '../utils/navigation';
+import { useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
+import { getStoreChooserAdminTheme } from '../../../shared/theme/storeChooserTheme';
 import { 
   Layers, 
   ShieldAlert, 
@@ -59,226 +61,8 @@ interface StoreChooserModalProps {
   activeTheme?: string;
 }
 
-export const getStoreChooserTheme = (isFreshLogin: boolean, activeTheme?: string) => {
-  // RULE: Jika first-time login / belum memilih profil, WAJIB gunakan tema default Landing Page: PUTIH BIRU!
-  const themeName = isFreshLogin ? 'navy' : (activeTheme || 'navy');
-
-  switch (themeName) {
-    case 'atelier':
-      return {
-        isLight: true,
-        bgDeep: '#faf6f0',
-        bgCard: '#fffdf9',
-        bgCardHover: '#f3ece2',
-        borderLight: 'rgba(62, 43, 33, 0.14)',
-        borderHover: 'rgba(107, 66, 38, 0.38)',
-        primary: '#6b4226',
-        primaryHover: '#52311a',
-        primaryGlow: 'rgba(107, 66, 38, 0.12)',
-        accentLight: '#a47551',
-        textPrimary: '#1f1815',
-        textSecondary: '#4e423b',
-        textMuted: '#665850',
-        headerBg: '#fffdf9',
-        headerGradient: 'linear-gradient(135deg, #6b4226 0%, #52311a 100%)',
-        userCardBg: 'rgba(107, 66, 38, 0.08)'
-      };
-    case 'velvet':
-      return {
-        isLight: false,
-        bgDeep: '#130b0f',
-        bgCard: '#1d1217',
-        bgCardHover: '#291a21',
-        borderLight: 'rgba(224, 134, 154, 0.18)',
-        borderHover: 'rgba(224, 134, 154, 0.42)',
-        primary: '#e0869a',
-        primaryHover: '#eb9cae',
-        primaryGlow: 'rgba(224, 134, 154, 0.22)',
-        accentLight: '#c9a27e',
-        textPrimary: '#f7efea',
-        textSecondary: '#d8c6cc',
-        textMuted: '#b49aa3',
-        headerBg: '#1d1217',
-        headerGradient: 'linear-gradient(135deg, #6f263c 0%, #3d1421 100%)',
-        userCardBg: 'rgba(224, 134, 154, 0.12)'
-      };
-    case 'sage':
-      return {
-        isLight: true,
-        bgDeep: '#f4f0e8',
-        bgCard: '#ffffff',
-        bgCardHover: '#ebe5da',
-        borderLight: 'rgba(82, 120, 99, 0.16)',
-        borderHover: 'rgba(82, 120, 99, 0.36)',
-        primary: '#527863',
-        primaryHover: '#41614f',
-        primaryGlow: 'rgba(82, 120, 99, 0.22)',
-        accentLight: '#6f9580',
-        textPrimary: '#1e2922',
-        textSecondary: '#4a5b50',
-        textMuted: '#7a8c82',
-        headerBg: '#ffffff',
-        headerGradient: 'linear-gradient(135deg, #527863 0%, #41614f 100%)',
-        userCardBg: 'rgba(82, 120, 99, 0.08)'
-      };
-    case 'pastel':
-      return {
-        isLight: true,
-        bgDeep: '#f8fafc',
-        bgCard: '#ffffff',
-        bgCardHover: '#f1f5f9',
-        borderLight: 'rgba(225, 29, 72, 0.15)',
-        borderHover: 'rgba(225, 29, 72, 0.35)',
-        primary: '#e11d48',
-        primaryHover: '#be123c',
-        primaryGlow: 'rgba(225, 29, 72, 0.2)',
-        accentLight: '#fb7185',
-        textPrimary: '#0f172a',
-        textSecondary: '#334155',
-        textMuted: '#64748b',
-        headerBg: '#ffffff',
-        headerGradient: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)',
-        userCardBg: 'rgba(225, 29, 72, 0.06)'
-      };
-    case 'cream':
-      return {
-        isLight: true,
-        bgDeep: '#FAF7F2',
-        bgCard: '#FFFFFF',
-        bgCardHover: '#F5EFE6',
-        borderLight: 'rgba(15, 81, 50, 0.14)',
-        borderHover: 'rgba(15, 81, 50, 0.3)',
-        primary: '#0F5132',
-        primaryHover: '#0A3D25',
-        primaryGlow: 'rgba(15, 81, 50, 0.2)',
-        accentLight: '#10B981',
-        textPrimary: '#1C2A24',
-        textSecondary: '#4A5D54',
-        textMuted: '#788B81',
-        headerBg: '#FFFFFF',
-        headerGradient: 'linear-gradient(135deg, #0F5132 0%, #0A3D25 100%)',
-        userCardBg: 'rgba(15, 81, 50, 0.08)'
-      };
-    case 'cyberpunk':
-      return {
-        isLight: false,
-        bgDeep: '#0b0716',
-        bgCard: '#150d2a',
-        bgCardHover: '#221542',
-        borderLight: 'rgba(168, 85, 247, 0.2)',
-        borderHover: 'rgba(168, 85, 247, 0.45)',
-        primary: '#a855f7',
-        primaryHover: '#9333ea',
-        primaryGlow: 'rgba(168, 85, 247, 0.35)',
-        accentLight: '#c084fc',
-        textPrimary: '#ffffff',
-        textSecondary: '#e9d5ff',
-        textMuted: '#a855f7',
-        headerBg: '#150d2a',
-        headerGradient: 'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)',
-        userCardBg: 'rgba(168, 85, 247, 0.12)'
-      };
-    case 'ocean':
-      return {
-        isLight: false,
-        bgDeep: '#060d1a',
-        bgCard: '#0b172e',
-        bgCardHover: '#122347',
-        borderLight: 'rgba(56, 189, 248, 0.18)',
-        borderHover: 'rgba(56, 189, 248, 0.45)',
-        primary: '#38bdf8',
-        primaryHover: '#0284c7',
-        primaryGlow: 'rgba(56, 189, 248, 0.28)',
-        accentLight: '#7dd3fc',
-        textPrimary: '#ffffff',
-        textSecondary: '#bae6fd',
-        textMuted: '#38bdf8',
-        headerBg: '#060d1a',
-        headerGradient: 'linear-gradient(135deg, #0284c7 0%, #3b82f6 50%, #1d4ed8 100%)',
-        userCardBg: 'rgba(56, 189, 248, 0.12)'
-      };
-    case 'nordic':
-      return {
-        isLight: false,
-        bgDeep: '#0f141a',
-        bgCard: '#17202a',
-        bgCardHover: '#202c3a',
-        borderLight: 'rgba(142, 176, 204, 0.16)',
-        borderHover: 'rgba(142, 176, 204, 0.35)',
-        primary: '#5b7c99',
-        primaryHover: '#486680',
-        primaryGlow: 'rgba(91, 124, 153, 0.28)',
-        accentLight: '#8eb0cc',
-        textPrimary: '#f8fafc',
-        textSecondary: '#cbd5e1',
-        textMuted: '#8a9ba8',
-        headerBg: '#17202a',
-        headerGradient: 'linear-gradient(135deg, #5b7c99 0%, #486680 100%)',
-        userCardBg: 'rgba(142, 176, 204, 0.1)'
-      };
-    case 'emerald':
-    case 'dark':
-      return {
-        isLight: false,
-        bgDeep: '#080c14',
-        bgCard: '#0f172a',
-        bgCardHover: '#1e293b',
-        borderLight: 'rgba(255, 255, 255, 0.08)',
-        borderHover: 'rgba(255, 255, 255, 0.2)',
-        primary: '#10b981',
-        primaryHover: '#059669',
-        primaryGlow: 'rgba(16, 185, 129, 0.25)',
-        accentLight: '#34d399',
-        textPrimary: '#ffffff',
-        textSecondary: '#cbd5e1',
-        textMuted: '#94a3b8',
-        headerBg: '#0f172a',
-        headerGradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-        userCardBg: 'rgba(255, 255, 255, 0.04)'
-      };
-    case 'admin-dark':
-      return {
-        isLight: false,
-        bgDeep: '#0b1120',
-        bgCard: '#111827',
-        bgCardHover: '#1e293b',
-        borderLight: 'rgba(148, 163, 184, 0.18)',
-        borderHover: 'rgba(96, 165, 250, 0.42)',
-        primary: '#4f94fa',
-        primaryHover: '#3b82f6',
-        primaryGlow: 'rgba(59, 130, 246, 0.24)',
-        accentLight: '#93c5fd',
-        textPrimary: '#f1f5f9',
-        textSecondary: '#cbd5e1',
-        textMuted: '#94a3b8',
-        headerBg: '#0f172a',
-        headerGradient: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-        userCardBg: 'rgba(59, 130, 246, 0.12)'
-      };
-    case 'admin-light':
-    case 'navy':
-    default:
-      // Default Platform Theme: Biru Putih (matching Landing Page)
-      return {
-        isLight: true,
-        bgDeep: '#f8fafc',
-        bgCard: '#ffffff',
-        bgCardHover: '#f1f5f9',
-        borderLight: '#e2e8f0',
-        borderHover: 'rgba(37, 99, 235, 0.35)',
-        primary: '#2563eb',
-        primaryHover: '#1d4ed8',
-        primaryGlow: 'rgba(37, 99, 235, 0.18)',
-        accentLight: '#3b82f6',
-        textPrimary: '#0f172a',
-        textSecondary: '#334155',
-        textMuted: '#475569',
-        headerBg: '#ffffff',
-        headerGradient: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-        userCardBg: 'rgba(37, 99, 235, 0.08)'
-      };
-  }
-};
+export const getStoreChooserTheme = (_isFreshLogin: boolean, activeTheme?: string) =>
+  getStoreChooserAdminTheme(activeTheme);
 
 export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
   isOpen,
@@ -296,13 +80,19 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
 }) => {
   const [hoveredStoreId, setHoveredStoreId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const { adminDataTheme } = useMerchantAdminTheme(false);
 
   if (!isOpen) return null;
 
   const isFreshLogin = Boolean(isFirstTimeLogin || complianceAlert || !activeSlug);
   const effectiveActiveSlug = isFreshLogin ? null : activeSlug;
 
-  const theme = getStoreChooserTheme(isFreshLogin, activeTheme);
+  // Always lock Store Chooser to Merchant Admin Light/Dark default (never public storefront themes).
+  const resolvedAdminInput =
+    activeTheme === 'admin-light' || activeTheme === 'admin-dark'
+      ? activeTheme
+      : adminDataTheme;
+  const theme = getStoreChooserAdminTheme(resolvedAdminInput);
 
   const filteredStores = stores.filter((st) => {
     if (!searchQuery.trim()) return true;
@@ -320,12 +110,15 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
 
   return (
     <div 
+      data-store-chooser-theme={theme.themeId}
+      data-theme={theme.themeId}
       onClick={(e) => {
         if (e.target === e.currentTarget && effectiveActiveSlug && onClose) {
           onClose();
         }
       }}
       style={{
+        ...(theme.cssVars as React.CSSProperties),
         position: 'fixed',
         inset: 0,
         zIndex: 99999,
@@ -335,6 +128,7 @@ export const StoreChooserModal: React.FC<StoreChooserModalProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
         padding: '1.5rem',
+        fontFamily: theme.fontFamily,
         animation: 'fadeIn 0.25s ease-out'
       }}
     >

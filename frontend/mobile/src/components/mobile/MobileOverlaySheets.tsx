@@ -19,6 +19,7 @@ const MobileImmersiveLightbox = React.lazy(() => import('../MobileImmersiveLight
 const DocumentPreviewModal = React.lazy(() => import('../DocumentPreviewModal').then((m) => ({ default: m.DocumentPreviewModal })));
 const MFAChallengeView = React.lazy(() => import('../MFAChallengeView').then((m) => ({ default: m.MFAChallengeView })));
 const MFAOnboardingModal = React.lazy(() => import('../MFAOnboardingModal').then((m) => ({ default: m.MFAOnboardingModal })));
+import { getStoreChooserAdminTheme } from '../../../../shared/theme/storeChooserTheme';
 const StoreChooserSheet = React.lazy(() => import('../StoreChooserSheet').then((m) => ({ default: m.StoreChooserSheet })));
 const MobileNotificationDeleteSheet = React.lazy(() => import('../MobileNotificationDeleteSheet').then((m) => ({ default: m.MobileNotificationDeleteSheet })));
 
@@ -2417,21 +2418,25 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
         onLogout={handleLogout}
         switchingSlug={switchingStoreSlug}
         isFirstTimeLogin={isFirstTimeLogin}
-        activeTheme={(() => {
-          if (storeChooserComplianceAlert || isFirstTimeLogin) return 'navy';
-          if (activeTab === 'admin') return merchantAdminDataTheme || 'admin-light';
-          return 'navy';
-        })()}
+        activeTheme={merchantAdminDataTheme}
       /></React.Suspense>
 )}
 
-{showCreateStoreModal && (
+{showCreateStoreModal && (() => {
+        const createAdminTheme = getStoreChooserAdminTheme(merchantAdminDataTheme);
+        return (
         <div
+          data-theme={createAdminTheme.themeId}
+          data-create-store-theme={createAdminTheme.themeId}
           className="bottom-sheet-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="mobile-create-store-title"
-          style={{ zIndex: 100005 }}
+          style={{
+            ...(createAdminTheme.cssVars as React.CSSProperties),
+            fontFamily: createAdminTheme.fontFamily,
+            zIndex: 100005,
+          }}
           onClick={() => {
             if (!createStoreLoading) setShowCreateStoreModal(false);
           }}
@@ -2680,7 +2685,8 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
 {externalUrlWarning && (
         <ExternalLinkWarningModal

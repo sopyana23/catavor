@@ -3,6 +3,8 @@ import { CatalogFieldError, catalogInvalidInputStyle } from '../../../shared/cat
 import { deriveAutoStoreSlug } from '../../../shared/validation/commonFormValidation';
 import { StoreWhatsAppField } from '../../../shared/whatsapp/StoreWhatsAppField';
 import type { ReusableStoreWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
+import { useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
+import { getStoreChooserAdminTheme } from '../../../shared/theme/storeChooserTheme';
 import { AlertCircle, Store, X } from 'lucide-react';
 
 interface FlexibleSetter {
@@ -39,22 +41,29 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
   setCreateStoreForm,
   setShowCreateStoreModal
 }) => {
+  const { adminDataTheme } = useMerchantAdminTheme(false);
+  const adminTheme = getStoreChooserAdminTheme(adminDataTheme);
+
   return (
     (
         <div
+          data-theme={adminTheme.themeId}
+          data-create-store-theme={adminTheme.themeId}
           style={{
+            ...(adminTheme.cssVars as React.CSSProperties),
             position: 'fixed',
             top: 0,
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.75)',
+            backgroundColor: adminTheme.isLight ? 'rgba(15, 23, 42, 0.52)' : 'rgba(5, 10, 24, 0.78)',
             backdropFilter: 'blur(8px)',
             zIndex: 100005,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             padding: '1.5rem',
+            fontFamily: adminTheme.fontFamily,
             animation: 'fadeIn 0.2s ease-out'
           }}
         >
@@ -173,7 +182,7 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
                 </div>
                 <CatalogFieldError message={createStoreFieldErrors.store_slug} />
                 {createStoreSlugStatus && (
-                  <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', fontWeight: 600, color: createStoreSlugStatus.available ? 'var(--primary)' : 'var(--danger)' }}>
+                  <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', fontWeight: 600, color: createStoreSlugStatus.available ? adminTheme.primary : 'var(--danger)' }}>
                     {createStoreSlugStatus.available ? '✓ ' : '✕ '}
                     {createStoreSlugStatus.message}
                   </div>

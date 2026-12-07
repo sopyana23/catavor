@@ -13,6 +13,8 @@ import { StoreWhatsAppField } from '../../../../shared/whatsapp/StoreWhatsAppFie
 
 const SharedPublicHelpPage = React.lazy(() => import('../../../../shared/support/SharedPublicHelpPage').then((m) => ({ default: m.SharedPublicHelpPage })));
 const SharedPublicAboutContactPage = React.lazy(() => import('../../../../shared/platform/SharedPublicAboutContactPage').then((m) => ({ default: m.SharedPublicAboutContactPage })));
+import { getStoreChooserAdminTheme } from '../../../../shared/theme/storeChooserTheme';
+import { useMerchantAdminTheme } from '../../../../shared/theme/merchantAdminTheme';
 const StoreChooserSheet = React.lazy(() => import('../StoreChooserSheet').then((m) => ({ default: m.StoreChooserSheet })));
 
 const MobileLandingHomeView = React.lazy(() => import('./MobileLandingHomeView').then((m) => ({ default: m.MobileLandingHomeView })));
@@ -24,6 +26,7 @@ export interface MobilePublicPortalShellProps {
 }
 
 export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = ({ ctx }) => {
+  const { adminDataTheme: merchantAdminDataTheme } = useMerchantAdminTheme(false);
   const {
     POLICY_TAB_LABELS,
     adminUser,
@@ -811,23 +814,25 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
           onLogout={handleLogout}
           switchingSlug={switchingStoreSlug}
           isFirstTimeLogin={isFirstTimeLogin}
-          activeTheme={(() => {
-            if (storeChooserComplianceAlert) return 'navy';
-            const isValid = (s?: string | null) => Boolean(s && !isReservedStoreSlug(s));
-            const targetSlug = (isValid(storeSlug) ? storeSlug : null) || (isValid(resolveActiveStoreSlug()) ? resolveActiveStoreSlug() : null) || (isValid(adminUser?.store_slug) ? adminUser?.store_slug : null);
-            return userStores.find((s: any) => s.slug?.toLowerCase() === targetSlug?.toLowerCase())?.store_theme || (settingsForm as any)?.store_theme || (settings as any)?.store_theme || (adminUser as any)?.store_theme || 'navy';
-          })()}
         /></React.Suspense>
         )}
 
         {/* CREATE NEW STORE BOTTOM SHEET (MOBILE STANDARD WITH DRAG) */}
-        {showCreateStoreModal && (
+        {showCreateStoreModal && (() => {
+          const createAdminTheme = getStoreChooserAdminTheme(merchantAdminDataTheme);
+          return (
           <div
+            data-theme={createAdminTheme.themeId}
+            data-create-store-theme={createAdminTheme.themeId}
             className="bottom-sheet-backdrop"
             role="dialog"
             aria-modal="true"
             aria-labelledby="mobile-portal-create-store-title"
-            style={{ zIndex: 100005 }}
+            style={{
+              ...(createAdminTheme.cssVars as React.CSSProperties),
+              fontFamily: createAdminTheme.fontFamily,
+              zIndex: 100005,
+            }}
             onClick={() => {
               if (!createStoreLoading) setShowCreateStoreModal(false);
             }}
@@ -1065,7 +1070,8 @@ export const MobilePublicPortalShell: React.FC<MobilePublicPortalShellProps> = (
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* ==========================================================
          MOBILE CANCEL REGISTRATION BOTTOM SHEET (PORTAL / CHECKOUT)

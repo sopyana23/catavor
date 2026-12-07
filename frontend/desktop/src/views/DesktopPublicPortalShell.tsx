@@ -943,12 +943,6 @@ export const DesktopPublicPortalShell: React.FC<DesktopPublicPortalShellProps> =
           onLogout={handleLogout}
           switchingSlug={switchingStoreSlug}
           isFirstTimeLogin={isFirstTimeLogin}
-          activeTheme={(() => {
-            if (storeChooserComplianceAlert) return 'navy';
-            const isValid = (s?: string | null) => Boolean(s && !isReservedStoreSlug(s));
-            const targetSlug = (isValid(storeSlug) ? storeSlug : null) || (isValid(resolveActiveStoreSlug()) ? resolveActiveStoreSlug() : null) || (isValid(adminUser?.store_slug) ? adminUser?.store_slug : null);
-            return userStores.find(s => s.slug?.toLowerCase() === targetSlug?.toLowerCase())?.store_theme || (settingsForm as any)?.store_theme || (settings as any)?.store_theme || (adminUser as any)?.store_theme || 'navy';
-          })()}
         />
         </React.Suspense>
         )}

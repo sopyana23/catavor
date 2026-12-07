@@ -9,6 +9,7 @@ import { AlertCircle, Edit3, FileCode, FileSpreadsheet, HardDriveDownload, Info,
 const GatewayActivationSuccessModal = React.lazy(() => import('../../../../shared/finance/GatewayCheckoutExperience').then(m => ({ default: m.GatewayActivationSuccessModal })));
 const GatewayOrderTerminalModal = React.lazy(() => import('../../../../shared/finance/GatewayCheckoutExperience').then(m => ({ default: m.GatewayOrderTerminalModal })));
 const MFAChallengeView = React.lazy(() => import('../../components/MFAChallengeView').then(m => ({ default: m.MFAChallengeView })));
+import { getStoreChooserAdminTheme } from '../../../../shared/theme/storeChooserTheme';
 const StoreChooserModal = React.lazy(() => import('../../components/StoreChooserModal').then(m => ({ default: m.StoreChooserModal })));
 const TabletSubscriptionModal = React.lazy(() => import('../../components/TabletSubscriptionModal').then(m => ({ default: m.TabletSubscriptionModal })));
 
@@ -565,20 +566,26 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
         onCreateNewStore={handleOpenCreateStoreFromChooser}
         onLogout={onLogout}
         switchingSlug={switchingSlug}
-        activeTheme={storeChooserComplianceAlert || isFirstTimeLogin ? 'navy' : adminDataTheme}
+        activeTheme={adminDataTheme}
       />
 </React.Suspense>
 )}
-      {showCreateStoreModal && (
+      {showCreateStoreModal && (() => {
+        const createAdminTheme = getStoreChooserAdminTheme(adminDataTheme);
+        return (
         <div
+          data-theme={createAdminTheme.themeId}
+          data-create-store-theme={createAdminTheme.themeId}
           role="dialog"
           aria-modal="true"
           aria-labelledby="tablet-create-store-title"
           style={{
+            ...(createAdminTheme.cssVars as React.CSSProperties),
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+            backgroundColor: createAdminTheme.isLight ? 'rgba(15, 23, 42, 0.52)' : 'rgba(5, 10, 24, 0.78)',
             backdropFilter: 'blur(6px)',
+            fontFamily: createAdminTheme.fontFamily,
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
@@ -617,8 +624,8 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                   width: '40px',
                   height: '40px',
                   borderRadius: '10px',
-                  backgroundColor: 'rgba(14, 165, 233, 0.12)',
-                  color: 'var(--primary)',
+                  backgroundColor: createAdminTheme.userCardBg,
+                  color: createAdminTheme.primary,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -898,7 +905,8 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
             </form>
           </div>
         </div>
-      )}
+        );
+      })()}
       {showExportModal && (
         <div
           style={{
