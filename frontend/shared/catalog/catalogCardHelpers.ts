@@ -126,8 +126,8 @@ export function getCatalogStatusBadgeBg(status?: string | null): string | null {
   if (!normalized || normalized === 'Tersedia') {
     return null;
   }
-  if (normalized === 'Habis Terjual') return 'rgba(239, 68, 68, 0.92)';
-  if (normalized === 'Pre-Order') return 'rgba(217, 119, 6, 0.92)';
-  if (normalized === 'Buka Jadwal') return 'rgba(124, 58, 237, 0.92)';
-  return 'rgba(59, 130, 246, 0.92)';
+  if (normalized === 'Habis Terjual') return 'rgba(185, 28, 28, 0.94)';
+  if (normalized === 'Pre-Order') return 'rgba(146, 64, 14, 0.94)';
+  if (normalized === 'Buka Jadwal') return 'rgba(109, 40, 217, 0.94)';
+  return 'rgba(29, 78, 216, 0.94)';
 }

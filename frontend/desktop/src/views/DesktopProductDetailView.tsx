@@ -907,26 +907,26 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       padding: '0.25rem 0.65rem',
                       borderRadius: '6px',
                       backgroundColor: selectedFauna.conservation_status === 'Habis Terjual'
-                        ? 'rgba(239, 68, 68, 0.15)'
+                        ? 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))'
                         : selectedFauna.conservation_status === 'Pre-Order'
-                        ? 'rgba(245, 158, 11, 0.15)'
+                        ? 'var(--status-warning-bg, rgba(217, 119, 6, 0.11))'
                         : selectedFauna.conservation_status === 'Koleksi / Display'
-                        ? 'rgba(168, 85, 247, 0.15)'
-                        : 'rgba(34, 197, 94, 0.15)',
+                        ? 'var(--status-purple-bg, rgba(124, 58, 237, 0.10))'
+                        : 'var(--status-open-bg, rgba(16, 185, 129, 0.12))',
                       color: selectedFauna.conservation_status === 'Habis Terjual'
-                        ? '#ef4444'
+                        ? 'var(--status-closed-text, #991b1b)'
                         : selectedFauna.conservation_status === 'Pre-Order'
-                        ? '#f59e0b'
+                        ? 'var(--status-warning-text, #92400e)'
                         : selectedFauna.conservation_status === 'Koleksi / Display'
-                        ? '#c084fc'
-                        : '#22c55e',
+                        ? 'var(--status-purple-text, #6d28d9)'
+                        : 'var(--status-open-text, #065f46)',
                       border: `1px solid ${selectedFauna.conservation_status === 'Habis Terjual'
-                        ? 'rgba(239, 68, 68, 0.35)'
+                        ? 'var(--status-closed-border, rgba(220, 38, 38, 0.28))'
                         : selectedFauna.conservation_status === 'Pre-Order'
-                        ? 'rgba(245, 158, 11, 0.35)'
+                        ? 'var(--status-warning-border, rgba(217, 119, 6, 0.30))'
                         : selectedFauna.conservation_status === 'Koleksi / Display'
-                        ? 'rgba(168, 85, 247, 0.35)'
-                        : 'rgba(34, 197, 94, 0.35)'}`,
+                        ? 'var(--status-purple-border, rgba(124, 58, 237, 0.28))'
+                        : 'var(--status-open-border, rgba(5, 150, 105, 0.28))'}`,
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.35rem'
@@ -935,13 +935,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                         width: '6px',
                         height: '6px',
                         borderRadius: '50%',
-                        backgroundColor: selectedFauna.conservation_status === 'Habis Terjual'
-                          ? '#ef4444'
-                          : selectedFauna.conservation_status === 'Pre-Order'
-                          ? '#f59e0b'
-                          : selectedFauna.conservation_status === 'Koleksi / Display'
-                          ? '#c084fc'
-                          : '#22c55e'
+                        backgroundColor: 'currentColor'
                       }} />
                       {selectedFauna.conservation_status}
                     </span>
@@ -954,9 +948,9 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       fontWeight: 800,
                       padding: '0.25rem 0.65rem',
                       borderRadius: '6px',
-                      backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                      color: '#f59e0b',
-                      border: '1px solid rgba(245, 158, 11, 0.35)',
+                      backgroundColor: 'var(--status-warning-bg, rgba(217, 119, 6, 0.11))',
+                      color: 'var(--status-warning-text, #92400e)',
+                      border: '1px solid var(--status-warning-border, rgba(217, 119, 6, 0.30))',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.3rem'
@@ -967,7 +961,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                   )}
 
                   {selectedFauna.product_type === 'property' && selectedFauna.attributes?.transaction_type && (
-                    <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px', background: 'rgba(2, 132, 199, 0.15)', color: '#38bdf8', border: '1px solid rgba(2, 132, 199, 0.3)' }}>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px', background: 'var(--status-info-bg, rgba(37, 99, 235, 0.10))', color: 'var(--status-info-text, #1d4ed8)', border: '1px solid var(--status-info-border, rgba(37, 99, 235, 0.28))' }}>
                       {selectedFauna.attributes.transaction_type}
                     </span>
                   )}
@@ -988,12 +982,12 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                     </span>
                   )}
                   {selectedFauna.product_type !== 'service' && selectedFauna.product_type !== 'property' && ((selectedFauna.min_order && selectedFauna.min_order > 1) || (selectedFauna.attributes?.min_order && selectedFauna.attributes.min_order > 1)) && (
-                    <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px', background: 'rgba(37, 99, 235, 0.15)', color: '#60a5fa', border: '1px solid rgba(37, 99, 235, 0.3)' }}>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px', background: 'var(--status-info-bg, rgba(37, 99, 235, 0.10))', color: 'var(--status-info-text, #1d4ed8)', border: '1px solid var(--status-info-border, rgba(37, 99, 235, 0.28))' }}>
                       {selectedFauna.product_type === 'food' ? 'Min. Pesanan' : 'Min. Beli'}: {selectedFauna.min_order || selectedFauna.attributes?.min_order} {getCatalogItemUnit(selectedFauna)}
                     </span>
                   )}
                   {selectedFauna.product_type !== 'property' && ((selectedFauna.max_order && selectedFauna.max_order > 0) || (selectedFauna.attributes?.max_order && selectedFauna.attributes.max_order > 0)) && (
-                    <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px', background: 'var(--primary-glow)', color: 'var(--primary)', border: '1px solid var(--border-light)' }}>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px', background: 'var(--primary-glow)', color: 'var(--primary-strong, var(--primary))', border: '1px solid var(--border-light)' }}>
                       {selectedFauna.product_type === 'food' ? 'Maks. Pesanan' : (selectedFauna.product_type === 'service' ? 'Maks. Pemesanan' : 'Maks. Beli')}: {selectedFauna.max_order || selectedFauna.attributes?.max_order} {getCatalogItemUnit(selectedFauna)}
                     </span>
                   )}
@@ -1120,7 +1114,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                       padding: '0.25rem 0.75rem',
                       borderRadius: '999px',
                       backgroundColor: 'var(--primary-glow)',
-                      color: 'var(--primary)',
+                      color: 'var(--primary-strong, var(--primary))',
                       fontSize: '0.72rem',
                       fontWeight: 700,
                       letterSpacing: '0.04em',

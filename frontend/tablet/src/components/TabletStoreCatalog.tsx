@@ -2477,16 +2477,16 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       padding: '0.2rem 0.6rem',
                       borderRadius: '6px',
                       backgroundColor: selectedFauna.conservation_status === 'Habis Terjual'
-                        ? 'rgba(239, 68, 68, 0.15)'
+                        ? 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))'
                         : selectedFauna.conservation_status === 'Pre-Order'
-                          ? 'rgba(245, 158, 11, 0.15)'
-                          : 'rgba(34, 197, 94, 0.15)',
+                          ? 'var(--status-warning-bg, rgba(217, 119, 6, 0.11))'
+                          : 'var(--status-open-bg, rgba(16, 185, 129, 0.12))',
                       color: selectedFauna.conservation_status === 'Habis Terjual'
-                        ? '#ef4444'
+                        ? 'var(--status-closed-text, #991b1b)'
                         : selectedFauna.conservation_status === 'Pre-Order'
-                          ? '#f59e0b'
-                          : '#22c55e',
-                      border: `1px solid ${selectedFauna.conservation_status === 'Habis Terjual' ? 'rgba(239, 68, 68, 0.35)' : 'rgba(34, 197, 94, 0.35)'}`,
+                          ? 'var(--status-warning-text, #92400e)'
+                          : 'var(--status-open-text, #065f46)',
+                      border: `1px solid ${selectedFauna.conservation_status === 'Habis Terjual' ? 'var(--status-closed-border, rgba(220, 38, 38, 0.28))' : selectedFauna.conservation_status === 'Pre-Order' ? 'var(--status-warning-border, rgba(217, 119, 6, 0.30))' : 'var(--status-open-border, rgba(5, 150, 105, 0.28))'}`,
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.35rem'
@@ -2502,9 +2502,9 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       fontWeight: 700,
                       padding: '0.2rem 0.6rem',
                       borderRadius: '6px',
-                      backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                      color: '#60a5fa',
-                      border: '1px solid rgba(37, 99, 235, 0.3)'
+                      backgroundColor: 'var(--status-info-bg, rgba(37, 99, 235, 0.10))',
+                      color: 'var(--status-info-text, #1d4ed8)',
+                      border: '1px solid var(--status-info-border, rgba(37, 99, 235, 0.28))'
                     }}>
                       Min. Beli: {minOrderVal} {itemUnit}
                     </span>
@@ -2595,7 +2595,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     padding: '0.2rem 0.65rem',
                     borderRadius: '999px',
                     backgroundColor: 'var(--primary-glow)',
-                    color: 'var(--primary)',
+                    color: 'var(--primary-strong, var(--primary))',
                     fontSize: '0.72rem',
                     fontWeight: 700,
                     textTransform: 'uppercase',

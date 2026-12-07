@@ -1907,9 +1907,9 @@ export function getOperationalStatus(data: OperationalHoursData) {
     return {
       status: 'closed',
       badgeText: 'Tutup',
-      badgeColor: 'var(--status-closed-text, #b91c1c)',
-      badgeBg: 'rgba(239, 68, 68, 0.15)',
-      badgeBorder: 'rgba(239, 68, 68, 0.3)',
+      badgeColor: 'var(--status-closed-text, #991b1b)',
+      badgeBg: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+      badgeBorder: 'var(--status-closed-border, rgba(220, 38, 38, 0.28))',
       summaryText,
       todayScheduleText: `Hari ini (${todayName}): Tutup`,
       todayName
@@ -1927,8 +1927,8 @@ export function getOperationalStatus(data: OperationalHoursData) {
       status: 'open',
       badgeText: 'Buka Sekarang',
       badgeColor: 'var(--status-open-text, #065f46)',
-      badgeBg: 'rgba(16, 185, 129, 0.15)',
-      badgeBorder: 'rgba(16, 185, 129, 0.3)',
+      badgeBg: 'var(--status-open-bg, rgba(16, 185, 129, 0.12))',
+      badgeBorder: 'var(--status-open-border, rgba(5, 150, 105, 0.28))',
       summaryText,
       todayScheduleText: `Hari ini (${todayName}): ${todaySched.open} - ${todaySched.close} ${data.timezone || 'WIB'}`,
       todayName
@@ -1937,9 +1937,9 @@ export function getOperationalStatus(data: OperationalHoursData) {
     return {
       status: 'closed',
       badgeText: 'Tutup',
-      badgeColor: 'var(--status-closed-text, #b91c1c)',
-      badgeBg: 'rgba(239, 68, 68, 0.15)',
-      badgeBorder: 'rgba(239, 68, 68, 0.3)',
+      badgeColor: 'var(--status-closed-text, #991b1b)',
+      badgeBg: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+      badgeBorder: 'var(--status-closed-border, rgba(220, 38, 38, 0.28))',
       summaryText,
       todayScheduleText: `Hari ini (${todayName}): ${todaySched.open} - ${todaySched.close} ${data.timezone || 'WIB'}`,
       todayName

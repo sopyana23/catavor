@@ -290,13 +290,13 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
                   whiteSpace: 'nowrap',
                   transition: 'all 0.15s ease',
                   backgroundColor: isActive ? 'var(--primary)' : 'rgba(255, 255, 255, 0.03)',
-                  color: isActive ? '#ffffff' : 'var(--text-secondary)',
+                  color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                   border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                   boxShadow: isActive ? '0 2px 8px rgba(var(--primary-rgb), 0.2)' : 'none',
                   flexShrink: 0
                 }}
               >
-                <IconComp size={13} style={{ color: isActive ? '#ffffff' : 'var(--primary)' }} />
+                <IconComp size={13} style={{ color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--primary)' }} />
                 <span>{info.label}</span>
               </button>
             );

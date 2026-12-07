@@ -76,7 +76,7 @@ export const SharedProductSpecPanel: React.FC<SharedProductSpecPanelProps> = ({ 
                 padding: isMobile ? '0.65rem 0.75rem' : '0.7rem 0.85rem',
                 borderRadius: '0.65rem',
                 backgroundColor: hl.accent ? 'var(--primary-glow)' : 'var(--bg-deep)',
-                border: hl.accent ? '1px solid rgba(16, 185, 129, 0.28)' : '1px solid var(--border-light)',
+                border: hl.accent ? '1px solid color-mix(in srgb, var(--primary) 34%, transparent)' : '1px solid var(--border-light)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '0.2rem',
@@ -102,7 +102,7 @@ export const SharedProductSpecPanel: React.FC<SharedProductSpecPanelProps> = ({ 
                 style={{
                   fontSize: isDesktop ? '0.9rem' : '0.84rem',
                   fontWeight: 800,
-                  color: hl.accent ? 'var(--primary)' : 'var(--text-primary)',
+                  color: hl.accent ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)',
                   lineHeight: 1.3,
                   wordBreak: 'break-word',
                 }}

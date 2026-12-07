@@ -166,9 +166,9 @@ export const TabletProductDetailSheet: React.FC<TabletProductDetailSheetProps> =
               fontWeight: 700,
               padding: '0.2rem 0.65rem',
               borderRadius: '999px',
-              backgroundColor: 'rgba(16, 185, 129, 0.12)',
-              color: '#10b981',
-              border: '1px solid rgba(16, 185, 129, 0.3)'
+              backgroundColor: 'var(--status-open-bg, rgba(16, 185, 129, 0.12))',
+              color: 'var(--status-open-text, #065f46)',
+              border: '1px solid var(--status-open-border, rgba(5, 150, 105, 0.28))'
             }}>
               <Check size={12} strokeWidth={2.5} />
               Katalog Resmi Toko
@@ -506,12 +506,12 @@ export const TabletProductDetailSheet: React.FC<TabletProductDetailSheetProps> =
                   padding: '0.35rem 0.75rem',
                   borderRadius: '8px',
                   backgroundColor: product.conservation_status === 'Habis Terjual'
-                    ? 'rgba(239, 68, 68, 0.92)'
+                    ? 'rgba(185, 28, 28, 0.94)'
                     : product.conservation_status === 'Pre-Order'
-                    ? 'rgba(217, 119, 6, 0.92)'
+                    ? 'rgba(146, 64, 14, 0.94)'
                     : (product.conservation_status === 'Koleksi / Display' || product.conservation_status === 'Buka Jadwal')
-                    ? 'rgba(124, 58, 237, 0.92)'
-                    : 'rgba(16, 185, 129, 0.92)',
+                    ? 'rgba(109, 40, 217, 0.94)'
+                    : 'rgba(4, 120, 87, 0.94)',
                   backdropFilter: 'blur(8px)',
                   color: '#ffffff',
                   fontSize: '0.74rem',
@@ -595,7 +595,7 @@ export const TabletProductDetailSheet: React.FC<TabletProductDetailSheetProps> =
             <div style={{
               fontSize: '1.65rem',
               fontWeight: 900,
-              color: '#10b981',
+              color: 'var(--primary)',
               letterSpacing: '-0.02em'
             }}>
               {formatCatalogPrice(product.price)}
@@ -698,13 +698,13 @@ export const TabletProductDetailSheet: React.FC<TabletProductDetailSheetProps> =
           <div style={{
             padding: '1rem',
             borderRadius: '0.75rem',
-            backgroundColor: 'rgba(56, 189, 248, 0.08)',
-            border: '1px solid rgba(56, 189, 248, 0.25)',
+            backgroundColor: 'var(--primary-glow)',
+            border: '1px solid var(--border-light)',
             display: 'flex',
             alignItems: 'flex-start',
             gap: '0.75rem'
           }}>
-            <ShieldCheck size={20} color="#38bdf8" style={{ flexShrink: 0, marginTop: '2px' }} />
+            <ShieldCheck size={20} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
               <strong style={{ color: 'var(--text-primary)' }}>Katalog Resmi {store?.name || 'Catavor'}:</strong>{' '}
               Pemesanan diproses langsung oleh pengelola katalog melalui saluran komunikasi resmi toko.
@@ -728,8 +728,8 @@ export const TabletProductDetailSheet: React.FC<TabletProductDetailSheetProps> =
               minHeight: '48px',
               padding: '0.75rem 1.25rem',
               borderRadius: '0.75rem',
-              backgroundColor: '#16a34a',
-              color: '#ffffff',
+              backgroundColor: 'var(--primary)',
+              color: 'var(--on-primary, #ffffff)',
               border: 'none',
               fontWeight: 700,
               fontSize: '0.95rem',
@@ -738,7 +738,7 @@ export const TabletProductDetailSheet: React.FC<TabletProductDetailSheetProps> =
               justifyContent: 'center',
               gap: '0.65rem',
               cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(22, 163, 74, 0.35)',
+              boxShadow: '0 4px 14px var(--primary-glow)',
               transition: 'all 0.15s ease'
             }}
           >

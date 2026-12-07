@@ -96,12 +96,30 @@ describe('catalogCardHelpers', () => {
     );
   });
 
-  it('maps operational status badge tones and omits default Tersedia status', () => {
+  it('maps operational status badge tones with >= 4.5:1 WCAG AA contrast against white text and omits Tersedia', () => {
     assert.equal(getCatalogStatusBadgeBg(''), null);
     assert.equal(getCatalogStatusBadgeBg('Tersedia'), null);
-    assert.equal(getCatalogStatusBadgeBg('Habis Terjual'), 'rgba(239, 68, 68, 0.92)');
-    assert.equal(getCatalogStatusBadgeBg('Pre-Order'), 'rgba(217, 119, 6, 0.92)');
-    assert.equal(getCatalogStatusBadgeBg('Buka Jadwal'), 'rgba(124, 58, 237, 0.92)');
-    assert.equal(getCatalogStatusBadgeBg('Stok Terbatas'), 'rgba(59, 130, 246, 0.92)');
+    assert.equal(getCatalogStatusBadgeBg('Habis Terjual'), 'rgba(185, 28, 28, 0.94)');
+    assert.equal(getCatalogStatusBadgeBg('Pre-Order'), 'rgba(146, 64, 14, 0.94)');
+    assert.equal(getCatalogStatusBadgeBg('Buka Jadwal'), 'rgba(109, 40, 217, 0.94)');
+    assert.equal(getCatalogStatusBadgeBg('Stok Terbatas'), 'rgba(29, 78, 216, 0.94)');
+
+    const parseRgb = (rgba: string) => {
+      const m = rgba.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+      assert.ok(m, `invalid rgba: ${rgba}`);
+      return [Number(m[1]), Number(m[2]), Number(m[3])];
+    };
+    const lum = ([r, g, b]: number[]) => {
+      const [rl, gl, bl] = [r, g, b].map((v) => {
+        const n = v / 255;
+        return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rl + 0.7152 * gl + 0.0722 * bl;
+    };
+    for (const status of ['Habis Terjual', 'Pre-Order', 'Buka Jadwal', 'Stok Terbatas']) {
+      const bg = getCatalogStatusBadgeBg(status)!;
+      const ratio = (1 + 0.05) / (lum(parseRgb(bg)) + 0.05);
+      assert.ok(ratio >= 4.5, `${status} overlay badge contrast ${ratio.toFixed(2)} < 4.5:1`);
+    }
   });
 });

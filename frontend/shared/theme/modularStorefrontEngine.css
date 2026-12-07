@@ -14,8 +14,54 @@
 
 :root {
   --studio-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --primary-strong: #1d4ed8;
   --status-open-text: #065f46;
-  --status-closed-text: #b91c1c;
+  --status-open-bg: rgba(16, 185, 129, 0.12);
+  --status-open-border: rgba(5, 150, 105, 0.28);
+  --status-closed-text: #991b1b;
+  --status-closed-bg: rgba(220, 38, 38, 0.10);
+  --status-closed-border: rgba(220, 38, 38, 0.28);
+  --status-warning-text: #92400e;
+  --status-warning-bg: rgba(217, 119, 6, 0.11);
+  --status-warning-border: rgba(217, 119, 6, 0.30);
+  --status-info-text: #1d4ed8;
+  --status-info-bg: rgba(37, 99, 235, 0.10);
+  --status-info-border: rgba(37, 99, 235, 0.28);
+  --status-purple-text: #6d28d9;
+  --status-purple-bg: rgba(124, 58, 237, 0.10);
+  --status-purple-border: rgba(124, 58, 237, 0.28);
+}
+
+:is([data-theme="navy"], [data-theme="admin-light"]) {
+  --primary-strong: #1d4ed8;
+}
+
+[data-theme="atelier"] {
+  --primary-strong: #52311a;
+}
+
+[data-theme="sage"] {
+  --primary-strong: #2d4739;
+}
+
+[data-theme="pastel"] {
+  --primary-strong: #881337;
+}
+
+[data-theme="nordic"] {
+  --primary-strong: #a7c8e3;
+}
+
+[data-theme="velvet"] {
+  --primary-strong: #f0a7b7;
+}
+
+[data-theme="obsidian"] {
+  --primary-strong: #e4c6a8;
+}
+
+:is([data-theme="dark"], [data-theme="admin-dark"]) {
+  --primary-strong: #93c5fd;
 }
 
 :is(
@@ -26,7 +72,20 @@
   [data-theme="admin-dark"]
 ) {
   --status-open-text: #6ee7b7;
+  --status-open-bg: rgba(16, 185, 129, 0.16);
+  --status-open-border: rgba(110, 231, 183, 0.32);
   --status-closed-text: #fca5a5;
+  --status-closed-bg: rgba(239, 68, 68, 0.16);
+  --status-closed-border: rgba(252, 165, 165, 0.32);
+  --status-warning-text: #fcd34d;
+  --status-warning-bg: rgba(245, 158, 11, 0.16);
+  --status-warning-border: rgba(252, 211, 77, 0.32);
+  --status-info-text: #93c5fd;
+  --status-info-bg: rgba(59, 130, 246, 0.16);
+  --status-info-border: rgba(147, 197, 253, 0.32);
+  --status-purple-text: #d8b4fe;
+  --status-purple-bg: rgba(168, 85, 247, 0.16);
+  --status-purple-border: rgba(216, 180, 254, 0.32);
 }
 
 /* ==========================================================================
@@ -363,7 +422,8 @@ body[data-font] {
 [data-surface="sharp"] .catavor-product-card,
 [data-surface="sharp"] .desktop-about-value-card,
 [data-surface="sharp"] .tablet-about-value-card,
-[data-surface="sharp"] .mobile-about-value-card {
+[data-surface="sharp"] .mobile-about-value-card,
+[data-surface="sharp"] .catavor-about-subcard {
   border-radius: 4px !important;
   border: 1.5px solid var(--border-light) !important;
   box-shadow: none !important;
@@ -427,6 +487,7 @@ body[data-font] {
 [data-surface="glass"] .desktop-bento-card,
 [data-surface="glass"] .tablet-bento-card,
 [data-surface="glass"] .mobile-about-shell,
+[data-surface="glass"] .catavor-about-subcard,
 [data-surface="glass"] .catavor-product-card {
   background: color-mix(in srgb, var(--bg-card) 78%, transparent) !important;
   backdrop-filter: blur(16px);

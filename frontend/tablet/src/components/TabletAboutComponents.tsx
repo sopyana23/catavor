@@ -118,9 +118,9 @@ export function getOperationalStatus(data: OperationalHoursData) {
     return {
       status: 'closed',
       badgeText: 'Tutup',
-      badgeColor: 'var(--status-closed-text, #b91c1c)',
-      badgeBg: 'rgba(239, 68, 68, 0.15)',
-      badgeBorder: 'rgba(239, 68, 68, 0.3)',
+      badgeColor: 'var(--status-closed-text, #991b1b)',
+      badgeBg: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+      badgeBorder: 'var(--status-closed-border, rgba(220, 38, 38, 0.28))',
       summaryText,
       todayScheduleText: `Hari ini (${todayName}): Tutup`,
       todayName
@@ -138,8 +138,8 @@ export function getOperationalStatus(data: OperationalHoursData) {
       status: 'open',
       badgeText: 'Buka Sekarang',
       badgeColor: 'var(--status-open-text, #065f46)',
-      badgeBg: 'rgba(16, 185, 129, 0.15)',
-      badgeBorder: 'rgba(16, 185, 129, 0.3)',
+      badgeBg: 'var(--status-open-bg, rgba(16, 185, 129, 0.12))',
+      badgeBorder: 'var(--status-open-border, rgba(5, 150, 105, 0.28))',
       summaryText,
       todayScheduleText: `Hari ini (${todayName}): ${todaySched.open} - ${todaySched.close} ${data.timezone || 'WIB'}`,
       todayName
@@ -148,9 +148,9 @@ export function getOperationalStatus(data: OperationalHoursData) {
     return {
       status: 'closed',
       badgeText: 'Tutup',
-      badgeColor: 'var(--status-closed-text, #b91c1c)',
-      badgeBg: 'rgba(239, 68, 68, 0.15)',
-      badgeBorder: 'rgba(239, 68, 68, 0.3)',
+      badgeColor: 'var(--status-closed-text, #991b1b)',
+      badgeBg: 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))',
+      badgeBorder: 'var(--status-closed-border, rgba(220, 38, 38, 0.28))',
       summaryText,
       todayScheduleText: `Hari ini (${todayName}): ${todaySched.open} - ${todaySched.close} ${data.timezone || 'WIB'}`,
       todayName
@@ -176,7 +176,7 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
   };
 
   return (
-    <div style={{ 
+    <div className="catavor-about-subcard" style={{ 
       borderRadius: '0.95rem', 
       border: '1px solid var(--border-light)', 
       backgroundColor: 'var(--bg-card)', 
@@ -269,7 +269,7 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
               fontSize: '0.75rem',
               fontWeight: 800,
               backgroundColor: expanded ? 'var(--primary)' : 'var(--primary-glow)',
-              color: expanded ? '#ffffff' : 'var(--primary)',
+              color: expanded ? 'var(--on-primary, #ffffff)' : 'var(--primary-strong, var(--primary))',
               border: '1px solid var(--border-light)',
               cursor: 'pointer',
               transition: 'all 0.2s ease',
@@ -325,7 +325,7 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     {isToday && <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: 'var(--primary)' }} />}
-                    <span style={{ color: isToday ? 'var(--primary)' : 'var(--text-primary)', fontWeight: isToday ? 800 : 700 }}>
+                    <span style={{ color: isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)', fontWeight: isToday ? 800 : 700 }}>
                       {day}
                     </span>
                   </div>
@@ -333,22 +333,22 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.3rem',
-                    color: isClosed ? '#ef4444' : (isToday ? 'var(--primary)' : 'var(--text-primary)'), 
+                    color: isClosed ? 'var(--status-closed-text, #991b1b)' : (isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)'), 
                     fontWeight: isClosed ? 800 : (isToday ? 800 : 700),
                     fontSize: isClosed ? '0.74rem' : '0.78rem',
-                    backgroundColor: isClosed ? 'rgba(239, 68, 68, 0.1)' : 'transparent',
+                    backgroundColor: isClosed ? 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))' : 'transparent',
                     padding: isClosed ? '0.12rem 0.5rem' : '0',
                     borderRadius: isClosed ? '9999px' : '0',
-                    border: isClosed ? '1px solid rgba(239, 68, 68, 0.25)' : 'none'
+                    border: isClosed ? '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))' : 'none'
                   }}>
                     {isClosed ? (
                       <>
-                        <AlertCircle size={11} style={{ flexShrink: 0, color: '#ef4444' }} />
+                        <AlertCircle size={11} style={{ flexShrink: 0, color: 'var(--status-closed-text, #991b1b)' }} />
                         <span>TUTUP</span>
                       </>
                     ) : (
                       <>
-                        <Clock size={11} style={{ flexShrink: 0, opacity: isToday ? 0.9 : 0.45, color: isToday ? 'var(--primary)' : 'var(--text-secondary)' }} />
+                        <Clock size={11} style={{ flexShrink: 0, opacity: isToday ? 0.9 : 0.45, color: isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)' }} />
                         <span>{`${daySched.open} - ${daySched.close} ${data.timezone}`}</span>
                       </>
                     )}
@@ -399,6 +399,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber, onTrackClick }: { rawW
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => onTrackClick?.()}
+        className="catavor-about-subcard"
         style={{ 
           display: 'flex', 
           alignItems: 'center', 
@@ -421,7 +422,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber, onTrackClick }: { rawW
             {formatPhoneNumber(c.number)}
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', backgroundColor: 'var(--primary)', color: '#ffffff', padding: '0.45rem 0.85rem', borderRadius: '0.55rem', fontSize: '0.78rem', fontWeight: 800, boxShadow: '0 2px 8px var(--primary-glow)', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', backgroundColor: 'var(--primary)', color: 'var(--on-primary, #ffffff)', padding: '0.45rem 0.85rem', borderRadius: '0.55rem', fontSize: '0.78rem', fontWeight: 800, boxShadow: '0 2px 8px var(--primary-glow)', flexShrink: 0 }}>
           <span>Chat</span>
           <ChevronRight size={14} />
         </div>
@@ -430,7 +431,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber, onTrackClick }: { rawW
   }
 
   return (
-    <div style={{ 
+    <div className="catavor-about-subcard" style={{ 
       borderRadius: '0.95rem', 
       border: '1px solid var(--border-light)', 
       backgroundColor: 'var(--bg-card)', 
@@ -499,7 +500,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber, onTrackClick }: { rawW
                 alignItems: 'center', 
                 gap: '0.3rem', 
                 backgroundColor: 'var(--primary)', 
-                color: '#ffffff', 
+                color: 'var(--on-primary, #ffffff)', 
                 padding: '0.4rem 0.8rem', 
                 borderRadius: '0.55rem', 
                 fontSize: '0.78rem', 
@@ -636,7 +637,7 @@ export function OfficialWebsiteCard({ url, onSafeRedirect }: { url?: string | nu
   };
 
   return (
-    <div style={{
+    <div className="catavor-about-subcard" style={{
       borderRadius: '0.85rem',
       border: '1px solid var(--border-light)',
       backgroundColor: 'var(--bg-card)',
@@ -689,7 +690,7 @@ export function OfficialWebsiteCard({ url, onSafeRedirect }: { url?: string | nu
           fontSize: '0.72rem',
           fontWeight: 800,
           backgroundColor: 'var(--primary-glow)',
-          color: 'var(--primary)',
+          color: 'var(--primary-strong, var(--primary))',
           border: '1px solid var(--border-light)',
           textDecoration: 'none',
           cursor: 'pointer',
@@ -820,7 +821,7 @@ export function SocialMediaSection({ rawSocialLinks, onSafeRedirect }: { rawSoci
                 gap: '0.35rem', 
                 fontSize: '0.75rem', 
                 fontWeight: 700, 
-                color: 'var(--primary)',
+                color: 'var(--primary-strong, var(--primary))',
                 backgroundColor: 'var(--primary-glow)',
                 padding: '0.35rem 0.75rem',
                 borderRadius: '0.5rem',
@@ -1050,13 +1051,13 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
                   whiteSpace: 'nowrap',
                   transition: 'all 0.15s ease',
                   backgroundColor: isActive ? 'var(--primary)' : 'rgba(255, 255, 255, 0.03)',
-                  color: isActive ? '#ffffff' : 'var(--text-secondary)',
+                  color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                   border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                   boxShadow: isActive ? '0 2px 8px var(--primary-glow)' : 'none',
                   flexShrink: 0
                 }}
               >
-                <IconComp size={14} style={{ color: isActive ? '#ffffff' : 'var(--primary)' }} />
+                <IconComp size={14} style={{ color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--primary)' }} />
                 <span>{info.label}</span>
               </button>
             );

@@ -94,7 +94,7 @@ export function OfficialWebsiteCard({ url }: { url?: string | null }) {
   const displayDomain = url.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
 
   return (
-    <div style={{
+    <div className="catavor-about-subcard" style={{
       borderRadius: '0.85rem',
       border: '1px solid var(--border-light)',
       backgroundColor: 'var(--bg-card)',
@@ -146,7 +146,7 @@ export function OfficialWebsiteCard({ url }: { url?: string | null }) {
           fontSize: '0.72rem',
           fontWeight: 800,
           backgroundColor: 'var(--primary-glow)',
-          color: 'var(--primary)',
+          color: 'var(--primary-strong, var(--primary))',
           border: '1px solid var(--border-light)',
           textDecoration: 'none',
           cursor: 'pointer',
@@ -448,13 +448,13 @@ export const ProductImportantInfoSection: React.FC<{ item: any; isMobile?: boole
                   whiteSpace: 'nowrap',
                   transition: 'all 0.15s ease',
                   backgroundColor: isActive ? 'var(--primary)' : 'rgba(255, 255, 255, 0.03)',
-                  color: isActive ? '#ffffff' : 'var(--text-secondary)',
+                  color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                   border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                   boxShadow: isActive ? '0 2px 8px rgba(var(--primary-rgb), 0.2)' : 'none',
                   flexShrink: 0
                 }}
               >
-                <IconComp size={13} style={{ color: isActive ? '#ffffff' : 'var(--primary)' }} />
+                <IconComp size={13} style={{ color: isActive ? 'var(--on-primary, #ffffff)' : 'var(--primary)' }} />
                 <span>{info.label}</span>
               </button>
             );
@@ -633,7 +633,7 @@ export function SocialMediaSection({
                 gap: '0.3rem',
                 fontSize: '0.72rem',
                 fontWeight: 800,
-                color: 'var(--primary)',
+                color: 'var(--primary-strong, var(--primary))',
                 backgroundColor: 'var(--primary-glow)',
                 padding: '0.35rem 0.65rem',
                 borderRadius: '0.5rem',
@@ -744,6 +744,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
         href={`https://wa.me/${cleanNum}`}
         target="_blank"
         rel="noopener noreferrer"
+        className="catavor-about-subcard"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -766,7 +767,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
             {formatPhoneNumber(c.number)}
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', backgroundColor: 'var(--primary)', color: '#ffffff', padding: '0.38rem 0.75rem', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 800, boxShadow: '0 2px 6px var(--primary-glow)', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', backgroundColor: 'var(--primary)', color: 'var(--on-primary, #ffffff)', padding: '0.38rem 0.75rem', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 800, boxShadow: '0 2px 6px var(--primary-glow)', flexShrink: 0 }}>
           <span>Chat</span>
           <ChevronRight size={13} />
         </div>
@@ -775,7 +776,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
   }
 
   return (
-    <div style={{
+    <div className="catavor-about-subcard" style={{
       borderRadius: '0.85rem',
       border: '1px solid var(--border-light)',
       backgroundColor: 'var(--bg-card)',
@@ -843,7 +844,7 @@ export function WhatsAppContactsCard({ rawWhatsappNumber }: { rawWhatsappNumber:
                 alignItems: 'center',
                 gap: '0.25rem',
                 backgroundColor: 'var(--primary)',
-                color: '#ffffff',
+                color: 'var(--on-primary, #ffffff)',
                 padding: '0.35rem 0.75rem',
                 borderRadius: '0.5rem',
                 fontSize: '0.74rem',
@@ -1257,7 +1258,7 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
   };
 
   return (
-    <div style={{
+    <div className="catavor-about-subcard" style={{
       borderRadius: '0.85rem',
       border: '1px solid var(--border-light)',
       backgroundColor: 'var(--bg-card)',
@@ -1350,7 +1351,7 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
               fontSize: '0.72rem',
               fontWeight: 800,
               backgroundColor: expanded ? 'var(--primary)' : 'var(--primary-glow)',
-              color: expanded ? '#ffffff' : 'var(--primary)',
+              color: expanded ? 'var(--on-primary, #ffffff)' : 'var(--primary-strong, var(--primary))',
               border: '1px solid var(--border-light)',
               cursor: 'pointer',
               transition: 'all 0.2s ease',
@@ -1405,7 +1406,7 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                     {isToday && <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'var(--primary)' }} />}
-                    <span style={{ color: isToday ? 'var(--primary)' : 'var(--text-primary)', fontWeight: isToday ? 800 : 700 }}>
+                    <span style={{ color: isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)', fontWeight: isToday ? 800 : 700 }}>
                       {day}
                     </span>
                   </div>
@@ -1413,22 +1414,22 @@ export function OperationalHoursCard({ rawHours }: { rawHours?: string }) {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.25rem',
-                    color: isClosed ? '#ef4444' : (isToday ? 'var(--primary)' : 'var(--text-primary)'),
+                    color: isClosed ? 'var(--status-closed-text, #991b1b)' : (isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-primary)'),
                     fontWeight: isClosed ? 800 : (isToday ? 800 : 700),
                     fontSize: isClosed ? '0.72rem' : '0.75rem',
-                    backgroundColor: isClosed ? 'rgba(239, 68, 68, 0.1)' : 'transparent',
+                    backgroundColor: isClosed ? 'var(--status-closed-bg, rgba(220, 38, 38, 0.10))' : 'transparent',
                     padding: isClosed ? '0.1rem 0.45rem' : '0',
                     borderRadius: isClosed ? '9999px' : '0',
-                    border: isClosed ? '1px solid rgba(239, 68, 68, 0.25)' : 'none'
+                    border: isClosed ? '1px solid var(--status-closed-border, rgba(220, 38, 38, 0.28))' : 'none'
                   }}>
                     {isClosed ? (
                       <>
-                        <AlertCircle size={10} style={{ flexShrink: 0, color: '#ef4444' }} />
+                        <AlertCircle size={10} style={{ flexShrink: 0, color: 'var(--status-closed-text, #991b1b)' }} />
                         <span>TUTUP</span>
                       </>
                     ) : (
                       <>
-                        <Clock size={10} style={{ flexShrink: 0, opacity: isToday ? 0.9 : 0.45, color: isToday ? 'var(--primary)' : 'var(--text-secondary)' }} />
+                        <Clock size={10} style={{ flexShrink: 0, opacity: isToday ? 0.9 : 0.45, color: isToday ? 'var(--primary-strong, var(--primary))' : 'var(--text-secondary)' }} />
                         <span>{`${daySched.open} - ${daySched.close} ${data.timezone}`}</span>
                       </>
                     )}

@@ -92,3 +92,44 @@ test('HTML lang="id" and Tablet zoom accessibility metadata are valid across all
   assert.ok(!tabletHtml.includes('user-scalable=no'), 'tablet/index.html must not disable pinch zoom');
   assert.ok(!tabletHtml.includes('maximum-scale=1.0'), 'tablet/index.html must not cap viewport scale at 1.0');
 });
+
+test('modularStorefrontEngine.css defines WCAG AA --primary-strong and semantic --status-*-text tokens for all 7 curated palettes', () => {
+  const engineCss = readFileSync(resolve(currentDir, '../theme/modularStorefrontEngine.css'), 'utf8');
+  const desktopCss = readFileSync(resolve(currentDir, '../../desktop/src/index.css'), 'utf8');
+
+  const curatedThemes = ['navy', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian'];
+  const darkSet = new Set(['nordic', 'velvet', 'obsidian']);
+
+  for (const theme of curatedThemes) {
+    const base = parseThemeTokens(desktopCss, theme);
+    const strongTokens = parseThemeTokens(engineCss, theme);
+    const strong = strongTokens['--primary-strong'];
+    assert.ok(strong, `modularStorefrontEngine.css missing --primary-strong for [data-theme="${theme}"]`);
+    assert.ok(
+      contrastRatio(strong, base['--bg-card']) >= 5.5,
+      `${theme}: --primary-strong (${strong}) on --bg-card (${base['--bg-card']}) < 5.5`,
+    );
+
+    const statusBlock = darkSet.has(theme)
+      ? parseThemeTokens(engineCss, theme)
+      : (() => {
+          const rootMatch = engineCss.match(/:root\s*\{([^}]+)\}/);
+          const out: Record<string, string> = {};
+          if (rootMatch) {
+            const varRegex = /(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\b/g;
+            let m: RegExpExecArray | null;
+            while ((m = varRegex.exec(rootMatch[1])) !== null) out[m[1]] = m[2];
+          }
+          return out;
+        })();
+
+    for (const statusVar of ['--status-open-text', '--status-closed-text', '--status-warning-text', '--status-info-text', '--status-purple-text']) {
+      const hex = statusBlock[statusVar];
+      assert.ok(hex, `missing ${statusVar} for ${theme}`);
+      assert.ok(
+        contrastRatio(hex, base['--bg-card']) >= 4.5,
+        `${theme}: ${statusVar} (${hex}) on --bg-card (${base['--bg-card']}) < 4.5`,
+      );
+    }
+  }
+});
