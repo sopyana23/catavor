@@ -673,6 +673,10 @@ export function resolveLoadingGateDisplayLogo(
 export function resolveLoadingGateDisplayTitle(
   options: ResolveLoadingGateDisplayTitleOptions,
 ): string {
+  // Merchant Admin loading gate always shows hardcoded 'Catavor', never the active store's title.
+  if (options.kind === 'merchant-admin') {
+    return 'Catavor';
+  }
   const fallbackPlatformTitle = String(options.platformTitle || '').trim() || 'Catavor';
   if (options.kind === 'platform-admin' || options.kind === 'portal') {
     return fallbackPlatformTitle;

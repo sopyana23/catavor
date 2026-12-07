@@ -499,6 +499,15 @@ test('Merchant Admin loading gate is completely isolated from public storefront 
     assert.equal(resolved.themeConfig, null);
     assert.equal(resolved.styles.accent, '#60a5fa');
     assert.match(resolved.headingFontFamily, /Outfit/);
+    assert.equal(
+      resolveLoadingGateDisplayTitle({
+        kind: 'merchant-admin',
+        storeSlug: 'dfauna',
+        liveStoreTitle: 'DFauna Studio & Kurasi',
+        platformTitle: 'Custom Platform Name',
+      }),
+      'Catavor',
+    );
   } finally {
     env.restore();
   }
