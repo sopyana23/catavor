@@ -634,7 +634,7 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 				ogType = "product"
 				ogTitle = strings.TrimSpace(product.Name) + " — " + storeTitle
 				if product.Price.IsPositive() {
-					ogDesc = fmt.Sprintf("Rp %d — %s", product.Price.RupiahInt64(), firstNonEmptyTrimmed(product.Description, storeTitle))
+					ogDesc = fmt.Sprintf("%s — %s", formatRupiahID(product.Price.RupiahInt64()), firstNonEmptyTrimmed(product.Description, storeTitle))
 				} else {
 					ogDesc = firstNonEmptyTrimmed(product.Description, store.StoreSlogan, storeTitle)
 				}
@@ -680,8 +680,52 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 		html.EscapeString(storeTitle),
 		html.EscapeString(cleanSlug),
 	))
-	appendSocialMeta(&b, "Catavor", ogType, ogTitle, ogDesc, canonicalURL, ogImage)
+	isCustomHost := customResolved != nil || (store.CustomDomain != nil && strings.TrimSpace(*store.CustomDomain) != "" && strings.EqualFold(strings.TrimSpace(store.CustomDomainStatus), "active"))
+	ogSiteName := resolveStorefrontOGSiteName(store.Plan, isCustomHost, storeTitle)
+	appendSocialMeta(&b, ogSiteName, ogType, ogTitle, ogDesc, canonicalURL, ogImage)
 	return b.String(), ogTitle, ogDesc
+}
+
+func formatRupiahID(amount int64) string {
+	if amount <= 0 {
+		return "Rp 0"
+	}
+	digits := strconv.FormatInt(amount, 10)
+	n := len(digits)
+	if n <= 3 {
+		return "Rp " + digits
+	}
+	var out strings.Builder
+	out.WriteString("Rp ")
+	rem := n % 3
+	if rem > 0 {
+		out.WriteString(digits[:rem])
+		if rem < n {
+			out.WriteByte('.')
+		}
+	}
+	for i := rem; i < n; i += 3 {
+		if i > rem {
+			out.WriteByte('.')
+		}
+		out.WriteString(digits[i : i+3])
+	}
+	return out.String()
+}
+
+func resolveStorefrontOGSiteName(plan string, isCustomDomain bool, storeTitle string) string {
+	cleanStore := strings.TrimSpace(storeTitle)
+	if cleanStore == "" {
+		cleanStore = "Catavor"
+	}
+	normalized := strings.ToLower(strings.TrimSpace(plan))
+	if isCustomDomain || normalized == "pro_business" || normalized == "business" || normalized == "enterprise" {
+		return cleanStore
+	}
+	if normalized == "pro_starter" || normalized == "starter" || normalized == "pro" {
+		return cleanStore + " · didukung Catavor"
+	}
+	return "Catavor"
 }
 
 func sanitizePublicStoreThemeToken(raw string) string {

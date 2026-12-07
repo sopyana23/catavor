@@ -1024,7 +1024,13 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                             storeSlug={storeSlug || ''}
                             storeTitle={settings.store_title}
                             storeLogoUrl={settings.store_logo_url}
+                            storeCoverUrl={settings.store_cover_url}
+                            storeCoverPosition={settings.store_cover_position}
                             storeSlogan={settings.about_slogan || settings.store_slogan}
+                            aboutDescription={settings.about_description}
+                            storeTheme={settings.store_theme}
+                            themeConfig={settings.theme_config}
+                            plan={settings.plan || storeQuota?.plan?.code}
                             customDomain={(settings as any).custom_domain || storeQuota?.custom_domain}
                             customDomainStatus={(settings as any).custom_domain_status || storeQuota?.custom_domain_status}
                             onToast={showToast}

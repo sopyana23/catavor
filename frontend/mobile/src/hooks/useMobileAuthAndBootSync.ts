@@ -132,6 +132,7 @@ export function useMobileAuthAndBootSync(ctx: Record<string, any>, fwdRef: React
     setShowDiscardConfirmSheet,
     setShowLightbox,
     setShowPurchaseOptions,
+    setShareSheetTarget,
     setShowStoreSwitcherModal,
     setStoreChooserComplianceAlert,
     setStoreQuota,
@@ -1438,7 +1439,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     }
   };
 
-  // Share store link (direct to Share / QR page)
+  // Share store link (opens Unified Share Bottom Sheet on public storefront; Admin Share page in admin)
   const handleShareStore = () => {
     const slug = storeSlug || getStoreSlug();
     if (activeTab === 'admin') {
@@ -1446,6 +1447,8 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
       if (slug) {
         window.history.pushState({}, '', `/${slug}/admin/share`);
       }
+    } else if (setShareSheetTarget) {
+      setShareSheetTarget({ kind: 'store' });
     } else {
       setActiveTab('about');
       setAboutSubView('qrcode');
@@ -1455,8 +1458,13 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
     }
   };
 
-  // Share specific fauna item link
+  // Share specific catalog item via Unified Share Bottom Sheet
   const handleShareItem = (item: any) => {
+    if (!item) return;
+    if (setShareSheetTarget) {
+      setShareSheetTarget({ kind: 'item', item });
+      return;
+    }
     const itemUrl = `${window.location.origin}/${storeSlug}?item=${item.id}`;
     navigator.clipboard.writeText(itemUrl).then(() => {
       showToast('Tautan produk berhasil disalin ke papan klip!');

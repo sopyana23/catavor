@@ -5329,7 +5329,13 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
             storeSlug={storeSlug || ''}
             storeTitle={storeSettings.name}
             storeLogoUrl={storeSettings.logo_url}
+            storeCoverUrl={(storeSettings as any).store_cover_url || storeSettings.banner_url}
+            storeCoverPosition={(storeSettings as any).store_cover_position}
             storeSlogan={storeSettings.slogan}
+            aboutDescription={(storeSettings as any).about_description}
+            storeTheme={storeSettings.store_theme}
+            themeConfig={(storeSettings as any).theme_config}
+            plan={(quota as any)?.plan?.code || storeSettings.plan}
             whatsappNumber={storeSettings.whatsapp_number}
             customDomain={storeSettings.custom_domain || quota?.custom_domain}
             customDomainStatus={storeSettings.custom_domain_status !== 'none' ? storeSettings.custom_domain_status : quota?.custom_domain_status}

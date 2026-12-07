@@ -85,7 +85,7 @@ import { CatalogAdvancedFilterPanel } from '../../../shared/catalog/CatalogAdvan
 import { ActiveCatalogFilterChips } from '../../../shared/catalog/ActiveCatalogFilterChips';
 import apiClient, { API_BASE } from '../utils/apiClient';
 import { TabletCustomSelect, type TabletSelectOption } from './TabletCustomSelect';
-import { TabletQRCodeModal } from './TabletQRCodeModal';
+const UnifiedShareModal = React.lazy(() => import('../../../shared/share/UnifiedShareModal').then((m) => ({ default: m.UnifiedShareModal })));
 import { TabletReportModal, getCatalogReportReasons } from './TabletReportModal';
 import { TabletImageLightbox } from './TabletImageLightbox';
 import { VideoPlayerEmbed } from './VideoEmbed';
@@ -702,6 +702,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     }
     return false;
   });
+  const [shareItemTarget, setShareItemTarget] = useState<any | null>(null);
   const [openCardActionMenuId, setOpenCardActionMenuId] = useState<number | null>(null);
   const [reportModalData, setReportModalData] = useState<{ type: 'store' | 'item'; item?: any } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -1336,20 +1337,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   };
 
   const handleShareItem = (item: any) => {
-    const itemUrl = `${window.location.origin}${buildPublicStorePath(slug)}?item=${item.id}`;
-    if (navigator.share) {
-      navigator.share({
-        title: item.name,
-        text: `Lihat ${item.name} di katalog resmi ${settings?.store_title || 'kami'}:`,
-        url: itemUrl
-      }).catch(() => { });
-    } else {
-      navigator.clipboard.writeText(itemUrl).then(() => {
-        showToast('Tautan produk berhasil disalin!');
-      }).catch(() => {
-        showToast('Gagal menyalin tautan.');
-      });
-    }
+    if (!item) return;
+    setShareItemTarget(item);
   };
 
   const handleReportStore = () => {
@@ -1426,6 +1415,12 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
     isOpen: showShareModal,
     onClose: handleCloseShareModal,
     modalId: 'tablet-share-catalog-modal'
+  });
+
+  useModalBackHandler({
+    isOpen: Boolean(shareItemTarget),
+    onClose: () => setShareItemTarget(null),
+    modalId: 'tablet-share-item-modal'
   });
 
   useModalBackHandler({
@@ -1905,6 +1900,38 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
       url={externalUrlWarning}
       onClose={() => setExternalUrlWarning(null)}
     />
+  ) : null;
+
+  const unifiedShareModalNode = (showShareModal || Boolean(shareItemTarget)) ? (
+    <React.Suspense fallback={null}>
+      <UnifiedShareModal
+        isOpen={showShareModal || Boolean(shareItemTarget)}
+        formFactor="tablet"
+        onClose={() => {
+          if (shareItemTarget) {
+            setShareItemTarget(null);
+            return;
+          }
+          handleCloseShareModal();
+        }}
+        store={{
+          storeSlug: slug || settings?.store_slug || '',
+          storeTitle: settings?.store_title,
+          storeLogoUrl: settings?.store_logo_url,
+          storeCoverUrl: settings?.store_cover_url,
+          storeCoverPosition: settings?.store_cover_position,
+          storeSlogan: settings?.about_slogan || settings?.store_slogan,
+          aboutDescription: settings?.about_description,
+          storeTheme: settings?.store_theme,
+          themeConfig: settings?.theme_config,
+          plan: settings?.plan,
+          customDomain: settings?.custom_domain,
+          customDomainStatus: settings?.custom_domain_status,
+        }}
+        target={shareItemTarget ? { kind: 'item', item: shareItemTarget } : { kind: 'store' }}
+        onToast={showToast}
+      />
+    </React.Suspense>
   ) : null;
 
   const reportModalNode = (
@@ -3283,6 +3310,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         {rekberExplainerModalNode}
         {externalWarningModalNode}
         {reportModalNode}
+        {unifiedShareModalNode}
       </div>
     );
   }
@@ -5110,18 +5138,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
       </main>
 
-      {/* 6. Share Catalog Modal (Desktop Parity with Tablet Ergonomics) */}
-      <TabletQRCodeModal
-        isOpen={showShareModal}
-        onClose={handleCloseShareModal}
-        storeSlug={slug || settings?.store_slug || ''}
-        storeTitle={settings?.store_title}
-        storeLogoUrl={settings?.store_logo_url}
-        storeSlogan={settings?.store_slogan}
-        customDomain={settings?.custom_domain}
-        customDomainStatus={settings?.custom_domain_status}
-        onToast={showToast}
-      />
+      {/* 6. Unified Share Modal (Profil Katalog & Detail Item) */}
+      {unifiedShareModalNode}
 
       {/* Tablet Detailed Filter Side Sheet */}
       {showTabletFilterSheet && (
@@ -5190,6 +5208,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           !brandMediaPreview &&
           !showTabletFilterSheet &&
           !showShareModal &&
+          !shareItemTarget &&
           !showPurchaseModal &&
           !showRekberExplainerModal &&
           !reportModalData

@@ -16,12 +16,19 @@ import {
   copyCatalogShareUrl,
   downloadInternalQrAsPng
 } from '../../../shared/custom-domain/catalogShare';
+import { UnifiedShareModal } from '../../../shared/share/UnifiedShareModal';
 
 export interface DesktopShareCatalogViewProps {
   storeSlug: string;
   storeTitle?: string;
   storeLogoUrl?: string;
+  storeCoverUrl?: string;
+  storeCoverPosition?: string;
   storeSlogan?: string;
+  aboutDescription?: string;
+  storeTheme?: string;
+  themeConfig?: unknown;
+  plan?: string;
   whatsappNumber?: string;
   customDomain?: string | null;
   customDomainStatus?: string;
@@ -32,7 +39,13 @@ export const DesktopShareCatalogView: React.FC<DesktopShareCatalogViewProps> = (
   storeSlug,
   storeTitle,
   storeLogoUrl,
+  storeCoverUrl,
+  storeCoverPosition,
   storeSlogan,
+  aboutDescription,
+  storeTheme,
+  themeConfig,
+  plan,
   whatsappNumber: _whatsappNumber,
   customDomain,
   customDomainStatus,
@@ -40,6 +53,7 @@ export const DesktopShareCatalogView: React.FC<DesktopShareCatalogViewProps> = (
 }) => {
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showShareSheet, setShowShareSheet] = useState(false);
 
   const fullUrl = useMemo(
     () => resolveCatalogShareUrl(storeSlug, customDomain, customDomainStatus),
@@ -92,20 +106,8 @@ export const DesktopShareCatalogView: React.FC<DesktopShareCatalogViewProps> = (
     }
   };
 
-  const handleShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: storeTitle || 'Katalog Digital',
-          text: `Scan atau buka katalog ${storeTitle || 'Catavor'} secara digital:`,
-          url: fullUrl
-        });
-      } catch (e) {
-        // User cancelled share dialog
-      }
-    } else {
-      handleCopy();
-    }
+  const handleShare = () => {
+    setShowShareSheet(true);
   };
 
   return (
@@ -538,6 +540,28 @@ export const DesktopShareCatalogView: React.FC<DesktopShareCatalogViewProps> = (
           </div>
         </div>
       </div>
+
+      <UnifiedShareModal
+        isOpen={showShareSheet}
+        onClose={() => setShowShareSheet(false)}
+        formFactor="desktop"
+        store={{
+          storeSlug,
+          storeTitle,
+          storeLogoUrl,
+          storeCoverUrl,
+          storeCoverPosition,
+          storeSlogan,
+          aboutDescription,
+          storeTheme,
+          themeConfig,
+          plan,
+          customDomain,
+          customDomainStatus,
+        }}
+        target={{ kind: 'store' }}
+        onToast={onToast}
+      />
     </div>
   );
 };

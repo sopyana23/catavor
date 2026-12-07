@@ -4,6 +4,7 @@ import { isNonEmptyValue, extractSocialHandle, type PaginationProps, parseWACont
 import { FormattedText } from '../FormattedText';
 import { checkUrlSecurity } from '../../utils/urlSecurity';
 import { resolveCatalogShareUrl, copyCatalogShareUrl, getInternalStoreQRUrl, downloadInternalQrAsPng } from '../../../../shared/custom-domain/catalogShare';
+import { UnifiedShareModal } from '../../../../shared/share/UnifiedShareModal';
 import { MobileCustomSelect } from '../MobileCustomSelect';
 
 export const renderAboutIcon = (key: string, size = 20, color = 'var(--primary)') => {
@@ -1184,7 +1185,13 @@ export function QRCodeMobileSubPage({
   storeSlug,
   storeTitle,
   storeLogoUrl,
+  storeCoverUrl,
+  storeCoverPosition,
   storeSlogan,
+  aboutDescription,
+  storeTheme,
+  themeConfig,
+  plan,
   customDomain,
   customDomainStatus,
   onToast
@@ -1193,13 +1200,20 @@ export function QRCodeMobileSubPage({
   storeSlug: string;
   storeTitle?: string;
   storeLogoUrl?: string;
+  storeCoverUrl?: string;
+  storeCoverPosition?: string;
   storeSlogan?: string;
+  aboutDescription?: string;
+  storeTheme?: string;
+  themeConfig?: unknown;
+  plan?: string;
   customDomain?: string | null;
   customDomainStatus?: string;
   onToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }) {
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showShareSheet, setShowShareSheet] = useState(false);
 
   const fullUrl = useMemo(
     () => resolveCatalogShareUrl(storeSlug, customDomain, customDomainStatus),
@@ -1254,18 +1268,8 @@ export function QRCodeMobileSubPage({
     }
   };
 
-  const handleShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: storeTitle || 'Katalog Digital',
-          text: `Scan atau buka katalog ${storeTitle || 'Catavor'} secara digital:`,
-          url: fullUrl
-        });
-      } catch (e) { }
-    } else {
-      await handleCopy();
-    }
+  const handleShare = () => {
+    setShowShareSheet(true);
   };
 
   return (
@@ -1423,6 +1427,28 @@ export function QRCodeMobileSubPage({
           </div>
         </div>
       </div>
+
+      <UnifiedShareModal
+        isOpen={showShareSheet}
+        onClose={() => setShowShareSheet(false)}
+        formFactor="mobile"
+        store={{
+          storeSlug,
+          storeTitle,
+          storeLogoUrl,
+          storeCoverUrl,
+          storeCoverPosition,
+          storeSlogan,
+          aboutDescription,
+          storeTheme,
+          themeConfig,
+          plan,
+          customDomain,
+          customDomainStatus,
+        }}
+        target={{ kind: 'store' }}
+        onToast={onToast}
+      />
     </div>
   );
 }

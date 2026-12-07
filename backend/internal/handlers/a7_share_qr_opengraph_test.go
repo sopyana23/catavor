@@ -242,6 +242,31 @@ func TestSPAHandler_OpenGraphStoreProductAndIsolation(t *testing.T) {
 	}
 }
 
+func TestSPAHandler_OpenGraphRupiahFormatAndTierSiteName(t *testing.T) {
+	if got := formatRupiahID(250000); got != "Rp 250.000" {
+		t.Fatalf("formatRupiahID(250000) = %q, want Rp 250.000", got)
+	}
+	if got := formatRupiahID(1450000); got != "Rp 1.450.000" {
+		t.Fatalf("formatRupiahID(1450000) = %q, want Rp 1.450.000", got)
+	}
+	if got := formatRupiahID(850); got != "Rp 850" {
+		t.Fatalf("formatRupiahID(850) = %q, want Rp 850", got)
+	}
+
+	if got := resolveStorefrontOGSiteName("free", false, "DFauna Studio"); got != "Catavor" {
+		t.Fatalf("free og:site_name = %q, want Catavor", got)
+	}
+	if got := resolveStorefrontOGSiteName("pro_starter", false, "DFauna Studio"); got != "DFauna Studio · didukung Catavor" {
+		t.Fatalf("pro_starter og:site_name = %q, want DFauna Studio · didukung Catavor", got)
+	}
+	if got := resolveStorefrontOGSiteName("pro_business", false, "DFauna Studio"); got != "DFauna Studio" {
+		t.Fatalf("pro_business og:site_name = %q, want DFauna Studio", got)
+	}
+	if got := resolveStorefrontOGSiteName("free", true, "DFauna Studio"); got != "DFauna Studio" {
+		t.Fatalf("custom domain og:site_name = %q, want DFauna Studio", got)
+	}
+}
+
 func TestStoreHandler_ModerationBannedAndFeaturedStoresIsolation(t *testing.T) {
 	db := newTestDB(t)
 	cfg := testCfg()

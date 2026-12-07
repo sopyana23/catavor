@@ -1,0 +1,745 @@
+import {
+  FONT_PAIRING_MAP,
+  PALETTE_MAP,
+  normalizeStoreCoverPosition,
+  normalizeStorefrontThemeConfig,
+  resolveAccessibleAccent,
+  type StorefrontThemeConfig,
+} from '../theme/storefrontThemeStudio.ts';
+import {
+  hexToRgba,
+  normalizeQrDownloadFilename,
+  wrapTextByChars,
+} from '../custom-domain/qrPosterTemplate.ts';
+import {
+  buildSocialShareBundle,
+  resolvePrimaryItemImage,
+  type ShareStoreContext,
+  type ShareTarget,
+} from './shareMessageTemplates.ts';
+
+async function copyUrlSilently(url: string): Promise<boolean> {
+  if (!url) return false;
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      return true;
+    }
+  } catch {
+    // Fallback below
+  }
+  if (typeof document === 'undefined') return false;
+  try {
+    const el = document.createElement('textarea');
+    el.value = url;
+    el.setAttribute('readonly', '');
+    el.style.position = 'fixed';
+    el.style.opacity = '0';
+    document.body.appendChild(el);
+    el.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(el);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function buildInternalStoreQrUrl(storeSlug: string): string {
+  const cleanSlug = String(storeSlug || '').trim().toLowerCase();
+  if (!cleanSlug) return '';
+  return `/api/u/${encodeURIComponent(cleanSlug)}/qr`;
+}
+
+export const STORY_CARD_WIDTH = 1080;
+export const STORY_CARD_HEIGHT = 1920;
+
+export interface ResolvedShareCardTheme {
+  config: StorefrontThemeConfig;
+  isDark: boolean;
+  bgDeep: string;
+  bgCard: string;
+  bgSubtle: string;
+  textPrimary: string;
+  textSecondary: string;
+  borderColor: string;
+  primary: string;
+  onPrimary: string;
+  accentTintBg: string;
+  accentTintBorder: string;
+  headingFont: string;
+  bodyFont: string;
+  cardRadius: number;
+  mediaRadius: number;
+  pillRadius: number;
+}
+
+export function resolveShareCardTheme(
+  storeTheme?: string | null,
+  themeConfig?: unknown,
+): ResolvedShareCardTheme {
+  const config = normalizeStorefrontThemeConfig(themeConfig, storeTheme);
+  const palette = PALETTE_MAP[config.palette] || PALETTE_MAP.navy;
+  const accessible = config.accent_color
+    ? resolveAccessibleAccent(config.accent_color, palette.id)
+    : null;
+  const primary = accessible?.primary || palette.primary;
+  const onPrimary = accessible?.onPrimary || palette.onPrimary;
+  const fontPairing = FONT_PAIRING_MAP[config.font_pairing] || FONT_PAIRING_MAP.modern;
+
+  let cardRadius = 32;
+  let mediaRadius = 22;
+  let pillRadius = 999;
+  if (config.surface_style === 'sharp') {
+    cardRadius = 10;
+    mediaRadius = 6;
+    pillRadius = 8;
+  } else if (config.surface_style === 'hairline') {
+    cardRadius = 20;
+    mediaRadius = 12;
+    pillRadius = 14;
+  } else if (config.surface_style === 'elevated') {
+    cardRadius = 40;
+    mediaRadius = 28;
+    pillRadius = 999;
+  }
+
+  return {
+    config,
+    isDark: palette.isDark,
+    bgDeep: palette.bgDeep,
+    bgCard: palette.bgCard,
+    bgSubtle: palette.bgCardHover,
+    textPrimary: palette.textPrimary,
+    textSecondary: palette.textSecondary,
+    borderColor: palette.borderLight,
+    primary,
+    onPrimary,
+    accentTintBg: hexToRgba(primary, palette.isDark ? 0.16 : 0.1),
+    accentTintBorder: hexToRgba(primary, palette.isDark ? 0.38 : 0.28),
+    headingFont: fontPairing.headingFamily,
+    bodyFont: fontPairing.bodyFamily,
+    cardRadius,
+    mediaRadius,
+    pillRadius,
+  };
+}
+
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function drawImageCover(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  verticalAlign: 'top' | 'center' | 'bottom' = 'center',
+): void {
+  const iw = img.naturalWidth || img.width || 1;
+  const ih = img.naturalHeight || img.height || 1;
+  const targetRatio = w / h;
+  const imgRatio = iw / ih;
+  let sx = 0;
+  let sy = 0;
+  let sw = iw;
+  let sh = ih;
+
+  if (imgRatio > targetRatio) {
+    sw = ih * targetRatio;
+    sx = (iw - sw) / 2;
+  } else {
+    sh = iw / targetRatio;
+    if (verticalAlign === 'top') {
+      sy = 0;
+    } else if (verticalAlign === 'bottom') {
+      sy = ih - sh;
+    } else {
+      sy = (ih - sh) / 2;
+    }
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+}
+
+async function loadImageSafe(src?: string | null, timeoutMs = 3200): Promise<HTMLImageElement | null> {
+  const trimmed = String(src || '').trim();
+  if (!trimmed || typeof Image === 'undefined') return null;
+
+  return new Promise<HTMLImageElement | null>((resolve) => {
+    let settled = false;
+    const finish = (res: HTMLImageElement | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(res);
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => finish(img);
+    img.onerror = () => finish(null);
+    img.src = trimmed;
+  });
+}
+
+async function loadStoreQrImageSafe(storeSlug: string): Promise<HTMLImageElement | null> {
+  const qrUrl = buildInternalStoreQrUrl(storeSlug);
+  if (!qrUrl || typeof fetch === 'undefined') return null;
+  try {
+    const res = await fetch(qrUrl, { headers: { Accept: 'image/svg+xml' } });
+    if (!res.ok) return null;
+    let svgText = await res.text();
+    const tagMatch = svgText.match(/<svg\b[^>]*>/i);
+    if (tagMatch && !(/\bwidth\s*=/i.test(tagMatch[0]) && /\bheight\s*=/i.test(tagMatch[0]))) {
+      const patched = tagMatch[0].replace(/<svg\b/i, '<svg width="512" height="512"');
+      svgText = svgText.replace(tagMatch[0], patched);
+    }
+    const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+    const blobUrl = URL.createObjectURL(blob);
+    try {
+      return await loadImageSafe(blobUrl, 2500);
+    } finally {
+      URL.revokeObjectURL(blobUrl);
+    }
+  } catch {
+    return null;
+  }
+}
+
+function drawBackdrop(ctx: CanvasRenderingContext2D, theme: ResolvedShareCardTheme): void {
+  const W = STORY_CARD_WIDTH;
+  const H = STORY_CARD_HEIGHT;
+
+  ctx.fillStyle = theme.bgDeep;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle architectural ambient washes using store primary
+  const topGlow = ctx.createRadialGradient(W * 0.18, H * 0.12, 20, W * 0.18, H * 0.12, W * 0.72);
+  topGlow.addColorStop(0, hexToRgba(theme.primary, theme.isDark ? 0.22 : 0.11));
+  topGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = topGlow;
+  ctx.fillRect(0, 0, W, H);
+
+  const bottomGlow = ctx.createRadialGradient(W * 0.86, H * 0.88, 20, W * 0.86, H * 0.88, W * 0.65);
+  bottomGlow.addColorStop(0, hexToRgba(theme.primary, theme.isDark ? 0.16 : 0.08));
+  bottomGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = bottomGlow;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawAvatarBadge(
+  ctx: CanvasRenderingContext2D,
+  logoImg: HTMLImageElement | null,
+  monogram: string,
+  cx: number,
+  cy: number,
+  size: number,
+  theme: ResolvedShareCardTheme,
+  radiusRatio = 0.5,
+): void {
+  const x = cx - size / 2;
+  const y = cy - size / 2;
+  const r = size * radiusRatio;
+
+  ctx.save();
+  ctx.shadowColor = theme.isDark ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 23, 42, 0.14)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
+  drawRoundedRectPath(ctx, x, y, size, size, r);
+  ctx.fillStyle = theme.bgCard;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  drawRoundedRectPath(ctx, x, y, size, size, r);
+  ctx.clip();
+  if (logoImg) {
+    drawImageCover(ctx, logoImg, x, y, size, size, 'center');
+  } else {
+    ctx.fillStyle = theme.accentTintBg;
+    ctx.fillRect(x, y, size, size);
+    ctx.fillStyle = theme.primary;
+    ctx.font = `800 ${Math.round(size * 0.42)}px ${theme.headingFont}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(monogram, cx, cy + 2);
+  }
+  ctx.restore();
+
+  ctx.save();
+  drawRoundedRectPath(ctx, x, y, size, size, r);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = theme.bgCard;
+  ctx.stroke();
+  ctx.restore();
+}
+
+export interface RenderedStoryCard {
+  canvas: HTMLCanvasElement;
+  dataUrl: string;
+  blob: Blob | null;
+  filename: string;
+}
+
+export async function renderShareStoryCard(
+  store: ShareStoreContext,
+  target: ShareTarget,
+): Promise<RenderedStoryCard> {
+  if (typeof document !== 'undefined' && 'fonts' in document && document.fonts?.ready) {
+    await Promise.race([
+      document.fonts.ready.then(() => undefined).catch(() => undefined),
+      new Promise<void>((r) => setTimeout(r, 300)),
+    ]);
+  }
+
+  const theme = resolveShareCardTheme(store.storeTheme, store.themeConfig);
+  const bundle = buildSocialShareBundle(store, target);
+  const monogram = (bundle.storeTitle.charAt(0) || 'C').toUpperCase();
+  const coverAlign = normalizeStoreCoverPosition(store.storeCoverPosition);
+
+  const [logoImg, coverImg, itemImg, qrImg] = await Promise.all([
+    loadImageSafe(store.storeLogoUrl),
+    target.kind === 'store' ? loadImageSafe(store.storeCoverUrl) : Promise.resolve(null),
+    target.kind === 'item' ? loadImageSafe(resolvePrimaryItemImage(target.item)) : Promise.resolve(null),
+    loadStoreQrImageSafe(store.storeSlug),
+  ]);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = STORY_CARD_WIDTH;
+  canvas.height = STORY_CARD_HEIGHT;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Canvas 2D context unavailable');
+  }
+  ctx.imageSmoothingEnabled = true;
+
+  drawBackdrop(ctx, theme);
+
+  const cardX = 72;
+  const cardY = 124;
+  const cardW = STORY_CARD_WIDTH - cardX * 2; // 936
+  const cardH = STORY_CARD_HEIGHT - cardY * 2; // 1672
+
+  // Main Elevated Card Shell
+  ctx.save();
+  ctx.shadowColor = theme.isDark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(15, 23, 42, 0.14)';
+  ctx.shadowBlur = 54;
+  ctx.shadowOffsetY = 22;
+  drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, theme.cardRadius);
+  ctx.fillStyle = theme.bgCard;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, theme.cardRadius);
+  ctx.lineWidth = theme.config.surface_style === 'sharp' ? 3 : 2;
+  ctx.strokeStyle = theme.borderColor;
+  ctx.stroke();
+  ctx.restore();
+
+  const innerX = cardX + 52;
+  const innerW = cardW - 104;
+  const centerX = STORY_CARD_WIDTH / 2;
+
+  if (target.kind === 'store') {
+    // =========================================================================
+    // STORY TEMPLATE A: PROFIL KATALOG (9:16)
+    // =========================================================================
+    const coverH = 420;
+    ctx.save();
+    drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, theme.cardRadius);
+    ctx.clip();
+
+    if (coverImg) {
+      drawImageCover(ctx, coverImg, cardX, cardY, cardW, coverH, coverAlign);
+      const scrim = ctx.createLinearGradient(0, cardY + coverH * 0.45, 0, cardY + coverH);
+      scrim.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      scrim.addColorStop(1, 'rgba(0, 0, 0, 0.28)');
+      ctx.fillStyle = scrim;
+      ctx.fillRect(cardX, cardY, cardW, coverH);
+    } else {
+      const heroGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + coverH);
+      heroGrad.addColorStop(0, hexToRgba(theme.primary, theme.isDark ? 0.3 : 0.16));
+      heroGrad.addColorStop(1, hexToRgba(theme.primary, theme.isDark ? 0.1 : 0.05));
+      ctx.fillStyle = heroGrad;
+      ctx.fillRect(cardX, cardY, cardW, coverH);
+
+      // Clean architectural lines inside fallback banner
+      ctx.strokeStyle = hexToRgba(theme.primary, theme.isDark ? 0.22 : 0.14);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cardX + cardW * 0.85, cardY + coverH * 0.25, 190, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Overlapping Store Avatar
+    const avatarSize = 168;
+    const avatarCy = cardY + coverH;
+    const avatarRadiusRatio = theme.config.surface_style === 'sharp' ? 0.14 : 0.5;
+    drawAvatarBadge(ctx, logoImg, monogram, centerX, avatarCy, avatarSize, theme, avatarRadiusRatio);
+
+    // Badge Pill
+    const badgeY = avatarCy + avatarSize / 2 + 34;
+    const badgeText = 'PROFIL KATALOG RESMI';
+    ctx.font = `700 22px ${theme.bodyFont}`;
+    const badgeW = Math.min(innerW, ctx.measureText(badgeText).width + 54);
+    drawRoundedRectPath(ctx, centerX - badgeW / 2, badgeY, badgeW, 48, theme.pillRadius);
+    ctx.fillStyle = theme.accentTintBg;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = theme.accentTintBorder;
+    ctx.stroke();
+    ctx.fillStyle = theme.primary;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badgeText, centerX, badgeY + 25);
+
+    // Store Title
+    const titleLines = wrapTextByChars(bundle.storeTitle, 24, 2);
+    ctx.fillStyle = theme.textPrimary;
+    ctx.font = `800 56px ${theme.headingFont}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    let cursorY = badgeY + 76;
+    for (const line of titleLines) {
+      ctx.fillText(line, centerX, cursorY);
+      cursorY += 68;
+    }
+
+    // Store Slogan / Subtitle
+    const sloganLines = wrapTextByChars(bundle.subtitle, 42, 2);
+    ctx.fillStyle = theme.textSecondary;
+    ctx.font = `500 28px ${theme.bodyFont}`;
+    cursorY += 10;
+    for (const line of sloganLines) {
+      ctx.fillText(line, centerX, cursorY);
+      cursorY += 40;
+    }
+
+    // Hairline Divider
+    const dividerY = Math.max(cursorY + 34, cardY + 860);
+    ctx.strokeStyle = theme.borderColor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(innerX, dividerY);
+    ctx.lineTo(innerX + innerW, dividerY);
+    ctx.stroke();
+
+    // QR Code Frame
+    const qrFrameSize = 380;
+    const qrFrameX = centerX - qrFrameSize / 2;
+    const qrFrameY = dividerY + 48;
+    drawRoundedRectPath(ctx, qrFrameX, qrFrameY, qrFrameSize, qrFrameSize, theme.mediaRadius);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = theme.accentTintBorder;
+    ctx.stroke();
+
+    if (qrImg) {
+      const qrPad = 28;
+      ctx.drawImage(qrImg, qrFrameX + qrPad, qrFrameY + qrPad, qrFrameSize - qrPad * 2, qrFrameSize - qrPad * 2);
+    } else {
+      ctx.fillStyle = '#334155';
+      ctx.font = `700 24px ${theme.bodyFont}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Buka tautan katalog di bawah', centerX, qrFrameY + qrFrameSize / 2);
+    }
+
+    // Instruction + URL Pill
+    const instrY = qrFrameY + qrFrameSize + 36;
+    ctx.fillStyle = theme.textSecondary;
+    ctx.font = `600 26px ${theme.bodyFont}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Pindai kode QR atau kunjungi tautan katalog', centerX, instrY);
+
+    const pillY = instrY + 52;
+    const pillH = 74;
+    const displayUrl = bundle.displayHost.length > 36
+      ? `${bundle.displayHost.slice(0, 33)}...`
+      : bundle.displayHost;
+    drawRoundedRectPath(ctx, innerX, pillY, innerW, pillH, theme.pillRadius);
+    ctx.fillStyle = theme.primary;
+    ctx.fill();
+    ctx.fillStyle = theme.onPrimary;
+    ctx.font = `700 29px ${theme.bodyFont}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(displayUrl, centerX, pillY + pillH / 2 + 1);
+  } else {
+    // =========================================================================
+    // STORY TEMPLATE B: DETAIL ITEM (9:16)
+    // =========================================================================
+    const topBarY = cardY + 46;
+    const miniLogoSize = 68;
+    drawAvatarBadge(
+      ctx,
+      logoImg,
+      monogram,
+      innerX + miniLogoSize / 2,
+      topBarY + miniLogoSize / 2,
+      miniLogoSize,
+      theme,
+      theme.config.surface_style === 'sharp' ? 0.16 : 0.5,
+    );
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = theme.textPrimary;
+    ctx.font = `800 30px ${theme.headingFont}`;
+    ctx.fillText(
+      bundle.storeTitle.length > 26 ? `${bundle.storeTitle.slice(0, 23)}...` : bundle.storeTitle,
+      innerX + miniLogoSize + 22,
+      topBarY + 4,
+    );
+
+    ctx.fillStyle = theme.textSecondary;
+    ctx.font = `600 22px ${theme.bodyFont}`;
+    const shortHost = bundle.displayHost.split('?')[0];
+    ctx.fillText(
+      shortHost.length > 34 ? `${shortHost.slice(0, 31)}...` : shortHost,
+      innerX + miniLogoSize + 22,
+      topBarY + 40,
+    );
+
+    // Product Hero Square Showcase (832x832)
+    const mediaX = innerX;
+    const mediaY = topBarY + miniLogoSize + 36;
+    const mediaW = innerW;
+    const mediaH = 780;
+
+    ctx.save();
+    drawRoundedRectPath(ctx, mediaX, mediaY, mediaW, mediaH, theme.mediaRadius);
+    ctx.clip();
+    ctx.fillStyle = theme.bgSubtle;
+    ctx.fillRect(mediaX, mediaY, mediaW, mediaH);
+    if (itemImg) {
+      drawImageCover(ctx, itemImg, mediaX, mediaY, mediaW, mediaH, 'center');
+    } else {
+      ctx.fillStyle = theme.accentTintBg;
+      ctx.fillRect(mediaX, mediaY, mediaW, mediaH);
+      ctx.fillStyle = theme.primary;
+      ctx.font = `800 96px ${theme.headingFont}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText((bundle.title.charAt(0) || 'I').toUpperCase(), mediaX + mediaW / 2, mediaY + mediaH / 2);
+    }
+    ctx.restore();
+
+    ctx.save();
+    drawRoundedRectPath(ctx, mediaX, mediaY, mediaW, mediaH, theme.mediaRadius);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = theme.borderColor;
+    ctx.stroke();
+    ctx.restore();
+
+    // Category Badge Pill
+    const badgeY = mediaY + mediaH + 34;
+    const badgeText = bundle.badgeLabel.toUpperCase();
+    ctx.font = `700 21px ${theme.bodyFont}`;
+    const badgeW = Math.min(innerW, ctx.measureText(badgeText).width + 44);
+    drawRoundedRectPath(ctx, innerX, badgeY, badgeW, 44, theme.pillRadius);
+    ctx.fillStyle = theme.accentTintBg;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = theme.accentTintBorder;
+    ctx.stroke();
+    ctx.fillStyle = theme.primary;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badgeText, innerX + badgeW / 2, badgeY + 23);
+
+    // Item Title
+    const titleLines = wrapTextByChars(bundle.title, 28, 2);
+    ctx.fillStyle = theme.textPrimary;
+    ctx.font = `800 48px ${theme.headingFont}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    let cursorY = badgeY + 62;
+    for (const line of titleLines) {
+      ctx.fillText(line, innerX, cursorY);
+      cursorY += 58;
+    }
+
+    // Prominent Price
+    cursorY += 8;
+    ctx.fillStyle = theme.primary;
+    ctx.font = `800 50px ${theme.bodyFont}`;
+    ctx.fillText(bundle.priceLabel, innerX, cursorY);
+    cursorY += 66;
+
+    // Brief Description Excerpt
+    const rawDesc = String(target.item?.description || '').replace(/\s+/g, ' ').trim();
+    if (rawDesc) {
+      const descLines = wrapTextByChars(rawDesc, 48, 2);
+      ctx.fillStyle = theme.textSecondary;
+      ctx.font = `500 25px ${theme.bodyFont}`;
+      for (const line of descLines) {
+        ctx.fillText(line, innerX, cursorY);
+        cursorY += 35;
+      }
+    }
+
+    // Bottom CTA & Mini QR Bar
+    const footerBoxH = 166;
+    const footerBoxY = cardY + cardH - 116 - footerBoxH;
+    drawRoundedRectPath(ctx, innerX, footerBoxY, innerW, footerBoxH, theme.mediaRadius);
+    ctx.fillStyle = theme.bgSubtle;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = theme.borderColor;
+    ctx.stroke();
+
+    const qrBoxSize = 130;
+    const qrBoxX = innerX + innerW - qrBoxSize - 18;
+    const qrBoxY = footerBoxY + (footerBoxH - qrBoxSize) / 2;
+    if (qrImg) {
+      drawRoundedRectPath(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, Math.min(14, theme.mediaRadius));
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.drawImage(qrImg, qrBoxX + 10, qrBoxY + 10, qrBoxSize - 20, qrBoxSize - 20);
+    }
+
+    const ctaTextMaxW = qrImg ? innerW - qrBoxSize - 64 : innerW - 48;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = theme.textPrimary;
+    ctx.font = `700 27px ${theme.headingFont}`;
+    ctx.fillText('Lihat detail & pesan sekarang', innerX + 26, footerBoxY + 32, ctaTextMaxW);
+
+    ctx.fillStyle = theme.primary;
+    ctx.font = `700 24px ${theme.bodyFont}`;
+    const displayShort = bundle.displayHost.length > 34
+      ? `${bundle.displayHost.slice(0, 31)}...`
+      : bundle.displayHost;
+    ctx.fillText(displayShort, innerX + 26, footerBoxY + 76, ctaTextMaxW);
+
+    ctx.fillStyle = theme.textSecondary;
+    ctx.font = `500 20px ${theme.bodyFont}`;
+    ctx.fillText('Buka tautan atau pindai kode QR katalog', innerX + 26, footerBoxY + 116, ctaTextMaxW);
+  }
+
+  // Tier-aware Bottom Footer Line inside Card
+  const footerDividerY = cardY + cardH - 92;
+  ctx.strokeStyle = theme.borderColor;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(innerX, footerDividerY);
+  ctx.lineTo(innerX + innerW, footerDividerY);
+  ctx.stroke();
+
+  ctx.fillStyle = theme.textSecondary;
+  ctx.font = `600 23px ${theme.bodyFont}`;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(bundle.attribution.cardFooterLeft, innerX, footerDividerY + 46);
+  ctx.textAlign = 'right';
+  ctx.fillText(bundle.attribution.cardFooterRight, innerX + innerW, footerDividerY + 46);
+
+  const baseSlug = normalizeQrDownloadFilename(store.storeSlug).replace(/^qrcode-/, '');
+  const filename =
+    target.kind === 'item'
+      ? `story-${baseSlug}-item-${String(target.item?.id ?? 'produk')}.png`
+      : `story-${baseSlug}.png`;
+
+  const blob = await new Promise<Blob | null>((resolve) => {
+    try {
+      canvas.toBlob((b) => resolve(b), 'image/png');
+    } catch {
+      resolve(null);
+    }
+  });
+  const dataUrl = canvas.toDataURL('image/png');
+
+  return { canvas, dataUrl, blob, filename };
+}
+
+function triggerDownloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+export async function downloadStoryCardPng(
+  store: ShareStoreContext,
+  target: ShareTarget,
+): Promise<{ filename: string }> {
+  const rendered = await renderShareStoryCard(store, target);
+  if (rendered.blob) {
+    triggerDownloadBlob(rendered.blob, rendered.filename);
+  } else {
+    const a = document.createElement('a');
+    a.href = rendered.dataUrl;
+    a.download = rendered.filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+  return { filename: rendered.filename };
+}
+
+export async function shareStoryCardToSocial(
+  store: ShareStoreContext,
+  target: ShareTarget,
+): Promise<{ mode: 'native-file' | 'downloaded' | 'cancelled'; urlCopied: boolean; filename: string }> {
+  const bundle = buildSocialShareBundle(store, target);
+  const urlCopied = await copyUrlSilently(bundle.canonicalUrl);
+  const rendered = await renderShareStoryCard(store, target);
+
+  if (
+    rendered.blob &&
+    typeof navigator !== 'undefined' &&
+    typeof File !== 'undefined' &&
+    typeof navigator.share === 'function'
+  ) {
+    const file = new File([rendered.blob], rendered.filename, { type: 'image/png' });
+    const canShareFiles =
+      typeof navigator.canShare === 'function'
+        ? navigator.canShare({ files: [file] })
+        : false;
+    if (canShareFiles) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: bundle.nativeShareData.title,
+          text: bundle.storyCaption,
+        });
+        return { mode: 'native-file', urlCopied, filename: rendered.filename };
+      } catch (err: any) {
+        if (err?.name === 'AbortError') {
+          return { mode: 'cancelled', urlCopied, filename: rendered.filename };
+        }
+        // Fall through to clean PNG download
+      }
+    }
+  }
+
+  if (rendered.blob) {
+    triggerDownloadBlob(rendered.blob, rendered.filename);
+  }
+  return { mode: 'downloaded', urlCopied, filename: rendered.filename };
+}

@@ -23,7 +23,7 @@ import { readServerInjectedStoreLogo, readServerInjectedStoreTheme, readServerIn
 import type { StagedImageSelection } from '../../shared/upload/deferredImageUpload';
 const SubscriptionModal = React.lazy(() => import('./components/SubscriptionModal').then(m => ({ default: m.SubscriptionModal })))
 
-const QRCodeModal = React.lazy(() => import('./components/QRCodeModal').then(m => ({ default: m.QRCodeModal })))
+const UnifiedShareModal = React.lazy(() => import('../../shared/share/UnifiedShareModal').then(m => ({ default: m.UnifiedShareModal })))
 import type { UserStoreSummary, ItemCategoryType, Fauna, ShopSettings } from './constants/catalogCoreDefaults';
 
 export interface CatalogMetricsData {
@@ -553,6 +553,7 @@ const {
 
   const [showNotificationModal, setShowNotificationModal] = useState<boolean>(false);
   const [showQRModal, setShowQRModal] = useState<boolean>(false);
+  const [shareItemTarget, setShareItemTarget] = useState<any | null>(null);
   const [heroEmailInput, setHeroEmailInput] = useState('');
   // Landing Page Interactive States
   const [landingCategory, setLandingCategory] = useState<ItemCategoryType>('physical');
@@ -911,6 +912,12 @@ const {
     isOpen: Boolean(activePolicyModal),
     onClose: () => setActivePolicyModal(null),
     modalId: 'desktop-active-policy-modal'
+  });
+
+  useModalBackHandler({
+    isOpen: Boolean(shareItemTarget),
+    onClose: () => setShareItemTarget(null),
+    modalId: 'desktop-share-item-modal'
   });
 
   // Dedicated Full-Page Legal & Policy Renderer for Desktop
@@ -1937,6 +1944,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setShowPaymentSuccessModal,
     setShowPurchaseOptions,
     setShowQRModal,
+    setShareItemTarget,
     setShowRegOTPModal,
     setShowSlugConfirmModal,
     setShowStoreSwitcherModal,
@@ -3322,11 +3330,16 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
   </React.Suspense>
 )}
 
-      {showQRModal && (
+      {(showQRModal || Boolean(shareItemTarget)) && (
       <React.Suspense fallback={null}>
-      <QRCodeModal 
-        isOpen={showQRModal} 
+      <UnifiedShareModal
+        isOpen={showQRModal || Boolean(shareItemTarget)}
+        formFactor="desktop"
         onClose={() => {
+          if (shareItemTarget) {
+            setShareItemTarget(null);
+            return;
+          }
           setShowQRModal(false);
           const slug = storeSlug || getStoreSlug();
           if (slug) {
@@ -3337,14 +3350,23 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               window.history.replaceState({}, '', buildPublicStorePath(slug, '/about'));
             }
           }
-        }} 
-        storeSlug={storeSlug || ''} 
-        storeTitle={settings.store_title}
-        storeLogoUrl={settings.store_logo_url}
-        storeSlogan={settings.about_slogan || settings.store_slogan}
-        customDomain={(settings as any).custom_domain || storeQuota?.custom_domain}
-        customDomainStatus={(settings as any).custom_domain_status || storeQuota?.custom_domain_status}
-        onToast={showToast} 
+        }}
+        store={{
+          storeSlug: storeSlug || '',
+          storeTitle: settings.store_title,
+          storeLogoUrl: settings.store_logo_url,
+          storeCoverUrl: settings.store_cover_url,
+          storeCoverPosition: settings.store_cover_position,
+          storeSlogan: settings.about_slogan || settings.store_slogan,
+          aboutDescription: settings.about_description,
+          storeTheme: settings.store_theme,
+          themeConfig: settings.theme_config,
+          plan: settings.plan || storeQuota?.plan?.code,
+          customDomain: (settings as any).custom_domain || storeQuota?.custom_domain,
+          customDomainStatus: (settings as any).custom_domain_status || storeQuota?.custom_domain_status,
+        }}
+        target={shareItemTarget ? { kind: 'item', item: shareItemTarget } : { kind: 'store' }}
+        onToast={showToast}
       />
       </React.Suspense>
       )}

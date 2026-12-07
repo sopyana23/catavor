@@ -2201,6 +2201,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const [showLightbox, setShowLightbox] = useState<boolean>(false)
   const [activeLightboxImage, setActiveLightboxImage] = useState<string | null>(null)
   const [showPurchaseOptions, setShowPurchaseOptions] = useState<boolean>(false)
+  const [shareSheetTarget, setShareSheetTarget] = useState<{ kind: 'store' } | { kind: 'item'; item: any } | null>(null)
   const [showRekberExplainerModal, setShowRekberExplainerModal] = useState<boolean>(false)
   const [showMarketplacesSubMenu, setShowMarketplacesSubMenu] = useState<boolean>(false)
   const [lightboxIndex, setLightboxIndex] = useState<number>(0)
@@ -2306,6 +2307,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   useModalBackHandler({ isOpen: Boolean(activeLightboxImage), onClose: () => setActiveLightboxImage(null), modalId: 'single-image-lightbox' });
   useModalBackHandler({ isOpen: Boolean(attachmentLightbox?.isOpen), onClose: closeAttachmentLightbox, modalId: 'support-attachment-lightbox' });
   useModalBackHandler({ isOpen: showPurchaseOptions, onClose: () => setShowPurchaseOptions(false), modalId: 'purchase-options' });
+  useModalBackHandler({ isOpen: Boolean(shareSheetTarget), onClose: () => setShareSheetTarget(null), modalId: 'mobile-unified-share-sheet' });
   useModalBackHandler({ isOpen: Boolean(actionMenuData), onClose: () => setActionMenuData(null), modalId: 'action-menu' });
   useModalBackHandler({ isOpen: showStoreSwitcherModal, onClose: handleCloseStoreChooserModal, modalId: 'store-switcher' });
   useModalBackHandler({ isOpen: showCreateStoreModal, onClose: () => { if (!createStoreLoading) setShowCreateStoreModal(false); }, modalId: 'create-store' });
@@ -2744,7 +2746,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setInitialSubscriptionOrders, setIsAppInitializing, setIsDetailActive, setIsFirstTimeLogin, setIsPasswordChanged, setLoading, setLoadingMore,
     setLoginError, setLoginForm, setMasterCategories, setMasterClasses, setMasterHabitats, setMasterShippingCoverages,
     setMasterStatuses, setMobileAulaaChannel, setPaymentMethod, setPortalTab, setSelectedFauna, setServerAdminItems, setServerCatalogItems, setSettings,
-    setSettingsForm, setShowDiscardConfirmSheet, setShowLightbox, setShowPurchaseOptions, setShowStoreSwitcherModal, setStoreChooserComplianceAlert,
+    setSettingsForm, setShowDiscardConfirmSheet, setShowLightbox, setShowPurchaseOptions, setShareSheetTarget, setShowStoreSwitcherModal, setStoreChooserComplianceAlert,
     setStoreQuota, setStoreSlug, setSubscriptionPlans, setToken, setUserStores, setView,
     settings, showStoreSwitcherModal, showToast, sortBy, storeSlug, storeSlugRef,
     ticketPage, token, userStores, view,
@@ -2982,7 +2984,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setSelectedFauna, setSelectedNotification, setSelectedTicket, setSettingsFieldErrors, setSettingsForm, setSettingsSlug,
     setShowAdminFilterSheet, setShowBackupConfirmPasswordText, setShowBackupCurrentPasswordText, setShowBackupPasswordSection, setShowBackupPasswordText, setShowCategorySheet,
     setShowCreateStoreModal, setShowCustomClassInput, setShowDiscardConfirmSheet, setShowExportSheet, setShowFilterSheet, setShowLightbox,
-    setShowMarketplacesSubMenu, setShowMobilePortalMenu, setShowOfficialContactSheet, setShowPaymentSuccessModal, setShowProductTypeSelector, setShowPurchaseOptions,
+    setShowMarketplacesSubMenu, setShowMobilePortalMenu, setShowOfficialContactSheet, setShowPaymentSuccessModal, setShowProductTypeSelector, setShowPurchaseOptions, setShareSheetTarget, shareSheetTarget,
     setShowRegOTPModal, setShowRekberExplainerModal, setShowSlugConfirmModal, setShowSortSheet, setShowStoreSwitcherModal, setSimulatedOrderToast,
     setSlugStatus, setSortBy, setStoreSlug, setTicketFieldErrors, setTicketFilter, setTicketNewAttachments,
     setTicketPage, setTicketReplyAttachments, setTicketReplyText, setTicketSearch, setTickets, setToast,
@@ -3321,7 +3323,8 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     showExportSheet ||
     gatewayActivationSuccess ||
     gatewayOrderTerminal ||
-    pendingNotifDelete
+    pendingNotifDelete ||
+    shareSheetTarget
   );
 
 return (
