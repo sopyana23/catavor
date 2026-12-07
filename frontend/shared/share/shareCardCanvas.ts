@@ -395,16 +395,16 @@ export async function renderShareStoryCard(
 
   drawBackdrop(ctx, theme);
 
-  const cardX = 72;
-  const cardY = 124;
-  const cardW = STORY_CARD_WIDTH - cardX * 2; // 936
-  const cardH = STORY_CARD_HEIGHT - cardY * 2; // 1672
+  const cardX = 44;
+  const cardY = 64;
+  const cardW = STORY_CARD_WIDTH - cardX * 2; // 992
+  const cardH = STORY_CARD_HEIGHT - cardY * 2; // 1792
 
   // Main Elevated Card Shell
   ctx.save();
   ctx.shadowColor = theme.isDark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(15, 23, 42, 0.14)';
-  ctx.shadowBlur = 54;
-  ctx.shadowOffsetY = 22;
+  ctx.shadowBlur = 46;
+  ctx.shadowOffsetY = 18;
   drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, theme.cardRadius);
   ctx.fillStyle = theme.bgCard;
   ctx.fill();
@@ -417,15 +417,15 @@ export async function renderShareStoryCard(
   ctx.stroke();
   ctx.restore();
 
-  const innerX = cardX + 52;
-  const innerW = cardW - 104;
+  const innerX = cardX + 48;
+  const innerW = cardW - 96; // 896
   const centerX = STORY_CARD_WIDTH / 2;
 
   if (target.kind === 'store') {
     // =========================================================================
     // STORY TEMPLATE A: PROFIL KATALOG (9:16)
     // =========================================================================
-    const coverH = 420;
+    const coverH = 440;
     ctx.save();
     drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, theme.cardRadius);
     ctx.clip();
@@ -448,13 +448,13 @@ export async function renderShareStoryCard(
       ctx.strokeStyle = hexToRgba(theme.primary, theme.isDark ? 0.22 : 0.14);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(cardX + cardW * 0.85, cardY + coverH * 0.25, 190, 0, Math.PI * 2);
+      ctx.arc(cardX + cardW * 0.85, cardY + coverH * 0.25, 196, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
 
     // Overlapping Store Avatar
-    const avatarSize = 168;
+    const avatarSize = 180;
     const avatarCy = cardY + coverH;
     const avatarRadiusRatio = theme.config.surface_style === 'sharp' ? 0.14 : 0.5;
     drawAvatarBadge(ctx, logoImg, monogram, centerX, avatarCy, avatarSize, theme, avatarRadiusRatio);
@@ -462,9 +462,9 @@ export async function renderShareStoryCard(
     // Badge Pill
     const badgeY = avatarCy + avatarSize / 2 + 34;
     const badgeText = 'PROFIL KATALOG RESMI';
-    ctx.font = `700 22px ${theme.bodyFont}`;
-    const badgeW = Math.min(innerW, ctx.measureText(badgeText).width + 54);
-    drawRoundedRectPath(ctx, centerX - badgeW / 2, badgeY, badgeW, 48, theme.pillRadius);
+    ctx.font = `700 24px ${theme.bodyFont}`;
+    const badgeW = Math.min(innerW, ctx.measureText(badgeText).width + 60);
+    drawRoundedRectPath(ctx, centerX - badgeW / 2, badgeY, badgeW, 52, theme.pillRadius);
     ctx.fillStyle = theme.accentTintBg;
     ctx.fill();
     ctx.lineWidth = 1.5;
@@ -473,30 +473,30 @@ export async function renderShareStoryCard(
     ctx.fillStyle = theme.primary;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(badgeText, centerX, badgeY + 25);
+    ctx.fillText(badgeText, centerX, badgeY + 27);
 
     // Store Title
-    const titleLines = wrapTextByChars(bundle.storeTitle, 24, 2);
+    const titleLines = wrapTextByChars(bundle.storeTitle, 22, 2);
     ctx.fillStyle = theme.textPrimary;
-    ctx.font = `800 56px ${theme.headingFont}`;
+    ctx.font = `800 66px ${theme.headingFont}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    let cursorY = badgeY + 76;
+    let cursorY = badgeY + 78;
     for (const line of titleLines) {
-      ctx.fillText(line, centerX, cursorY);
-      cursorY += 68;
+      ctx.fillText(line, centerX, cursorY, innerW);
+      cursorY += 76;
     }
 
     // Neutral single-line subtitle (consistent with downloaded HD QR poster, never truncates)
     const neutralSubtitle = resolveStoreStorySubtitle();
     ctx.fillStyle = theme.textSecondary;
-    ctx.font = `500 28px ${theme.bodyFont}`;
-    cursorY += 12;
+    ctx.font = `500 32px ${theme.bodyFont}`;
+    cursorY += 10;
     ctx.fillText(neutralSubtitle, centerX, cursorY, innerW);
-    cursorY += 42;
+    cursorY += 46;
 
     // Hairline Divider
-    const dividerY = Math.max(cursorY + 46, cardY + 830);
+    const dividerY = Math.max(cursorY + 42, cardY + 840);
     ctx.strokeStyle = theme.borderColor;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -504,10 +504,10 @@ export async function renderShareStoryCard(
     ctx.lineTo(innerX + innerW, dividerY);
     ctx.stroke();
 
-    // QR Code Frame
-    const qrFrameSize = 380;
+    // QR Code Frame (prominent & crisp for instant scanning and legible preview)
+    const qrFrameSize = 460;
     const qrFrameX = centerX - qrFrameSize / 2;
-    const qrFrameY = dividerY + 48;
+    const qrFrameY = dividerY + 46;
     drawRoundedRectPath(ctx, qrFrameX, qrFrameY, qrFrameSize, qrFrameSize, theme.mediaRadius);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
@@ -516,43 +516,43 @@ export async function renderShareStoryCard(
     ctx.stroke();
 
     if (qrImg) {
-      const qrPad = 28;
+      const qrPad = 32;
       ctx.drawImage(qrImg, qrFrameX + qrPad, qrFrameY + qrPad, qrFrameSize - qrPad * 2, qrFrameSize - qrPad * 2);
     } else {
       ctx.fillStyle = '#334155';
-      ctx.font = `700 24px ${theme.bodyFont}`;
+      ctx.font = `700 26px ${theme.bodyFont}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('Buka tautan katalog di bawah', centerX, qrFrameY + qrFrameSize / 2);
     }
 
     // Instruction + URL Pill
-    const instrY = qrFrameY + qrFrameSize + 36;
+    const instrY = qrFrameY + qrFrameSize + 40;
     ctx.fillStyle = theme.textSecondary;
-    ctx.font = `600 26px ${theme.bodyFont}`;
+    ctx.font = `600 29px ${theme.bodyFont}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillText('Pindai kode QR atau kunjungi tautan katalog', centerX, instrY);
+    ctx.fillText('Pindai kode QR atau kunjungi tautan katalog', centerX, instrY, innerW);
 
-    const pillY = instrY + 52;
-    const pillH = 74;
-    const displayUrl = bundle.displayHost.length > 36
-      ? `${bundle.displayHost.slice(0, 33)}...`
+    const pillY = instrY + 56;
+    const pillH = 84;
+    const displayUrl = bundle.displayHost.length > 34
+      ? `${bundle.displayHost.slice(0, 31)}...`
       : bundle.displayHost;
     drawRoundedRectPath(ctx, innerX, pillY, innerW, pillH, theme.pillRadius);
     ctx.fillStyle = theme.primary;
     ctx.fill();
     ctx.fillStyle = theme.onPrimary;
-    ctx.font = `700 29px ${theme.bodyFont}`;
+    ctx.font = `700 34px ${theme.bodyFont}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(displayUrl, centerX, pillY + pillH / 2 + 1);
+    ctx.fillText(displayUrl, centerX, pillY + pillH / 2 + 1, innerW - 48);
   } else {
     // =========================================================================
     // STORY TEMPLATE B: DETAIL ITEM (9:16)
     // =========================================================================
-    const topBarY = cardY + 46;
-    const miniLogoSize = 68;
+    const topBarY = cardY + 44;
+    const miniLogoSize = 74;
     drawAvatarBadge(
       ctx,
       logoImg,
@@ -567,7 +567,7 @@ export async function renderShareStoryCard(
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = theme.textPrimary;
-    ctx.font = `800 30px ${theme.headingFont}`;
+    ctx.font = `800 33px ${theme.headingFont}`;
     ctx.fillText(
       bundle.storeTitle.length > 26 ? `${bundle.storeTitle.slice(0, 23)}...` : bundle.storeTitle,
       innerX + miniLogoSize + 22,
@@ -575,19 +575,19 @@ export async function renderShareStoryCard(
     );
 
     ctx.fillStyle = theme.textSecondary;
-    ctx.font = `600 22px ${theme.bodyFont}`;
+    ctx.font = `600 24px ${theme.bodyFont}`;
     const shortHost = bundle.displayHost.split('?')[0];
     ctx.fillText(
       shortHost.length > 34 ? `${shortHost.slice(0, 31)}...` : shortHost,
       innerX + miniLogoSize + 22,
-      topBarY + 40,
+      topBarY + 42,
     );
 
-    // Product Hero Square Showcase (832x832)
+    // Product Hero Square Showcase (896x836)
     const mediaX = innerX;
     const mediaY = topBarY + miniLogoSize + 36;
     const mediaW = innerW;
-    const mediaH = 780;
+    const mediaH = 836;
 
     ctx.save();
     drawRoundedRectPath(ctx, mediaX, mediaY, mediaW, mediaH, theme.mediaRadius);
@@ -600,7 +600,7 @@ export async function renderShareStoryCard(
       ctx.fillStyle = theme.accentTintBg;
       ctx.fillRect(mediaX, mediaY, mediaW, mediaH);
       ctx.fillStyle = theme.primary;
-      ctx.font = `800 96px ${theme.headingFont}`;
+      ctx.font = `800 104px ${theme.headingFont}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText((bundle.title.charAt(0) || 'I').toUpperCase(), mediaX + mediaW / 2, mediaY + mediaH / 2);
@@ -617,9 +617,9 @@ export async function renderShareStoryCard(
     // Category Badge Pill
     const badgeY = mediaY + mediaH + 34;
     const badgeText = bundle.badgeLabel.toUpperCase();
-    ctx.font = `700 21px ${theme.bodyFont}`;
-    const badgeW = Math.min(innerW, ctx.measureText(badgeText).width + 44);
-    drawRoundedRectPath(ctx, innerX, badgeY, badgeW, 44, theme.pillRadius);
+    ctx.font = `700 23px ${theme.bodyFont}`;
+    const badgeW = Math.min(innerW, ctx.measureText(badgeText).width + 48);
+    drawRoundedRectPath(ctx, innerX, badgeY, badgeW, 48, theme.pillRadius);
     ctx.fillStyle = theme.accentTintBg;
     ctx.fill();
     ctx.lineWidth = 1.5;
@@ -628,42 +628,42 @@ export async function renderShareStoryCard(
     ctx.fillStyle = theme.primary;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(badgeText, innerX + badgeW / 2, badgeY + 23);
+    ctx.fillText(badgeText, innerX + badgeW / 2, badgeY + 25);
 
     // Item Title
-    const titleLines = wrapTextByChars(bundle.title, 28, 2);
+    const titleLines = wrapTextByChars(bundle.title, 26, 2);
     ctx.fillStyle = theme.textPrimary;
-    ctx.font = `800 48px ${theme.headingFont}`;
+    ctx.font = `800 54px ${theme.headingFont}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    let cursorY = badgeY + 62;
+    let cursorY = badgeY + 66;
     for (const line of titleLines) {
-      ctx.fillText(line, innerX, cursorY);
-      cursorY += 58;
+      ctx.fillText(line, innerX, cursorY, innerW);
+      cursorY += 62;
     }
 
     // Prominent Price
     cursorY += 8;
     ctx.fillStyle = theme.primary;
-    ctx.font = `800 50px ${theme.bodyFont}`;
+    ctx.font = `800 56px ${theme.bodyFont}`;
     ctx.fillText(bundle.priceLabel, innerX, cursorY);
-    cursorY += 66;
+    cursorY += 72;
 
     // Brief Description Excerpt
     const rawDesc = String(target.item?.description || '').replace(/\s+/g, ' ').trim();
     if (rawDesc) {
-      const descLines = wrapTextByChars(rawDesc, 48, 2);
+      const descLines = wrapTextByChars(rawDesc, 44, 2);
       ctx.fillStyle = theme.textSecondary;
-      ctx.font = `500 25px ${theme.bodyFont}`;
+      ctx.font = `500 27px ${theme.bodyFont}`;
       for (const line of descLines) {
-        ctx.fillText(line, innerX, cursorY);
-        cursorY += 35;
+        ctx.fillText(line, innerX, cursorY, innerW);
+        cursorY += 38;
       }
     }
 
     // Bottom CTA & Mini QR Bar
-    const footerBoxH = 166;
-    const footerBoxY = cardY + cardH - 116 - footerBoxH;
+    const footerBoxH = 178;
+    const footerBoxY = cardY + cardH - 122 - footerBoxH;
     drawRoundedRectPath(ctx, innerX, footerBoxY, innerW, footerBoxH, theme.mediaRadius);
     ctx.fillStyle = theme.bgSubtle;
     ctx.fill();
@@ -671,7 +671,7 @@ export async function renderShareStoryCard(
     ctx.strokeStyle = theme.borderColor;
     ctx.stroke();
 
-    const qrBoxSize = 130;
+    const qrBoxSize = 142;
     const qrBoxX = innerX + innerW - qrBoxSize - 18;
     const qrBoxY = footerBoxY + (footerBoxH - qrBoxSize) / 2;
     if (qrImg) {
@@ -685,23 +685,23 @@ export async function renderShareStoryCard(
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = theme.textPrimary;
-    ctx.font = `700 27px ${theme.headingFont}`;
-    ctx.fillText('Lihat detail & pesan sekarang', innerX + 26, footerBoxY + 32, ctaTextMaxW);
+    ctx.font = `700 29px ${theme.headingFont}`;
+    ctx.fillText('Lihat detail & pesan sekarang', innerX + 26, footerBoxY + 34, ctaTextMaxW);
 
     ctx.fillStyle = theme.primary;
-    ctx.font = `700 24px ${theme.bodyFont}`;
+    ctx.font = `700 26px ${theme.bodyFont}`;
     const displayShort = bundle.displayHost.length > 34
       ? `${bundle.displayHost.slice(0, 31)}...`
       : bundle.displayHost;
-    ctx.fillText(displayShort, innerX + 26, footerBoxY + 76, ctaTextMaxW);
+    ctx.fillText(displayShort, innerX + 26, footerBoxY + 80, ctaTextMaxW);
 
     ctx.fillStyle = theme.textSecondary;
-    ctx.font = `500 20px ${theme.bodyFont}`;
-    ctx.fillText('Buka tautan atau pindai kode QR katalog', innerX + 26, footerBoxY + 116, ctaTextMaxW);
+    ctx.font = `500 22px ${theme.bodyFont}`;
+    ctx.fillText('Buka tautan atau pindai kode QR katalog', innerX + 26, footerBoxY + 122, ctaTextMaxW);
   }
 
   // Tier-aware Bottom Footer Line inside Card
-  const footerDividerY = cardY + cardH - 92;
+  const footerDividerY = cardY + cardH - 96;
   ctx.strokeStyle = theme.borderColor;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -710,12 +710,12 @@ export async function renderShareStoryCard(
   ctx.stroke();
 
   ctx.fillStyle = theme.textSecondary;
-  ctx.font = `600 23px ${theme.bodyFont}`;
+  ctx.font = `600 26px ${theme.bodyFont}`;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillText(bundle.attribution.cardFooterLeft, innerX, footerDividerY + 46);
+  ctx.fillText(bundle.attribution.cardFooterLeft, innerX, footerDividerY + 48);
   ctx.textAlign = 'right';
-  ctx.fillText(bundle.attribution.cardFooterRight, innerX + innerW, footerDividerY + 46);
+  ctx.fillText(bundle.attribution.cardFooterRight, innerX + innerW, footerDividerY + 48);
 
   const baseSlug = normalizeQrDownloadFilename(store.storeSlug).replace(/^qrcode-/, '');
   const filename =

@@ -520,8 +520,8 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: '0.85rem',
-            padding: isMobile ? '1.15rem 1rem' : '1.25rem 1rem',
+            gap: '0.9rem',
+            padding: isMobile ? '1.15rem 1rem' : '1.35rem 1.25rem 1.25rem',
             borderRadius: '1rem',
             backgroundColor: 'var(--bg-deep)',
             border: '1px solid var(--border-light)',
@@ -530,20 +530,35 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           <div
             style={{
               backgroundColor: '#ffffff',
-              padding: '0.95rem',
-              borderRadius: '1rem',
+              padding: isMobile ? '0.95rem' : '1.15rem',
+              borderRadius: '1.1rem',
               border: '1px solid var(--border-light)',
-              boxShadow: '0 10px 26px rgba(15, 23, 42, 0.08)',
+              boxShadow: '0 14px 32px rgba(15, 23, 42, 0.1)',
             }}
           >
             {qrImageUrl ? (
               <img
                 src={qrImageUrl}
                 alt={`QR Code ${bundle.storeTitle}`}
-                style={{ width: isMobile ? '196px' : '188px', height: isMobile ? '196px' : '188px', display: 'block' }}
+                style={{
+                  width: isMobile ? '204px' : isTablet ? '224px' : '244px',
+                  height: isMobile ? '204px' : isTablet ? '224px' : '244px',
+                  display: 'block',
+                }}
               />
             ) : (
-              <div style={{ width: '188px', height: '188px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '0.78rem', textAlign: 'center' }}>
+              <div
+                style={{
+                  width: isMobile ? '204px' : isTablet ? '224px' : '244px',
+                  height: isMobile ? '204px' : isTablet ? '224px' : '244px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#475569',
+                  fontSize: '0.78rem',
+                  textAlign: 'center',
+                }}
+              >
                 QR belum tersedia
               </div>
             )}
@@ -551,11 +566,11 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           <p
             style={{
               margin: 0,
-              fontSize: '0.74rem',
+              fontSize: '0.76rem',
               color: 'var(--text-secondary)',
               textAlign: 'center',
               lineHeight: 1.45,
-              maxWidth: '280px',
+              maxWidth: '310px',
             }}
           >
             Pindai kode QR atau unduh poster QR resolusi tinggi untuk cetak meja kasir dan kemasan.
@@ -567,7 +582,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
             onClick={handleDownloadQrPoster}
             style={{
               width: '100%',
-              maxWidth: '260px',
+              maxWidth: isMobile ? '260px' : isTablet ? '286px' : '326px',
               minHeight: '44px',
               padding: '0.6rem 1.1rem',
               borderRadius: '0.75rem',
@@ -597,8 +612,8 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: '0.8rem',
-            padding: isMobile ? '1rem' : '1.1rem 1rem',
+            gap: '0.7rem',
+            padding: isMobile ? '1rem' : '0.85rem 1rem 0.95rem',
             borderRadius: '1rem',
             backgroundColor: 'var(--bg-deep)',
             border: '1px solid var(--border-light)',
@@ -606,13 +621,17 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         >
           <div
             style={{
-              width: isMobile ? '204px' : '216px',
+              width: isMobile
+                ? '228px'
+                : isTablet
+                  ? 'clamp(232px, calc((90vh - 280px) * 9 / 16), 288px)'
+                  : 'clamp(240px, calc((90vh - 280px) * 9 / 16), 316px)',
+              maxWidth: '100%',
               aspectRatio: '9 / 16',
-              borderRadius: '1rem',
+              borderRadius: '1.1rem',
               overflow: 'hidden',
-              backgroundColor: 'var(--bg-card)',
-              border: '1px solid var(--border-light)',
-              boxShadow: '0 14px 32px rgba(15, 23, 42, 0.16)',
+              backgroundColor: 'transparent',
+              boxShadow: '0 16px 38px rgba(15, 23, 42, 0.15)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -626,7 +645,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
                 style={{
                   width: '100%',
                   height: '100%',
-                  objectFit: 'contain',
+                  objectFit: 'cover',
                   display: 'block',
                 }}
               />
@@ -658,11 +677,11 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
               fontSize: '0.73rem',
               color: 'var(--text-secondary)',
               textAlign: 'center',
-              lineHeight: 1.45,
-              maxWidth: '280px',
+              lineHeight: 1.4,
+              maxWidth: isMobile ? '280px' : '316px',
             }}
           >
-            Format 9:16 HD (1080x1920) otomatis selaras tema etalase — siap untuk Story, Status, atau Reels.
+            Format 9:16 HD (1080×1920) siap untuk Story, Status, atau Reels.
           </p>
           <button
             type="button"
@@ -671,9 +690,9 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
             onClick={handleDownloadStoryPng}
             style={{
               width: '100%',
-              maxWidth: '260px',
-              minHeight: '44px',
-              padding: '0.6rem 1.1rem',
+              maxWidth: isMobile ? '260px' : isTablet ? '288px' : '316px',
+              minHeight: '42px',
+              padding: '0.55rem 1.1rem',
               borderRadius: '0.75rem',
               border: '1px solid var(--border-hover)',
               backgroundColor: 'var(--bg-card)',
@@ -1048,8 +1067,8 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
-          maxWidth: isTablet ? '720px' : '780px',
-          maxHeight: '90vh',
+          maxWidth: isTablet ? '780px' : '880px',
+          maxHeight: '92vh',
           backgroundColor: 'var(--bg-card)',
           border: '1px solid var(--border-light)',
           borderRadius: '1.25rem',
@@ -1143,10 +1162,12 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
             flex: 1,
             minHeight: 0,
             overflowY: 'auto',
-            padding: '1.3rem 1.45rem 1.45rem',
+            padding: isTablet ? '1rem 1.2rem 1.1rem' : '1.05rem 1.45rem 1.15rem',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: '1.3rem',
+            gridTemplateColumns: isTablet
+              ? 'minmax(300px, 1.06fr) minmax(260px, 0.94fr)'
+              : 'minmax(360px, 1.1fr) minmax(300px, 0.9fr)',
+            gap: isTablet ? '1.15rem' : '1.45rem',
             alignItems: 'start',
           }}
         >
