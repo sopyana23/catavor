@@ -10,10 +10,9 @@ import {
 } from '../../../shared/upload/deferredImageUpload';
 import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetcher';
 import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
-import { SharedThemeStudioPanel } from '../../../shared/theme/SharedThemeStudioPanel';
-import { SharedAboutLayoutPicker } from '../../../shared/theme/SharedAboutLayoutPicker';
+import { SharedThemeStudioPanel, type ThemeStudioFocusRequest } from '../../../shared/theme/SharedThemeStudioPanel';
+import { SharedAboutLayoutSummaryCard } from '../../../shared/theme/SharedAboutPagePreview';
 import { SharedStoreCoverField } from '../../../shared/theme/SharedStoreCoverField';
-import { normalizeStorefrontThemeConfig } from '../../../shared/theme/storefrontThemeStudio';
 import { COOKIE_SESSION_MARKER, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import {
   Store as StoreIcon,
@@ -952,6 +951,18 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     }
   };
 
+  const [studioFocusRequest, setStudioFocusRequest] = useState<ThemeStudioFocusRequest | null>(null);
+
+  const openAboutLayoutStudio = () => {
+    setStudioFocusRequest({
+      tab: 'layout',
+      previewPage: 'about',
+      section: 'about_layout',
+      nonce: Date.now(),
+    });
+    handleSelectSubTab('theme');
+  };
+
   // Settings Form State
   const [settingsForm, setSettingsForm] = useState({
     store_title: '',
@@ -1571,6 +1582,14 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           storeCoverUrl={visibleImageUrlValue(settingsForm.store_cover_url)}
           storeCoverPosition={settingsForm.store_cover_position || 'center'}
           storeSlug={settingsSlug || storeSlug}
+          aboutTitle={settingsForm.about_title}
+          aboutSlogan={settingsForm.about_slogan}
+          aboutDescription={settingsForm.about_description}
+          aboutCards={settingsForm.about_cards}
+          aboutLocation={settingsForm.about_location}
+          hasWhatsApp={Boolean((settingsForm.whatsapp_number || '').trim())}
+          focusRequest={studioFocusRequest}
+          onConsumeFocusRequest={() => setStudioFocusRequest(null)}
           currentTheme={settingsForm.store_theme || 'navy'}
           currentThemeConfig={settingsForm.theme_config}
           onSaveThemeConfig={(nextConfig, summaryLabel) =>
@@ -2251,21 +2270,25 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           {/* SUB-TAB 3: HALAMAN TENTANG KAMI */}
           {settingsSubTab === 'about' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              {/* Dedicated Tentang Kami Page Layout Picker (synced with theme_config.about_layout) */}
-              <div style={{ padding: '1rem', borderRadius: '12px', backgroundColor: 'var(--bg-deep)', border: '1px solid var(--border-light)' }}>
-                <SharedAboutLayoutPicker
-                  formFactor="tablet"
-                  value={normalizeStorefrontThemeConfig(settingsForm.theme_config, settingsForm.store_theme || 'navy').about_layout}
-                  helperText="Pilih tata letak halaman Tentang Kami publik untuk Desktop, Tablet, dan Mobile. Klik Simpan Pengaturan untuk menerapkan."
-                  onChange={(nextAboutLayout) => {
-                    const currentCfg = normalizeStorefrontThemeConfig(settingsForm.theme_config, settingsForm.store_theme || 'navy');
-                    setSettingsForm({
-                      ...settingsForm,
-                      theme_config: { ...currentCfg, about_layout: nextAboutLayout, template_id: '' } as unknown as Record<string, unknown>,
-                    });
-                  }}
-                />
-              </div>
+              {/* Non-redundant status & live preview card pointing to Studio Tema */}
+              <SharedAboutLayoutSummaryCard
+                formFactor="tablet"
+                showInlinePreview={true}
+                themeConfig={settingsForm.theme_config}
+                fallbackTheme={settingsForm.store_theme || 'navy'}
+                storeTitle={settingsForm.store_title}
+                storeSlogan={settingsForm.store_slogan}
+                storeLogoUrl={visibleImageUrlValue(settingsForm.store_logo_url)}
+                storeCoverUrl={visibleImageUrlValue(settingsForm.store_cover_url)}
+                storeCoverPosition={settingsForm.store_cover_position || 'center'}
+                aboutTitle={settingsForm.about_title}
+                aboutSlogan={settingsForm.about_slogan}
+                aboutDescription={settingsForm.about_description}
+                aboutCards={settingsForm.about_cards}
+                aboutLocation={settingsForm.about_location}
+                hasWhatsApp={Boolean((settingsForm.whatsapp_number || '').trim())}
+                onOpenThemeStudioAboutLayout={openAboutLayoutStudio}
+              />
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.4rem', color: 'var(--text-primary)' }}>

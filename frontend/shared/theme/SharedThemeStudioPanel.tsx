@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUp,
   Check,
   CheckCircle2,
   Columns2,
@@ -49,9 +50,20 @@ import {
   type TemplateCategoryId,
 } from './storefrontThemeStudio';
 import { SharedAboutLayoutPicker } from './SharedAboutLayoutPicker';
+import {
+  SharedAboutPagePreviewCanvas,
+  buildStorefrontCanvasPreviewStyle as buildCanvasPreviewStyle,
+} from './SharedAboutPagePreview';
 
 export type ThemeStudioFormFactor = 'desktop' | 'tablet' | 'mobile';
-type StudioAxisTab = 'templates' | 'color' | 'typography' | 'surface' | 'layout';
+export type StudioAxisTab = 'templates' | 'color' | 'typography' | 'surface' | 'layout';
+
+export interface ThemeStudioFocusRequest {
+  tab: StudioAxisTab;
+  previewPage?: 'catalog' | 'about';
+  section?: 'about_layout';
+  nonce: number;
+}
 
 export interface SharedThemeStudioPanelProps {
   formFactor: ThemeStudioFormFactor;
@@ -61,6 +73,14 @@ export interface SharedThemeStudioPanelProps {
   storeCoverUrl?: string;
   storeCoverPosition?: string;
   storeSlug?: string;
+  aboutTitle?: string;
+  aboutSlogan?: string;
+  aboutDescription?: string;
+  aboutCards?: unknown;
+  aboutLocation?: string;
+  hasWhatsApp?: boolean;
+  focusRequest?: ThemeStudioFocusRequest | null;
+  onConsumeFocusRequest?: () => void;
   currentTheme?: string;
   currentThemeConfig?: unknown;
   saving?: boolean;
@@ -83,70 +103,6 @@ const STUDIO_TABS: ReadonlyArray<{
   { id: 'layout', label: 'Tata Letak', shortLabel: 'Layout', Icon: LayoutGrid },
 ];
 
-function hexToRgba(hex: string, alpha: number): string {
-  const clean = hex.replace('#', '').trim();
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return `rgba(100,116,139,${alpha})`;
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-function buildCanvasPreviewStyle(
-  canvasBg: CanvasBgId,
-  palette: PaletteDefinition,
-  primaryHex: string,
-): React.CSSProperties {
-  const inkAlphaDot = palette.isDark ? 0.22 : 0.16;
-  const inkAlphaGrid = palette.isDark ? 0.12 : 0.085;
-  const inkRgbaDot = hexToRgba(palette.textPrimary, inkAlphaDot);
-  const inkRgbaGrid = hexToRgba(palette.textPrimary, inkAlphaGrid);
-  const primaryGlowStrong = hexToRgba(primaryHex, palette.isDark ? 0.24 : 0.16);
-  const primaryGlowSoft = hexToRgba(primaryHex, palette.isDark ? 0.14 : 0.09);
-
-  switch (canvasBg) {
-    case 'ambient':
-      return {
-        backgroundColor: palette.bgDeep,
-        backgroundImage: `radial-gradient(ellipse 90% 55% at 50% -10%, ${primaryGlowStrong} 0%, transparent 66%), radial-gradient(circle at 12% 45%, ${primaryGlowSoft} 0%, transparent 48%), radial-gradient(circle at 88% 82%, ${primaryGlowSoft} 0%, transparent 50%)`,
-      };
-    case 'grain':
-      return {
-        backgroundColor: palette.bgDeep,
-        backgroundImage: `radial-gradient(ellipse 90% 55% at 50% -12%, ${hexToRgba(primaryHex, palette.isDark ? 0.12 : 0.07)} 0%, transparent 64%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='${palette.isDark ? '0.11' : '0.075'}'/%3E%3C/svg%3E")`,
-        backgroundRepeat: 'no-repeat, repeat',
-        backgroundSize: '100% 100%, 120px 120px',
-      };
-    case 'dots':
-      return {
-        backgroundColor: palette.bgDeep,
-        backgroundImage: `radial-gradient(circle, ${inkRgbaDot} 1.1px, transparent 1.1px)`,
-        backgroundSize: '14px 14px',
-      };
-    case 'grid':
-      return {
-        backgroundColor: palette.bgDeep,
-        backgroundImage: `linear-gradient(to right, ${inkRgbaGrid} 1px, transparent 1px), linear-gradient(to bottom, ${inkRgbaGrid} 1px, transparent 1px)`,
-        backgroundSize: '20px 20px',
-      };
-    case 'organic': {
-      const waveStroke = encodeURIComponent(hexToRgba(primaryHex, palette.isDark ? 0.28 : 0.2));
-      return {
-        backgroundColor: palette.bgDeep,
-        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='${waveStroke}' stroke-width='1.15'%3E%3Cpath d='M0 28 C 30 14, 90 42, 120 28'/%3E%3Cpath d='M0 68 C 34 54, 86 82, 120 68'/%3E%3Cpath d='M0 106 C 30 94, 90 118, 120 106'/%3E%3C/g%3E%3C/svg%3E")`,
-        backgroundRepeat: 'repeat',
-        backgroundSize: '120px 120px',
-      };
-    }
-    case 'solid':
-    default:
-      return {
-        backgroundColor: palette.bgDeep,
-        backgroundImage: 'none',
-      };
-  }
-}
-
 export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   formFactor,
   storeTitle,
@@ -155,6 +111,14 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   storeCoverUrl,
   storeCoverPosition,
   storeSlug,
+  aboutTitle,
+  aboutSlogan,
+  aboutDescription,
+  aboutCards,
+  aboutLocation,
+  hasWhatsApp = true,
+  focusRequest = null,
+  onConsumeFocusRequest,
   currentTheme,
   currentThemeConfig,
   saving = false,
@@ -172,6 +136,24 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   const [localSaving, setLocalSaving] = useState(false);
   const [lastInspiration, setLastInspiration] = useState<RandomThemeInspirationResult | null>(null);
   const [inspirationHistory, setInspirationHistory] = useState<StorefrontThemeConfig[]>([]);
+  const previewCardRef = useRef<HTMLDivElement | null>(null);
+  const aboutLayoutSectionRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    setActiveTab(focusRequest.tab);
+    if (focusRequest.previewPage) {
+      setPreviewPage(focusRequest.previewPage);
+    }
+    if (focusRequest.section === 'about_layout') {
+      const timer = window.setTimeout(() => {
+        aboutLayoutSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        onConsumeFocusRequest?.();
+      }, 110);
+      return () => window.clearTimeout(timer);
+    }
+    onConsumeFocusRequest?.();
+  }, [focusRequest?.nonce]);
 
   const visibleTemplates = useMemo(
     () =>
@@ -387,6 +369,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
 
   const renderLivePreview = () => (
     <div
+      ref={previewCardRef}
       aria-label="Pratinjau langsung etalase publik"
       style={{
         borderRadius: '14px',
@@ -477,8 +460,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         data-preview-mode={previewPage}
         data-preview-canvas={draft.canvas_bg}
         style={{
-          padding: isMobile ? '0.85rem' : '1rem',
-          ...buildCanvasPreviewStyle(draft.canvas_bg, palette, previewPrimary),
+          padding: previewPage === 'about' ? 0 : (isMobile ? '0.85rem' : '1rem'),
+          ...(previewPage === 'about' ? {} : buildCanvasPreviewStyle(draft.canvas_bg, palette, previewPrimary)),
           color: palette.textPrimary,
           fontFamily: fontDef.bodyFamily,
           display: 'flex',
@@ -488,318 +471,22 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
         }}
       >
         {previewPage === 'about' ? (
-          /* MINI TENTANG KAMI LIVE PREVIEW (ALL 4 LAYOUTS) */
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-            {draft.about_layout === 'showcase' && (
-              <div
-                style={{
-                  background: (storeCoverUrl || '').trim()
-                    ? previewCardBg
-                    : `linear-gradient(135deg, ${previewGlow} 0%, ${previewCardBg} 100%)`,
-                  border: previewCardBorder,
-                  borderRadius: previewRadius,
-                  boxShadow: previewShadow,
-                  overflow: 'hidden',
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                {(storeCoverUrl || '').trim() && (
-                  <div style={{ width: '100%', height: '64px', overflow: 'hidden', backgroundColor: palette.bgDeep }}>
-                    <img
-                      src={(storeCoverUrl || '').trim()}
-                      alt={`Sampul Tentang ${displayTitle}`}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        objectPosition: resolveCoverObjectPosition(storeCoverPosition),
-                        display: 'block',
-                      }}
-                    />
-                  </div>
-                )}
-                <div
-                  style={{
-                    padding: (storeCoverUrl || '').trim() ? '0.6rem 0.85rem 0.8rem' : '0.85rem',
-                    display: 'flex',
-                    alignItems: (storeCoverUrl || '').trim() ? 'flex-start' : 'center',
-                    justifyContent: 'space-between',
-                    gap: '0.6rem',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: (storeCoverUrl || '').trim() ? 'flex-start' : 'center', gap: '0.55rem', minWidth: 0, flex: 1 }}>
-                    {(storeCoverUrl || '').trim() && (
-                      <div
-                        style={{
-                          width: '34px',
-                          height: '34px',
-                          marginTop: '-22px',
-                          position: 'relative',
-                          zIndex: 2,
-                          borderRadius: draft.surface_style === 'elevated' ? '999px' : draft.surface_style === 'sharp' ? '4px' : '8px',
-                          backgroundColor: palette.bgCard,
-                          border: `2.5px solid ${palette.bgCard}`,
-                          boxShadow: '0 4px 10px rgba(0,0,0,0.16)',
-                          color: previewPrimary,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontWeight: 700,
-                          fontSize: '0.78rem',
-                          overflow: 'hidden',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {storeLogoUrl ? (
-                          <img src={storeLogoUrl} alt={displayTitle} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        ) : (
-                          displayInitial
-                        )}
-                      </div>
-                    )}
-                    <div style={{ minWidth: 0 }}>
-                      <div
-                        style={{
-                          fontFamily: fontDef.headingFamily,
-                          fontSize: isSerifHeading ? '1.05rem' : '0.9rem',
-                          fontWeight: 700,
-                          color: palette.textPrimary,
-                          lineHeight: 1.15,
-                        }}
-                      >
-                        Tentang {displayTitle}
-                      </div>
-                      <div style={{ fontSize: '0.64rem', color: palette.textSecondary, marginTop: '0.2rem' }}>
-                        Profil resmi &amp; layanan pelanggan
-                      </div>
-                    </div>
-                  </div>
-                  <span
-                    style={{
-                      alignSelf: 'center',
-                      fontSize: '0.62rem',
-                      fontWeight: 700,
-                      padding: '0.32rem 0.65rem',
-                      borderRadius: previewBtnRadius,
-                      backgroundColor: previewPrimary,
-                      color: previewOnPrimary,
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    Hubungi
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {draft.about_layout === 'editorial' ? (
-              <div
-                style={{
-                  backgroundColor: previewCardBg,
-                  border: previewCardBorder,
-                  borderRadius: previewRadius,
-                  boxShadow: previewShadow,
-                  padding: '1rem 0.9rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  textAlign: 'center',
-                  gap: '0.45rem',
-                }}
-              >
-                <span
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: draft.surface_style === 'elevated' ? '999px' : '8px',
-                    backgroundColor: previewGlow,
-                    border: `1px solid ${palette.borderLight}`,
-                    color: previewPrimary,
-                    fontWeight: 800,
-                    fontSize: '0.85rem',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {displayInitial}
-                </span>
-                <div
-                  style={{
-                    fontFamily: fontDef.headingFamily,
-                    fontSize: isSerifHeading ? '1.12rem' : '0.95rem',
-                    fontWeight: 700,
-                    color: palette.textPrimary,
-                    lineHeight: 1.15,
-                  }}
-                >
-                  Tentang {displayTitle}
-                </div>
-                <div style={{ fontSize: '0.65rem', color: palette.textSecondary, maxWidth: '240px', lineHeight: 1.45 }}>
-                  {displaySlogan}
-                </div>
-                <div style={{ width: '48px', height: '1px', backgroundColor: previewPrimary, opacity: 0.6, margin: '0.15rem 0' }} />
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.35rem', width: '100%' }}>
-                  {['Kualitas', 'Aman', 'Cepat'].map((item) => (
-                    <div
-                      key={item}
-                      style={{
-                        padding: '0.42rem 0.25rem',
-                        borderRadius: previewRadius,
-                        border: `1px solid ${palette.borderLight}`,
-                        backgroundColor: palette.bgDeep,
-                        fontSize: '0.6rem',
-                        fontWeight: 700,
-                        color: palette.textPrimary,
-                      }}
-                    >
-                      {item}
-                    </div>
-                  ))}
-                </div>
-                <div
-                  style={{
-                    width: '100%',
-                    padding: '0.45rem 0.65rem',
-                    borderRadius: previewRadius,
-                    backgroundColor: previewGlow,
-                    fontSize: '0.62rem',
-                    fontWeight: 700,
-                    color: previewPrimary,
-                  }}
-                >
-                  Lokasi · Jam Buka · WhatsApp Resmi
-                </div>
-              </div>
-            ) : (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns:
-                    draft.about_layout === 'compact' ? '0.95fr 1.15fr' : '1.25fr 0.9fr',
-                  gap: '0.55rem',
-                }}
-              >
-                {draft.about_layout === 'compact' && (
-                  <div
-                    style={{
-                      backgroundColor: previewCardBg,
-                      border: previewCardBorder,
-                      borderRadius: previewRadius,
-                      boxShadow: previewShadow,
-                      padding: '0.65rem',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.35rem',
-                    }}
-                  >
-                    <div style={{ fontSize: '0.62rem', fontWeight: 800, color: previewPrimary, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      Kontak Cepat
-                    </div>
-                    {['Lokasi Resmi', 'Jam Buka', 'WhatsApp'].map((row) => (
-                      <div
-                        key={row}
-                        style={{
-                          padding: '0.28rem 0.42rem',
-                          borderRadius: '6px',
-                          backgroundColor: palette.bgDeep,
-                          border: `1px solid ${palette.borderLight}`,
-                          fontSize: '0.6rem',
-                          fontWeight: 600,
-                          color: palette.textPrimary,
-                        }}
-                      >
-                        {row}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <div
-                  style={{
-                    backgroundColor: previewCardBg,
-                    border: previewCardBorder,
-                    borderRadius: previewRadius,
-                    boxShadow: previewShadow,
-                    padding: '0.7rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.38rem',
-                  }}
-                >
-                  {draft.about_layout !== 'showcase' && (
-                    <div
-                      style={{
-                        fontFamily: fontDef.headingFamily,
-                        fontSize: isSerifHeading ? '0.98rem' : '0.84rem',
-                        fontWeight: 700,
-                        color: palette.textPrimary,
-                        lineHeight: 1.15,
-                      }}
-                    >
-                      Tentang {displayTitle}
-                    </div>
-                  )}
-                  <div style={{ fontSize: '0.62rem', color: palette.textSecondary, lineHeight: 1.45 }}>
-                    {displaySlogan}
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', marginTop: '0.15rem' }}>
-                    {['Komitmen 1', 'Komitmen 2'].map((tag) => (
-                      <span
-                        key={tag}
-                        style={{
-                          fontSize: '0.57rem',
-                          fontWeight: 700,
-                          padding: '0.16rem 0.42rem',
-                          borderRadius: '6px',
-                          backgroundColor: previewGlow,
-                          color: previewPrimary,
-                        }}
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {draft.about_layout !== 'compact' && (
-                  <div
-                    style={{
-                      backgroundColor: previewCardBg,
-                      border: previewCardBorder,
-                      borderRadius: previewRadius,
-                      boxShadow: previewShadow,
-                      padding: '0.65rem',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.35rem',
-                    }}
-                  >
-                    <div style={{ fontSize: '0.62rem', fontWeight: 800, color: palette.textPrimary }}>
-                      Saluran Resmi
-                    </div>
-                    {['Lokasi', 'Jam Buka', 'WhatsApp'].map((row) => (
-                      <div
-                        key={row}
-                        style={{
-                          padding: '0.26rem 0.4rem',
-                          borderRadius: '6px',
-                          backgroundColor: palette.bgDeep,
-                          border: `1px solid ${palette.borderLight}`,
-                          fontSize: '0.59rem',
-                          fontWeight: 600,
-                          color: palette.textSecondary,
-                        }}
-                      >
-                        {row}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          <SharedAboutPagePreviewCanvas
+            themeConfig={draft}
+            fallbackTheme={draft.palette}
+            storeTitle={storeTitle}
+            storeSlogan={storeSlogan}
+            storeLogoUrl={storeLogoUrl}
+            storeCoverUrl={storeCoverUrl}
+            storeCoverPosition={storeCoverPosition}
+            aboutTitle={aboutTitle}
+            aboutSlogan={aboutSlogan}
+            aboutDescription={aboutDescription}
+            aboutCards={aboutCards}
+            aboutLocation={aboutLocation}
+            hasWhatsApp={hasWhatsApp}
+            compact={isMobile}
+          />
         ) : (
           <>
         {/* Mini Hero Block (supports Overlap Cover when storeCoverUrl is set) */}
@@ -2291,17 +1978,55 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
                 </div>
               </div>
 
-              {/* 5D. Dedicated Tentang Kami Page Layout */}
-              <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: '1rem' }}>
+              {/* 5D. Dedicated Tentang Kami Page Layout (Single Source of Truth) */}
+              <div
+                id="studio-about-layout-section"
+                ref={aboutLayoutSectionRef}
+                style={{
+                  borderTop: '1px solid var(--border-light)',
+                  paddingTop: '1rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.75rem',
+                }}
+              >
                 <SharedAboutLayoutPicker
                   value={draft.about_layout}
                   formFactor={formFactor}
-                  helperText="Berlaku serentak untuk halaman Tentang Kami publik di Desktop, Tablet, dan Mobile."
+                  helperText="Berlaku serentak untuk halaman Tentang Kami publik di Desktop, Tablet, dan Mobile. Klik pilihan untuk langsung melihat hasilnya di pratinjau."
                   onChange={(nextAbout: AboutLayoutId) => {
                     setPreviewPage('about');
                     updateAxis('about_layout', nextAbout);
                   }}
                 />
+                {!isDesktop && (
+                  <button
+                    type="button"
+                    data-scroll-about-preview="true"
+                    onClick={() => {
+                      setPreviewPage('about');
+                      previewCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    style={{
+                      minHeight: '44px',
+                      padding: '0.5rem 0.9rem',
+                      borderRadius: '9px',
+                      border: '1px solid var(--border-light)',
+                      backgroundColor: 'var(--bg-deep)',
+                      color: 'var(--text-primary)',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.4rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <ArrowUp size={14} />
+                    <span>Lihat Pratinjau Tentang Kami di Atas</span>
+                  </button>
+                )}
               </div>
             </div>
           )}

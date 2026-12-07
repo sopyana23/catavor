@@ -1,6 +1,16 @@
 import React from 'react';
-import { CheckCircle2, Circle, ExternalLink, Globe, MapPin, MessageCircle, Palette, Sparkles, Store } from 'lucide-react';
-import { PALETTE_MAP, resolveCoverObjectPosition, sanitizePaletteId } from '../../../shared/theme/storefrontThemeStudio';
+import { CheckCircle2, Circle, ExternalLink, Globe, LayoutTemplate, MapPin, MessageCircle, Palette, Sparkles, Store } from 'lucide-react';
+import {
+  PALETTE_MAP,
+  normalizeStorefrontThemeConfig,
+  resolveAccessibleAccent,
+  resolveCoverObjectPosition,
+  sanitizePaletteId,
+} from '../../../shared/theme/storefrontThemeStudio';
+import {
+  SharedAboutPagePreviewCanvas,
+  getAboutLayoutMeta,
+} from '../../../shared/theme/SharedAboutPagePreview';
 
 export interface DesktopSettingsLivePreviewProps {
   settingsForm: any;
@@ -13,7 +23,7 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
   settingsForm,
   settingsSlug,
   storeSlug,
-  settingsSubTab
+  settingsSubTab,
 }) => {
   const title = (settingsForm?.store_title || '').trim() || 'Nama Katalog Anda';
   const slogan = (settingsForm?.store_slogan || '').trim() || 'Tambahkan slogan singkat untuk memperkenalkan katalog Anda.';
@@ -21,13 +31,29 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
   const logoUrl = (settingsForm?.store_logo_url || '').trim();
   const coverUrl = (settingsForm?.store_cover_url || '').trim();
   const coverObjectPosition = resolveCoverObjectPosition(settingsForm?.store_cover_position);
-  const paletteDef = PALETTE_MAP[sanitizePaletteId(settingsForm?.store_theme)] || PALETTE_MAP.navy;
+  const normalizedTheme = normalizeStorefrontThemeConfig(
+    settingsForm?.theme_config,
+    settingsForm?.store_theme || 'navy',
+  );
+  const paletteDef = PALETTE_MAP[sanitizePaletteId(normalizedTheme.palette)] || PALETTE_MAP.navy;
+  const resolvedAccent = resolveAccessibleAccent(
+    normalizedTheme.accent_color || paletteDef.primary,
+    paletteDef.id,
+  );
+  const aboutLayoutMeta = getAboutLayoutMeta(normalizedTheme.about_layout);
+  const isAboutMode = settingsSubTab === 'about';
   const themeMeta = {
     label: paletteDef.name,
     bg: paletteDef.bgDeep,
-    primary: paletteDef.primary,
+    primary: resolvedAccent ? resolvedAccent.primary : paletteDef.primary,
+    primaryText: resolvedAccent ? resolvedAccent.primaryStrong : paletteDef.primary,
+    textPrimary: paletteDef.textPrimary,
+    textSecondary: paletteDef.textSecondary,
     light: !paletteDef.isDark,
-    serif: paletteDef.id === 'atelier' || paletteDef.id === 'velvet',
+    serif:
+      normalizedTheme.font_pairing === 'editorial' ||
+      normalizedTheme.font_pairing === 'artisanal' ||
+      normalizedTheme.font_pairing === 'classic',
   };
 
   const hasIdentity = Boolean((settingsForm?.store_title || '').trim() && (settingsForm?.store_slogan || '').trim());
@@ -91,8 +117,12 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
           }}
         >
           <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-            <Sparkles size={13} style={{ color: 'var(--primary)' }} />
-            Pratinjau Etalase Publik
+            {isAboutMode ? (
+              <LayoutTemplate size={13} style={{ color: 'var(--primary-strong, var(--primary))' }} />
+            ) : (
+              <Sparkles size={13} style={{ color: 'var(--primary-strong, var(--primary))' }} />
+            )}
+            {isAboutMode ? 'Pratinjau Tentang Kami' : 'Pratinjau Etalase Publik'}
           </span>
           <span
             style={{
@@ -102,21 +132,46 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
               borderRadius: '999px',
               backgroundColor: 'var(--bg-card)',
               border: '1px solid var(--border-light)',
-              color: 'var(--primary)'
+              color: 'var(--primary-strong, var(--primary))'
             }}
           >
-            Live
+            {isAboutMode ? aboutLayoutMeta.name : 'Live'}
           </span>
         </div>
 
-        {/* Mini Storefront Banner */}
+        {/* Context-Aware Live Preview Canvas (About Page vs Storefront Header) */}
         <div style={{ padding: '1.1rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+          {isAboutMode ? (
+            <div
+              style={{
+                borderRadius: '0.8rem',
+                border: '1px solid var(--border-light)',
+                overflow: 'hidden',
+              }}
+            >
+              <SharedAboutPagePreviewCanvas
+                themeConfig={normalizedTheme}
+                fallbackTheme={normalizedTheme.palette}
+                storeTitle={title}
+                storeSlogan={slogan}
+                storeLogoUrl={logoUrl}
+                storeCoverUrl={coverUrl}
+                storeCoverPosition={settingsForm?.store_cover_position || 'center'}
+                aboutTitle={settingsForm?.about_title}
+                aboutSlogan={settingsForm?.about_slogan}
+                aboutDescription={settingsForm?.about_description}
+                aboutCards={settingsForm?.about_cards}
+                aboutLocation={settingsForm?.about_location}
+                hasWhatsApp={Boolean((settingsForm?.whatsapp_number || '').trim())}
+              />
+            </div>
+          ) : (
           <div
             style={{
               borderRadius: '0.8rem',
               backgroundColor: themeMeta.bg,
               border: `1px solid ${themeMeta.primary}45`,
-              color: themeMeta.light ? '#0f172a' : '#f8fafc',
+              color: themeMeta.textPrimary,
               overflow: 'hidden',
               display: 'flex',
               flexDirection: 'column',
@@ -159,7 +214,7 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
                   flexShrink: 0,
                   fontWeight: 800,
                   fontSize: '0.92rem',
-                  color: themeMeta.primary
+                  color: themeMeta.primaryText
                 }}
               >
                 {logoUrl ? (
@@ -190,7 +245,7 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
                   style={{
                     fontSize: '0.72rem',
                     fontFamily: 'monospace',
-                    color: themeMeta.primary,
+                    color: themeMeta.primaryText,
                     fontWeight: 700,
                     marginTop: '0.15rem',
                     overflow: 'hidden',
@@ -208,7 +263,7 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
                 margin: 0,
                 fontSize: '0.76rem',
                 lineHeight: 1.45,
-                color: themeMeta.light ? '#475569' : '#cbd5e1',
+                color: themeMeta.textSecondary,
                 display: '-webkit-box',
                 WebkitLineClamp: 2,
                 WebkitBoxOrient: 'vertical',
@@ -226,7 +281,7 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
                   padding: '0.16rem 0.5rem',
                   borderRadius: '999px',
                   backgroundColor: `${themeMeta.primary}20`,
-                  color: themeMeta.primary
+                  color: themeMeta.primaryText
                 }}
               >
                 {themeMeta.label}
@@ -236,7 +291,7 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
                   style={{
                     fontSize: '0.66rem',
                     fontWeight: 600,
-                    color: themeMeta.light ? '#475569' : '#94a3b8',
+                    color: themeMeta.textSecondary,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.22rem',
@@ -253,10 +308,11 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
             </div>
           </div>
           </div>
+          )}
 
           {storeSlug && (
             <a
-              href={`/${storeSlug}`}
+              href={isAboutMode ? `/${storeSlug}?tab=about` : `/${storeSlug}`}
               target="_blank"
               rel="noopener noreferrer"
               style={{
@@ -274,8 +330,8 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
                 textDecoration: 'none'
               }}
             >
-              <Globe size={14} style={{ color: 'var(--primary)' }} />
-              <span>Buka Etalase Publik</span>
+              <Globe size={14} style={{ color: 'var(--primary-strong, var(--primary))' }} />
+              <span>{isAboutMode ? 'Buka Halaman Tentang Kami' : 'Buka Etalase Publik'}</span>
               <ExternalLink size={12} style={{ opacity: 0.7 }} />
             </a>
           )}
@@ -297,7 +353,7 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
           <strong style={{ fontSize: '0.82rem', color: 'var(--text-primary)' }}>Kelengkapan Profil</strong>
-          <span style={{ fontSize: '0.74rem', fontWeight: 800, color: completedCount === checklist.length ? '#10b981' : 'var(--primary)' }}>
+          <span style={{ fontSize: '0.74rem', fontWeight: 800, color: completedCount === checklist.length ? 'var(--status-open-text, #065f46)' : 'var(--primary-strong, var(--primary))' }}>
             {completedCount}/{checklist.length} ({progressPct}%)
           </span>
         </div>
@@ -308,7 +364,7 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
               height: '100%',
               width: `${progressPct}%`,
               borderRadius: '999px',
-              backgroundColor: completedCount === checklist.length ? '#10b981' : 'var(--primary)',
+              backgroundColor: completedCount === checklist.length ? 'var(--status-open-text, #065f46)' : 'var(--primary)',
               transition: 'width 0.25s ease'
             }}
           />
@@ -327,7 +383,7 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
               }}
             >
               {item.done ? (
-                <CheckCircle2 size={14} style={{ color: '#10b981', flexShrink: 0 }} />
+                <CheckCircle2 size={14} style={{ color: 'var(--status-open-text, #065f46)', flexShrink: 0 }} />
               ) : (
                 <Circle size={14} style={{ color: 'var(--text-muted)', opacity: 0.6, flexShrink: 0 }} />
               )}
