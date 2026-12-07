@@ -121,16 +121,12 @@ test('all 14 loading gate palettes satisfy WCAG 2.1 AA (>= 4.5:1) for title and 
     'admin-light',
     'admin-dark',
     'navy',
-    'dark',
-    'emerald',
-    'cyberpunk',
-    'ocean',
-    'nordic',
-    'pastel',
-    'cream',
-    'sage',
     'atelier',
+    'sage',
+    'pastel',
+    'nordic',
     'velvet',
+    'obsidian',
   ];
 
   for (const theme of themes) {
@@ -199,7 +195,7 @@ test('Public storefront loading gate follows selected store theme and ignores ad
   );
 
   try {
-    // 1. Cold visit via SSR meta tag (no localStorage cache for toko-cream)
+    // 1. Cold visit via SSR meta tag (legacy cream gracefully migrates to atelier)
     const ssrCream = resolveLoadingGateTheme({
       pathname: '/toko-cream',
       storeSlug: 'toko-cream',
@@ -207,9 +203,9 @@ test('Public storefront loading gate follows selected store theme and ignores ad
       hasLoadedStoreTheme: false,
     });
     assert.equal(ssrCream.kind, 'public-store');
-    assert.equal(ssrCream.themeId, 'cream');
-    assert.equal(ssrCream.styles.bg, '#faf7f2');
-    assert.equal(ssrCream.styles.accent, '#0f5132');
+    assert.equal(ssrCream.themeId, 'atelier');
+    assert.equal(ssrCream.styles.bg, '#faf6f0');
+    assert.equal(ssrCream.styles.accent, '#6b4226');
 
     // 2. Repeat visit via localStorage cache (SSR meta is for different slug, so ignored!)
     const cachedSage = resolveLoadingGateTheme({
@@ -223,7 +219,7 @@ test('Public storefront loading gate follows selected store theme and ignores ad
     assert.equal(cachedSage.styles.bg, '#f4f0e8');
     assert.equal(cachedSage.styles.accent, '#41614f');
 
-    // 3. Live loaded theme overrides stale cache immediately
+    // 3. Live loaded legacy theme overrides stale cache and migrates cleanly (cyberpunk -> velvet)
     const liveCyber = resolveLoadingGateTheme({
       pathname: '/toko-sage',
       storeSlug: 'toko-sage',
@@ -231,9 +227,22 @@ test('Public storefront loading gate follows selected store theme and ignores ad
       hasLoadedStoreTheme: true,
     });
     assert.equal(liveCyber.kind, 'public-store');
-    assert.equal(liveCyber.themeId, 'cyberpunk');
-    assert.equal(liveCyber.styles.bg, '#0b0716');
-    assert.equal(liveCyber.styles.accent, '#b46ef8');
+    assert.equal(liveCyber.themeId, 'velvet');
+    assert.equal(liveCyber.styles.bg, '#130b0f');
+    assert.equal(liveCyber.styles.accent, '#e0869a');
+
+    // 3b. New Obsidian Carbon palette resolves natively
+    const liveObsidian = resolveLoadingGateTheme({
+      pathname: '/toko-obsidian',
+      storeSlug: 'toko-obsidian',
+      storeTheme: 'obsidian',
+      hasLoadedStoreTheme: true,
+    });
+    assert.equal(liveObsidian.kind, 'public-store');
+    assert.equal(liveObsidian.themeId, 'obsidian');
+    assert.equal(liveObsidian.styles.isDark, true);
+    assert.equal(liveObsidian.styles.bg, '#0c0c0e');
+    assert.equal(liveObsidian.styles.accent, '#d4b08c');
 
     // 4. Editorial themes (atelier light & velvet dark) resolve directly from live store theme
     const liveAtelier = resolveLoadingGateTheme({
@@ -278,8 +287,8 @@ test('writeCachedPublicStoreTheme persists normalized public theme and updates m
   const env = createFakeBrowser({}, { content: 'navy', slug: 'toko-demo' });
   try {
     writeCachedPublicStoreTheme('toko-demo', 'ocean', { store_title: 'Toko Demo' });
-    assert.equal(readCachedPublicStoreTheme('toko-demo'), 'ocean');
-    assert.equal(env.metaAttrs.get('content'), 'ocean');
+    assert.equal(readCachedPublicStoreTheme('toko-demo'), 'nordic');
+    assert.equal(env.metaAttrs.get('content'), 'nordic');
 
     // Refuses to persist admin-dark as a public storefront theme
     writeCachedPublicStoreTheme('toko-demo', 'admin-dark');

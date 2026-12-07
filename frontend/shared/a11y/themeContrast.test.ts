@@ -47,9 +47,9 @@ function parseThemeTokens(css: string, theme: string): Record<string, string> {
 }
 
 const SPA_FILES = [
-  { name: 'desktop', path: resolve(currentDir, '../../desktop/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'emerald', 'cyberpunk', 'ocean', 'nordic', 'pastel', 'cream', 'sage', 'atelier', 'velvet'] },
-  { name: 'tablet', path: resolve(currentDir, '../../tablet/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'emerald', 'cyberpunk', 'ocean', 'nordic', 'pastel', 'cream', 'sage', 'atelier', 'velvet'] },
-  { name: 'mobile', path: resolve(currentDir, '../../mobile/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'emerald', 'cyberpunk', 'ocean', 'nordic', 'pastel', 'cream', 'sage', 'atelier', 'velvet'] },
+  { name: 'desktop', path: resolve(currentDir, '../../desktop/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian'] },
+  { name: 'tablet', path: resolve(currentDir, '../../tablet/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian'] },
+  { name: 'mobile', path: resolve(currentDir, '../../mobile/src/index.css'), themes: ['admin-light', 'admin-dark', 'navy', 'dark', 'atelier', 'sage', 'pastel', 'nordic', 'velvet', 'obsidian'] },
 ];
 
 for (const spa of SPA_FILES) {

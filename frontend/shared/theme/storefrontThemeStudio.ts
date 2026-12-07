@@ -1,14 +1,11 @@
 export type PublicPaletteId =
   | 'navy'
   | 'atelier'
-  | 'velvet'
-  | 'emerald'
-  | 'nordic'
-  | 'cyberpunk'
-  | 'ocean'
+  | 'sage'
   | 'pastel'
-  | 'cream'
-  | 'sage';
+  | 'nordic'
+  | 'velvet'
+  | 'obsidian';
 
 export type FontPairingId =
   | 'modern'
@@ -103,17 +100,32 @@ export interface AccessibleAccentResolution {
   primary: string;
   primaryHover: string;
   primaryGlow: string;
+  primarySoft: string;
+  primaryStrong: string;
   onPrimary: string;
   contrastOnCard: number;
   contrastOnPrimary: number;
   adjusted: boolean;
 }
 
+export interface AccentSwatchDefinition {
+  name: string;
+  hex: string;
+}
+
+export interface RandomThemeInspirationResult {
+  config: StorefrontThemeConfig;
+  styleName: string;
+  paletteName: string;
+  accentLabel: string;
+  summary: string;
+}
+
 export const PUBLIC_PALETTES: readonly PaletteDefinition[] = [
   {
     id: 'navy',
     name: 'Biru Putih (Default)',
-    desc: 'Bersih, modern, dan selaras dengan tampilan utama Catavor.',
+    desc: 'Bersih, terpercaya, dan serbaguna untuk katalog umum, jasa B2B, serta elektronik.',
     isDark: false,
     bgDeep: '#f8fafc',
     bgCard: '#ffffff',
@@ -124,12 +136,12 @@ export const PUBLIC_PALETTES: readonly PaletteDefinition[] = [
     primary: '#2563eb',
     primaryHover: '#1d4ed8',
     onPrimary: '#ffffff',
-    accent: '#93c5fd',
+    accent: '#1e40af',
   },
   {
     id: 'atelier',
     name: 'Atelier Ivory',
-    desc: 'Kertas gading hangat, tinta espresso, dan nuansa butik editorial.',
+    desc: 'Kertas gading hangat dengan tinta espresso untuk nuansa butik editorial dan kriya.',
     isDark: false,
     bgDeep: '#faf6f0',
     bgCard: '#fffdf9',
@@ -143,25 +155,9 @@ export const PUBLIC_PALETTES: readonly PaletteDefinition[] = [
     accent: '#a47551',
   },
   {
-    id: 'velvet',
-    name: 'Oxblood Velvet',
-    desc: 'Plum-burgundy gelap elegan dengan aksen dusty rose dan sampanye.',
-    isDark: true,
-    bgDeep: '#130b0f',
-    bgCard: '#1d1217',
-    bgCardHover: '#291a21',
-    textPrimary: '#f7efea',
-    textSecondary: '#d8c6cc',
-    borderLight: 'rgba(224, 134, 154, 0.18)',
-    primary: '#e0869a',
-    primaryHover: '#eb9cae',
-    onPrimary: '#190a0f',
-    accent: '#c9a27e',
-  },
-  {
     id: 'sage',
     name: 'Sage & Limestone',
-    desc: 'Hijau sage organik dipadukan batu kapur hangat yang menenangkan.',
+    desc: 'Hijau sage organik dipadukan batu kapur hangat — ideal untuk botani, fauna, kafe, dan wellness.',
     isDark: false,
     bgDeep: '#f4f0e8',
     bgCard: '#ffffff',
@@ -175,57 +171,25 @@ export const PUBLIC_PALETTES: readonly PaletteDefinition[] = [
     accent: '#d1c2ab',
   },
   {
-    id: 'cream',
-    name: 'Warm Cream',
-    desc: 'Krem artisanal hangat dengan hijau hutan klasik.',
-    isDark: false,
-    bgDeep: '#faf7f2',
-    bgCard: '#ffffff',
-    bgCardHover: '#f5efe6',
-    textPrimary: '#1c2a24',
-    textSecondary: '#4a5d54',
-    borderLight: 'rgba(15, 81, 50, 0.12)',
-    primary: '#0f5132',
-    primaryHover: '#0a3d25',
-    onPrimary: '#ffffff',
-    accent: '#d97706',
-  },
-  {
     id: 'pastel',
-    name: 'Pastel Bloom',
-    desc: 'Terang lembut dengan aksen mawar segar untuk fesyen dan gaya hidup.',
+    name: 'Blush Porcelain',
+    desc: 'Porselen merah muda lembut dengan aksen mawar beludru untuk fesyen, kecantikan, kue, dan florist.',
     isDark: false,
-    bgDeep: '#f8fafc',
-    bgCard: '#ffffff',
-    bgCardHover: '#f1f5f9',
-    textPrimary: '#0f172a',
-    textSecondary: '#334155',
-    borderLight: 'rgba(225, 29, 72, 0.15)',
-    primary: '#d41642',
-    primaryHover: '#be123c',
+    bgDeep: '#fdf6f7',
+    bgCard: '#fffbfc',
+    bgCardHover: '#f8ebee',
+    textPrimary: '#26171d',
+    textSecondary: '#5b434c',
+    borderLight: 'rgba(166, 29, 76, 0.14)',
+    primary: '#a61d4c',
+    primaryHover: '#88163d',
     onPrimary: '#ffffff',
-    accent: '#fda4af',
-  },
-  {
-    id: 'emerald',
-    name: 'Midnight Emerald',
-    desc: 'Gelap modern dengan pendar hijau zamrud yang kontras.',
-    isDark: true,
-    bgDeep: '#080c14',
-    bgCard: '#0f172a',
-    bgCardHover: '#16223d',
-    textPrimary: '#f8fafc',
-    textSecondary: '#cbd5e1',
-    borderLight: 'rgba(16, 185, 129, 0.16)',
-    primary: '#10b981',
-    primaryHover: '#059669',
-    onPrimary: '#021c15',
-    accent: '#f59e0b',
+    accent: '#e5a4b4',
   },
   {
     id: 'nordic',
     name: 'Midnight Slate',
-    desc: 'Gelap slate tenang ala Skandinavia dengan biru berkabut.',
+    desc: 'Gelap slate tenang ala Skandinavia yang menjaga warna foto produk tetap akurat.',
     isDark: true,
     bgDeep: '#0f141a',
     bgCard: '#17202a',
@@ -239,36 +203,36 @@ export const PUBLIC_PALETTES: readonly PaletteDefinition[] = [
     accent: '#8eb0cc',
   },
   {
-    id: 'ocean',
-    name: 'Oceanic Azure',
-    desc: 'Biru malam korporat dengan aksen biru cerah yang tegas.',
+    id: 'velvet',
+    name: 'Oxblood Velvet',
+    desc: 'Plum-burgundy gelap elegan dengan dusty rose — kuat untuk perhiasan, parfum, dan koleksi eksklusif.',
     isDark: true,
-    bgDeep: '#081021',
-    bgCard: '#0f1c38',
-    bgCardHover: '#16284f',
-    textPrimary: '#ffffff',
-    textSecondary: '#bfdbfe',
-    borderLight: 'rgba(59, 130, 246, 0.2)',
-    primary: '#4f94fa',
-    primaryHover: '#3b82f6',
-    onPrimary: '#020817',
-    accent: '#38bdf8',
+    bgDeep: '#130b0f',
+    bgCard: '#1d1217',
+    bgCardHover: '#291a21',
+    textPrimary: '#f7efea',
+    textSecondary: '#d8c6cc',
+    borderLight: 'rgba(224, 134, 154, 0.18)',
+    primary: '#e0869a',
+    primaryHover: '#eb9cae',
+    onPrimary: '#190a0f',
+    accent: '#c9a27e',
   },
   {
-    id: 'cyberpunk',
-    name: 'Cyberpunk Neon',
-    desc: 'Ungu gelap futuristik berenergi dengan sorotan violet.',
+    id: 'obsidian',
+    name: 'Obsidian Carbon',
+    desc: 'Karbon gelap netral murni tanpa tint biru dengan aksen sampanye hangat untuk streetwear, jam tangan, dan galeri.',
     isDark: true,
-    bgDeep: '#0b0716',
-    bgCard: '#150d2a',
-    bgCardHover: '#221542',
-    textPrimary: '#ffffff',
-    textSecondary: '#e9d5ff',
-    borderLight: 'rgba(168, 85, 247, 0.22)',
-    primary: '#b46ef8',
-    primaryHover: '#a855f7',
-    onPrimary: '#090314',
-    accent: '#06b6d4',
+    bgDeep: '#0c0c0e',
+    bgCard: '#161619',
+    bgCardHover: '#202025',
+    textPrimary: '#fafafa',
+    textSecondary: '#d4d4d8',
+    borderLight: 'rgba(255, 255, 255, 0.11)',
+    primary: '#d4b08c',
+    primaryHover: '#e2c3a4',
+    onPrimary: '#12100e',
+    accent: '#a1a1aa',
   },
 ] as const;
 
@@ -516,20 +480,42 @@ export const CANVAS_BG_PRESETS: ReadonlyArray<{ id: CanvasBgId; name: string; ta
   },
 ];
 
-export const CURATED_ACCENT_SWATCHES: ReadonlyArray<{ name: string; hex: string }> = [
+/**
+ * Mode-aware curated accent swatches — mathematically calibrated so every single swatch
+ * achieves >= 4.6:1 contrast across all palettes in its mode (zero silent color shift).
+ */
+export const LIGHT_ACCENT_SWATCHES: readonly AccentSwatchDefinition[] = [
+  { name: 'Royal Cobalt', hex: '#1d4ed8' },
+  { name: 'Obsidian Ink', hex: '#18181b' },
   { name: 'Espresso', hex: '#6b4226' },
-  { name: 'Terracotta', hex: '#b4532a' },
+  { name: 'Terracotta', hex: '#9a431d' },
   { name: 'Coffee Forest', hex: '#006241' },
   { name: 'Botanical Pine', hex: '#224228' },
-  { name: 'Coral Rausch', hex: '#c81040' },
-  { name: 'Oxblood Rose', hex: '#e0869a' },
-  { name: 'Obsidian Ink', hex: '#18181b' },
-  { name: 'Matcha Pine', hex: '#3d634d' },
-  { name: 'Royal Cobalt', hex: '#2563eb' },
-  { name: 'Linear Indigo', hex: '#818cf8' },
-  { name: 'Plum Berry', hex: '#83254f' },
-  { name: 'Champagne Gold', hex: '#c9a27e' },
+  { name: 'Matcha Pine', hex: '#375845' },
+  { name: 'Velvet Rose', hex: '#a61d4c' },
+  { name: 'Coral Crimson', hex: '#b01038' },
+  { name: 'Plum Berry', hex: '#7e224b' },
 ];
+
+export const DARK_ACCENT_SWATCHES: readonly AccentSwatchDefinition[] = [
+  { name: 'Champagne Gold', hex: '#d4b08c' },
+  { name: 'Dusty Rose', hex: '#e0869a' },
+  { name: 'Mist Slate', hex: '#88aed0' },
+  { name: 'Linear Indigo', hex: '#9aa4ff' },
+  { name: 'Soft Sage', hex: '#86c5a3' },
+  { name: 'Mint Emerald', hex: '#5cd6a5' },
+  { name: 'Warm Terracotta', hex: '#e2906b' },
+  { name: 'Coral Blush', hex: '#f28b9c' },
+  { name: 'Sand Amber', hex: '#e2b56c' },
+  { name: 'Ivory Chalk', hex: '#e4e4e7' },
+];
+
+/** Backward-compatible default export (Light mode curated swatches). */
+export const CURATED_ACCENT_SWATCHES: readonly AccentSwatchDefinition[] = LIGHT_ACCENT_SWATCHES;
+
+export function getCuratedAccentSwatches(isDark: boolean): readonly AccentSwatchDefinition[] {
+  return isDark ? DARK_ACCENT_SWATCHES : LIGHT_ACCENT_SWATCHES;
+}
 
 export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
   {
@@ -545,25 +531,6 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       font_pairing: 'editorial',
       surface_style: 'hairline',
       hero_layout: 'centered',
-      card_ratio: 'portrait',
-      card_density: 'standard',
-      about_layout: 'editorial',
-      canvas_bg: 'grain',
-    },
-  },
-  {
-    id: 'editorial-paper',
-    name: 'Editorial Paper',
-    vibe: 'Warm Terracotta',
-    category: 'editorial',
-    desc: 'Kanvas kertas hangat dengan aksen tanah liat terakota, serif Fraunces, dan bingkai tipis tenang.',
-    config: {
-      template_id: 'editorial-paper',
-      palette: 'atelier',
-      accent_color: '#a9583e',
-      font_pairing: 'artisanal',
-      surface_style: 'hairline',
-      hero_layout: 'split',
       card_ratio: 'portrait',
       card_density: 'standard',
       about_layout: 'editorial',
@@ -590,34 +557,15 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
     },
   },
   {
-    id: 'calm-wellness',
-    name: 'Calm Wellness',
-    vibe: 'Skincare & Spa',
-    category: 'editorial',
-    desc: 'Krem pasir lembut berpadu hijau hutan teduh, serif editorial tinggi, dan kartu membulat halus.',
-    config: {
-      template_id: 'calm-wellness',
-      palette: 'atelier',
-      accent_color: '#224228',
-      font_pairing: 'editorial',
-      surface_style: 'elevated',
-      hero_layout: 'centered',
-      card_ratio: 'portrait',
-      card_density: 'standard',
-      about_layout: 'editorial',
-      canvas_bg: 'organic',
-    },
-  },
-  {
     id: 'rose-boutique',
     name: 'Rose Boutique',
-    vibe: 'Soft Fashion',
+    vibe: 'Beauty & Florist',
     category: 'editorial',
-    desc: 'Nuansa pastel mawar dengan Playfair Display elegan dan kartu galeri 4:5.',
+    desc: 'Kanvas porselen blush lembut dengan aksen mawar beludru, Playfair Display, dan galeri 4:5.',
     config: {
       template_id: 'rose-boutique',
       palette: 'pastel',
-      accent_color: '#9d174d',
+      accent_color: '',
       font_pairing: 'classic',
       surface_style: 'elevated',
       hero_layout: 'centered',
@@ -632,10 +580,10 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
     name: 'Roastery Reserve',
     vibe: 'Kopi & Bakery',
     category: 'culinary',
-    desc: 'Hijau kedai kopi khas di atas kanvas krem hangat, tombol kapsul, dan info produk lengkap.',
+    desc: 'Hijau kedai kopi khas di atas kertas gading hangat, tombol kapsul, dan info produk lengkap.',
     config: {
       template_id: 'roastery-reserve',
-      palette: 'cream',
+      palette: 'atelier',
       accent_color: '#006241',
       font_pairing: 'classic',
       surface_style: 'elevated',
@@ -649,9 +597,9 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
   {
     id: 'matcha-botanical',
     name: 'Matcha Botanical',
-    vibe: 'Organic Gen Z',
+    vibe: 'Organik & Botani',
     category: 'culinary',
-    desc: 'Hijau sage & batu kapur lembut dengan serif Fraunces hangat dan kartu membulat.',
+    desc: 'Hijau sage & batu kapur lembut dengan serif Fraunces hangat untuk tanaman, fauna, dan kafe.',
     config: {
       template_id: 'matcha-botanical',
       palette: 'sage',
@@ -668,12 +616,12 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
   {
     id: 'artisanal-cream',
     name: 'Warm Artisanal',
-    vibe: 'Cafe & Craft',
+    vibe: 'Kuliner & Kriya',
     category: 'culinary',
-    desc: 'Krem hangat, aksen terakota, Fraunces lembut, dan detail lengkap untuk kuliner & kriya.',
+    desc: 'Kertas hangat berpadu aksen terakota, serif Fraunces lembut, dan detail lengkap untuk kuliner & kriya.',
     config: {
       template_id: 'artisanal-cream',
-      palette: 'cream',
+      palette: 'atelier',
       accent_color: '#9a431d',
       font_pairing: 'artisanal',
       surface_style: 'hairline',
@@ -685,49 +633,11 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
     },
   },
   {
-    id: 'swiss-minimal',
-    name: 'Swiss Gallery',
-    vibe: 'Monochrome Minimal',
-    category: 'minimal',
-    desc: 'Putih-hitam presisi ala studio modern dengan sudut tegas 4px dan header ringkas.',
-    config: {
-      template_id: 'swiss-minimal',
-      palette: 'navy',
-      accent_color: '#18181b',
-      font_pairing: 'swiss',
-      surface_style: 'sharp',
-      hero_layout: 'compact',
-      card_ratio: 'square',
-      card_density: 'clean',
-      about_layout: 'compact',
-      canvas_bg: 'grid',
-    },
-  },
-  {
-    id: 'coral-showcase',
-    name: 'Coral Showcase',
-    vibe: 'Lifestyle & Travel',
-    category: 'minimal',
-    desc: 'Kanvas putih lapang dengan aksen koral cerah, kartu membulat lembut, dan fokus foto 4:5.',
-    config: {
-      template_id: 'coral-showcase',
-      palette: 'navy',
-      accent_color: '#c81040',
-      font_pairing: 'modern',
-      surface_style: 'elevated',
-      hero_layout: 'compact',
-      card_ratio: 'portrait',
-      card_density: 'clean',
-      about_layout: 'showcase',
-      canvas_bg: 'solid',
-    },
-  },
-  {
     id: 'catavor-default',
     name: 'Catavor Classic',
     vibe: 'Clean Platform',
     category: 'minimal',
-    desc: 'Tampilan standar biru-putih Catavor yang familiar, cepat, dan informatif.',
+    desc: 'Tampilan standar biru-putih Catavor yang familiar, cepat, dan informatif untuk berbagai kategori.',
     config: {
       template_id: 'catavor-default',
       palette: 'navy',
@@ -742,15 +652,34 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
     },
   },
   {
+    id: 'coral-showcase',
+    name: 'Coral Showcase',
+    vibe: 'Lifestyle & Travel',
+    category: 'minimal',
+    desc: 'Kanvas putih lapang dengan aksen koral tajam, kartu membulat lembut, dan fokus foto 4:5.',
+    config: {
+      template_id: 'coral-showcase',
+      palette: 'navy',
+      accent_color: '#b01038',
+      font_pairing: 'modern',
+      surface_style: 'elevated',
+      hero_layout: 'compact',
+      card_ratio: 'portrait',
+      card_density: 'clean',
+      about_layout: 'showcase',
+      canvas_bg: 'solid',
+    },
+  },
+  {
     id: 'linear-precision',
     name: 'Linear Precision',
     vibe: 'Dark Tech Studio',
     category: 'dark',
-    desc: 'Kanvas gelap presisi dengan aksen indigo-lavender, garis tipis 1px, Inter bersih, dan kartu 4:3.',
+    desc: 'Kanvas gelap presisi dengan aksen indigo cerah, garis tipis 1px, Inter bersih, dan kartu 4:3.',
     config: {
       template_id: 'linear-precision',
       palette: 'nordic',
-      accent_color: '#818cf8',
+      accent_color: '#9aa4ff',
       font_pairing: 'swiss',
       surface_style: 'hairline',
       hero_layout: 'compact',
@@ -765,7 +694,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
     name: 'Oxblood Velvet',
     vibe: 'Dark Art-House',
     category: 'dark',
-    desc: 'Beludru plum gelap, dusty rose kontras tinggi, galeri bersih 4:5.',
+    desc: 'Beludru plum gelap, dusty rose kontras tinggi, serif elegan, dan galeri bersih 4:5.',
     config: {
       template_id: 'oxblood-velvet',
       palette: 'velvet',
@@ -781,14 +710,14 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
   },
   {
     id: 'studio-noir',
-    name: 'Studio Noir',
-    vibe: 'Creative Tech Dark',
+    name: 'Obsidian Studio',
+    vibe: 'Carbon & Luxury',
     category: 'dark',
-    desc: 'Gelap slate dengan Space Grotesk, permukaan kaca buram, dan kartu sinematik 4:3.',
+    desc: 'Karbon gelap netral murni dengan aksen sampanye hangat, Space Grotesk, dan kartu kaca buram 4:3.',
     config: {
       template_id: 'studio-noir',
-      palette: 'nordic',
-      accent_color: '#93c5fd',
+      palette: 'obsidian',
+      accent_color: '',
       font_pairing: 'studio',
       surface_style: 'glass',
       hero_layout: 'split',
@@ -799,6 +728,14 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
     },
   },
 ] as const;
+
+const LEGACY_PALETTE_MIGRATION: Record<string, PublicPaletteId> = {
+  cream: 'atelier',
+  ocean: 'nordic',
+  emerald: 'nordic',
+  cyberpunk: 'velvet',
+  dark: 'obsidian',
+};
 
 const VALID_PALETTES = new Set<string>(PUBLIC_PALETTES.map((p) => p.id));
 const VALID_FONTS = new Set<string>(FONT_PAIRINGS.map((f) => f.id));
@@ -813,8 +750,8 @@ const TEMPLATE_ID_RE = /^[a-z0-9-]{1,40}$/;
 
 export function sanitizePaletteId(raw?: string | null): PublicPaletteId {
   const clean = String(raw || '').trim().toLowerCase();
-  if (clean === 'dark') return 'emerald';
   if (VALID_PALETTES.has(clean)) return clean as PublicPaletteId;
+  if (clean in LEGACY_PALETTE_MIGRATION) return LEGACY_PALETTE_MIGRATION[clean];
   return 'navy';
 }
 
@@ -946,11 +883,61 @@ function mixRgb(a: [number, number, number], b: [number, number, number], t: num
   ];
 }
 
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case rn:
+        h = (gn - bn) / d + (gn < bn ? 6 : 0);
+        break;
+      case gn:
+        h = (bn - rn) / d + 2;
+        break;
+      case bn:
+        h = (rn - gn) / d + 4;
+        break;
+    }
+    h /= 6;
+  }
+  return [h, s, l];
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  if (s === 0) {
+    const v = l * 255;
+    return [v, v, v];
+  }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const hue2rgb = (t: number): number => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+  return [hue2rgb(h + 1 / 3) * 255, hue2rgb(h) * 255, hue2rgb(h - 1 / 3) * 255];
+}
+
 /**
  * Takes an arbitrary user-picked hex accent color and guarantees:
  * 1) Contrast of `--primary` as text/icon against `--bg-card`, `--bg-deep`, AND
- *    tinted `--primary-glow` pill badges >= 4.5:1 (WCAG AA)
- * 2) Contrast of `--on-primary` text on `--primary` & `--primary-hover` >= 4.5:1 (WCAG AA)
+ *    tinted `--primary-glow` pill badges >= 4.5:1 (WCAG AA) using HSL lightness
+ *    calibration so chroma stays vibrant instead of washing out to chalky grey.
+ * 2) Contrast of `--on-primary` text on `--primary` & `--primary-hover` >= 4.5:1 (WCAG AA).
+ * 3) Auto-derived tonal sub-accent ramp (`primaryHover`, `primaryGlow`, `primarySoft`, `primaryStrong`).
  */
 export function resolveAccessibleAccent(
   rawHex: string,
@@ -961,7 +948,8 @@ export function resolveAccessibleAccent(
 
   const palette = PALETTE_MAP[paletteId] || PALETTE_MAP.navy;
   const glowAlpha = palette.isDark ? 0.16 : 0.10;
-  // Conservative tint check (0.15) covers both 10% pills on bgCard and slightly
+  const softAlpha = palette.isDark ? 0.11 : 0.06;
+  // Conservative tint check (0.15/0.18) covers both 10% pills on bgCard and slightly
   // deeper tinted badges sitting on bgDeep / header surfaces.
   const badgeBlendAlpha = palette.isDark ? 0.18 : 0.15;
   const bgCardRgb = hexToRgb(palette.bgCard);
@@ -984,17 +972,39 @@ export function resolveAccessibleAccent(
   let candidate = clean;
   let adjusted = false;
 
-  // Step 1: Ensure accent is readable across bgCard, bgDeep, and tinted primaryGlow badges (>= 4.6:1)
+  // Step 1: HSL lightness calibration preserving hue & healthy saturation (>= 4.6:1)
   if (minSurfaceContrast(candidate) < 4.6) {
     adjusted = true;
     const baseRgb = hexToRgb(candidate);
-    const targetRgb: [number, number, number] = palette.isDark ? [252, 248, 250] : [18, 16, 15];
-    for (let step = 1; step <= 32; step++) {
-      const mixed = mixRgb(baseRgb, targetRgb, step / 32);
-      const nextHex = rgbToHex(mixed[0], mixed[1], mixed[2]);
+    const [h, s, l0] = rgbToHsl(baseRgb[0], baseRgb[1], baseRgb[2]);
+    const targetS = palette.isDark
+      ? Math.min(s, s > 0.1 ? Math.min(0.78, Math.max(s * 0.92, Math.min(s, 0.58))) : s)
+      : Math.min(s, 0.85);
+    const targetL = palette.isDark ? 0.94 : 0.12;
+    let calibrated = false;
+
+    for (let step = 1; step <= 48; step++) {
+      const t = step / 48;
+      const nextL = l0 + (targetL - l0) * t;
+      const nextS = s + (targetS - s) * Math.min(1, t * 0.7);
+      const [nr, ng, nb] = hslToRgb(h, nextS, nextL);
+      const nextHex = rgbToHex(nr, ng, nb);
       if (minSurfaceContrast(nextHex) >= 4.7) {
         candidate = nextHex;
+        calibrated = true;
         break;
+      }
+    }
+
+    if (!calibrated) {
+      const fallbackTarget: [number, number, number] = palette.isDark ? [250, 250, 250] : [17, 17, 17];
+      for (let step = 1; step <= 32; step++) {
+        const mixed = mixRgb(baseRgb, fallbackTarget, step / 32);
+        const nextHex = rgbToHex(mixed[0], mixed[1], mixed[2]);
+        if (minSurfaceContrast(nextHex) >= 4.7) {
+          candidate = nextHex;
+          break;
+        }
       }
     }
   }
@@ -1006,24 +1016,176 @@ export function resolveAccessibleAccent(
   const ratioDark = getContrastRatio(darkInk, candidate);
   const onPrimary = ratioLight >= ratioDark ? lightInk : darkInk;
 
-  // Step 3: Derive hover fill while keeping >= 4.5:1 contrast with onPrimary
+  // Step 3: Derive hover & tonal strong shade while keeping >= 4.5:1 contrast with onPrimary
   const candRgb = hexToRgb(candidate);
   const hoverTarget: [number, number, number] =
     onPrimary === lightInk ? [0, 0, 0] : [255, 255, 255];
   const hoverRgb = mixRgb(candRgb, hoverTarget, 0.14);
   const primaryHover = rgbToHex(hoverRgb[0], hoverRgb[1], hoverRgb[2]);
 
+  const strongTarget: [number, number, number] = palette.isDark
+    ? hexToRgb(palette.textPrimary)
+    : hexToRgb(palette.textPrimary);
+  const strongRgb = mixRgb(candRgb, strongTarget, palette.isDark ? 0.24 : 0.18);
+  const primaryStrong = rgbToHex(strongRgb[0], strongRgb[1], strongRgb[2]);
+
   const [r, g, b] = candRgb;
   const primaryGlow = `rgba(${r}, ${g}, ${b}, ${glowAlpha})`;
+  const primarySoft = `rgba(${r}, ${g}, ${b}, ${softAlpha})`;
 
   return {
     primary: candidate,
     primaryHover,
     primaryGlow,
+    primarySoft,
+    primaryStrong,
     onPrimary,
     contrastOnCard: Number(getContrastRatio(candidate, palette.bgCard).toFixed(2)),
     contrastOnPrimary: Number(getContrastRatio(onPrimary, candidate).toFixed(2)),
     adjusted,
+  };
+}
+
+// ============================================================================
+// Art-Directed "Inspirasi Acak" (Smart Harmonious Theme Shuffle)
+// ============================================================================
+
+interface InspirationArchetype {
+  styleName: string;
+  fonts: readonly FontPairingId[];
+  surfaces: readonly SurfaceStyleId[];
+  heroes: readonly HeroLayoutId[];
+  ratios: readonly CardRatioId[];
+  densities: readonly CardDensityId[];
+  abouts: readonly AboutLayoutId[];
+  canvases: readonly CanvasBgId[];
+}
+
+const INSPIRATION_ARCHETYPES: readonly InspirationArchetype[] = [
+  {
+    styleName: 'Editorial Butik',
+    fonts: ['editorial', 'classic'],
+    surfaces: ['hairline', 'elevated'],
+    heroes: ['centered', 'split'],
+    ratios: ['portrait'],
+    densities: ['clean', 'standard'],
+    abouts: ['editorial', 'showcase'],
+    canvases: ['grain', 'ambient', 'solid'],
+  },
+  {
+    styleName: 'Galeri Minimalis',
+    fonts: ['swiss', 'modern'],
+    surfaces: ['sharp', 'hairline'],
+    heroes: ['compact', 'centered'],
+    ratios: ['square', 'portrait'],
+    densities: ['clean', 'standard'],
+    abouts: ['compact', 'editorial'],
+    canvases: ['solid', 'grid', 'dots'],
+  },
+  {
+    styleName: 'Organik Hangat',
+    fonts: ['artisanal', 'editorial'],
+    surfaces: ['elevated', 'hairline'],
+    heroes: ['split', 'centered'],
+    ratios: ['portrait', 'square'],
+    densities: ['standard', 'detailed'],
+    abouts: ['showcase', 'bento'],
+    canvases: ['organic', 'grain'],
+  },
+  {
+    styleName: 'Studio Kreatif',
+    fonts: ['studio', 'swiss'],
+    surfaces: ['glass', 'hairline'],
+    heroes: ['split', 'compact'],
+    ratios: ['landscape', 'square'],
+    densities: ['standard'],
+    abouts: ['showcase', 'bento'],
+    canvases: ['ambient', 'dots', 'grain'],
+  },
+  {
+    styleName: 'Katalog Modern',
+    fonts: ['modern', 'swiss'],
+    surfaces: ['default', 'elevated'],
+    heroes: ['split', 'compact'],
+    ratios: ['square', 'portrait'],
+    densities: ['standard', 'detailed'],
+    abouts: ['bento', 'compact'],
+    canvases: ['solid', 'ambient'],
+  },
+];
+
+function pickOne<T>(items: readonly T[], rng: () => number): T {
+  const idx = Math.min(items.length - 1, Math.floor(rng() * items.length));
+  return items[idx];
+}
+
+/**
+ * Generates a cohesive, art-directed storefront theme combination ("Inspirasi Acak")
+ * that respects typography/surface/canvas harmony, guarantees WCAG AA/AAA contrast,
+ * and avoids repeating the currently active draft.
+ */
+export function generateRandomThemeInspiration(
+  current?: StorefrontThemeConfig | null,
+  rng: () => number = Math.random,
+): RandomThemeInspirationResult {
+  const paletteCandidates = current
+    ? PUBLIC_PALETTES.filter((p) => p.id !== current.palette)
+    : PUBLIC_PALETTES;
+  const chosenPalette = pickOne(
+    paletteCandidates.length > 0 ? paletteCandidates : PUBLIC_PALETTES,
+    rng,
+  );
+
+  const modeSwatches = getCuratedAccentSwatches(chosenPalette.isDark);
+  const useNativeAccent = rng() < 0.35;
+  let accentHex = '';
+  let accentLabel = 'Bawaan Palet';
+
+  if (!useNativeAccent) {
+    const swatchPool = current?.accent_color
+      ? modeSwatches.filter((sw) => sw.hex.toLowerCase() !== current.accent_color.toLowerCase())
+      : modeSwatches;
+    const chosenSwatch = pickOne(swatchPool.length > 0 ? swatchPool : modeSwatches, rng);
+    accentHex = chosenSwatch.hex;
+    accentLabel = chosenSwatch.name;
+  }
+
+  const archetype = pickOne(INSPIRATION_ARCHETYPES, rng);
+  const fontPairing = pickOne(archetype.fonts, rng);
+  const surfaceStyle = pickOne(archetype.surfaces, rng);
+  const heroLayout = pickOne(archetype.heroes, rng);
+  const cardRatio = pickOne(archetype.ratios, rng);
+  const cardDensity = pickOne(archetype.densities, rng);
+  const aboutLayout = pickOne(archetype.abouts, rng);
+  const canvasPool =
+    surfaceStyle === 'glass'
+      ? (['ambient', 'grain', 'organic'] as const)
+      : archetype.canvases;
+  const canvasBg = pickOne(canvasPool, rng);
+
+  const config: StorefrontThemeConfig = {
+    template_id: '',
+    palette: chosenPalette.id,
+    accent_color: accentHex,
+    font_pairing: fontPairing,
+    surface_style: surfaceStyle,
+    hero_layout: heroLayout,
+    card_ratio: cardRatio,
+    card_density: cardDensity,
+    about_layout: aboutLayout,
+    canvas_bg: canvasBg,
+  };
+
+  const fontLabel = FONT_PAIRING_MAP[fontPairing]?.headingLabel || fontPairing;
+  const surfaceLabel = SURFACE_STYLES.find((s) => s.id === surfaceStyle)?.name || surfaceStyle;
+  const canvasLabel = CANVAS_BG_PRESETS.find((c) => c.id === canvasBg)?.name || canvasBg;
+
+  return {
+    config,
+    styleName: archetype.styleName,
+    paletteName: chosenPalette.name,
+    accentLabel,
+    summary: `${chosenPalette.name} · ${fontLabel} · ${surfaceLabel} · ${canvasLabel}`,
   };
 }
 
@@ -1052,6 +1214,8 @@ const CUSTOM_ACCENT_PROPS = [
   '--primary',
   '--primary-hover',
   '--primary-glow',
+  '--primary-soft',
+  '--primary-strong',
   '--on-primary',
 ] as const;
 
@@ -1104,6 +1268,8 @@ export function applyStorefrontModularThemeToDocument(
       el.style.setProperty('--primary', resolvedAccent.primary);
       el.style.setProperty('--primary-hover', resolvedAccent.primaryHover);
       el.style.setProperty('--primary-glow', resolvedAccent.primaryGlow);
+      el.style.setProperty('--primary-soft', resolvedAccent.primarySoft);
+      el.style.setProperty('--primary-strong', resolvedAccent.primaryStrong);
       el.style.setProperty('--on-primary', resolvedAccent.onPrimary);
     } else {
       for (const prop of CUSTOM_ACCENT_PROPS) {

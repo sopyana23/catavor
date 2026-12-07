@@ -28,12 +28,21 @@ var (
 	templateIDRe     = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
 )
 
-// SanitizePublicStoreThemeToken strictly allowlists public storefront palette tokens
-// and prevents admin-only tokens (admin-light/admin-dark) or arbitrary strings from entering public HTML/CSS.
+// SanitizePublicStoreThemeToken strictly allowlists public storefront palette tokens,
+// seamlessly migrates retired legacy tokens to their curated equivalents, and prevents
+// admin-only tokens (admin-light/admin-dark) or arbitrary strings from entering public HTML/CSS.
 func SanitizePublicStoreThemeToken(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "navy", "dark", "emerald", "cyberpunk", "ocean", "nordic", "pastel", "cream", "sage", "atelier", "velvet":
+	case "navy", "atelier", "sage", "pastel", "nordic", "velvet", "obsidian":
 		return strings.ToLower(strings.TrimSpace(raw))
+	case "cream":
+		return "atelier"
+	case "ocean", "emerald":
+		return "nordic"
+	case "cyberpunk":
+		return "velvet"
+	case "dark":
+		return "obsidian"
 	default:
 		return "navy"
 	}

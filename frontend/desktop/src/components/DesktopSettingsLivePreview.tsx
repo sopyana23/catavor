@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Circle, ExternalLink, Globe, MapPin, MessageCircle, Palette, Sparkles, Store } from 'lucide-react';
-import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
+import { PALETTE_MAP, resolveCoverObjectPosition, sanitizePaletteId } from '../../../shared/theme/storefrontThemeStudio';
 
 export interface DesktopSettingsLivePreviewProps {
   settingsForm: any;
@@ -8,19 +8,6 @@ export interface DesktopSettingsLivePreviewProps {
   storeSlug: string | null;
   settingsSubTab: 'general' | 'contact' | 'about' | 'theme' | 'domain';
 }
-
-const THEME_SWATCHES: Record<string, { label: string; bg: string; primary: string; light?: boolean; serif?: boolean }> = {
-  atelier: { label: 'Atelier Ivory', bg: '#faf6f0', primary: '#6b4226', light: true, serif: true },
-  velvet: { label: 'Oxblood Velvet', bg: '#130b0f', primary: '#e0869a', serif: true },
-  emerald: { label: 'Midnight Emerald', bg: '#080c14', primary: '#10b981' },
-  nordic: { label: 'Midnight Slate', bg: '#0f141a', primary: '#5b7c99' },
-  cyberpunk: { label: 'Cyberpunk Neon', bg: '#0b0716', primary: '#c084fc' },
-  ocean: { label: 'Oceanic Azure', bg: '#081021', primary: '#3b82f6' },
-  pastel: { label: 'Pastel Bloom', bg: '#f8fafc', primary: '#e11d48', light: true },
-  sage: { label: 'Sage & Limestone', bg: '#f4f0e8', primary: '#527863', light: true },
-  navy: { label: 'Biru Putih (Default)', bg: '#f8fafc', primary: '#2563eb', light: true },
-  dark: { label: 'Executive Dark', bg: '#080c14', primary: '#10b981' }
-};
 
 export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProps> = ({
   settingsForm,
@@ -34,8 +21,14 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
   const logoUrl = (settingsForm?.store_logo_url || '').trim();
   const coverUrl = (settingsForm?.store_cover_url || '').trim();
   const coverObjectPosition = resolveCoverObjectPosition(settingsForm?.store_cover_position);
-  const themeKey = String(settingsForm?.store_theme || 'navy').toLowerCase();
-  const themeMeta = THEME_SWATCHES[themeKey] || THEME_SWATCHES.navy;
+  const paletteDef = PALETTE_MAP[sanitizePaletteId(settingsForm?.store_theme)] || PALETTE_MAP.navy;
+  const themeMeta = {
+    label: paletteDef.name,
+    bg: paletteDef.bgDeep,
+    primary: paletteDef.primary,
+    light: !paletteDef.isDark,
+    serif: paletteDef.id === 'atelier' || paletteDef.id === 'velvet',
+  };
 
   const hasIdentity = Boolean((settingsForm?.store_title || '').trim() && (settingsForm?.store_slogan || '').trim());
   const hasContact = Boolean((settingsForm?.whatsapp_number || '').trim() || (settingsForm?.official_website || '').trim());

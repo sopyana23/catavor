@@ -77,4 +77,18 @@ func TestResolveStoreThemeConfig_LegacyBackwardCompat(t *testing.T) {
 	if sage.Palette != "sage" || sage.FontPairing != "modern" || sage.SurfaceStyle != "default" || sage.AboutLayout != "bento" || sage.CanvasBg != "solid" {
 		t.Fatalf("legacy sage store must default to modern + default + bento about + solid canvas, got %+v", sage)
 	}
+
+	migrations := map[string]string{
+		"obsidian":  "obsidian",
+		"cream":     "atelier",
+		"ocean":     "nordic",
+		"emerald":   "nordic",
+		"cyberpunk": "velvet",
+		"dark":      "obsidian",
+	}
+	for raw, want := range migrations {
+		if got := SanitizePublicStoreThemeToken(raw); got != want {
+			t.Fatalf("SanitizePublicStoreThemeToken(%q) = %q, want %q", raw, got, want)
+		}
+	}
 }

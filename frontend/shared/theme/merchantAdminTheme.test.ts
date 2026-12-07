@@ -28,7 +28,8 @@ test('public storefront theme normalization falls back to Platform Blue-White na
   assert.equal(normalizePublicStoreTheme(''), 'navy');
   assert.equal(normalizePublicStoreTheme('admin-light'), 'navy');
   assert.equal(normalizePublicStoreTheme('admin-dark'), 'navy');
-  assert.equal(normalizePublicStoreTheme('cyberpunk'), 'cyberpunk');
+  assert.equal(normalizePublicStoreTheme('cyberpunk'), 'velvet');
+  assert.equal(normalizePublicStoreTheme('obsidian'), 'obsidian');
   assert.equal(normalizePublicStoreTheme('PASTEL'), 'pastel');
 });
 
@@ -43,6 +44,7 @@ test('theme polarity helpers classify admin-light/admin-dark and storefront them
   assert.equal(isDarkThemeName('emerald'), true);
   assert.equal(isDarkThemeName('ocean'), true);
   assert.equal(isDarkThemeName('nordic'), true);
+  assert.equal(isDarkThemeName('obsidian'), true);
 });
 
 test('isMerchantAdminPathname matches only /<slug>/admin routes and ignores platform staff & public routes', () => {
@@ -60,6 +62,7 @@ test('isMerchantAdminPathname matches only /<slug>/admin routes and ignores plat
 
 test('applyPublicStoreTheme refuses to leak storefront color themes into Merchant Admin', () => {
   assert.equal(applyPublicStoreTheme('cyberpunk', { isAdminActive: true }), 'admin-light');
-  assert.equal(applyPublicStoreTheme('cyberpunk', { isAdminActive: false, forcePublic: true }), 'cyberpunk');
+  assert.equal(applyPublicStoreTheme('cyberpunk', { isAdminActive: false, forcePublic: true }), 'velvet');
+  assert.equal(applyPublicStoreTheme('obsidian', { isAdminActive: false, forcePublic: true }), 'obsidian');
   assert.equal(applyPublicStoreTheme('', { isAdminActive: false, forcePublic: true }), 'navy');
 });

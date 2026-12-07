@@ -20,6 +20,7 @@ const DocumentPreviewModal = React.lazy(() => import('../DocumentPreviewModal').
 const MFAChallengeView = React.lazy(() => import('../MFAChallengeView').then((m) => ({ default: m.MFAChallengeView })));
 const MFAOnboardingModal = React.lazy(() => import('../MFAOnboardingModal').then((m) => ({ default: m.MFAOnboardingModal })));
 import { getStoreChooserAdminTheme } from '../../../../shared/theme/storeChooserTheme';
+import { PUBLIC_PALETTES } from '../../../../shared/theme/storefrontThemeStudio';
 const StoreChooserSheet = React.lazy(() => import('../StoreChooserSheet').then((m) => ({ default: m.StoreChooserSheet })));
 const MobileNotificationDeleteSheet = React.lazy(() => import('../MobileNotificationDeleteSheet').then((m) => ({ default: m.MobileNotificationDeleteSheet })));
 
@@ -2617,39 +2618,35 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                   <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
                     Tema Warna Tampilan
                   </label>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem' }}>
-                    {[
-                      { id: 'navy', label: 'Navy', color: '#1d4ed8' },
-                      { id: 'atelier', label: 'Atelier Ivory', color: '#6b4226' },
-                      { id: 'velvet', label: 'Oxblood Velvet', color: '#e0869a' },
-                      { id: 'emerald', label: 'Emerald', color: '#10b981' },
-                      { id: 'nordic', label: 'Slate', color: '#5b7c99' },
-                      { id: 'ocean', label: 'Ocean', color: '#3b82f6' },
-                      { id: 'cyberpunk', label: 'Cyber', color: '#a855f7' },
-                      { id: 'pastel', label: 'Pastel', color: '#e11d48' },
-                      { id: 'sage', label: 'Sage', color: '#527863' }
-                    ].map(tm => (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.4rem' }}>
+                    {PUBLIC_PALETTES.map(tm => {
+                      const edge = tm.isDark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.18)';
+                      return (
                       <button
                         key={tm.id}
                         type="button"
                         onClick={() => setCreateStoreForm((prev: any) => ({ ...prev, store_theme: tm.id }))}
                         style={{
-                          padding: '0.45rem 0.3rem',
+                          minHeight: '44px',
+                          padding: '0.45rem 0.55rem',
                           borderRadius: '0.5rem',
                           border: createStoreForm.store_theme === tm.id ? '2px solid var(--primary)' : '1px solid var(--border-light)',
                           backgroundColor: createStoreForm.store_theme === tm.id ? 'var(--primary-glow)' : 'var(--bg-deep)',
                           display: 'flex',
-                          flexDirection: 'column',
                           alignItems: 'center',
-                          gap: '0.25rem',
+                          gap: '0.4rem',
                           cursor: 'pointer',
                           transition: 'all 0.15s ease'
                         }}
                       >
-                        <div style={{ width: '16px', height: '16px', borderRadius: '50%', backgroundColor: tm.color }} />
-                        <span style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--text-primary)' }}>{tm.label}</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', padding: '2px 3px', borderRadius: '5px', backgroundColor: tm.bgDeep, border: `1px solid ${edge}`, flexShrink: 0 }}>
+                          <span style={{ width: '8px', height: '8px', borderRadius: '2px', backgroundColor: tm.bgCard, border: `1px solid ${edge}` }} />
+                          <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: tm.primary }} />
+                        </span>
+                        <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tm.name}</span>
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </form>

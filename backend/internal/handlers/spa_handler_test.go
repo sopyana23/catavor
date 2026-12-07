@@ -112,7 +112,7 @@ func TestSPAHandler_StoreThemeMetaInjection_PublicVsAdminIsolation(t *testing.T)
 	app := fiber.New()
 	app.Get("/*", spaHandler.ServeSPA)
 
-	// 1. Public storefront route injects sanitized store theme meta tag
+	// 1. Public storefront route injects sanitized store theme meta tag (legacy cyberpunk migrates safely to velvet)
 	reqPub := httptest.NewRequest(http.MethodGet, "/toko-cyber", nil)
 	reqPub.Host = "catavor.com"
 	respPub, err := app.Test(reqPub)
@@ -121,7 +121,7 @@ func TestSPAHandler_StoreThemeMetaInjection_PublicVsAdminIsolation(t *testing.T)
 	}
 	bodyPubBytes, _ := io.ReadAll(respPub.Body)
 	bodyPub := string(bodyPubBytes)
-	expectedMeta := `<meta name="catavor-store-theme" content="cyberpunk" data-slug="toko-cyber" />`
+	expectedMeta := `<meta name="catavor-store-theme" content="velvet" data-slug="toko-cyber" />`
 	if !strings.Contains(bodyPub, expectedMeta) {
 		t.Fatalf("expected public HTML to contain %s, got:\n%s", expectedMeta, bodyPub)
 	}

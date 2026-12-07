@@ -86,95 +86,30 @@
   --shadow-premium: 0 20px 50px rgba(0, 0, 0, 0.6);
 }
 
-/* Theme 1: Midnight Emerald */
-:root[data-theme="emerald"], html[data-theme="emerald"], body[data-theme="emerald"], [data-theme="emerald"] {
-  --bg-deep: #080c14;
-  --bg-card: #0f172a;
-  --bg-card-hover: #1e293b;
-  --border-light: rgba(255, 255, 255, 0.08);
-  --border-hover: rgba(255, 255, 255, 0.18);
-  --primary: #10b981;
-  --primary-glow: rgba(16, 185, 129, 0.25);
-  --primary-hover: #059669;
-  --secondary: #f59e0b;
-  --accent-blue: #38bdf8;
-  --accent-purple: #8b5cf6;
-  --danger: #ef4444;
-  --danger-bg: #2d1616;
-  --text-primary: #ffffff;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --header-bg: #080c14;
-  --shadow-premium: 0 20px 50px rgba(0, 0, 0, 0.6);
-}
-
-/* Theme 2: Cyberpunk Neon */
-:root[data-theme="cyberpunk"], html[data-theme="cyberpunk"], body[data-theme="cyberpunk"], [data-theme="cyberpunk"] {
-  --bg-deep: #0b0716;
-  --bg-card: #150d2a;
-  --bg-card-hover: #221542;
-  --border-light: rgba(168, 85, 247, 0.2);
-  --border-hover: rgba(168, 85, 247, 0.4);
-  --primary: #b46ef8;
-  --primary-glow: rgba(168, 85, 247, 0.3);
-  --primary-hover: #a855f7;
-  --secondary: #06b6d4;
-  --accent-blue: #38bdf8;
-  --accent-purple: #c084fc;
-  --danger: #ef4444;
-  --danger-bg: #2d1616;
-  --text-primary: #ffffff;
-  --text-secondary: #e9d5ff;
-  --text-muted: #c084fc;
-  --header-bg: #0b0716;
-  --shadow-premium: 0 20px 50px rgba(0, 0, 0, 0.6);
-}
-
-/* Theme 3: Oceanic Azure */
-:root[data-theme="ocean"], html[data-theme="ocean"], body[data-theme="ocean"], [data-theme="ocean"] {
-  --bg-deep: #081021;
-  --bg-card: #0f1c38;
-  --bg-card-hover: #172a52;
-  --border-light: rgba(59, 130, 246, 0.2);
-  --border-hover: rgba(59, 130, 246, 0.4);
-  --primary: #4f94fa;
-  --primary-glow: rgba(59, 130, 246, 0.3);
-  --primary-hover: #3b82f6;
-  --secondary: #38bdf8;
-  --accent-blue: #60a5fa;
-  --accent-purple: #818cf8;
-  --danger: #ef4444;
-  --danger-bg: #2d1616;
-  --text-primary: #ffffff;
-  --text-secondary: #bfdbfe;
-  --text-muted: #93c5fd;
-  --header-bg: #081021;
-  --shadow-premium: 0 20px 50px rgba(0, 0, 0, 0.6);
-}
-
-/* Theme 4: Pastel Bloom */
+/* Theme 1: Blush Porcelain */
 :root[data-theme="pastel"], html[data-theme="pastel"], body[data-theme="pastel"], [data-theme="pastel"] {
-  --bg-deep: #f8fafc;
-  --bg-card: #ffffff;
-  --bg-card-hover: #f1f5f9;
-  --border-light: rgba(225, 29, 72, 0.15);
-  --border-hover: rgba(225, 29, 72, 0.35);
-  --primary: #d41642;
-  --primary-glow: rgba(225, 29, 72, 0.18);
-  --primary-hover: #be123c;
-  --secondary: #fda4af;
-  --accent-blue: #fb7185;
-  --accent-purple: #f43f5e;
+  --bg-deep: #fdf6f7;
+  --bg-card: #fffbfc;
+  --bg-card-hover: #f8ebee;
+  --border-light: rgba(166, 29, 76, 0.14);
+  --border-hover: rgba(166, 29, 76, 0.34);
+  --primary: #a61d4c;
+  --primary-glow: rgba(166, 29, 76, 0.11);
+  --primary-hover: #88163d;
+  --on-primary: #ffffff;
+  --secondary: #e5a4b4;
+  --accent-blue: #7b6b7a;
+  --accent-purple: #8f3b5c;
   --danger: #dc2626;
   --danger-bg: #fee2e2;
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #475569;
-  --header-bg: #ffffff;
-  --shadow-premium: 0 10px 25px rgba(0, 0, 0, 0.05);
+  --text-primary: #26171d;
+  --text-secondary: #5b434c;
+  --text-muted: #6e525d;
+  --header-bg: #fffbfc;
+  --shadow-premium: 0 12px 28px -10px rgba(166, 29, 76, 0.09);
 }
 
-/* Theme 5: Sage & Limestone */
+/* Theme 2: Sage & Limestone */
 :root[data-theme="sage"], html[data-theme="sage"], body[data-theme="sage"], [data-theme="sage"] {
   --bg-deep: #f4f0e8;
   --bg-card: #ffffff;
@@ -216,28 +151,6 @@
   --text-muted: #97aab8;
   --header-bg: #0f141a;
   --shadow-premium: 0 20px 50px rgba(0, 0, 0, 0.6);
-}
-
-/* Theme 7: Warm Cream */
-:root[data-theme="cream"], html[data-theme="cream"], body[data-theme="cream"], [data-theme="cream"] {
-  --bg-deep: #FAF7F2;
-  --bg-card: #FFFFFF;
-  --bg-card-hover: #F5EFE6;
-  --border-light: rgba(15, 81, 50, 0.12);
-  --border-hover: rgba(15, 81, 50, 0.28);
-  --primary: #0F5132;
-  --primary-glow: rgba(15, 81, 50, 0.18);
-  --primary-hover: #0A3D25;
-  --secondary: #D97706;
-  --accent-blue: #0284C7;
-  --accent-purple: #7C3AED;
-  --danger: #DC2626;
-  --danger-bg: #FEE2E2;
-  --text-primary: #1C2A24;
-  --text-secondary: #4A5D54;
-  --text-muted: #52655C;
-  --header-bg: #FAF7F2;
-  --shadow-premium: 0 10px 25px rgba(0, 0, 0, 0.05);
 }
 
 /* Theme 8: Atelier Ivory (Editorial Warm Paper, Espresso Ink & Serif Pairing) */
@@ -300,6 +213,34 @@
   --shadow-premium: 0 18px 44px -14px rgba(0, 0, 0, 0.62), 0 4px 12px -2px rgba(0, 0, 0, 0.35);
 }
 
+/* Theme 10: Obsidian Carbon (True Neutral Carbon Dark & Warm Champagne Titanium) */
+:root[data-theme="obsidian"], html[data-theme="obsidian"], body[data-theme="obsidian"], [data-theme="obsidian"] {
+  --bg-deep: #0c0c0e;
+  --bg-card: #161619;
+  --bg-card-hover: #202025;
+  --border-light: rgba(255, 255, 255, 0.11);
+  --border-hover: rgba(212, 176, 140, 0.38);
+  --primary: #d4b08c;
+  --primary-glow: rgba(212, 176, 140, 0.15);
+  --primary-hover: #e2c3a4;
+  --on-primary: #12100e;
+  --secondary: #a1a1aa;
+  --accent-blue: #a1a1aa;
+  --accent-purple: #d4b08c;
+  --danger: #f87171;
+  --danger-bg: #2d1616;
+  --text-primary: #fafafa;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --header-bg: #0c0c0e;
+  --card-bg-gradient: linear-gradient(180deg, rgba(26, 26, 30, 0.98) 0%, rgba(16, 16, 19, 0.98) 100%);
+  --hero-title-gradient: linear-gradient(135deg, #fafafa 0%, #d4b08c 55%, #e4e4e7 100%);
+  --btn-secondary-bg: rgba(212, 176, 140, 0.13);
+  --btn-secondary-text: #fafafa;
+  --btn-secondary-border: rgba(212, 176, 140, 0.34);
+  --shadow-premium: 0 20px 46px -14px rgba(0, 0, 0, 0.72), 0 4px 12px -2px rgba(0, 0, 0, 0.42);
+}
+
 /* Derived design tokens (WCAG 2.1 AA calibrated >= 4.5:1) */
 :root,
 [data-theme] {
@@ -339,11 +280,9 @@
 }
 
 [data-theme="dark"],
-[data-theme="emerald"],
-[data-theme="cyberpunk"],
-[data-theme="ocean"],
 [data-theme="nordic"],
-[data-theme="velvet"] {
+[data-theme="velvet"],
+[data-theme="obsidian"] {
   --status-success-text: #34d399;
   --status-warning-text: #fbbf24;
   --status-info-text: #38bdf8;
@@ -352,26 +291,9 @@
   --status-orange-text: #fb923c;
 }
 
-[data-theme="dark"],
-[data-theme="emerald"] {
+[data-theme="dark"] {
   color-scheme: dark;
   --on-primary: #021c15;
-  --warning: #f59e0b;
-  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.25);
-}
-
-[data-theme="cyberpunk"] {
-  color-scheme: dark;
-  --on-primary: #090314;
-  --warning: #f59e0b;
-  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.25);
-}
-
-[data-theme="ocean"] {
-  color-scheme: dark;
-  --on-primary: #020817;
   --warning: #f59e0b;
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.25);
@@ -393,11 +315,18 @@
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.34);
 }
 
+[data-theme="obsidian"] {
+  color-scheme: dark;
+  --on-primary: #12100e;
+  --warning: #f59e0b;
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.62);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.38);
+}
+
 :root,
 [data-theme="navy"],
 [data-theme="admin-light"],
 [data-theme="pastel"],
-[data-theme="cream"],
 [data-theme="sage"],
 [data-theme="atelier"] {
   color-scheme: light;
@@ -536,10 +465,9 @@ button, a, input, select, textarea {
 
 :root[data-theme="dark"] .catavor-table-scrollbar::-webkit-scrollbar-track,
 [data-theme="dark"] .catavor-table-scrollbar::-webkit-scrollbar-track,
-[data-theme="emerald"] .catavor-table-scrollbar::-webkit-scrollbar-track,
-[data-theme="cyberpunk"] .catavor-table-scrollbar::-webkit-scrollbar-track,
-[data-theme="ocean"] .catavor-table-scrollbar::-webkit-scrollbar-track,
-[data-theme="velvet"] .catavor-table-scrollbar::-webkit-scrollbar-track {
+[data-theme="nordic"] .catavor-table-scrollbar::-webkit-scrollbar-track,
+[data-theme="velvet"] .catavor-table-scrollbar::-webkit-scrollbar-track,
+[data-theme="obsidian"] .catavor-table-scrollbar::-webkit-scrollbar-track {
   background: rgba(255, 255, 255, 0.05);
 }
 
@@ -589,9 +517,9 @@ button, a, input, select, textarea {
 
 :root[data-theme="dark"] .tablet-sticky-table-container::-webkit-scrollbar-track,
 [data-theme="dark"] .tablet-sticky-table-container::-webkit-scrollbar-track,
-[data-theme="emerald"] .tablet-sticky-table-container::-webkit-scrollbar-track,
-[data-theme="cyberpunk"] .tablet-sticky-table-container::-webkit-scrollbar-track,
-[data-theme="ocean"] .tablet-sticky-table-container::-webkit-scrollbar-track {
+[data-theme="nordic"] .tablet-sticky-table-container::-webkit-scrollbar-track,
+[data-theme="velvet"] .tablet-sticky-table-container::-webkit-scrollbar-track,
+[data-theme="obsidian"] .tablet-sticky-table-container::-webkit-scrollbar-track {
   background: rgba(255, 255, 255, 0.05);
 }
 

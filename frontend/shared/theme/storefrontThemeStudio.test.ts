@@ -3,21 +3,27 @@ import test from 'node:test';
 import {
   CANVAS_BG_PRESETS,
   CURATED_ACCENT_SWATCHES,
+  DARK_ACCENT_SWATCHES,
+  LIGHT_ACCENT_SWATCHES,
   PALETTE_MAP,
   PUBLIC_PALETTES,
   STORE_COVER_POSITIONS,
   TEMPLATE_CATEGORIES,
   THEME_STUDIO_TEMPLATES,
   defaultStorefrontThemeConfig,
+  generateRandomThemeInspiration,
   getContrastRatio,
+  getCuratedAccentSwatches,
   normalizeStoreCoverPosition,
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
   resolveCoverObjectPosition,
+  sanitizePaletteId,
 } from './storefrontThemeStudio.ts';
 
-test('all 14 Canva-style starter templates normalize cleanly, cover all 4 niche categories, and meet WCAG AA contrast', () => {
-  assert.equal(THEME_STUDIO_TEMPLATES.length, 14);
+test('all 7 curated palettes and 11 starter templates normalize cleanly, cover all 4 niche categories, and meet WCAG AA with zero silent color shift', () => {
+  assert.equal(PUBLIC_PALETTES.length, 7);
+  assert.equal(THEME_STUDIO_TEMPLATES.length, 11);
   const seenIds = new Set<string>();
   const seenSignatures = new Set<string>();
   const seenCategories = new Set<string>();
@@ -45,6 +51,11 @@ test('all 14 Canva-style starter templates normalize cleanly, cover all 4 niche 
     if (normalized.accent_color) {
       const resolved = resolveAccessibleAccent(normalized.accent_color, normalized.palette);
       assert.ok(resolved, `expected accent resolution for ${tpl.id}`);
+      assert.equal(
+        resolved.adjusted,
+        false,
+        `official template ${tpl.id} accent ${normalized.accent_color} must not silently shift (got ${resolved.primary})`,
+      );
       assert.ok(
         resolved.contrastOnCard >= 4.5,
         `template ${tpl.id} accent contrast on card < 4.5 (${resolved.contrastOnCard})`,
@@ -84,8 +95,21 @@ test('resolveAccessibleAccent auto-calibrates adversarial & curated colors to WC
   const testHexes = [
     '#ffffff', '#f5f5dc', '#ffff00', '#000000', '#1a0e12', '#808080', '#38bdf8',
     ...CURATED_ACCENT_SWATCHES.map((s) => s.hex),
+    ...DARK_ACCENT_SWATCHES.map((s) => s.hex),
   ];
   for (const palette of PUBLIC_PALETTES) {
+    // Every mode-specific curated swatch MUST pass with adjusted: false
+    for (const sw of getCuratedAccentSwatches(palette.isDark)) {
+      const swRes = resolveAccessibleAccent(sw.hex, palette.id);
+      assert.ok(swRes, `expected resolution for swatch ${sw.name} on ${palette.id}`);
+      assert.equal(
+        swRes.adjusted,
+        false,
+        `curated swatch ${sw.name} (${sw.hex}) shifted on ${palette.id} -> ${swRes.primary}`,
+      );
+      assert.ok(swRes.primarySoft.startsWith('rgba('));
+      assert.match(swRes.primaryStrong, /^#[0-9a-f]{6}$/);
+    }
     for (const hex of testHexes) {
       const res = resolveAccessibleAccent(hex, palette.id);
       assert.ok(res, `expected resolution for ${hex} on ${palette.id}`);
@@ -105,6 +129,37 @@ test('resolveAccessibleAccent auto-calibrates adversarial & curated colors to WC
         `tinted badge contrast failed for ${hex} -> ${res.primary} on ${palette.id} tinted(${tintedCard}): ${tintedRatio.toFixed(2)}`,
       );
     }
+  }
+  assert.equal(LIGHT_ACCENT_SWATCHES.length, 10);
+  assert.equal(DARK_ACCENT_SWATCHES.length, 10);
+});
+
+test('retired legacy palettes migrate gracefully and Inspirasi Acak produces harmonious WCAG-safe combos', () => {
+  assert.equal(sanitizePaletteId('cream'), 'atelier');
+  assert.equal(sanitizePaletteId('ocean'), 'nordic');
+  assert.equal(sanitizePaletteId('emerald'), 'nordic');
+  assert.equal(sanitizePaletteId('cyberpunk'), 'velvet');
+  assert.equal(sanitizePaletteId('dark'), 'obsidian');
+  assert.equal(sanitizePaletteId('obsidian'), 'obsidian');
+
+  let seed = 42;
+  const detRng = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  let prev = defaultStorefrontThemeConfig('navy');
+  for (let i = 0; i < 40; i++) {
+    const roll = generateRandomThemeInspiration(prev, detRng);
+    assert.notEqual(roll.config.palette, prev.palette, 'Inspirasi Acak should vary palette between consecutive clicks');
+    assert.ok(roll.styleName.length > 0 && roll.summary.length > 0);
+    if (roll.config.surface_style === 'glass') {
+      assert.notEqual(roll.config.canvas_bg, 'solid', 'glass surface must never pair with plain solid canvas');
+    }
+    if (roll.config.accent_color) {
+      const res = resolveAccessibleAccent(roll.config.accent_color, roll.config.palette);
+      assert.ok(res && res.adjusted === false && res.contrastOnCard >= 4.5 && res.contrastOnPrimary >= 4.5);
+    }
+    prev = roll.config;
   }
 });
 

@@ -1779,7 +1779,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       const currentTheme = document.documentElement.getAttribute('data-theme') || 
                            document.body.getAttribute('data-theme');
       if (currentTheme) {
-        const darkThemes = ['admin-dark', 'dark', 'emerald', 'cyberpunk', 'ocean', 'nordic'];
+        const darkThemes = ['admin-dark', 'dark', 'nordic', 'velvet', 'obsidian'];
         return darkThemes.includes(currentTheme.toLowerCase());
       }
       return document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
@@ -1793,7 +1793,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         const currentTheme = document.documentElement.getAttribute('data-theme') || 
                              document.body.getAttribute('data-theme');
         if (currentTheme) {
-          const darkThemes = ['admin-dark', 'dark', 'emerald', 'cyberpunk', 'ocean', 'nordic'];
+          const darkThemes = ['admin-dark', 'dark', 'nordic', 'velvet', 'obsidian'];
           setDetectedIsDark(darkThemes.includes(currentTheme.toLowerCase()));
           return;
         }

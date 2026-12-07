@@ -10,6 +10,7 @@ const GatewayActivationSuccessModal = React.lazy(() => import('../../../../share
 const GatewayOrderTerminalModal = React.lazy(() => import('../../../../shared/finance/GatewayCheckoutExperience').then(m => ({ default: m.GatewayOrderTerminalModal })));
 const MFAChallengeView = React.lazy(() => import('../../components/MFAChallengeView').then(m => ({ default: m.MFAChallengeView })));
 import { getStoreChooserAdminTheme } from '../../../../shared/theme/storeChooserTheme';
+import { PUBLIC_PALETTES } from '../../../../shared/theme/storefrontThemeStudio';
 const StoreChooserModal = React.lazy(() => import('../../components/StoreChooserModal').then(m => ({ default: m.StoreChooserModal })));
 const TabletSubscriptionModal = React.lazy(() => import('../../components/TabletSubscriptionModal').then(m => ({ default: m.TabletSubscriptionModal })));
 
@@ -818,19 +819,10 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.45rem', color: 'var(--text-primary)' }}>
                   Tema Visual Etalase
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.45rem' }}>
-                  {[
-                    { id: 'navy', label: 'Navy', color: '#1e3a8a' },
-                    { id: 'atelier', label: 'Atelier Ivory', color: '#6b4226' },
-                    { id: 'velvet', label: 'Oxblood Velvet', color: '#e0869a' },
-                    { id: 'emerald', label: 'Emerald', color: '#059669' },
-                    { id: 'sage', label: 'Sage', color: '#527863' },
-                    { id: 'cream', label: 'Cream', color: '#b45309' },
-                    { id: 'nordic', label: 'Nordic', color: '#475569' },
-                    { id: 'ocean', label: 'Ocean', color: '#2563eb' },
-                    { id: 'pastel', label: 'Pastel', color: '#e11d48' },
-                  ].map((th) => {
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.45rem' }}>
+                  {PUBLIC_PALETTES.map((th) => {
                     const active = (createStoreForm.store_theme || 'navy') === th.id;
+                    const edge = th.isDark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.18)';
                     return (
                       <button
                         key={th.id}
@@ -838,23 +830,26 @@ export const TabletMerchantOverlayModals: React.FC<TabletMerchantOverlayModalsPr
                         disabled={createStoreLoading}
                         onClick={() => setCreateStoreForm((prev: any) => ({ ...prev, store_theme: th.id }))}
                         style={{
-                          minHeight: '38px',
-                          padding: '0.4rem 0.5rem',
+                          minHeight: '40px',
+                          padding: '0.42rem 0.6rem',
                           borderRadius: '0.55rem',
                           border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
-                          backgroundColor: active ? 'rgba(59, 130, 246, 0.1)' : 'var(--bg-deep)',
+                          backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-deep)',
                           color: 'var(--text-primary)',
-                          fontSize: '0.75rem',
+                          fontSize: '0.74rem',
                           fontWeight: active ? 700 : 600,
                           display: 'inline-flex',
                           alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '0.35rem',
+                          justifyContent: 'flex-start',
+                          gap: '0.45rem',
                           cursor: createStoreLoading ? 'not-allowed' : 'pointer'
                         }}
                       >
-                        <span style={{ width: '10px', height: '10px', borderRadius: '9999px', backgroundColor: th.color, flexShrink: 0 }} />
-                        <span>{th.label}</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', padding: '2px 3px', borderRadius: '5px', backgroundColor: th.bgDeep, border: `1px solid ${edge}`, flexShrink: 0 }}>
+                          <span style={{ width: '8px', height: '8px', borderRadius: '2px', backgroundColor: th.bgCard, border: `1px solid ${edge}` }} />
+                          <span style={{ width: '9px', height: '9px', borderRadius: '9999px', backgroundColor: th.primary }} />
+                        </span>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{th.name}</span>
                       </button>
                     );
                   })}

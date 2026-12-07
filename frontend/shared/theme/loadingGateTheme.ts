@@ -13,6 +13,7 @@ import {
   normalizeStorefrontThemeConfig,
   readServerInjectedStoreThemeConfig,
   resolveAccessibleAccent,
+  sanitizePaletteId,
   writeServerInjectedStoreThemeConfig,
   type PublicPaletteId,
   type StorefrontThemeConfig,
@@ -115,6 +116,7 @@ const VALID_PUBLIC_STORE_THEMES = new Set([
   'sage',
   'atelier',
   'velvet',
+  'obsidian',
 ]);
 
 export function sanitizeGateLogoUrl(raw?: string | null): string | null {
@@ -247,7 +249,7 @@ export function isPlatformAdminConsolePathname(pathname?: string | null): boolea
 export function sanitizePublicStoreTheme(raw?: string | null): string | null {
   const cleaned = String(raw || '').trim().toLowerCase();
   if (!cleaned || cleaned === 'admin-light' || cleaned === 'admin-dark') return null;
-  if (VALID_PUBLIC_STORE_THEMES.has(cleaned)) return cleaned;
+  if (VALID_PUBLIC_STORE_THEMES.has(cleaned)) return normalizePublicStoreTheme(cleaned);
   return null;
 }
 
@@ -395,7 +397,12 @@ export function getThemeGateStyles(
     };
   }
 
-  switch (normalized) {
+  const canonical =
+    normalized === 'admin-light' || normalized === 'admin-dark'
+      ? normalized
+      : normalizePublicStoreTheme(normalized);
+
+  switch (canonical) {
     case 'admin-light':
       return {
         themeId: 'admin-light',
@@ -426,36 +433,6 @@ export function getThemeGateStyles(
         trackBg: 'rgba(96, 165, 250, 0.20)',
         accent: '#60a5fa',
       };
-    case 'dark':
-      return {
-        themeId: 'dark',
-        isDark: true,
-        bg: '#080c14',
-        bgGradient: 'radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.18) 0%, #080c14 72%)',
-        cardBg: '#0f172a',
-        logoBoxBg: '#ffffff',
-        logoBoxBorder: '1px solid rgba(16, 185, 129, 0.35)',
-        logoBoxShadow: '0 10px 30px rgba(16, 185, 129, 0.22)',
-        titleColor: '#ffffff',
-        subtitleColor: '#cbd5e1',
-        trackBg: 'rgba(16, 185, 129, 0.18)',
-        accent: '#10b981',
-      };
-    case 'emerald':
-      return {
-        themeId: 'emerald',
-        isDark: true,
-        bg: '#080c14',
-        bgGradient: 'radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.22) 0%, #080c14 72%)',
-        cardBg: '#0f172a',
-        logoBoxBg: '#ffffff',
-        logoBoxBorder: '1px solid rgba(16, 185, 129, 0.35)',
-        logoBoxShadow: '0 10px 30px rgba(16, 185, 129, 0.25)',
-        titleColor: '#ffffff',
-        subtitleColor: '#cbd5e1',
-        trackBg: 'rgba(16, 185, 129, 0.18)',
-        accent: '#10b981',
-      };
     case 'nordic':
       return {
         themeId: 'nordic',
@@ -471,65 +448,35 @@ export function getThemeGateStyles(
         trackBg: 'rgba(124, 160, 190, 0.20)',
         accent: '#7ca0be',
       };
-    case 'cyberpunk':
-      return {
-        themeId: 'cyberpunk',
-        isDark: true,
-        bg: '#0b0716',
-        bgGradient: 'radial-gradient(circle at 50% 35%, rgba(180, 110, 248, 0.22) 0%, #0b0716 72%)',
-        cardBg: '#150d2a',
-        logoBoxBg: '#ffffff',
-        logoBoxBorder: '1px solid rgba(180, 110, 248, 0.35)',
-        logoBoxShadow: '0 10px 30px rgba(168, 85, 247, 0.25)',
-        titleColor: '#ffffff',
-        subtitleColor: '#e9d5ff',
-        trackBg: 'rgba(180, 110, 248, 0.20)',
-        accent: '#b46ef8',
-      };
-    case 'ocean':
-      return {
-        themeId: 'ocean',
-        isDark: true,
-        bg: '#081021',
-        bgGradient: 'radial-gradient(circle at 50% 35%, rgba(79, 148, 250, 0.22) 0%, #081021 72%)',
-        cardBg: '#0f1c38',
-        logoBoxBg: '#ffffff',
-        logoBoxBorder: '1px solid rgba(79, 148, 250, 0.35)',
-        logoBoxShadow: '0 10px 30px rgba(59, 130, 246, 0.25)',
-        titleColor: '#ffffff',
-        subtitleColor: '#bfdbfe',
-        trackBg: 'rgba(79, 148, 250, 0.20)',
-        accent: '#4f94fa',
-      };
     case 'pastel':
       return {
         themeId: 'pastel',
         isDark: false,
-        bg: '#f8fafc',
-        bgGradient: 'radial-gradient(circle at 50% 35%, rgba(212, 22, 66, 0.12) 0%, #f8fafc 70%)',
-        cardBg: '#ffffff',
-        logoBoxBg: '#ffffff',
-        logoBoxBorder: '1px solid rgba(212, 22, 66, 0.26)',
-        logoBoxShadow: '0 10px 30px rgba(212, 22, 66, 0.14)',
-        titleColor: '#0f172a',
-        subtitleColor: '#334155',
-        trackBg: 'rgba(212, 22, 66, 0.15)',
-        accent: '#d41642',
+        bg: '#fdf6f7',
+        bgGradient: 'radial-gradient(circle at 50% 35%, rgba(166, 29, 76, 0.10) 0%, #fdf6f7 72%)',
+        cardBg: '#fffbfc',
+        logoBoxBg: '#fffbfc',
+        logoBoxBorder: '1px solid rgba(166, 29, 76, 0.24)',
+        logoBoxShadow: '0 10px 30px rgba(166, 29, 76, 0.12)',
+        titleColor: '#26171d',
+        subtitleColor: '#5b434c',
+        trackBg: 'rgba(166, 29, 76, 0.14)',
+        accent: '#a61d4c',
       };
-    case 'cream':
+    case 'obsidian':
       return {
-        themeId: 'cream',
-        isDark: false,
-        bg: '#faf7f2',
-        bgGradient: 'radial-gradient(circle at 50% 35%, rgba(15, 81, 50, 0.10) 0%, #faf7f2 70%)',
-        cardBg: '#ffffff',
-        logoBoxBg: '#ffffff',
-        logoBoxBorder: '1px solid rgba(15, 81, 50, 0.22)',
-        logoBoxShadow: '0 10px 30px rgba(15, 81, 50, 0.12)',
-        titleColor: '#1c2a24',
-        subtitleColor: '#4a5d54',
-        trackBg: 'rgba(15, 81, 50, 0.14)',
-        accent: '#0f5132',
+        themeId: 'obsidian',
+        isDark: true,
+        bg: '#0c0c0e',
+        bgGradient: 'radial-gradient(circle at 50% 30%, rgba(212, 176, 140, 0.14) 0%, #0c0c0e 74%)',
+        cardBg: '#161619',
+        logoBoxBg: '#fafafa',
+        logoBoxBorder: '1px solid rgba(212, 176, 140, 0.32)',
+        logoBoxShadow: '0 14px 36px rgba(0, 0, 0, 0.60)',
+        titleColor: '#fafafa',
+        subtitleColor: '#d4d4d8',
+        trackBg: 'rgba(212, 176, 140, 0.20)',
+        accent: '#d4b08c',
       };
     case 'sage':
       return {
@@ -883,8 +830,7 @@ export function resolveLoadingGateTheme(
 
   let gateStyles = getThemeGateStyles(resolvedPublicTheme, false);
   if (themeConfig?.accent_color) {
-    const paletteKey: PublicPaletteId =
-      resolvedPublicTheme === 'dark' ? 'emerald' : (resolvedPublicTheme as PublicPaletteId);
+    const paletteKey: PublicPaletteId = sanitizePaletteId(resolvedPublicTheme);
     const accessibleAccent = resolveAccessibleAccent(themeConfig.accent_color, paletteKey);
     if (accessibleAccent) {
       gateStyles = {

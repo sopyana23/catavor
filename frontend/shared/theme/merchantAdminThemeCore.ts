@@ -1,6 +1,7 @@
 import {
   applyStorefrontModularThemeToDocument,
   clearStorefrontModularThemeFromDocument,
+  sanitizePaletteId,
   type StorefrontThemeConfig,
 } from './storefrontThemeStudio.ts';
 
@@ -31,6 +32,7 @@ const DARK_THEME_NAMES = new Set([
   'ocean',
   'nordic',
   'velvet',
+  'obsidian',
 ]);
 
 export function normalizeMerchantAdminThemeMode(raw?: string | null): MerchantAdminThemeMode {
@@ -46,7 +48,7 @@ export function normalizePublicStoreTheme(raw?: string | null): string {
   if (!cleaned || cleaned === 'admin-light' || cleaned === 'admin-dark') {
     return DEFAULT_PUBLIC_STORE_THEME;
   }
-  return cleaned;
+  return sanitizePaletteId(cleaned);
 }
 
 export function isLightThemeName(themeName?: string | null): boolean {

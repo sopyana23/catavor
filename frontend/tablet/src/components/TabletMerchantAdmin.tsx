@@ -868,19 +868,6 @@ export const TabletMerchantAdmin: React.FC<TabletMerchantAdminProps> = ({
     });
   }, []);
 
-  const availableThemes = [
-    { id: 'navy', name: 'Royal Navy', color: '#1e3a8a', desc: 'Klasik, elegan & profesional (Light Mode)' },
-    { id: 'atelier', name: 'Atelier Ivory', color: '#6b4226', desc: 'Editorial kertas gading hangat & serif butik' },
-    { id: 'velvet', name: 'Oxblood Velvet', color: '#e0869a', desc: 'Dark editorial plum-burgundy & dusty rose' },
-    { id: 'emerald', name: 'Midnight Emerald', color: '#10b981', desc: 'Nuansa hijau alami modern' },
-    { id: 'sage', name: 'Sage & Limestone', color: '#527863', desc: 'Earthy, tenang & organik' },
-    { id: 'cream', name: 'Warm Cream', color: '#0f5132', desc: 'Kemewahan hangat & artisanal' },
-    { id: 'nordic', name: 'Midnight Slate', color: '#5b7c99', desc: 'Biru es sejuk Skandinavia' },
-    { id: 'ocean', name: 'Oceanic Azure', color: '#3b82f6', desc: 'Biru bahari segar & dinamis' },
-    { id: 'pastel', name: 'Pastel Bloom', color: '#e11d48', desc: 'Merah muda lembut & cerah' },
-    { id: 'cyberpunk', name: 'Cyberpunk Neon', color: '#a855f7', desc: 'Ungu modern berenergi' }
-  ];
-
   const fetchStoreProfile = useCallback(async (forceRefresh: boolean = false) => {
     if (!storeSlug) return;
     try {

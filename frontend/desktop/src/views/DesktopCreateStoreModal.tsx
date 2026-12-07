@@ -5,6 +5,7 @@ import { StoreWhatsAppField } from '../../../shared/whatsapp/StoreWhatsAppField'
 import type { ReusableStoreWhatsApp } from '../../../shared/whatsapp/quickStoreWhatsApp';
 import { useMerchantAdminTheme } from '../../../shared/theme/merchantAdminTheme';
 import { getStoreChooserAdminTheme } from '../../../shared/theme/storeChooserTheme';
+import { PUBLIC_PALETTES } from '../../../shared/theme/storefrontThemeStudio';
 import { AlertCircle, Store, X } from 'lucide-react';
 
 interface FlexibleSetter {
@@ -223,42 +224,38 @@ export const DesktopCreateStoreModal: React.FC<DesktopCreateStoreModalProps> = (
                 <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '0.4rem' }}>
                   Pilihan Tema Visual Katalog
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
-                  {[
-                    { id: 'navy', name: 'Royal Navy', color: '#1d4ed8' },
-                    { id: 'atelier', name: 'Atelier Ivory', color: '#6b4226' },
-                    { id: 'velvet', name: 'Oxblood Velvet', color: '#e0869a' },
-                    { id: 'emerald', name: 'Emerald', color: '#10b981' },
-                    { id: 'nordic', name: 'Slate', color: '#5b7c99' },
-                    { id: 'cyberpunk', name: 'Cyberpunk', color: '#a855f7' },
-                    { id: 'ocean', name: 'Oceanic', color: '#3b82f6' },
-                    { id: 'pastel', name: 'Pastel', color: '#e11d48' },
-                    { id: 'sage', name: 'Sage', color: '#527863' }
-                  ].map((t) => (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' }}>
+                  {PUBLIC_PALETTES.map((t) => {
+                    const edge = t.isDark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.18)';
+                    return (
                     <button
                       key={t.id}
                       type="button"
                       onClick={() => setCreateStoreForm(prev => ({ ...prev, store_theme: t.id }))}
                       style={{
-                        padding: '0.55rem',
+                        padding: '0.5rem 0.65rem',
                         borderRadius: '0.5rem',
                         backgroundColor: createStoreForm.store_theme === t.id ? 'var(--primary-glow)' : 'var(--bg-deep)',
                         border: createStoreForm.store_theme === t.id ? '2px solid var(--primary)' : '1px solid var(--border-light)',
                         color: 'var(--text-primary)',
-                        fontSize: '0.75rem',
+                        fontSize: '0.74rem',
                         fontWeight: 700,
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '0.35rem',
-                        justifyContent: 'center',
+                        gap: '0.45rem',
+                        justifyContent: 'flex-start',
                         transition: 'all 0.15s ease'
                       }}
                     >
-                      <span style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: t.color, display: 'inline-block' }}></span>
-                      <span>{t.name}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', padding: '2px 3px', borderRadius: '5px', backgroundColor: t.bgDeep, border: `1px solid ${edge}`, flexShrink: 0 }}>
+                        <span style={{ width: '8px', height: '8px', borderRadius: '2px', backgroundColor: t.bgCard, border: `1px solid ${edge}` }} />
+                        <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: t.primary }} />
+                      </span>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 

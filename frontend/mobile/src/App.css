@@ -1416,9 +1416,9 @@
 
 [data-theme="admin-dark"] .btn-danger,
 [data-theme="dark"] .btn-danger,
-[data-theme="cyberpunk"] .btn-danger,
-[data-theme="ocean"] .btn-danger,
-[data-theme="emerald"] .btn-danger {
+[data-theme="nordic"] .btn-danger,
+[data-theme="velvet"] .btn-danger,
+[data-theme="obsidian"] .btn-danger {
   background: rgba(239, 68, 68, 0.14);
   color: #f87171;
   border: 1px solid rgba(239, 68, 68, 0.35);
