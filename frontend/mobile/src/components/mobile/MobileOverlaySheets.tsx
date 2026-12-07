@@ -22,7 +22,6 @@ const MFAOnboardingModal = React.lazy(() => import('../MFAOnboardingModal').then
 import { getStoreChooserAdminTheme } from '../../../../shared/theme/storeChooserTheme';
 const StoreChooserSheet = React.lazy(() => import('../StoreChooserSheet').then((m) => ({ default: m.StoreChooserSheet })));
 const MobileNotificationDeleteSheet = React.lazy(() => import('../MobileNotificationDeleteSheet').then((m) => ({ default: m.MobileNotificationDeleteSheet })));
-const UnifiedShareModal = React.lazy(() => import('../../../../shared/share/UnifiedShareModal').then((m) => ({ default: m.UnifiedShareModal })));
 
 export interface MobileOverlaySheetsProps {
   ctx: Record<string, any>;
@@ -201,8 +200,6 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
     showLightbox,
     showQuickPolicyModal,
     showRekberExplainerModal,
-    shareSheetTarget,
-    setShareSheetTarget,
     showSortSheet,
     showStoreSwitcherModal,
     showToast,
@@ -3352,32 +3349,6 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
           }
         }}
       /></React.Suspense>
-)}
-
-{Boolean(shareSheetTarget) && (
-<React.Suspense fallback={null}>
-  <UnifiedShareModal
-    isOpen={Boolean(shareSheetTarget)}
-    formFactor="mobile"
-    onClose={() => setShareSheetTarget(null)}
-    store={{
-      storeSlug: storeSlug || '',
-      storeTitle: settings?.store_title,
-      storeLogoUrl: settings?.store_logo_url,
-      storeCoverUrl: settings?.store_cover_url,
-      storeCoverPosition: settings?.store_cover_position,
-      storeSlogan: settings?.about_slogan || settings?.store_slogan,
-      aboutDescription: settings?.about_description,
-      storeTheme: settings?.store_theme,
-      themeConfig: settings?.theme_config,
-      plan: settings?.plan || storeQuota?.plan?.code,
-      customDomain: (settings as any)?.custom_domain || storeQuota?.custom_domain,
-      customDomainStatus: (settings as any)?.custom_domain_status || storeQuota?.custom_domain_status,
-    }}
-    target={shareSheetTarget}
-    onToast={showToast}
-  />
-</React.Suspense>
 )}
     </>
   );

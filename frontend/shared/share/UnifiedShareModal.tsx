@@ -1,17 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  ChevronLeft,
   Copy,
   Download,
-  ExternalLink,
-  FileText,
   Link2,
   Loader2,
-  MessageCircle,
   QrCode,
-  Send,
   Share2,
   Smartphone,
+  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -21,6 +19,7 @@ import {
 } from '../custom-domain/catalogShare';
 import {
   buildSocialShareBundle,
+  resolvePrimaryItemImage,
   type ShareStoreContext,
   type ShareTarget,
 } from './shareMessageTemplates';
@@ -37,42 +36,29 @@ export interface UnifiedShareModalProps {
   store: ShareStoreContext;
   target: ShareTarget;
   onToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  /**
+   * When true, renders the streamlined share content inline without modal chrome
+   * or full-page header (used by embedded subpages like QRCodeMobileSubPage).
+   */
+  embedded?: boolean;
 }
 
-type PreviewTab = 'story' | 'message' | 'qr';
+type PreviewTab = 'qr' | 'story';
 
-function XBrandIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-    </svg>
-  );
-}
+// Module-level cache prevents rapid re-renders/flicker when parent components
+// pass fresh object literals or when toggling between QR Katalog & Kartu Story.
+const storyPreviewCache = new Map<string, string>();
+const MAX_STORY_CACHE_ENTRIES = 16;
 
-function InstagramBrandIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-    </svg>
-  );
+function setCachedStoryPreview(key: string, dataUrl: string): void {
+  if (storyPreviewCache.has(key)) {
+    storyPreviewCache.delete(key);
+  }
+  storyPreviewCache.set(key, dataUrl);
+  if (storyPreviewCache.size > MAX_STORY_CACHE_ENTRIES) {
+    const oldestKey = storyPreviewCache.keys().next().value;
+    if (oldestKey) storyPreviewCache.delete(oldestKey);
+  }
 }
 
 export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
@@ -82,63 +68,149 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   store,
   target,
   onToast,
+  embedded = false,
 }) => {
   const isMobile = formFactor === 'mobile';
   const isTablet = formFactor === 'tablet';
-  const [previewTab, setPreviewTab] = useState<PreviewTab>('story');
-  const [storyPreviewUrl, setStoryPreviewUrl] = useState<string>('');
-  const [storyLoading, setStoryLoading] = useState<boolean>(false);
+  const isStoreMode = target.kind === 'store';
+
+  // Default tab: QR Katalog first for Store Profile, Kartu Story directly for Item
+  const [previewTab, setPreviewTab] = useState<PreviewTab>(isStoreMode ? 'qr' : 'story');
   const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [copiedMode, setCopiedMode] = useState<'link' | 'message' | null>(null);
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
 
-  // Mobile bottom sheet drag-to-close physics (60/120 FPS)
-  const [dragY, setDragY] = useState<number>(0);
-  const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [isClosing, setIsClosing] = useState<boolean>(false);
-  const dragStartYRef = useRef<number | null>(null);
-  const closeTimerRef = useRef<number | null>(null);
+  // Build deterministic primitive fingerprint so parent re-renders NEVER trigger flicker
+  const themeConfigKey = useMemo(() => {
+    if (!store.themeConfig) return '';
+    if (typeof store.themeConfig === 'string') return store.themeConfig;
+    try {
+      return JSON.stringify(store.themeConfig);
+    } catch {
+      return '';
+    }
+  }, [store.themeConfig]);
 
+  const itemId = target.kind === 'item' ? String(target.item?.id ?? '') : '';
+  const itemName = target.kind === 'item' ? String(target.item?.name ?? '') : '';
+  const itemPrice = target.kind === 'item' ? String(target.item?.price ?? '') : '';
+  const itemDesc = target.kind === 'item' ? String(target.item?.description ?? '') : '';
+  const itemCat = target.kind === 'item'
+    ? String(target.item?.category || target.item?.class || target.item?.product_type || '')
+    : '';
+  const itemImg = target.kind === 'item' ? resolvePrimaryItemImage(target.item) : '';
+
+  const renderKey = useMemo(
+    () =>
+      [
+        target.kind,
+        store.storeSlug || '',
+        store.storeTitle || '',
+        store.storeSlogan || '',
+        store.aboutDescription || '',
+        store.storeLogoUrl || '',
+        store.storeCoverUrl || '',
+        store.storeCoverPosition || '',
+        store.storeTheme || '',
+        themeConfigKey,
+        store.plan || '',
+        store.customDomain || '',
+        store.customDomainStatus || '',
+        itemId,
+        itemName,
+        itemPrice,
+        itemDesc,
+        itemCat,
+        itemImg,
+      ].join('||'),
+    [
+      target.kind,
+      store.storeSlug,
+      store.storeTitle,
+      store.storeSlogan,
+      store.aboutDescription,
+      store.storeLogoUrl,
+      store.storeCoverUrl,
+      store.storeCoverPosition,
+      store.storeTheme,
+      themeConfigKey,
+      store.plan,
+      store.customDomain,
+      store.customDomainStatus,
+      itemId,
+      itemName,
+      itemPrice,
+      itemDesc,
+      itemCat,
+      itemImg,
+    ],
+  );
+
+  // Latest store/target refs so effect depends ONLY on primitive renderKey
+  const storeRef = useRef<ShareStoreContext>(store);
+  const targetRef = useRef<ShareTarget>(target);
+  storeRef.current = store;
+  targetRef.current = target;
+
+  const [storyPreviewUrl, setStoryPreviewUrl] = useState<string>(
+    () => storyPreviewCache.get(renderKey) || '',
+  );
+  const [storyLoading, setStoryLoading] = useState<boolean>(
+    () => !storyPreviewCache.has(renderKey),
+  );
+  const activeKeyRef = useRef<string>('');
+
+  // Stable share bundle keyed by primitive renderKey
   const bundle = useMemo(
-    () => buildSocialShareBundle(store, target),
-    [store, target],
+    () => buildSocialShareBundle(storeRef.current, targetRef.current),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [renderKey],
   );
+
   const qrImageUrl = useMemo(
-    () => (target.kind === 'store' ? getInternalStoreQRUrl(store.storeSlug) : ''),
-    [store.storeSlug, target.kind],
+    () => (isStoreMode ? getInternalStoreQRUrl(store.storeSlug) : ''),
+    [store.storeSlug, isStoreMode],
   );
-  const supportsNativeShare =
-    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
-  // Reset tab & states whenever opened or target changes
+  // Reset default tab only when opening or switching between store <-> item (or different item)
+  const targetIdentity = target.kind === 'item' ? `item:${itemId}` : 'store';
   useEffect(() => {
     if (!isOpen) return;
-    setPreviewTab('story');
-    setDragY(0);
-    setIsDragging(false);
-    setIsClosing(false);
-    setCopiedMode(null);
-  }, [isOpen, target.kind, target.kind === 'item' ? target.item?.id : 'store']);
+    setPreviewTab(target.kind === 'store' ? 'qr' : 'story');
+    setCopiedLink(false);
+  }, [isOpen, targetIdentity, target.kind]);
 
-  // Render live 9:16 Story PNG preview whenever opened
+  // Flicker-free Story 9:16 renderer: runs strictly once per unique renderKey
   useEffect(() => {
     if (!isOpen) return;
+
+    const cached = storyPreviewCache.get(renderKey);
+    if (cached) {
+      activeKeyRef.current = renderKey;
+      setStoryPreviewUrl(cached);
+      setStoryLoading(false);
+      return;
+    }
+
+    // Avoid duplicate in-flight render for the exact same key
+    if (activeKeyRef.current === renderKey) return;
+    activeKeyRef.current = renderKey;
+
     let cancelled = false;
     setStoryLoading(true);
-    setStoryPreviewUrl('');
 
-    renderShareStoryCard(store, target)
+    renderShareStoryCard(storeRef.current, targetRef.current)
       .then((res) => {
+        setCachedStoryPreview(renderKey, res.dataUrl);
         if (!cancelled) {
           setStoryPreviewUrl(res.dataUrl);
+          setStoryLoading(false);
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setStoryPreviewUrl('');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
+          if (activeKeyRef.current === renderKey) {
+            activeKeyRef.current = '';
+          }
           setStoryLoading(false);
         }
       });
@@ -146,35 +218,15 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, store, target]);
+  }, [isOpen, renderKey]);
 
   const requestClose = useCallback(() => {
-    if (isMobile) {
-      if (isClosing) return;
-      setIsClosing(true);
-      setIsDragging(false);
-      setDragY(window.innerHeight || 800);
-      closeTimerRef.current = window.setTimeout(() => {
-        setIsClosing(false);
-        setDragY(0);
-        onClose();
-      }, 240);
-      return;
-    }
     onClose();
-  }, [isMobile, isClosing, onClose]);
+  }, [onClose]);
 
+  // Escape key dismissal for desktop/tablet centered modal
   useEffect(() => {
-    return () => {
-      if (closeTimerRef.current) {
-        window.clearTimeout(closeTimerRef.current);
-      }
-    };
-  }, []);
-
-  // Escape key dismissal
-  useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isMobile || embedded) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -183,7 +235,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, requestClose]);
+  }, [isOpen, isMobile, embedded, requestClose]);
 
   if (!isOpen) return null;
 
@@ -194,50 +246,35 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   const handleCopyLink = async () => {
     const ok = await copyCatalogShareUrl(bundle.canonicalUrl);
     if (ok) {
-      setCopiedMode('link');
+      setCopiedLink(true);
       notify(
         target.kind === 'item'
           ? 'Tautan item berhasil disalin'
           : 'Tautan katalog berhasil disalin',
         'success',
       );
-      window.setTimeout(() => setCopiedMode((prev) => (prev === 'link' ? null : prev)), 2500);
+      window.setTimeout(() => setCopiedLink(false), 2500);
     } else {
       notify('Gagal menyalin tautan.', 'error');
     }
   };
 
-  const handleCopyMessage = async () => {
-    const ok = await copyCatalogShareUrl(bundle.copyMessageText);
-    if (ok) {
-      setCopiedMode('message');
-      notify('Template pesan & tautan disalin — siap ditempel di chat', 'success');
-      window.setTimeout(() => setCopiedMode((prev) => (prev === 'message' ? null : prev)), 2500);
-    } else {
-      notify('Gagal menyalin template pesan.', 'error');
-    }
-  };
-
-  const handleOpenExternalChannel = (url: string) => {
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
   const handleStoryShare = async () => {
     setBusyAction('story');
     try {
-      const res = await shareStoryCardToSocial(store, target);
+      const res = await shareStoryCardToSocial(storeRef.current, targetRef.current);
       if (res.mode === 'native-file') {
         notify(
           res.urlCopied
-            ? 'Kartu Story dibagikan. Tautan juga disalin untuk Stiker Link!'
+            ? 'Kartu Story siap dibagikan. Tautan juga disalin untuk Stiker Link!'
             : 'Kartu Story siap dibagikan.',
           'success',
         );
       } else if (res.mode === 'downloaded') {
         notify(
           res.urlCopied
-            ? 'Poster Story 9:16 (PNG HD) diunduh & tautan disalin untuk Stiker Link IG Story!'
-            : 'Poster Story 9:16 (PNG HD) berhasil diunduh!',
+            ? 'Kartu Story 9:16 (PNG HD) diunduh & tautan disalin untuk Stiker Link!'
+            : 'Kartu Story 9:16 (PNG HD) berhasil diunduh!',
           'success',
         );
       }
@@ -251,7 +288,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
   const handleDownloadStoryPng = async () => {
     setBusyAction('download-story');
     try {
-      await downloadStoryCardPng(store, target);
+      await downloadStoryCardPng(storeRef.current, targetRef.current);
       notify('Kartu Story 9:16 (PNG HD) berhasil diunduh', 'success');
     } catch {
       notify('Gagal mengunduh kartu Story.', 'error');
@@ -284,62 +321,34 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
     }
   };
 
-  const handleNativeShare = async () => {
-    if (!supportsNativeShare) {
-      await handleCopyMessage();
-      return;
+  const handleShareOtherApps = async () => {
+    const supportsNative =
+      typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+    if (supportsNative) {
+      try {
+        await navigator.share(bundle.nativeShareData);
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+        // Fall through to clipboard copy below
+      }
     }
-    try {
-      await navigator.share(bundle.nativeShareData);
-    } catch {
-      // User dismissed native share sheet
-    }
-  };
-
-  // Mobile Touch Drag Handlers
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (!isMobile || isClosing) return;
-    dragStartYRef.current = e.touches[0].clientY;
-    setIsDragging(true);
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!isMobile || dragStartYRef.current === null || isClosing) return;
-    const delta = e.touches[0].clientY - dragStartYRef.current;
-    if (delta < 0) {
-      // Asymptotic rubber-banding upward, capped at -24px
-      const damped = Math.max(-24, delta * 0.16);
-      setDragY(damped);
+    const ok = await copyCatalogShareUrl(bundle.copyMessageText);
+    if (ok) {
+      notify('Template pesan & tautan disalin — siap ditempel di WhatsApp atau aplikasi lain', 'success');
     } else {
-      setDragY(delta);
+      notify('Gagal membagikan tautan.', 'error');
     }
   };
 
-  const handleTouchEnd = () => {
-    if (!isMobile || dragStartYRef.current === null || isClosing) return;
-    dragStartYRef.current = null;
-    if (dragY >= 70) {
-      requestClose();
-    } else {
-      setIsDragging(false);
-      setDragY(0);
-    }
-  };
+  const modalTitle = isStoreMode ? 'Bagikan Profil Katalog' : 'Bagikan Item Katalog';
+  const modalSubtitle = isStoreMode
+    ? `${bundle.storeTitle} · ${bundle.displayHost}`
+    : `${bundle.title} · ${bundle.priceLabel}`;
 
-  const modalTitle = target.kind === 'item' ? 'Bagikan Item Katalog' : 'Bagikan Profil Katalog';
-  const modalSubtitle =
-    target.kind === 'item'
-      ? `${bundle.title} · ${bundle.priceLabel}`
-      : `${bundle.storeTitle} · ${bundle.displayHost}`;
-
-  const tabItems: Array<{ id: PreviewTab; label: string; icon: React.ReactNode }> = [
-    { id: 'story', label: 'Kartu Story', icon: <Smartphone size={14} /> },
-    { id: 'message', label: 'Template Pesan', icon: <FileText size={14} /> },
-    ...(target.kind === 'store'
-      ? [{ id: 'qr' as const, label: 'QR Katalog', icon: <QrCode size={14} /> }]
-      : []),
-  ];
-
+  // ===========================================================================
+  // LEFT / TOP PREVIEW STAGE (QR Katalog first -> Kartu Story; Unduh inside each!)
+  // ===========================================================================
   const previewStage = (
     <div
       style={{
@@ -349,65 +358,72 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         minWidth: 0,
       }}
     >
-      {/* Segmented Mode Tabs */}
-      <div
-        role="tablist"
-        aria-label="Mode pratinjau bagikan"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${tabItems.length}, minmax(0, 1fr))`,
-          gap: '0.35rem',
-          padding: '0.28rem',
-          borderRadius: '0.75rem',
-          backgroundColor: 'var(--bg-deep)',
-          border: '1px solid var(--border-light)',
-        }}
-      >
-        {tabItems.map((tab) => {
-          const active = previewTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setPreviewTab(tab.id)}
-              style={{
-                minHeight: '38px',
-                padding: '0.4rem 0.55rem',
-                borderRadius: '0.55rem',
-                border: active ? '1px solid var(--border-hover)' : '1px solid transparent',
-                backgroundColor: active ? 'var(--bg-card)' : 'transparent',
-                color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
-                fontSize: '0.75rem',
-                fontWeight: active ? 700 : 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.35rem',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                boxShadow: active ? '0 2px 8px rgba(0, 0, 0, 0.06)' : 'none',
-                transition: 'all 0.16s ease',
-              }}
-            >
-              {tab.icon}
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Preview Body */}
-      {previewTab === 'story' && (
+      {/* Only 2 tabs (QR Katalog first, Kartu Story second) for Store Profile */}
+      {isStoreMode && (
         <div
-          data-share-preview="story"
+          role="tablist"
+          aria-label="Mode tampilan bagikan"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: '0.35rem',
+            padding: '0.28rem',
+            borderRadius: '0.75rem',
+            backgroundColor: 'var(--bg-deep)',
+            border: '1px solid var(--border-light)',
+          }}
+        >
+          {(
+            [
+              { id: 'qr' as const, label: 'QR Katalog', icon: <QrCode size={15} /> },
+              { id: 'story' as const, label: 'Kartu Story', icon: <Smartphone size={15} /> },
+            ]
+          ).map((tab) => {
+            const active = previewTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setPreviewTab(tab.id)}
+                style={{
+                  minHeight: isMobile ? '44px' : '38px',
+                  padding: '0.45rem 0.65rem',
+                  borderRadius: '0.55rem',
+                  border: active ? '1px solid var(--border-hover)' : '1px solid transparent',
+                  backgroundColor: active ? 'var(--bg-card)' : 'transparent',
+                  color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  fontSize: '0.8rem',
+                  fontWeight: active ? 700 : 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.4rem',
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  boxShadow: active ? '0 2px 8px rgba(0, 0, 0, 0.06)' : 'none',
+                  transition: 'all 0.16s ease',
+                }}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* TAB 1 (DEFAULT FOR STORE): QR KATALOG + UNDUH POSTER QR INSIDE */}
+      {isStoreMode && previewTab === 'qr' && (
+        <div
+          data-share-preview="qr"
           style={{
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: '0.6rem',
-            padding: isMobile ? '0.85rem' : '1rem',
+            gap: '0.85rem',
+            padding: isMobile ? '1.15rem 1rem' : '1.25rem 1rem',
             borderRadius: '1rem',
             backgroundColor: 'var(--bg-deep)',
             border: '1px solid var(--border-light)',
@@ -415,7 +431,84 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         >
           <div
             style={{
-              width: isMobile ? '176px' : '220px',
+              backgroundColor: '#ffffff',
+              padding: '0.95rem',
+              borderRadius: '1rem',
+              border: '1px solid var(--border-light)',
+              boxShadow: '0 10px 26px rgba(15, 23, 42, 0.08)',
+            }}
+          >
+            {qrImageUrl ? (
+              <img
+                src={qrImageUrl}
+                alt={`QR Code ${bundle.storeTitle}`}
+                style={{ width: isMobile ? '196px' : '188px', height: isMobile ? '196px' : '188px', display: 'block' }}
+              />
+            ) : (
+              <div style={{ width: '188px', height: '188px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '0.78rem', textAlign: 'center' }}>
+                QR belum tersedia
+              </div>
+            )}
+          </div>
+          <p
+            style={{
+              margin: 0,
+              fontSize: '0.74rem',
+              color: 'var(--text-secondary)',
+              textAlign: 'center',
+              lineHeight: 1.45,
+              maxWidth: '280px',
+            }}
+          >
+            Pindai kode QR atau unduh poster QR resolusi tinggi untuk cetak meja kasir dan kemasan.
+          </p>
+          <button
+            type="button"
+            data-share-action="download-qr"
+            disabled={busyAction === 'download-qr' || !qrImageUrl}
+            onClick={handleDownloadQrPoster}
+            style={{
+              width: '100%',
+              maxWidth: '260px',
+              minHeight: '44px',
+              padding: '0.6rem 1.1rem',
+              borderRadius: '0.75rem',
+              border: '1px solid var(--border-hover)',
+              backgroundColor: 'var(--bg-card)',
+              color: 'var(--text-primary)',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.45rem',
+              cursor: busyAction === 'download-qr' ? 'wait' : 'pointer',
+            }}
+          >
+            <Download size={15} style={{ color: 'var(--primary)' }} />
+            <span>{busyAction === 'download-qr' ? 'Menyiapkan Poster QR...' : 'Unduh Poster QR (HD)'}</span>
+          </button>
+        </div>
+      )}
+
+      {/* TAB 2 (OR DIRECT FOR ITEM): KARTU STORY 9:16 + UNDUH KARTU INSIDE */}
+      {(!isStoreMode || previewTab === 'story') && (
+        <div
+          data-share-preview="story"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '0.8rem',
+            padding: isMobile ? '1rem' : '1.1rem 1rem',
+            borderRadius: '1rem',
+            backgroundColor: 'var(--bg-deep)',
+            border: '1px solid var(--border-light)',
+          }}
+        >
+          <div
+            style={{
+              width: isMobile ? '204px' : '216px',
               aspectRatio: '9 / 16',
               borderRadius: '1rem',
               overflow: 'hidden',
@@ -428,7 +521,18 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
               position: 'relative',
             }}
           >
-            {storyLoading ? (
+            {storyPreviewUrl ? (
+              <img
+                src={storyPreviewUrl}
+                alt={`Pratinjau Kartu Story ${bundle.title}`}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain',
+                  display: 'block',
+                }}
+              />
+            ) : storyLoading ? (
               <div
                 style={{
                   display: 'flex',
@@ -444,406 +548,166 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
                 <Loader2 size={22} className="animate-spin" style={{ color: 'var(--primary)' }} />
                 <span>Menyiapkan kartu Story...</span>
               </div>
-            ) : storyPreviewUrl ? (
-              <img
-                src={storyPreviewUrl}
-                alt={`Pratinjau Kartu Story ${bundle.title}`}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'contain',
-                  display: 'block',
-                }}
-              />
             ) : (
               <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', padding: '1rem', textAlign: 'center' }}>
-                Pratinjau Story siap saat diunduh
+                Kartu Story siap diunduh
               </span>
             )}
           </div>
           <p
             style={{
               margin: 0,
-              fontSize: '0.72rem',
+              fontSize: '0.73rem',
               color: 'var(--text-secondary)',
               textAlign: 'center',
               lineHeight: 1.45,
               maxWidth: '280px',
             }}
           >
-            Format 9:16 HD (1080x1920) otomatis selaras tema etalase — siap untuk Instagram Story &amp; Status WhatsApp.
+            Format 9:16 HD (1080x1920) otomatis selaras tema etalase — siap untuk Story, Status, atau Reels.
           </p>
-        </div>
-      )}
-
-      {previewTab === 'message' && (
-        <div
-          data-share-preview="message"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.6rem',
-            padding: '1rem',
-            borderRadius: '1rem',
-            backgroundColor: 'var(--bg-deep)',
-            border: '1px solid var(--border-light)',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '0.5rem',
-            }}
-          >
-            <span
-              style={{
-                fontSize: '0.7rem',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-                color: 'var(--primary)',
-              }}
-            >
-              Pratinjau Template WhatsApp / Chat
-            </span>
-            <button
-              type="button"
-              onClick={handleCopyMessage}
-              style={{
-                padding: '0.28rem 0.65rem',
-                borderRadius: '0.45rem',
-                border: '1px solid var(--border-light)',
-                backgroundColor: 'var(--bg-card)',
-                color: 'var(--text-primary)',
-                fontSize: '0.72rem',
-                fontWeight: 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.3rem',
-                cursor: 'pointer',
-              }}
-            >
-              {copiedMode === 'message' ? <Check size={13} /> : <Copy size={13} />}
-              <span>{copiedMode === 'message' ? 'Disalin' : 'Salin'}</span>
-            </button>
-          </div>
-          <pre
-            style={{
-              margin: 0,
-              padding: '0.9rem',
-              borderRadius: '0.75rem',
-              backgroundColor: 'var(--bg-card)',
-              border: '1px solid var(--border-light)',
-              color: 'var(--text-primary)',
-              fontSize: '0.77rem',
-              lineHeight: 1.55,
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-word',
-              fontFamily: 'inherit',
-              maxHeight: isMobile ? '220px' : '320px',
-              overflowY: 'auto',
-            }}
-          >
-            {bundle.whatsappText}
-          </pre>
-        </div>
-      )}
-
-      {previewTab === 'qr' && target.kind === 'store' && (
-        <div
-          data-share-preview="qr"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '0.75rem',
-            padding: '1.15rem',
-            borderRadius: '1rem',
-            backgroundColor: 'var(--bg-deep)',
-            border: '1px solid var(--border-light)',
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              padding: '0.9rem',
-              borderRadius: '1rem',
-              border: '1px solid var(--border-light)',
-              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)',
-            }}
-          >
-            {qrImageUrl ? (
-              <img
-                src={qrImageUrl}
-                alt={`QR Code ${bundle.storeTitle}`}
-                style={{ width: '176px', height: '176px', display: 'block' }}
-              />
-            ) : (
-              <div style={{ width: '176px', height: '176px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '0.76rem', textAlign: 'center' }}>
-                QR belum tersedia
-              </div>
-            )}
-          </div>
           <button
             type="button"
-            disabled={busyAction === 'download-qr' || !qrImageUrl}
-            onClick={handleDownloadQrPoster}
+            data-share-action="download-story"
+            disabled={busyAction === 'download-story'}
+            onClick={handleDownloadStoryPng}
             style={{
+              width: '100%',
+              maxWidth: '260px',
               minHeight: '44px',
               padding: '0.6rem 1.1rem',
-              borderRadius: '0.7rem',
-              border: '1px solid var(--border-light)',
+              borderRadius: '0.75rem',
+              border: '1px solid var(--border-hover)',
               backgroundColor: 'var(--bg-card)',
               color: 'var(--text-primary)',
-              fontSize: '0.8rem',
+              fontSize: '0.82rem',
               fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: '0.45rem',
-              cursor: busyAction === 'download-qr' ? 'wait' : 'pointer',
+              cursor: busyAction === 'download-story' ? 'wait' : 'pointer',
             }}
           >
-            <Download size={15} />
-            <span>{busyAction === 'download-qr' ? 'Menyiapkan Poster QR...' : 'Unduh Poster QR (HD)'}</span>
+            {busyAction === 'download-story' ? (
+              <Loader2 size={15} className="animate-spin" style={{ color: 'var(--primary)' }} />
+            ) : (
+              <Download size={15} style={{ color: 'var(--primary)' }} />
+            )}
+            <span>{busyAction === 'download-story' ? 'Mengunduh Kartu...' : 'Unduh Kartu'}</span>
           </button>
         </div>
       )}
     </div>
   );
 
+  // ===========================================================================
+  // RIGHT / BOTTOM ACTIONS PANEL (EXACTLY 3 CLEAN ACTIONS)
+  // ===========================================================================
   const actionsPanel = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0 }}>
-      {/* Primary Highlight Actions: WhatsApp + IG Story */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-        <div
-          style={{
-            fontSize: '0.72rem',
-            fontWeight: 700,
-            textTransform: 'uppercase',
-            letterSpacing: '0.05em',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          Bagikan Langsung dengan Template
-        </div>
-
-        <button
-          type="button"
-          data-share-action="whatsapp"
-          onClick={() => handleOpenExternalChannel(bundle.whatsappUrl)}
-          style={{
-            width: '100%',
-            minHeight: '48px',
-            padding: '0.7rem 1rem',
-            borderRadius: '0.8rem',
-            border: 'none',
-            backgroundColor: 'var(--primary)',
-            color: 'var(--on-primary, #ffffff)',
-            fontSize: '0.86rem',
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.65rem',
-            cursor: 'pointer',
-            boxShadow: '0 6px 18px var(--primary-glow)',
-            transition: 'transform 0.16s ease, opacity 0.16s ease',
-          }}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-            <MessageCircle size={18} />
-            <span>Bagikan via WhatsApp</span>
-          </span>
-          <ExternalLink size={15} style={{ opacity: 0.85 }} />
-        </button>
-
-        <button
-          type="button"
-          data-share-action="story"
-          disabled={busyAction === 'story'}
-          onClick={handleStoryShare}
-          style={{
-            width: '100%',
-            minHeight: '48px',
-            padding: '0.7rem 1rem',
-            borderRadius: '0.8rem',
-            border: '1px solid var(--border-hover)',
-            backgroundColor: 'var(--bg-deep)',
-            color: 'var(--text-primary)',
-            fontSize: '0.85rem',
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.65rem',
-            cursor: busyAction === 'story' ? 'wait' : 'pointer',
-            transition: 'all 0.16s ease',
-          }}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-            {busyAction === 'story' ? <Loader2 size={18} className="animate-spin" /> : <span style={{ color: 'var(--primary)', display: 'inline-flex' }}><InstagramBrandIcon size={18} /></span>}
-            <span>{busyAction === 'story' ? 'Membuat Kartu Story...' : 'Bagikan ke IG Story / Status WA'}</span>
-          </span>
-          <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--primary)' }}>9:16 PNG</span>
-        </button>
-      </div>
-
-      {/* Secondary Social Channels Grid */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', minWidth: 0 }}>
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-          gap: '0.55rem',
+          fontSize: '0.72rem',
+          fontWeight: 700,
+          textTransform: 'uppercase',
+          letterSpacing: '0.05em',
+          color: 'var(--text-secondary)',
         }}
       >
-        <button
-          type="button"
-          data-share-action="telegram"
-          onClick={() => handleOpenExternalChannel(bundle.telegramUrl)}
-          style={{
-            minHeight: '44px',
-            padding: '0.6rem 0.8rem',
-            borderRadius: '0.75rem',
-            border: '1px solid var(--border-light)',
-            backgroundColor: 'var(--bg-deep)',
-            color: 'var(--text-primary)',
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.45rem',
-            cursor: 'pointer',
-          }}
-        >
-          <Send size={15} style={{ color: 'var(--primary)' }} />
-          <span>Telegram</span>
-        </button>
-
-        <button
-          type="button"
-          data-share-action="x"
-          onClick={() => handleOpenExternalChannel(bundle.xUrl)}
-          style={{
-            minHeight: '44px',
-            padding: '0.6rem 0.8rem',
-            borderRadius: '0.75rem',
-            border: '1px solid var(--border-light)',
-            backgroundColor: 'var(--bg-deep)',
-            color: 'var(--text-primary)',
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.45rem',
-            cursor: 'pointer',
-          }}
-        >
-          <XBrandIcon size={14} />
-          <span>Bagikan ke X</span>
-        </button>
-
-        <button
-          type="button"
-          data-share-action="copy-message"
-          onClick={handleCopyMessage}
-          style={{
-            minHeight: '44px',
-            padding: '0.6rem 0.8rem',
-            borderRadius: '0.75rem',
-            border: '1px solid var(--border-light)',
-            backgroundColor: 'var(--bg-deep)',
-            color: 'var(--text-primary)',
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.45rem',
-            cursor: 'pointer',
-          }}
-        >
-          {copiedMode === 'message' ? <Check size={15} style={{ color: 'var(--primary)' }} /> : <FileText size={15} style={{ color: 'var(--primary)' }} />}
-          <span>{copiedMode === 'message' ? 'Pesan Disalin' : 'Salin Pesan'}</span>
-        </button>
-
-        <button
-          type="button"
-          data-share-action="download-story"
-          disabled={busyAction === 'download-story'}
-          onClick={handleDownloadStoryPng}
-          style={{
-            minHeight: '44px',
-            padding: '0.6rem 0.8rem',
-            borderRadius: '0.75rem',
-            border: '1px solid var(--border-light)',
-            backgroundColor: 'var(--bg-deep)',
-            color: 'var(--text-primary)',
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.45rem',
-            cursor: busyAction === 'download-story' ? 'wait' : 'pointer',
-          }}
-        >
-          <Download size={15} style={{ color: 'var(--primary)' }} />
-          <span>{busyAction === 'download-story' ? 'Mengunduh...' : 'Unduh Kartu'}</span>
-        </button>
+        Opsi Bagikan
       </div>
 
-      {/* Native OS Share when available */}
-      {supportsNativeShare && (
-        <button
-          type="button"
-          data-share-action="native"
-          onClick={handleNativeShare}
+      {/* Action 1: Bagikan ke Cerita / Story (fleksibel: IG Story, Status WA, FB Story, Reels) */}
+      <button
+        type="button"
+        data-share-action="story"
+        disabled={busyAction === 'story'}
+        onClick={handleStoryShare}
+        style={{
+          width: '100%',
+          minHeight: '48px',
+          padding: '0.75rem 1rem',
+          borderRadius: '0.8rem',
+          border: 'none',
+          backgroundColor: 'var(--primary)',
+          color: 'var(--on-primary, #ffffff)',
+          fontSize: '0.86rem',
+          fontWeight: 700,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.65rem',
+          cursor: busyAction === 'story' ? 'wait' : 'pointer',
+          boxShadow: '0 6px 18px var(--primary-glow)',
+          transition: 'transform 0.16s ease, opacity 0.16s ease',
+        }}
+      >
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
+          {busyAction === 'story' ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
+          <span>{busyAction === 'story' ? 'Menyiapkan Kartu...' : 'Bagikan ke Cerita / Story'}</span>
+        </span>
+        <span
           style={{
-            width: '100%',
-            minHeight: '44px',
-            padding: '0.6rem 0.9rem',
-            borderRadius: '0.75rem',
-            border: '1px dashed var(--border-hover)',
-            backgroundColor: 'transparent',
-            color: 'var(--text-primary)',
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.45rem',
-            cursor: 'pointer',
+            fontSize: '0.7rem',
+            fontWeight: 700,
+            padding: '0.18rem 0.5rem',
+            borderRadius: '999px',
+            backgroundColor: 'rgba(255, 255, 255, 0.18)',
+            color: 'var(--on-primary, #ffffff)',
+            flexShrink: 0,
           }}
         >
-          <Share2 size={15} style={{ color: 'var(--primary)' }} />
-          <span>Bagikan ke Aplikasi Lainnya</span>
-        </button>
-      )}
+          9:16
+        </span>
+      </button>
 
-      {/* Canonical URL Copy Strip */}
+      {/* Action 2: Bagikan ke Aplikasi Lainnya (Native Share OS / formatted message fallback) */}
+      <button
+        type="button"
+        data-share-action="other-apps"
+        onClick={handleShareOtherApps}
+        style={{
+          width: '100%',
+          minHeight: '48px',
+          padding: '0.72rem 1rem',
+          borderRadius: '0.8rem',
+          border: '1px solid var(--border-hover)',
+          backgroundColor: 'var(--bg-deep)',
+          color: 'var(--text-primary)',
+          fontSize: '0.85rem',
+          fontWeight: 700,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '0.55rem',
+          cursor: 'pointer',
+          transition: 'all 0.16s ease',
+        }}
+      >
+        <Share2 size={17} style={{ color: 'var(--primary)' }} />
+        <span>Bagikan ke Aplikasi Lainnya</span>
+      </button>
+
+      {/* Action 3: Salin Link (Canonical URL strip + copy button) */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           gap: '0.5rem',
-          padding: '0.45rem 0.5rem 0.45rem 0.8rem',
-          borderRadius: '0.75rem',
+          padding: '0.45rem 0.5rem 0.45rem 0.85rem',
+          borderRadius: '0.8rem',
           backgroundColor: 'var(--bg-deep)',
           border: '1px solid var(--border-light)',
         }}
       >
-        <Link2 size={14} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
+        <Link2 size={15} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
         <span
           title={bundle.canonicalUrl}
           style={{
             flex: 1,
             minWidth: 0,
-            fontSize: '0.75rem',
+            fontSize: '0.76rem',
             color: 'var(--text-secondary)',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -858,210 +722,189 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           data-share-action="copy-link"
           onClick={handleCopyLink}
           style={{
-            minHeight: '36px',
-            padding: '0.35rem 0.75rem',
+            minHeight: '38px',
+            padding: '0.35rem 0.8rem',
             borderRadius: '0.55rem',
             border: '1px solid var(--border-light)',
             backgroundColor: 'var(--bg-card)',
-            color: copiedMode === 'link' ? 'var(--primary)' : 'var(--text-primary)',
-            fontSize: '0.75rem',
+            color: copiedLink ? 'var(--primary)' : 'var(--text-primary)',
+            fontSize: '0.76rem',
             fontWeight: 700,
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '0.3rem',
+            gap: '0.35rem',
             cursor: 'pointer',
             flexShrink: 0,
           }}
         >
-          {copiedMode === 'link' ? <Check size={13} /> : <Copy size={13} />}
-          <span>{copiedMode === 'link' ? 'Disalin' : 'Salin Link'}</span>
+          {copiedLink ? <Check size={14} /> : <Copy size={14} />}
+          <span>{copiedLink ? 'Disalin' : 'Salin Link'}</span>
         </button>
+      </div>
+
+      {/* Subtle guidance note */}
+      <div
+        style={{
+          padding: '0.75rem 0.9rem',
+          borderRadius: '0.75rem',
+          backgroundColor: 'var(--bg-deep)',
+          border: '1px solid var(--border-light)',
+          fontSize: '0.74rem',
+          color: 'var(--text-secondary)',
+          lineHeight: 1.5,
+        }}
+      >
+        Pesan yang dibagikan ke WhatsApp atau aplikasi lain otomatis dilengkapi template rapi beserta informasi {isStoreMode ? 'profil katalog' : 'nama item, harga, dan tautan langsung'}.
       </div>
     </div>
   );
 
   // ===========================================================================
-  // MOBILE NATIVE: SLIDE-UP BOTTOM SHEET (NO CLOSE 'X' IN HEADER)
+  // EMBEDDED MODE (used inside Mobile Admin/About QRCodeMobileSubPage)
   // ===========================================================================
-  if (isMobile) {
+  if (embedded) {
     return (
       <div
-        data-unified-share-modal="mobile"
+        data-unified-share-embedded={formFactor}
         data-share-kind={target.kind}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="unified-share-title-mobile"
-        onClick={requestClose}
         style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 100020,
-          backgroundColor: 'rgba(15, 23, 42, 0.56)',
-          backdropFilter: 'blur(8px)',
-          WebkitBackdropFilter: 'blur(8px)',
+          width: '100%',
+          backgroundColor: 'var(--bg-card)',
+          border: '1px solid var(--border-light)',
+          borderRadius: '1.15rem',
+          padding: '1.1rem',
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'flex-end',
-          opacity: isClosing ? 0 : 1,
-          transition: 'opacity 0.24s cubic-bezier(0.16, 1, 0.3, 1)',
+          gap: '1.15rem',
+          boxSizing: 'border-box',
         }}
       >
-        <div
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            position: 'relative',
-            width: '100%',
-            maxHeight: '90dvh',
-            backgroundColor: 'var(--bg-card)',
-            borderTop: '1px solid var(--border-light)',
-            borderTopLeftRadius: '1.5rem',
-            borderTopRightRadius: '1.5rem',
-            boxShadow: '0 -16px 48px rgba(0, 0, 0, 0.38)',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-            transform: `translateY(${dragY}px)`,
-            transition: isDragging ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
-          }}
-        >
-          {/* Solid bottom apron to prevent gap during upward rubber-banding */}
-          <div
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: '-48px',
-              height: '48px',
-              backgroundColor: 'var(--bg-card)',
-              pointerEvents: 'none',
-            }}
-          />
-
-          {/* Drag Handle + Clean Mobile Header (NO X button) */}
-          <div
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            style={{
-              touchAction: 'none',
-              userSelect: 'none',
-              padding: '0.6rem 1.25rem 0.9rem',
-              borderBottom: '1px solid var(--border-light)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.65rem',
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <div
-                style={{
-                  width: '40px',
-                  height: '4px',
-                  borderRadius: '9999px',
-                  backgroundColor: 'var(--border-hover, rgba(148, 163, 184, 0.45))',
-                }}
-              />
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <div
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '0.75rem',
-                  backgroundColor: 'var(--primary-glow)',
-                  color: 'var(--primary)',
-                  border: '1px solid var(--border-light)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <Share2 size={18} />
-              </div>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <h3
-                  id="unified-share-title-mobile"
-                  style={{
-                    margin: 0,
-                    fontSize: '1rem',
-                    fontWeight: 800,
-                    color: 'var(--text-primary)',
-                    lineHeight: 1.25,
-                  }}
-                >
-                  {modalTitle}
-                </h3>
-                <p
-                  style={{
-                    margin: '0.15rem 0 0 0',
-                    fontSize: '0.75rem',
-                    color: 'var(--text-secondary)',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {modalSubtitle}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Scrollable Sheet Body */}
-          <div
-            style={{
-              flex: 1,
-              minHeight: 0,
-              overflowY: 'auto',
-              WebkitOverflowScrolling: 'touch',
-              overscrollBehavior: 'contain',
-              padding: '1rem 1.25rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1.1rem',
-            }}
-          >
-            {previewStage}
-            {actionsPanel}
-          </div>
-
-          {/* Mobile Sticky Footer with Minimum Safe-Area Padding Floor */}
-          <div
-            style={{
-              padding: '0.85rem 1.25rem calc(20px + env(safe-area-inset-bottom, 0px))',
-              borderTop: '1px solid var(--border-light)',
-              backgroundColor: 'var(--bg-card)',
-              flexShrink: 0,
-            }}
-          >
-            <button
-              type="button"
-              onClick={requestClose}
-              style={{
-                width: '100%',
-                minHeight: '44px',
-                borderRadius: '0.75rem',
-                border: '1px solid var(--border-light)',
-                backgroundColor: 'var(--bg-deep)',
-                color: 'var(--text-primary)',
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              Tutup
-            </button>
-          </div>
-        </div>
+        {previewStage}
+        {actionsPanel}
       </div>
     );
   }
 
   // ===========================================================================
-  // DESKTOP & TABLET: CENTERED FLOATING DIALOG
+  // MOBILE: DEDICATED FULL-PAGE VIEW (NOT A POPUP MODAL / BOTTOM SHEET)
+  // ===========================================================================
+  if (isMobile) {
+    return (
+      <div
+        data-unified-share-page="mobile"
+        data-share-kind={target.kind}
+        style={{
+          minHeight: '100dvh',
+          width: '100%',
+          backgroundColor: 'var(--bg-deep)',
+          color: 'var(--text-primary)',
+          display: 'flex',
+          flexDirection: 'column',
+          boxSizing: 'border-box',
+        }}
+      >
+        {/* Sticky Mobile Native Sub-Page Header */}
+        <header
+          style={{
+            position: 'sticky',
+            top: 0,
+            zIndex: 40,
+            backgroundColor: 'var(--header-bg, var(--bg-card))',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
+            borderBottom: '1px solid var(--border-light)',
+            padding: '0.7rem 1rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.7rem',
+            boxShadow: '0 4px 18px rgba(0, 0, 0, 0.08)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={requestClose}
+            className="btn-back-circle"
+            aria-label="Kembali"
+            title="Kembali"
+            style={{
+              minWidth: '44px',
+              minHeight: '44px',
+              borderRadius: '50%',
+              border: '1px solid var(--border-light)',
+              backgroundColor: 'var(--bg-deep)',
+              color: 'var(--text-primary)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <h1
+              style={{
+                margin: 0,
+                fontSize: '0.98rem',
+                fontWeight: 800,
+                color: 'var(--text-primary)',
+                lineHeight: 1.25,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {modalTitle}
+            </h1>
+            <p
+              style={{
+                margin: '0.12rem 0 0 0',
+                fontSize: '0.74rem',
+                color: 'var(--text-secondary)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {modalSubtitle}
+            </p>
+          </div>
+        </header>
+
+        {/* Full-Page Scrollable Content */}
+        <main
+          style={{
+            flex: 1,
+            width: '100%',
+            maxWidth: '520px',
+            margin: '0 auto',
+            padding: '1rem 1rem calc(2rem + env(safe-area-inset-bottom, 0px))',
+            boxSizing: 'border-box',
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: 'var(--bg-card)',
+              border: '1px solid var(--border-light)',
+              borderRadius: '1.15rem',
+              padding: '1.1rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1.2rem',
+              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.06)',
+            }}
+          >
+            {previewStage}
+            {actionsPanel}
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // ===========================================================================
+  // DESKTOP & TABLET: CENTERED FLOATING MODAL DIALOG
   // ===========================================================================
   return (
     <div
@@ -1089,7 +932,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
-          maxWidth: isTablet ? '740px' : '820px',
+          maxWidth: isTablet ? '720px' : '780px',
           maxHeight: '90vh',
           backgroundColor: 'var(--bg-card)',
           border: '1px solid var(--border-light)',
@@ -1103,7 +946,7 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
         {/* Header */}
         <div
           style={{
-            padding: '1.15rem 1.5rem',
+            padding: '1.1rem 1.45rem',
             borderBottom: '1px solid var(--border-light)',
             display: 'flex',
             alignItems: 'center',
@@ -1115,8 +958,8 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>
             <div
               style={{
-                width: '42px',
-                height: '42px',
+                width: '40px',
+                height: '40px',
                 borderRadius: '0.75rem',
                 backgroundColor: 'var(--primary-glow)',
                 color: 'var(--primary)',
@@ -1127,14 +970,14 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
                 flexShrink: 0,
               }}
             >
-              <Share2 size={19} />
+              <Share2 size={18} />
             </div>
             <div style={{ minWidth: 0 }}>
               <h3
                 id="unified-share-title-desktop"
                 style={{
                   margin: 0,
-                  fontSize: '1.08rem',
+                  fontSize: '1.06rem',
                   fontWeight: 800,
                   color: 'var(--text-primary)',
                 }}
@@ -1184,10 +1027,10 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
             flex: 1,
             minHeight: 0,
             overflowY: 'auto',
-            padding: '1.35rem 1.5rem 1.5rem',
+            padding: '1.3rem 1.45rem 1.45rem',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
-            gap: '1.35rem',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gap: '1.3rem',
             alignItems: 'start',
           }}
         >

@@ -81,6 +81,7 @@ const MobileProductCrudSheet = React.lazy(() => import('./components/mobile/Mobi
 const MobileProductTypeSelectorView = React.lazy(() => import('./components/mobile/MobileProductTypeSelectorView').then((m) => ({ default: m.MobileProductTypeSelectorView })))
 const MobileStorefrontAppShell = React.lazy(() => import('./components/mobile/MobileStorefrontAppShell').then((m) => ({ default: m.MobileStorefrontAppShell })))
 const MobileOverlaySheets = React.lazy(() => import('./components/mobile/MobileOverlaySheets').then((m) => ({ default: m.MobileOverlaySheets })))
+const UnifiedShareModal = React.lazy(() => import('../../shared/share/UnifiedShareModal').then((m) => ({ default: m.UnifiedShareModal })))
 const SharedRegistrationOtpModal = React.lazy(() => import('../../shared/auth/SharedRegistrationOtpModal').then((m) => ({ default: m.SharedRegistrationOtpModal })))
 const SharedForgotPasswordModal = React.lazy(() => import('../../shared/auth/SharedForgotPasswordModal').then((m) => ({ default: m.SharedForgotPasswordModal })))
 
@@ -3323,14 +3324,37 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     showExportSheet ||
     gatewayActivationSuccess ||
     gatewayOrderTerminal ||
-    pendingNotifDelete ||
-    shareSheetTarget
+    pendingNotifDelete
   );
 
 return (
     <>
 
-      {isDetailActive ? (
+      {shareSheetTarget ? (
+        <React.Suspense fallback={<MobileSplashGate ctx={earlyAppViewCtx} />}>
+          <UnifiedShareModal
+            isOpen={true}
+            formFactor="mobile"
+            onClose={() => setShareSheetTarget(null)}
+            store={{
+              storeSlug: storeSlug || '',
+              storeTitle: settings?.store_title,
+              storeLogoUrl: settings?.store_logo_url,
+              storeCoverUrl: settings?.store_cover_url,
+              storeCoverPosition: settings?.store_cover_position,
+              storeSlogan: settings?.about_slogan || settings?.store_slogan,
+              aboutDescription: settings?.about_description,
+              storeTheme: settings?.store_theme,
+              themeConfig: settings?.theme_config,
+              plan: settings?.plan || storeQuota?.plan?.code,
+              customDomain: (settings as any)?.custom_domain || storeQuota?.custom_domain,
+              customDomainStatus: (settings as any)?.custom_domain_status || storeQuota?.custom_domain_status,
+            }}
+            target={shareSheetTarget}
+            onToast={showToast}
+          />
+        </React.Suspense>
+      ) : isDetailActive ? (
         <React.Suspense fallback={<MobileSplashGate ctx={appViewCtx} />}>
           <MobileProductDetailView ctx={appViewCtx} />
         </React.Suspense>
@@ -3369,7 +3393,8 @@ return (
           !activeLightboxImage &&
           !showFilterSheet &&
           !showPurchaseOptions &&
-          !actionMenuData
+          !actionMenuData &&
+          !shareSheetTarget
         )}
       />
       <CookieConsentBanner

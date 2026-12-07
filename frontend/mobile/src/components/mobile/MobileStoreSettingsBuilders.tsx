@@ -3,7 +3,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { isNonEmptyValue, extractSocialHandle, type PaginationProps, parseWAContacts, formatPhoneNumber, type WAContactItem, parseOperationalHours, getOperationalStatus, type DaySchedule, INDO_DAYS_LIST, DEFAULT_OPERATIONAL_HOURS, type OperationalHoursData } from '../../utils/mobileAppConstants';
 import { FormattedText } from '../FormattedText';
 import { checkUrlSecurity } from '../../utils/urlSecurity';
-import { resolveCatalogShareUrl, copyCatalogShareUrl, getInternalStoreQRUrl, downloadInternalQrAsPng } from '../../../../shared/custom-domain/catalogShare';
+import { resolveCatalogShareUrl, copyCatalogShareUrl } from '../../../../shared/custom-domain/catalogShare';
 import { UnifiedShareModal } from '../../../../shared/share/UnifiedShareModal';
 import { MobileCustomSelect } from '../MobileCustomSelect';
 
@@ -1181,7 +1181,7 @@ export function ShareCatalogCard({
 }
 
 export function QRCodeMobileSubPage({
-  onBack: _onBack,
+  onBack,
   storeSlug,
   storeTitle,
   storeLogoUrl,
@@ -1211,226 +1211,12 @@ export function QRCodeMobileSubPage({
   customDomainStatus?: string;
   onToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }) {
-  const [downloading, setDownloading] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [showShareSheet, setShowShareSheet] = useState(false);
-
-  const fullUrl = useMemo(
-    () => resolveCatalogShareUrl(storeSlug, customDomain, customDomainStatus),
-    [storeSlug, customDomain, customDomainStatus]
-  );
-
-  // Tanpa slug tidak ada URL sah (platform menolak slug 'catavor'),
-  // jadi QR tidak dibuat sama sekali.
-  const qrImageUrl = useMemo(() => getInternalStoreQRUrl(storeSlug), [storeSlug]);
-
-  const handleDownload = async () => {
-    if (!qrImageUrl) {
-      if (onToast) onToast('Slug belum siap untuk membuat QR', 'error');
-      return;
-    }
-    setDownloading(true);
-    try {
-      const format = await downloadInternalQrAsPng(qrImageUrl, storeSlug, {
-        storeTitle,
-        storeSlogan,
-        storeLogoUrl,
-        shareUrl: fullUrl,
-      });
-      if (onToast) {
-        onToast(
-          format === 'png'
-            ? 'Kartu QR Code profesional berhasil diunduh (PNG HD)!'
-            : 'Gambar QR Code berhasil diunduh (SVG)!',
-          'success'
-        );
-      }
-    } catch {
-      window.open(qrImageUrl, '_blank', 'noopener,noreferrer');
-      if (onToast) onToast('Membuka QR Code di tab baru...', 'info');
-    } finally {
-      setDownloading(false);
-    }
-  };
-
-  const handleCopy = async () => {
-    if (!fullUrl) {
-      if (onToast) onToast('Tautan katalog belum tersedia', 'error');
-      return;
-    }
-    const ok = await copyCatalogShareUrl(fullUrl);
-    if (ok) {
-      setCopied(true);
-      if (onToast) onToast('Tautan katalog disalin', 'success');
-      setTimeout(() => setCopied(false), 3000);
-    } else if (onToast) {
-      onToast('Gagal menyalin link katalog.', 'error');
-    }
-  };
-
-  const handleShare = () => {
-    setShowShareSheet(true);
-  };
-
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', padding: '0.25rem 0 1.25rem 0' }}>
-      {/* Premium Pass Card */}
-      <div
-        className="glass-panel"
-        style={{
-          backgroundColor: 'var(--bg-card)',
-          border: '1px solid var(--border-light)',
-          borderRadius: '1.25rem',
-          padding: '1.35rem 1rem',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '1rem',
-          boxShadow: '0 10px 30px rgba(0, 0, 0, 0.15)'
-        }}
-      >
-        {/* Store Logo & Title */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '0.3rem' }}>
-          {storeLogoUrl ? (
-            <img
-              src={storeLogoUrl}
-              alt={storeTitle}
-              style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--primary)' }}
-            />
-          ) : (
-            <div style={{ backgroundColor: 'var(--primary-glow)', color: 'var(--primary)', borderRadius: '50%', width: '48px', height: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '1.2rem', border: '1px solid var(--border-light)' }}>
-              {(storeTitle || 'C').charAt(0).toUpperCase()}
-            </div>
-          )}
-          <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0.2rem 0 0 0' }}>
-            {storeTitle || 'Katalog Digital'}
-          </h3>
-          {storeSlogan && (
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.4, maxWidth: '280px' }}>
-              {storeSlogan}
-            </span>
-          )}
-        </div>
-
-        {/* QR Code Canvas Frame */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0.9rem', backgroundColor: '#ffffff', borderRadius: '1rem', boxShadow: '0 8px 24px rgba(0,0,0,0.1)', border: '1px solid var(--border-light)' }}>
-          {qrImageUrl ? (
-            <img
-              src={qrImageUrl}
-              alt={`QR Code Katalog ${storeTitle || ''}`}
-              style={{ width: '176px', height: '176px', borderRadius: '0.4rem', display: 'block' }}
-            />
-          ) : (
-            <div style={{ width: '176px', height: '176px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.78rem', textAlign: 'center' }}>
-              Slug katalog belum tersedia
-            </div>
-          )}
-          <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600, marginTop: '0.5rem', textAlign: 'center' }}>
-            Pindai kamera untuk membuka etalase
-          </span>
-        </div>
-
-        {/* URL Pill Badge */}
-        <a
-          href={fullUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            fontSize: '0.76rem',
-            color: 'var(--primary)',
-            fontWeight: 700,
-            textDecoration: 'none',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.35rem',
-            padding: '0.4rem 0.9rem',
-            backgroundColor: 'var(--primary-glow)',
-            border: '1px solid var(--border-light)',
-            borderRadius: '2rem',
-            wordBreak: 'break-all',
-            maxWidth: '100%'
-          }}
-        >
-          <span>{fullUrl.replace(/^https?:\/\//, '')}</span>
-          <ExternalLink size={12} style={{ flexShrink: 0 }} />
-        </a>
-
-        {/* Action Buttons: Full-width Primary CTA + Balanced 2-Column Secondary Row */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', width: '100%', marginTop: '0.15rem' }}>
-          <button
-            type="button"
-            onClick={handleDownload}
-            disabled={downloading}
-            className="btn-primary"
-            style={{
-              width: '100%',
-              minHeight: '46px',
-              padding: '0.7rem 1rem',
-              fontSize: '0.84rem',
-              fontWeight: 800,
-              borderRadius: '0.7rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.45rem',
-              cursor: downloading ? 'wait' : 'pointer'
-            }}
-          >
-            <Download size={16} />
-            <span>{downloading ? 'Menyiapkan Kartu QR...' : 'Unduh Kartu QR (PNG)'}</span>
-          </button>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem', width: '100%' }}>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="btn-secondary"
-              style={{
-                minHeight: '44px',
-                padding: '0.65rem 0.75rem',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                borderRadius: '0.65rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              {copied ? <Check size={15} style={{ color: '#10b981', flexShrink: 0 }} /> : <Copy size={15} style={{ flexShrink: 0 }} />}
-              <span>{copied ? 'Tersalin!' : 'Salin Link'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShare}
-              className="btn-secondary"
-              style={{
-                minHeight: '44px',
-                padding: '0.65rem 0.75rem',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                borderRadius: '0.65rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              <Share2 size={15} style={{ flexShrink: 0 }} />
-              <span>Bagikan</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
       <UnifiedShareModal
-        isOpen={showShareSheet}
-        onClose={() => setShowShareSheet(false)}
+        isOpen={true}
+        embedded={true}
+        onClose={onBack}
         formFactor="mobile"
         store={{
           storeSlug,
