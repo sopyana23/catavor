@@ -26,6 +26,7 @@ import {
 } from '../../../shared/theme/merchantAdminTheme';
 import {
   readCachedPublicStoreTheme,
+  readServerInjectedStoreLogo,
   readServerInjectedStoreTheme,
   writeCachedPublicStoreTheme,
 } from '../../../shared/theme/loadingGateTheme';
@@ -84,21 +85,34 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
     isPublicCatalogTab: false,
   });
 
-  const [storeInfo, setStoreInfo] = useState<{ title?: string; logo_url?: string; theme?: string; plan?: string; is_suspended?: boolean; dormancy_status?: string; is_blacklisted?: boolean } | null>(() => {
+  const [storeInfo, setStoreInfo] = useState<{ title?: string; logo_url?: string; theme?: string; theme_config?: any; is_hydrated?: boolean; plan?: string; is_suspended?: boolean; dormancy_status?: string; is_blacklisted?: boolean } | null>(() => {
     if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       try {
         const initialSlug = extractSlugFromPath(window.location.pathname);
         if (initialSlug) {
+          const ssrLogo = readServerInjectedStoreLogo(initialSlug);
           const perStoreRaw = localStorage.getItem(`catavor_store_${initialSlug.toLowerCase()}`);
           if (perStoreRaw) {
             const s = JSON.parse(perStoreRaw);
-            return { title: s.store_title || s.name, logo_url: s.store_logo_url || s.logo_url, theme: s.store_theme || s.theme };
+            return {
+              title: s.store_title || s.name,
+              logo_url: ssrLogo.found ? (ssrLogo.url || '') : (s.store_logo_url || s.logo_url),
+              theme: s.store_theme || s.theme,
+              theme_config: s.theme_config,
+              is_hydrated: false,
+            };
           }
           const raw = localStorage.getItem('catavor_settings');
           if (raw) {
             const s = JSON.parse(raw);
             if (typeof s?.slug === 'string' && s.slug.toLowerCase() === initialSlug.toLowerCase()) {
-              return { title: s.store_title, logo_url: s.store_logo_url, theme: s.store_theme };
+              return {
+                title: s.store_title,
+                logo_url: ssrLogo.found ? (ssrLogo.url || '') : s.store_logo_url,
+                theme: s.store_theme,
+                theme_config: s.theme_config,
+                is_hydrated: false,
+              };
             }
           }
         }
@@ -414,8 +428,10 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
         if (st && isMounted) {
           setStoreInfo({
             title: st.store_title || st.name,
-            logo_url: st.store_logo_url,
+            logo_url: st.store_logo_url || '',
             theme: st.store_theme,
+            theme_config: st.theme_config,
+            is_hydrated: true,
             plan: st.plan || 'free',
             is_suspended: Boolean(st.is_suspended),
             dormancy_status: st.dormancy_status,
@@ -425,7 +441,8 @@ export function useTabletLifecycleAndRouting(ctx: UseTabletLifecycleAndRoutingCt
             setStoreTheme(st.store_theme);
             writeCachedPublicStoreTheme(activeSlug, st.store_theme, {
               store_title: st.store_title || st.name,
-              store_logo_url: st.store_logo_url,
+              store_logo_url: st.store_logo_url || '',
+              theme_config: st.theme_config,
             });
           }
         }

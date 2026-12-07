@@ -96,6 +96,7 @@ func TestSPAHandler_StoreThemeMetaInjection_PublicVsAdminIsolation(t *testing.T)
 		Slug:           "toko-atelier",
 		StoreTitle:     "Atelier Studio",
 		StoreTheme:     "atelier",
+		StoreLogoURL:   "/storage/stores/103/atelier-logo.webp",
 		DormancyStatus: "active",
 	})
 	mustCreate(t, db, &models.Store{
@@ -178,6 +179,22 @@ func TestSPAHandler_StoreThemeMetaInjection_PublicVsAdminIsolation(t *testing.T)
 		if tc.slug == "toko-velvet" && !strings.Contains(bodyEd, `&#34;card_ratio&#34;:&#34;portrait&#34;`) {
 			t.Fatalf("expected %s theme-config meta to serialize custom portrait card_ratio, got:\n%s", tc.slug, bodyEd)
 		}
+		if tc.slug == "toko-atelier" {
+			wantLogoMeta := `<meta name="catavor-store-logo" content="/storage/stores/103/atelier-logo.webp" data-slug="toko-atelier" />`
+			if !strings.Contains(bodyEd, wantLogoMeta) {
+				t.Fatalf("expected %s HTML to contain %s, got:\n%s", tc.slug, wantLogoMeta, bodyEd)
+			}
+			wantTitleMeta := `<meta name="catavor-store-title" content="Atelier Studio" data-slug="toko-atelier" />`
+			if !strings.Contains(bodyEd, wantTitleMeta) {
+				t.Fatalf("expected %s HTML to contain %s, got:\n%s", tc.slug, wantTitleMeta, bodyEd)
+			}
+		}
+		if tc.slug == "toko-velvet" {
+			wantEmptyLogoMeta := `<meta name="catavor-store-logo" content="" data-slug="toko-velvet" />`
+			if !strings.Contains(bodyEd, wantEmptyLogoMeta) {
+				t.Fatalf("expected %s HTML without uploaded logo to contain explicit empty %s, got:\n%s", tc.slug, wantEmptyLogoMeta, bodyEd)
+			}
+		}
 
 		reqEdAdmin := httptest.NewRequest(http.MethodGet, "/"+tc.slug+"/admin/settings", nil)
 		reqEdAdmin.Host = "catavor.com"
@@ -187,8 +204,8 @@ func TestSPAHandler_StoreThemeMetaInjection_PublicVsAdminIsolation(t *testing.T)
 		}
 		bodyEdAdminBytes, _ := io.ReadAll(respEdAdmin.Body)
 		bodyEdAdmin := string(bodyEdAdminBytes)
-		if strings.Contains(bodyEdAdmin, `catavor-store-theme`) {
-			t.Fatalf("%s admin HTML MUST NOT contain catavor-store-theme or theme-config meta", tc.slug)
+		if strings.Contains(bodyEdAdmin, `catavor-store-theme`) || strings.Contains(bodyEdAdmin, `catavor-store-logo`) {
+			t.Fatalf("%s admin HTML MUST NOT contain catavor-store-theme, theme-config, or store-logo meta", tc.slug)
 		}
 	}
 }

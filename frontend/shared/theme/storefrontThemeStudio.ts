@@ -1124,7 +1124,7 @@ export function readServerInjectedStoreThemeConfig(slug?: string | null): Storef
     const targetSlug = String(slug || '').trim().toLowerCase();
     if (metaSlug && targetSlug && metaSlug !== targetSlug) return null;
     const content = meta.getAttribute('content');
-    if (!content) return null;
+    if (!content || !content.trim().startsWith('{')) return null;
     return normalizeStorefrontThemeConfig(content);
   } catch {
     return null;

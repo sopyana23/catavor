@@ -9,9 +9,14 @@ import {
   type MerchantAdminThemeMode,
 } from './merchantAdminThemeCore.ts';
 import {
+  FONT_PAIRING_MAP,
   normalizeStorefrontThemeConfig,
+  readServerInjectedStoreThemeConfig,
+  resolveAccessibleAccent,
   writeServerInjectedStoreThemeConfig,
+  type PublicPaletteId,
   type StorefrontThemeConfig,
+  type SurfaceStyleId,
 } from './storefrontThemeStudio.ts';
 
 export interface LoadingGateThemeStyles {
@@ -29,12 +34,27 @@ export interface LoadingGateThemeStyles {
   accent: string;
 }
 
+export interface LoadingGateLogoFrameStyle {
+  borderRadius: string;
+  border: string;
+  boxShadow: string;
+  backgroundColor: string;
+  backdropFilter?: string;
+  WebkitBackdropFilter?: string;
+  padding: string;
+  overflow: 'hidden';
+  objectFit: 'cover' | 'contain';
+  imgBorderRadius: string;
+  progressRadius: string;
+}
+
 export interface ResolveLoadingGateThemeOptions {
   pathname?: string | null;
   storeSlug?: string | null;
   isMerchantAdmin?: boolean;
   merchantAdminMode?: MerchantAdminThemeMode | null;
   storeTheme?: string | null;
+  storeThemeConfig?: StorefrontThemeConfig | Record<string, unknown> | string | null;
   hasLoadedStoreTheme?: boolean;
 }
 
@@ -43,9 +63,45 @@ export type LoadingGateContextKind = 'merchant-admin' | 'platform-admin' | 'publ
 export interface ResolvedLoadingGateContext {
   kind: LoadingGateContextKind;
   themeId: string;
+  surfaceStyle: SurfaceStyleId;
+  themeConfig: StorefrontThemeConfig | null;
+  headingFontFamily: string;
+  bodyFontFamily: string;
   styles: LoadingGateThemeStyles;
   subtitle: string;
 }
+
+export interface ResolveLoadingGateDisplayLogoOptions {
+  kind: LoadingGateContextKind;
+  storeSlug?: string | null;
+  liveStoreLogoUrl?: string | null;
+  hasLoadedStore?: boolean;
+  initialFastLogo?: string | null;
+  platformLogo?: string | null;
+}
+
+export interface ResolvedLoadingGateLogo {
+  src: string | null;
+  source: 'platform' | 'merchant' | 'none';
+}
+
+export interface ResolveLoadingGateDisplayTitleOptions {
+  kind: LoadingGateContextKind;
+  storeSlug?: string | null;
+  liveStoreTitle?: string | null;
+  platformTitle?: string | null;
+}
+
+const DEFAULT_GATE_HEADING_FONT = "'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif";
+const DEFAULT_GATE_BODY_FONT = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+
+const VALID_SURFACE_STYLES = new Set<SurfaceStyleId>([
+  'default',
+  'hairline',
+  'elevated',
+  'sharp',
+  'glass',
+]);
 
 const VALID_PUBLIC_STORE_THEMES = new Set([
   'navy',
@@ -60,6 +116,109 @@ const VALID_PUBLIC_STORE_THEMES = new Set([
   'atelier',
   'velvet',
 ]);
+
+export function sanitizeGateLogoUrl(raw?: string | null): string | null {
+  const cleaned = String(raw || '').trim();
+  if (!cleaned) return null;
+  if (cleaned === 'null' || cleaned === 'undefined') return null;
+  return cleaned;
+}
+
+export function sanitizeSurfaceStyle(raw?: string | null): SurfaceStyleId | null {
+  const cleaned = String(raw || '').trim().toLowerCase() as SurfaceStyleId;
+  return VALID_SURFACE_STYLES.has(cleaned) ? cleaned : null;
+}
+
+export function readServerInjectedStoreLogo(
+  slug?: string | null,
+): { found: boolean; url: string | null } {
+  if (typeof document === 'undefined') return { found: false, url: null };
+  try {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="catavor-store-logo"]');
+    if (!meta) return { found: false, url: null };
+    const metaSlug = (meta.getAttribute('data-slug') || '').trim().toLowerCase();
+    const targetSlug = String(slug || '').trim().toLowerCase();
+    if (metaSlug && targetSlug && metaSlug !== targetSlug) {
+      return { found: false, url: null };
+    }
+    return { found: true, url: sanitizeGateLogoUrl(meta.getAttribute('content')) };
+  } catch {
+    return { found: false, url: null };
+  }
+}
+
+export function readServerInjectedStoreTitle(slug?: string | null): string | null {
+  if (typeof document === 'undefined') return null;
+  try {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="catavor-store-title"]');
+    if (!meta) return null;
+    const metaSlug = (meta.getAttribute('data-slug') || '').trim().toLowerCase();
+    const targetSlug = String(slug || '').trim().toLowerCase();
+    if (metaSlug && targetSlug && metaSlug !== targetSlug) {
+      return null;
+    }
+    const content = String(meta.getAttribute('content') || '').trim();
+    return content && content !== 'Catavor' ? content : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readCachedPublicStoreLogo(slug?: string | null): string | null {
+  const cleanSlug = String(slug || '').trim().toLowerCase();
+  if (!cleanSlug || typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(`catavor_store_${cleanSlug}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return sanitizeGateLogoUrl(parsed?.store_logo_url || parsed?.logo_url);
+  } catch {
+    return null;
+  }
+}
+
+export function readCachedPublicStoreTitle(slug?: string | null): string | null {
+  const cleanSlug = String(slug || '').trim().toLowerCase();
+  if (!cleanSlug || typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(`catavor_store_${cleanSlug}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const title = String(parsed?.store_title || parsed?.name || '').trim();
+    return title && title !== 'Catavor' ? title : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readCachedPublicStoreThemeConfig(
+  slug?: string | null,
+  fallbackTheme?: string | null,
+): StorefrontThemeConfig | null {
+  const cleanSlug = String(slug || '').trim().toLowerCase();
+  if (!cleanSlug || typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(`catavor_store_${cleanSlug}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.theme_config) return null;
+    return normalizeStorefrontThemeConfig(
+      parsed.theme_config,
+      fallbackTheme || parsed.store_theme || parsed.theme,
+    );
+  } catch {
+    return null;
+  }
+}
+
+function readDomSurfaceStyle(): SurfaceStyleId | null {
+  if (typeof document === 'undefined' || !document.documentElement) return null;
+  try {
+    return sanitizeSurfaceStyle(document.documentElement.getAttribute?.('data-surface'));
+  } catch {
+    return null;
+  }
+}
 
 export function isPlatformAdminConsolePathname(pathname?: string | null): boolean {
   const raw = String(pathname || '').trim().toLowerCase().replace(/\/+$/, '');
@@ -139,7 +298,20 @@ export function writeCachedPublicStoreTheme(
     parsed.store_theme = normalized;
     if (normalizedCfg) parsed.theme_config = normalizedCfg;
     if (extra?.store_title) parsed.store_title = extra.store_title;
-    if (extra?.store_logo_url) parsed.store_logo_url = extra.store_logo_url;
+    if (extra && 'store_logo_url' in extra) {
+      const sanitizedLogo = sanitizeGateLogoUrl(extra.store_logo_url);
+      if (sanitizedLogo) {
+        parsed.store_logo_url = sanitizedLogo;
+      } else {
+        delete parsed.store_logo_url;
+        delete parsed.logo_url;
+        try {
+          window.localStorage.removeItem(`catavor_logo_b64_${cleanSlug}`);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    }
     window.localStorage.setItem(key, JSON.stringify(parsed));
     if (typeof document !== 'undefined') {
       const meta = document.querySelector<HTMLMetaElement>('meta[name="catavor-store-theme"]');
@@ -152,6 +324,26 @@ export function writeCachedPublicStoreTheme(
       }
       if (normalizedCfg) {
         writeServerInjectedStoreThemeConfig(cleanSlug, normalizedCfg);
+      }
+      if (extra && 'store_logo_url' in extra) {
+        const logoMeta = document.querySelector<HTMLMetaElement>('meta[name="catavor-store-logo"]');
+        if (logoMeta) {
+          const metaSlug = (logoMeta.getAttribute('data-slug') || '').trim().toLowerCase();
+          if (!metaSlug || metaSlug === cleanSlug) {
+            logoMeta.setAttribute('content', sanitizeGateLogoUrl(extra.store_logo_url) || '');
+            logoMeta.setAttribute('data-slug', cleanSlug);
+          }
+        }
+      }
+      if (extra?.store_title) {
+        const titleMeta = document.querySelector<HTMLMetaElement>('meta[name="catavor-store-title"]');
+        if (titleMeta) {
+          const metaSlug = (titleMeta.getAttribute('data-slug') || '').trim().toLowerCase();
+          if (!metaSlug || metaSlug === cleanSlug) {
+            titleMeta.setAttribute('content', extra.store_title);
+            titleMeta.setAttribute('data-slug', cleanSlug);
+          }
+        }
       }
     }
   } catch {
@@ -392,6 +584,197 @@ export function getThemeGateStyles(
   }
 }
 
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '').trim();
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  if (full.length !== 6) return `rgba(37, 99, 235, ${alpha})`;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function resolveStoreThemeConfigForGate(
+  slug: string,
+  fallbackPalette: string,
+  liveConfig: StorefrontThemeConfig | Record<string, unknown> | string | null | undefined,
+  hasLoadedStoreTheme: boolean,
+): StorefrontThemeConfig | null {
+  const parseCandidate = (
+    raw: StorefrontThemeConfig | Record<string, unknown> | string | null | undefined,
+  ): StorefrontThemeConfig | null => {
+    if (!raw) return null;
+    if (typeof raw === 'string') {
+      const trimmed = raw.trim();
+      if (!trimmed.startsWith('{')) return null;
+    }
+    return normalizeStorefrontThemeConfig(raw, fallbackPalette);
+  };
+
+  if (hasLoadedStoreTheme && liveConfig) {
+    return parseCandidate(liveConfig);
+  }
+  const ssrCfg = readServerInjectedStoreThemeConfig(slug);
+  if (ssrCfg) return ssrCfg;
+  const cachedCfg = readCachedPublicStoreThemeConfig(slug, fallbackPalette);
+  if (cachedCfg) return cachedCfg;
+  if (liveConfig) {
+    return parseCandidate(liveConfig);
+  }
+  return null;
+}
+
+export function resolveLoadingGateDisplayLogo(
+  options: ResolveLoadingGateDisplayLogoOptions,
+): ResolvedLoadingGateLogo {
+  if (options.kind === 'portal' || options.kind === 'platform-admin') {
+    const src = sanitizeGateLogoUrl(options.platformLogo);
+    return { src, source: src ? 'platform' : 'none' };
+  }
+
+  // Merchant catalogs & merchant admin NEVER fall back to the Catavor platform logo.
+  if (options.hasLoadedStore === true) {
+    const liveSrc = sanitizeGateLogoUrl(options.liveStoreLogoUrl);
+    return { src: liveSrc, source: liveSrc ? 'merchant' : 'none' };
+  }
+
+  const slug = String(options.storeSlug || '').trim().toLowerCase();
+  if (slug && options.kind === 'public-store') {
+    const ssrLogo = readServerInjectedStoreLogo(slug);
+    if (ssrLogo.found) {
+      return { src: ssrLogo.url, source: ssrLogo.url ? 'merchant' : 'none' };
+    }
+  }
+
+  const merchantSrc =
+    sanitizeGateLogoUrl(options.liveStoreLogoUrl) ||
+    sanitizeGateLogoUrl(options.initialFastLogo) ||
+    (slug ? readCachedPublicStoreLogo(slug) : null);
+
+  return { src: merchantSrc, source: merchantSrc ? 'merchant' : 'none' };
+}
+
+export function resolveLoadingGateDisplayTitle(
+  options: ResolveLoadingGateDisplayTitleOptions,
+): string {
+  const fallbackPlatformTitle = String(options.platformTitle || '').trim() || 'Catavor';
+  if (options.kind === 'platform-admin' || options.kind === 'portal') {
+    return fallbackPlatformTitle;
+  }
+
+  const slug = String(options.storeSlug || '').trim().toLowerCase();
+  const liveTitle = String(options.liveStoreTitle || '').trim();
+  if (liveTitle && liveTitle !== 'Catavor') {
+    return liveTitle;
+  }
+  if (slug) {
+    const ssrTitle = readServerInjectedStoreTitle(slug);
+    if (ssrTitle) return ssrTitle;
+    const cachedTitle = readCachedPublicStoreTitle(slug);
+    if (cachedTitle) return cachedTitle;
+    return slug.charAt(0).toUpperCase() + slug.slice(1);
+  }
+  return fallbackPlatformTitle;
+}
+
+export function resolveLoadingGateLogoFrameStyle(
+  surfaceStyle: SurfaceStyleId,
+  themeStyles: LoadingGateThemeStyles,
+  source: 'platform' | 'merchant' | 'none',
+): LoadingGateLogoFrameStyle {
+  if (source === 'platform') {
+    return {
+      borderRadius: '18px',
+      border: themeStyles.logoBoxBorder,
+      boxShadow: themeStyles.logoBoxShadow,
+      backgroundColor: themeStyles.logoBoxBg,
+      padding: '0.7rem',
+      overflow: 'hidden',
+      objectFit: 'contain',
+      imgBorderRadius: '4px',
+      progressRadius: '999px',
+    };
+  }
+
+  switch (surfaceStyle) {
+    case 'elevated':
+      return {
+        borderRadius: '999px',
+        border: themeStyles.isDark
+          ? '2px solid rgba(255, 255, 255, 0.20)'
+          : '2px solid rgba(255, 255, 255, 0.94)',
+        boxShadow: themeStyles.isDark
+          ? `0 0 0 1px ${hexToRgba(themeStyles.accent, 0.28)}, ${themeStyles.logoBoxShadow}`
+          : `0 0 0 1px ${hexToRgba(themeStyles.accent, 0.16)}, ${themeStyles.logoBoxShadow}`,
+        backgroundColor: themeStyles.cardBg,
+        padding: '0px',
+        overflow: 'hidden',
+        objectFit: 'cover',
+        imgBorderRadius: '999px',
+        progressRadius: '999px',
+      };
+    case 'hairline':
+      return {
+        borderRadius: '12px',
+        border: themeStyles.logoBoxBorder,
+        boxShadow: themeStyles.isDark
+          ? '0 8px 24px rgba(0, 0, 0, 0.36)'
+          : '0 6px 20px rgba(15, 23, 42, 0.06)',
+        backgroundColor: themeStyles.cardBg,
+        padding: '0px',
+        overflow: 'hidden',
+        objectFit: 'cover',
+        imgBorderRadius: '11px',
+        progressRadius: '4px',
+      };
+    case 'sharp':
+      return {
+        borderRadius: '4px',
+        border: themeStyles.isDark
+          ? '1.5px solid rgba(255, 255, 255, 0.28)'
+          : '1.5px solid rgba(15, 23, 42, 0.24)',
+        boxShadow: 'none',
+        backgroundColor: themeStyles.cardBg,
+        padding: '0px',
+        overflow: 'hidden',
+        objectFit: 'cover',
+        imgBorderRadius: '2px',
+        progressRadius: '0px',
+      };
+    case 'glass':
+      return {
+        borderRadius: '18px',
+        border: themeStyles.isDark
+          ? '1px solid rgba(255, 255, 255, 0.24)'
+          : '1px solid rgba(255, 255, 255, 0.85)',
+        boxShadow: `inset 0 1px 0 rgba(255, 255, 255, 0.22), ${themeStyles.logoBoxShadow}`,
+        backgroundColor: themeStyles.isDark
+          ? 'rgba(255, 255, 255, 0.08)'
+          : 'rgba(255, 255, 255, 0.72)',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
+        padding: '0px',
+        overflow: 'hidden',
+        objectFit: 'cover',
+        imgBorderRadius: '17px',
+        progressRadius: '999px',
+      };
+    case 'default':
+    default:
+      return {
+        borderRadius: '16px',
+        border: themeStyles.logoBoxBorder,
+        boxShadow: themeStyles.logoBoxShadow,
+        backgroundColor: themeStyles.cardBg,
+        padding: '0px',
+        overflow: 'hidden',
+        objectFit: 'cover',
+        imgBorderRadius: '15px',
+        progressRadius: '999px',
+      };
+  }
+}
+
 export function resolveLoadingGateTheme(
   options: ResolveLoadingGateThemeOptions,
 ): ResolvedLoadingGateContext {
@@ -409,12 +792,17 @@ export function resolveLoadingGateTheme(
     return {
       kind: 'platform-admin',
       themeId,
+      surfaceStyle: 'default',
+      themeConfig: null,
+      headingFontFamily: DEFAULT_GATE_HEADING_FONT,
+      bodyFontFamily: DEFAULT_GATE_BODY_FONT,
       styles: getThemeGateStyles(themeId, false),
       subtitle: 'Mempersiapkan Konsol Platform...',
     };
   }
 
   // 2. Merchant Admin Panel (/<slug>/admin...) strictly uses Merchant Admin Light/Dark preference
+  const slug = String(options.storeSlug || '').trim().toLowerCase();
   const inMerchantAdmin =
     options.isMerchantAdmin === true || isMerchantAdminPathname(pathname);
   if (inMerchantAdmin) {
@@ -422,26 +810,41 @@ export function resolveLoadingGateTheme(
       ? normalizeMerchantAdminThemeMode(options.merchantAdminMode)
       : readMerchantAdminTheme();
     const themeId = resolveMerchantAdminDataTheme(resolvedMode);
+    const merchantCfg = slug
+      ? resolveStoreThemeConfigForGate(
+          slug,
+          DEFAULT_PUBLIC_STORE_THEME,
+          options.storeThemeConfig,
+          Boolean(options.hasLoadedStoreTheme),
+        )
+      : null;
     return {
       kind: 'merchant-admin',
       themeId,
+      surfaceStyle: merchantCfg?.surface_style || 'default',
+      themeConfig: merchantCfg,
+      headingFontFamily: DEFAULT_GATE_HEADING_FONT,
+      bodyFontFamily: DEFAULT_GATE_BODY_FONT,
       styles: getThemeGateStyles(themeId, false),
       subtitle: 'Mempersiapkan Panel Admin...',
     };
   }
 
   // 3. Portal / Landing / Auth / Policy pages (no active store slug)
-  const slug = String(options.storeSlug || '').trim().toLowerCase();
   if (!slug) {
     return {
       kind: 'portal',
       themeId: 'portal',
+      surfaceStyle: 'default',
+      themeConfig: null,
+      headingFontFamily: DEFAULT_GATE_HEADING_FONT,
+      bodyFontFamily: DEFAULT_GATE_BODY_FONT,
       styles: getThemeGateStyles('portal', true),
       subtitle: 'Platform Katalog Digital & Biolink Usaha',
     };
   }
 
-  // 4. Public Storefront: strictly follows the store's selected public theme
+  // 4. Public Storefront: strictly follows the store's selected public theme + modular layout config
   const liveTheme = options.hasLoadedStoreTheme ? sanitizePublicStoreTheme(options.storeTheme) : null;
   const ssrTheme = readServerInjectedStoreTheme(slug);
   const cachedTheme = readCachedPublicStoreTheme(slug);
@@ -454,10 +857,41 @@ export function resolveLoadingGateTheme(
     fallbackProvidedTheme ||
     DEFAULT_PUBLIC_STORE_THEME;
 
+  const themeConfig = resolveStoreThemeConfigForGate(
+    slug,
+    resolvedPublicTheme,
+    options.storeThemeConfig,
+    Boolean(options.hasLoadedStoreTheme),
+  );
+  const surfaceStyle: SurfaceStyleId =
+    themeConfig?.surface_style || readDomSurfaceStyle() || 'default';
+  const fontPairing = themeConfig?.font_pairing
+    ? FONT_PAIRING_MAP[themeConfig.font_pairing]
+    : null;
+
+  let gateStyles = getThemeGateStyles(resolvedPublicTheme, false);
+  if (themeConfig?.accent_color) {
+    const paletteKey: PublicPaletteId =
+      resolvedPublicTheme === 'dark' ? 'emerald' : (resolvedPublicTheme as PublicPaletteId);
+    const accessibleAccent = resolveAccessibleAccent(themeConfig.accent_color, paletteKey);
+    if (accessibleAccent) {
+      gateStyles = {
+        ...gateStyles,
+        accent: accessibleAccent.primary,
+        trackBg: hexToRgba(accessibleAccent.primary, gateStyles.isDark ? 0.22 : 0.16),
+        logoBoxBorder: `1px solid ${hexToRgba(accessibleAccent.primary, gateStyles.isDark ? 0.36 : 0.26)}`,
+      };
+    }
+  }
+
   return {
     kind: 'public-store',
     themeId: resolvedPublicTheme,
-    styles: getThemeGateStyles(resolvedPublicTheme, false),
+    surfaceStyle,
+    themeConfig,
+    headingFontFamily: fontPairing?.headingFamily || DEFAULT_GATE_HEADING_FONT,
+    bodyFontFamily: fontPairing?.bodyFamily || DEFAULT_GATE_BODY_FONT,
+    styles: gateStyles,
     subtitle: 'Mempersiapkan Halaman...',
   };
 }

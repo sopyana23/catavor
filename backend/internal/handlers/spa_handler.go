@@ -662,6 +662,20 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 			html.EscapeString(cleanSlug),
 		))
 	}
+	storeLogo := strings.TrimSpace(store.StoreLogoURL)
+	if strings.ContainsAny(storeLogo, "\r\n<>\"'") {
+		storeLogo = ""
+	}
+	b.WriteString(fmt.Sprintf(
+		"\n    <meta name=\"catavor-store-logo\" content=\"%s\" data-slug=\"%s\" />",
+		html.EscapeString(storeLogo),
+		html.EscapeString(cleanSlug),
+	))
+	b.WriteString(fmt.Sprintf(
+		"\n    <meta name=\"catavor-store-title\" content=\"%s\" data-slug=\"%s\" />",
+		html.EscapeString(storeTitle),
+		html.EscapeString(cleanSlug),
+	))
 	appendSocialMeta(&b, "Catavor", ogType, ogTitle, ogDesc, canonicalURL, ogImage)
 	return b.String(), ogTitle, ogDesc
 }

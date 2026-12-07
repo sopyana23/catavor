@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
+import { TabletAppInitializingGate } from './TabletAppShellGates';
 import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
@@ -1452,32 +1453,30 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   });
 
   // -------------------------------------------------------------
-  // RENDER: Loading State
+  // RENDER: Loading State (unified dynamic themed loading gate)
   // -------------------------------------------------------------
   if (loading) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'var(--bg-deep)',
-        color: 'var(--text-primary)',
-        gap: '1rem'
-      }}>
-        <div style={{
-          width: '44px',
-          height: '44px',
-          borderRadius: '50%',
-          border: '3px solid var(--primary-glow)',
-          borderTopColor: 'var(--primary)',
-          animation: 'spin 0.8s linear infinite'
-        }} />
-        <div style={{ fontSize: '0.92rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-          Memuat Katalog Digital...
-        </div>
-      </div>
+      <TabletAppInitializingGate
+        activeSlug={slug}
+        currentPath={typeof window !== 'undefined' ? window.location.pathname : `/${slug}`}
+        isMerchantAdmin={false}
+        storeInfo={
+          settings
+            ? {
+                title: settings.store_title,
+                logo_url: settings.store_logo_url || '',
+                theme: settings.store_theme,
+                theme_config: settings.theme_config,
+                is_hydrated: true,
+              }
+            : null
+        }
+        storeTheme={settings?.store_theme || 'navy'}
+        dynamicPlatformLightLogo=""
+        dynamicPlatformDarkLogo=""
+        platformBranding={{ siteTitle: 'Catavor' }}
+      />
     );
   }
 

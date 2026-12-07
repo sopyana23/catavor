@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import {
   getThemeGateStyles,
   isPlatformAdminConsolePathname,
+  readCachedPublicStoreLogo,
   readCachedPublicStoreTheme,
+  resolveLoadingGateDisplayLogo,
+  resolveLoadingGateDisplayTitle,
+  resolveLoadingGateLogoFrameStyle,
   resolveLoadingGateTheme,
   writeCachedPublicStoreTheme,
 } from './loadingGateTheme.ts';
@@ -35,21 +39,42 @@ function contrastRatio(fgHex: string, bgHex: string): number {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-function createFakeBrowser(initialStorage: Record<string, string> = {}, meta?: { content: string; slug?: string }) {
+interface FakeMetaEntry {
+  content: string;
+  slug?: string;
+}
+
+function createFakeBrowser(
+  initialStorage: Record<string, string> = {},
+  meta?: FakeMetaEntry,
+  extraMetas?: Record<string, FakeMetaEntry>,
+  domSurface?: string,
+) {
   const store = new Map<string, string>(Object.entries(initialStorage));
-  const metaAttrs = new Map<string, string>();
+  const metasByName = new Map<string, Map<string, string>>();
+
+  const registerMeta = (name: string, entry: FakeMetaEntry) => {
+    const attrs = new Map<string, string>();
+    attrs.set('content', entry.content);
+    if (entry.slug) attrs.set('data-slug', entry.slug);
+    metasByName.set(name, attrs);
+  };
+
   if (meta) {
-    metaAttrs.set('content', meta.content);
-    if (meta.slug) metaAttrs.set('data-slug', meta.slug);
+    registerMeta('catavor-store-theme', meta);
   }
-  const fakeMeta = meta
-    ? {
-        getAttribute: (name: string) => metaAttrs.get(name) ?? null,
-        setAttribute: (name: string, value: string) => {
-          metaAttrs.set(name, value);
-        },
-      }
-    : null;
+  if (extraMetas) {
+    for (const [name, entry] of Object.entries(extraMetas)) {
+      registerMeta(name, entry);
+    }
+  }
+
+  const makeMetaHandle = (attrs: Map<string, string>) => ({
+    getAttribute: (name: string) => (attrs.has(name) ? attrs.get(name)! : null),
+    setAttribute: (name: string, value: string) => {
+      attrs.set(name, value);
+    },
+  });
 
   const prevWindow = (globalThis as any).window;
   const prevDocument = (globalThis as any).document;
@@ -67,15 +92,22 @@ function createFakeBrowser(initialStorage: Record<string, string> = {}, meta?: {
     },
   };
   (globalThis as any).document = {
+    documentElement: {
+      getAttribute: (name: string) => (name === 'data-surface' ? (domSurface ?? null) : null),
+    },
     querySelector: (selector: string) => {
-      if (selector.includes('catavor-store-theme')) return fakeMeta;
+      const m = selector.match(/meta\[name="([^"]+)"\]/);
+      if (m && metasByName.has(m[1])) {
+        return makeMetaHandle(metasByName.get(m[1])!);
+      }
       return null;
     },
   };
 
   return {
     store,
-    metaAttrs,
+    metaAttrs: metasByName.get('catavor-store-theme') || new Map<string, string>(),
+    metasByName,
     restore: () => {
       (globalThis as any).window = prevWindow;
       (globalThis as any).document = prevDocument;
@@ -264,4 +296,191 @@ test('Platform Admin Console paths are separated from Merchant Admin and Portal 
   assert.equal(isPlatformAdminConsolePathname('/toko-demo/admin'), false);
   assert.equal(isPlatformAdminConsolePathname('/toko-demo'), false);
   assert.equal(isPlatformAdminConsolePathname('/'), false);
+});
+
+test('Merchant loading gates strictly omit Catavor fallback when merchant has no uploaded logo', () => {
+  const platformLogo = '/assets/catavor-brand.webp';
+
+  // 1. Cold public store WITHOUT logo -> null (NEVER Catavor logo)
+  const envNoLogo = createFakeBrowser(
+    {},
+    { content: 'atelier', slug: 'toko-polos' },
+    {
+      'catavor-store-logo': { content: '', slug: 'toko-polos' },
+      'catavor-store-title': { content: 'Toko Polos Nusantara', slug: 'toko-polos' },
+    },
+  );
+  try {
+    const logo = resolveLoadingGateDisplayLogo({
+      kind: 'public-store',
+      storeSlug: 'toko-polos',
+      liveStoreLogoUrl: '',
+      hasLoadedStore: false,
+      platformLogo,
+    });
+    assert.deepEqual(logo, { src: null, source: 'none' });
+    assert.equal(
+      resolveLoadingGateDisplayTitle({
+        kind: 'public-store',
+        storeSlug: 'toko-polos',
+        platformTitle: 'Catavor',
+      }),
+      'Toko Polos Nusantara',
+    );
+  } finally {
+    envNoLogo.restore();
+  }
+
+  // 2. Authoritative empty SSR meta overrides stale localStorage logo (merchant deleted their logo)
+  const envDeletedLogo = createFakeBrowser(
+    {
+      'catavor_store_toko-hapus': JSON.stringify({
+        store_theme: 'navy',
+        store_logo_url: '/storage/stores/9/old-logo.webp',
+      }),
+    },
+    { content: 'navy', slug: 'toko-hapus' },
+    {
+      'catavor-store-logo': { content: '', slug: 'toko-hapus' },
+    },
+  );
+  try {
+    const logo = resolveLoadingGateDisplayLogo({
+      kind: 'public-store',
+      storeSlug: 'toko-hapus',
+      initialFastLogo: 'data:image/webp;base64,STALE',
+      hasLoadedStore: false,
+      platformLogo,
+    });
+    assert.deepEqual(logo, { src: null, source: 'none' });
+  } finally {
+    envDeletedLogo.restore();
+  }
+
+  // 3. Cold public store WITH SSR logo -> immediate merchant logo
+  const envWithLogo = createFakeBrowser(
+    {},
+    { content: 'atelier', slug: 'dfauna' },
+    {
+      'catavor-store-logo': { content: '/storage/stores/1/dfauna.webp', slug: 'dfauna' },
+    },
+  );
+  try {
+    const logo = resolveLoadingGateDisplayLogo({
+      kind: 'public-store',
+      storeSlug: 'dfauna',
+      hasLoadedStore: false,
+      platformLogo,
+    });
+    assert.deepEqual(logo, { src: '/storage/stores/1/dfauna.webp', source: 'merchant' });
+  } finally {
+    envWithLogo.restore();
+  }
+
+  // 4. Merchant admin without uploaded logo -> null (no platform fallback)
+  const merchantAdminNoLogo = resolveLoadingGateDisplayLogo({
+    kind: 'merchant-admin',
+    storeSlug: 'toko-polos',
+    liveStoreLogoUrl: '',
+    hasLoadedStore: true,
+    platformLogo,
+  });
+  assert.deepEqual(merchantAdminNoLogo, { src: null, source: 'none' });
+
+  // 5. Portal landing and Platform Admin keep Catavor platform logo
+  assert.deepEqual(
+    resolveLoadingGateDisplayLogo({ kind: 'portal', platformLogo }),
+    { src: platformLogo, source: 'platform' },
+  );
+  assert.deepEqual(
+    resolveLoadingGateDisplayLogo({ kind: 'platform-admin', platformLogo }),
+    { src: platformLogo, source: 'platform' },
+  );
+});
+
+test('Dynamic surface_style controls loading gate logo frame geometry and progress radius', () => {
+  const styles = getThemeGateStyles('atelier', false);
+
+  const elevated = resolveLoadingGateLogoFrameStyle('elevated', styles, 'merchant');
+  assert.equal(elevated.borderRadius, '999px');
+  assert.equal(elevated.padding, '0px');
+  assert.equal(elevated.objectFit, 'cover');
+  assert.equal(elevated.progressRadius, '999px');
+
+  const hairline = resolveLoadingGateLogoFrameStyle('hairline', styles, 'merchant');
+  assert.equal(hairline.borderRadius, '12px');
+  assert.equal(hairline.objectFit, 'cover');
+  assert.equal(hairline.progressRadius, '4px');
+
+  const sharp = resolveLoadingGateLogoFrameStyle('sharp', styles, 'merchant');
+  assert.equal(sharp.borderRadius, '4px');
+  assert.equal(sharp.boxShadow, 'none');
+  assert.equal(sharp.progressRadius, '0px');
+
+  const glass = resolveLoadingGateLogoFrameStyle('glass', styles, 'merchant');
+  assert.equal(glass.borderRadius, '18px');
+  assert.equal(glass.backdropFilter, 'blur(16px)');
+
+  const def = resolveLoadingGateLogoFrameStyle('default', styles, 'merchant');
+  assert.equal(def.borderRadius, '16px');
+  assert.equal(def.objectFit, 'cover');
+
+  const platform = resolveLoadingGateLogoFrameStyle('elevated', styles, 'platform');
+  assert.equal(platform.objectFit, 'contain');
+  assert.equal(platform.padding, '0.7rem');
+});
+
+test('resolveLoadingGateTheme reads SSR theme_config surface_style, font_pairing, and accent_color', () => {
+  const cfgJson = JSON.stringify({
+    palette: 'atelier',
+    accent_color: '#224228',
+    font_pairing: 'editorial',
+    surface_style: 'elevated',
+    hero_layout: 'centered',
+  });
+  const env = createFakeBrowser(
+    {},
+    { content: 'atelier', slug: 'dfauna' },
+    {
+      'catavor-store-theme-config': { content: cfgJson, slug: 'dfauna' },
+    },
+  );
+  try {
+    const resolved = resolveLoadingGateTheme({
+      pathname: '/dfauna',
+      storeSlug: 'dfauna',
+    });
+    assert.equal(resolved.kind, 'public-store');
+    assert.equal(resolved.themeId, 'atelier');
+    assert.equal(resolved.surfaceStyle, 'elevated');
+    assert.match(resolved.headingFontFamily, /Cormorant Garamond/);
+    assert.equal(resolved.styles.accent, '#224228');
+  } finally {
+    env.restore();
+  }
+});
+
+test('writeCachedPublicStoreTheme clears stale cached store logo and base64 cache when set to empty', () => {
+  const env = createFakeBrowser(
+    {
+      'catavor_store_toko-clear': JSON.stringify({
+        store_theme: 'atelier',
+        store_logo_url: '/storage/stores/5/old.webp',
+      }),
+      'catavor_logo_b64_toko-clear': 'data:image/webp;base64,ABC',
+    },
+    { content: 'atelier', slug: 'toko-clear' },
+    {
+      'catavor-store-logo': { content: '/storage/stores/5/old.webp', slug: 'toko-clear' },
+    },
+  );
+  try {
+    assert.equal(readCachedPublicStoreLogo('toko-clear'), '/storage/stores/5/old.webp');
+    writeCachedPublicStoreTheme('toko-clear', 'atelier', { store_logo_url: '' });
+    assert.equal(readCachedPublicStoreLogo('toko-clear'), null);
+    assert.equal(env.store.has('catavor_logo_b64_toko-clear'), false);
+    assert.equal(env.metasByName.get('catavor-store-logo')?.get('content'), '');
+  } finally {
+    env.restore();
+  }
 });

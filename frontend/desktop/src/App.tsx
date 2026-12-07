@@ -19,7 +19,7 @@ import {
   syncDocumentBranding
 } from '../../shared/branding/platformBranding'
 import { useMerchantAdminTheme } from '../../shared/theme/merchantAdminTheme'
-import { readServerInjectedStoreTheme } from '../../shared/theme/loadingGateTheme'
+import { readServerInjectedStoreLogo, readServerInjectedStoreTheme, readServerInjectedStoreTitle } from '../../shared/theme/loadingGateTheme'
 import type { StagedImageSelection } from '../../shared/upload/deferredImageUpload';
 const SubscriptionModal = React.lazy(() => import('./components/SubscriptionModal').then(m => ({ default: m.SubscriptionModal })))
 
@@ -408,6 +408,8 @@ function App() {
   const [settings, setSettings] = useState<ShopSettings>(() => {
     const slug = getStoreSlug();
     const ssrTheme = readServerInjectedStoreTheme(slug);
+    const ssrLogo = readServerInjectedStoreLogo(slug);
+    const ssrTitle = readServerInjectedStoreTitle(slug);
     try {
       if (slug) {
         const storeCached = localStorage.getItem(`catavor_store_${slug.toLowerCase()}`);
@@ -418,6 +420,8 @@ function App() {
               parsed.store_logo_url = '';
             }
             if (ssrTheme) parsed.store_theme = ssrTheme;
+            if (ssrLogo.found) parsed.store_logo_url = ssrLogo.url || '';
+            if (ssrTitle) parsed.store_title = ssrTitle;
             return parsed;
           }
         }
@@ -996,25 +1000,31 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
 
   // Stable gate logo ref to prevent mid-stream flickering/swapping during initialization
   const initialGateLogoRef = useRef<string | null>(null);
-  if (!initialGateLogoRef.current) {
+  const initialGateLogoResolvedRef = useRef<boolean>(false);
+  if (!initialGateLogoResolvedRef.current) {
+    initialGateLogoResolvedRef.current = true;
     const slug = getStoreSlug();
     if (slug) {
-      const fastLogo = getFastStoreLogo(slug, '');
-      if (fastLogo) {
-        initialGateLogoRef.current = fastLogo;
+      const ssrLogo = readServerInjectedStoreLogo(slug);
+      if (ssrLogo.found) {
+        initialGateLogoRef.current = ssrLogo.url;
       } else {
-        try {
-          const storeCached = localStorage.getItem(`catavor_store_${slug.toLowerCase()}`);
-          if (storeCached) {
-            const parsed = JSON.parse(storeCached);
-            if (parsed?.store_logo_url) {
-              initialGateLogoRef.current = parsed.store_logo_url;
+        const fastLogo = getFastStoreLogo(slug, undefined);
+        if (fastLogo) {
+          initialGateLogoRef.current = fastLogo;
+        } else {
+          try {
+            const storeCached = localStorage.getItem(`catavor_store_${slug.toLowerCase()}`);
+            if (storeCached) {
+              const parsed = JSON.parse(storeCached);
+              if (parsed?.store_logo_url) {
+                initialGateLogoRef.current = parsed.store_logo_url;
+              }
             }
-          }
-        } catch {}
+          } catch {}
+        }
       }
     }
-
   }
 
   
