@@ -10,7 +10,247 @@
  * 5. Recover cleanly from Vite dynamic chunk preload failures (`vite:preloadError`) with a 30s cooldown.
  */
 
+import { isOnActiveCustomDomain } from '../custom-domain/hostContext.ts';
+
 export type BundleFormFactor = 'desktop' | 'tablet' | 'mobile';
+export type StaleBannerContext = 'public-store' | 'platform-or-admin';
+export type StaleBannerSurfaceStyle = 'default' | 'hairline' | 'elevated' | 'sharp' | 'glass';
+
+export interface StaleBannerCopy {
+  title: string;
+  description: string;
+  laterLabel: string;
+  reloadLabel: string;
+}
+
+export interface StaleBannerSurfaceTokens {
+  surfaceStyle: StaleBannerSurfaceStyle;
+  containerBg: string;
+  backdropFilter: string;
+  border: string;
+  borderRadius: string;
+  boxShadow: string;
+  iconRadius: string;
+  buttonRadius: string;
+  secondaryBtnBg: string;
+  secondaryBtnBorder: string;
+  primaryBtnBg: string;
+  primaryBtnColor: string;
+}
+
+const RESERVED_PLATFORM_FIRST_SEGMENTS = new Set([
+  'admin',
+  'platform',
+  'ops',
+  'login',
+  'register',
+  'checkout',
+  'catalogs',
+  'explore',
+  'pricing',
+  'tentang-kami',
+  'kontak',
+  'bantuan',
+  'terms',
+  'privacy',
+  'acceptable-use',
+  'barang-terlarang',
+  'ketentuan-langganan',
+  'pedoman-transaksi',
+  'standar-moderasi',
+  'api',
+]);
+
+const VALID_STALE_SURFACES = new Set<StaleBannerSurfaceStyle>([
+  'default',
+  'hairline',
+  'elevated',
+  'sharp',
+  'glass',
+]);
+
+export function resolveStaleBannerContext(
+  pathname?: string | null,
+  options?: { isCustomDomain?: boolean; hasStoreThemeMeta?: boolean },
+): StaleBannerContext {
+  const rawPath = String(
+    pathname !== undefined
+      ? pathname || '/'
+      : typeof window !== 'undefined'
+        ? window.location.pathname
+        : '/',
+  )
+    .trim()
+    .toLowerCase();
+
+  const segments = rawPath.split('/').filter(Boolean);
+
+  // Admin / login / platform console paths ALWAYS stay in platform-or-admin context
+  if (
+    segments.includes('admin') ||
+    segments[0] === 'platform' ||
+    segments[0] === 'ops' ||
+    segments[0] === 'login' ||
+    (segments.length >= 2 && segments[1] === 'login')
+  ) {
+    return 'platform-or-admin';
+  }
+
+  const customDomain =
+    options?.isCustomDomain !== undefined
+      ? options.isCustomDomain
+      : isOnActiveCustomDomain();
+
+  if (customDomain) {
+    return 'public-store';
+  }
+
+  if (segments.length === 0) {
+    return 'platform-or-admin';
+  }
+
+  if (RESERVED_PLATFORM_FIRST_SEGMENTS.has(segments[0])) {
+    return 'platform-or-admin';
+  }
+
+  const hasStoreMeta =
+    options?.hasStoreThemeMeta !== undefined
+      ? options.hasStoreThemeMeta
+      : typeof document !== 'undefined' &&
+        Boolean(document.querySelector('meta[name="catavor-store-theme"]'));
+
+  if (hasStoreMeta || segments.length >= 1) {
+    return 'public-store';
+  }
+
+  return 'platform-or-admin';
+}
+
+export function resolveStaleBannerCopy(context: StaleBannerContext): StaleBannerCopy {
+  if (context === 'public-store') {
+    return {
+      title: 'Pembaruan halaman tersedia',
+      description:
+        'Versi terbaru halaman katalog ini sudah tersedia. Muat ulang agar tampilan dan fitur tetap berjalan optimal.',
+      laterLabel: 'Nanti',
+      reloadLabel: 'Muat Ulang',
+    };
+  }
+  return {
+    title: 'Pembaruan aplikasi tersedia',
+    description:
+      'Versi Catavor terbaru sudah aktif di server. Muat ulang tab ini agar sesi dan fitur tetap sinkron.',
+    laterLabel: 'Nanti',
+    reloadLabel: 'Muat Ulang',
+  };
+}
+
+export function resolveStaleBannerSurfaceTokens(
+  context: StaleBannerContext,
+  rawSurface?: string | null,
+): StaleBannerSurfaceTokens {
+  const cleanSurface = String(rawSurface || '').trim().toLowerCase() as StaleBannerSurfaceStyle;
+  const surfaceStyle: StaleBannerSurfaceStyle =
+    context === 'public-store' && VALID_STALE_SURFACES.has(cleanSurface)
+      ? cleanSurface
+      : 'default';
+
+  if (context !== 'public-store') {
+    return {
+      surfaceStyle: 'default',
+      containerBg: 'var(--bg-card, #ffffff)',
+      backdropFilter: '',
+      border: '1px solid var(--border-light, #cbd5e1)',
+      borderRadius: '12px',
+      boxShadow: '0 12px 32px rgba(15, 23, 42, 0.18)',
+      iconRadius: '8px',
+      buttonRadius: '8px',
+      secondaryBtnBg: 'var(--bg-deep, transparent)',
+      secondaryBtnBorder: '1px solid var(--border-light, #cbd5e1)',
+      primaryBtnBg: 'var(--primary, #2563eb)',
+      primaryBtnColor: 'var(--on-primary, #ffffff)',
+    };
+  }
+
+  switch (surfaceStyle) {
+    case 'elevated':
+      return {
+        surfaceStyle,
+        containerBg: 'var(--bg-card, #ffffff)',
+        backdropFilter: '',
+        border: '1px solid var(--border-light, #cbd5e1)',
+        borderRadius: '18px',
+        boxShadow: 'var(--shadow-lg, 0 18px 40px rgba(15, 23, 42, 0.16))',
+        iconRadius: '999px',
+        buttonRadius: '999px',
+        secondaryBtnBg: 'var(--bg-deep, transparent)',
+        secondaryBtnBorder: '1px solid var(--border-light, #cbd5e1)',
+        primaryBtnBg: 'var(--primary, #2563eb)',
+        primaryBtnColor: 'var(--on-primary, #ffffff)',
+      };
+    case 'hairline':
+      return {
+        surfaceStyle,
+        containerBg: 'var(--bg-card, #ffffff)',
+        backdropFilter: '',
+        border: '1px solid var(--border-hover, #cbd5e1)',
+        borderRadius: '12px',
+        boxShadow: 'var(--shadow-md, 0 10px 26px rgba(15, 23, 42, 0.08))',
+        iconRadius: '8px',
+        buttonRadius: '8px',
+        secondaryBtnBg: 'var(--bg-deep, transparent)',
+        secondaryBtnBorder: '1px solid var(--border-light, #cbd5e1)',
+        primaryBtnBg: 'var(--primary, #2563eb)',
+        primaryBtnColor: 'var(--on-primary, #ffffff)',
+      };
+    case 'sharp':
+      return {
+        surfaceStyle,
+        containerBg: 'var(--bg-card, #ffffff)',
+        backdropFilter: '',
+        border: '1.5px solid var(--border-hover, #94a3b8)',
+        borderRadius: '4px',
+        boxShadow: 'none',
+        iconRadius: '4px',
+        buttonRadius: '4px',
+        secondaryBtnBg: 'var(--bg-deep, transparent)',
+        secondaryBtnBorder: '1.5px solid var(--border-light, #cbd5e1)',
+        primaryBtnBg: 'var(--primary, #2563eb)',
+        primaryBtnColor: 'var(--on-primary, #ffffff)',
+      };
+    case 'glass':
+      return {
+        surfaceStyle,
+        containerBg: 'color-mix(in srgb, var(--bg-card, #ffffff) 82%, transparent)',
+        backdropFilter: 'blur(18px)',
+        border: '1px solid var(--border-hover, rgba(255, 255, 255, 0.28))',
+        borderRadius: '16px',
+        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--shadow-lg, 0 16px 36px rgba(15, 23, 42, 0.16))',
+        iconRadius: '10px',
+        buttonRadius: '10px',
+        secondaryBtnBg: 'color-mix(in srgb, var(--bg-deep, #f8fafc) 76%, transparent)',
+        secondaryBtnBorder: '1px solid var(--border-light, #cbd5e1)',
+        primaryBtnBg: 'var(--primary, #2563eb)',
+        primaryBtnColor: 'var(--on-primary, #ffffff)',
+      };
+    case 'default':
+    default:
+      return {
+        surfaceStyle: 'default',
+        containerBg: 'var(--bg-card, #ffffff)',
+        backdropFilter: '',
+        border: '1px solid var(--border-light, #cbd5e1)',
+        borderRadius: '12px',
+        boxShadow: 'var(--shadow-lg, 0 12px 32px rgba(15, 23, 42, 0.18))',
+        iconRadius: '8px',
+        buttonRadius: '8px',
+        secondaryBtnBg: 'var(--bg-deep, transparent)',
+        secondaryBtnBorder: '1px solid var(--border-light, #cbd5e1)',
+        primaryBtnBg: 'var(--primary, #2563eb)',
+        primaryBtnColor: 'var(--on-primary, #ffffff)',
+      };
+  }
+}
 
 export interface BundleBuildInfo {
   bundle: BundleFormFactor;
@@ -193,55 +433,47 @@ export function renderStaleBuildBanner(targetAsset?: string): void {
   if (document.getElementById(STALE_BANNER_ID)) return;
 
   const isCompactViewport = typeof window !== 'undefined' && window.innerWidth < 640;
+  const bannerContext = resolveStaleBannerContext();
+  const copy = resolveStaleBannerCopy(bannerContext);
+  const domSurface = document.documentElement?.getAttribute('data-surface') || null;
+
+  let bottomPx = isCompactViewport ? 16 : 20;
+  if (isCompactViewport && typeof window !== 'undefined') {
+    try {
+      const footerSticky = document.querySelector('[data-bottom-sticky="true"]') as HTMLElement | null;
+      if (footerSticky) {
+        const rect = footerSticky.getBoundingClientRect();
+        if (rect.height > 0 && rect.top < window.innerHeight) {
+          bottomPx = Math.max(bottomPx, Math.ceil(window.innerHeight - rect.top) + 12);
+        }
+      }
+    } catch {
+      // Ignore DOM measurement errors
+    }
+  }
 
   const banner = document.createElement('div');
   banner.id = STALE_BANNER_ID;
   banner.setAttribute('role', 'status');
   banner.setAttribute('aria-live', 'polite');
   banner.setAttribute('data-target-build', effectiveAsset);
-  banner.style.cssText = [
-    'position:fixed',
-    isCompactViewport ? 'left:12px;right:12px;bottom:16px' : 'right:20px;bottom:20px;max-width:420px',
-    'z-index:2147483000',
-    'background-color:var(--bg-card, #ffffff)',
-    'color:var(--text-primary, #0f172a)',
-    'border:1px solid var(--border-light, #cbd5e1)',
-    'border-radius:12px',
-    'padding:14px 16px',
-    'box-shadow:0 12px 32px rgba(15, 23, 42, 0.18)',
-    'font-family:var(--font-body, Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif)',
-    'display:flex',
-    'flex-direction:column',
-    'gap:12px',
-  ].join(';');
+  banner.setAttribute('data-update-context', bannerContext);
 
   const headerRow = document.createElement('div');
   headerRow.style.cssText = 'display:flex;align-items:flex-start;gap:12px;';
 
   const iconWrap = document.createElement('div');
-  iconWrap.style.cssText = [
-    'width:36px',
-    'height:36px',
-    'border-radius:8px',
-    'background-color:color-mix(in srgb, var(--primary, #059669) 12%, var(--bg-card, #ffffff))',
-    'border:1px solid color-mix(in srgb, var(--primary, #059669) 35%, var(--border-light, #cbd5e1))',
-    'color:var(--primary, #059669)',
-    'display:flex',
-    'align-items:center',
-    'justify-content:center',
-    'flex-shrink:0',
-  ].join(';');
   iconWrap.appendChild(createRefreshIconSvg());
 
   const textWrap = document.createElement('div');
   textWrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;min-width:0;';
 
   const title = document.createElement('div');
-  title.textContent = 'Pembaruan aplikasi tersedia';
-  title.style.cssText = 'font-size:14px;font-weight:600;line-height:1.35;color:var(--text-primary, #0f172a);';
+  title.textContent = copy.title;
+  title.style.cssText = 'font-size:14px;font-weight:700;line-height:1.35;color:var(--text-primary, #0f172a);';
 
   const desc = document.createElement('div');
-  desc.textContent = 'Versi Catavor terbaru sudah aktif di server. Muat ulang tab ini agar sesi dan fitur tetap sinkron.';
+  desc.textContent = copy.description;
   desc.style.cssText = 'font-size:13px;line-height:1.45;color:var(--text-secondary, #475569);';
 
   textWrap.appendChild(title);
@@ -254,37 +486,104 @@ export function renderStaleBuildBanner(targetAsset?: string): void {
 
   const laterBtn = document.createElement('button');
   laterBtn.type = 'button';
-  laterBtn.textContent = 'Nanti';
-  laterBtn.style.cssText = [
-    'min-height:44px',
-    'padding:0 16px',
-    'border-radius:8px',
-    'border:1px solid var(--border-light, #cbd5e1)',
-    'background-color:var(--bg-deep, transparent)',
-    'color:var(--text-primary, #0f172a)',
-    'font-size:13px',
-    'font-weight:500',
-    'cursor:pointer',
-  ].join(';');
-  laterBtn.addEventListener('click', () => {
-    bannerDismissedForAsset = effectiveAsset;
-    banner.remove();
-  });
+  laterBtn.textContent = copy.laterLabel;
 
   const reloadBtn = document.createElement('button');
   reloadBtn.type = 'button';
-  reloadBtn.textContent = 'Muat Ulang';
-  reloadBtn.style.cssText = [
-    'min-height:44px',
-    'padding:0 18px',
-    'border-radius:8px',
-    'border:1px solid var(--primary, #059669)',
-    'background-color:var(--primary, #059669)',
-    'color:#ffffff',
-    'font-size:13px',
-    'font-weight:600',
-    'cursor:pointer',
-  ].join(';');
+  reloadBtn.textContent = copy.reloadLabel;
+
+  const applyBannerSurfaceStyles = (rawSurface: string | null) => {
+    const activeTokens = resolveStaleBannerSurfaceTokens(bannerContext, rawSurface);
+    banner.setAttribute('data-update-surface', activeTokens.surfaceStyle);
+
+    const bannerStyles = [
+      'position:fixed',
+      isCompactViewport
+        ? `left:12px;right:12px;bottom:${bottomPx}px`
+        : `right:20px;bottom:${bottomPx}px;max-width:420px`,
+      'z-index:2147483000',
+      `background-color:${activeTokens.containerBg}`,
+      'color:var(--text-primary, #0f172a)',
+      `border:${activeTokens.border}`,
+      `border-radius:${activeTokens.borderRadius}`,
+      'padding:14px 16px',
+      `box-shadow:${activeTokens.boxShadow}`,
+      'font-family:var(--font-body, Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif)',
+      'display:flex',
+      'flex-direction:column',
+      'gap:12px',
+      'box-sizing:border-box',
+    ];
+    if (activeTokens.backdropFilter) {
+      bannerStyles.push(`backdrop-filter:${activeTokens.backdropFilter}`);
+      bannerStyles.push(`-webkit-backdrop-filter:${activeTokens.backdropFilter}`);
+    }
+    banner.style.cssText = bannerStyles.join(';');
+
+    iconWrap.style.cssText = [
+      'width:36px',
+      'height:36px',
+      `border-radius:${activeTokens.iconRadius}`,
+      `background-color:color-mix(in srgb, ${activeTokens.primaryBtnBg} 12%, var(--bg-card, #ffffff))`,
+      `border:1px solid color-mix(in srgb, ${activeTokens.primaryBtnBg} 30%, var(--border-light, #cbd5e1))`,
+      `color:${activeTokens.primaryBtnBg}`,
+      'display:flex',
+      'align-items:center',
+      'justify-content:center',
+      'flex-shrink:0',
+    ].join(';');
+
+    laterBtn.style.cssText = [
+      'min-height:44px',
+      'padding:0 16px',
+      `border-radius:${activeTokens.buttonRadius}`,
+      `border:${activeTokens.secondaryBtnBorder}`,
+      `background-color:${activeTokens.secondaryBtnBg}`,
+      'color:var(--text-primary, #0f172a)',
+      'font-size:13px',
+      'font-weight:600',
+      'cursor:pointer',
+    ].join(';');
+
+    reloadBtn.style.cssText = [
+      'min-height:44px',
+      'padding:0 18px',
+      `border-radius:${activeTokens.buttonRadius}`,
+      `border:1px solid ${activeTokens.primaryBtnBg}`,
+      `background-color:${activeTokens.primaryBtnBg}`,
+      `color:${activeTokens.primaryBtnColor}`,
+      'font-size:13px',
+      'font-weight:700',
+      'cursor:pointer',
+    ].join(';');
+  };
+
+  applyBannerSurfaceStyles(domSurface);
+
+  let surfaceObserver: MutationObserver | null = null;
+  if (
+    bannerContext === 'public-store' &&
+    typeof MutationObserver !== 'undefined' &&
+    document.documentElement
+  ) {
+    surfaceObserver = new MutationObserver(() => {
+      if (!document.body.contains(banner)) {
+        surfaceObserver?.disconnect();
+        return;
+      }
+      applyBannerSurfaceStyles(document.documentElement.getAttribute('data-surface'));
+    });
+    surfaceObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-surface'],
+    });
+  }
+
+  laterBtn.addEventListener('click', () => {
+    bannerDismissedForAsset = effectiveAsset;
+    surfaceObserver?.disconnect();
+    banner.remove();
+  });
   reloadBtn.addEventListener('click', () => {
     try {
       if (typeof sessionStorage !== 'undefined') {

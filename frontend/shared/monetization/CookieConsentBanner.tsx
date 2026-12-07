@@ -8,12 +8,21 @@ import {
   setStoredConsent,
 } from './adsenseRuntime';
 import { computeCookieBannerLayout } from './cookieBannerLayout';
+import {
+  resolveCookieBannerCopy,
+  resolveCookieBannerSurfaceTokens,
+} from './cookieBannerTheme';
+import { isOnActiveCustomDomain } from '../custom-domain/hostContext';
 
 export interface CookieConsentBannerProps {
   settings?: Record<string, any> | null;
+  storeTitle?: string | null;
   storePlan?: string | null;
+  surfaceStyle?: string | null;
+  isCustomDomain?: boolean;
   isAdminView?: boolean;
   isPublicCatalog?: boolean;
+  isPublicStorefront?: boolean;
   itemCount?: number | null;
   isSuspended?: boolean;
   dormancyStatus?: string | null;
@@ -24,9 +33,13 @@ export interface CookieConsentBannerProps {
 
 export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   settings,
+  storeTitle,
   storePlan,
+  surfaceStyle,
+  isCustomDomain,
   isAdminView = false,
   isPublicCatalog = false,
+  isPublicStorefront,
   itemCount,
   isSuspended = false,
   dormancyStatus,
@@ -37,6 +50,11 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   const [choice, setChoice] = useState<CookieConsentChoice | null>(() => getStoredConsent());
   const [bannerHeight, setBannerHeight] = useState<number>(152);
   const [stickyFooterTop, setStickyFooterTop] = useState<number | null>(null);
+  const [domSurface, setDomSurface] = useState<string | null>(() =>
+    typeof document !== 'undefined'
+      ? document.documentElement?.getAttribute('data-surface') || null
+      : null,
+  );
   const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
     height: typeof window !== 'undefined' ? window.innerHeight : 800,
@@ -48,6 +66,23 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     window.addEventListener('catavor:consent-updated', sync);
     return () => window.removeEventListener('catavor:consent-updated', sync);
   }, []);
+
+  const isStorefrontSurface = isPublicStorefront ?? isPublicCatalog;
+
+  useEffect(() => {
+    if (!isStorefrontSurface || typeof document === 'undefined' || !document.documentElement) return;
+    const syncSurface = () => {
+      setDomSurface(document.documentElement.getAttribute('data-surface') || null);
+    };
+    syncSurface();
+    if (typeof MutationObserver === 'undefined') return;
+    const obs = new MutationObserver(syncSurface);
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-surface', 'data-theme'],
+    });
+    return () => obs.disconnect();
+  }, [isStorefrontSurface]);
 
   const effectiveSettings =
     settings && Object.keys(settings).length > 0
@@ -123,7 +158,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
         bannerHeight,
         stickyFooterTop,
       }),
-    [viewportSize.width, viewportSize.height, bannerHeight, stickyFooterTop]
+    [viewportSize.width, viewportSize.height, bannerHeight, stickyFooterTop],
   );
 
   useEffect(() => {
@@ -155,10 +190,31 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     if (onChoiceSaved) onChoiceSaved(next);
   };
 
-  const bg = isDark ? '#0f172a' : '#ffffff';
-  const border = isDark ? '1px solid rgba(148, 163, 184, 0.28)' : '1px solid #cbd5e1';
-  const textPrimary = isDark ? '#f8fafc' : '#0f172a';
-  const textSecondary = isDark ? '#cbd5e1' : '#475569';
+  const resolvedCustomDomain =
+    isCustomDomain !== undefined ? isCustomDomain : isOnActiveCustomDomain();
+  const effectiveStoreTitle =
+    storeTitle ||
+    (isStorefrontSurface && effectiveSettings?.store_title ? String(effectiveSettings.store_title) : null);
+  const effectiveSurfaceStyle =
+    surfaceStyle ||
+    (isStorefrontSurface && effectiveSettings?.theme_config?.surface_style
+      ? String(effectiveSettings.theme_config.surface_style)
+      : null) ||
+    domSurface;
+
+  const copy = resolveCookieBannerCopy({
+    isPublicCatalog: isStorefrontSurface,
+    storeTitle: effectiveStoreTitle,
+    storePlan,
+    isCustomDomain: resolvedCustomDomain,
+    adsAllowedHere,
+  });
+
+  const surfaceTokens = resolveCookieBannerSurfaceTokens({
+    isPublicCatalog: isStorefrontSurface,
+    isDark,
+    surfaceStyle: effectiveSurfaceStyle,
+  });
 
   return (
     <div
@@ -166,6 +222,9 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
       role="dialog"
       aria-label="Preferensi Cookie dan Analitik"
       data-cookie-anchor={layout.anchor}
+      data-cookie-branding={copy.brandingMode}
+      data-cookie-surface={surfaceTokens.surfaceStyle}
+      data-cookie-themed={surfaceTokens.useStorefrontTheme ? 'true' : 'false'}
       style={{
         position: 'fixed',
         bottom: `${layout.bottomPx}px`,
@@ -173,18 +232,19 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
         transform: layout.transformStyle,
         width: layout.widthStyle,
         maxWidth: `${layout.maxWidthPx}px`,
-        backgroundColor: bg,
-        border,
-        borderRadius: '0.85rem',
-        boxShadow: isDark
-          ? '0 18px 40px rgba(0, 0, 0, 0.55)'
-          : '0 14px 36px rgba(15, 23, 42, 0.14)',
+        backgroundColor: surfaceTokens.backgroundColor,
+        backdropFilter: surfaceTokens.backdropFilter,
+        WebkitBackdropFilter: surfaceTokens.WebkitBackdropFilter,
+        border: surfaceTokens.border,
+        borderRadius: surfaceTokens.borderRadius,
+        boxShadow: surfaceTokens.boxShadow,
         padding: layout.isCompactMobile ? '0.8rem 0.9rem' : '0.9rem 1.05rem',
         zIndex: 9990,
         display: 'flex',
         flexDirection: 'column',
         gap: layout.isCompactMobile ? '0.6rem' : '0.7rem',
         boxSizing: 'border-box',
+        fontFamily: surfaceTokens.fontFamily,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem' }}>
@@ -192,9 +252,9 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           style={{
             width: '34px',
             height: '34px',
-            borderRadius: '0.6rem',
-            backgroundColor: isDark ? 'rgba(56, 189, 248, 0.14)' : '#eff6ff',
-            color: isDark ? '#38bdf8' : '#1d4ed8',
+            borderRadius: surfaceTokens.iconRadius,
+            backgroundColor: surfaceTokens.iconBg,
+            color: surfaceTokens.iconColor,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -204,11 +264,11 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           <ShieldCheck size={18} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: '0.84rem', fontWeight: 700, color: textPrimary, marginBottom: '0.2rem' }}>
-            Privasi &amp; Preferensi Cookie
+          <div style={{ fontSize: '0.84rem', fontWeight: 700, color: surfaceTokens.textPrimary, marginBottom: '0.2rem' }}>
+            {copy.title}
           </div>
-          <p style={{ margin: 0, fontSize: '0.74rem', lineHeight: 1.45, color: textSecondary }}>
-            Catavor menggunakan cookie esensial agar layanan berjalan aman serta cookie analitik dan penayangan iklan yang relevan di etalase paket gratis.
+          <p style={{ margin: 0, fontSize: '0.74rem', lineHeight: 1.45, color: surfaceTokens.textSecondary }}>
+            {copy.body}
           </p>
         </div>
       </div>
@@ -220,17 +280,17 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           style={{
             minHeight: '44px',
             padding: '0.5rem 0.85rem',
-            borderRadius: '0.6rem',
-            border: isDark ? '1px solid rgba(148, 163, 184, 0.32)' : '1px solid #cbd5e1',
-            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.8)' : '#f8fafc',
-            color: textPrimary,
+            borderRadius: surfaceTokens.buttonRadius,
+            border: surfaceTokens.secondaryBtnBorder,
+            backgroundColor: surfaceTokens.secondaryBtnBg,
+            color: surfaceTokens.secondaryBtnColor,
             fontSize: '0.75rem',
             fontWeight: 600,
             cursor: 'pointer',
             flex: layout.isCompactMobile ? '1 1 140px' : undefined,
           }}
         >
-          Hanya Cookie Esensial
+          {copy.essentialButtonLabel}
         </button>
         <button
           type="button"
@@ -238,17 +298,17 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           style={{
             minHeight: '44px',
             padding: '0.5rem 0.95rem',
-            borderRadius: '0.6rem',
+            borderRadius: surfaceTokens.buttonRadius,
             border: 'none',
-            backgroundColor: '#1d4ed8',
-            color: '#ffffff',
+            backgroundColor: surfaceTokens.primaryBtnBg,
+            color: surfaceTokens.primaryBtnColor,
             fontSize: '0.75rem',
             fontWeight: 700,
             cursor: 'pointer',
             flex: layout.isCompactMobile ? '1 1 120px' : undefined,
           }}
         >
-          Terima Semua
+          {copy.acceptAllButtonLabel}
         </button>
       </div>
     </div>

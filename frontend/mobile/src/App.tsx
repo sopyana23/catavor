@@ -3371,9 +3371,12 @@ return (
       />
       <CookieConsentBanner
         settings={{ ...platformSettings, ...settings }}
+        storeTitle={settings?.store_title}
         storePlan={settings?.plan}
+        surfaceStyle={(settings as any)?.theme_config?.surface_style}
         isAdminView={activeTab === 'admin'}
         isPublicCatalog={view === 'tabs' && activeTab !== 'admin' && Boolean(storeSlug)}
+        isPublicStorefront={activeTab !== 'admin' && Boolean(storeSlug)}
         itemCount={mobileAdItemCount}
         isSuspended={isStoreSuspended}
         dormancyStatus={settings?.dormancy_status}

@@ -3456,7 +3456,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
       )}
       <CookieConsentBanner
         settings={{ ...platformSettings, ...settings }}
+        storeTitle={settings?.store_title}
         storePlan={settings?.plan}
+        surfaceStyle={(settings as any)?.theme_config?.surface_style}
         isAdminView={view === 'admin'}
         isPublicCatalog={view === 'catalog' && Boolean(storeSlug)}
         itemCount={desktopAdItemCount}

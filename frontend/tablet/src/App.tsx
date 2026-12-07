@@ -843,7 +843,9 @@ export const App: React.FC = () => {
       <React.Suspense fallback={null}>
       <CookieConsentBanner
         settings={platformSettings}
+        storeTitle={storeInfo?.title}
         storePlan={storeInfo?.plan}
+        surfaceStyle={storeInfo?.theme_config?.surface_style}
         isAdminView={
           currentPath === '/admin' ||
           currentPath.startsWith('/admin/') ||
@@ -857,6 +859,12 @@ export const App: React.FC = () => {
           !currentPath.startsWith('/platform') &&
           !currentPath.startsWith('/ops') &&
           tabletCatalogAdCtx.isPublicCatalogTab
+        }
+        isPublicStorefront={
+          Boolean(activeSlug) &&
+          !currentPath.includes('/admin') &&
+          !currentPath.startsWith('/platform') &&
+          !currentPath.startsWith('/ops')
         }
         itemCount={tabletCatalogAdCtx.itemCount}
         isSuspended={Boolean(storeInfo?.is_suspended || tabletCatalogAdCtx.isSuspended)}
