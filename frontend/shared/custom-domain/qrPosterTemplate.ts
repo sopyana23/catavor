@@ -87,7 +87,7 @@ export interface QrPosterLayoutSpec {
 }
 
 const DEFAULT_ACCENT_HEX = '#0F766E';
-const DEFAULT_QR_POSTER_SUBTITLE = 'Jelajahi koleksi lengkap & informasi resmi kami';
+export const DEFAULT_QR_POSTER_SUBTITLE = 'Jelajahi koleksi lengkap & informasi resmi kami';
 const CANVAS_W = 1200;
 const CANVAS_H = 1600;
 

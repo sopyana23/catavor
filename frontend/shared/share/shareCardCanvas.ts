@@ -7,6 +7,7 @@ import {
   type StorefrontThemeConfig,
 } from '../theme/storefrontThemeStudio.ts';
 import {
+  DEFAULT_QR_POSTER_SUBTITLE,
   hexToRgba,
   normalizeQrDownloadFilename,
   wrapTextByChars,
@@ -85,6 +86,10 @@ function normalizeQrDomainMode(raw?: string | null): VerifiedQrDomainMode {
 
 export const STORY_CARD_WIDTH = 1080;
 export const STORY_CARD_HEIGHT = 1920;
+
+export function resolveStoreStorySubtitle(): string {
+  return DEFAULT_QR_POSTER_SUBTITLE;
+}
 
 export interface ResolvedShareCardTheme {
   config: StorefrontThemeConfig;
@@ -482,18 +487,16 @@ export async function renderShareStoryCard(
       cursorY += 68;
     }
 
-    // Store Slogan / Subtitle
-    const sloganLines = wrapTextByChars(bundle.subtitle, 42, 2);
+    // Neutral single-line subtitle (consistent with downloaded HD QR poster, never truncates)
+    const neutralSubtitle = resolveStoreStorySubtitle();
     ctx.fillStyle = theme.textSecondary;
     ctx.font = `500 28px ${theme.bodyFont}`;
-    cursorY += 10;
-    for (const line of sloganLines) {
-      ctx.fillText(line, centerX, cursorY);
-      cursorY += 40;
-    }
+    cursorY += 12;
+    ctx.fillText(neutralSubtitle, centerX, cursorY, innerW);
+    cursorY += 42;
 
     // Hairline Divider
-    const dividerY = Math.max(cursorY + 34, cardY + 860);
+    const dividerY = Math.max(cursorY + 46, cardY + 830);
     ctx.strokeStyle = theme.borderColor;
     ctx.lineWidth = 2;
     ctx.beginPath();

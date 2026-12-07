@@ -6,7 +6,7 @@ import {
   resolveShareAttribution,
   type ShareStoreContext,
 } from './shareMessageTemplates.ts';
-import { resolveShareCardTheme } from './shareCardCanvas.ts';
+import { resolveShareCardTheme, resolveStoreStorySubtitle } from './shareCardCanvas.ts';
 
 const EMOJI_REGEX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 
@@ -152,4 +152,11 @@ test('resolveShareCardTheme maps storefront palette, custom accent, and surface 
   assert.equal(velvetSharp.bgDeep, '#130b0f');
   assert.equal(velvetSharp.cardRadius, 10);
   assert.equal(velvetSharp.pillRadius, 8);
+});
+
+test('resolveStoreStorySubtitle returns neutral single-line copy without truncation', () => {
+  const subtitle = resolveStoreStorySubtitle();
+  assert.equal(subtitle, 'Jelajahi koleksi lengkap & informasi resmi kami');
+  assert.equal(subtitle.includes('...'), false);
+  assert.equal(EMOJI_REGEX.test(subtitle), false);
 });
