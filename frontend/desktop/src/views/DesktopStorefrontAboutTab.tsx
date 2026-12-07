@@ -5,7 +5,7 @@ import { FormattedText } from '../components/FormattedText';
 import { OfficialWebsiteCard, OperationalHoursCard, SocialMediaSection, WhatsAppContactsCard } from '../components/StorefrontAboutCards';
 import { buildWALink, renderAboutIcon } from '../constants/catalogDomainConstants';
 import { smartBack } from '../utils/navigation';
-import { ArrowLeft, CheckCircle2, Info, MapPin, MessageCircle, Share2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Info, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -87,23 +87,10 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
               const hasAnyContactChannel = hasLocation || hasHours || hasWhatsapp || hasWebsite || hasSocial;
 
               return (
-                <div className="animate-fade-in catavor-about-page" style={{ width: '100%', margin: '1.75rem 0 3rem 0', padding: 0 }}>
-                  {/* Top Navigation & Action Bar */}
-                  <div className="catavor-about-topbar" style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '0.85rem 1.25rem',
-                    borderRadius: '12px',
-                    backgroundColor: 'var(--bg-card)',
-                    border: '1px solid var(--border-light)',
-                    marginBottom: '1.5rem',
-                    boxShadow: '0 2px 8px -2px rgba(0, 0, 0, 0.04)',
-                    gap: '1rem',
-                    flexWrap: 'wrap'
-                  }}>
-                    {/* Left: Back Button & Breadcrumbs */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                <div className="animate-fade-in catavor-about-page" style={{ width: '100%', margin: '1.25rem 0 2rem 0', padding: 0 }}>
+                  {/* Borderless Inline Back Navigation & Breadcrumb */}
+                  <nav aria-label="Navigasi Tentang Kami" className="catavor-about-topbar">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
                       <button
                         type="button"
                         onClick={() => {
@@ -116,82 +103,24 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                             }
                           });
                         }}
-                        className="btn-secondary"
-                        style={{
-                          padding: '0.5rem 1rem',
-                          fontSize: '0.82rem',
-                          fontWeight: 700,
-                          borderRadius: '8px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.45rem',
-                          cursor: 'pointer'
-                        }}
+                        className="catavor-about-back-btn"
                         title="Kembali ke Daftar Katalog Produk"
                       >
                         <ArrowLeft size={15} />
                         <span>Kembali ke Katalog ({totalCatalogItemsCount} Item)</span>
                       </button>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                         <span style={{ color: 'var(--text-muted)' }}>Katalog</span>
-                        <span>/</span>
+                        <span aria-hidden="true">/</span>
                         <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{settings.store_title || 'Katalog'}</span>
-                        <span>/</span>
+                        <span aria-hidden="true">/</span>
                         <span style={{ fontWeight: 700, color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                           <Info size={13} /> Tentang Kami
                         </span>
                       </div>
                     </div>
-
-                    {/* Right: Quick Action CTAs */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                      {storefrontWA.cleanNumber && (
-                        <a
-                          href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-primary catavor-about-cta"
-                          style={{
-                            textDecoration: 'none',
-                            padding: '0.5rem 1.1rem',
-                            fontSize: '0.82rem',
-                            borderRadius: '8px',
-                            fontWeight: 700,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.45rem',
-                            backgroundColor: 'var(--primary)',
-                            borderColor: 'var(--primary)',
-                            color: 'var(--on-primary, #ffffff)',
-                            boxShadow: '0 2px 8px var(--primary-glow)'
-                          }}
-                        >
-                          <MessageCircle size={15} />
-                          <span>Hubungi Penjual</span>
-                        </a>
-                      )}
-                      <button
-                        type="button"
-                        onClick={handleShareStore}
-                        className="btn-secondary"
-                        style={{
-                          padding: '0.5rem 1rem',
-                          fontSize: '0.82rem',
-                          fontWeight: 700,
-                          borderRadius: '8px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.45rem',
-                          cursor: 'pointer'
-                        }}
-                        title="Bagikan Tautan Profil & QR Katalog"
-                      >
-                        <Share2 size={15} style={{ color: 'var(--primary)' }} />
-                        <span>Bagikan Profil</span>
-                      </button>
-                    </div>
-                  </div>
+                  </nav>
 
                   {/* Showcase Hero Banner (visible when about_layout === 'showcase') */}
                   {(() => {
@@ -224,8 +153,8 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                             )}
                           </div>
                         </div>
-                        <div className="catavor-about-showcase-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                          {storefrontWA.cleanNumber && (
+                        {storefrontWA.cleanNumber && (
+                          <div className="catavor-about-showcase-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
                             <a
                               href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}
                               target="_blank"
@@ -233,7 +162,7 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                               className="btn-primary catavor-about-cta"
                               style={{
                                 textDecoration: 'none',
-                                padding: '0.6rem 1.2rem',
+                                padding: '0.6rem 1.25rem',
                                 fontSize: '0.84rem',
                                 borderRadius: '10px',
                                 fontWeight: 700,
@@ -248,26 +177,8 @@ export const DesktopStorefrontAboutTab: React.FC<DesktopStorefrontAboutTabProps>
                               <MessageCircle size={15} />
                               <span>Hubungi Penjual</span>
                             </a>
-                          )}
-                          <button
-                            type="button"
-                            onClick={handleShareStore}
-                            className="btn-secondary catavor-about-cta"
-                            style={{
-                              padding: '0.6rem 1.05rem',
-                              fontSize: '0.84rem',
-                              fontWeight: 700,
-                              borderRadius: '10px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.45rem',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            <Share2 size={15} style={{ color: 'var(--primary)' }} />
-                            <span>Bagikan</span>
-                          </button>
-                        </div>
+                          </div>
+                        )}
                       </>
                     );
 

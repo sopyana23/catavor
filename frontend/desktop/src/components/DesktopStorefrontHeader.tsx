@@ -1,11 +1,16 @@
 import React from 'react';
-import { ArrowRight, Eye, Flag, Globe, LayoutDashboard, Menu, Share2 } from 'lucide-react';
+import { ArrowRight, Eye, Flag, Globe, Info, LayoutDashboard, LayoutGrid, Menu, Share2 } from 'lucide-react';
+import { isOnActiveCustomDomain } from '../../../shared/custom-domain/hostContext';
+import { resolveStorefrontBrandingPolicy } from '../../../shared/branding/storefrontBrandingTier';
 import { ErrorBoundary } from './ErrorBoundary';
 
 export interface DesktopStorefrontHeaderProps {
   view: string;
   error: any;
   settings: any;
+  activePublicTab?: string;
+  onSelectPublicTab?: (tab: 'catalog' | 'about') => void;
+  totalCatalogItemsCount?: number;
   goToCatalog: () => void;
   handleShareStore: () => void;
   handleReportStore: () => void;
@@ -104,11 +109,27 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
   view,
   error,
   settings,
+  activePublicTab = 'catalog',
+  onSelectPublicTab,
+  totalCatalogItemsCount = 0,
   goToCatalog,
   handleShareStore,
   handleReportStore,
   setActionMenuData,
 }) => {
+  const brandingPolicy = resolveStorefrontBrandingPolicy({
+    plan: settings?.plan,
+    isCustomDomain: isOnActiveCustomDomain(settings?.slug),
+  });
+  const isStoreActiveForPublic = Boolean(
+    !error &&
+    settings &&
+    settings.dormancy_status !== 'suspended' &&
+    !settings.is_suspended &&
+    settings.dormancy_status !== 'banned'
+  );
+  const showProStoreNav = view === 'catalog' && isStoreActiveForPublic && !brandingPolicy.showPlatformHeaderBrand;
+
   return (
     <>
       {view !== 'admin' && (
@@ -153,10 +174,43 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
             </div>
           </header>
         ) : (
-          <header className="app-header public-storefront-header">
+          <header className="app-header public-storefront-header" data-branding-tier={brandingPolicy.tier}>
             <div className="container header-content">
               <div className="logo-area">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                {showProStoreNav ? (
+                  <nav aria-label="Navigasi Etalase Toko" className="catavor-pro-header-nav">
+                    <button
+                      type="button"
+                      className={`catavor-pro-header-tab${activePublicTab === 'catalog' ? ' is-active' : ''}`}
+                      onClick={() => {
+                        if (onSelectPublicTab) {
+                          onSelectPublicTab('catalog');
+                        } else {
+                          goToCatalog();
+                        }
+                      }}
+                    >
+                      <LayoutGrid size={14} />
+                      <span>Katalog</span>
+                      {Number(totalCatalogItemsCount) > 0 && (
+                        <span className="catavor-pro-header-count">{totalCatalogItemsCount}</span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className={`catavor-pro-header-tab${activePublicTab === 'about' ? ' is-active' : ''}`}
+                      onClick={() => {
+                        if (onSelectPublicTab) {
+                          onSelectPublicTab('about');
+                        }
+                      }}
+                    >
+                      <Info size={14} />
+                      <span>Tentang Kami</span>
+                    </button>
+                  </nav>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <a 
                       href="/" 
                       style={{ 
@@ -196,6 +250,7 @@ export const DesktopStorefrontHeader: React.FC<DesktopStorefrontHeaderProps> = (
                       Platform Katalog
                     </span>
                   </div>
+                )}
               </div>
               {!error && settings && settings.dormancy_status !== 'suspended' && !settings.is_suspended && settings.dormancy_status !== 'banned' && (
                 <div className="nav-actions" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>

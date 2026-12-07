@@ -7,7 +7,9 @@ import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEm
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../shared/catalog/SharedProductSpecPanel';
 import { getNotFoundCopy } from '../../../shared/navigation/notFoundCopy';
-import { buildPublicStorePath } from '../../../shared/custom-domain/hostContext';
+import { buildPublicStorePath, isOnActiveCustomDomain } from '../../../shared/custom-domain/hostContext';
+import { resolveStorefrontBrandingPolicy } from '../../../shared/branding/storefrontBrandingTier';
+import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { hasClientSessionMarker } from '../../../shared/auth/cookieSession';
 import {
   Store as StoreIcon,
@@ -26,6 +28,7 @@ import {
   ExternalLink,
   Tag,
   Info,
+  LayoutGrid,
   Layers,
   Globe,
   Flag,
@@ -3309,48 +3312,101 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           justifyContent: 'space-between',
           gap: '1rem'
         }}>
-          {/* Left: Brand Catavor + Badge Platform Katalog (Parity with Desktop) */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <a
-              href="/"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                textDecoration: 'none',
-                cursor: 'pointer',
-                transition: 'opacity 0.2s ease'
-              }}
-              title="Catavor - Platform Katalog Digital"
-            >
-              <span style={{
-                fontSize: '1.25rem',
-                fontWeight: 850,
-                color: 'var(--primary)',
-                letterSpacing: '-0.025em',
-                fontFamily: "'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif",
-                textShadow: '0 0 16px var(--primary-glow)',
-                lineHeight: 1
-              }}>
-                Catavor
-              </span>
-            </a>
+          {/* Left: Tiered White-Label Navigation (Pro Starter/Business = Store Nav; Free = Catavor Platform Brand) */}
+          {(() => {
+            const tabletBranding = resolveStorefrontBrandingPolicy({
+              plan: settings?.plan,
+              isCustomDomain: isOnActiveCustomDomain(slug || settings?.slug),
+            });
+            if (!isStoreSuspended && !tabletBranding.showPlatformHeaderBrand) {
+              return (
+                <nav aria-label="Navigasi Etalase Toko" className="catavor-pro-header-nav">
+                  <button
+                    type="button"
+                    className={`catavor-pro-header-tab${activePublicTab === 'catalog' ? ' is-active' : ''}`}
+                    style={{ minHeight: '38px' }}
+                    onClick={() => {
+                      setSelectedFauna(null);
+                      setIsDetailActive(false);
+                      setActivePublicTab('catalog');
+                      const activeSlug = slug || settings?.slug || '';
+                      if (activeSlug) {
+                        window.history.pushState({}, '', buildPublicStorePath(activeSlug));
+                      }
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  >
+                    <LayoutGrid size={15} />
+                    <span>Katalog</span>
+                    {totalItemsCount > 0 && (
+                      <span className="catavor-pro-header-count">{totalItemsCount}</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className={`catavor-pro-header-tab${activePublicTab === 'about' ? ' is-active' : ''}`}
+                    style={{ minHeight: '38px' }}
+                    onClick={() => {
+                      setSelectedFauna(null);
+                      setIsDetailActive(false);
+                      setActivePublicTab('about');
+                      const activeSlug = slug || settings?.slug || '';
+                      if (activeSlug) {
+                        window.history.pushState({}, '', `${buildPublicStorePath(activeSlug)}?tab=about`);
+                      }
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  >
+                    <Info size={15} />
+                    <span>Tentang Kami</span>
+                  </button>
+                </nav>
+              );
+            }
+            return (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <a
+                  href="/"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    textDecoration: 'none',
+                    cursor: 'pointer',
+                    transition: 'opacity 0.2s ease'
+                  }}
+                  title="Catavor - Platform Katalog Digital"
+                >
+                  <span style={{
+                    fontSize: '1.25rem',
+                    fontWeight: 850,
+                    color: 'var(--primary)',
+                    letterSpacing: '-0.025em',
+                    fontFamily: "'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif",
+                    textShadow: '0 0 16px var(--primary-glow)',
+                    lineHeight: 1
+                  }}>
+                    Catavor
+                  </span>
+                </a>
 
-            <span style={{
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              padding: '0.18rem 0.6rem',
-              borderRadius: '999px',
-              backgroundColor: 'var(--primary-glow)',
-              color: 'var(--primary)',
-              border: '1px solid var(--border-light)',
-              whiteSpace: 'nowrap',
-              letterSpacing: '0.02em',
-              display: 'inline-flex',
-              alignItems: 'center'
-            }}>
-              Platform Katalog
-            </span>
-          </div>
+                <span style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  padding: '0.18rem 0.6rem',
+                  borderRadius: '999px',
+                  backgroundColor: 'var(--primary-glow)',
+                  color: 'var(--primary)',
+                  border: '1px solid var(--border-light)',
+                  whiteSpace: 'nowrap',
+                  letterSpacing: '0.02em',
+                  display: 'inline-flex',
+                  alignItems: 'center'
+                }}>
+                  Platform Katalog
+                </span>
+              </div>
+            );
+          })()}
 
           {/* Right: Share & Report Actions (Parity with Desktop) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -3924,23 +3980,10 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
         const hasAnyContactChannel = hasLocation || hasHours || hasWhatsapp || hasWebsite || hasSocial;
 
         return (
-          <div className="animate-fade-in catavor-about-page" style={{ maxWidth: '1024px', margin: '1.5rem auto 3rem auto', padding: isTabletMini ? '0 1rem' : '0 1.5rem' }}>
-            {/* Top Navigation & Action Bar */}
-            <div className="catavor-about-topbar" style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '0.85rem 1.25rem',
-              borderRadius: '12px',
-              backgroundColor: 'var(--bg-card)',
-              border: '1px solid var(--border-light)',
-              marginBottom: '1.5rem',
-              boxShadow: '0 2px 8px -2px rgba(0, 0, 0, 0.04)',
-              gap: '1rem',
-              flexWrap: 'wrap'
-            }}>
-              {/* Left: Back Button & Breadcrumbs */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <div className="animate-fade-in catavor-about-page" style={{ maxWidth: '1024px', margin: '1.2rem auto 2rem auto', padding: isTabletMini ? '0 1rem' : '0 1.5rem' }}>
+            {/* Borderless Inline Back Navigation & Breadcrumb */}
+            <nav aria-label="Navigasi Tentang Kami" className="catavor-about-topbar">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={() => {
@@ -3953,91 +3996,27 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       }
                     });
                   }}
-                  style={{
-                    minHeight: '44px',
-                    padding: '0.55rem 1.15rem',
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    borderRadius: '8px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    cursor: 'pointer',
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                    color: 'var(--text-primary)',
-                    transition: 'all 0.15s ease'
-                  }}
+                  className="catavor-about-back-btn"
+                  style={{ minHeight: '44px', padding: '0.5rem 1.05rem', fontSize: '0.84rem' }}
                   title="Kembali ke Daftar Katalog Produk"
                 >
                   <ArrowLeft size={16} />
                   <span>Kembali ke Katalog ({totalItemsCount} Item)</span>
                 </button>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Katalog</span>
-                  <span>/</span>
-                  <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{settings.store_title || 'Katalog'}</span>
-                  <span>/</span>
-                  <span style={{ fontWeight: 700, color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                    <Info size={14} /> Tentang Kami
-                  </span>
-                </div>
-              </div>
-
-              {/* Right: Quick Action CTAs */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                {storefrontWA.cleanNumber && (
-                  <a
-                    href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      minHeight: '44px',
-                      textDecoration: 'none',
-                      padding: '0.55rem 1.15rem',
-                      fontSize: '0.84rem',
-                      borderRadius: '8px',
-                      fontWeight: 700,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.45rem',
-                      backgroundColor: 'var(--primary)',
-                      borderColor: 'var(--primary)',
-                      color: 'var(--on-primary, #ffffff)',
-                      boxShadow: '0 2px 8px var(--primary-glow)',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    <MessageCircle size={16} />
-                    <span>Hubungi Penjual</span>
-                  </a>
+                {!isTabletMini && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Katalog</span>
+                    <span aria-hidden="true">/</span>
+                    <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{settings.store_title || 'Katalog'}</span>
+                    <span aria-hidden="true">/</span>
+                    <span style={{ fontWeight: 700, color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <Info size={14} /> Tentang Kami
+                    </span>
+                  </div>
                 )}
-                <button
-                  type="button"
-                  onClick={handleShareStore}
-                  style={{
-                    minHeight: '44px',
-                    padding: '0.55rem 1.15rem',
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    borderRadius: '8px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    cursor: 'pointer',
-                    backgroundColor: 'var(--bg-deep)',
-                    border: '1px solid var(--border-light)',
-                    color: 'var(--text-primary)',
-                    transition: 'all 0.15s ease'
-                  }}
-                  title="Bagikan Tautan Profil & QR Katalog"
-                >
-                  <Share2 size={16} style={{ color: 'var(--primary)' }} />
-                  <span>Bagikan Profil</span>
-                </button>
               </div>
-            </div>
+            </nav>
 
             {/* Showcase Hero Banner (visible when about_layout === 'showcase') */}
             {(() => {
@@ -4070,8 +4049,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                       )}
                     </div>
                   </div>
-                  <div className="catavor-about-showcase-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                    {storefrontWA.cleanNumber && (
+                  {storefrontWA.cleanNumber && (
+                    <div className="catavor-about-showcase-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
                       <a
                         href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}
                         target="_blank"
@@ -4080,7 +4059,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         style={{
                           minHeight: '44px',
                           textDecoration: 'none',
-                          padding: '0.55rem 1.15rem',
+                          padding: '0.55rem 1.2rem',
                           fontSize: '0.84rem',
                           borderRadius: '10px',
                           fontWeight: 700,
@@ -4094,30 +4073,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                         <MessageCircle size={16} />
                         <span>Hubungi Penjual</span>
                       </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleShareStore}
-                      className="catavor-about-cta"
-                      style={{
-                        minHeight: '44px',
-                        padding: '0.55rem 1.1rem',
-                        fontSize: '0.84rem',
-                        fontWeight: 700,
-                        borderRadius: '10px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.45rem',
-                        cursor: 'pointer',
-                        backgroundColor: 'var(--bg-card)',
-                        border: '1px solid var(--border-light)',
-                        color: 'var(--text-primary)',
-                      }}
-                    >
-                      <Share2 size={16} style={{ color: 'var(--primary)' }} />
-                      <span>Bagikan</span>
-                    </button>
-                  </div>
+                    </div>
+                  )}
                 </>
               );
 
@@ -5067,6 +5024,16 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
             </>
           )}
         </section>
+      )}
+
+      {!isStoreSuspended && settings && settings.dormancy_status !== 'suspended' && settings.dormancy_status !== 'banned' && (
+        <div style={{ maxWidth: '1024px', margin: '0 auto', padding: isTabletMini ? '0 1rem 1.5rem' : '0 1.5rem 2rem' }}>
+          <StorefrontAttributionFooter
+            plan={settings.plan}
+            storeTitle={settings.store_title}
+            storeSlug={slug || settings.slug}
+          />
+        </div>
       )}
 
       </main>

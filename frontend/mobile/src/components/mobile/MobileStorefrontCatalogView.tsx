@@ -1,4 +1,5 @@
-import { Sparkles, ArrowRight, Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, Compass, Archive, MoreVertical, Tag, Info, MapPin, Share2, MessageCircle, CheckCircle2 } from 'lucide-react';
+import { Sparkles, ArrowRight, Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, Compass, Archive, MoreVertical, Tag, Info, MapPin, MessageCircle, CheckCircle2 } from 'lucide-react';
+import { StorefrontAttributionFooter } from '../../../../shared/branding/StorefrontAttributionFooter';
 import { SharedCatalogEmptyState } from '../../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import { resolveCoverObjectPosition } from '../../../../shared/theme/storefrontThemeStudio';
@@ -26,7 +27,6 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     getStoreSlug,
     habitatFilter,
     handleSafeExternalRedirect,
-    handleShareStore,
     hasMobileCatalogCover,
     hasMobileCatalogHero,
     isCatalogLoading,
@@ -1118,8 +1118,8 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                     )}
                                   </div>
                                 </div>
-                                <div className="catavor-about-showcase-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
-                                  {hasWhatsapp && (
+                                {hasWhatsapp && (
+                                  <div className="catavor-about-showcase-actions" style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
                                     <a
                                       href={`https://wa.me/${storefrontWA.cleanNumber}?text=${encodeURIComponent(`Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai profil dan layanan di katalog Anda.`)}`}
                                       target="_blank"
@@ -1129,47 +1129,23 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                         flex: 1,
                                         minHeight: '44px',
                                         textDecoration: 'none',
-                                        padding: '0.55rem 0.85rem',
+                                        padding: '0.6rem 1rem',
                                         borderRadius: '10px',
                                         backgroundColor: 'var(--primary)',
                                         color: 'var(--on-primary, #ffffff)',
-                                        fontSize: '0.78rem',
+                                        fontSize: '0.82rem',
                                         fontWeight: 700,
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
-                                        gap: '0.4rem',
+                                        gap: '0.45rem',
                                       }}
                                     >
-                                      <MessageCircle size={15} />
+                                      <MessageCircle size={16} />
                                       <span>Hubungi Penjual</span>
                                     </a>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={handleShareStore}
-                                    className="catavor-about-cta"
-                                    style={{
-                                      minHeight: '44px',
-                                      padding: '0.55rem 0.9rem',
-                                      borderRadius: '10px',
-                                      backgroundColor: 'var(--bg-card)',
-                                      border: '1px solid var(--border-light)',
-                                      color: 'var(--text-primary)',
-                                      fontSize: '0.78rem',
-                                      fontWeight: 700,
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      gap: '0.35rem',
-                                      cursor: 'pointer',
-                                      flexShrink: 0,
-                                    }}
-                                  >
-                                    <Share2 size={15} style={{ color: 'var(--primary)' }} />
-                                    <span>Bagikan</span>
-                                  </button>
-                                </div>
+                                  </div>
+                                )}
                               </>
                             );
 
@@ -1329,36 +1305,17 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                               </div>
                             )}
                           </div>
-
-                          {/* Share Store Action Button */}
-                          <div style={{ marginTop: '0.15rem' }}>
-                            <button
-                              type="button"
-                              onClick={handleShareStore}
-                              className="btn-secondary btn-full catavor-about-cta"
-                              style={{
-                                minHeight: '44px',
-                                padding: '0.75rem',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '0.5rem',
-                                fontSize: '0.82rem',
-                                fontWeight: 700,
-                                width: '100%',
-                                cursor: 'pointer',
-                                borderRadius: '0.65rem',
-                                background: 'var(--btn-secondary-bg)',
-                                color: 'var(--btn-secondary-text)',
-                                border: '1px solid var(--btn-secondary-border)'
-                              }}
-                            >
-                              <Share2 size={16} style={{ color: 'var(--primary)' }} /> Bagikan Halaman Ini
-                            </button>
-                          </div>
                         </div>
                       );
                     })()}
+      {!error && settings && !isStoreSuspended && settings.dormancy_status !== 'suspended' && settings.dormancy_status !== 'banned' && !(activeTab === 'about' && aboutSubView === 'qrcode') && (
+        <StorefrontAttributionFooter
+          plan={settings.plan}
+          storeTitle={settings.store_title}
+          storeSlug={storeSlug || settings.slug}
+          compact
+        />
+      )}
     </>
   );
 };

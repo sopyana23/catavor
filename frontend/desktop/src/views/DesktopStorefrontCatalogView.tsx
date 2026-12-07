@@ -1,4 +1,5 @@
 import React from 'react';
+import { StorefrontAttributionFooter } from '../../../shared/branding/StorefrontAttributionFooter';
 import { ActiveCatalogFilterChips } from '../../../shared/catalog/ActiveCatalogFilterChips';
 import { countActiveCatalogFilters } from '../../../shared/catalog/productTypePills';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
@@ -1057,6 +1058,13 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
               </>
             )}
           </>
+        )}
+        {!error && settings && !isStoreSuspended && settings.dormancy_status !== 'suspended' && settings.dormancy_status !== 'banned' && (
+          <StorefrontAttributionFooter
+            plan={settings.plan}
+            storeTitle={settings.store_title}
+            storeSlug={storeSlug || settings.slug}
+          />
         )}
       </>
     )

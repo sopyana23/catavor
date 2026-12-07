@@ -2538,6 +2538,20 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
           view={view}
           error={error}
           settings={settings}
+          activePublicTab={activePublicTab}
+          totalCatalogItemsCount={totalCatalogItemsCount}
+          onSelectPublicTab={(nextTab) => {
+            setSelectedFauna(null);
+            activeDetailItemIdRef.current = null;
+            setActivePublicTab(nextTab);
+            const activeSlug = storeSlug || getStoreSlug() || '';
+            if (activeSlug) {
+              const basePath = buildPublicStorePath(activeSlug);
+              const nextUrl = nextTab === 'about' ? `${basePath}?tab=about` : basePath;
+              window.history.pushState({}, '', nextUrl);
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           goToCatalog={goToCatalog}
           handleShareStore={handleShareStore}
           handleReportStore={handleReportStore}
