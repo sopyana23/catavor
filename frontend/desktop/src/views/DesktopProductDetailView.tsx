@@ -9,7 +9,7 @@ import { VideoPlayerEmbed } from '../components/VideoEmbed';
 import { buildWALink, isNonEmptyValue, type ItemCategoryType, resolveProductWAContact } from '../constants/catalogDomainConstants';
 import { smartBack } from '../utils/navigation';
 import { getItemActionConfig } from '../utils/storefrontOrderHelpers';
-import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Edit3, ExternalLink, Eye, Flag, FolderTree, Image, LayoutDashboard, Moon, MoreVertical, Share2, Sparkles, Sun, Tag, Trash2, ZoomIn } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Edit3, ExternalLink, Eye, Flag, FolderTree, LayoutDashboard, Moon, MoreVertical, Share2, Sparkles, Sun, Tag, Trash2, ZoomIn } from 'lucide-react';
 
 interface FlexibleSetter {
   (updater: (prev: any) => any): void;
@@ -765,6 +765,7 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                         {/* Floating Pill Counter */}
                         {totalGalleryImages > 1 && (
                           <div
+                            data-gallery-counter="true"
                             style={{
                               position: 'absolute',
                               top: '0.85rem',
@@ -777,16 +778,16 @@ export const DesktopProductDetailView: React.FC<DesktopProductDetailViewProps> =
                               fontSize: '0.78rem',
                               fontWeight: 700,
                               letterSpacing: '0.03em',
-                              display: 'flex',
+                              fontVariantNumeric: 'tabular-nums',
+                              display: 'inline-flex',
                               alignItems: 'center',
-                              gap: '0.4rem',
+                              justifyContent: 'center',
                               border: '1px solid rgba(255, 255, 255, 0.18)',
                               boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
                               pointerEvents: 'none',
                               zIndex: 5
                             }}
                           >
-                            <Image size={13} style={{ opacity: 0.9 }} />
                             <span>{currentImgIdx + 1} / {totalGalleryImages}</span>
                           </div>
                         )}

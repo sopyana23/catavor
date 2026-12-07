@@ -2,7 +2,7 @@ import { smartBack } from '../../utils/navigation';
 import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
 import { SharedProductSpecPanel } from '../../../../shared/catalog/SharedProductSpecPanel';
-import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, Image, ZoomIn, Tag, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, LayoutDashboard } from 'lucide-react';
+import { ChevronLeft, MoreVertical, ShieldAlert, Archive, ChevronRight, ZoomIn, Tag, Edit3, Trash2, AlertTriangle, Briefcase, Store, ExternalLink, ShieldCheck, HelpCircle, MessageCircle, ArrowLeft, LayoutDashboard } from 'lucide-react';
 import { getItemModerationMeta } from '../../../../shared/moderation/itemModerationBadge';
 import { DEFAULT_PRODUCT_PLACEHOLDER, getCatalogItemUnit, isNonEmptyValue, resolveProductWAContact, buildWALink, getItemActionConfig } from '../../utils/mobileAppConstants';
 import React from 'react';
@@ -505,6 +505,7 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                     {/* Floating Pill Counter */}
                     {totalGalleryImages >= 1 && (
                       <div
+                        data-gallery-counter="true"
                         style={{
                           position: 'absolute',
                           top: '0.75rem',
@@ -517,16 +518,16 @@ export const MobileProductDetailView: React.FC<MobileProductDetailViewProps> = (
                           fontSize: '0.75rem',
                           fontWeight: 700,
                           letterSpacing: '0.02em',
-                          display: 'flex',
+                          fontVariantNumeric: 'tabular-nums',
+                          display: 'inline-flex',
                           alignItems: 'center',
-                          gap: '0.35rem',
+                          justifyContent: 'center',
                           border: '1px solid rgba(255, 255, 255, 0.18)',
                           boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
                           pointerEvents: 'none',
                           zIndex: 5
                         }}
                       >
-                        <Image size={12} style={{ opacity: 0.9 }} />
                         <span>{currentImgIdx + 1} / {totalGalleryImages}</span>
                       </div>
                     )}
