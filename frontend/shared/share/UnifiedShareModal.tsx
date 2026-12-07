@@ -770,7 +770,8 @@ export const UnifiedShareModal: React.FC<UnifiedShareModalProps> = ({
             fontWeight: 700,
             padding: '0.18rem 0.5rem',
             borderRadius: '999px',
-            backgroundColor: 'rgba(255, 255, 255, 0.18)',
+            backgroundColor: 'transparent',
+            border: '1.5px solid color-mix(in srgb, var(--on-primary, #ffffff) 48%, transparent)',
             color: 'var(--on-primary, #ffffff)',
             flexShrink: 0,
           }}

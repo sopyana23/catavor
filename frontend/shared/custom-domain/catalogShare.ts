@@ -29,10 +29,13 @@ export function resolveCatalogShareUrl(
 
   if (typeof window !== 'undefined') {
     const meta = getCustomDomainMeta();
-    if (meta.slug && meta.host && meta.slug === cleanSlug) {
-      return window.location.origin;
+    const origin = String(window.location.origin || '').trim();
+    if (origin && origin !== 'null') {
+      if (meta.slug && meta.host && meta.slug === cleanSlug) {
+        return origin;
+      }
+      return `${origin}/${cleanSlug}`;
     }
-    return `${window.location.origin}/${cleanSlug}`;
   }
   return `https://catavor.com/${cleanSlug}`;
 }
@@ -263,13 +266,16 @@ export async function downloadInternalQrAsPng(
       waitForFontsBriefly(),
     ]);
 
+    const hasExplicitTheme = Boolean(options?.storeTheme || options?.themeConfig);
     const spec = buildQrPosterLayoutSpec({
       storeSlug,
       storeTitle: options?.storeTitle,
       storeSlogan: options?.storeSlogan,
       storeLogoUrl: options?.storeLogoUrl,
       shareUrl: effectiveShareUrl,
-      accentColor: options?.accentColor || resolveActivePrimaryHex(),
+      // Never leak Merchant Admin's ambient `--primary` (#2563eb / #60a5fa) into a store
+      // that already carries an explicit storefront palette/themeConfig.
+      accentColor: options?.accentColor || (hasExplicitTheme ? undefined : resolveActivePrimaryHex()),
       platformLabel: options?.platformLabel,
       storeTheme: options?.storeTheme,
       themeConfig: options?.themeConfig,

@@ -56,6 +56,10 @@ export interface QrPosterLayoutSpec {
   textSecondary: string;
   accentHex: string;
   onAccentHex: string;
+  headerBandEndHex: string;
+  eyebrowBg: string;
+  eyebrowBorder: string;
+  qrBracketColor: string;
   accentTintBg: string;
   accentTintBorder: string;
   headingFont: string;
@@ -141,8 +145,30 @@ function relativeLuminance(hex: string): number {
   return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
 }
 
+function contrastRatioHex(hexA: string, hexB: string): number {
+  const l1 = relativeLuminance(hexA);
+  const l2 = relativeLuminance(hexB);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
 function pickContrastOnAccent(hex: string): string {
-  return relativeLuminance(hex) > 0.44 ? '#0F172A' : '#FFFFFF';
+  const lightRatio = contrastRatioHex('#FFFFFF', hex);
+  const darkRatio = contrastRatioHex('#0F172A', hex);
+  return darkRatio > lightRatio ? '#0F172A' : '#FFFFFF';
+}
+
+function mixHexColors(baseHex: string, targetHex: string, ratio: number): string {
+  const a = sanitizeAccentHex(baseHex).slice(1);
+  const b = sanitizeAccentHex(targetHex).slice(1);
+  const t = Math.max(0, Math.min(1, ratio));
+  const channels = [0, 2, 4].map((offset) => {
+    const c1 = parseInt(a.slice(offset, offset + 2), 16);
+    const c2 = parseInt(b.slice(offset, offset + 2), 16);
+    return Math.round(c1 + (c2 - c1) * t)
+      .toString(16)
+      .padStart(2, '0');
+  });
+  return `#${channels.join('').toUpperCase()}`;
 }
 
 /**
@@ -252,7 +278,9 @@ export function buildQrPosterLayoutSpec(options: BrandedQrPosterOptions = {}): Q
     borderColor = palette.borderLight;
     textPrimary = palette.textPrimary;
     textSecondary = palette.textSecondary;
-    accentHex = sanitizeAccentHex(accessible?.primary || options.accentColor || palette.primary);
+    // Explicit storefront theme always takes precedence over ambient DOM accent overrides
+    // (such as Merchant Admin's blue `--primary`) so downloaded posters match the store's true palette.
+    accentHex = sanitizeAccentHex(accessible?.primary || palette.primary);
     onAccentHex = accessible?.onPrimary || palette.onPrimary || pickContrastOnAccent(accentHex);
     headingFont = fontPairing.headingFamily;
     bodyFont = fontPairing.bodyFamily;
@@ -332,6 +360,25 @@ export function buildQrPosterLayoutSpec(options: BrandedQrPosterOptions = {}): Q
     urlFontSize = 21;
   }
 
+  // Derive high-contrast header band tonal depth & opposite-polarity eyebrow pill scrim so
+  // `KATALOG DIGITAL RESMI` always stays >= 4.5:1 WCAG AA across all 7 palettes and custom accents.
+  const usesLightOnAccent = relativeLuminance(onAccentHex) >= 0.5;
+  const headerBandEndHex = usesLightOnAccent
+    ? mixHexColors(accentHex, '#000000', 0.18)
+    : mixHexColors(accentHex, '#FFFFFF', 0.14);
+  const eyebrowBg = usesLightOnAccent ? 'rgba(0, 0, 0, 0.18)' : 'rgba(255, 255, 255, 0.24)';
+  const eyebrowBorder = usesLightOnAccent
+    ? 'rgba(255, 255, 255, 0.34)'
+    : hexToRgba(onAccentHex, 0.28);
+
+  // Corner brackets always sit on the pure #FFFFFF ISO QR quiet-zone plate;
+  // for dark themes (where brand accents are luminous/pastel), calibrate to a crisp
+  // same-hue light-surface tone (>= 4.5:1 on white) so brackets never fade out.
+  const qrBracketColor =
+    contrastRatioHex(accentHex, '#FFFFFF') >= 4.5
+      ? accentHex
+      : sanitizeAccentHex(resolveAccessibleAccent(accentHex, 'navy')?.primary || accentHex);
+
   return {
     width: CANVAS_W,
     height: CANVAS_H,
@@ -352,6 +399,10 @@ export function buildQrPosterLayoutSpec(options: BrandedQrPosterOptions = {}): Q
     textSecondary,
     accentHex,
     onAccentHex,
+    headerBandEndHex,
+    eyebrowBg,
+    eyebrowBorder,
+    qrBracketColor,
     accentTintBg: hexToRgba(accentHex, isDark ? 0.18 : 0.10),
     accentTintBorder: hexToRgba(accentHex, isDark ? 0.42 : 0.28),
     headingFont,
@@ -614,7 +665,7 @@ export function drawQrPosterOnCanvas(
       spec.cardY + spec.headerBandH
     );
     bandGrad.addColorStop(0, spec.accentHex);
-    bandGrad.addColorStop(1, hexToRgba(spec.accentHex, spec.isDark ? 0.72 : 0.86));
+    bandGrad.addColorStop(1, spec.headerBandEndHex);
     ctx.fillStyle = bandGrad;
   } else {
     ctx.fillStyle = spec.accentHex;
@@ -641,10 +692,10 @@ export function drawQrPosterOnCanvas(
   const badgeX = centerX - badgeW / 2;
   const badgeY = spec.cardY + 46;
   traceRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, Math.min(21, spec.pillRadius));
-  ctx.fillStyle = hexToRgba(spec.onAccentHex, 0.15);
+  ctx.fillStyle = spec.eyebrowBg;
   ctx.fill();
   ctx.lineWidth = 1.2;
-  ctx.strokeStyle = hexToRgba(spec.onAccentHex, 0.34);
+  ctx.strokeStyle = spec.eyebrowBorder;
   ctx.stroke();
 
   ctx.fillStyle = spec.onAccentHex;
@@ -732,7 +783,7 @@ export function drawQrPosterOnCanvas(
   ctx.strokeStyle = spec.accentTintBorder;
   ctx.stroke();
 
-  drawCornerBrackets(ctx, spec.qrFrameX, spec.qrFrameY, spec.qrFrameSize, spec.accentHex);
+  drawCornerBrackets(ctx, spec.qrFrameX, spec.qrFrameY, spec.qrFrameSize, spec.qrBracketColor);
 
   // Crisp QR Matrix Rendering (keep sharp module edges, generous quiet zone)
   ctx.save();

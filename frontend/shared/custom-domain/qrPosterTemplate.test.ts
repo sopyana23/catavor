@@ -10,6 +10,7 @@ import {
   wrapTextByChars,
   type QrPosterCanvas2DContext,
 } from './qrPosterTemplate.ts';
+import { PUBLIC_PALETTES } from '../theme/storefrontThemeStudio.ts';
 
 function createMockCanvasContext() {
   const ops: Array<{ op: string; args?: unknown[] }> = [];
@@ -186,4 +187,106 @@ test('buildQrPosterLayoutSpec adapts to storefront theme palette, surface style,
   assert.equal(bizSpec.displayUrl, 'dfauna.id');
   assert.equal(bizSpec.footerRightText, 'Katalog Resmi');
   assert.doesNotMatch(bizSpec.footerRightText, /Catavor/i);
+});
+
+function parseCssColor(color: string): [number, number, number, number] {
+  const s = color.trim();
+  if (s.startsWith('#')) {
+    const clean = s.slice(1);
+    const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+    return [
+      parseInt(full.slice(0, 2), 16),
+      parseInt(full.slice(2, 4), 16),
+      parseInt(full.slice(4, 6), 16),
+      1,
+    ];
+  }
+  const m = s.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if (!m) throw new Error(`Unsupported color in test: ${color}`);
+  return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] !== undefined ? Number(m[4]) : 1];
+}
+
+function compositeOver(fg: string, bg: string): [number, number, number] {
+  const [fr, fgG, fb, fa] = parseCssColor(fg);
+  const [br, bgG, bb] = parseCssColor(bg);
+  return [
+    Math.round(fr * fa + br * (1 - fa)),
+    Math.round(fgG * fa + bgG * (1 - fa)),
+    Math.round(fb * fa + bb * (1 - fa)),
+  ];
+}
+
+function wcagContrast(c1: string | [number, number, number], c2: string | [number, number, number]): number {
+  const toLum = (c: string | [number, number, number]) => {
+    const [r, g, b] = Array.isArray(c) ? c : parseCssColor(c).slice(0, 3);
+    const [rl, gl, bl] = [r, g, b].map((v) => {
+      const n = v / 255;
+      return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * rl + 0.7152 * gl + 0.0722 * bl;
+  };
+  const l1 = toLum(c1);
+  const l2 = toLum(c2);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+test('all 7 curated palettes resist Merchant Admin accent leak and maintain WCAG AA contrast on header band, eyebrow pill, and white QR brackets', () => {
+  for (const palette of PUBLIC_PALETTES) {
+    // Simulate download triggered from Merchant Admin (admin-light `--primary: #2563eb`)
+    const spec = buildQrPosterLayoutSpec({
+      storeSlug: 'dfauna',
+      storeTitle: 'DFauna Studio & Kurasi',
+      storeTheme: palette.id,
+      themeConfig: { palette: palette.id, accent_color: '', surface_style: 'elevated', font_pairing: 'editorial' },
+      accentColor: '#2563eb',
+      plan: 'pro_business',
+      shareUrl: 'https://catavor.com/dfauna',
+    });
+
+    assert.equal(
+      spec.accentHex.toLowerCase(),
+      palette.primary.toLowerCase(),
+      `${palette.id}: Merchant Admin accentColor must not override explicit store palette`,
+    );
+    assert.ok(
+      wcagContrast(spec.onAccentHex, spec.accentHex) >= 4.5,
+      `${palette.id}: onAccentHex vs accentHex contrast < 4.5`,
+    );
+    assert.ok(
+      wcagContrast(spec.onAccentHex, spec.headerBandEndHex) >= 4.5,
+      `${palette.id}: onAccentHex vs headerBandEndHex contrast < 4.5`,
+    );
+    const pillOverStart = compositeOver(spec.eyebrowBg, spec.accentHex);
+    const pillOverEnd = compositeOver(spec.eyebrowBg, spec.headerBandEndHex);
+    assert.ok(
+      wcagContrast(spec.onAccentHex, pillOverStart) >= 4.5,
+      `${palette.id}: eyebrow pill contrast (start) < 4.5`,
+    );
+    assert.ok(
+      wcagContrast(spec.onAccentHex, pillOverEnd) >= 4.5,
+      `${palette.id}: eyebrow pill contrast (end) < 4.5`,
+    );
+    assert.ok(
+      wcagContrast(spec.qrBracketColor, '#FFFFFF') >= 4.5,
+      `${palette.id}: qrBracketColor on pure white QR plate contrast < 4.5`,
+    );
+  }
+
+  // Edge case: Obsidian Carbon with pale Ivory Chalk (#e4e4e7) custom accent
+  const ivorySpec = buildQrPosterLayoutSpec({
+    storeSlug: 'dfauna',
+    storeTitle: 'DFauna Studio & Kurasi',
+    storeTheme: 'obsidian',
+    themeConfig: { palette: 'obsidian', accent_color: '#e4e4e7', surface_style: 'sharp', font_pairing: 'swiss' },
+    plan: 'pro_business',
+    shareUrl: 'https://catavor.com/dfauna',
+  });
+  assert.ok(
+    wcagContrast(ivorySpec.qrBracketColor, '#FFFFFF') >= 4.5,
+    'Obsidian + Ivory Chalk must calibrate qrBracketColor >= 4.5:1 on white QR plate',
+  );
+  assert.ok(
+    wcagContrast(ivorySpec.onAccentHex, compositeOver(ivorySpec.eyebrowBg, ivorySpec.accentHex)) >= 4.5,
+    'Obsidian + Ivory Chalk eyebrow pill must stay >= 4.5:1',
+  );
 });

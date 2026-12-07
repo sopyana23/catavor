@@ -102,6 +102,7 @@ export interface ResolvedShareCardTheme {
   borderColor: string;
   primary: string;
   onPrimary: string;
+  badgeText: string;
   accentTintBg: string;
   accentTintBorder: string;
   headingFont: string;
@@ -122,6 +123,10 @@ export function resolveShareCardTheme(
     : null;
   const primary = accessible?.primary || palette.primary;
   const onPrimary = accessible?.onPrimary || palette.onPrimary;
+  // Derive high-contrast tonal badge text so tinted badge pills stay >= 4.5:1 WCAG AA
+  // across every light/dark palette (including navy #2563eb over soft tint).
+  const tonalRamp = accessible || resolveAccessibleAccent(primary, palette.id);
+  const badgeText = tonalRamp?.primaryStrong || primary;
   const fontPairing = FONT_PAIRING_MAP[config.font_pairing] || FONT_PAIRING_MAP.modern;
 
   let cardRadius = 32;
@@ -152,8 +157,9 @@ export function resolveShareCardTheme(
     borderColor: palette.borderLight,
     primary,
     onPrimary,
-    accentTintBg: hexToRgba(primary, palette.isDark ? 0.16 : 0.1),
-    accentTintBorder: hexToRgba(primary, palette.isDark ? 0.38 : 0.28),
+    badgeText,
+    accentTintBg: hexToRgba(primary, palette.isDark ? 0.16 : 0.08),
+    accentTintBorder: hexToRgba(primary, palette.isDark ? 0.38 : 0.26),
     headingFont: fontPairing.headingFamily,
     bodyFont: fontPairing.bodyFamily,
     cardRadius,
@@ -322,7 +328,7 @@ function drawAvatarBadge(
   } else {
     ctx.fillStyle = theme.accentTintBg;
     ctx.fillRect(x, y, size, size);
-    ctx.fillStyle = theme.primary;
+    ctx.fillStyle = theme.badgeText;
     ctx.font = `800 ${Math.round(size * 0.42)}px ${theme.headingFont}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -470,7 +476,7 @@ export async function renderShareStoryCard(
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = theme.accentTintBorder;
     ctx.stroke();
-    ctx.fillStyle = theme.primary;
+    ctx.fillStyle = theme.badgeText;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(badgeText, centerX, badgeY + 27);
@@ -508,9 +514,15 @@ export async function renderShareStoryCard(
     const qrFrameSize = 460;
     const qrFrameX = centerX - qrFrameSize / 2;
     const qrFrameY = dividerY + 46;
+    ctx.save();
+    ctx.shadowColor = theme.isDark ? 'rgba(0, 0, 0, 0.42)' : 'rgba(15, 23, 42, 0.09)';
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 8;
     drawRoundedRectPath(ctx, qrFrameX, qrFrameY, qrFrameSize, qrFrameSize, theme.mediaRadius);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
+    ctx.restore();
+    drawRoundedRectPath(ctx, qrFrameX, qrFrameY, qrFrameSize, qrFrameSize, theme.mediaRadius);
     ctx.lineWidth = 2;
     ctx.strokeStyle = theme.accentTintBorder;
     ctx.stroke();
@@ -625,7 +637,7 @@ export async function renderShareStoryCard(
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = theme.accentTintBorder;
     ctx.stroke();
-    ctx.fillStyle = theme.primary;
+    ctx.fillStyle = theme.badgeText;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(badgeText, innerX + badgeW / 2, badgeY + 25);

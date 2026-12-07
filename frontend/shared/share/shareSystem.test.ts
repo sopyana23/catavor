@@ -7,6 +7,7 @@ import {
   type ShareStoreContext,
 } from './shareMessageTemplates.ts';
 import { resolveShareCardTheme, resolveStoreStorySubtitle } from './shareCardCanvas.ts';
+import { PUBLIC_PALETTES } from '../theme/storefrontThemeStudio.ts';
 
 const EMOJI_REGEX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 
@@ -159,4 +160,82 @@ test('resolveStoreStorySubtitle returns neutral single-line copy without truncat
   assert.equal(subtitle, 'Jelajahi koleksi lengkap & informasi resmi kami');
   assert.equal(subtitle.includes('...'), false);
   assert.equal(EMOJI_REGEX.test(subtitle), false);
+});
+
+function parseColorRgba(color: string): [number, number, number, number] {
+  const s = color.trim();
+  if (s.startsWith('#')) {
+    const clean = s.slice(1);
+    const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+    return [
+      parseInt(full.slice(0, 2), 16),
+      parseInt(full.slice(2, 4), 16),
+      parseInt(full.slice(4, 6), 16),
+      1,
+    ];
+  }
+  const m = s.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if (!m) throw new Error(`Unsupported color: ${color}`);
+  return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] !== undefined ? Number(m[4]) : 1];
+}
+
+function blendRgb(fg: string, bg: string): [number, number, number] {
+  const [fr, fgG, fb, fa] = parseColorRgba(fg);
+  const [br, bgG, bb] = parseColorRgba(bg);
+  return [
+    Math.round(fr * fa + br * (1 - fa)),
+    Math.round(fgG * fa + bgG * (1 - fa)),
+    Math.round(fb * fa + bb * (1 - fa)),
+  ];
+}
+
+function storyContrast(c1: string | [number, number, number], c2: string | [number, number, number]): number {
+  const lum = (c: string | [number, number, number]) => {
+    const [r, g, b] = Array.isArray(c) ? c : parseColorRgba(c).slice(0, 3);
+    const [rl, gl, bl] = [r, g, b].map((v) => {
+      const n = v / 255;
+      return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * rl + 0.7152 * gl + 0.0722 * bl;
+  };
+  const l1 = lum(c1);
+  const l2 = lum(c2);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+test('resolveShareCardTheme achieves >= 4.5:1 WCAG AA contrast across all 7 curated palettes including Blush Porcelain and Obsidian Carbon', () => {
+  for (const palette of PUBLIC_PALETTES) {
+    const t = resolveShareCardTheme(palette.id, {
+      palette: palette.id,
+      accent_color: '',
+      surface_style: 'elevated',
+      font_pairing: 'editorial',
+    });
+    const badgeBg = blendRgb(t.accentTintBg, t.bgCard);
+    assert.ok(
+      storyContrast(t.badgeText, badgeBg) >= 4.5,
+      `${palette.id}: Story badgeText over accentTintBg contrast < 4.5`,
+    );
+    assert.ok(
+      storyContrast(t.onPrimary, t.primary) >= 4.5,
+      `${palette.id}: Story URL pill onPrimary vs primary contrast < 4.5`,
+    );
+    assert.ok(
+      storyContrast(t.primary, t.bgCard) >= 4.5,
+      `${palette.id}: Story price primary vs bgCard contrast < 4.5`,
+    );
+    assert.ok(
+      storyContrast(t.primary, t.bgSubtle) >= 4.5,
+      `${palette.id}: Story CTA link primary vs bgSubtle contrast < 4.5`,
+    );
+  }
+
+  const blush = resolveShareCardTheme('pastel', { palette: 'pastel' });
+  assert.equal(blush.bgDeep, '#fdf6f7');
+  assert.equal(blush.primary, '#a61d4c');
+
+  const obsidian = resolveShareCardTheme('obsidian', { palette: 'obsidian' });
+  assert.equal(obsidian.isDark, true);
+  assert.equal(obsidian.bgDeep, '#0c0c0e');
+  assert.equal(obsidian.primary, '#d4b08c');
 });
