@@ -87,6 +87,7 @@ export interface QrPosterLayoutSpec {
 }
 
 const DEFAULT_ACCENT_HEX = '#0F766E';
+const DEFAULT_QR_POSTER_SUBTITLE = 'Jelajahi koleksi lengkap & informasi resmi kami';
 const CANVAS_W = 1200;
 const CANVAS_H = 1600;
 
@@ -217,7 +218,6 @@ export function buildQrPosterLayoutSpec(options: BrandedQrPosterOptions = {}): Q
   const hasExplicitTheme = Boolean(options.storeTheme || options.themeConfig);
   const storeName =
     String(options.storeTitle || '').trim() || formatStoreFallbackName(options.storeSlug) || 'Katalog Digital';
-  const slogan = String(options.storeSlogan || '').trim();
   const displayUrl = formatShareDisplayHost(options.shareUrl, options.storeSlug);
   const platformLabel = String(options.platformLabel || '').trim() || 'Catavor';
 
@@ -300,7 +300,9 @@ export function buildQrPosterLayoutSpec(options: BrandedQrPosterOptions = {}): Q
   }
 
   const titleLines = wrapTextByChars(storeName, 26, 2);
-  const sloganLines = slogan ? wrapTextByChars(slogan, 48, 2) : [];
+  // Always use a concise, domain-neutral single-line subtitle on downloaded QR posters
+  // so long merchant descriptions never truncate awkwardly with "..." on printed cards.
+  const sloganLines = [DEFAULT_QR_POSTER_SUBTITLE];
 
   const monogramMatch = storeName.match(/[a-zA-Z0-9]/);
   const monogram = (monogramMatch ? monogramMatch[0] : 'C').toUpperCase();
@@ -308,17 +310,14 @@ export function buildQrPosterLayoutSpec(options: BrandedQrPosterOptions = {}): Q
   const cardY = 64;
   const headerBandH = 172;
   const headerCenterY = cardY + headerBandH; // Avatar straddles the editorial header band cleanly (236)
-  const titleStartY = 358;
+  const titleStartY = 368;
   const titleBottomY = titleStartY + (Math.max(1, titleLines.length) - 1) * 56;
   const sloganStartY = titleBottomY + 46;
-  const headerBottomY =
-    sloganLines.length > 0
-      ? sloganStartY + (sloganLines.length - 1) * 34
-      : titleBottomY;
+  const headerBottomY = sloganStartY;
 
-  const qrFrameSize = 620;
+  const qrFrameSize = 640;
   const qrFrameX = (CANVAS_W - qrFrameSize) / 2;
-  const qrFrameY = Math.min(588, Math.max(536, headerBottomY + 48));
+  const qrFrameY = Math.min(568, Math.max(508, headerBottomY + 68));
   const qrPadding = 54;
   const qrImageSize = qrFrameSize - qrPadding * 2;
 
@@ -681,8 +680,13 @@ export function drawQrPosterOnCanvas(
     ctx.restore();
   }
 
-  // Subtle centered architectural accent divider between brand block and QR stage
-  const midRuleY = spec.qrFrameY - 26;
+  // Subtle centered architectural accent divider balanced between subtitle and QR stage
+  const subtitleBaseline =
+    spec.sloganLines.length > 0
+      ? spec.sloganStartY + (spec.sloganLines.length - 1) * 34
+      : spec.titleStartY + (Math.max(1, spec.titleLines.length) - 1) * 56;
+  const pedestalPad = 18;
+  const midRuleY = Math.round((subtitleBaseline + 12 + (spec.qrFrameY - pedestalPad)) / 2);
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(spec.cardX + 120, midRuleY);
@@ -696,7 +700,6 @@ export function drawQrPosterOnCanvas(
   ctx.restore();
 
   // 8. Framed QR Focal Stage + High-Contrast Pure White Quiet Zone Plate
-  const pedestalPad = 18;
   ctx.save();
   traceRoundedRect(
     ctx,

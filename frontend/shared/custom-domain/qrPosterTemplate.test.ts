@@ -108,7 +108,10 @@ test('buildQrPosterLayoutSpec keeps header, QR frame, URL pill, and footer non-o
 
   assert.equal(spec.width, 1200);
   assert.equal(spec.height, 1600);
-  assert.ok(spec.qrFrameY > spec.sloganStartY + 34, 'QR frame must clear multi-line slogan');
+  assert.equal(spec.sloganLines.length, 1);
+  assert.equal(spec.sloganLines[0], 'Jelajahi koleksi lengkap & informasi resmi kami');
+  assert.equal(spec.sloganLines[0].includes('...'), false, 'Neutral poster subtitle must never truncate');
+  assert.ok(spec.qrFrameY > spec.sloganStartY + 34, 'QR frame must clear subtitle');
   assert.ok(spec.instructionY > spec.qrFrameY + spec.qrFrameSize, 'Instruction below QR frame');
   assert.ok(
     spec.urlPillY + spec.urlPillH < spec.footerDividerY,
