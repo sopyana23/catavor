@@ -6,6 +6,7 @@ import { DEFAULT_TIMEZONE } from '../../../shared/timezone/timezoneHelpers';
 import { revokePendingBlobUrl, visibleImageUrlValue } from '../../../shared/upload/deferredImageUpload';
 import { SharedThemeStudioPanel } from '../../../shared/theme/SharedThemeStudioPanel';
 import { SharedAboutLayoutPicker } from '../../../shared/theme/SharedAboutLayoutPicker';
+import { SharedStoreCoverField } from '../../../shared/theme/SharedStoreCoverField';
 import { normalizeStorefrontThemeConfig } from '../../../shared/theme/storefrontThemeStudio';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { DesktopCustomDomainGuidePanel } from '../components/DesktopCustomDomainGuidePanel';
@@ -24,12 +25,16 @@ interface FlexibleSetter {
 export interface DesktopMerchantSettingsViewProps {
   authFetch: any;
   fetchMyQuota: (...args: any[]) => any;
+  handleCoverUpload: any;
   handleLogoUpload: any;
   handleSettingsSave: any;
   handleThemeSelect: any;
   isUserNavRef: any;
+  coverUploading: any;
   logoUploading: any;
+  pendingStoreCover: any;
   pendingStoreLogo: any;
+  setPendingStoreCover: FlexibleSetter;
   setPendingStoreLogo: FlexibleSetter;
   setSettingsFieldErrors: FlexibleSetter;
   setSettingsForm: FlexibleSetter;
@@ -55,12 +60,16 @@ export interface DesktopMerchantSettingsViewProps {
 export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewProps> = ({
   authFetch,
   fetchMyQuota,
+  handleCoverUpload,
   handleLogoUpload,
   handleSettingsSave,
   handleThemeSelect,
   isUserNavRef,
+  coverUploading,
   logoUploading,
+  pendingStoreCover,
   pendingStoreLogo,
+  setPendingStoreCover,
   setPendingStoreLogo,
   setSettingsFieldErrors,
   setSettingsForm,
@@ -187,6 +196,8 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                         storeTitle={settingsForm?.store_title || settings?.store_title}
                         storeSlogan={settingsForm?.store_slogan || settings?.store_slogan}
                         storeLogoUrl={visibleImageUrlValue(settingsForm?.store_logo_url || settings?.store_logo_url)}
+                        storeCoverUrl={visibleImageUrlValue(settingsForm?.store_cover_url || settings?.store_cover_url)}
+                        storeCoverPosition={settingsForm?.store_cover_position || settings?.store_cover_position || 'center'}
                         storeSlug={settingsSlug || storeSlug || ''}
                         currentTheme={settingsForm?.store_theme || settings?.store_theme || 'navy'}
                         currentThemeConfig={settingsForm?.theme_config ?? settings?.theme_config}
@@ -363,6 +374,30 @@ export const DesktopMerchantSettingsView: React.FC<DesktopMerchantSettingsViewPr
                                 }}
                               />
                             </div>
+                          </div>
+
+                          <div className="form-group">
+                            <SharedStoreCoverField
+                              formFactor="desktop"
+                              coverUrl={settingsForm.store_cover_url || ''}
+                              coverPosition={settingsForm.store_cover_position || 'center'}
+                              logoUrl={settingsForm.store_logo_url || ''}
+                              storeTitle={settingsForm.store_title || settings?.store_title}
+                              uploading={coverUploading}
+                              inputId="store-cover-file-input-desktop"
+                              onFileSelect={handleCoverUpload}
+                              onUrlChange={(val) => {
+                                revokePendingBlobUrl(pendingStoreCover?.previewUrl);
+                                setPendingStoreCover(null);
+                                setSettingsForm({ ...settingsForm, store_cover_url: val });
+                              }}
+                              onPositionChange={(pos) => setSettingsForm({ ...settingsForm, store_cover_position: pos })}
+                              onRemove={() => {
+                                revokePendingBlobUrl(pendingStoreCover?.previewUrl);
+                                setPendingStoreCover(null);
+                                setSettingsForm({ ...settingsForm, store_cover_url: '' });
+                              }}
+                            />
                           </div>
 
                           <div className="form-group" data-field-key="settings_store_slogan">

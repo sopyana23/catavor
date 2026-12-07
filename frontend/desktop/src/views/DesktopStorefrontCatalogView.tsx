@@ -4,6 +4,7 @@ import { countActiveCatalogFilters } from '../../../shared/catalog/productTypePi
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
 import { getCatalogReportReasons } from '../../../shared/reporting/reportReasons';
+import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { AdSenseUnit } from '../components/AdSenseUnit';
 import { DesktopCustomSelect } from '../components/DesktopCustomSelect';
 import { buildWALink } from '../constants/catalogDomainConstants';
@@ -133,108 +134,136 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
   subTypeCounts,
   totalCatalogItemsCount
 }) => {
+  const storeCoverUrl = (settings?.store_cover_url || '').trim();
+  const hasStoreCover = Boolean(storeCoverUrl);
+  const coverObjectPosition = resolveCoverObjectPosition(settings?.store_cover_position);
+
+  const renderDesktopShowcaseContent = () => (
+    <>
+      <div className="desktop-store-brand-left">
+        <div className="desktop-store-avatar">
+          {settings.store_logo_url ? (
+            <img 
+              src={settings.store_logo_url} 
+              alt={settings.store_title} 
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+            />
+          ) : (
+            (settings.store_title || storeSlug || 'C').charAt(0).toUpperCase()
+          )}
+        </div>
+        <div className="desktop-store-meta">
+          <div className="desktop-store-title-row">
+            <h1 className="desktop-store-title" style={{ margin: 0 }}>
+              {settings.store_title || 'Katalog Resmi'}
+            </h1>
+          </div>
+          <p className="desktop-store-slogan">
+            {settings.store_slogan || settings.about_slogan || 'Koleksi produk dan layanan unggulan dengan kualitas terbaik dan pemesanan mudah via WhatsApp.'}
+          </p>
+          <div className="desktop-store-badges-row">
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <Package size={14} style={{ color: 'var(--primary)' }} />
+              <strong>{totalCatalogItemsCount}</strong> Total Item
+            </span>
+            {settings.about_location && (
+              <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <MapPin size={14} style={{ color: 'var(--accent-blue, #38bdf8)' }} />
+                <span style={{ maxWidth: '280px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {settings.about_location}
+                </span>
+              </span>
+            )}
+            {settings.show_hours && (
+              <span style={{ fontSize: '0.78rem', color: 'var(--status-success-text, #047857)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                <Clock size={14} /> Buka Layanan
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="desktop-store-actions">
+        {storefrontWA.cleanNumber && (
+          <a
+            href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai produk di katalog Anda.`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-primary"
+            style={{
+              textDecoration: 'none',
+              padding: '0.72rem 1.45rem',
+              fontSize: '0.86rem',
+              borderRadius: '10px',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              boxShadow: '0 4px 14px var(--primary-glow)',
+              backgroundColor: 'var(--primary)',
+              borderColor: 'var(--primary)',
+              color: 'var(--on-primary, #ffffff)'
+            }}
+          >
+            <MessageCircle size={17} />
+            <span>Hubungi Penjual</span>
+          </a>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedFauna(null);
+            activeDetailItemIdRef.current = null;
+            setActivePublicTab('about');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="btn-secondary"
+          style={{
+            padding: '0.72rem 1.4rem',
+            fontSize: '0.86rem',
+            borderRadius: '10px',
+            fontWeight: 700,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease'
+          }}
+          title="Lihat Profil & Informasi Lengkap"
+        >
+          <Info size={16} style={{ color: 'var(--primary)' }} />
+          <span>Tentang Kami</span>
+        </button>
+      </div>
+    </>
+  );
+
   return (
     (
           <>
             {/* Desktop Brand Showcase Hero (Single Brand Hub - Integrated Header) */}
             {!error && activePublicTab === 'catalog' && settings && settings.dormancy_status !== 'suspended' && !settings.is_suspended && settings.dormancy_status !== 'banned' && (
               <>
-                <section className="desktop-store-showcase animate-fade-in">
-                  <div className="desktop-store-brand-left">
-                    <div className="desktop-store-avatar">
-                      {settings.store_logo_url ? (
-                        <img 
-                          src={settings.store_logo_url} 
-                          alt={settings.store_title} 
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                <section
+                  className={`desktop-store-showcase animate-fade-in${hasStoreCover ? ' has-store-cover' : ''}`}
+                  data-has-cover={hasStoreCover ? 'true' : undefined}
+                >
+                  {hasStoreCover ? (
+                    <>
+                      <div className="catavor-hero-cover-strip desktop-store-cover-strip">
+                        <img
+                          src={storeCoverUrl}
+                          alt={`Sampul ${settings.store_title || 'Katalog Resmi'}`}
+                          style={{ objectPosition: coverObjectPosition }}
                         />
-                      ) : (
-                        (settings.store_title || storeSlug || 'C').charAt(0).toUpperCase()
-                      )}
-                    </div>
-                    <div className="desktop-store-meta">
-                      <div className="desktop-store-title-row">
-                        <h1 className="desktop-store-title" style={{ margin: 0 }}>
-                          {settings.store_title || 'Katalog Resmi'}
-                        </h1>
                       </div>
-                      <p className="desktop-store-slogan">
-                        {settings.store_slogan || settings.about_slogan || 'Koleksi produk dan layanan unggulan dengan kualitas terbaik dan pemesanan mudah via WhatsApp.'}
-                      </p>
-                      <div className="desktop-store-badges-row">
-                        <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                          <Package size={14} style={{ color: 'var(--primary)' }} />
-                          <strong>{totalCatalogItemsCount}</strong> Total Item
-                        </span>
-                        {settings.about_location && (
-                          <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <MapPin size={14} style={{ color: 'var(--accent-blue, #38bdf8)' }} />
-                            <span style={{ maxWidth: '280px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {settings.about_location}
-                            </span>
-                          </span>
-                        )}
-                        {settings.show_hours && (
-                          <span style={{ fontSize: '0.78rem', color: 'var(--status-success-text, #047857)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
-                            <Clock size={14} /> Buka Layanan
-                          </span>
-                        )}
+                      <div className="desktop-store-showcase-body">
+                        {renderDesktopShowcaseContent()}
                       </div>
-                    </div>
-                  </div>
-
-                  <div className="desktop-store-actions">
-                    {storefrontWA.cleanNumber && (
-                      <a
-                        href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai produk di katalog Anda.`)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-primary"
-                        style={{
-                          textDecoration: 'none',
-                          padding: '0.72rem 1.45rem',
-                          fontSize: '0.86rem',
-                          borderRadius: '10px',
-                          fontWeight: 700,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.5rem',
-                          boxShadow: '0 4px 14px var(--primary-glow)',
-                          backgroundColor: 'var(--primary)',
-                          borderColor: 'var(--primary)',
-                          color: 'var(--on-primary, #ffffff)'
-                        }}
-                      >
-                        <MessageCircle size={17} />
-                        <span>Hubungi Penjual</span>
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedFauna(null);
-                        activeDetailItemIdRef.current = null;
-                        setActivePublicTab('about');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="btn-secondary"
-                      style={{
-                        padding: '0.72rem 1.4rem',
-                        fontSize: '0.86rem',
-                        borderRadius: '10px',
-                        fontWeight: 700,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease'
-                      }}
-                      title="Lihat Profil & Informasi Lengkap"
-                    >
-                      <Info size={16} style={{ color: 'var(--primary)' }} />
-                      <span>Tentang Kami</span>
-                    </button>
-                  </div>
+                    </>
+                  ) : (
+                    renderDesktopShowcaseContent()
+                  )}
                 </section>
               </>
             )}

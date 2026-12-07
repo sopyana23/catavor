@@ -437,6 +437,8 @@ function App() {
       promo_banner: '',
       store_title: 'Catavor',
       store_logo_url: '',
+      store_cover_url: '',
+      store_cover_position: 'center',
       store_theme: ssrTheme || 'navy',
       default_is_comments_enabled: '1',
       default_require_comment_approval: '0',
@@ -448,6 +450,7 @@ function App() {
   const [token, setToken] = useState<string | null>(() => getClientSessionMarker())
 
   const [pendingStoreLogo, setPendingStoreLogo] = useState<StagedImageSelection | null>(null)
+  const [pendingStoreCover, setPendingStoreCover] = useState<StagedImageSelection | null>(null)
 
   const fwdRef = useRef<any>({});
 
@@ -1813,6 +1816,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     mfaChallenge,
     paymentMethod,
     paymentProofPreview,
+    pendingStoreCover,
     pendingStoreLogo,
     platformSettings,
     portalTab,
@@ -1875,6 +1879,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setMfaSetupPending,
     setMfaStepUpAction,
     setPaymentProofPreview,
+    setPendingStoreCover,
     setPendingStoreLogo,
     setPortalTab,
     setPreviousPortalTab,
@@ -1950,11 +1955,13 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
 
   const {
     BROKEN_IMG_FALLBACK,
+    coverUploading,
     fetchDetails,
     getCategoryOptionsForType,
     getRecommendations,
     handleAddMasterOption,
     handleBatchImageUpload,
+    handleCoverUpload,
     handleDeleteMasterOption,
     handleExecuteProductDelete,
     handleExportCatalog,
@@ -2008,6 +2015,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     masterShippingCoverages,
     masterStatuses,
     openCardActionMenuId,
+    pendingStoreCover,
     pendingStoreLogo,
     platformSettings,
     resetCrudState,
@@ -2040,6 +2048,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
     setIsFreePrice,
     setItemToDelete,
     setOpenCardActionMenuId,
+    setPendingStoreCover,
     setPendingStoreLogo,
     setRenameMasterModalData,
     setSelectedFauna,
@@ -2710,6 +2719,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               handleFirstPasswordSubmit={handleFirstPasswordSubmit}
               handleGoogleSSO={handleGoogleSSO}
               handleLoginSubmit={handleLoginSubmit}
+              handleCoverUpload={handleCoverUpload}
               handleLogoUpload={handleLogoUpload}
               handleLogout={handleLogout}
               handleMarkAllAsRead={handleMarkAllAsRead}
@@ -2757,6 +2767,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               loginFieldErrors={loginFieldErrors}
               loginForm={loginForm}
               loginLoading={loginLoading}
+              coverUploading={coverUploading}
               logoUploading={logoUploading}
               masterCategoryContextTab={masterCategoryContextTab}
               merchantTicketTextareaRef={merchantTicketTextareaRef}
@@ -2781,6 +2792,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               openEditModal={openEditModal}
               openForgotPasswordModal={openForgotPasswordModal}
               openStoreChooserModal={openStoreChooserModal}
+              pendingStoreCover={pendingStoreCover}
               pendingStoreLogo={pendingStoreLogo}
               platformSettings={platformSettings}
               popoverNotifications={popoverNotifications}
@@ -2838,6 +2850,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use' | 'prohib
               setNewTicketForm={setNewTicketForm}
               setNotifSearchQuery={setNotifSearchQuery}
               setPendingNotifDelete={setPendingNotifDelete}
+              setPendingStoreCover={setPendingStoreCover}
               setPendingStoreLogo={setPendingStoreLogo}
               setProfileFieldErrors={setProfileFieldErrors}
               setProfileForm={setProfileForm}

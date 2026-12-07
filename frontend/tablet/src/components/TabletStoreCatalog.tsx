@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { applyPublicStoreTheme } from '../../../shared/theme/merchantAdminTheme';
 import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
+import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 import { formatCatalogPrice } from '../../../shared/catalog/itemFormValidation';
 import { SharedCatalogEmptyState } from '../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../shared/catalog/SharedPublicProductCard';
@@ -897,6 +898,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               plan: store.plan || 'free',
               store_title: store.store_title || store.name || 'Katalog Resmi',
               store_logo_url: store.store_logo_url || store.logo_url || '',
+              store_cover_url: store.store_cover_url || '',
+              store_cover_position: store.store_cover_position || 'center',
               store_slogan: store.store_slogan || store.slogan || 'Memudahkan pelanggan menjelajahi produk dan informasi bisnis.',
               store_theme: store.store_theme || 'navy',
               whatsapp_number: store.whatsapp_number || store.phone || '',
@@ -924,6 +927,8 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
           plan: store.plan || 'free',
           store_title: store.store_title || store.name || 'Katalog Resmi',
           store_logo_url: store.store_logo_url || store.logo_url || '',
+          store_cover_url: store.store_cover_url || '',
+          store_cover_position: store.store_cover_position || 'center',
           store_slogan: store.store_slogan || store.slogan || 'Memudahkan pelanggan menjelajahi produk dan informasi bisnis.',
           store_theme: store.store_theme || 'navy',
           whatsapp_number: store.whatsapp_number || store.phone || '',
@@ -3605,32 +3610,20 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
       <main>
       {/* 2. Tablet Brand Showcase Hero (Parity with Desktop: Shown on Catalog view, actions on the right) */}
-      {!isStoreSuspended && activePublicTab === 'catalog' && (
-        <section style={{
-          maxWidth: '1024px',
-          margin: '1.5rem auto 1.25rem auto',
-          padding: isTabletMini ? '0 1rem' : '0 1.5rem'
-        }}>
-          <div className="tablet-storefront-hero" style={{
-            backgroundColor: 'var(--bg-card)',
-            borderRadius: '1.15rem',
-            border: '1px solid var(--border-light)',
-            padding: isTabletMini ? '1.25rem' : '1.65rem',
-            boxShadow: 'var(--shadow-premium, 0 4px 20px rgba(0, 0, 0, 0.05))',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '1.25rem',
-            flexWrap: 'wrap'
-          }}>
+      {!isStoreSuspended && activePublicTab === 'catalog' && (() => {
+        const tabletCoverUrl = (settings?.store_cover_url || '').trim();
+        const hasTabletCover = Boolean(tabletCoverUrl);
+        const tabletCoverPos = resolveCoverObjectPosition(settings?.store_cover_position);
+        const heroInner = (
+          <>
             {/* Brand Left: Avatar + Title + Slogan + Badges */}
-            <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', flex: 1, minWidth: isTabletMini ? '240px' : '280px' }}>
+            <div className="tablet-storefront-hero-brand" style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', flex: 1, minWidth: isTabletMini ? '240px' : '280px' }}>
               <div className="tablet-storefront-hero-avatar" style={{
                 width: isTabletMini ? '64px' : '76px',
                 height: isTabletMini ? '64px' : '76px',
                 borderRadius: '1.15rem',
-                backgroundColor: 'var(--primary-glow)',
-                border: '2px solid var(--primary)',
+                backgroundColor: hasTabletCover ? 'var(--bg-card)' : 'var(--primary-glow)',
+                border: hasTabletCover ? '4px solid var(--bg-card)' : '2px solid var(--primary)',
                 overflow: 'hidden',
                 display: 'flex',
                 alignItems: 'center',
@@ -3647,7 +3640,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 )}
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+              <div className="tablet-storefront-hero-meta" style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
                   <h1 className="tablet-storefront-hero-title" style={{
                     fontSize: isTabletMini ? '1.25rem' : '1.45rem',
@@ -3696,7 +3689,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
             </div>
 
             {/* CTAs on the Right (Parity with Desktop: Hubungi Penjual & Tentang Kami on the right) */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <div className="tablet-storefront-hero-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
               {storefrontWA.cleanNumber && (
                 <a
                   href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai produk di katalog Anda.`)}
@@ -3756,9 +3749,74 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 <span>Tentang Kami</span>
               </button>
             </div>
+          </>
+        );
+
+        return (
+        <section style={{
+          maxWidth: '1024px',
+          margin: '1.5rem auto 1.25rem auto',
+          padding: isTabletMini ? '0 1rem' : '0 1.5rem'
+        }}>
+          <div
+            className={`tablet-storefront-hero${hasTabletCover ? ' has-store-cover' : ''}`}
+            data-has-cover={hasTabletCover ? 'true' : undefined}
+            style={
+              hasTabletCover
+                ? {
+                    backgroundColor: 'var(--bg-card)',
+                    borderRadius: '1.15rem',
+                    border: '1px solid var(--border-light)',
+                    padding: 0,
+                    boxShadow: 'var(--shadow-premium, 0 4px 20px rgba(0, 0, 0, 0.05))',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflow: 'hidden',
+                  }
+                : {
+                    backgroundColor: 'var(--bg-card)',
+                    borderRadius: '1.15rem',
+                    border: '1px solid var(--border-light)',
+                    padding: isTabletMini ? '1.25rem' : '1.65rem',
+                    boxShadow: 'var(--shadow-premium, 0 4px 20px rgba(0, 0, 0, 0.05))',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '1.25rem',
+                    flexWrap: 'wrap'
+                  }
+            }
+          >
+            {hasTabletCover ? (
+              <>
+                <div className="catavor-hero-cover-strip tablet-store-cover-strip">
+                  <img
+                    src={tabletCoverUrl}
+                    alt={`Sampul ${settings.store_title || 'Katalog Resmi'}`}
+                    style={{ objectPosition: tabletCoverPos }}
+                  />
+                </div>
+                <div
+                  className="tablet-storefront-hero-body"
+                  style={{
+                    padding: isTabletMini ? '0.95rem 1.25rem 1.25rem' : '1.1rem 1.65rem 1.55rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '1.25rem',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  {heroInner}
+                </div>
+              </>
+            ) : (
+              heroInner
+            )}
           </div>
         </section>
-      )}
+        );
+      })()}
 
       {/* 3. Suspended Catalog State */}
       {isStoreSuspended && (

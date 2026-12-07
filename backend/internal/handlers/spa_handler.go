@@ -620,7 +620,7 @@ func buildStorefrontOpenGraphMeta(c *fiber.Ctx, db *gorm.DB, cfg *config.Config,
 	}
 	ogTitle := storeTitle + " — Katalog Digital"
 	ogDesc := firstNonEmptyTrimmed(store.StoreSlogan, store.AboutSlogan, store.AboutDescription, "Jelajahi katalog digital resmi dan lakukan pemesanan dengan mudah.")
-	ogImage := sanitizeOGImageURL(store.StoreLogoURL, origin)
+	ogImage := sanitizeOGImageURL(firstNonEmptyTrimmed(store.StoreCoverURL, store.StoreLogoURL), origin)
 	ogType := "website"
 
 	if itemStr := strings.TrimSpace(c.Query("item")); itemStr != "" {

@@ -16,6 +16,8 @@ type Store struct {
 	WhatsappNumber                string         `gorm:"type:text" json:"whatsapp_number"`
 	OfficialWebsite               string         `gorm:"size:255" json:"official_website"`
 	StoreLogoURL                  string         `gorm:"type:text" json:"store_logo_url"`
+	StoreCoverURL                 string         `gorm:"type:text;default:''" json:"store_cover_url"`
+	StoreCoverPosition            string         `gorm:"size:16;default:'center'" json:"store_cover_position"`
 	StoreTheme                    string         `gorm:"size:50;default:'navy'" json:"store_theme"`
 	ThemeConfig                   datatypes.JSON `gorm:"type:jsonb" json:"theme_config,omitempty"`
 	AboutTitle                    string         `gorm:"size:255" json:"about_title"`

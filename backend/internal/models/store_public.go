@@ -25,6 +25,8 @@ type PublicStoreView struct {
 	WhatsappNumber     string    `json:"whatsapp_number"`
 	OfficialWebsite    string    `json:"official_website"`
 	StoreLogoURL       string    `json:"store_logo_url"`
+	StoreCoverURL      string    `json:"store_cover_url"`
+	StoreCoverPosition string    `json:"store_cover_position"`
 	StoreTheme         string    `json:"store_theme"`
 	AboutTitle         string    `json:"about_title"`
 	AboutSlogan        string    `json:"about_slogan"`
@@ -68,6 +70,8 @@ func (s *Store) ToPublicView() *PublicStoreView {
 		WhatsappNumber:     s.WhatsappNumber,
 		OfficialWebsite:    s.OfficialWebsite,
 		StoreLogoURL:       s.StoreLogoURL,
+		StoreCoverURL:      s.StoreCoverURL,
+		StoreCoverPosition: s.StoreCoverPosition,
 		StoreTheme:         s.StoreTheme,
 		AboutTitle:         s.AboutTitle,
 		AboutSlogan:        s.AboutSlogan,

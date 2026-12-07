@@ -503,6 +503,39 @@ func TestStoreUpdateProfile_SQLite(t *testing.T) {
 			t.Errorf("store_logo_url = %q, want %q", got.StoreLogoURL, newLogo)
 		}
 	})
+
+	t.Run("store_cover_dan_focal_point_disanitasi", func(t *testing.T) {
+		ownCover := fmt.Sprintf("/storage/stores/%d/branding/2026/12/hero_cover.jpg", own.ID)
+		code, resp := storeReq(t, app, "PUT", "/stores/profile", fmt.Sprintf(`{"store_cover_url":"%s","store_cover_position":"TOP"}`, ownCover), withStore("owner", "toko-baru-ku"))
+		if code != 200 {
+			t.Fatalf("status = %d, want 200 (resp %v)", code, resp)
+		}
+		var got models.Store
+		if err := db.First(&got, own.ID).Error; err != nil {
+			t.Fatalf("reload store: %v", err)
+		}
+		if got.StoreCoverURL != ownCover {
+			t.Errorf("store_cover_url = %q, want %q", got.StoreCoverURL, ownCover)
+		}
+		if got.StoreCoverPosition != "top" {
+			t.Errorf("store_cover_position = %q, want top", got.StoreCoverPosition)
+		}
+
+		// Invalid focal point and javascript: URL must be sanitized
+		code, _ = storeReq(t, app, "PUT", "/stores/profile", `{"store_cover_url":"javascript:alert(9)","store_cover_position":"diagonal-evil"}`, withStore("owner", "toko-baru-ku"))
+		if code != 200 {
+			t.Fatalf("status = %d, want 200", code)
+		}
+		if err := db.First(&got, own.ID).Error; err != nil {
+			t.Fatalf("reload store after invalid cover: %v", err)
+		}
+		if strings.HasPrefix(strings.ToLower(got.StoreCoverURL), "javascript:") {
+			t.Errorf("store_cover_url = %q, want disaring", got.StoreCoverURL)
+		}
+		if got.StoreCoverPosition != "center" {
+			t.Errorf("store_cover_position = %q, want center fallback", got.StoreCoverPosition)
+		}
+	})
 }
 
 // ---------------------------------------------------------------------------

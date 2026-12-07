@@ -31,6 +31,7 @@ import {
   ensureFontPairingLoaded,
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
+  resolveCoverObjectPosition,
   type AboutLayoutId,
   type CanvasBgId,
   type CardDensityId,
@@ -53,6 +54,8 @@ export interface SharedThemeStudioPanelProps {
   storeTitle?: string;
   storeSlogan?: string;
   storeLogoUrl?: string;
+  storeCoverUrl?: string;
+  storeCoverPosition?: string;
   storeSlug?: string;
   currentTheme?: string;
   currentThemeConfig?: unknown;
@@ -145,6 +148,8 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   storeTitle,
   storeSlogan,
   storeLogoUrl,
+  storeCoverUrl,
+  storeCoverPosition,
   storeSlug,
   currentTheme,
   currentThemeConfig,
@@ -659,7 +664,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           </div>
         ) : (
           <>
-        {/* Mini Hero Block */}
+        {/* Mini Hero Block (supports Overlap Cover when storeCoverUrl is set) */}
         <div
           style={{
             backgroundColor: previewCardBg,
@@ -667,18 +672,46 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             borderRadius: previewRadius,
             boxShadow: previewShadow,
             backdropFilter: draft.surface_style === 'glass' ? 'blur(12px)' : undefined,
+            overflow: 'hidden',
+          }}
+        >
+          {(storeCoverUrl || '').trim() && (
+            <div
+              style={{
+                width: '100%',
+                height: draft.hero_layout === 'compact' ? '56px' : '74px',
+                overflow: 'hidden',
+                backgroundColor: palette.bgDeep,
+              }}
+            >
+              <img
+                src={(storeCoverUrl || '').trim()}
+                alt={`Sampul ${displayTitle}`}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  objectPosition: resolveCoverObjectPosition(storeCoverPosition),
+                  display: 'block',
+                }}
+              />
+            </div>
+          )}
+        <div
+          style={{
             padding:
               draft.hero_layout === 'compact'
                 ? '0.65rem 0.8rem'
                 : draft.hero_layout === 'centered'
-                  ? '1.15rem 0.9rem'
-                  : '0.9rem 1rem',
+                  ? '1.05rem 0.9rem'
+                  : '0.85rem 1rem',
+            paddingTop: (storeCoverUrl || '').trim() ? '0.6rem' : undefined,
             display: 'flex',
             flexDirection: draft.hero_layout === 'centered' ? 'column' : 'row',
             alignItems: 'center',
             justifyContent: draft.hero_layout === 'centered' ? 'center' : 'space-between',
             textAlign: draft.hero_layout === 'centered' ? 'center' : 'left',
-            gap: draft.hero_layout === 'centered' ? '0.55rem' : '0.7rem',
+            gap: draft.hero_layout === 'centered' ? '0.5rem' : '0.7rem',
           }}
         >
           <div
@@ -695,14 +728,24 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
               style={{
                 width: draft.hero_layout === 'compact' ? '34px' : '42px',
                 height: draft.hero_layout === 'compact' ? '34px' : '42px',
+                marginTop: (storeCoverUrl || '').trim()
+                  ? draft.hero_layout === 'centered'
+                    ? '-28px'
+                    : '-22px'
+                  : undefined,
+                position: 'relative',
+                zIndex: 2,
                 borderRadius:
                   draft.surface_style === 'elevated'
                     ? '999px'
                     : draft.surface_style === 'sharp'
                       ? '4px'
                       : '10px',
-                backgroundColor: previewGlow,
-                border: `1px solid ${previewPrimary}`,
+                backgroundColor: (storeCoverUrl || '').trim() ? palette.bgCard : previewGlow,
+                border: (storeCoverUrl || '').trim()
+                  ? `3px solid ${palette.bgCard}`
+                  : `1px solid ${previewPrimary}`,
+                boxShadow: (storeCoverUrl || '').trim() ? '0 4px 10px rgba(0,0,0,0.16)' : undefined,
                 color: previewPrimary,
                 display: 'flex',
                 alignItems: 'center',
@@ -783,6 +826,7 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
           >
             Hubungi Penjual
           </div>
+        </div>
         </div>
 
         {/* Mini Product Cards Grid (Shows Ratio 1:1 / 4:5 / 4:3 + Surface + Font + Density live) */}

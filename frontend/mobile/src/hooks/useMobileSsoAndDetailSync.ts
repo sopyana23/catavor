@@ -960,6 +960,11 @@ useEffect(() => {
     return runHandleLogoUpload(actionCtxRef.current, e);
   };
 
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { runHandleCoverUpload } = await import('../actions/mobileDeferredActions');
+    return runHandleCoverUpload(actionCtxRef.current, e);
+  };
+
   // Open Add Form
   // Open Create Form with Dynamic Quota Guard
   const openCreateSheet = () => {
@@ -1409,6 +1414,7 @@ Mohon bantuan untuk meninjau kembali produk kami. Terima kasih atas pengertian d
     handleImageUpload,
     handleLandingPlanSelect,
     handleLoginSubmit,
+    handleCoverUpload,
     handleLogoUpload,
     handleLogout,
     handleMFAVerified,

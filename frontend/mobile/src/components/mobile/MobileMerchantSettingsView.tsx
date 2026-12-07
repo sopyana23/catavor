@@ -1,6 +1,7 @@
 import { Shield, Check, Lock, Key, AlertTriangle, EyeOff, Eye, History, Download, RefreshCw, Search, X, Loader, FileText, ShieldCheck, Package, Store, CreditCard, Flag, ChevronDown, ChevronRight, MessageCircle, Sparkles, Palette, Database, Globe, CheckCircle2, Upload, Plus, Share2, Trash2, Edit3, Info, User, Smartphone, FolderMinus } from 'lucide-react';
 import { SharedThemeStudioPanel } from '../../../../shared/theme/SharedThemeStudioPanel';
 import { SharedAboutLayoutPicker } from '../../../../shared/theme/SharedAboutLayoutPicker';
+import { SharedStoreCoverField } from '../../../../shared/theme/SharedStoreCoverField';
 import { normalizeStorefrontThemeConfig } from '../../../../shared/theme/storefrontThemeStudio';
 import { catalogInvalidInputStyle, CatalogFieldError } from '../../../../shared/catalog/CatalogFieldValidationUI';
 import { getClientSessionMarker, markClientSessionActive, COOKIE_SESSION_MARKER } from '../../../../shared/auth/cookieSession';
@@ -56,6 +57,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
     handleCatalogDeleted,
     handleDeleteMasterOption,
     handleExportCatalog,
+    handleCoverUpload,
     handleLogoUpload,
     handleLogout,
     handleProfileUpdate,
@@ -64,11 +66,13 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
     handleThemeSelect,
     isAdminSheetDragging,
     isExportingActivity,
+    coverUploading,
     logoUploading,
     masterCategoryContextTab,
     mobileAccountSubTab,
     mobileSettingsTab,
     newClassInput,
+    pendingStoreCover,
     pendingStoreLogo,
     profileError,
     profileFieldErrors,
@@ -90,6 +94,7 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
     setMobileSettingsTab,
     setMobileSubPageView,
     setNewClassInput,
+    setPendingStoreCover,
     setPendingStoreLogo,
     setProfileFieldErrors,
     setProfileForm,
@@ -957,6 +962,8 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                               storeTitle={settingsForm?.store_title || settings?.store_title}
                                               storeSlogan={settingsForm?.store_slogan || settings?.store_slogan}
                                               storeLogoUrl={visibleImageUrlValue(settingsForm?.store_logo_url || settings?.store_logo_url)}
+                                              storeCoverUrl={visibleImageUrlValue(settingsForm?.store_cover_url || settings?.store_cover_url)}
+                                              storeCoverPosition={settingsForm?.store_cover_position || settings?.store_cover_position || 'center'}
                                               storeSlug={settingsSlug || storeSlug || ''}
                                               currentTheme={settingsForm?.store_theme || settings?.store_theme || 'navy'}
                                               currentThemeConfig={settingsForm?.theme_config ?? settings?.theme_config}
@@ -1131,6 +1138,30 @@ export const MobileMerchantSettingsView: React.FC<MobileMerchantSettingsViewProp
                                                     style={{ fontSize: '0.82rem' }}
                                                   />
                                                 </div>
+                                              </div>
+
+                                              <div className="form-group">
+                                                <SharedStoreCoverField
+                                                  formFactor="mobile"
+                                                  coverUrl={settingsForm.store_cover_url || ''}
+                                                  coverPosition={settingsForm.store_cover_position || 'center'}
+                                                  logoUrl={settingsForm.store_logo_url || ''}
+                                                  storeTitle={settingsForm.store_title || settings?.store_title}
+                                                  uploading={coverUploading}
+                                                  inputId="store-cover-file-input-mobile"
+                                                  onFileSelect={handleCoverUpload}
+                                                  onUrlChange={(val) => {
+                                                    revokePendingBlobUrl(pendingStoreCover?.previewUrl);
+                                                    setPendingStoreCover(null);
+                                                    setSettingsForm({ ...settingsForm, store_cover_url: val });
+                                                  }}
+                                                  onPositionChange={(pos) => setSettingsForm({ ...settingsForm, store_cover_position: pos })}
+                                                  onRemove={() => {
+                                                    revokePendingBlobUrl(pendingStoreCover?.previewUrl);
+                                                    setPendingStoreCover(null);
+                                                    setSettingsForm({ ...settingsForm, store_cover_url: '' });
+                                                  }}
+                                                />
                                               </div>
 
                                               <div className="form-group" data-field-key="settings_store_slogan">

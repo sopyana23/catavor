@@ -539,7 +539,7 @@ export async function runHandleSettingsSave(
 
   ctx.setSettingsLoading(true);
   ctx.setSettingsSuccess(null);
-  let uploadedLogoKey = '';
+  const uploadedKeysToRollback: string[] = [];
   const currentSlug = ctx.getStoreSlug() || ctx.storeSlug || '';
   const logoUploadHeaders: Record<string, string> = {
     Accept: 'application/json',
@@ -554,13 +554,31 @@ export async function runHandleSettingsSave(
         headers: logoUploadHeaders,
       },
     });
-    uploadedLogoKey = resolvedLogo.uploadedKey;
+    if (resolvedLogo.uploadedKey) uploadedKeysToRollback.push(resolvedLogo.uploadedKey);
+
+    const resolvedCover = await resolveOrUploadDeferredImage({
+      currentValue: ctx.settingsForm.store_cover_url || '',
+      staged: ctx.pendingStoreCover || null,
+      uploadOpts: {
+        endpoint: `${API_BASE}/storage/upload?category=branding&variant=store_cover${currentSlug ? `&slug=${encodeURIComponent(currentSlug)}` : ''}`,
+        headers: logoUploadHeaders,
+      },
+    });
+    if (resolvedCover.uploadedKey) uploadedKeysToRollback.push(resolvedCover.uploadedKey);
+
     ctx.setPendingStoreLogo(null);
-    ctx.setSettingsForm((prev: any) => ({ ...prev, store_logo_url: resolvedLogo.finalUrl }));
+    if (ctx.setPendingStoreCover) ctx.setPendingStoreCover(null);
+    ctx.setSettingsForm((prev: any) => ({
+      ...prev,
+      store_logo_url: resolvedLogo.finalUrl,
+      store_cover_url: resolvedCover.finalUrl,
+    }));
 
     const payload = {
       ...ctx.settingsForm,
       store_logo_url: resolvedLogo.finalUrl,
+      store_cover_url: resolvedCover.finalUrl,
+      store_cover_position: ctx.settingsForm.store_cover_position || 'center',
       slug: cleanNewSlug || currentNormalized,
       about_cards: ctx.settingsForm.about_cards ? JSON.parse(ctx.settingsForm.about_cards) : [],
       social_links: ctx.settingsForm.social_links ? JSON.parse(ctx.settingsForm.social_links) : [],
@@ -592,6 +610,8 @@ export async function runHandleSettingsSave(
         official_website: store.official_website || '',
         store_title: store.store_title || 'Catavor',
         store_logo_url: store.store_logo_url || '',
+        store_cover_url: store.store_cover_url || '',
+        store_cover_position: store.store_cover_position || 'center',
         store_theme: store.store_theme || ctx.settingsForm.store_theme || 'navy',
         theme_config: store.theme_config || ctx.settingsForm.theme_config || null,
         timezone: store.timezone || ctx.settingsForm.timezone || DEFAULT_TIMEZONE,
@@ -640,8 +660,8 @@ export async function runHandleSettingsSave(
         ctx.showToast('Pengaturan katalog Anda berhasil disimpan!');
       }
     } else {
-      if (uploadedLogoKey) {
-        await rollbackUploadedStorageObject({ key: uploadedLogoKey, headers: logoUploadHeaders, apiBase: API_BASE });
+      for (const k of uploadedKeysToRollback) {
+        await rollbackUploadedStorageObject({ key: k, headers: logoUploadHeaders, apiBase: API_BASE });
       }
       if (res.status === 401) {
         ctx.handleUnauthorized();
@@ -650,8 +670,8 @@ export async function runHandleSettingsSave(
       }
     }
   } catch (err: any) {
-    if (uploadedLogoKey) {
-      await rollbackUploadedStorageObject({ key: uploadedLogoKey, headers: logoUploadHeaders, apiBase: API_BASE });
+    for (const k of uploadedKeysToRollback) {
+      await rollbackUploadedStorageObject({ key: k, headers: logoUploadHeaders, apiBase: API_BASE });
     }
     console.error(err);
     ctx.showToast(err?.message || 'Koneksi internet bermasalah. Gagal menyimpan pengaturan.', 'error');

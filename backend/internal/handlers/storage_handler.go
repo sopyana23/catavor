@@ -255,7 +255,7 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 			})
 		}
 
-		// 4. Auto-Resize maintaining aspect ratio (varian khusus untuk platform_branding agar tajam & ringan)
+		// 4. Auto-Resize maintaining aspect ratio (varian khusus untuk platform_branding & branding agar tajam & ringan)
 		bounds := img.Bounds()
 		variant := strings.ToLower(strings.TrimSpace(c.Query("variant", c.FormValue("variant", ""))))
 		maxW, maxH := 1920, 1920
@@ -274,6 +274,9 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 			default:
 				maxW, maxH = 1024, 512
 			}
+		} else if category == "branding" && variant == "store_cover" {
+			// Hero cover banner: landscape ringan namun tajam di layar Retina (1600x640 max)
+			maxW, maxH = 1600, 640
 		}
 		if bounds.Dx() > maxW || bounds.Dy() > maxH {
 			img = fitImageWithinBounds(img, maxW, maxH)
@@ -281,7 +284,12 @@ func (h *StorageHandler) Upload(c *fiber.Ctx) error {
 
 		// 5. Re-encode cleanly tanpa EXIF/webshell sambil mempertahankan alpha transparency untuk PNG/platform_branding
 		forcePNG := category == "platform_branding" && (variant == "favicon" || strings.EqualFold(decodedFmt, "png") || imageHasAlphaTransparency(img))
-		encodedBuf, encCT, encExt, encErr := encodeSanitizedImage(img, decodedFmt, forcePNG)
+		encodeFmt := decodedFmt
+		if category == "branding" && variant == "store_cover" && !imageHasAlphaTransparency(img) {
+			// Cover banner tanpa alpha dikompresi ke JPEG quality 85 agar ringan dimuat di jaringan mobile
+			encodeFmt = "jpeg"
+		}
+		encodedBuf, encCT, encExt, encErr := encodeSanitizedImage(img, encodeFmt, forcePNG)
 		if encErr != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"success": false,

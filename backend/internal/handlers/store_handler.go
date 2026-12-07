@@ -47,6 +47,15 @@ func NewStoreHandler(db *gorm.DB, args ...interface{}) *StoreHandler {
 	return h
 }
 
+func sanitizeStoreCoverPosition(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "top", "center", "bottom":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return "center"
+	}
+}
+
 type PublicStoreDTO struct {
 	ID                      uint           `json:"id"`
 	Slug                    string         `json:"slug"`
@@ -56,6 +65,8 @@ type PublicStoreDTO struct {
 	WhatsappNumber          string         `json:"whatsapp_number"`
 	OfficialWebsite         string         `json:"official_website"`
 	StoreLogoURL            string         `json:"store_logo_url"`
+	StoreCoverURL           string         `json:"store_cover_url"`
+	StoreCoverPosition      string         `json:"store_cover_position"`
 	StoreTheme              string         `json:"store_theme"`
 	ThemeConfig             datatypes.JSON `json:"theme_config,omitempty"`
 	AboutTitle              string         `json:"about_title"`
@@ -370,6 +381,8 @@ func (h *StoreHandler) ShowStore(c *fiber.Ctx) error {
 		WhatsappNumber:          store.WhatsappNumber,
 		OfficialWebsite:         store.OfficialWebsite,
 		StoreLogoURL:            store.StoreLogoURL,
+		StoreCoverURL:           store.StoreCoverURL,
+		StoreCoverPosition:      sanitizeStoreCoverPosition(store.StoreCoverPosition),
 		StoreTheme:              store.StoreTheme,
 		ThemeConfig:             store.ThemeConfig,
 		AboutTitle:              store.AboutTitle,
@@ -1395,6 +1408,30 @@ func (h *StoreHandler) UpdateStore(c *fiber.Ctx) error {
 			store.StoreLogoURL = cleanLogoURL
 		}
 	}
+	oldCover := store.StoreCoverURL
+	if val, ok := payload["store_cover_url"].(string); ok {
+		cleanCoverURL := security.SanitizeURL(val)
+		if cleanCoverURL != "" && services.IsInternalStorageReference(cleanCoverURL) && services.StoreScopedPublicMediaKey(cleanCoverURL, store.ID, "branding", "products") == "" {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"success": false,
+				"message": "URL sampul etalase tidak sah: hanya berkas milik toko Anda sendiri yang diizinkan.",
+			})
+		}
+		if cleanCoverURL != oldCover {
+			// Zero Orphan Objects: hapus sampul branding lama milik toko sendiri setelah transaksi DB sukses.
+			oldCoverKey := services.StoreScopedPublicMediaKey(oldCover, store.ID, "branding")
+			newCoverKey := services.StoreScopedPublicMediaKey(cleanCoverURL, store.ID, "branding")
+			if oldCoverKey != "" && oldCoverKey != newCoverKey {
+				filesToDelete = append(filesToDelete, oldCoverKey)
+			}
+			store.StoreCoverURL = cleanCoverURL
+		}
+	}
+	if val, ok := payload["store_cover_position"].(string); ok {
+		store.StoreCoverPosition = sanitizeStoreCoverPosition(val)
+	} else if strings.TrimSpace(store.StoreCoverPosition) == "" {
+		store.StoreCoverPosition = "center"
+	}
 	if val, ok := payload["store_theme"].(string); ok && val != "" {
 		cleanTheme := services.SanitizePublicStoreThemeToken(security.SanitizePlainText(val, 50))
 		store.StoreTheme = cleanTheme
@@ -2319,9 +2356,11 @@ func buildUserStoreSummaries(db *gorm.DB, userID uint) ([]fiber.Map, []models.St
 			"slug":              s.Slug,
 			"store_title":       s.StoreTitle,
 			"store_slogan":      s.StoreSlogan,
-			"store_theme":       theme,
-			"store_logo_url":    s.StoreLogoURL,
-			"plan":              s.Plan,
+			"store_theme":          theme,
+			"store_logo_url":       s.StoreLogoURL,
+			"store_cover_url":      s.StoreCoverURL,
+			"store_cover_position": sanitizeStoreCoverPosition(s.StoreCoverPosition),
+			"plan":                 s.Plan,
 			"payment_status":    s.PaymentStatus,
 			"whatsapp_number":   s.WhatsappNumber,
 			"timezone":          storeTz,
@@ -2588,9 +2627,11 @@ func (h *StoreHandler) CreateStore(c *fiber.Ctx) error {
 		"slug":            newStore.Slug,
 		"store_title":     newStore.StoreTitle,
 		"store_slogan":    newStore.StoreSlogan,
-		"store_theme":     newStore.StoreTheme,
-		"store_logo_url":  newStore.StoreLogoURL,
-		"plan":            newStore.Plan,
+		"store_theme":          newStore.StoreTheme,
+		"store_logo_url":       newStore.StoreLogoURL,
+		"store_cover_url":      newStore.StoreCoverURL,
+		"store_cover_position": sanitizeStoreCoverPosition(newStore.StoreCoverPosition),
+		"plan":                 newStore.Plan,
 		"payment_status":  newStore.PaymentStatus,
 		"whatsapp_number": newStore.WhatsappNumber,
 	}
@@ -2714,9 +2755,11 @@ func (h *StoreHandler) SwitchStore(c *fiber.Ctx) error {
 			"slug":            targetStore.Slug,
 			"store_title":     targetStore.StoreTitle,
 			"store_slogan":    targetStore.StoreSlogan,
-			"store_theme":     theme,
-			"store_logo_url":  targetStore.StoreLogoURL,
-			"plan":            targetStore.Plan,
+			"store_theme":          theme,
+			"store_logo_url":       targetStore.StoreLogoURL,
+			"store_cover_url":      targetStore.StoreCoverURL,
+			"store_cover_position": sanitizeStoreCoverPosition(targetStore.StoreCoverPosition),
+			"plan":                 targetStore.Plan,
 			"payment_status":  targetStore.PaymentStatus,
 			"whatsapp_number": targetStore.WhatsappNumber,
 		},

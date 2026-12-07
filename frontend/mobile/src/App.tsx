@@ -1523,9 +1523,14 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
   const [pendingStoreLogo, setPendingStoreLogo] = useState<StagedImageSelection | null>(null)
   const pendingStoreLogoRef = useRef<StagedImageSelection | null>(null)
   pendingStoreLogoRef.current = pendingStoreLogo
+  const [coverUploading, setCoverUploading] = useState<boolean>(false)
+  const [pendingStoreCover, setPendingStoreCover] = useState<StagedImageSelection | null>(null)
+  const pendingStoreCoverRef = useRef<StagedImageSelection | null>(null)
+  pendingStoreCoverRef.current = pendingStoreCover
   useEffect(() => {
     return () => {
       revokePendingBlobUrl(pendingStoreLogoRef.current?.previewUrl)
+      revokePendingBlobUrl(pendingStoreCoverRef.current?.previewUrl)
     }
   }, [])
 
@@ -2738,7 +2743,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     getRecommendations, goToAbout, goToCatalog, goToRegisterStep, handleAddMasterOption, handleApplyPreset,
     handleBackToPlanSelect, handleBatchImageUpload, handleCancelRegistration, handleCloseDetailSheet, handleConfirmMobileCancel, handleDeleteMasterOption,
     handleExitProductTypeSelector, handleFaunaDelete, handleFaunaSubmit, handleFirstPasswordSubmit, handleGoogleSSO, handleImageUpload,
-    handleLandingPlanSelect, handleLoginSubmit, handleLogoUpload, handleLogout, handleMFAVerified, handleOpenPolicy,
+    handleLandingPlanSelect, handleLoginSubmit, handleCoverUpload, handleLogoUpload, handleLogout, handleMFAVerified, handleOpenPolicy,
     handlePolicyBack, handleProfileUpdate, handleRegisterSubmit, handleRenameMasterOption, handleSaveBackupPassword, handleSelectProductType,
     handleSettingsSave, handleStableLogout, handleThemeSelect, normalizeUploadedUrl, openCreateSheet, openDetailsSheet,
     openEditSheet, parseRupiahInput, processCheckoutSubmission,
@@ -2784,7 +2789,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     isFreePrice, isReservedStoreSlug, isSuspendedAccountState, lastPaidPriceRef, loadData, loginForm,
     masterCategoryContextTab, mobileAnalyticsCacheRef, mobileAulaaChannel, mobileCatalogMetricsLastFetchRef, mobileFetchTicketsPingRef, mobileIsFetchingTicketDetailsRef,
     mobileIsFetchingTicketsRef, mobileLastLoadedSlugRef, mobileLastTicketsFetchTimeRef, mobileLastTokenCheckTimeRef, mobileSettingsTab, mobileVerifiedTokenRef, normalizeUploadedUrl,
-    openEditSheet, paymentMethod, paymentProofNote, paymentProofPreview, pendingStoreLogo, pendingStoreLogoRef,
+    openEditSheet, paymentMethod, paymentProofNote, paymentProofPreview, pendingStoreCover, pendingStoreCoverRef, pendingStoreLogo, pendingStoreLogoRef,
     platformSettings, playSupportChime, prevTicketMessagesRef, profileForm, profileOtpCode, profilePasswordMode,
     readTicketIdsRef, registerBillingCycle, registerForm, registerPlan, resetCrudState, selectedPaymentFamily,
     selectedTicket, setActiveImageIndex, setActiveTab, setAdminItemsRefreshKey, setAdminSubTab, setAdminUser,
@@ -2795,9 +2800,9 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setEditId, setEditingModerationMeta, setError, setFaunas, setFirstPasswordError, setFirstPasswordFieldErrors, setFirstPasswordLoading,
     setInlineStoreWaError, setInlineStoreWaNumber, setIsCreatingTicket, setIsDetailActive, setIsFirstTimeLogin, setIsFreePrice,
     setIsPasswordChanged, setIsStartingAppeal, setIsSubmittingCSAT, setIsUploadingAttachment, setLoadingTickets, setLoginError,
-    setLoginFieldErrors, setLoginLoading, setLoginRedirectPortal, setLogoUploading, setMfaChallenge, setMfaSetupPending,
+    setLoginFieldErrors, setLoginLoading, setLoginRedirectPortal, setCoverUploading, setLogoUploading, setMfaChallenge, setMfaSetupPending,
     setMfaStepUpAction, setMobileGatewayDisruption, setMobileGatewayPhase, setMobileGatewayRedirectUrl, setMobileSettingsTab, setNewTicketForm,
-    setPendingCheckoutIsFree, setPendingCheckoutPlanOverride, setPendingStoreLogo, setPortalTab, setPresetModalData, setProfileError,
+    setPendingCheckoutIsFree, setPendingCheckoutPlanOverride, setPendingStoreCover, setPendingStoreLogo, setPortalTab, setPresetModalData, setProfileError,
     setProfileFieldErrors, setProfileForm, setProfileLoading, setProfileOtpCode, setProfileOtpCooldown, setProfileOtpError,
     setProfileOtpLoading, setProfileOtpSent, setProfileOtpSuccess, setProfilePasswordMode, setProfileSuccess, setRegOTPCooldown,
     setRegOtpNextAction, setRegOtpNotice, setRegisterError, setRegisterForm, setRegisterLoading, setRegisterPlan,
@@ -2911,7 +2916,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     handleCancelRegistration, handleCatalogDeleted, handleClearReadNotifications, handleCloseDetailSheet, handleCloseStoreChooserModal, handleConfirmMobileCancel, handleCreateStoreSubmit,
     handleDeleteMasterOption, handleDismissNotification, handleDownloadAttachmentImage, handleDownloadDocument, handleExitProductTypeSelector, handleExportCatalog,
     handleExtendStoreActivity, handleFaunaDelete, handleFaunaSubmit, handleFirstPasswordSubmit, handleGoogleSSO, handleImageUpload,
-    handleLandingPlanSelect, handleLoginSubmit, handleLogoUpload, handleLogout, handleMFAVerified, handleMarkAllAsRead,
+    handleLandingPlanSelect, handleLoginSubmit, handleCoverUpload, handleLogoUpload, handleLogout, handleMFAVerified, handleMarkAllAsRead,
     handleMarkAsRead, handleMobileConfirmDiscardAndExit, handleMobileConfirmSaveAndExit, handleNavigateToTicketFromNotif, handleNotifFilterChange, handleOpenAppealTicket,
     handleOpenFixItem, handleOpenPolicy, handlePolicyBack, handleProfileUpdate, handleRegisterSubmit, handleRenameMasterOption,
     handleSafeExternalRedirect, handleSaveBackupPassword, handleSelectMobilePaymentFamily, handleSelectProductType, handleSettingsSave, handleShareItem,
@@ -2926,7 +2931,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     isSubmittingCSAT, isSubmittingReply, isSubmittingReport, isSubmittingTicket, isSuspendedAccountState, isUploadingAttachment,
     isUserNavRef, itemsPage, landingCategory, lastPaidPriceRef, lightboxIndex, liveAulaaMethods,
     loadData, loadMoreNotifications, loading, loadingMore, loadingTickets, loginError,
-    loginFieldErrors, loginForm, loginLoading, loginRedirectPortal, logoUploading, masterCategoryContextTab,
+    loginFieldErrors, loginForm, loginLoading, loginRedirectPortal, coverUploading, logoUploading, masterCategoryContextTab,
     messagesEndRef, mfaChallenge, mfaSetupPending, mfaStepUpAction, mobileAccountSubTab, mobileAulaaChannel,
     mobileGatewayDisruption, mobileGatewayPhase, mobileGatewayRedirectUrl, mobileIdentity, mobilePickedFamilyRef, mobileSettingsTab,
     mobileSubPageView, newClassInput, newTicketForm, normalizeUploadedUrl, notifCategoryFilter, notifFilter,
@@ -2934,7 +2939,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     notifSentinelRef, notifSystemCount, notifications, openArchiveConfirmModal, openCreateSheet, openDetailsSheet,
     openDocumentPreview, openEditSheet, openForgotPasswordModal, openStoreChooserModal, paginatedAdminItems, parseModerationCase,
     parseRupiahInput, paymentMethod, paymentProofError, paymentProofNote, paymentProofPreview, pendingNotifDelete,
-    pendingStoreLogo, platformBranding, platformSettings, policies, portalTab, presetModalData,
+    pendingStoreCover, pendingStoreLogo, platformBranding, platformSettings, policies, portalTab, presetModalData,
     processCheckoutSubmission, productTypeCounts, productTypeFilter, profileError, profileFieldErrors, profileForm,
     profileLoading, profileSuccess, publicCategoryCounts, quickPolicyDragY, quickPolicyDragYRef, quickPolicyTouchStartY,
     readCount, readTicketIdsRef, regOTPCooldown, regOtpNextAction, regOtpNotice, registerError, registerForm, registerLoading, registerPlan,
@@ -2956,7 +2961,7 @@ const renderPolicyPage = (type: 'terms' | 'privacy' | 'acceptable_use') => {
     setLoginForm, setMasterCategoryContextTab, setMfaChallenge, setMfaSetupPending, setMfaStepUpAction, setMobileAccountSubTab,
     setMobileAulaaChannel, setMobileGatewayDisruption, setMobileGatewayPhase, setMobileSettingsTab, setMobileSubPageView, setNewClassInput,
     setNewTicketForm, setNotifSearchQuery, setPaymentMethod, setPaymentProofError, setPaymentProofNote, setPaymentProofPreview,
-    setPendingNotifDelete, setPendingStoreLogo, setPortalTab, setPresetModalData, setProductTypeFilter, setProfileFieldErrors,
+    setPendingNotifDelete, setPendingStoreCover, setPendingStoreLogo, setPortalTab, setPresetModalData, setProductTypeFilter, setProfileFieldErrors,
     setProfileForm, setProfileSubTab, setQuickPolicyDragY, setRegOTPCooldown, setRegOtpNextAction, setRegOtpNotice,
     setRegisterError, setRegisterForm, setRegisterLoading, setRegisterPlan, setRegisterStep, setRenameMasterModalData,
     setReportEmail, setReportFormError, setReportModalData, setReportNotes, setReportReason, setSearch,

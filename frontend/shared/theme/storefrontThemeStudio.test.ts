@@ -5,12 +5,15 @@ import {
   CURATED_ACCENT_SWATCHES,
   PALETTE_MAP,
   PUBLIC_PALETTES,
+  STORE_COVER_POSITIONS,
   TEMPLATE_CATEGORIES,
   THEME_STUDIO_TEMPLATES,
   defaultStorefrontThemeConfig,
   getContrastRatio,
+  normalizeStoreCoverPosition,
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
+  resolveCoverObjectPosition,
 } from './storefrontThemeStudio.ts';
 
 test('all 14 Canva-style starter templates normalize cleanly, cover all 4 niche categories, and meet WCAG AA contrast', () => {
@@ -152,4 +155,19 @@ test('legacy stores without theme_config retain backward-compatible defaults', (
   assert.equal(sage.surface_style, 'default');
   assert.equal(sage.about_layout, 'bento');
   assert.equal(sage.canvas_bg, 'solid');
+});
+
+test('store cover focal point sanitizer only accepts top, center, or bottom with safe fallback', () => {
+  assert.equal(STORE_COVER_POSITIONS.length, 3);
+  assert.equal(normalizeStoreCoverPosition('TOP'), 'top');
+  assert.equal(normalizeStoreCoverPosition('center'), 'center');
+  assert.equal(normalizeStoreCoverPosition(' bottom '), 'bottom');
+  assert.equal(normalizeStoreCoverPosition('left'), 'center');
+  assert.equal(normalizeStoreCoverPosition(''), 'center');
+  assert.equal(normalizeStoreCoverPosition(null), 'center');
+
+  assert.equal(resolveCoverObjectPosition('top'), 'center top');
+  assert.equal(resolveCoverObjectPosition('center'), 'center center');
+  assert.equal(resolveCoverObjectPosition('bottom'), 'center bottom');
+  assert.equal(resolveCoverObjectPosition('bad-value'), 'center center');
 });

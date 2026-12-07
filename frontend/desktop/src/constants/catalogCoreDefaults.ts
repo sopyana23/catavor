@@ -305,6 +305,8 @@ export interface ShopSettings {
   official_website?: string
   store_title?: string
   store_logo_url?: string
+  store_cover_url?: string
+  store_cover_position?: 'top' | 'center' | 'bottom' | string
   store_theme?: string
   theme_config?: Record<string, unknown> | null
   timezone?: string

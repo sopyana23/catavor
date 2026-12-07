@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Circle, ExternalLink, Globe, MapPin, MessageCircle, Palette, Sparkles, Store } from 'lucide-react';
+import { resolveCoverObjectPosition } from '../../../shared/theme/storefrontThemeStudio';
 
 export interface DesktopSettingsLivePreviewProps {
   settingsForm: any;
@@ -31,6 +32,8 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
   const slogan = (settingsForm?.store_slogan || '').trim() || 'Tambahkan slogan singkat untuk memperkenalkan katalog Anda.';
   const slugDisplay = (settingsSlug || storeSlug || 'tautan-katalog').trim();
   const logoUrl = (settingsForm?.store_logo_url || '').trim();
+  const coverUrl = (settingsForm?.store_cover_url || '').trim();
+  const coverObjectPosition = resolveCoverObjectPosition(settingsForm?.store_cover_position);
   const themeKey = String(settingsForm?.store_theme || 'navy').toLowerCase();
   const themeMeta = THEME_SWATCHES[themeKey] || THEME_SWATCHES.navy;
 
@@ -118,10 +121,27 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
           <div
             style={{
               borderRadius: '0.8rem',
-              padding: '1rem',
               backgroundColor: themeMeta.bg,
               border: `1px solid ${themeMeta.primary}45`,
               color: themeMeta.light ? '#0f172a' : '#f8fafc',
+              overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {coverUrl && (
+              <div style={{ width: '100%', height: '82px', overflow: 'hidden', backgroundColor: themeMeta.bg }}>
+                <img
+                  src={coverUrl}
+                  alt={`Sampul ${title}`}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: coverObjectPosition, display: 'block' }}
+                />
+              </div>
+            )}
+          <div
+            style={{
+              padding: '1rem',
+              paddingTop: coverUrl ? '0.65rem' : '1rem',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.65rem'
@@ -132,9 +152,13 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
                 style={{
                   width: '44px',
                   height: '44px',
+                  marginTop: coverUrl ? '-26px' : undefined,
+                  position: 'relative',
+                  zIndex: 2,
                   borderRadius: '0.68rem',
-                  backgroundColor: `${themeMeta.primary}22`,
-                  border: `1px solid ${themeMeta.primary}55`,
+                  backgroundColor: coverUrl ? themeMeta.bg : `${themeMeta.primary}22`,
+                  border: coverUrl ? `3px solid ${themeMeta.bg}` : `1px solid ${themeMeta.primary}55`,
+                  boxShadow: coverUrl ? '0 4px 12px rgba(15, 23, 42, 0.18)' : undefined,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -234,6 +258,7 @@ export const DesktopSettingsLivePreview: React.FC<DesktopSettingsLivePreviewProp
                 </span>
               )}
             </div>
+          </div>
           </div>
 
           {storeSlug && (

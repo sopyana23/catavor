@@ -1280,8 +1280,10 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
     getStoreSlug,
     handleUnauthorized,
     mobileSettingsTab,
+    pendingStoreCover,
     pendingStoreLogo,
     setMobileSettingsTab,
+    setPendingStoreCover,
     setPendingStoreLogo,
     setSettings,
     setSettingsFieldErrors,
@@ -1343,7 +1345,7 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
 
     setSettingsLoading(true)
     setSettingsSuccess(null)
-    let uploadedLogoKey = '';
+    const uploadedKeysToRollback: string[] = [];
     const currentLogoSlug = getStoreSlug() || (window.location.pathname.toLowerCase().includes('/admin') && !isPlatformAdmin(adminUser) ? (storeSlug || adminUser?.store_slug) : storeSlug) || '';
     const logoUploadHeaders: Record<string, string> = {
       Accept: 'application/json',
@@ -1358,14 +1360,32 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
           headers: logoUploadHeaders,
         },
       });
-      uploadedLogoKey = resolvedLogo.uploadedKey;
+      if (resolvedLogo.uploadedKey) uploadedKeysToRollback.push(resolvedLogo.uploadedKey);
+
+      const resolvedCover = await resolveOrUploadDeferredImage({
+        currentValue: settingsForm.store_cover_url || '',
+        staged: pendingStoreCover || null,
+        uploadOpts: {
+          endpoint: `${API_BASE}/storage/upload?category=branding&variant=store_cover${currentLogoSlug ? `&slug=${encodeURIComponent(currentLogoSlug)}` : ''}`,
+          headers: logoUploadHeaders,
+        },
+      });
+      if (resolvedCover.uploadedKey) uploadedKeysToRollback.push(resolvedCover.uploadedKey);
+
       setPendingStoreLogo(null);
-      setSettingsForm((prev: any) => ({ ...prev, store_logo_url: resolvedLogo.finalUrl }));
+      if (setPendingStoreCover) setPendingStoreCover(null);
+      setSettingsForm((prev: any) => ({
+        ...prev,
+        store_logo_url: resolvedLogo.finalUrl,
+        store_cover_url: resolvedCover.finalUrl,
+      }));
 
       // Decode arrays from JSON string for backend validation
       const payload = {
         ...settingsForm,
         store_logo_url: resolvedLogo.finalUrl,
+        store_cover_url: resolvedCover.finalUrl,
+        store_cover_position: settingsForm.store_cover_position || 'center',
         slug: cleanNewSlug || currentNormalized,
         about_cards: settingsForm.about_cards ? JSON.parse(settingsForm.about_cards) : [],
         social_links: settingsForm.social_links ? JSON.parse(settingsForm.social_links) : []
@@ -1398,6 +1418,8 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
           official_website: store.official_website || '',
           store_title: store.store_title || 'Catavor',
           store_logo_url: store.store_logo_url || '',
+          store_cover_url: store.store_cover_url || '',
+          store_cover_position: store.store_cover_position || 'center',
           store_theme: store.store_theme || settingsForm.store_theme || 'navy',
           theme_config: store.theme_config || settingsForm.theme_config || null,
           timezone: store.timezone || settingsForm.timezone || DEFAULT_TIMEZONE,
@@ -1445,11 +1467,11 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
           } catch { }
           showToast(`Tautan toko berhasil diperbarui ke catavor.com/${newSlug}!`);
         } else {
-          showToast('Pengaturan & logo katalog berhasil disimpan!');
+          showToast('Pengaturan & identitas katalog berhasil disimpan!');
         }
       } else {
-        if (uploadedLogoKey) {
-          await rollbackUploadedStorageObject({ key: uploadedLogoKey, headers: logoUploadHeaders, apiBase: API_BASE });
+        for (const k of uploadedKeysToRollback) {
+          await rollbackUploadedStorageObject({ key: k, headers: logoUploadHeaders, apiBase: API_BASE });
         }
         if (res.status === 401) {
           handleUnauthorized()
@@ -1458,8 +1480,8 @@ export async function runHandleSettingsSave(ctx: Record<string, any>, e?: React.
         }
       }
     } catch (err: any) {
-      if (uploadedLogoKey) {
-        await rollbackUploadedStorageObject({ key: uploadedLogoKey, headers: logoUploadHeaders, apiBase: API_BASE });
+      for (const k of uploadedKeysToRollback) {
+        await rollbackUploadedStorageObject({ key: k, headers: logoUploadHeaders, apiBase: API_BASE });
       }
       console.error(err)
       showToast(err?.message || 'Koneksi internet bermasalah. Gagal menyimpan pengaturan.', 'error')
@@ -3490,4 +3512,36 @@ export async function runHandleLogoUpload(ctx: Record<string, any>, e: React.Cha
       setLogoUploading(false)
     }
   
+}
+
+export async function runHandleCoverUpload(ctx: Record<string, any>, e: React.ChangeEvent<HTMLInputElement>) {
+  const {
+    pendingStoreCoverRef,
+    setCoverUploading,
+    setPendingStoreCover,
+    setSettingsForm,
+    showToast,
+  } = ctx;
+
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    setCoverUploading(true)
+    try {
+      const staged = await stageDeferredImageFile(file, {
+        maxSizeBytes: 5 * 1024 * 1024,
+        requireSquare: false,
+        prevPreviewUrl: pendingStoreCoverRef.current?.previewUrl,
+      })
+      if (!staged.ok) {
+        showToast(staged.error, 'error')
+        return
+      }
+      setPendingStoreCover(staged.selection)
+      setSettingsForm((prev: any) => ({ ...prev, store_cover_url: staged.selection.previewUrl }))
+      showToast('Sampul siap. Klik Simpan Pengaturan', 'info')
+    } finally {
+      setCoverUploading(false)
+    }
 }

@@ -116,6 +116,9 @@ func TestP0_UpdateStore_BlocksCrossTenantAndPlatformFileDeletion(t *testing.T) {
 		"foreign_logo_qs":    {"store_logo_url": poisonVictim},
 		"platform_logo_qs":   {"store_logo_url": poisonPlatform},
 		"private_logo":       {"store_logo_url": poisonPrivate},
+		"foreign_cover_qs":   {"store_cover_url": poisonVictim},
+		"platform_cover_qs":  {"store_cover_url": poisonPlatform},
+		"private_cover":      {"store_cover_url": poisonPrivate},
 		"foreign_banner_qs":  {"promo_banner": poisonVictim},
 		"platform_banner_qs": {"promo_banner": poisonPlatform},
 	} {
@@ -126,12 +129,13 @@ func TestP0_UpdateStore_BlocksCrossTenantAndPlatformFileDeletion(t *testing.T) {
 
 	// 2. Even if poisoned legacy values already exist in DB, clearing them must NEVER delete victim/platform/private files
 	if err := db.Model(&models.Store{}).Where("id = ?", attackerStore.ID).Updates(map[string]interface{}{
-		"store_logo_url": poisonVictim,
-		"promo_banner":   poisonPlatform,
+		"store_logo_url":  poisonVictim,
+		"store_cover_url": poisonVictim,
+		"promo_banner":    poisonPlatform,
 	}).Error; err != nil {
 		t.Fatalf("seed legacy poisoned store columns: %v", err)
 	}
-	if code := putStore(map[string]interface{}{"store_logo_url": "", "promo_banner": ""}); code != http.StatusOK {
+	if code := putStore(map[string]interface{}{"store_logo_url": "", "store_cover_url": "", "promo_banner": ""}); code != http.StatusOK {
 		t.Fatalf("clear poisoned fields status=%d, want 200", code)
 	}
 	time.Sleep(120 * time.Millisecond)

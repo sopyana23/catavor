@@ -12,6 +12,7 @@ import { fetchStoreProfileDeduped } from '../../../shared/store/storeProfileFetc
 import { writeCachedPublicStoreTheme } from '../../../shared/theme/loadingGateTheme';
 import { SharedThemeStudioPanel } from '../../../shared/theme/SharedThemeStudioPanel';
 import { SharedAboutLayoutPicker } from '../../../shared/theme/SharedAboutLayoutPicker';
+import { SharedStoreCoverField } from '../../../shared/theme/SharedStoreCoverField';
 import { normalizeStorefrontThemeConfig } from '../../../shared/theme/storefrontThemeStudio';
 import { COOKIE_SESSION_MARKER, markClientSessionActive } from '../../../shared/auth/cookieSession';
 import {
@@ -882,17 +883,22 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
   const [saving, setSaving] = useState(false);
   const [settingsFieldErrors, setSettingsFieldErrors] = useState<FieldErrors<string>>({});
   const [logoUploading, setLogoUploading] = useState(false);
+  const [coverUploading, setCoverUploading] = useState(false);
   const [bannerUploading, setBannerUploading] = useState(false);
   const [pendingLogoSelection, setPendingLogoSelection] = useState<StagedImageSelection | null>(null);
+  const [pendingCoverSelection, setPendingCoverSelection] = useState<StagedImageSelection | null>(null);
   const [pendingBannerSelection, setPendingBannerSelection] = useState<StagedImageSelection | null>(null);
   const pendingLogoRef = useRef<StagedImageSelection | null>(null);
+  const pendingCoverRef = useRef<StagedImageSelection | null>(null);
   const pendingBannerRef = useRef<StagedImageSelection | null>(null);
   pendingLogoRef.current = pendingLogoSelection;
+  pendingCoverRef.current = pendingCoverSelection;
   pendingBannerRef.current = pendingBannerSelection;
 
   useEffect(() => {
     return () => {
       revokePendingBlobUrl(pendingLogoRef.current?.previewUrl);
+      revokePendingBlobUrl(pendingCoverRef.current?.previewUrl);
       revokePendingBlobUrl(pendingBannerRef.current?.previewUrl);
     };
   }, []);
@@ -951,6 +957,8 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     store_title: '',
     store_slogan: '',
     store_logo_url: '',
+    store_cover_url: '',
+    store_cover_position: 'center',
     promo_banner: '',
     store_theme: 'navy',
     theme_config: null as Record<string, unknown> | null,
@@ -1010,6 +1018,8 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           store_title: data.store_title || data.name || '',
           store_slogan: data.store_slogan || data.slogan || '',
           store_logo_url: data.store_logo_url || data.logo_url || '',
+          store_cover_url: data.store_cover_url || '',
+          store_cover_position: data.store_cover_position || 'center',
           promo_banner: data.promo_banner || data.banner_url || '',
           store_theme: currentTheme,
           theme_config: data.theme_config || null,
@@ -1163,6 +1173,16 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
       });
       if (resolvedLogo.uploadedKey) uploadedKeysToRollback.push(resolvedLogo.uploadedKey);
 
+      const resolvedCover = await resolveOrUploadDeferredImage({
+        currentValue: settingsForm.store_cover_url,
+        staged: pendingCoverSelection,
+        uploadOpts: {
+          endpoint: `/api/storage/upload?category=branding&variant=store_cover${slugQuery}`,
+          headers: uploadHeaders,
+        },
+      });
+      if (resolvedCover.uploadedKey) uploadedKeysToRollback.push(resolvedCover.uploadedKey);
+
       const resolvedBanner = await resolveOrUploadDeferredImage({
         currentValue: settingsForm.promo_banner,
         staged: pendingBannerSelection,
@@ -1174,11 +1194,14 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
       if (resolvedBanner.uploadedKey) uploadedKeysToRollback.push(resolvedBanner.uploadedKey);
 
       setPendingLogoSelection(null);
+      setPendingCoverSelection(null);
       setPendingBannerSelection(null);
 
       const nextForm = {
         ...settingsForm,
         store_logo_url: resolvedLogo.finalUrl,
+        store_cover_url: resolvedCover.finalUrl,
+        store_cover_position: settingsForm.store_cover_position || 'center',
         promo_banner: resolvedBanner.finalUrl,
       };
       setSettingsForm(nextForm);
@@ -1355,6 +1378,29 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
     }
   };
 
+  const handleCoverFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setCoverUploading(true);
+    try {
+      const staged = await stageDeferredImageFile(file, {
+        maxSizeBytes: 5 * 1024 * 1024,
+        requireSquare: false,
+        prevPreviewUrl: pendingCoverRef.current?.previewUrl,
+      });
+      if (!staged.ok) {
+        showToast(staged.error, 'error');
+        return;
+      }
+      setPendingCoverSelection(staged.selection);
+      setSettingsForm(prev => ({ ...prev, store_cover_url: staged.selection.previewUrl }));
+      showToast('Sampul siap. Klik Simpan', 'info');
+    } finally {
+      setCoverUploading(false);
+    }
+  };
+
   const handleBannerFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -1522,6 +1568,8 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
           storeTitle={settingsForm.store_title}
           storeSlogan={settingsForm.store_slogan}
           storeLogoUrl={visibleImageUrlValue(settingsForm.store_logo_url)}
+          storeCoverUrl={visibleImageUrlValue(settingsForm.store_cover_url)}
+          storeCoverPosition={settingsForm.store_cover_position || 'center'}
           storeSlug={settingsSlug || storeSlug}
           currentTheme={settingsForm.store_theme || 'navy'}
           currentThemeConfig={settingsForm.theme_config}
@@ -1762,6 +1810,29 @@ export const TabletStoreSettingsView: React.FC<TabletStoreSettingsViewProps> = (
                   />
                 </div>
               </div>
+
+              {/* FOTO SAMPUL ETALASE (OVERLAP COVER) */}
+              <SharedStoreCoverField
+                formFactor="tablet"
+                coverUrl={settingsForm.store_cover_url}
+                coverPosition={settingsForm.store_cover_position}
+                logoUrl={settingsForm.store_logo_url}
+                storeTitle={settingsForm.store_title}
+                uploading={coverUploading}
+                inputId="store-cover-file-input-tablet"
+                onFileSelect={handleCoverFileChange}
+                onUrlChange={(val) => {
+                  revokePendingBlobUrl(pendingCoverSelection?.previewUrl);
+                  setPendingCoverSelection(null);
+                  setSettingsForm({ ...settingsForm, store_cover_url: val });
+                }}
+                onPositionChange={(pos) => setSettingsForm({ ...settingsForm, store_cover_position: pos })}
+                onRemove={() => {
+                  revokePendingBlobUrl(pendingCoverSelection?.previewUrl);
+                  setPendingCoverSelection(null);
+                  setSettingsForm({ ...settingsForm, store_cover_url: '' });
+                }}
+              />
 
               {/* SLOGAN */}
               <div data-field-key="settings_store_slogan">

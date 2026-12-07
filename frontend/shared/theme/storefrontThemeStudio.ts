@@ -30,6 +30,7 @@ export type CardRatioId = 'square' | 'portrait' | 'landscape';
 export type CardDensityId = 'clean' | 'standard' | 'detailed';
 export type AboutLayoutId = 'bento' | 'editorial' | 'showcase' | 'compact';
 export type CanvasBgId = 'solid' | 'ambient' | 'grain' | 'dots' | 'grid' | 'organic';
+export type StoreCoverPosition = 'top' | 'center' | 'bottom';
 export type TemplateCategoryId = 'all' | 'editorial' | 'culinary' | 'minimal' | 'dark';
 
 export interface StorefrontThemeConfig {
@@ -1128,6 +1129,31 @@ export function readServerInjectedStoreThemeConfig(slug?: string | null): Storef
   } catch {
     return null;
   }
+}
+
+export const STORE_COVER_POSITIONS: ReadonlyArray<{
+  id: StoreCoverPosition;
+  label: string;
+  objectPosition: string;
+}> = [
+  { id: 'top', label: 'Atas', objectPosition: 'center top' },
+  { id: 'center', label: 'Tengah', objectPosition: 'center center' },
+  { id: 'bottom', label: 'Bawah', objectPosition: 'center bottom' },
+];
+
+export function normalizeStoreCoverPosition(raw?: string | null): StoreCoverPosition {
+  const clean = String(raw || '').trim().toLowerCase();
+  if (clean === 'top' || clean === 'center' || clean === 'bottom') {
+    return clean;
+  }
+  return 'center';
+}
+
+export function resolveCoverObjectPosition(raw?: string | null): string {
+  const pos = normalizeStoreCoverPosition(raw);
+  if (pos === 'top') return 'center top';
+  if (pos === 'bottom') return 'center bottom';
+  return 'center center';
 }
 
 export function writeServerInjectedStoreThemeConfig(slug: string, cfg: StorefrontThemeConfig): void {

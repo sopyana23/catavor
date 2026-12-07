@@ -1,6 +1,7 @@
 import { Sparkles, ArrowRight, Loader, ShieldAlert, Clock, Globe, Search, SlidersHorizontal, Compass, Archive, MoreVertical, Tag, Info, MapPin, Share2, MessageCircle, CheckCircle2 } from 'lucide-react';
 import { SharedCatalogEmptyState } from '../../../../shared/catalog/SharedCatalogEmptyState';
 import { SharedPublicProductCard } from '../../../../shared/catalog/SharedPublicProductCard';
+import { resolveCoverObjectPosition } from '../../../../shared/theme/storefrontThemeStudio';
 import React from 'react';
 import { AdSenseUnit } from '../AdSenseUnit';
 import { QRCodeMobileSubPage, renderAboutIcon, OperationalHoursCard, WhatsAppContactsCard, OfficialWebsiteCard, SocialMediaSection } from './MobileStoreSettingsBuilders';
@@ -26,6 +27,8 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     habitatFilter,
     handleSafeExternalRedirect,
     handleShareStore,
+    hasMobileCatalogCover,
+    hasMobileCatalogHero,
     isCatalogLoading,
     isCenteredBoutiqueCatalog,
     isDeferredAboutHero,
@@ -46,6 +49,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     productTypeCounts,
     productTypeFilter,
     resolvedAboutLayout,
+    resolvedHeroLayout,
     search,
     serverCatalogItems,
     serverPagination,
@@ -85,7 +89,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
       return;
     }
 
-    const heroEl = isCenteredBoutiqueCatalog
+    const heroEl = hasMobileCatalogHero
       ? centeredHeroRef.current
       : resolvedAboutLayout === 'showcase'
         ? aboutShowcaseHeroRef.current
@@ -139,8 +143,11 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     };
   }, [
     isDeferredMobileTopHeader,
+    hasMobileCatalogHero,
+    hasMobileCatalogCover,
     isCenteredBoutiqueCatalog,
     isDeferredAboutHero,
+    resolvedHeroLayout,
     resolvedAboutLayout,
     activeTab,
     aboutSubView,
@@ -150,104 +157,148 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
 
   const storeDisplayTitle = settings?.store_title || 'Catavor';
   const storeDisplaySlogan = settings?.store_slogan || settings?.about_slogan || '';
+  const storeCoverUrl = (settings?.store_cover_url || '').trim();
+  const coverObjectPosition = resolveCoverObjectPosition(settings?.store_cover_position);
   const canShowStoreActionMenu =
     settings?.dormancy_status !== 'suspended' &&
     !settings?.is_suspended &&
     settings?.dormancy_status !== 'banned';
+  const isMobileCoverCentered = resolvedHeroLayout === 'centered';
 
   return (
     <>
-      {/* Single Dynamic Boutique Storefront Header on Mobile (replaces default top bar when hero_layout === 'centered') */}
-      {isCenteredBoutiqueCatalog && (
+      {/* Single Dynamic Storefront Header on Mobile (replaces default top bar when hero_layout === 'centered' OR when store has a Cover Banner) */}
+      {hasMobileCatalogHero && (
         <header
           ref={centeredHeroRef}
           data-mobile-boutique-hero="true"
-          className="mobile-storefront-hero-banner animate-fade-in"
-          style={{
-            position: 'relative',
-            padding: '1.15rem 1rem 1.05rem',
-            marginBottom: '0.85rem',
-            borderRadius: '1rem',
-            backgroundColor: 'var(--bg-card)',
-            border: '1px solid var(--border-light)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            textAlign: 'center',
-            gap: '0.45rem',
-          }}
+          data-has-cover={hasMobileCatalogCover ? 'true' : undefined}
+          className={`mobile-storefront-hero-banner animate-fade-in${hasMobileCatalogCover ? ' has-store-cover' : ''}`}
+          style={
+            hasMobileCatalogCover
+              ? {
+                  position: 'relative',
+                  padding: 0,
+                  marginBottom: '0.85rem',
+                  borderRadius: '1rem',
+                  backgroundColor: 'var(--bg-card)',
+                  border: '1px solid var(--border-light)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'hidden',
+                }
+              : {
+                  position: 'relative',
+                  padding: '1.15rem 1rem 1.05rem',
+                  marginBottom: '0.85rem',
+                  borderRadius: '1rem',
+                  backgroundColor: 'var(--bg-card)',
+                  border: '1px solid var(--border-light)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  textAlign: 'center',
+                  gap: '0.45rem',
+                }
+          }
         >
           {canShowStoreActionMenu && (
             <button
               type="button"
-              className="header-more-btn mobile-hero-more-btn"
+              className={`header-more-btn mobile-hero-more-btn${hasMobileCatalogCover ? ' mobile-hero-more-btn--on-cover' : ''}`}
               onClick={() => setActionMenuData({ type: 'store' })}
               aria-label="Menu & Opsi Katalog"
               title="Menu & Opsi Katalog"
             >
-              <MoreVertical size={18} style={{ color: 'var(--primary)' }} />
+              <MoreVertical size={18} style={{ color: hasMobileCatalogCover ? 'var(--text-primary)' : 'var(--primary)' }} />
             </button>
           )}
 
-          <div
-            className="catavor-about-logo mobile-storefront-hero-avatar"
-            style={{
-              width: '54px',
-              height: '54px',
-              borderRadius: '14px',
-              backgroundColor: 'var(--primary-glow)',
-              border: '1px solid var(--border-light)',
-              color: 'var(--primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 800,
-              fontSize: '1.25rem',
-              fontFamily: 'var(--font-heading)',
-              overflow: 'hidden',
-              flexShrink: 0,
-            }}
-          >
-            {settings.store_logo_url ? (
+          {hasMobileCatalogCover && (
+            <div className="catavor-hero-cover-strip mobile-store-cover-strip">
               <img
-                src={settings.store_logo_url}
-                alt={storeDisplayTitle}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                src={storeCoverUrl}
+                alt={`Sampul ${storeDisplayTitle}`}
+                style={{ objectPosition: coverObjectPosition }}
               />
-            ) : (
-              <span>{storeDisplayTitle.charAt(0).toUpperCase()}</span>
-            )}
-          </div>
+            </div>
+          )}
 
-          <h1
-            className="mobile-storefront-hero-title"
-            style={{
-              margin: 0,
-              fontSize: 'clamp(1.22rem, 5.2vw, 1.46rem)',
-              fontWeight: 700,
-              color: 'var(--text-primary)',
-              lineHeight: 1.18,
-              maxWidth: '100%',
-              wordBreak: 'break-word',
-            }}
+          <div
+            className={hasMobileCatalogCover ? `mobile-storefront-hero-body${isMobileCoverCentered ? ' is-centered' : ' is-aligned-start'}` : undefined}
+            style={
+              hasMobileCatalogCover
+                ? undefined
+                : {
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    textAlign: 'center',
+                    gap: '0.45rem',
+                    width: '100%',
+                  }
+            }
           >
-            {storeDisplayTitle}
-          </h1>
-
-          {storeDisplaySlogan && (
-            <p
-              className="mobile-storefront-hero-slogan"
+            <div
+              className="catavor-about-logo mobile-storefront-hero-avatar"
               style={{
-                margin: 0,
-                fontSize: '0.76rem',
-                color: 'var(--text-secondary)',
-                lineHeight: 1.48,
-                maxWidth: '32ch',
+                width: '54px',
+                height: '54px',
+                borderRadius: '14px',
+                backgroundColor: hasMobileCatalogCover ? 'var(--bg-card)' : 'var(--primary-glow)',
+                border: hasMobileCatalogCover ? '3.5px solid var(--bg-card)' : '1px solid var(--border-light)',
+                color: 'var(--primary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 800,
+                fontSize: '1.25rem',
+                fontFamily: 'var(--font-heading)',
+                overflow: 'hidden',
+                flexShrink: 0,
               }}
             >
-              {storeDisplaySlogan}
-            </p>
-          )}
+              {settings.store_logo_url ? (
+                <img
+                  src={settings.store_logo_url}
+                  alt={storeDisplayTitle}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              ) : (
+                <span>{storeDisplayTitle.charAt(0).toUpperCase()}</span>
+              )}
+            </div>
+
+            <h1
+              className="mobile-storefront-hero-title"
+              style={{
+                margin: 0,
+                fontSize: 'clamp(1.2rem, 5.2vw, 1.46rem)',
+                fontWeight: 700,
+                color: 'var(--text-primary)',
+                lineHeight: 1.18,
+                maxWidth: '100%',
+                wordBreak: 'break-word',
+              }}
+            >
+              {storeDisplayTitle}
+            </h1>
+
+            {storeDisplaySlogan && (
+              <p
+                className="mobile-storefront-hero-slogan"
+                style={{
+                  margin: 0,
+                  fontSize: '0.76rem',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.48,
+                  maxWidth: isMobileCoverCentered || !hasMobileCatalogCover ? '32ch' : '100%',
+                }}
+              >
+                {storeDisplaySlogan}
+              </p>
+            )}
+          </div>
         </header>
       )}
 

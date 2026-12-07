@@ -584,6 +584,7 @@ func ProcessItemRetentionCycle(db *gorm.DB, cfg *config.Config) (*ItemRetentionS
 					"store_slogan":      "",
 					"promo_banner":      "",
 					"store_logo_url":    "",
+					"store_cover_url":   "",
 				}).Error
 			})
 
@@ -685,7 +686,7 @@ func filterUnreferencedMedia(db *gorm.DB, excludeProductID uint, urls []string) 
 			Where("products.deleted_at IS NULL AND product_images.product_id != ? AND product_images.image_url = ?", excludeProductID, imgURL).
 			Count(&otherImgCount)
 		db.Model(&models.Store{}).
-			Where("store_logo_url = ? OR promo_banner = ?", imgURL, imgURL).
+			Where("store_logo_url = ? OR store_cover_url = ? OR promo_banner = ?", imgURL, imgURL, imgURL).
 			Count(&storeRefCount)
 		if otherProdCount == 0 && otherImgCount == 0 && storeRefCount == 0 {
 			unreferenced = append(unreferenced, imgURL)

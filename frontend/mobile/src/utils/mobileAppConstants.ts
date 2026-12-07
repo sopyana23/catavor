@@ -10,6 +10,8 @@ export interface UserStoreSummary {
   store_slogan?: string;
   store_theme?: string;
   store_logo_url?: string;
+  store_cover_url?: string;
+  store_cover_position?: string;
   plan?: string;
   payment_status?: string;
   whatsapp_number?: string;
@@ -498,6 +500,8 @@ export interface ShopSettings {
   social_links?: string
   store_title?: string
   store_logo_url?: string
+  store_cover_url?: string
+  store_cover_position?: string
   store_theme?: string
   theme_config?: Record<string, unknown> | null
   timezone?: string
@@ -1567,6 +1571,8 @@ export interface ShopSettings {
   official_website?: string
   store_title?: string
   store_logo_url?: string
+  store_cover_url?: string
+  store_cover_position?: string
   store_theme?: string
   theme_config?: Record<string, unknown> | null
   timezone?: string

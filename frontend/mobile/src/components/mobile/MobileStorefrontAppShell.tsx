@@ -90,6 +90,15 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     !isStoreSuspendedOrBanned &&
     resolvedHeroLayout === 'centered';
 
+  const hasMobileCatalogCover =
+    !error &&
+    !loading &&
+    activeTab === 'catalog' &&
+    !isStoreSuspendedOrBanned &&
+    Boolean((settings?.store_cover_url || '').trim());
+
+  const hasMobileCatalogHero = isCenteredBoutiqueCatalog || hasMobileCatalogCover;
+
   const isDeferredAboutHero =
     !error &&
     !loading &&
@@ -98,16 +107,16 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     !isStoreSuspendedOrBanned &&
     resolvedAboutLayout !== 'compact';
 
-  const isDeferredMobileTopHeader = isCenteredBoutiqueCatalog || isDeferredAboutHero;
+  const isDeferredMobileTopHeader = hasMobileCatalogHero || isDeferredAboutHero;
 
   React.useEffect(() => {
     setHasScrolledPastDynamicHero(false);
-  }, [activeTab, aboutSubView, isDeferredMobileTopHeader, resolvedHeroLayout, resolvedAboutLayout]);
+  }, [activeTab, aboutSubView, isDeferredMobileTopHeader, resolvedHeroLayout, resolvedAboutLayout, hasMobileCatalogCover]);
 
   // Keep the compact top bar hidden while the single dynamic hero/profile header is visible on screen
-  // (Catalog Boutique Centered OR Tentang Kami bento/editorial/showcase), and reveal it smoothly only
-  // after scrolling past that hero + scrolling upward so the 3-dots menu stays reachable everywhere
-  // without ever showing duplicate headers.
+  // (Catalog Boutique Centered, Catalog Overlap Cover, OR Tentang Kami bento/editorial/showcase), and reveal
+  // it smoothly only after scrolling past that hero + scrolling upward so the 3-dots menu stays reachable
+  // everywhere without ever showing duplicate headers.
   const isDeferredCompactHeaderVisible =
     isDeferredMobileTopHeader && hasScrolledPastDynamicHero && !isFilterHidden;
   const topStackVisibilityClass = isDeferredMobileTopHeader
@@ -117,8 +126,11 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
   const catalogViewCtx = React.useMemo(
     () => ({
       ...ctx,
+      resolvedHeroLayout,
       resolvedAboutLayout,
       isCenteredBoutiqueCatalog,
+      hasMobileCatalogCover,
+      hasMobileCatalogHero,
       isDeferredAboutHero,
       isDeferredMobileTopHeader,
       isDeferredCompactHeaderVisible,
@@ -126,8 +138,11 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     }),
     [
       ctx,
+      resolvedHeroLayout,
       resolvedAboutLayout,
       isCenteredBoutiqueCatalog,
+      hasMobileCatalogCover,
+      hasMobileCatalogHero,
       isDeferredAboutHero,
       isDeferredMobileTopHeader,
       isDeferredCompactHeaderVisible,

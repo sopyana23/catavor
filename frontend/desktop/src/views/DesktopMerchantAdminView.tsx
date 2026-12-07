@@ -109,6 +109,7 @@ export interface DesktopMerchantAdminViewProps {
   handleFirstPasswordSubmit: any;
   handleGoogleSSO: any;
   handleLoginSubmit: any;
+  handleCoverUpload: any;
   handleLogoUpload: any;
   handleLogout: any;
   handleMarkAllAsRead: any;
@@ -156,6 +157,7 @@ export interface DesktopMerchantAdminViewProps {
   loginFieldErrors: any;
   loginForm: any;
   loginLoading: any;
+  coverUploading: any;
   logoUploading: any;
   masterCategoryContextTab: any;
   merchantTicketTextareaRef: any;
@@ -180,6 +182,7 @@ export interface DesktopMerchantAdminViewProps {
   openEditModal: (item: any) => any;
   openForgotPasswordModal: any;
   openStoreChooserModal: any;
+  pendingStoreCover: any;
   pendingStoreLogo: any;
   platformSettings: any;
   popoverNotifications: any;
@@ -237,6 +240,7 @@ export interface DesktopMerchantAdminViewProps {
   setNewTicketForm: FlexibleSetter;
   setNotifSearchQuery: FlexibleSetter;
   setPendingNotifDelete: FlexibleSetter;
+  setPendingStoreCover: FlexibleSetter;
   setPendingStoreLogo: FlexibleSetter;
   setProfileFieldErrors: FlexibleSetter;
   setProfileForm: FlexibleSetter;
@@ -398,6 +402,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
   handleFirstPasswordSubmit,
   handleGoogleSSO,
   handleLoginSubmit,
+  handleCoverUpload,
   handleLogoUpload,
   handleLogout,
   handleMarkAllAsRead,
@@ -445,6 +450,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
   loginFieldErrors,
   loginForm,
   loginLoading,
+  coverUploading,
   logoUploading,
   masterCategoryContextTab,
   merchantTicketTextareaRef,
@@ -469,6 +475,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
   openEditModal,
   openForgotPasswordModal,
   openStoreChooserModal,
+  pendingStoreCover,
   pendingStoreLogo,
   platformSettings,
   popoverNotifications,
@@ -526,6 +533,7 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
   setNewTicketForm,
   setNotifSearchQuery,
   setPendingNotifDelete,
+  setPendingStoreCover,
   setPendingStoreLogo,
   setProfileFieldErrors,
   setProfileForm,
@@ -3092,12 +3100,16 @@ export const DesktopMerchantAdminView: React.FC<DesktopMerchantAdminViewProps> =
                   <DesktopMerchantSettingsView
                     authFetch={authFetch}
                     fetchMyQuota={fetchMyQuota}
+                    handleCoverUpload={handleCoverUpload}
                     handleLogoUpload={handleLogoUpload}
                     handleSettingsSave={handleSettingsSave}
                     handleThemeSelect={handleThemeSelect}
                     isUserNavRef={isUserNavRef}
+                    coverUploading={coverUploading}
                     logoUploading={logoUploading}
+                    pendingStoreCover={pendingStoreCover}
                     pendingStoreLogo={pendingStoreLogo}
+                    setPendingStoreCover={setPendingStoreCover}
                     setPendingStoreLogo={setPendingStoreLogo}
                     setSettingsFieldErrors={setSettingsFieldErrors}
                     setSettingsForm={setSettingsForm}

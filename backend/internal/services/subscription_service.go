@@ -2474,9 +2474,12 @@ func SyncStoreStorageUsed(db *gorm.DB, storeID uint, strg ...storage.StorageServ
 	}
 
 	var store models.Store
-	if err := db.Select("id, store_logo_url, promo_banner, dormancy_status").First(&store, storeID).Error; err == nil {
+	if err := db.Select("id, store_logo_url, store_cover_url, promo_banner, dormancy_status").First(&store, storeID).Error; err == nil {
 		if store.DormancyStatus != "banned" {
 			if k := ExtractStorageKey(store.StoreLogoURL); k != "" {
+				activeKeys[normalizeStorageKeyForLookup(k)] = true
+			}
+			if k := ExtractStorageKey(store.StoreCoverURL); k != "" {
 				activeKeys[normalizeStorageKeyForLookup(k)] = true
 			}
 			if k := ExtractStorageKey(store.PromoBanner); k != "" {
@@ -2491,6 +2494,9 @@ func SyncStoreStorageUsed(db *gorm.DB, storeID uint, strg ...storage.StorageServ
 	retainedKeys := make(map[string]bool)
 	if store.DormancyStatus == "banned" {
 		if k := ExtractStorageKey(store.StoreLogoURL); k != "" {
+			retainedKeys[normalizeStorageKeyForLookup(k)] = true
+		}
+		if k := ExtractStorageKey(store.StoreCoverURL); k != "" {
 			retainedKeys[normalizeStorageKeyForLookup(k)] = true
 		}
 		if k := ExtractStorageKey(store.PromoBanner); k != "" {

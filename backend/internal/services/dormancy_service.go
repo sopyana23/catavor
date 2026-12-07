@@ -819,6 +819,12 @@ Klik tombol **Ajukan Banding Kepatuhan** di bawah untuk langsung membuka formuli
 					filesToDelete = append(filesToDelete, key)
 				}
 			}
+			if store.StoreCoverURL != "" {
+				key := storeMediaKey(store.StoreCoverURL, store.ID)
+				if key != "" {
+					filesToDelete = append(filesToDelete, key)
+				}
+			}
 			if store.PromoBanner != "" {
 				key := storeMediaKey(store.PromoBanner, store.ID)
 				if key != "" {
@@ -838,7 +844,7 @@ Klik tombol **Ajukan Banding Kepatuhan** di bawah untuk langsung membuka formuli
 					if err := tx.Exec("UPDATE products SET image_url = '' WHERE store_id = ?", store.ID).Error; err != nil {
 						return err
 					}
-					return tx.Exec("UPDATE stores SET store_logo_url = '', promo_banner = '' WHERE id = ?", store.ID).Error
+					return tx.Exec("UPDATE stores SET store_logo_url = '', store_cover_url = '', promo_banner = '' WHERE id = ?", store.ID).Error
 				})
 
 				if txErr != nil {

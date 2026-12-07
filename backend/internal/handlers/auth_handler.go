@@ -142,8 +142,10 @@ type StoreSummary struct {
 	StoreTitle       string `json:"store_title"`
 	StoreSlogan      string `json:"store_slogan"`
 	StoreTheme       string `json:"store_theme"`
-	StoreLogoURL     string `json:"store_logo_url"`
-	Plan             string `json:"plan"`
+	StoreLogoURL       string `json:"store_logo_url"`
+	StoreCoverURL      string `json:"store_cover_url"`
+	StoreCoverPosition string `json:"store_cover_position"`
+	Plan               string `json:"plan"`
 	PaymentStatus    string `json:"payment_status"`
 	WhatsappNumber   string `json:"whatsapp_number"`
 	Timezone         string `json:"timezone"`
@@ -202,8 +204,10 @@ func buildStoreSummaries(db *gorm.DB, stores []models.Store, singleStore *models
 			StoreTitle:       s.StoreTitle,
 			StoreSlogan:      s.StoreSlogan,
 			StoreTheme:       theme,
-			StoreLogoURL:     s.StoreLogoURL,
-			Plan:             s.Plan,
+			StoreLogoURL:       s.StoreLogoURL,
+			StoreCoverURL:      s.StoreCoverURL,
+			StoreCoverPosition: sanitizeStoreCoverPosition(s.StoreCoverPosition),
+			Plan:               s.Plan,
 			PaymentStatus:    s.PaymentStatus,
 			WhatsappNumber:   s.WhatsappNumber,
 			Timezone:         sTz,
@@ -229,8 +233,10 @@ func buildStoreSummaries(db *gorm.DB, stores []models.Store, singleStore *models
 			StoreTitle:       singleStore.StoreTitle,
 			StoreSlogan:      singleStore.StoreSlogan,
 			StoreTheme:       theme,
-			StoreLogoURL:     singleStore.StoreLogoURL,
-			Plan:             singleStore.Plan,
+			StoreLogoURL:       singleStore.StoreLogoURL,
+			StoreCoverURL:      singleStore.StoreCoverURL,
+			StoreCoverPosition: sanitizeStoreCoverPosition(singleStore.StoreCoverPosition),
+			Plan:               singleStore.Plan,
 			PaymentStatus:    singleStore.PaymentStatus,
 			WhatsappNumber:   singleStore.WhatsappNumber,
 			Timezone:         sTz,
