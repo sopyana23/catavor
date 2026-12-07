@@ -852,6 +852,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                       <button
                         key={s.key}
                         type="button"
+                        className="catavor-filter-option"
                         onClick={() => setSortBy(s.key as any)}
                         style={{
                           padding: '0.5rem 0.75rem',
@@ -900,7 +901,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                     <Search size={13} style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
                     <input
                       type="text"
-                      className="category-search-input"
+                      className="category-search-input catavor-filter-input"
                       placeholder="Cari kategori cepat..."
                       value={categorySearch}
                       onChange={(e) => setCategorySearch(e.target.value)}
@@ -921,7 +922,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                 <div className="unified-category-list-scroll-box">
                   <button
                     type="button"
-                    className={`unified-category-item ${classFilter === 'all' ? 'active' : ''}`}
+                    className={`unified-category-item catavor-filter-option ${classFilter === 'all' ? 'active' : ''}`}
                     onClick={() => setClassFilter('all')}
                   >
                     <div className="unified-category-left">
@@ -946,7 +947,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
                         <button
                           key={cat}
                           type="button"
-                          className={`unified-category-item ${isSelected ? 'active' : ''}`}
+                          className={`unified-category-item catavor-filter-option ${isSelected ? 'active' : ''}`}
                           onClick={() => setClassFilter(cat)}
                         >
                           <div className="unified-category-left">
@@ -969,7 +970,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
             <div className="bottom-sheet-sticky-footer">
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary catavor-filter-control"
                 onClick={() => {
                   setClassFilter('all');
                   setSortBy('newest');
@@ -980,7 +981,7 @@ export const MobileOverlaySheets: React.FC<MobileOverlaySheetsProps> = ({ ctx })
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-primary catavor-filter-apply-btn"
                 onClick={() => closeSheetWithAnimation('filter')}
                 style={{ flex: 2, padding: '0.75rem', fontSize: '0.84rem', fontWeight: 800, borderRadius: '0.75rem' }}
               >

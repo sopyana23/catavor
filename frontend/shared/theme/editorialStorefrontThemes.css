@@ -133,10 +133,12 @@ body:is([data-theme="atelier"], [data-theme="velvet"]) {
 
 /* Mobile Storefront Sticky Header — Refined Boutique Masthead */
 :is([data-theme="atelier"], [data-theme="velvet"]) .mobile-header {
-  background-color: color-mix(in srgb, var(--bg-deep) 88%, transparent) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--bg-card) 96%, transparent) !important;
+  background-color: color-mix(in srgb, var(--bg-card) 96%, transparent) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border-light) !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06) !important;
 }
 
 :is([data-theme="atelier"], [data-theme="velvet"]):not([data-font]) .mobile-header .logo-title {

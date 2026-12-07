@@ -6,6 +6,7 @@ import { getNotFoundCopy } from '../../../../shared/navigation/notFoundCopy';
 import React from 'react';
 import { appendViewParam } from '../../utils/authSync';
 import { buildPublicStorePath } from '../../../../shared/custom-domain/hostContext';
+import { normalizeStorefrontThemeConfig } from '../../../../shared/theme/storefrontThemeStudio';
 
 const MobileStorefrontCatalogView = React.lazy(() => import('./MobileStorefrontCatalogView').then((m) => ({ default: m.MobileStorefrontCatalogView })));
 const MobileMerchantAdminShell = React.lazy(() => import('./MobileMerchantAdminShell').then((m) => ({ default: m.MobileMerchantAdminShell })));
@@ -35,6 +36,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     isPublicPreviewMode,
     isStoreOwner,
     isSuspendedAccountState,
+    loading,
     mobileAccountSubTab,
     mobileSettingsTab,
     mobileSubPageView,
@@ -67,6 +69,50 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
     unreadTicketsCount,
   } = ctx;
 
+  const [hasScrolledPastCenteredHero, setHasScrolledPastCenteredHero] = React.useState(false);
+
+  const resolvedHeroLayout = React.useMemo(
+    () => normalizeStorefrontThemeConfig(settings?.theme_config, settings?.store_theme || 'navy').hero_layout,
+    [settings?.theme_config, settings?.store_theme],
+  );
+
+  const isStoreSuspendedOrBanned =
+    settings?.dormancy_status === 'suspended' ||
+    Boolean(settings?.is_suspended) ||
+    settings?.dormancy_status === 'banned';
+
+  const isCenteredBoutiqueCatalog =
+    !error &&
+    !loading &&
+    activeTab === 'catalog' &&
+    !isStoreSuspendedOrBanned &&
+    resolvedHeroLayout === 'centered';
+
+  React.useEffect(() => {
+    if (!isCenteredBoutiqueCatalog) {
+      setHasScrolledPastCenteredHero(false);
+    }
+  }, [isCenteredBoutiqueCatalog]);
+
+  // Keep the compact top bar hidden while the single Boutique Hero header is visible on screen,
+  // and reveal it smoothly only after scrolling past the hero + scrolling upward so the 3-dots menu
+  // stays reachable anywhere down the catalog without ever showing duplicate headers.
+  const isDeferredCompactHeaderVisible =
+    isCenteredBoutiqueCatalog && hasScrolledPastCenteredHero && !isFilterHidden;
+  const topStackVisibilityClass = isCenteredBoutiqueCatalog
+    ? (isDeferredCompactHeaderVisible ? 'scroll-visible' : 'scroll-hidden')
+    : (isFilterHidden ? 'scroll-hidden' : 'scroll-visible');
+
+  const catalogViewCtx = React.useMemo(
+    () => ({
+      ...ctx,
+      isCenteredBoutiqueCatalog,
+      isDeferredCompactHeaderVisible,
+      onCenteredHeroPassedChange: setHasScrolledPastCenteredHero,
+    }),
+    [ctx, isCenteredBoutiqueCatalog, isDeferredCompactHeaderVisible],
+  );
+
   return (
     (
         <>
@@ -75,7 +121,11 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
 
           {/* Unified Mobile Sticky Top Stack with Smart Auto-Hide (Hidden on Merchant Login) */}
           {!(activeTab === 'admin' && !token) && (
-            <div ref={mobileTopStackRef} className={`mobile-sticky-top-stack ${isPublicPreviewMode ? 'has-preview-bar' : ''} ${isFilterHidden ? 'scroll-hidden' : 'scroll-visible'}`}>
+            <div
+              ref={mobileTopStackRef}
+              aria-hidden={isCenteredBoutiqueCatalog && !isDeferredCompactHeaderVisible ? true : undefined}
+              className={`mobile-sticky-top-stack ${isCenteredBoutiqueCatalog ? 'mobile-sticky-top-stack--deferred-hero' : ''} ${isPublicPreviewMode ? 'has-preview-bar' : ''} ${topStackVisibilityClass}`}
+            >
 
               {/* Mobile Top Header (Shows Catavor brand header on 404 error pages, and store header on valid pages) */}
               {error ? (
@@ -601,6 +651,8 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                       // Standard Store Header (Shown on Store Catalog, About, Articles, etc.)
                       const titleText = settings.store_title || 'Catavor';
                       const scale = getMobileHeaderScale(titleText);
+                      const isCompactDeferredBar = isCenteredBoutiqueCatalog;
+                      const isDeferredBarHidden = isCompactDeferredBar && !isDeferredCompactHeaderVisible;
                       return (
                         <div className="mobile-header-bar mobile-header-bar--public" style={{ gap: scale.gap }}>
                           <div className="mobile-header-center-spacer" aria-hidden="true" style={{ display: 'none', width: '38px', flexShrink: 0 }} />
@@ -613,13 +665,23 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                               />
                             ) : null}
                             <div className="mobile-header-title-wrapper" style={{ gap: '0.35rem' }}>
-                              <h1
-                                className="logo-title"
-                                style={{ fontSize: scale.titleFontSize }}
-                                title={titleText}
-                              >
-                                {titleText}
-                              </h1>
+                              {isCompactDeferredBar ? (
+                                <span
+                                  className="logo-title"
+                                  style={{ fontSize: scale.titleFontSize }}
+                                  title={titleText}
+                                >
+                                  {titleText}
+                                </span>
+                              ) : (
+                                <h1
+                                  className="logo-title"
+                                  style={{ fontSize: scale.titleFontSize }}
+                                  title={titleText}
+                                >
+                                  {titleText}
+                                </h1>
+                              )}
                             </div>
                           </div>
                           {settings.dormancy_status !== 'suspended' && !settings.is_suspended && settings.dormancy_status !== 'banned' ? (
@@ -627,8 +689,10 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                               <button
                                 type="button"
                                 className="header-more-btn"
+                                tabIndex={isDeferredBarHidden ? -1 : 0}
                                 onClick={() => setActionMenuData({ type: activeTab === 'admin' ? 'admin_menu' : 'store' })}
-                                title={activeTab === 'admin' ? "Menu Opsi Pengelola" : "Menu & Opsi Katalog"}
+                                aria-label={activeTab === 'admin' ? 'Menu Opsi Pengelola' : 'Menu & Opsi Katalog'}
+                                title={activeTab === 'admin' ? 'Menu Opsi Pengelola' : 'Menu & Opsi Katalog'}
                               >
                                 <MoreVertical size={18} style={{ color: 'var(--primary)' }} />
                               </button>
@@ -799,7 +863,7 @@ export const MobileStorefrontAppShell: React.FC<MobileStorefrontAppShellProps> =
                     {/* Free Plan Branding Banner (Mobile) */}
                     {(activeTab === 'catalog' || activeTab === 'about') && (
                     <React.Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center', fontSize: '0.84rem', color: 'var(--text-muted)' }}>Memuat katalog...</div>}>
-                      <MobileStorefrontCatalogView ctx={ctx} />
+                      <MobileStorefrontCatalogView ctx={catalogViewCtx} />
                     </React.Suspense>
                   )}
 

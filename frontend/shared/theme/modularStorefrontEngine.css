@@ -122,6 +122,13 @@ body[data-font] {
   letter-spacing: -0.015em !important;
 }
 
+:is([data-font="editorial"], [data-font="artisanal"], [data-font="classic"]) .mobile-storefront-hero-title {
+  font-weight: 600 !important;
+  font-size: clamp(1.38rem, 6vw, 1.68rem) !important;
+  line-height: 1.14 !important;
+  letter-spacing: -0.015em !important;
+}
+
 :is([data-font="editorial"], [data-font="artisanal"], [data-font="classic"]) .catavor-product-card__title {
   font-size: 1.08rem;
   font-weight: 600;
@@ -138,6 +145,11 @@ body[data-font] {
   font-size: 1.65rem;
   font-weight: 700;
   letter-spacing: -0.03em;
+}
+
+:is([data-font="swiss"], [data-font="studio"]) .mobile-storefront-hero-title {
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
 }
 
 :is([data-font="swiss"], [data-font="studio"]) .catavor-product-card__title {
@@ -230,6 +242,29 @@ body[data-font] {
   box-shadow: var(--shadow-md) !important;
 }
 
+[data-surface="hairline"] .catavor-filter-input,
+[data-surface="hairline"] .catavor-filter-control,
+[data-surface="hairline"] .catavor-filter-option,
+[data-surface="hairline"] .catavor-filter-apply-btn,
+[data-surface="hairline"] .desktop-action-toolbar .desktop-select-trigger,
+[data-surface="hairline"] .desktop-sticky-quick-search-bar .desktop-select-trigger {
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+[data-surface="hairline"] .catavor-filter-chip,
+[data-surface="hairline"] .catavor-filter-chips-strip > button {
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  letter-spacing: 0.015em;
+}
+
+[data-surface="hairline"] .catavor-filter-dropdown,
+[data-surface="hairline"] .desktop-action-toolbar .desktop-select-dropdown,
+[data-surface="hairline"] .desktop-sticky-quick-search-bar .desktop-select-dropdown {
+  border-radius: 10px !important;
+}
+
 /* 2B. Soft Boutique (Elevated) */
 [data-surface="elevated"] .desktop-store-showcase,
 [data-surface="elevated"] .tablet-storefront-hero,
@@ -280,6 +315,26 @@ body[data-font] {
 [data-surface="elevated"] .mobile-search-panel {
   border-radius: 18px !important;
   box-shadow: var(--shadow-md) !important;
+}
+
+[data-surface="elevated"] .catavor-filter-input,
+[data-surface="elevated"] .catavor-filter-control,
+[data-surface="elevated"] .catavor-filter-chip,
+[data-surface="elevated"] .catavor-filter-chips-strip > button,
+[data-surface="elevated"] .catavor-filter-apply-btn,
+[data-surface="elevated"] .desktop-action-toolbar .desktop-select-trigger,
+[data-surface="elevated"] .desktop-sticky-quick-search-bar .desktop-select-trigger {
+  border-radius: 999px !important;
+}
+
+[data-surface="elevated"] .catavor-filter-option {
+  border-radius: 14px !important;
+}
+
+[data-surface="elevated"] .catavor-filter-dropdown,
+[data-surface="elevated"] .desktop-action-toolbar .desktop-select-dropdown,
+[data-surface="elevated"] .desktop-sticky-quick-search-bar .desktop-select-dropdown {
+  border-radius: 16px !important;
 }
 
 /* 2C. Swiss Crisp (Sharp Architectural) */
@@ -336,8 +391,31 @@ body[data-font] {
 [data-surface="sharp"] .tablet-storefront-hero a,
 [data-surface="sharp"] .tablet-storefront-hero button,
 [data-surface="sharp"] .catavor-about-cta,
-[data-surface="sharp"] .mobile-promo-cta {
+[data-surface="sharp"] .mobile-promo-cta,
+[data-surface="sharp"] .mobile-hero-more-btn,
+[data-surface="sharp"] .catavor-filter-input,
+[data-surface="sharp"] .catavor-filter-control,
+[data-surface="sharp"] .catavor-filter-option,
+[data-surface="sharp"] .catavor-filter-chip,
+[data-surface="sharp"] .catavor-filter-chips-strip > button,
+[data-surface="sharp"] .catavor-filter-apply-btn,
+[data-surface="sharp"] .catavor-filter-dropdown,
+[data-surface="sharp"] .desktop-action-toolbar .desktop-select-trigger,
+[data-surface="sharp"] .desktop-sticky-quick-search-bar .desktop-select-trigger,
+[data-surface="sharp"] .desktop-action-toolbar .desktop-select-dropdown,
+[data-surface="sharp"] .desktop-sticky-quick-search-bar .desktop-select-dropdown {
   border-radius: 4px !important;
+  box-shadow: none !important;
+}
+
+[data-surface="sharp"] .catavor-filter-input,
+[data-surface="sharp"] .catavor-filter-control,
+[data-surface="sharp"] .catavor-filter-option,
+[data-surface="sharp"] .catavor-filter-chip,
+[data-surface="sharp"] .catavor-filter-chips-strip > button,
+[data-surface="sharp"] .desktop-action-toolbar .desktop-select-trigger,
+[data-surface="sharp"] .desktop-sticky-quick-search-bar .desktop-select-trigger {
+  border-width: 1.5px !important;
 }
 
 /* 2D. Frosted Atelier (Glass) */
@@ -359,6 +437,25 @@ body[data-font] {
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-hover) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--shadow-md);
+}
+
+[data-surface="glass"] .mobile-hero-more-btn,
+[data-surface="glass"] .catavor-filter-input,
+[data-surface="glass"] .catavor-filter-control,
+[data-surface="glass"] .desktop-action-toolbar .desktop-select-trigger,
+[data-surface="glass"] .desktop-sticky-quick-search-bar .desktop-select-trigger {
+  background: color-mix(in srgb, var(--bg-deep) 74%, transparent) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+[data-surface="glass"] .catavor-filter-dropdown,
+[data-surface="glass"] .desktop-action-toolbar .desktop-select-dropdown,
+[data-surface="glass"] .desktop-sticky-quick-search-bar .desktop-select-dropdown {
+  background: color-mix(in srgb, var(--bg-card) 86%, transparent) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-color: var(--border-hover) !important;
 }
 
 /* ==========================================================================
@@ -448,11 +545,19 @@ body[data-font] {
 }
 
 [data-hero="compact"] .mobile-header {
-  padding-block: 0.35rem !important;
+  padding-block: 0.4rem !important;
 }
 
 [data-hero="compact"] .mobile-header .logo-title {
   font-size: 1.02rem !important;
+}
+
+[data-hero="compact"] .mobile-search-section:not(.is-deferred-hero) {
+  top: 60px;
+}
+
+[data-hero="compact"] .mobile-search-section.has-preview-bar:not(.is-deferred-hero) {
+  top: 94px;
 }
 
 [data-hero="compact"] .mobile-storefront-hero-banner {

@@ -1204,6 +1204,7 @@ const handleAccountBanned = (msg = 'Akun dan profil katalog Anda telah dinonakti
                 store_title: store.store_title || 'Catavor',
                 store_logo_url: store.store_logo_url || '',
                 store_theme: store.store_theme || 'navy',
+                theme_config: store.theme_config || null,
                 timezone: store.timezone || DEFAULT_TIMEZONE,
                 dormancy_status: store.dormancy_status || (isSuspended ? 'suspended' : 'active'),
                 is_suspended: isSuspended,

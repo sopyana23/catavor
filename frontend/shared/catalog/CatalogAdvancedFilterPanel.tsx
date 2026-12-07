@@ -204,6 +204,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
               <button
                 type="button"
+                className="catavor-filter-chip"
                 onClick={() => onChangeProductType('all')}
                 style={{
                   minHeight: '40px',
@@ -211,7 +212,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                   borderRadius: '999px',
                   border: productTypeFilter === 'all' ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                   backgroundColor: productTypeFilter === 'all' ? 'var(--primary)' : 'var(--bg-deep)',
-                  color: productTypeFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
+                  color: productTypeFilter === 'all' ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                   fontSize: '0.78rem',
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -229,6 +230,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                   <button
                     key={def.key}
                     type="button"
+                    className="catavor-filter-chip"
                     onClick={() => onChangeProductType(def.key)}
                     style={{
                       minHeight: '40px',
@@ -236,7 +238,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                       borderRadius: '999px',
                       border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-light)',
                       backgroundColor: isSelected ? 'var(--primary)' : 'var(--bg-deep)',
-                      color: isSelected ? '#ffffff' : 'var(--text-secondary)',
+                      color: isSelected ? 'var(--on-primary, #ffffff)' : 'var(--text-secondary)',
                       fontSize: '0.78rem',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -294,6 +296,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                     <button
                       key={opt.key}
                       type="button"
+                      className="catavor-filter-option"
                       onClick={() => onChangeSortBy(opt.key)}
                       style={{
                         minHeight: '44px',
@@ -347,6 +350,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
                   <button
                     type="button"
+                    className="catavor-filter-chip"
                     onClick={() => onChangeSubType('all')}
                     style={{
                       minHeight: '40px',
@@ -368,6 +372,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                       <button
                         key={sub}
                         type="button"
+                        className="catavor-filter-chip"
                         onClick={() => onChangeSubType(sub)}
                         style={{
                           minHeight: '40px',
@@ -423,6 +428,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                 />
                 <input
                   type="text"
+                  className="catavor-filter-input"
                   placeholder="Cari kategori cepat..."
                   value={categoryQuery}
                   onChange={(e) => setCategoryQuery(e.target.value)}
@@ -475,6 +481,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
             >
               <button
                 type="button"
+                className="catavor-filter-option"
                 onClick={() => onChangeCategory('all')}
                 style={{
                   minHeight: '44px',
@@ -513,6 +520,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
                   <button
                     key={cat}
                     type="button"
+                    className="catavor-filter-option"
                     onClick={() => onChangeCategory(cat)}
                     style={{
                       minHeight: '44px',
@@ -575,6 +583,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
       >
         <button
           type="button"
+          className="catavor-filter-control"
           onClick={onResetAll}
           style={{
             minHeight: '44px',
@@ -597,6 +606,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
 
         <button
           type="button"
+          className="catavor-filter-apply-btn"
           onClick={onClose}
           style={{
             minHeight: '44px',
@@ -604,7 +614,7 @@ export const CatalogAdvancedFilterPanel: React.FC<CatalogAdvancedFilterPanelProp
             borderRadius: '0.65rem',
             border: 'none',
             backgroundColor: 'var(--primary)',
-            color: '#ffffff',
+            color: 'var(--on-primary, #ffffff)',
             fontSize: '0.84rem',
             fontWeight: 700,
             cursor: 'pointer',

@@ -3475,6 +3475,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                 <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', pointerEvents: 'none' }} />
                 <input
                   type="text"
+                  className="catavor-filter-input"
                   aria-label="Cari item dalam katalog"
                   placeholder="Cari item dalam katalog..."
                   value={search}
@@ -3519,6 +3520,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
               <button
                 type="button"
+                className="catavor-filter-control"
                 onClick={() => setShowTabletFilterSheet(true)}
                 aria-label="Buka panel filter dan urutan"
                 title="Buka Filter & Urutkan Katalog"
@@ -3563,6 +3565,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
               {activeFilterCount > 0 && (
                 <button
                   type="button"
+                  className="catavor-filter-control"
                   onClick={() => {
                     setSearch('');
                     setClassFilter('all');
@@ -4263,6 +4266,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     <Search size={16} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem' }} />
                     <input
                       type="text"
+                      className="catavor-filter-input"
                       aria-label="Cari item dalam katalog"
                       placeholder="Cari item dalam katalog..."
                       value={search}
@@ -4372,6 +4376,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
                     return (
                       <button
                         type="button"
+                        className="catavor-filter-control"
                         onClick={() => setShowTabletFilterSheet(true)}
                         title="Buka Filter & Urutkan Katalog"
                         style={{
@@ -4416,7 +4421,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
 
                 {/* Tier 2: Product Type Chips */}
                 {availableProductTypes.length > 1 && (
-                  <div style={{
+                  <div className="catavor-filter-chips-strip" style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.5rem',

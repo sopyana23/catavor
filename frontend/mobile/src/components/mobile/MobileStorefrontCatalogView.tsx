@@ -27,13 +27,17 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     handleSafeExternalRedirect,
     handleShareStore,
     isCatalogLoading,
+    isCenteredBoutiqueCatalog,
+    isDeferredCompactHeaderVisible,
     isFetchingMore,
     isFilterHidden,
     isHybridStore,
+    isPublicPreviewMode,
     isStoreOwner,
     isStoreSuspended,
     loading,
     loadingMore,
+    onCenteredHeroPassedChange,
     openCreateSheet,
     openDetailsSheet,
     platformSettings,
@@ -66,39 +70,166 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
     token,
     totalCatalogItemsCount,
   } = ctx;
+
+  const centeredHeroRef = React.useRef<HTMLElement | null>(null);
+
+  React.useEffect(() => {
+    if (typeof onCenteredHeroPassedChange !== 'function') return;
+    if (!isCenteredBoutiqueCatalog) {
+      onCenteredHeroPassedChange(false);
+      return;
+    }
+
+    const heroEl = centeredHeroRef.current;
+    if (!heroEl) {
+      onCenteredHeroPassedChange(false);
+      return;
+    }
+
+    const getPreviewOffset = () => {
+      if (!isPublicPreviewMode) return 0;
+      return (document.querySelector('.mobile-preview-bar') as HTMLElement | null)?.offsetHeight || 34;
+    };
+
+    const syncPassedState = () => {
+      const topThreshold = getPreviewOffset() + 4;
+      if ((window.scrollY || 0) <= 12) {
+        onCenteredHeroPassedChange(false);
+        return;
+      }
+      const rect = heroEl.getBoundingClientRect();
+      onCenteredHeroPassedChange(rect.bottom <= topThreshold);
+    };
+
+    syncPassedState();
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      const previewOffset = getPreviewOffset();
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          const topThreshold = getPreviewOffset() + 4;
+          const passed = !entry.isIntersecting && entry.boundingClientRect.bottom <= topThreshold;
+          onCenteredHeroPassedChange(passed);
+        },
+        {
+          rootMargin: `-${previewOffset}px 0px 0px 0px`,
+          threshold: 0,
+        },
+      );
+      observer.observe(heroEl);
+    }
+
+    window.addEventListener('scroll', syncPassedState, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('scroll', syncPassedState);
+    };
+  }, [isCenteredBoutiqueCatalog, isPublicPreviewMode, onCenteredHeroPassedChange]);
+
+  const storeDisplayTitle = settings?.store_title || 'Catavor';
+  const storeDisplaySlogan = settings?.store_slogan || settings?.about_slogan || '';
+  const canShowStoreActionMenu =
+    settings?.dormancy_status !== 'suspended' &&
+    !settings?.is_suspended &&
+    settings?.dormancy_status !== 'banned';
+
   return (
     <>
-      {/* Centered Boutique Storefront Intro Card on Mobile (revealed automatically when hero_layout === 'centered') */}
-      {activeTab === 'catalog' && !loading && !error && settings?.dormancy_status !== 'suspended' && !settings?.is_suspended && (
-        <div
+      {/* Single Dynamic Boutique Storefront Header on Mobile (replaces default top bar when hero_layout === 'centered') */}
+      {isCenteredBoutiqueCatalog && (
+        <header
+          ref={centeredHeroRef}
+          data-mobile-boutique-hero="true"
           className="mobile-storefront-hero-banner animate-fade-in"
           style={{
-            display: 'none',
-            padding: '1.15rem 1rem',
+            position: 'relative',
+            padding: '1.15rem 1rem 1.05rem',
             marginBottom: '0.85rem',
             borderRadius: '1rem',
             backgroundColor: 'var(--bg-card)',
             border: '1px solid var(--border-light)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
             gap: '0.45rem',
           }}
         >
-          {settings.store_logo_url && (
-            <img
-              src={settings.store_logo_url}
-              alt={settings.store_title || 'Logo'}
-              className="catavor-about-logo"
-              style={{ width: '52px', height: '52px', objectFit: 'cover', borderRadius: '12px', border: '1px solid var(--border-light)' }}
-            />
+          {canShowStoreActionMenu && (
+            <button
+              type="button"
+              className="header-more-btn mobile-hero-more-btn"
+              onClick={() => setActionMenuData({ type: 'store' })}
+              aria-label="Menu & Opsi Katalog"
+              title="Menu & Opsi Katalog"
+            >
+              <MoreVertical size={18} style={{ color: 'var(--primary)' }} />
+            </button>
           )}
-          <div className="mobile-storefront-hero-title" style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.18 }}>
-            {settings.store_title || 'Catavor'}
+
+          <div
+            className="catavor-about-logo mobile-storefront-hero-avatar"
+            style={{
+              width: '54px',
+              height: '54px',
+              borderRadius: '14px',
+              backgroundColor: 'var(--primary-glow)',
+              border: '1px solid var(--border-light)',
+              color: 'var(--primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 800,
+              fontSize: '1.25rem',
+              fontFamily: 'var(--font-heading)',
+              overflow: 'hidden',
+              flexShrink: 0,
+            }}
+          >
+            {settings.store_logo_url ? (
+              <img
+                src={settings.store_logo_url}
+                alt={storeDisplayTitle}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            ) : (
+              <span>{storeDisplayTitle.charAt(0).toUpperCase()}</span>
+            )}
           </div>
-          {settings.store_slogan && (
-            <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.48, maxWidth: '30ch' }}>
-              {settings.store_slogan}
+
+          <h1
+            className="mobile-storefront-hero-title"
+            style={{
+              margin: 0,
+              fontSize: 'clamp(1.22rem, 5.2vw, 1.46rem)',
+              fontWeight: 700,
+              color: 'var(--text-primary)',
+              lineHeight: 1.18,
+              maxWidth: '100%',
+              wordBreak: 'break-word',
+            }}
+          >
+            {storeDisplayTitle}
+          </h1>
+
+          {storeDisplaySlogan && (
+            <p
+              className="mobile-storefront-hero-slogan"
+              style={{
+                margin: 0,
+                fontSize: '0.76rem',
+                color: 'var(--text-secondary)',
+                lineHeight: 1.48,
+                maxWidth: '32ch',
+              }}
+            >
+              {storeDisplaySlogan}
             </p>
           )}
-        </div>
+        </header>
       )}
 
       {activeTab === 'catalog' && settings?.plan === 'free' && settings?.dormancy_status !== 'suspended' && (
@@ -334,14 +465,14 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                             ) : (
                               <>
                                 {/* Mobile Search & Filters (Clean Sticky Bar with Smart Auto-Hide - Zero Layout Shift) */}
-                                <section className={`mobile-search-section mobile-search-panel ${isStoreOwner ? 'has-preview-bar' : ''} ${isFilterHidden ? 'scroll-hidden' : 'scroll-visible'}`}>
+                                <section className={`mobile-search-section mobile-search-panel ${isPublicPreviewMode ? 'has-preview-bar' : ''} ${isCenteredBoutiqueCatalog ? 'is-deferred-hero' : ''} ${isDeferredCompactHeaderVisible ? 'has-deferred-header-visible' : ''} ${isFilterHidden ? 'scroll-hidden' : 'scroll-visible'}`}>
                                   {/* Row 1: Search Input + Unified Advanced Filter Trigger Button */}
                                   <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', width: '100%' }}>
                                     <div className="search-wrapper" style={{ position: 'relative', flex: 1, minWidth: 0 }}>
                                       <Search className="search-icon" />
                                       <input
                                         type="text"
-                                        className="search-input"
+                                        className="search-input catavor-filter-input"
                                         placeholder="Cari item katalog..."
                                         value={search}
                                         onChange={(e) => setSearch(e.target.value)}
@@ -360,7 +491,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
                                     {/* Unified Industry-Standard Filter Lanjutan & Urutkan Trigger Button */}
                                     <button
                                       type="button"
-                                      className={`advanced-filter-trigger-btn ${(classFilter !== 'all' || sortBy !== 'newest') ? 'active' : ''}`}
+                                      className={`advanced-filter-trigger-btn catavor-filter-control ${(classFilter !== 'all' || sortBy !== 'newest') ? 'active' : ''}`}
                                       onClick={() => setShowFilterSheet(true)}
                                       title="Filter Kategori & Urutan Katalog"
                                     >
@@ -374,7 +505,7 @@ export const MobileStorefrontCatalogView: React.FC<MobileStorefrontCatalogViewPr
 
                                   {/* Row 2: Product Type Filter Tabs (Only shown if store has multiple types) */}
                                   {isHybridStore && (
-                                    <div style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto', paddingBottom: '0.15rem', marginTop: '0.35rem', marginBottom: '0.15rem', WebkitOverflowScrolling: 'touch' }}>
+                                    <div className="catavor-filter-chips-strip" style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto', paddingBottom: '0.15rem', marginTop: '0.35rem', marginBottom: '0.15rem', WebkitOverflowScrolling: 'touch' }}>
                                       <button
                                         type="button"
                                         onClick={() => { setProductTypeFilter('all'); setClassFilter('all'); }}

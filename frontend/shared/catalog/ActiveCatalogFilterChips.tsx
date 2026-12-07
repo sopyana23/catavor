@@ -60,6 +60,7 @@ export const ActiveCatalogFilterChips: React.FC<ActiveCatalogFilterChipsProps> =
         <button
           key={chip.key}
           type="button"
+          className="catavor-filter-chip"
           onClick={chip.onClear}
           title={`Hapus filter ${chip.label}`}
           style={{

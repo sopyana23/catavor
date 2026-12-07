@@ -309,6 +309,7 @@ export const TabletCustomSelect: React.FC<TabletCustomSelectProps> = ({
         ref={triggerRef}
         type="button"
         disabled={disabled}
+        className={variant === 'filter' ? 'tablet-select-trigger catavor-filter-control' : 'tablet-select-trigger'}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={ariaLabel || (label ? `${label}: ${selectedOption?.label || placeholder}` : placeholder)}
@@ -472,6 +473,7 @@ export const TabletCustomSelect: React.FC<TabletCustomSelectProps> = ({
           <div
             ref={menuRef}
             role="listbox"
+            className={variant === 'filter' ? 'tablet-select-dropdown catavor-filter-dropdown' : 'tablet-select-dropdown'}
             tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
             style={{

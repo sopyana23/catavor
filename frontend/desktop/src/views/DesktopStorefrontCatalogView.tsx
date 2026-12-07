@@ -448,7 +448,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                           <Search className="search-icon" size={15} />
                           <input 
                             type="text" 
-                            className="search-input" 
+                            className="search-input catavor-filter-input" 
                             placeholder="Cari produk / item katalog..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
@@ -559,6 +559,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                           }) > 0 && (
                             <button
                               type="button"
+                              className="catavor-filter-control"
                               onClick={() => {
                                 setSearch('');
                                 setClassFilter('all');
@@ -593,7 +594,7 @@ export const DesktopStorefrontCatalogView: React.FC<DesktopStorefrontCatalogView
                       {/* Tier 2: Product Type Chips Carousel (Only shown when merchant has >1 catalog type) */}
                       {availableProductTypes.length > 1 && (
                         <div className="desktop-toolbar-chips-row">
-                          <div className="desktop-toolbar-chips">
+                          <div className="desktop-toolbar-chips catavor-filter-chips-strip">
                             <button
                               type="button"
                               className="desktop-chip-btn"

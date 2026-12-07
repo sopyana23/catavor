@@ -32,6 +32,18 @@
   top: 34px;
 }
 
+/* Deferred Compact Sticky Bar when Boutique Centered Hero is active on Mobile Catalog */
+.mobile-sticky-top-stack.mobile-sticky-top-stack--deferred-hero {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.mobile-sticky-top-stack.mobile-sticky-top-stack--deferred-hero.has-preview-bar {
+  top: 34px;
+}
+
 .mobile-sticky-top-stack.scroll-hidden {
   transform: translateY(-100%);
   opacity: 0;
@@ -241,6 +253,23 @@
 /* In Preview Mode: Preview Bar (~34px) + Store Header (~58px) + 14px generous breathing room = 106px */
 .mobile-search-section.has-preview-bar {
   top: 106px;
+}
+
+/* Deferred Boutique Hero mode: no sticky header takes top space until scrolled past hero */
+.mobile-search-section.is-deferred-hero {
+  top: 10px;
+}
+
+.mobile-search-section.is-deferred-hero.has-preview-bar {
+  top: 44px;
+}
+
+.mobile-search-section.is-deferred-hero.has-deferred-header-visible {
+  top: 70px;
+}
+
+.mobile-search-section.is-deferred-hero.has-preview-bar.has-deferred-header-visible {
+  top: 104px;
 }
 
 @supports (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px)) {
@@ -914,6 +943,30 @@
   border-color: var(--primary);
   background: var(--primary-glow);
   color: var(--primary);
+}
+
+/* Three-dots menu pinned inside Single Dynamic Mobile Boutique Hero (44x44 touch target) */
+.mobile-hero-more-btn {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  z-index: 2;
+}
+
+@media (max-width: 379px) {
+  .mobile-storefront-hero-banner {
+    padding: 1rem 0.85rem 0.95rem !important;
+  }
+
+  .mobile-hero-more-btn {
+    top: 0.5rem;
+    right: 0.5rem;
+  }
 }
 
 .card-more-action-btn {

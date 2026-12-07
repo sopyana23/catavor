@@ -125,7 +125,7 @@ export const DesktopStorefrontQuickFilterBar: React.FC<DesktopStorefrontQuickFil
               <Search size={14} className="search-icon" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
               <input 
                 type="text" 
-                className="search-input" 
+                className="search-input catavor-filter-input" 
                 placeholder="Cari item katalog..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -265,6 +265,7 @@ export const DesktopStorefrontQuickFilterBar: React.FC<DesktopStorefrontQuickFil
               {activeFilterCount > 0 && (
                 <button
                   type="button"
+                  className="catavor-filter-control"
                   onClick={() => {
                     setSearch('');
                     setClassFilter('all');
@@ -301,7 +302,7 @@ export const DesktopStorefrontQuickFilterBar: React.FC<DesktopStorefrontQuickFil
                   href={buildWALink(storefrontWA.cleanNumber, `Halo ${settings.store_title || 'Admin'}, saya ingin bertanya mengenai katalog Anda.`)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-primary"
+                  className="btn-primary catavor-filter-apply-btn"
                   style={{
                     textDecoration: 'none',
                     height: '38px',
@@ -314,7 +315,7 @@ export const DesktopStorefrontQuickFilterBar: React.FC<DesktopStorefrontQuickFil
                     gap: '0.4rem',
                     backgroundColor: 'var(--primary)',
                     borderColor: 'var(--primary)',
-                    color: '#ffffff',
+                    color: 'var(--on-primary, #ffffff)',
                     boxShadow: '0 2px 8px var(--primary-glow)'
                   }}
                 >
