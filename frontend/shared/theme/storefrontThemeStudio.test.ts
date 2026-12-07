@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  CANVAS_BG_PRESETS,
   CURATED_ACCENT_SWATCHES,
   PALETTE_MAP,
   PUBLIC_PALETTES,
@@ -36,6 +37,7 @@ test('all 14 Canva-style starter templates normalize cleanly, cover all 4 niche 
     assert.equal(normalized.card_ratio, tpl.config.card_ratio, `ratio mismatch on ${tpl.id}`);
     assert.equal(normalized.card_density, tpl.config.card_density, `density mismatch on ${tpl.id}`);
     assert.equal(normalized.about_layout, tpl.config.about_layout, `about_layout mismatch on ${tpl.id}`);
+    assert.equal(normalized.canvas_bg, tpl.config.canvas_bg, `canvas_bg mismatch on ${tpl.id}`);
 
     if (normalized.accent_color) {
       const resolved = resolveAccessibleAccent(normalized.accent_color, normalized.palette);
@@ -55,6 +57,11 @@ test('all 14 Canva-style starter templates normalize cleanly, cover all 4 niche 
     if (cat.id !== 'all') {
       assert.ok(seenCategories.has(cat.id), `missing templates for category ${cat.id}`);
     }
+  }
+  assert.equal(CANVAS_BG_PRESETS.length, 6);
+  for (const preset of CANVAS_BG_PRESETS) {
+    const check = normalizeStorefrontThemeConfig({ palette: 'navy', canvas_bg: preset.id });
+    assert.equal(check.canvas_bg, preset.id, `canvas_bg preset ${preset.id} did not round-trip`);
   }
 });
 
@@ -110,6 +117,7 @@ test('normalizeStorefrontThemeConfig rejects XSS, admin-only tokens, and invalid
       card_ratio: '21:9',
       card_density: 'ultra',
       about_layout: 'javascript:alert(1)',
+      canvas_bg: 'url(javascript:alert(1))',
     },
     'navy',
   );
@@ -123,6 +131,7 @@ test('normalizeStorefrontThemeConfig rejects XSS, admin-only tokens, and invalid
   assert.equal(cfg.card_ratio, 'square');
   assert.equal(cfg.card_density, 'standard');
   assert.equal(cfg.about_layout, 'bento');
+  assert.equal(cfg.canvas_bg, 'solid');
 });
 
 test('legacy stores without theme_config retain backward-compatible defaults', () => {
@@ -130,14 +139,17 @@ test('legacy stores without theme_config retain backward-compatible defaults', (
   assert.equal(atelier.font_pairing, 'editorial');
   assert.equal(atelier.surface_style, 'hairline');
   assert.equal(atelier.about_layout, 'editorial');
+  assert.equal(atelier.canvas_bg, 'ambient');
 
   const velvet = defaultStorefrontThemeConfig('velvet');
   assert.equal(velvet.font_pairing, 'editorial');
   assert.equal(velvet.surface_style, 'hairline');
   assert.equal(velvet.about_layout, 'editorial');
+  assert.equal(velvet.canvas_bg, 'ambient');
 
   const sage = defaultStorefrontThemeConfig('sage');
   assert.equal(sage.font_pairing, 'modern');
   assert.equal(sage.surface_style, 'default');
   assert.equal(sage.about_layout, 'bento');
+  assert.equal(sage.canvas_bg, 'solid');
 });

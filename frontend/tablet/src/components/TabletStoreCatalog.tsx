@@ -3278,7 +3278,7 @@ export const TabletStoreCatalog: React.FC<TabletStoreCatalogProps> = ({
   // RENDER: MAIN PUBLIC STOREFRONT VIEW
   // =============================================================
   return (
-    <div style={{
+    <div className="catavor-tablet-canvas-host" style={{
       minHeight: '100vh',
       backgroundColor: 'var(--bg-deep)',
       color: 'var(--text-primary)',

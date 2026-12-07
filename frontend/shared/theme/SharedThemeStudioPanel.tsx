@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import {
   ABOUT_LAYOUTS,
+  CANVAS_BG_PRESETS,
   CARD_DENSITIES,
   CARD_RATIOS,
   CURATED_ACCENT_SWATCHES,
@@ -31,10 +32,12 @@ import {
   normalizeStorefrontThemeConfig,
   resolveAccessibleAccent,
   type AboutLayoutId,
+  type CanvasBgId,
   type CardDensityId,
   type CardRatioId,
   type FontPairingId,
   type HeroLayoutId,
+  type PaletteDefinition,
   type PublicPaletteId,
   type StorefrontThemeConfig,
   type SurfaceStyleId,
@@ -69,9 +72,73 @@ const STUDIO_TABS: ReadonlyArray<{
   { id: 'templates', label: 'Template Cepat', shortLabel: 'Template', Icon: Sparkles },
   { id: 'color', label: 'Warna & Aksen', shortLabel: 'Warna', Icon: Palette },
   { id: 'typography', label: 'Gaya Tulisan', shortLabel: 'Tulisan', Icon: Type },
-  { id: 'surface', label: 'Gaya Kartu', shortLabel: 'Gaya', Icon: Layers },
+  { id: 'surface', label: 'Kartu & Kanvas', shortLabel: 'Gaya', Icon: Layers },
   { id: 'layout', label: 'Tata Letak', shortLabel: 'Layout', Icon: LayoutGrid },
 ];
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '').trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return `rgba(100,116,139,${alpha})`;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function buildCanvasPreviewStyle(
+  canvasBg: CanvasBgId,
+  palette: PaletteDefinition,
+  primaryHex: string,
+): React.CSSProperties {
+  const inkAlphaDot = palette.isDark ? 0.22 : 0.16;
+  const inkAlphaGrid = palette.isDark ? 0.12 : 0.085;
+  const inkRgbaDot = hexToRgba(palette.textPrimary, inkAlphaDot);
+  const inkRgbaGrid = hexToRgba(palette.textPrimary, inkAlphaGrid);
+  const primaryGlowStrong = hexToRgba(primaryHex, palette.isDark ? 0.24 : 0.16);
+  const primaryGlowSoft = hexToRgba(primaryHex, palette.isDark ? 0.14 : 0.09);
+
+  switch (canvasBg) {
+    case 'ambient':
+      return {
+        backgroundColor: palette.bgDeep,
+        backgroundImage: `radial-gradient(ellipse 90% 55% at 50% -10%, ${primaryGlowStrong} 0%, transparent 66%), radial-gradient(circle at 12% 45%, ${primaryGlowSoft} 0%, transparent 48%), radial-gradient(circle at 88% 82%, ${primaryGlowSoft} 0%, transparent 50%)`,
+      };
+    case 'grain':
+      return {
+        backgroundColor: palette.bgDeep,
+        backgroundImage: `radial-gradient(ellipse 90% 55% at 50% -12%, ${hexToRgba(primaryHex, palette.isDark ? 0.12 : 0.07)} 0%, transparent 64%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='${palette.isDark ? '0.11' : '0.075'}'/%3E%3C/svg%3E")`,
+        backgroundRepeat: 'no-repeat, repeat',
+        backgroundSize: '100% 100%, 120px 120px',
+      };
+    case 'dots':
+      return {
+        backgroundColor: palette.bgDeep,
+        backgroundImage: `radial-gradient(circle, ${inkRgbaDot} 1.1px, transparent 1.1px)`,
+        backgroundSize: '14px 14px',
+      };
+    case 'grid':
+      return {
+        backgroundColor: palette.bgDeep,
+        backgroundImage: `linear-gradient(to right, ${inkRgbaGrid} 1px, transparent 1px), linear-gradient(to bottom, ${inkRgbaGrid} 1px, transparent 1px)`,
+        backgroundSize: '20px 20px',
+      };
+    case 'organic': {
+      const waveStroke = encodeURIComponent(hexToRgba(primaryHex, palette.isDark ? 0.28 : 0.2));
+      return {
+        backgroundColor: palette.bgDeep,
+        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='${waveStroke}' stroke-width='1.15'%3E%3Cpath d='M0 28 C 30 14, 90 42, 120 28'/%3E%3Cpath d='M0 68 C 34 54, 86 82, 120 68'/%3E%3Cpath d='M0 106 C 30 94, 90 118, 120 106'/%3E%3C/g%3E%3C/svg%3E")`,
+        backgroundRepeat: 'repeat',
+        backgroundSize: '120px 120px',
+      };
+    }
+    case 'solid':
+    default:
+      return {
+        backgroundColor: palette.bgDeep,
+        backgroundImage: 'none',
+      };
+  }
+}
 
 export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
   formFactor,
@@ -322,9 +389,10 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
       <div
         data-studio-preview="true"
         data-preview-mode={previewPage}
+        data-preview-canvas={draft.canvas_bg}
         style={{
           padding: isMobile ? '0.85rem' : '1rem',
-          backgroundColor: palette.bgDeep,
+          ...buildCanvasPreviewStyle(draft.canvas_bg, palette, previewPrimary),
           color: palette.textPrimary,
           fontFamily: fontDef.bodyFamily,
           display: 'flex',
@@ -1565,63 +1633,151 @@ export const SharedThemeStudioPanel: React.FC<SharedThemeStudioPanelProps> = ({
             </div>
           )}
 
-          {/* TAB 4: SURFACE & COMPONENT CRAFT */}
+          {/* TAB 4: SURFACE & COMPONENT CRAFT + CURATED PAGE CANVAS */}
           {activeTab === 'surface' && (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, minmax(0, 1fr))',
-                gap: '0.7rem',
-              }}
-            >
-              {SURFACE_STYLES.map((st) => {
-                const active = draft.surface_style === st.id;
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => updateAxis('surface_style', st.id as SurfaceStyleId)}
-                    style={{
-                      textAlign: 'left',
-                      padding: '0.9rem 1rem',
-                      borderRadius: '11px',
-                      border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
-                      backgroundColor: 'var(--bg-card)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.5rem',
-                      transition: 'all 0.16s ease',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', width: '100%' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: st.previewRadius,
-                            border: `${st.previewBorderWidth} solid var(--primary)`,
-                            backgroundColor:
-                              st.id === 'glass' ? 'var(--primary-glow)' : 'var(--bg-deep)',
-                            boxShadow:
-                              st.id === 'elevated' ? '0 4px 10px rgba(0,0,0,0.14)' : 'none',
-                            flexShrink: 0,
-                          }}
-                        />
-                        <span style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                          {st.name}
-                        </span>
-                      </div>
-                      {active && <CheckCircle2 size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />}
-                    </div>
-                    <p style={{ margin: 0, fontSize: '0.73rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-                      {st.desc}
-                    </p>
-                  </button>
-                );
-              })}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+              <div>
+                <div style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.55rem' }}>
+                  1. Gaya Permukaan Kartu &amp; Kontrol
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+                    gap: '0.7rem',
+                  }}
+                >
+                  {SURFACE_STYLES.map((st) => {
+                    const active = draft.surface_style === st.id;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => updateAxis('surface_style', st.id as SurfaceStyleId)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '0.9rem 1rem',
+                          borderRadius: '11px',
+                          border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                          backgroundColor: 'var(--bg-card)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.5rem',
+                          transition: 'all 0.16s ease',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', width: '100%' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                            <span
+                              aria-hidden="true"
+                              style={{
+                                width: '28px',
+                                height: '28px',
+                                borderRadius: st.previewRadius,
+                                border: `${st.previewBorderWidth} solid var(--primary)`,
+                                backgroundColor:
+                                  st.id === 'glass' ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                                boxShadow:
+                                  st.id === 'elevated' ? '0 4px 10px rgba(0,0,0,0.14)' : 'none',
+                                flexShrink: 0,
+                              }}
+                            />
+                            <span style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                              {st.name}
+                            </span>
+                          </div>
+                          {active && <CheckCircle2 size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />}
+                        </div>
+                        <p style={{ margin: 0, fontSize: '0.73rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                          {st.desc}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.55rem' }}>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    2. Kanvas Latar Belakang Halaman
+                  </div>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
+                    Ringan (0 KB kuota), adaptif mode terang &amp; gelap
+                  </span>
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+                    gap: '0.7rem',
+                  }}
+                >
+                  {CANVAS_BG_PRESETS.map((cv) => {
+                    const active = draft.canvas_bg === cv.id;
+                    return (
+                      <button
+                        key={cv.id}
+                        type="button"
+                        data-canvas-option={cv.id}
+                        onClick={() => updateAxis('canvas_bg', cv.id as CanvasBgId)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '0.85rem 0.95rem',
+                          borderRadius: '11px',
+                          border: active ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                          backgroundColor: 'var(--bg-card)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.5rem',
+                          transition: 'all 0.16s ease',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', width: '100%' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0 }}>
+                            <span
+                              aria-hidden="true"
+                              style={{
+                                width: '40px',
+                                height: '30px',
+                                borderRadius: '7px',
+                                border: `1px solid ${palette.borderLight}`,
+                                ...buildCanvasPreviewStyle(cv.id, palette, previewPrimary),
+                                flexShrink: 0,
+                              }}
+                            />
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2 }}>
+                                {cv.name}
+                              </div>
+                              <span
+                                style={{
+                                  display: 'inline-block',
+                                  marginTop: '0.18rem',
+                                  fontSize: '0.63rem',
+                                  fontWeight: 700,
+                                  padding: '0.08rem 0.42rem',
+                                  borderRadius: '999px',
+                                  backgroundColor: active ? 'var(--primary-glow)' : 'var(--bg-deep)',
+                                  color: active ? 'var(--primary)' : 'var(--text-secondary)',
+                                }}
+                              >
+                                {cv.tag}
+                              </span>
+                            </div>
+                          </div>
+                          {active && <CheckCircle2 size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />}
+                        </div>
+                        <p style={{ margin: 0, fontSize: '0.72rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                          {cv.desc}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
 

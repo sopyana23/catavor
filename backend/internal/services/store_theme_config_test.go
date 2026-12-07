@@ -17,6 +17,7 @@ func TestSanitizeStoreThemeConfig_AllowlistAndXSSResistance(t *testing.T) {
 		"card_ratio":    "99:1",
 		"card_density":  "ultra",
 		"about_layout":  "iframe-hack",
+		"canvas_bg":     "url(javascript:alert(1))",
 	}
 
 	cfg, encoded, ok := SanitizeStoreThemeConfigFromAny(raw, "atelier")
@@ -32,7 +33,7 @@ func TestSanitizeStoreThemeConfig_AllowlistAndXSSResistance(t *testing.T) {
 	if cfg.AccentColor != "" {
 		t.Fatalf("invalid CSS injection accent_color must be stripped, got %q", cfg.AccentColor)
 	}
-	if cfg.FontPairing != "modern" || cfg.SurfaceStyle != "default" || cfg.HeroLayout != "split" || cfg.CardRatio != "square" || cfg.CardDensity != "standard" || cfg.AboutLayout != "bento" {
+	if cfg.FontPairing != "modern" || cfg.SurfaceStyle != "default" || cfg.HeroLayout != "split" || cfg.CardRatio != "square" || cfg.CardDensity != "standard" || cfg.AboutLayout != "bento" || cfg.CanvasBg != "solid" {
 		t.Fatalf("unexpected fallback values: %+v", cfg)
 	}
 	if len(encoded) == 0 {
@@ -51,6 +52,7 @@ func TestSanitizeStoreThemeConfig_ValidCanvaMixAndMatch(t *testing.T) {
 		"card_ratio":    "portrait",
 		"card_density":  "clean",
 		"about_layout":  "SHOWCASE",
+		"canvas_bg":     "ORGANIC",
 	}
 
 	cfg, _, ok := SanitizeStoreThemeConfigFromAny(raw, "navy")
@@ -60,19 +62,19 @@ func TestSanitizeStoreThemeConfig_ValidCanvaMixAndMatch(t *testing.T) {
 	if cfg.TemplateID != "swiss-minimal" || cfg.Palette != "velvet" || cfg.AccentColor != "#c9a27e" {
 		t.Fatalf("unexpected core tokens: %+v", cfg)
 	}
-	if cfg.FontPairing != "artisanal" || cfg.SurfaceStyle != "sharp" || cfg.HeroLayout != "centered" || cfg.CardRatio != "portrait" || cfg.CardDensity != "clean" || cfg.AboutLayout != "showcase" {
+	if cfg.FontPairing != "artisanal" || cfg.SurfaceStyle != "sharp" || cfg.HeroLayout != "centered" || cfg.CardRatio != "portrait" || cfg.CardDensity != "clean" || cfg.AboutLayout != "showcase" || cfg.CanvasBg != "organic" {
 		t.Fatalf("unexpected modular axes: %+v", cfg)
 	}
 }
 
 func TestResolveStoreThemeConfig_LegacyBackwardCompat(t *testing.T) {
 	atelier := ResolveStoreThemeConfig("atelier", nil)
-	if atelier.Palette != "atelier" || atelier.FontPairing != "editorial" || atelier.SurfaceStyle != "hairline" || atelier.AboutLayout != "editorial" {
-		t.Fatalf("legacy atelier store must default to editorial + hairline + editorial about, got %+v", atelier)
+	if atelier.Palette != "atelier" || atelier.FontPairing != "editorial" || atelier.SurfaceStyle != "hairline" || atelier.AboutLayout != "editorial" || atelier.CanvasBg != "ambient" {
+		t.Fatalf("legacy atelier store must default to editorial + hairline + editorial about + ambient canvas, got %+v", atelier)
 	}
 
 	sage := ResolveStoreThemeConfig("sage", datatypes.JSON([]byte("")))
-	if sage.Palette != "sage" || sage.FontPairing != "modern" || sage.SurfaceStyle != "default" || sage.AboutLayout != "bento" {
-		t.Fatalf("legacy sage store must default to modern + default + bento about, got %+v", sage)
+	if sage.Palette != "sage" || sage.FontPairing != "modern" || sage.SurfaceStyle != "default" || sage.AboutLayout != "bento" || sage.CanvasBg != "solid" {
+		t.Fatalf("legacy sage store must default to modern + default + bento about + solid canvas, got %+v", sage)
 	}
 }

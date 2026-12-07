@@ -20,6 +20,7 @@ type StoreThemeConfig struct {
 	CardRatio    string `json:"card_ratio"`
 	CardDensity  string `json:"card_density"`
 	AboutLayout  string `json:"about_layout,omitempty"`
+	CanvasBg     string `json:"canvas_bg,omitempty"`
 }
 
 var (
@@ -92,6 +93,15 @@ func sanitizeAboutLayout(raw string, fallback string) string {
 	}
 }
 
+func sanitizeCanvasBg(raw string, fallback string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "solid", "ambient", "grain", "dots", "grid", "organic":
+		return strings.ToLower(strings.TrimSpace(raw))
+	default:
+		return fallback
+	}
+}
+
 func sanitizeAccentHex(raw string) string {
 	clean := strings.TrimSpace(raw)
 	if clean == "" {
@@ -125,6 +135,7 @@ func DefaultStoreThemeConfig(palette string) StoreThemeConfig {
 			CardRatio:    "square",
 			CardDensity:  "standard",
 			AboutLayout:  "editorial",
+			CanvasBg:     "ambient",
 		}
 	}
 	return StoreThemeConfig{
@@ -137,6 +148,7 @@ func DefaultStoreThemeConfig(palette string) StoreThemeConfig {
 		CardRatio:    "square",
 		CardDensity:  "standard",
 		AboutLayout:  "bento",
+		CanvasBg:     "solid",
 	}
 }
 
@@ -158,6 +170,7 @@ func SanitizeStoreThemeConfig(candidate StoreThemeConfig, fallbackPalette string
 		CardRatio:    sanitizeCardRatio(candidate.CardRatio, defaults.CardRatio),
 		CardDensity:  sanitizeCardDensity(candidate.CardDensity, defaults.CardDensity),
 		AboutLayout:  sanitizeAboutLayout(candidate.AboutLayout, defaults.AboutLayout),
+		CanvasBg:     sanitizeCanvasBg(candidate.CanvasBg, defaults.CanvasBg),
 	}
 }
 

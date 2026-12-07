@@ -267,6 +267,10 @@
                 document.documentElement.setAttribute('data-about-layout', String(modCfg.about_layout));
                 document.body.setAttribute('data-about-layout', String(modCfg.about_layout));
               }
+              if (/^(solid|ambient|grain|dots|grid|organic)$/.test(String(modCfg.canvas_bg || ''))) {
+                document.documentElement.setAttribute('data-canvas', String(modCfg.canvas_bg));
+                document.body.setAttribute('data-canvas', String(modCfg.canvas_bg));
+              }
             }
           }
           var isDark = /^(admin-dark|dark|emerald|cyberpunk|ocean|nordic|velvet)$/.test(theme);

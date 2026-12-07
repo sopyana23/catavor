@@ -29,6 +29,7 @@ export type HeroLayoutId = 'split' | 'centered' | 'compact';
 export type CardRatioId = 'square' | 'portrait' | 'landscape';
 export type CardDensityId = 'clean' | 'standard' | 'detailed';
 export type AboutLayoutId = 'bento' | 'editorial' | 'showcase' | 'compact';
+export type CanvasBgId = 'solid' | 'ambient' | 'grain' | 'dots' | 'grid' | 'organic';
 export type TemplateCategoryId = 'all' | 'editorial' | 'culinary' | 'minimal' | 'dark';
 
 export interface StorefrontThemeConfig {
@@ -41,6 +42,7 @@ export interface StorefrontThemeConfig {
   card_ratio: CardRatioId;
   card_density: CardDensityId;
   about_layout: AboutLayoutId;
+  canvas_bg: CanvasBgId;
 }
 
 export interface PaletteDefinition {
@@ -474,6 +476,45 @@ export const ABOUT_LAYOUTS: ReadonlyArray<{ id: AboutLayoutId; name: string; tag
   },
 ];
 
+export const CANVAS_BG_PRESETS: ReadonlyArray<{ id: CanvasBgId; name: string; tag: string; desc: string }> = [
+  {
+    id: 'solid',
+    name: 'Polos Bersih',
+    tag: 'Default',
+    desc: 'Kanvas warna solid tenang tanpa pola — maksimal untuk fokus ke katalog berjumlah besar.',
+  },
+  {
+    id: 'ambient',
+    name: 'Aura Lembut',
+    tag: 'Cocok untuk Glass',
+    desc: 'Pendar cahaya radial halus dari warna aksen toko yang menghidupkan kartu kaca buram.',
+  },
+  {
+    id: 'grain',
+    name: 'Kertas Grain',
+    tag: 'Editorial',
+    desc: 'Tekstur serat kertas mikro sangat samar ala majalah butik, kedai kopi, parfum, dan skincare.',
+  },
+  {
+    id: 'dots',
+    name: 'Titik Mikro',
+    tag: 'Studio',
+    desc: 'Matriks titik arsitektural halus yang rapi untuk studio desain, jasa kreatif, dan produk digital.',
+  },
+  {
+    id: 'grid',
+    name: 'Grid Editorial',
+    tag: 'Swiss Crisp',
+    desc: 'Garis kotak presisi 1px tipis yang serasi dengan sudut arsitektural tegas dan galeri modern.',
+  },
+  {
+    id: 'organic',
+    name: 'Kontur Organik',
+    tag: 'Botani & Craft',
+    desc: 'Garis lengkung kontur tipis sangat samar untuk toko botani, tanaman, kuliner artisan, dan wellness.',
+  },
+];
+
 export const CURATED_ACCENT_SWATCHES: ReadonlyArray<{ name: string; hex: string }> = [
   { name: 'Espresso', hex: '#6b4226' },
   { name: 'Terracotta', hex: '#b4532a' },
@@ -506,6 +547,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'portrait',
       card_density: 'standard',
       about_layout: 'editorial',
+      canvas_bg: 'grain',
     },
   },
   {
@@ -524,6 +566,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'portrait',
       card_density: 'standard',
       about_layout: 'editorial',
+      canvas_bg: 'grain',
     },
   },
   {
@@ -542,6 +585,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'portrait',
       card_density: 'clean',
       about_layout: 'editorial',
+      canvas_bg: 'solid',
     },
   },
   {
@@ -560,6 +604,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'portrait',
       card_density: 'standard',
       about_layout: 'editorial',
+      canvas_bg: 'organic',
     },
   },
   {
@@ -578,6 +623,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'portrait',
       card_density: 'clean',
       about_layout: 'showcase',
+      canvas_bg: 'ambient',
     },
   },
   {
@@ -596,6 +642,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'square',
       card_density: 'detailed',
       about_layout: 'showcase',
+      canvas_bg: 'grain',
     },
   },
   {
@@ -614,6 +661,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'portrait',
       card_density: 'standard',
       about_layout: 'showcase',
+      canvas_bg: 'organic',
     },
   },
   {
@@ -632,6 +680,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'square',
       card_density: 'detailed',
       about_layout: 'bento',
+      canvas_bg: 'grain',
     },
   },
   {
@@ -650,6 +699,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'square',
       card_density: 'clean',
       about_layout: 'compact',
+      canvas_bg: 'grid',
     },
   },
   {
@@ -668,6 +718,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'portrait',
       card_density: 'clean',
       about_layout: 'showcase',
+      canvas_bg: 'solid',
     },
   },
   {
@@ -686,6 +737,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'square',
       card_density: 'standard',
       about_layout: 'bento',
+      canvas_bg: 'solid',
     },
   },
   {
@@ -704,6 +756,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'landscape',
       card_density: 'standard',
       about_layout: 'compact',
+      canvas_bg: 'dots',
     },
   },
   {
@@ -722,6 +775,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'portrait',
       card_density: 'clean',
       about_layout: 'editorial',
+      canvas_bg: 'ambient',
     },
   },
   {
@@ -740,6 +794,7 @@ export const THEME_STUDIO_TEMPLATES: readonly ThemeTemplatePreset[] = [
       card_ratio: 'landscape',
       card_density: 'standard',
       about_layout: 'showcase',
+      canvas_bg: 'ambient',
     },
   },
 ] as const;
@@ -751,6 +806,7 @@ const VALID_HEROES = new Set<string>(HERO_LAYOUTS.map((h) => h.id));
 const VALID_RATIOS = new Set<string>(CARD_RATIOS.map((r) => r.id));
 const VALID_DENSITIES = new Set<string>(CARD_DENSITIES.map((d) => d.id));
 const VALID_ABOUT_LAYOUTS = new Set<string>(ABOUT_LAYOUTS.map((a) => a.id));
+const VALID_CANVAS_BGS = new Set<string>(CANVAS_BG_PRESETS.map((c) => c.id));
 const STRICT_HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const TEMPLATE_ID_RE = /^[a-z0-9-]{1,40}$/;
 
@@ -774,6 +830,7 @@ export function defaultStorefrontThemeConfig(paletteRaw?: string | null): Storef
       card_ratio: 'square',
       card_density: 'standard',
       about_layout: 'editorial',
+      canvas_bg: 'ambient',
     };
   }
   return {
@@ -786,6 +843,7 @@ export function defaultStorefrontThemeConfig(paletteRaw?: string | null): Storef
     card_ratio: 'square',
     card_density: 'standard',
     about_layout: 'bento',
+    canvas_bg: 'solid',
   };
 }
 
@@ -825,6 +883,7 @@ export function normalizeStorefrontThemeConfig(
   const rawRatio = typeof obj.card_ratio === 'string' ? obj.card_ratio.trim().toLowerCase() : '';
   const rawDensity = typeof obj.card_density === 'string' ? obj.card_density.trim().toLowerCase() : '';
   const rawAboutLayout = typeof obj.about_layout === 'string' ? obj.about_layout.trim().toLowerCase() : '';
+  const rawCanvasBg = typeof obj.canvas_bg === 'string' ? obj.canvas_bg.trim().toLowerCase() : '';
 
   return {
     template_id: TEMPLATE_ID_RE.test(rawTemplate) ? rawTemplate : '',
@@ -836,6 +895,7 @@ export function normalizeStorefrontThemeConfig(
     card_ratio: VALID_RATIOS.has(rawRatio) ? (rawRatio as CardRatioId) : defaults.card_ratio,
     card_density: VALID_DENSITIES.has(rawDensity) ? (rawDensity as CardDensityId) : defaults.card_density,
     about_layout: VALID_ABOUT_LAYOUTS.has(rawAboutLayout) ? (rawAboutLayout as AboutLayoutId) : defaults.about_layout,
+    canvas_bg: VALID_CANVAS_BGS.has(rawCanvasBg) ? (rawCanvasBg as CanvasBgId) : defaults.canvas_bg,
   };
 }
 
@@ -1001,6 +1061,7 @@ const MODULAR_DATA_ATTRS = [
   'data-card-ratio',
   'data-card-density',
   'data-about-layout',
+  'data-canvas',
 ] as const;
 
 export function clearStorefrontModularThemeFromDocument(): void {
@@ -1036,6 +1097,7 @@ export function applyStorefrontModularThemeToDocument(
     el.setAttribute('data-card-ratio', cfg.card_ratio);
     el.setAttribute('data-card-density', cfg.card_density);
     el.setAttribute('data-about-layout', cfg.about_layout);
+    el.setAttribute('data-canvas', cfg.canvas_bg);
 
     if (resolvedAccent) {
       el.style.setProperty('--primary', resolvedAccent.primary);
